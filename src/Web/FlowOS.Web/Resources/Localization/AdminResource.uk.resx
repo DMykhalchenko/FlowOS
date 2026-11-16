@@ -5845,6 +5845,18 @@
   <data name="Audit.Action.platform.privacy.reject" xml:space="preserve">
     <value>Відхилено запит щодо приватності</value>
   </data>
+  <data name="Audit.Action.platform.privacy.step_confirmed" xml:space="preserve">
+    <value>Особу підтверджено (запит щодо приватності)</value>
+  </data>
+  <data name="Audit.Action.platform.privacy.step_found" xml:space="preserve">
+    <value>Дані особи знайдено (запит щодо приватності)</value>
+  </data>
+  <data name="Audit.Action.platform.privacy.step_spaces_notified" xml:space="preserve">
+    <value>Простори повідомлено (запит щодо приватності)</value>
+  </data>
+  <data name="Audit.Action.platform.privacy.step_executed" xml:space="preserve">
+    <value>Видалення облікового запису виконано (запит щодо приватності)</value>
+  </data>
   <data name="Audit.Action.platform.conversion_leads.answer" xml:space="preserve">
     <value>Відповідь на заявку</value>
   </data>

@@ -1198,6 +1198,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.CompletePriva
 // same PrivacyRequestCompleted event above, filtered to AccountDeletion.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PractitionerIntegrationGdprErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationRecommendationErasureHandler>();
+// DEC-303 (#7556) — the person's own account: passkeys, tokens, then the tombstone.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PlatformAccountErasureHandler>();
 // Zoom Z1 (#10373) — a person Zoom connection and meeting requests go with their account.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.ZoomGdprErasureHandler>();
 // DEC-377 / #8294 — the person · occurrence read model, Scheduling's side (slice 1).

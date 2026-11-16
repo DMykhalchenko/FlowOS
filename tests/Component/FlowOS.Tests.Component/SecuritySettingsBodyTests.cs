@@ -241,6 +241,27 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // DEC-295 item 1 (#7538) — Telegram is a way to sign in and the last one is not removed: the refusal is said in the status line, the row stays connected.
+    [Fact]
+    public void TelegramRow_WhenItIsTheOnlyWay_RefusesTheDisconnect_AndSaysSo()
+    {
+        WireUp(UserWithPhone(), [], userStore: new PhoneCapableUserStore());
+        var client = new AvailablePhoneVerificationClient(hasActiveBinding: true, refuseDisconnectWith: "sign_in.last_way");
+        Services.AddScoped<FlowOS.Web.Telegram.IPlatformTelegramVerificationClient>(_ => client);
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sec-telegram-disconnect")));
+
+        cut.Find(".sec-telegram-disconnect").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Cannot remove — this is your only way to sign in.", cut.Find(".flow-inline-message-error").TextContent, StringComparison.Ordinal);
+            Assert.Single(cut.FindAll(".sec-telegram-disconnect"));
+            Assert.Empty(cut.FindAll(".sec-telegram-connect"));
+        });
+    }
+
     [Fact]
     public void TelegramRow_WithoutABinding_OffersConnect()
     {
@@ -599,7 +620,7 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             .First(r => r.QuerySelector(".asr-title")!.TextContent.Trim() == title)
             .QuerySelector(".asr-detail")!.TextContent.Trim();
 
-    private sealed class AvailablePhoneVerificationClient(bool hasActiveBinding = false)
+    private sealed class AvailablePhoneVerificationClient(bool hasActiveBinding = false, string? refuseDisconnectWith = null)
         : FlowOS.Web.Telegram.IPlatformTelegramVerificationClient
     {
         public bool IsAvailable => true;
@@ -616,6 +637,9 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         public Task<bool> DisconnectAsync(
             FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken)
         {
+            if (refuseDisconnectWith is not null)
+                throw new InvalidOperationException(refuseDisconnectWith);
+
             DisconnectCalled = true;
             return Task.FromResult(hasActiveBinding);
         }

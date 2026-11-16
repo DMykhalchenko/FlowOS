@@ -74,6 +74,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.LeaderAdd.StudentNotInList] = Names.General,
         [DomainErrorCodes.LeaderAdd.NameRequired] = Names.Name,
         [DomainErrorCodes.LeaderAdd.PhoneInvalid] = Names.Phone,
+        // DEC-295 item 1 (#7538) — a refusal of the state (the last way in stays), not of a field.
+        [DomainErrorCodes.SignIn.LastWay] = Names.General,
         [DomainErrorCodes.LeaderAdd.PhoneAmbiguous] = Names.Phone,
         [DomainErrorCodes.LeaderAdd.RateLimited] = Names.General,
         [DomainErrorCodes.LeaderAdd.NothingChosen] = Names.General,

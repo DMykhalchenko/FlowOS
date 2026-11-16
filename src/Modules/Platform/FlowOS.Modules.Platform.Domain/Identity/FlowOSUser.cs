@@ -404,6 +404,28 @@ public sealed class FlowOSUser : IdentityUser<Guid>
         DisableAndFreeKeys();
     }
 
+    // DEC-303 (#7556) — the person's account was erased by an executed deletion request. Set once; a row that carries it is a tombstone.
+    public DateTimeOffset? DeletedAtUtc { get; private set; }
+
+    public bool IsDeleted => DeletedAtUtc is not null;
+
+    // The account is erased and the history stays: the keys, the e-mail, the password, the face, the links and the first-touch
+    // attribution go; the row stays disabled and unreachable so every record that points at its id keeps its shape and is
+    // read as «Видалений обліковий запис». Idempotent — the outbox delivers at least once.
+    public void EraseForDeletion(DateTimeOffset now)
+    {
+        if (IsDeleted)
+            return;
+
+        DeletedAtUtc = now;
+        DisableAndFreeKeys();
+        AvatarRef = null;
+        SocialMediaLink = null;
+        DeauthorizedFacebookUserId = null;
+        Attribution = null;
+        ActiveFacetRole = null;
+    }
+
     private void DisableAndFreeKeys()
     {
         Email = null;

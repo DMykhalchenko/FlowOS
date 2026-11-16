@@ -2245,7 +2245,8 @@ public static class AccountEndpoints
 
     private static async Task<IResult> HandleUnlinkGoogle(
         HttpContext ctx,
-        UserManager<FlowOSUser> userManager)
+        UserManager<FlowOSUser> userManager,
+        IPlatformTelegramBindingRepository telegramBindings)
     {
         var user = await userManager.GetUserAsync(ctx.User);
         if (user is null)
@@ -2256,9 +2257,9 @@ public static class AccountEndpoints
         if (googleLogin is null)
             return Results.Redirect("/account/settings/security?info=not_linked");
 
-        // Prevent removing the only sign-in method if no password is set.
-        var hasPassword = await userManager.HasPasswordAsync(user);
-        if (!hasPassword && logins.Count == 1)
+        // DEC-295 item 1 — any way but the last can go; the count is every way, not the external logins alone.
+        var ways = await SignInWaysReader.ReadAsync(userManager, user, telegramBindings, ctx.RequestAborted);
+        if (!ways.CanRemove(SignInWay.Google))
             return Results.Redirect("/account/settings/security?error=last_credential");
 
         await userManager.RemoveLoginAsync(user, googleLogin.LoginProvider, googleLogin.ProviderKey);
@@ -2896,7 +2897,8 @@ public static class AccountEndpoints
 
     private static async Task<IResult> HandleUnlinkFacebook(
         HttpContext ctx,
-        UserManager<FlowOSUser> userManager)
+        UserManager<FlowOSUser> userManager,
+        IPlatformTelegramBindingRepository telegramBindings)
     {
         var user = await userManager.GetUserAsync(ctx.User);
         if (user is null)
@@ -2907,8 +2909,8 @@ public static class AccountEndpoints
         if (facebookLogin is null)
             return Results.Redirect("/account/settings/security?info=facebook_not_linked");
 
-        var hasPassword = await userManager.HasPasswordAsync(user);
-        if (!hasPassword && logins.Count == 1)
+        var ways = await SignInWaysReader.ReadAsync(userManager, user, telegramBindings, ctx.RequestAborted);
+        if (!ways.CanRemove(SignInWay.Facebook))
             return Results.Redirect("/account/settings/security?error=last_credential");
 
         await userManager.RemoveLoginAsync(user, facebookLogin.LoginProvider, facebookLogin.ProviderKey);

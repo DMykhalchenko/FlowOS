@@ -280,6 +280,9 @@
     private bool _passkeysSupported;
     private bool _hasPassword;
     private bool _isError;
+
+    // DEC-295 item 1 (#7538) — a removal this screen refused on the spot (the Telegram binding is the only way in): said in the status line, never a code.
+    private string? _refusal;
     private string? _phoneNumber;
     // DEC-391 — the «Показувати викладачам» switches: whether teachers with an open link see the account's phone / e-mail.
     private FlowOS.Web.Student.ContactSharingDto _sharing = new(false, false, false);
@@ -402,7 +405,7 @@
 
     private string PasswordNotChanged => Localizer["SecuritySettings.Status.PasswordNotChanged"].Value;
 
-    private string? StatusMessage => Ok switch
+    private string? StatusMessage => _refusal ?? Ok switch
     {
         "password" => Localizer["SecuritySettings.Status.PasswordChanged"].Value,
         // #5408/DEC-126 — ok=phone_number_changed. The old ok=phone_number code (HandleUpdatePhoneNumber)
@@ -615,8 +618,13 @@
                 () => PhoneVerification.DisconnectAsync(PlatformActorId.From(user.Id), CancellationToken.None));
 
             if (rejection is not null)
+            {
+                _refusal = rejection.IsKnown ? rejection.Message : Localizer["SecuritySettings.Status.LastCredential"].Value;
+                _isError = true;
                 return;
+            }
 
+            _refusal = null;
             _hasActivePlatformTelegramBinding = false;
         }
         finally

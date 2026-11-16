@@ -655,6 +655,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.Property<string>("DeauthorizedFacebookUserId")
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at_utc");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
@@ -1960,6 +1964,42 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Changes");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequest", b =>
+                {
+                    b.OwnsMany("FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequestStep", "Steps", b1 =>
+                        {
+                            b1.Property<Guid>("PrivacyRequestId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("Actor")
+                                .IsRequired();
+
+                            b1.Property<DateTimeOffset>("AtUtc");
+
+                            b1.Property<int>("Done");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired();
+
+                            b1.Property<int>("Total");
+
+                            b1.HasKey("PrivacyRequestId", "__synthesizedOrdinal");
+
+                            b1.ToTable("privacy_requests", "platform");
+
+                            b1
+                                .ToJson("steps")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PrivacyRequestId");
+                        });
+
+                    b.Navigation("Steps");
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Subscriptions.Subscription", b =>

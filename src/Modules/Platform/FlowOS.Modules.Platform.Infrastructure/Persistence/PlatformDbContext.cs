@@ -203,6 +203,10 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // #7005 / DEC-137 §9 — an empty duplicate that released its keys without a merge.
             b.Property(u => u.KeysReleasedByActionId)
              .HasColumnName("keys_released_by_action_id");
+            // DEC-303 (#7556) — presence means the person's account was erased by an executed deletion request.
+            b.Property(u => u.DeletedAtUtc)
+             .HasColumnName("deleted_at_utc");
+            b.Ignore(u => u.IsDeleted);
         });
 
         builder.Entity<Tenant>(b =>
@@ -416,6 +420,16 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // escalated is exactly what the escalation sweep is looking for, whatever its age. No backfill.
             b.Property(r => r.EscalatedAtUtc).HasColumnName("escalated_at_utc");
             b.Ignore(r => r.DomainEvents);
+
+            // DEC-303 (#7556) — the steps of the request, one jsonb document. Null/empty on every pre-existing row, which is the right
+            // reading of a request that predates the steps: none was done.
+            b.OwnsMany(r => r.Steps, steps =>
+            {
+                steps.ToJson("steps");
+                // By NAME, as the enum says: a step kind is never renumbered, and a reader of the document sees what the step was.
+                steps.Property(x => x.Kind).HasConversion<string>();
+            });
+            b.Navigation(r => r.Steps).UsePropertyAccessMode(PropertyAccessMode.Field);
 
             // INV-PRIV-001 — at most one Requested request per (ActorId, RequestType); the
             // application handler checks this too, this index is the DB-level backstop.

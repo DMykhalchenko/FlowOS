@@ -48,6 +48,12 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
     // escalated yet", which is the correct value for every existing row.
     public DateTimeOffset? EscalatedAtUtc { get; private set; }
 
+    private readonly List<PrivacyRequestStep> _steps = [];
+
+    // DEC-303 (D34-P2, #7556) — the account-deletion request is steps with a state, an actor and a time. The list is
+    // append/update only and every change goes to the audit through the application command that makes it (DEC-306).
+    public IReadOnlyList<PrivacyRequestStep> Steps => _steps;
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private PrivacyRequest() { }
@@ -113,6 +119,82 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
     {
         EscalatedAtUtc = now;
         AdministratorsAlertedAtUtc = now;
+    }
+
+    // Identity is confirmed → the data is found → the spaces are notified (N of M) → execute. The deletion is irreversible, so
+    // each step requires the one before it, and the execution requires all three.
+    public void ConfirmIdentity(string actor, DateTimeOffset now)
+    {
+        RequireOpenDeletion(actor);
+        if (StepOf(PrivacyRequestStepKind.Confirmed) is not null)
+            throw new InvalidOperationException("privacy.step_already_done");
+
+        _steps.Add(new PrivacyRequestStep(PrivacyRequestStepKind.Confirmed, actor, now, 1, 1));
+    }
+
+    public void RecordFound(string actor, DateTimeOffset now)
+    {
+        RequireOpenDeletion(actor);
+        RequireDone(PrivacyRequestStepKind.Confirmed);
+        if (StepOf(PrivacyRequestStepKind.Found) is not null)
+            throw new InvalidOperationException("privacy.step_already_done");
+
+        _steps.Add(new PrivacyRequestStep(PrivacyRequestStepKind.Found, actor, now, 1, 1));
+    }
+
+    // The count moves forward only: «2 of 5» then «5 of 5». A smaller number than the one already recorded is a stale write.
+    public void RecordSpacesNotified(string actor, int notified, int total, DateTimeOffset now)
+    {
+        RequireOpenDeletion(actor);
+        RequireDone(PrivacyRequestStepKind.Found);
+        if (total < 0 || notified < 0 || notified > total)
+            throw new InvalidOperationException("privacy.step_count_invalid");
+
+        var current = StepOf(PrivacyRequestStepKind.SpacesNotified);
+        if (current is not null && (notified < current.Done || total < current.Total))
+            throw new InvalidOperationException("privacy.step_count_regressed");
+
+        var step = new PrivacyRequestStep(PrivacyRequestStepKind.SpacesNotified, actor, now, notified, total);
+        _steps.RemoveAll(x => x.Kind == PrivacyRequestStepKind.SpacesNotified);
+        _steps.Add(step);
+    }
+
+    public bool AllStepsBeforeDeletionDone =>
+        StepOf(PrivacyRequestStepKind.Confirmed) is not null
+        && StepOf(PrivacyRequestStepKind.Found) is not null
+        && StepOf(PrivacyRequestStepKind.SpacesNotified) is { } notified && notified.IsComplete;
+
+    /// <summary>
+    /// The irreversible step, which opens only after all the others (DEC-303). Completes the request and records who ran it.
+    /// </summary>
+    public void ExecuteDeletion(string actor, string? note, DateTimeOffset now)
+    {
+        RequireOpenDeletion(actor);
+        if (!AllStepsBeforeDeletionDone)
+            throw new InvalidOperationException("privacy.steps_incomplete");
+
+        _steps.Add(new PrivacyRequestStep(PrivacyRequestStepKind.Executed, actor, now, 1, 1));
+        Complete(actor, note, now);
+    }
+
+    private PrivacyRequestStep? StepOf(PrivacyRequestStepKind kind) => _steps.Find(x => x.Kind == kind);
+
+    private void RequireDone(PrivacyRequestStepKind kind)
+    {
+        if (StepOf(kind) is not { } step || !step.IsComplete)
+            throw new InvalidOperationException("privacy.steps_incomplete");
+    }
+
+    private void RequireOpenDeletion(string actor)
+    {
+        if (string.IsNullOrWhiteSpace(actor))
+            throw new InvalidOperationException("privacy.resolver_required");
+
+        if (RequestType != PrivacyRequestType.AccountDeletion)
+            throw new InvalidOperationException("privacy.steps_only_for_deletion");
+
+        if (Status is not PrivacyRequestStatus.Requested)
+            throw new InvalidOperationException("privacy.request_already_resolved");
     }
 
     /// <summary>

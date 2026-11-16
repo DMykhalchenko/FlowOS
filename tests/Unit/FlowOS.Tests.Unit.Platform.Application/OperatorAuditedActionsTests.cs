@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Domain.Privacy;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Billing;
@@ -331,6 +332,37 @@ public sealed class OperatorAuditedActionsTests
 
         AssertOneEntry(audit, action, OperatorAuditSubjectKind.PrivacyRequest, request.Id.Value, studioId: null);
         Assert.Equal("handled by hand", audit.Entries[0].Reason);
+    }
+
+    // DEC-303 / DEC-306 (#7556): every step is an entry of its own, and the deletion cannot be executed out of order.
+    [Fact]
+    public async Task AdvancePrivacyRequestStep_WritesOneEntryPerStep_AndRefusesTheExecutionBeforeTheOthers()
+    {
+        var audit = new RecordingOperatorAuditRepository();
+        var repository = new FakePrivacyRequestRepository();
+        var actorId = PlatformActorId.New();
+        await new RequestAccountDeletionHandler(repository).HandleAsync(new RequestAccountDeletionCommand(actorId), CancellationToken.None);
+        var request = Assert.Single(await repository.GetAllByActorAsync(actorId, CancellationToken.None));
+        var handler = new AdvancePrivacyRequestStepHandler(repository, audit.Trail(), TimeProvider.System);
+
+        Task Do(PrivacyRequestStepKind kind, int notified = 0, int total = 0) => handler.HandleAsync(
+            new AdvancePrivacyRequestStepCommand(request.Id, kind, TestOperator.Context, "op", notified, total), CancellationToken.None);
+
+        var early = await Assert.ThrowsAsync<InvalidOperationException>(() => Do(PrivacyRequestStepKind.Executed));
+        Assert.Equal("privacy.steps_incomplete", early.Message);
+        Assert.Empty(audit.Entries);
+
+        await Do(PrivacyRequestStepKind.Confirmed);
+        await Do(PrivacyRequestStepKind.Found);
+        await Do(PrivacyRequestStepKind.SpacesNotified, 3, 3);
+        await Do(PrivacyRequestStepKind.Executed);
+
+        Assert.Equal(
+            [OperatorAuditActions.PrivacyStepConfirmed, OperatorAuditActions.PrivacyStepFound,
+             OperatorAuditActions.PrivacyStepSpacesNotified, OperatorAuditActions.PrivacyStepExecuted],
+            audit.Entries.Select(e => e.Action));
+        Assert.Equal("3 of 3", audit.Entries[2].Reason);
+        Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
     }
 
     [Fact]
