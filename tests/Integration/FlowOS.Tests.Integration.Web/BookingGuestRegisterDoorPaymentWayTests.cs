@@ -24,7 +24,6 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Tests.TestKit;
-using FlowOS.Web.Booking;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Telegram;
 using Microsoft.AspNetCore.Identity;
