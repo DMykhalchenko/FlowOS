@@ -274,7 +274,8 @@ public sealed class CrmAdminClient : ICrmAdminClient
             lastSeen,
             usableMemberships,
             recentPage.Items,
-            avatarRef);
+            avatarRef,
+            client.IsPhoneUnconfirmed);
     }
 
     public async Task<ClientDto> CreateClientAsync(

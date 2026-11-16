@@ -120,6 +120,11 @@
             {
                 <div class="cc-source-sub">@Localizer["ClientCard.SourceAccount"]</div>
             }
+            @* DEC-282 item 5 (board DeskStudentCardPhoneUnconfirmed): a number typed without a code is said to be unproved. *@
+            @if (Card.IsPhoneUnconfirmed)
+            {
+                <div class="cc-source-sub" data-fact="phone-unconfirmed">@Localizer["ClientCard.PhoneUnconfirmed"]</div>
+            }
         </div>
     }
 

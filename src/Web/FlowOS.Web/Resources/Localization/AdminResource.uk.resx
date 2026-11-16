@@ -265,6 +265,9 @@
   <data name="ClientCard.SourceTitle" xml:space="preserve">
     <value>Звідки в списку</value>
   </data>
+  <data name="ClientCard.PhoneUnconfirmed" xml:space="preserve">
+    <value>телефон не підтверджено</value>
+  </data>
   <data name="ClientCard.Source.Booking" xml:space="preserve">
     <value>Запис на заняття</value>
   </data>
