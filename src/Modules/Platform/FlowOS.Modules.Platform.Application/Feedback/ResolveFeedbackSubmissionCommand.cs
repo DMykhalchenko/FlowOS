@@ -10,7 +10,7 @@ namespace FlowOS.Modules.Platform.Application.Feedback;
 /// An operator closes a message — New or InProgress — recording who did it and when (#5981). ResolvedBy is
 /// the operator's own <see cref="OperatorContext.Actor"/>, never a caller-supplied string (#6022).
 /// </summary>
-public sealed record ResolveFeedbackSubmissionCommand(FeedbackSubmissionId SubmissionId, OperatorContext Operator);
+public sealed record ResolveFeedbackSubmissionCommand(FeedbackSubmissionId SubmissionId, OperatorContext Operator, string Reason);
 
 public sealed class ResolveFeedbackSubmissionHandler
 {
@@ -25,6 +25,9 @@ public sealed class ResolveFeedbackSubmissionHandler
 
     public async Task HandleAsync(ResolveFeedbackSubmissionCommand command, CancellationToken cancellationToken)
     {
+        // DEC-306: the reason is asked for before anything changes (or is sent to the person).
+        var reason = OperatorAuditReason.Require(command.Reason);
+
         var submission = await _repository.FindByIdAsync(command.SubmissionId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("feedback.not_found");
 
@@ -36,7 +39,7 @@ public sealed class ResolveFeedbackSubmissionHandler
             OperatorAuditSubjectKind.FeedbackSubmission,
             command.SubmissionId.Value,
             subjectStudioId: null,
-            reason: null);
+            reason: reason);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }

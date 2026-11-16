@@ -170,6 +170,16 @@
                                             }
                                         </div>
                                     }
+                                    @* DEC-306 (board PlatformFeedback): every action here changes the message, and each goes to the audit with
+                                       this reason — the keys stay inactive without it. *@
+                                    <div class="fb-reason">
+                                        <label class="fb-reply-label" for="fb-reason-@row.Id">@Localizer["FeedbackQueue.ReasonLabel"]</label>
+                                        <input id="fb-reason-@row.Id" type="text" class="fb-reason-in" maxlength="500"
+                                               placeholder="@Localizer["FeedbackQueue.ReasonPlaceholder"]"
+                                               value="@ReasonOf(row.Id)"
+                                               @oninput="@(e => SetReason(row.Id, e.Value?.ToString()))" />
+                                        <small class="fb-reason-hint">@Localizer["FeedbackQueue.ReasonHint"]</small>
+                                    </div>
                                     @if (_editingId == row.Id)
                                     {
                                         <div class="fb-issue">
@@ -177,7 +187,7 @@
                                                    aria-label="@Localizer["FeedbackQueue.IssueField"]"
                                                    placeholder="@Localizer["FeedbackQueue.IssuePlaceholder"]"
                                                    @bind="_draft" @bind:event="oninput" />
-                                            <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
+                                            <button type="button" class="fb-act fb-act-primary" disabled="@(IsMutating(row.Id) || NoReason(row.Id))"
                                                     @onclick="@(() => SaveLinkAsync(row.Id))">
                                                 @Localizer["FeedbackQueue.IssueSave"]
                                             </button>
@@ -202,32 +212,32 @@
                                 <Actions>
                                     @if (row.ReplyChannel != FeedbackReplyChannel.None)
                                     {
-                                        <button type="button" class="fb-act fb-act-primary" disabled="@(IsMutating(row.Id) || string.IsNullOrWhiteSpace(_replyDraft))"
+                                        <button type="button" class="fb-act fb-act-primary" disabled="@(IsMutating(row.Id) || NoReason(row.Id) || string.IsNullOrWhiteSpace(_replyDraft))"
                                                 @onclick="@(() => ReplyAsync(row.Id))">
                                             @Localizer["FeedbackQueue.ReplySend"]
                                         </button>
                                     }
                                     @if (row.HandOverAllowed && !row.HandedOver)
                                     {
-                                        <button type="button" class="fb-act" disabled="@IsMutating(row.Id)"
+                                        <button type="button" class="fb-act" disabled="@(IsMutating(row.Id) || NoReason(row.Id))"
                                                 @onclick="@(() => HandOverAsync(row.Id))">
                                             @Localizer["FeedbackQueue.HandOverKey"]
                                         </button>
                                     }
                                     @if (row.Status == FeedbackSubmissionStatus.New)
                                     {
-                                        <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
+                                        <button type="button" class="fb-act fb-act-primary" disabled="@(IsMutating(row.Id) || NoReason(row.Id))"
                                                 @onclick="@(() => StartAsync(row.Id))">
                                             @Localizer["FeedbackQueue.Start"]
                                         </button>
-                                        <button type="button" class="fb-act" disabled="@IsMutating(row.Id)"
+                                        <button type="button" class="fb-act" disabled="@(IsMutating(row.Id) || NoReason(row.Id))"
                                                 @onclick="@(() => ResolveAsync(row.Id))">
                                             @Localizer["FeedbackQueue.Resolve"]
                                         </button>
                                     }
                                     else
                                     {
-                                        <button type="button" class="fb-act fb-act-primary" disabled="@IsMutating(row.Id)"
+                                        <button type="button" class="fb-act fb-act-primary" disabled="@(IsMutating(row.Id) || NoReason(row.Id))"
                                                 @onclick="@(() => ResolveAsync(row.Id))">
                                             @Localizer["FeedbackQueue.Resolve"]
                                         </button>
@@ -314,14 +324,28 @@
         }
     }
 
-    private Task StartAsync(Guid id) => ActAsync(id, () => FeedbackAdmin.StartAsync(id, _operatorContext, CancellationToken.None));
+    // DEC-306: one reason for the message the operator is working on; it belongs to that message only and is spent by the action.
+    private Guid? _reasonId;
+    private string? _reason;
+
+    private string? ReasonOf(Guid id) => _reasonId == id ? _reason : null;
+
+    private bool NoReason(Guid id) => string.IsNullOrWhiteSpace(ReasonOf(id));
+
+    private void SetReason(Guid id, string? value)
+    {
+        _reasonId = id;
+        _reason = value;
+    }
+
+    private Task StartAsync(Guid id) => ActAsync(id, () => FeedbackAdmin.StartAsync(id, _operatorContext, ReasonOf(id)!, CancellationToken.None));
 
     private Task ResolveAsync(Guid id) =>
-        ActAsync(id, () => FeedbackAdmin.ResolveAsync(id, _operatorContext, CancellationToken.None));
+        ActAsync(id, () => FeedbackAdmin.ResolveAsync(id, _operatorContext, ReasonOf(id)!, CancellationToken.None));
 
     private async Task ActAsync(Guid id, Func<Task<FeedbackResult>> act)
     {
-        if (_mutatingId is not null) return;
+        if (_mutatingId is not null || NoReason(id)) return;
         _mutatingId = id;
         _message = null;
 
@@ -330,6 +354,7 @@
             var result = await act();
             if (result.Success)
             {
+                _reason = null;
                 // The row changing or leaving IS the feedback, and it is where the operator is already
                 // looking — so no toast (same rule as the lead and privacy queues).
                 await LoadAsync();
@@ -355,13 +380,13 @@
     private async Task ReplyAsync(Guid id)
     {
         var text = _replyDraft;
-        await ActAsync(id, () => FeedbackAdmin.ReplyAsync(id, text, _operatorContext, CancellationToken.None));
+        await ActAsync(id, () => FeedbackAdmin.ReplyAsync(id, text, _operatorContext, ReasonOf(id)!, CancellationToken.None));
         if (string.IsNullOrWhiteSpace(_message))
             _replyDraft = null;
     }
 
     private Task HandOverAsync(Guid id) =>
-        ActAsync(id, () => FeedbackAdmin.HandOverAsync(id, _operatorContext, CancellationToken.None));
+        ActAsync(id, () => FeedbackAdmin.HandOverAsync(id, _operatorContext, ReasonOf(id)!, CancellationToken.None));
 
     // The issue is always in the product repo; only its number is entered (spec → Issue link).
     private const string IssueUrlBase = "https://github.com/DMykhalchenko/FlowOS/issues/";
@@ -398,7 +423,7 @@
             number = parsed;
         }
 
-        await ActAsync(id, () => FeedbackAdmin.LinkIssueAsync(id, number, _operatorContext, CancellationToken.None));
+        await ActAsync(id, () => FeedbackAdmin.LinkIssueAsync(id, number, _operatorContext, ReasonOf(id)!, CancellationToken.None));
         if (string.IsNullOrWhiteSpace(_message))
             CancelEdit();
     }
@@ -422,6 +447,7 @@
         "feedback.invalid_transition" => Localizer["FeedbackQueue.ErrInvalidTransition"],
         "feedback.not_found" => Localizer["FeedbackQueue.ErrNotFound"],
         "feedback.issue_number_invalid" => Localizer["FeedbackQueue.ErrIssueNumber"],
+        "platform.audit_reason_required" => Localizer["FeedbackQueue.ErrReasonRequired"],
         "feedback.reply_not_wanted" => Localizer["FeedbackQueue.ErrReplyNotWanted"],
         "feedback.reply_no_channel" => Localizer["FeedbackQueue.ErrReplyNoChannel"],
         "feedback.reply_not_delivered" => Localizer["FeedbackQueue.ErrReplyNotDelivered"],

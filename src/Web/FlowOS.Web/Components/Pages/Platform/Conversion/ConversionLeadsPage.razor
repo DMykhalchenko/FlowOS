@@ -187,7 +187,7 @@
                                 <li class="cl-step @(st.Done ? "cl-step-done" : null) @(st.Act is null ? "cl-step-static" : null)">
                                     @if (st.Act is not null)
                                     {
-                                        <button type="button" class="cl-step-btn" disabled="@_busy" @onclick="@(() => RunAsync(lead.Id, st.Act!))">
+                                        <button type="button" class="cl-step-btn" disabled="@(_busy || NoReason(lead.Id))" @onclick="@(() => RunAsync(lead.Id, st.Act!))">
                                             <span class="cl-step-mark" aria-hidden="true"></span>
                                             <span class="cl-step-text">
                                                 <span class="cl-step-name">@st.Name</span>
@@ -218,6 +218,17 @@
                             }
                         </ol>
 
+                        @* DEC-306 (board PlatformLeads): every key here changes the lead or shows its contact, and goes to the audit with this
+                           reason — the keys stay inactive without it. *@
+                        <div class="cl-reason">
+                            <label class="cl-reason-label" for="cl-reason-@lead.Id">@Localizer["ConversionLeadQueue.ReasonLabel"]</label>
+                            <input id="cl-reason-@lead.Id" type="text" class="cl-reason-in" maxlength="500"
+                                   placeholder="@Localizer["ConversionLeadQueue.ReasonPlaceholder"]"
+                                   value="@ReasonOf(lead.Id)"
+                                   @oninput="@(e => SetReason(lead.Id, e.Value?.ToString()))" />
+                            <small class="cl-reason-hint">@Localizer["ConversionLeadQueue.ReasonHint"]</small>
+                        </div>
+
                         <p class="cl-panel-note">@Localizer["ConversionLeadQueue.PanelNote"]</p>
 
                         @if (!open)
@@ -226,10 +237,10 @@
                         }
                             </ChildContent>
                             <Actions>
-                            <button type="button" class="cl-key cl-key-primary" disabled="@(!CanReveal(lead) || _busy)" @onclick="@(() => RevealAsync(lead.Id))">
+                            <button type="button" class="cl-key cl-key-primary" disabled="@(!CanReveal(lead) || _busy || NoReason(lead.Id))" @onclick="@(() => RevealAsync(lead.Id))">
                                 @Localizer["ConversionLeadQueue.RevealContact"]
                             </button>
-                            <button type="button" class="cl-key" disabled="@(!open || _busy)" @onclick="@(() => RunAsync(lead.Id, DismissAction))">
+                            <button type="button" class="cl-key" disabled="@(!open || _busy || NoReason(lead.Id))" @onclick="@(() => RunAsync(lead.Id, DismissAction))">
                                 @Localizer["ConversionLeadQueue.NotNow"]
                             </button>
                         </Actions>
@@ -376,17 +387,31 @@
 
     // «Звʼязалися» and «не зараз» are the resolve command; the three later steps are the advance command.
     private Func<Guid, Task<ConversionLeadResult>> AnsweredAction =>
-        id => LeadAdmin.ResolveAsync(id, answered: true, _operatorContext, CancellationToken.None);
+        id => LeadAdmin.ResolveAsync(id, answered: true, _operatorContext, ReasonOf(id)!, CancellationToken.None);
 
     private Func<Guid, Task<ConversionLeadResult>> DismissAction =>
-        id => LeadAdmin.ResolveAsync(id, answered: false, _operatorContext, CancellationToken.None);
+        id => LeadAdmin.ResolveAsync(id, answered: false, _operatorContext, ReasonOf(id)!, CancellationToken.None);
 
     private Func<Guid, Task<ConversionLeadResult>> AdvanceAction(ConversionLeadStep step) =>
-        id => LeadAdmin.AdvanceAsync(id, step, _operatorContext, CancellationToken.None);
+        id => LeadAdmin.AdvanceAsync(id, step, _operatorContext, ReasonOf(id)!, CancellationToken.None);
+
+    // DEC-306: one reason for the lead the operator is working on; it belongs to that lead only and is spent by the action.
+    private Guid? _reasonId;
+    private string? _reason;
+
+    private string? ReasonOf(Guid id) => _reasonId == id ? _reason : null;
+
+    private bool NoReason(Guid id) => string.IsNullOrWhiteSpace(ReasonOf(id));
+
+    private void SetReason(Guid id, string? value)
+    {
+        _reasonId = id;
+        _reason = value;
+    }
 
     private async Task RunAsync(Guid id, Func<Guid, Task<ConversionLeadResult>> action)
     {
-        if (_busy) return;
+        if (_busy || NoReason(id)) return;
         _busy = true;
         _message = null;
 
@@ -395,6 +420,7 @@
             var result = await action(id);
             if (result.Success)
             {
+                _reason = null;
                 await LoadAsync();
                 // The lead goes where its new state is, and the panel stays on it: the operator is mid-way through its steps.
                 FollowToItsChip(id);
@@ -430,17 +456,18 @@
 
     private async Task RevealAsync(Guid id)
     {
-        if (_busy) return;
+        if (_busy || NoReason(id)) return;
         _busy = true;
         _message = null;
 
         try
         {
-            var result = await LeadAdmin.RevealContactAsync(id, _operatorContext, CancellationToken.None);
+            var result = await LeadAdmin.RevealContactAsync(id, _operatorContext, ReasonOf(id)!, CancellationToken.None);
             if (result.Success)
             {
                 _revealedId = id;
                 _revealedValue = result.Value;
+                _reason = null;
             }
             else
             {
@@ -460,6 +487,7 @@
 
     private string MapError(string? errorCode) => errorCode switch
     {
+        "platform.audit_reason_required" => Localizer["ConversionLeadQueue.ErrReasonRequired"],
         "conversion.lead_already_resolved" => Localizer["ConversionLeadQueue.ErrAlreadyResolved"],
         "conversion.lead_not_found" => Localizer["ConversionLeadQueue.ErrNotFound"],
         "conversion.contact_not_kept" => Localizer["ConversionLeadQueue.ErrContactNotKept"],

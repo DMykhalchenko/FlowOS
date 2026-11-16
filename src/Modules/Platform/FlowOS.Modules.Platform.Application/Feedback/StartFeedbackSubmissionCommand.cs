@@ -9,7 +9,7 @@ namespace FlowOS.Modules.Platform.Application.Feedback;
 /// <summary>
 /// An operator takes a New message into work (#5981).
 /// </summary>
-public sealed record StartFeedbackSubmissionCommand(FeedbackSubmissionId SubmissionId, OperatorContext Operator);
+public sealed record StartFeedbackSubmissionCommand(FeedbackSubmissionId SubmissionId, OperatorContext Operator, string Reason);
 
 public sealed class StartFeedbackSubmissionHandler
 {
@@ -24,6 +24,9 @@ public sealed class StartFeedbackSubmissionHandler
 
     public async Task HandleAsync(StartFeedbackSubmissionCommand command, CancellationToken cancellationToken)
     {
+        // DEC-306: the reason is asked for before anything changes (or is sent to the person).
+        var reason = OperatorAuditReason.Require(command.Reason);
+
         var submission = await _repository.FindByIdAsync(command.SubmissionId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("feedback.not_found");
 
@@ -35,7 +38,7 @@ public sealed class StartFeedbackSubmissionHandler
             OperatorAuditSubjectKind.FeedbackSubmission,
             command.SubmissionId.Value,
             subjectStudioId: null,
-            reason: null);
+            reason: reason);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }

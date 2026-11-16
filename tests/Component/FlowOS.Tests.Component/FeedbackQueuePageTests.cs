@@ -175,6 +175,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         Assert.True(key.HasAttribute("disabled"));
 
         cut.Find(".fb-reply-text").Input("Fixed in the next release");
+        GiveReason(cut);
         cut.FindAll(".plc .fb-act").First(b => b.TextContent.Trim() == "Reply").Click();
 
         Assert.Equal((item.Id, "Fixed in the next release"), Assert.Single(_client.Replied));
@@ -204,6 +205,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
 
+        GiveReason(cut);
         cut.FindAll(".plc .fb-act").First(b => b.TextContent.Trim() == "Hand over to the space").Click();
 
         Assert.Equal(item.Id, Assert.Single(_client.HandedOver));
@@ -217,6 +219,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
 
+        GiveReason(cut);
         cut.Find(".fb-act-primary").Click();
 
         cut.WaitForAssertion(() => Assert.Contains(item.Id, _client.Started));
@@ -233,6 +236,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
 
+        GiveReason(cut);
         cut.FindAll(".fb-act")[1].Click();
 
         cut.WaitForAssertion(() =>
@@ -257,6 +261,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
 
+        GiveReason(cut);
         cut.Find(".fb-act-primary").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
@@ -358,8 +363,10 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
 
+        GiveReason(cut);
         cut.FindAll(".fb-act")[1].Click();
         cut.Find(".fb-field").Input("#6931");
+        GiveReason(cut);
         cut.FindAll(".fb-issue .fb-act")[0].Click();
 
         cut.WaitForAssertion(() =>
@@ -382,6 +389,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
         cut.Find(".fb-issue .fb-more").Click();
         Assert.Equal("12", cut.Find(".fb-field").GetAttribute("value"));
         cut.Find(".fb-field").Input(string.Empty);
+        GiveReason(cut);
         cut.FindAll(".fb-issue .fb-act")[0].Click();
 
         cut.WaitForAssertion(() => Assert.Null(Assert.Single(_client.Linked).Number));
@@ -401,6 +409,7 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
 
         cut.FindAll(".fb-act")[2].Click();
         cut.Find(".fb-field").Input(draft);
+        GiveReason(cut);
         cut.FindAll(".fb-issue .fb-act")[0].Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
@@ -449,10 +458,36 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
             => Task.FromResult(allow);
     }
 
+    [Fact]
+    public void WithoutAReason_EveryKeyThatChangesTheMessage_IsInactive_AndTheReasonTravelsWithTheAction()
+    {
+        var item = Item("fresh", FeedbackSubmissionStatus.New, hasSpace: true, handOverAllowed: true, channel: FeedbackReplyChannel.Email);
+        _client.Items.Add(item);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fb-row-item")));
+        cut.Find(".fb-reply-text").Input("Fixed in the next release");
+
+        string[] keys = ["Reply", "Hand over to the space", "Take on", "Resolved"];
+        foreach (var key in keys)
+            Assert.True(cut.FindAll(".plc .fb-act").First(b => b.TextContent.Trim() == key).HasAttribute("disabled"), key);
+
+        GiveReason(cut);
+
+        foreach (var key in keys)
+            Assert.False(cut.FindAll(".plc .fb-act").First(b => b.TextContent.Trim() == key).HasAttribute("disabled"), key);
+        cut.FindAll(".plc .fb-act").First(b => b.TextContent.Trim() == "Take on").Click();
+        cut.WaitForAssertion(() => Assert.Equal(["the reason for the audit"], _client.Reasons));
+    }
+
+    // DEC-306: every key that changes a message waits for the reason; this is the operator typing it.
+    private static void GiveReason(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.Find(".fb-reason-in").Input("the reason for the audit");
+
     private sealed class FakeFeedbackAdminClient : IFeedbackAdminClient
     {
         public List<FeedbackQueueItem> Items { get; } = [];
         public List<Guid> Started { get; } = [];
+        public List<string> Reasons { get; } = [];
         public List<(Guid Id, OperatorContext Operator)> Resolved { get; } = [];
         public List<(Guid Id, int? Number, OperatorContext Operator)> Linked { get; } = [];
         public FeedbackResult StartResult { get; set; } = FeedbackResult.Ok();
@@ -464,8 +499,9 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
             return Task.FromResult<IReadOnlyList<FeedbackQueueItem>>([.. Items]);
         }
 
-        public Task<FeedbackResult> StartAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken)
+        public Task<FeedbackResult> StartAsync(Guid submissionId, OperatorContext @operator, string reason, CancellationToken cancellationToken)
         {
+            Reasons.Add(reason);
             Started.Add(submissionId);
             if (StartResult.Success)
             {
@@ -478,31 +514,35 @@ public sealed class FeedbackQueuePageTests : FlowOSTestContext
 
         public List<Guid> HandedOver { get; } = [];
 
-        public Task<FeedbackResult> HandOverAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken)
+        public Task<FeedbackResult> HandOverAsync(Guid submissionId, OperatorContext @operator, string reason, CancellationToken cancellationToken)
         {
+            Reasons.Add(reason);
             HandedOver.Add(submissionId);
             return Task.FromResult(FeedbackResult.Ok());
         }
 
         public List<(Guid Id, string? Text)> Replied { get; } = [];
 
-        public Task<FeedbackResult> ReplyAsync(Guid submissionId, string? text, OperatorContext @operator, CancellationToken cancellationToken)
+        public Task<FeedbackResult> ReplyAsync(Guid submissionId, string? text, OperatorContext @operator, string reason, CancellationToken cancellationToken)
         {
+            Reasons.Add(reason);
             Replied.Add((submissionId, text));
             return Task.FromResult(FeedbackResult.Ok());
         }
 
         public Task<FeedbackResult> LinkIssueAsync(
-            Guid submissionId, int? issueNumber, OperatorContext @operator, CancellationToken cancellationToken)
+            Guid submissionId, int? issueNumber, OperatorContext @operator, string reason, CancellationToken cancellationToken)
         {
+            Reasons.Add(reason);
             Linked.Add((submissionId, issueNumber, @operator));
             var i = Items.FindIndex(x => x.Id == submissionId);
             Items[i] = Items[i] with { LinkedIssueNumber = issueNumber };
             return Task.FromResult(FeedbackResult.Ok());
         }
 
-        public Task<FeedbackResult> ResolveAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken)
+        public Task<FeedbackResult> ResolveAsync(Guid submissionId, OperatorContext @operator, string reason, CancellationToken cancellationToken)
         {
+            Reasons.Add(reason);
             Resolved.Add((submissionId, @operator));
             Items.RemoveAll(x => x.Id == submissionId);
             return Task.FromResult(FeedbackResult.Ok());

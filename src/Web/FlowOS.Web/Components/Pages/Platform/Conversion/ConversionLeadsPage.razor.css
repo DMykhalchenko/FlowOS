@@ -561,3 +561,34 @@
         background: color-mix(in srgb, var(--sumi) 8%, transparent);
     }
 }
+
+/* DEC-306: the reason row — the PlatformUsers «Причина» row. */
+.cl-reason {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 12px;
+}
+
+.cl-reason-label,
+.cl-reason-hint {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.cl-reason-in {
+    width: 100%;
+    min-height: 44px;
+    font-family: var(--sans);
+    font-size: 16px;
+    color: var(--sumi);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    padding: 0 2px;
+}
+
+.cl-reason-in:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

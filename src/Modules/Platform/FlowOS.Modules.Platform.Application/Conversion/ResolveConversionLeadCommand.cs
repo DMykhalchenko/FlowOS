@@ -10,7 +10,7 @@ namespace FlowOS.Modules.Platform.Application.Conversion;
 /// An operator records that they got in touch with a lead — or decided it needs no reply (#4076).
 /// ResolvedBy is the operator's own <see cref="OperatorContext.Actor"/>, never a caller-supplied string (#6022).
 /// </summary>
-public sealed record ResolveConversionLeadCommand(ConversionLeadId LeadId, bool Answered, OperatorContext Operator);
+public sealed record ResolveConversionLeadCommand(ConversionLeadId LeadId, bool Answered, OperatorContext Operator, string Reason);
 
 public sealed class ResolveConversionLeadHandler
 {
@@ -25,6 +25,9 @@ public sealed class ResolveConversionLeadHandler
 
     public async Task HandleAsync(ResolveConversionLeadCommand command, CancellationToken cancellationToken)
     {
+        // DEC-306: the reason is asked for before anything changes.
+        var reason = OperatorAuditReason.Require(command.Reason);
+
         var lead = await _repository.FindByIdAsync(command.LeadId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("conversion.lead_not_found");
 
@@ -39,7 +42,7 @@ public sealed class ResolveConversionLeadHandler
             OperatorAuditSubjectKind.ConversionLead,
             command.LeadId.Value,
             subjectStudioId: null,
-            reason: null);
+            reason: reason);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }

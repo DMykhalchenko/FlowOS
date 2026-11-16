@@ -3694,6 +3694,18 @@
   <data name="FeedbackQueue.ReplySend" xml:space="preserve">
     <value>Відповісти</value>
   </data>
+  <data name="FeedbackQueue.ReasonLabel" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="FeedbackQueue.ReasonPlaceholder" xml:space="preserve">
+    <value>Чому ви це робите</value>
+  </data>
+  <data name="FeedbackQueue.ReasonHint" xml:space="preserve">
+    <value>Обовʼязково · піде в Аудит. Без причини кнопки неактивні.</value>
+  </data>
+  <data name="FeedbackQueue.ErrReasonRequired" xml:space="preserve">
+    <value>Спершу напишіть причину: вона піде в Аудит.</value>
+  </data>
   <data name="FeedbackQueue.ReplyDone" xml:space="preserve">
     <value>Відповідь надіслано.</value>
   </data>
@@ -7956,6 +7968,18 @@
   </data>
   <data name="ConversionLeadQueue.RevealContact" xml:space="preserve">
     <value>Показати контакт</value>
+  </data>
+  <data name="ConversionLeadQueue.ReasonLabel" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="ConversionLeadQueue.ReasonPlaceholder" xml:space="preserve">
+    <value>Чому ви це робите</value>
+  </data>
+  <data name="ConversionLeadQueue.ReasonHint" xml:space="preserve">
+    <value>Обовʼязково · піде в Аудит. Без причини кнопки неактивні.</value>
+  </data>
+  <data name="ConversionLeadQueue.ErrReasonRequired" xml:space="preserve">
+    <value>Спершу напишіть причину: вона піде в Аудит.</value>
   </data>
   <data name="ConversionLeadQueue.NotNow" xml:space="preserve">
     <value>Не зараз</value>

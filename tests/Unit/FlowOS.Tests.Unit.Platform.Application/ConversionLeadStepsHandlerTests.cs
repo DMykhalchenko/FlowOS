@@ -32,7 +32,7 @@ public class ConversionLeadStepsHandlerTests
             lead.ShowBooking(TestOperator.Context.Actor, Now);
 
         await new AdvanceConversionLeadHandler(repository, audit.Trail())
-            .HandleAsync(new AdvanceConversionLeadCommand(lead.Id, step, TestOperator.Context), Now, CancellationToken.None);
+            .HandleAsync(new AdvanceConversionLeadCommand(lead.Id, step, TestOperator.Context, "a reason for the audit"), Now, CancellationToken.None);
 
         var entry = Assert.Single(audit.Entries);
         Assert.Equal(action, entry.Action);
@@ -48,7 +48,7 @@ public class ConversionLeadStepsHandlerTests
         var lead = await StoredRequestAsync(repository);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new AdvanceConversionLeadHandler(repository, audit.Trail())
-            .HandleAsync(new AdvanceConversionLeadCommand(lead.Id, ConversionLeadStep.SpaceCreated, TestOperator.Context), Now, CancellationToken.None));
+            .HandleAsync(new AdvanceConversionLeadCommand(lead.Id, ConversionLeadStep.SpaceCreated, TestOperator.Context, "a reason for the audit"), Now, CancellationToken.None));
 
         Assert.Equal("conversion.lead_step_out_of_order", ex.Message);
         Assert.Empty(audit.Entries);
@@ -63,7 +63,7 @@ public class ConversionLeadStepsHandlerTests
         var lead = await StoredRequestAsync(repository, "@maria_yoga");
 
         var revealed = await new RevealConversionLeadContactHandler(repository, audit.Trail())
-            .HandleAsync(new RevealConversionLeadContactCommand(lead.Id, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new RevealConversionLeadContactCommand(lead.Id, TestOperator.Context, "a reason for the audit"), CancellationToken.None);
 
         Assert.Equal(new RevealedLeadContact(LeadContactKind.Telegram, "@maria_yoga"), revealed);
         var entry = Assert.Single(audit.Entries);
@@ -71,6 +71,25 @@ public class ConversionLeadStepsHandlerTests
         Assert.Equal(TestOperator.Context.Actor, entry.ActorId);
         Assert.Equal(lead.Id.Value, entry.SubjectId);
         Assert.Equal(1, repository.SaveCount);
+    }
+
+    // DEC-306 (#7560): a contact is never shown without the reason, and a blank one writes nothing.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task RevealContact_WithoutAReason_IsRefused_ShowsNothing_AndAuditsNothing(string? reason)
+    {
+        var audit = new RecordingOperatorAuditRepository();
+        var repository = new FakeConversionLeadRepository();
+        var lead = await StoredRequestAsync(repository, "@maria_yoga");
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new RevealConversionLeadContactHandler(repository, audit.Trail())
+            .HandleAsync(new RevealConversionLeadContactCommand(lead.Id, TestOperator.Context, reason!), CancellationToken.None));
+
+        Assert.Equal("platform.audit_reason_required", ex.Message);
+        Assert.Empty(audit.Entries);
+        Assert.Equal(0, repository.SaveCount);
     }
 
     [Fact]
@@ -82,7 +101,7 @@ public class ConversionLeadStepsHandlerTests
         lead.Dismiss(TestOperator.Context.Actor, Now);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new RevealConversionLeadContactHandler(repository, audit.Trail())
-            .HandleAsync(new RevealConversionLeadContactCommand(lead.Id, TestOperator.Context), CancellationToken.None));
+            .HandleAsync(new RevealConversionLeadContactCommand(lead.Id, TestOperator.Context, "a reason for the audit"), CancellationToken.None));
 
         Assert.Equal("conversion.contact_not_kept", ex.Message);
         Assert.Empty(audit.Entries);

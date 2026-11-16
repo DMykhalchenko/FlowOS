@@ -181,8 +181,30 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-row-item")));
 
         Assert.Equal(["Contacted"], cut.FindAll(".cl-step-btn").Select(b => b.QuerySelector(".cl-step-name")!.TextContent));
+        // DEC-306: no key that changes the lead or shows its contact is active without the reason.
+        Assert.True(cut.Find(".cl-key-primary").HasAttribute("disabled"));
+        Assert.True(cut.FindAll(".cl-key")[1].HasAttribute("disabled"));
+        Assert.True(cut.Find(".cl-step-btn").HasAttribute("disabled"));
+
+        GiveReason(cut);
+
         Assert.False(cut.Find(".cl-key-primary").HasAttribute("disabled"));
         Assert.False(cut.FindAll(".cl-key")[1].HasAttribute("disabled"));
+        Assert.False(cut.Find(".cl-step-btn").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void TheReason_TravelsWithTheAction_AndIsSpentByIt()
+    {
+        _client.All.Add(Lead("fresh", masked: "@k•••a"));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-row-item")));
+
+        GiveReason(cut);
+        cut.FindAll(".cl-key")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(["the reason for the audit"], _client.Reasons));
+        cut.WaitForAssertion(() => Assert.Equal(string.Empty, cut.Find(".cl-reason-in").GetAttribute("value") ?? string.Empty));
     }
 
     [Fact]
@@ -193,6 +215,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-row-item")));
 
+        GiveReason(cut);
         cut.Find(".cl-step-btn").Click();
 
         cut.WaitForAssertion(() => Assert.Equal((item.Id, true), Assert.Single(_client.Resolved)));
@@ -208,6 +231,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-row-item")));
 
+        GiveReason(cut);
         cut.FindAll(".cl-key")[1].Click();
 
         cut.WaitForAssertion(() => Assert.Equal((item.Id, false), Assert.Single(_client.Resolved)));
@@ -239,6 +263,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         cut.FindAll(".cl-chip")[1].Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-step-btn")));
+        GiveReason(cut);
         cut.Find(".cl-step-btn").Click();
 
         cut.WaitForAssertion(() => Assert.Equal((item.Id, ConversionLeadStep.BookingShown), Assert.Single(_client.Advanced)));
@@ -253,6 +278,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         cut.FindAll(".cl-chip")[1].Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-step-btn")));
+        GiveReason(cut);
         cut.Find(".cl-step-btn").Click();
 
         cut.WaitForAssertion(() => Assert.Equal(ConversionLeadStep.SpaceCreated, Assert.Single(_client.Advanced).Step));
@@ -284,6 +310,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cl-row-item").Count));
 
+        GiveReason(cut);
         cut.Find(".cl-key-primary").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("@kora_studio", cut.Find(".plc").TextContent));
@@ -303,6 +330,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-row-item")));
 
+        GiveReason(cut);
         cut.Find(".cl-key-primary").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
@@ -327,6 +355,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-row-item")));
 
+        GiveReason(cut);
         cut.Find(".cl-step-btn").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
@@ -356,6 +385,7 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-row-item")));
         _client.ThrowOnCall = _client.GetCalls + 2;
 
+        GiveReason(cut);
         cut.Find(".cl-step-btn").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
@@ -404,12 +434,17 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
             => Task.FromResult(allow);
     }
 
+    // DEC-306: every key that changes a lead, or shows its contact, waits for the reason; this is the operator typing it.
+    private static void GiveReason(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.Find(".cl-reason-in").Input("the reason for the audit");
+
     private sealed class FakeConversionLeadAdminClient : IConversionLeadAdminClient
     {
         public List<ConversionLeadQueueRow> All { get; } = [];
         public List<(Guid Id, bool Answered)> Resolved { get; } = [];
         public List<(Guid Id, ConversionLeadStep Step)> Advanced { get; } = [];
         public List<Guid> Revealed { get; } = [];
+        public List<string> Reasons { get; } = [];
         public ConversionLeadResult ResolveResult { get; set; } = ConversionLeadResult.Ok();
         public ConversionLeadRevealResult RevealResult { get; set; } = ConversionLeadRevealResult.Fail("conversion.contact_not_kept");
         public IReadOnlyList<ConversionLeadCityCount> Cities { get; set; } = [];
@@ -433,8 +468,9 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         }
 
         public Task<ConversionLeadResult> AdvanceAsync(
-            Guid leadId, ConversionLeadStep step, OperatorContext @operator, CancellationToken cancellationToken)
+            Guid leadId, ConversionLeadStep step, OperatorContext @operator, string reason, CancellationToken cancellationToken)
         {
+            Reasons.Add(reason);
             Advanced.Add((leadId, step));
             Replace(leadId, row => step switch
             {
@@ -446,8 +482,9 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
         }
 
         public Task<ConversionLeadRevealResult> RevealContactAsync(
-            Guid leadId, OperatorContext @operator, CancellationToken cancellationToken)
+            Guid leadId, OperatorContext @operator, string reason, CancellationToken cancellationToken)
         {
+            Reasons.Add(reason);
             Revealed.Add(leadId);
             return Task.FromResult(RevealResult);
         }
@@ -456,8 +493,9 @@ public sealed class ConversionLeadsPageTests : FlowOSTestContext
             => Task.FromResult(Cities);
 
         public Task<ConversionLeadResult> ResolveAsync(
-            Guid leadId, bool answered, OperatorContext @operator, CancellationToken cancellationToken)
+            Guid leadId, bool answered, OperatorContext @operator, string reason, CancellationToken cancellationToken)
         {
+            Reasons.Add(reason);
             Resolved.Add((leadId, answered));
             if (ResolveResult.Success)
             {

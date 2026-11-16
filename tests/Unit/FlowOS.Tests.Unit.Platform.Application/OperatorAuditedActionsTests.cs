@@ -282,7 +282,7 @@ public sealed class OperatorAuditedActionsTests
         await repository.AddAsync(lead, CancellationToken.None);
 
         await new ResolveConversionLeadHandler(repository, audit.Trail())
-            .HandleAsync(new ResolveConversionLeadCommand(lead.Id, answered, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new ResolveConversionLeadCommand(lead.Id, answered, TestOperator.Context, "a reason for the audit"), CancellationToken.None);
 
         AssertOneEntry(audit, action, OperatorAuditSubjectKind.ConversionLead, lead.Id.Value, studioId: null);
     }
@@ -298,7 +298,7 @@ public sealed class OperatorAuditedActionsTests
         await repository.AddAsync(submission, CancellationToken.None);
 
         await new StartFeedbackSubmissionHandler(repository, audit.Trail())
-            .HandleAsync(new StartFeedbackSubmissionCommand(submission.Id, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new StartFeedbackSubmissionCommand(submission.Id, TestOperator.Context, "a reason for the audit"), CancellationToken.None);
 
         AssertOneEntry(audit, OperatorAuditActions.FeedbackStart, OperatorAuditSubjectKind.FeedbackSubmission, submission.Id.Value, studioId: null);
     }
@@ -312,7 +312,7 @@ public sealed class OperatorAuditedActionsTests
         await repository.AddAsync(submission, CancellationToken.None);
 
         await new ResolveFeedbackSubmissionHandler(repository, audit.Trail())
-            .HandleAsync(new ResolveFeedbackSubmissionCommand(submission.Id, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new ResolveFeedbackSubmissionCommand(submission.Id, TestOperator.Context, "a reason for the audit"), CancellationToken.None);
 
         AssertOneEntry(audit, OperatorAuditActions.FeedbackResolve, OperatorAuditSubjectKind.FeedbackSubmission, submission.Id.Value, studioId: null);
         Assert.Equal(TestOperator.Context.Actor, submission.ResolvedBy);
@@ -327,7 +327,7 @@ public sealed class OperatorAuditedActionsTests
         await repository.AddAsync(submission, CancellationToken.None);
 
         await new LinkFeedbackSubmissionIssueHandler(repository, audit.Trail())
-            .HandleAsync(new LinkFeedbackSubmissionIssueCommand(submission.Id, 6931, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new LinkFeedbackSubmissionIssueCommand(submission.Id, 6931, TestOperator.Context, "a reason for the audit"), CancellationToken.None);
 
         AssertOneEntry(audit, OperatorAuditActions.FeedbackLinkIssue, OperatorAuditSubjectKind.FeedbackSubmission, submission.Id.Value, studioId: null);
     }

@@ -11,7 +11,7 @@ namespace FlowOS.Modules.Platform.Application.Conversion;
 /// It is a read that writes — the audit entry is staged and saved in the same call that returns the value, so a contact
 /// is never shown without the record of who looked at it.
 /// </summary>
-public sealed record RevealConversionLeadContactCommand(ConversionLeadId LeadId, OperatorContext Operator);
+public sealed record RevealConversionLeadContactCommand(ConversionLeadId LeadId, OperatorContext Operator, string Reason);
 
 public sealed record RevealedLeadContact(LeadContactKind Kind, string Value);
 
@@ -28,6 +28,9 @@ public sealed class RevealConversionLeadContactHandler
 
     public async Task<RevealedLeadContact> HandleAsync(RevealConversionLeadContactCommand command, CancellationToken cancellationToken)
     {
+        // DEC-306: a contact is never shown without the reason — it is asked for before the lead is even read.
+        var reason = OperatorAuditReason.Require(command.Reason);
+
         var lead = await _repository.FindByIdAsync(command.LeadId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("conversion.lead_not_found");
 
@@ -39,7 +42,7 @@ public sealed class RevealConversionLeadContactHandler
             OperatorAuditSubjectKind.ConversionLead,
             command.LeadId.Value,
             subjectStudioId: null,
-            reason: null);
+            reason: reason);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return new RevealedLeadContact(contact.Kind, contact.Value);
