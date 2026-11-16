@@ -1223,6 +1223,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.WaitlistPr
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.ClientInvitationAcceptedOccurrenceRelationHandler>();
 // #7675 — the student's booking note goes with the client (ClientDataErased) and with the account (AccountDeletion).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStudentNoteClientErasureHandler>();
+// #7481 — the teacher's one-time copy of the client's first name goes with the client (INV-REL-004).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.TeacherClientProfileErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStudentNoteAccountErasureHandler>();
 // #7845 — a deleted account takes its messages: the texts are redacted and the threads become read-only (D24-Q7, D38-D1).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Conversations.ConversationsAccountErasureHandler>();

@@ -412,6 +412,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         if (IsErased)
             return;
 
+        var linkedActorId = LinkedActorId;
         FirstName = "[erased]";
         LastName = "[erased]";
         // Per-client: uq_clients_tenant_email is unique on (tenant_id, email), so a shared literal fails the second erase.
@@ -420,6 +421,6 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         LinkedActorId = null;
         PrivateNote = null;
         IsErased = true;
-        _events.Add(new ClientDataErased(TenantId, Id, now));
+        _events.Add(new ClientDataErased(TenantId, Id, now, linkedActorId));
     }
 }

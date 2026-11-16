@@ -32,6 +32,10 @@ public sealed class EfTeacherClientRepository : ITeacherClientRepository
         => _db.TeacherClientProfiles.FirstOrDefaultAsync(
             p => p.TeacherId == teacherId && p.ClientActorId == clientActorId, cancellationToken);
 
+    public async Task<IReadOnlyList<TeacherClientProfile>> FindProfilesByClientActorAsync(
+        PlatformActorId clientActorId, CancellationToken cancellationToken)
+        => await _db.TeacherClientProfiles.Where(p => p.ClientActorId == clientActorId).ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public Task AddProfileAsync(TeacherClientProfile profile, CancellationToken cancellationToken)
     {
         _db.TeacherClientProfiles.Add(profile);
