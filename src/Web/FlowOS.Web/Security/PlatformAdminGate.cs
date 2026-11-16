@@ -20,6 +20,9 @@ namespace FlowOS.Web.Security;
 public interface IPlatformAdminGate
 {
     Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask);
+
+    /// <summary>DEC-319 (#7580): may the caller work the privacy requests and the legal documents — an Owner, an Admin or a holder of «Юрист».</summary>
+    Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask);
 }
 
 public sealed class PlatformAdminGate : IPlatformAdminGate
@@ -38,6 +41,16 @@ public sealed class PlatformAdminGate : IPlatformAdminGate
         // The same IAuthorizationService that backs every [Authorize(Policy = …)] — one interpretation
         // of the policy, never a second hand-rolled copy (#2723).
         return await _permissions.IsAuthorizedAsync(state.User, AuthorizationPolicies.PlatformAdmin)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask)
+    {
+        if (authenticationStateTask is null)
+            return false;
+
+        var state = await authenticationStateTask.ConfigureAwait(false);
+        return await _permissions.IsAuthorizedAsync(state.User, AuthorizationPolicies.PlatformLegal)
             .ConfigureAwait(false);
     }
 }

@@ -31,7 +31,9 @@ public sealed class FacetRoleGuardTests
     [Fact]
     public void PlatformRoles_UnchangedAndDoNotOverlapWithFacets()
     {
-        Assert.Equal(5, FlowOSRoles.PlatformRoles.Count);
+        // DEC-319 (#7580): the sixth is «Юрист» — a RIGHT beside the four grades and BillingAdmin, not a grade and not a facet.
+        Assert.Equal(6, FlowOSRoles.PlatformRoles.Count);
+        Assert.Contains(FlowOSRoles.PlatformLegal, FlowOSRoles.PlatformRoles);
         Assert.Contains(FlowOSRoles.PlatformOwner, FlowOSRoles.PlatformRoles);
         Assert.Contains(FlowOSRoles.PlatformAdmin, FlowOSRoles.PlatformRoles);
         Assert.Contains(FlowOSRoles.BillingAdmin, FlowOSRoles.PlatformRoles);

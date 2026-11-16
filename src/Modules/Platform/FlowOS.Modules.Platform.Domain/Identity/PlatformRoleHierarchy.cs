@@ -13,6 +13,11 @@ public static class PlatformRoleHierarchy
 
     public static bool IsRanked(string role) => Rank(role) >= 0;
 
+    // The grades and the one right that can be given and taken on the roles page.
+    public static IReadOnlyList<string> Grantable => [.. RankedRoles, FlowOSRoles.PlatformLegal];
+
+    public static bool IsGrantable(string role) => IsRanked(role) || role == FlowOSRoles.PlatformLegal;
+
     public static int Rank(string role) => Array.IndexOf(RankedRoles, role);
 
     public static IReadOnlyList<string> AtOrAbove(string lowestRole)
@@ -28,7 +33,8 @@ public static class PlatformRoleHierarchy
         {
             FlowOSRoles.SupportAdmin or FlowOSRoles.PlatformOperator =>
                 actorRole is FlowOSRoles.PlatformAdmin or FlowOSRoles.PlatformOwner,
-            FlowOSRoles.PlatformAdmin or FlowOSRoles.PlatformOwner => actorRole is FlowOSRoles.PlatformOwner,
+            // The right to read what people asked to be forgotten is given by an owner, like Admin and Owner themselves.
+            FlowOSRoles.PlatformAdmin or FlowOSRoles.PlatformOwner or FlowOSRoles.PlatformLegal => actorRole is FlowOSRoles.PlatformOwner,
             _ => false,
         };
 

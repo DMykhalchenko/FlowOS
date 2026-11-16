@@ -38,4 +38,23 @@ public class PlatformRoleHierarchyTests
     [Fact]
     public void Highest_OfNoPlatformRole_IsNull()
         => Assert.Null(PlatformRoleHierarchy.Highest([FlowOSRoles.Host]));
+
+    // DEC-319 (#7580): «Юрист» is a right beside the grades — never ranked, given by an owner only.
+    [Fact]
+    public void TheRightLegal_IsGrantable_ButNotAGrade()
+    {
+        Assert.True(PlatformRoleHierarchy.IsGrantable(FlowOSRoles.PlatformLegal));
+        Assert.False(PlatformRoleHierarchy.IsRanked(FlowOSRoles.PlatformLegal));
+        Assert.Null(PlatformRoleHierarchy.Highest([FlowOSRoles.PlatformLegal]));
+        Assert.Equal(FlowOSRoles.SupportAdmin, PlatformRoleHierarchy.Highest([FlowOSRoles.SupportAdmin, FlowOSRoles.PlatformLegal]));
+    }
+
+    [Theory]
+    [InlineData(FlowOSRoles.PlatformOwner, true)]
+    [InlineData(FlowOSRoles.PlatformAdmin, false)]
+    [InlineData(FlowOSRoles.PlatformOperator, false)]
+    [InlineData(FlowOSRoles.SupportAdmin, false)]
+    [InlineData(FlowOSRoles.PlatformLegal, false)]
+    public void OnlyAnOwner_MayGiveOrTakeTheRightLegal(string actorRole, bool expected) =>
+        Assert.Equal(expected, PlatformRoleHierarchy.MayManage(actorRole, FlowOSRoles.PlatformLegal));
 }

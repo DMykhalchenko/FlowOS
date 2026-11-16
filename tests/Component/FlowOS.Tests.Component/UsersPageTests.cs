@@ -595,6 +595,8 @@ public sealed class UsersPageTests : FlowOSTestContext
         // on first render, so re-registering a gate then is not possible).
         public bool Allowed { get; set; } = allowed;
 
+        public Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask) => IsPlatformAdminAsync(authenticationStateTask);
+
         public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask) => Task.FromResult(Allowed);
     }
 

@@ -6154,6 +6154,9 @@
   <data name="Roles.Role.PlatformOwner" xml:space="preserve">
     <value>Owner</value>
   </data>
+  <data name="Roles.Role.PlatformLegal" xml:space="preserve">
+    <value>Lawyer (right)</value>
+  </data>
   <data name="Roles.Effect.SupportAdmin" xml:space="preserve">
     <value>Support will be able to look at platform data (read only).</value>
   </data>
@@ -6246,6 +6249,9 @@
   </data>
   <data name="Roles.Err.roles.last_owner" xml:space="preserve">
     <value>This is the only Owner and cannot be revoked.</value>
+  </data>
+  <data name="Roles.Err.roles.self_grant" xml:space="preserve">
+    <value>Nobody can give a role to themselves.</value>
   </data>
   <data name="Roles.Err.roles.no_such_account" xml:space="preserve">
     <value>That account no longer exists.</value>

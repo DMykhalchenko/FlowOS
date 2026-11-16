@@ -322,7 +322,7 @@
         [.. GrantableRoles().Select(r => new PickerOption<string>(r, RoleText(r)))];
 
     private IEnumerable<string> GrantableRoles()
-        => PlatformRoleHierarchy.Ranked.Where(r => PlatformRoleHierarchy.MayManage(_view!.ActorRole, r));
+        => PlatformRoleHierarchy.Grantable.Where(r => PlatformRoleHierarchy.MayManage(_view!.ActorRole, r));
 
     private string RoleFor(Guid accountId)
         => _picked.TryGetValue(accountId, out var role) && GrantableRoles().Contains(role) ? role : GrantableRoles().First();
