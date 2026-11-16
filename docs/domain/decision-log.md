@@ -12234,3 +12234,21 @@ broken one (#4788).
 - Not decided here: which further JSON-LD the public pages carry (discussed separately with the owner); an English text for space and teacher pages (a later product question).
 - Impacted Docs: `docs/architecture/localization.md` (§ *Public surfaces: language in the URL*), `docs/architecture/seo-geo-local-discovery-guide.md` (pointer).
 - Next Action: one layer of the landing + guides indexing task: the `/en/` routing, the `hreflang`/sitemap builder, the place-name table; Search Console re-checked 2–4 weeks after deploy.
+
+## DEC-413
+- Title: JSON-LD of the public pages — three fixes and four additions (owner 16.11)
+- Status: **ACCEPTED — owner 2026-11-16 («давай как предложил»).** Details ratified by the owner's approving review of the PR that adds this entry.
+- Owner: Danylo
+- Related: DEC-412, DEC-359, `docs/architecture/seo-geo-local-discovery-guide.md`, `src/Web/FlowOS.Web/SEO/JsonLdSchemas.cs`
+- Context: measured on production 2026-11-16 — `/` carries `Organization` + `WebSite`; `/s/{slug}` a `SportsActivityLocation` (address, geo, `areaServed` as a bare `Place`, telephone, `hasMap`, `sameAs`) and a separate `ItemList` of `Offer`; `/p/{slug}` `ProfilePage` + `BreadcrumbList`; `/classes/{city}/{group}` `BreadcrumbList` + an `ItemList` of `Event` whose `url` is `/s/{slug}/book/{id}`, which `robots.txt` disallows; `/guides/{slug}` `Article` (no `datePublished`) + `BreadcrumbList` + `FAQPage`. Google's event experience supports only a page that focuses on a single event, with the markup on that page.
+- Decision:
+  1. **Fix — events.** `Event` markup is emitted only on a public page of ONE event (the event's own crawlable page). A list (catalogue, space classes) never links an item to a URL `robots.txt` disallows: an item links to the event's own page where one exists, otherwise to the space's public classes page. A list carries no `Event` objects whose `url` is not their own page.
+  2. **Fix — offers belong to the space.** The space's memberships are its offers: `makesOffer` (or `hasOfferCatalog`) on the `SportsActivityLocation` `@id`, not a free-standing `ItemList`.
+  3. **Fix — guides.** `Article` carries `datePublished` (the first publication) beside `dateModified`, and `publisher` → the FlowOS `Organization` `@id`.
+  4. **Add — amenities.** `amenityFeature` (`LocationFeatureSpecification`, `value: true`) on the space from what its premises state: generator / backup power, shelter (with the distance the space states), showers, mats and props, step-free access. Only what the space stated; nothing inferred.
+  5. **Add — people and places linked.** The space lists the teachers it shows publicly (`employee` or `member` → `Person` with `@id` = their `/p/{slug}#person`); the teacher's `Person` (`mainEntity` of the `ProfilePage`) carries `knowsAbout` (their disciplines), `affiliation`/`worksFor` → the spaces' `@id`s, `image`, `sameAs`. One `@id` per entity, reused on every page.
+  6. **Add — language.** `inLanguage` on `WebSite`, `Article`, `ProfilePage` and every `WebPage`-like object = the page's language (DEC-412).
+  7. **Add — district inside its city.** `areaServed`/address district is an `AdministrativeArea` (or `Place`) with `containedInPlace` → the `City`, both with `alternateName` from the place-name table of DEC-412 («Поділ» → «Подол», «Podil»; «Київ» → «Киев», «Kyiv»). Breadcrumb city/district items use the same names.
+  8. **Not now:** `aggregateRating` / `Review` — none until real reviews exist; event `eventAttendanceMode` + `VirtualLocation`, `offers.availability`, `remainingAttendeeCapacity` and `organizer` come with the single-event page of item 1; `Organization.sameAs`/`contactPoint` when the brand's channels are listed by the owner.
+- Impacted Docs: `docs/architecture/seo-geo-local-discovery-guide.md` (§2 table).
+- Next Action: one layer of the landing + guides indexing task, after DEC-412's layer; check each page with the Rich Results Test and record the result in the PR.

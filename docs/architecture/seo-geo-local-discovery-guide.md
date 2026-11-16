@@ -47,6 +47,8 @@ All JSON-LD is produced by `src/Web/FlowOS.Web/SEO/JsonLdSchemas.cs`. Methods ar
 
 ### Schema types in use
 
+**DEC-413 (2026-11-16) amends this table:** `Event` only on a single event's own page; space offers via `makesOffer`; `amenityFeature`; space ↔ teacher `@id` links; `inLanguage`; district `containedInPlace` city with `alternateName`; `Article.datePublished`. Read DEC-413 before changing `JsonLdSchemas.cs`.
+
 | Schema type | Where emitted | Key fields |
 |---|---|---|
 | `LocalBusiness` | Studio classes page, studio profile | `name`, `url`, `address.streetAddress`, `address.addressLocality`, `telephone`, `hasMap` |
