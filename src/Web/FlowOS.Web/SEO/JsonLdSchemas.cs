@@ -92,7 +92,12 @@ internal static class JsonLdSchemas
 
         // #10213: the neighbourhood the owner picked from the city's list — what «йога на Подолі» is matched against. PostalAddress has no district property, so it is the area served.
         if (facts?.District is { } district)
-            obj["areaServed"] = new JsonObject { ["@type"] = "Place", ["name"] = district.NameUk };
+        {
+            var area = new JsonObject { ["@type"] = "Place", ["name"] = district.NameUk };
+            if (district.AlternateNames is { Count: > 0 } others)
+                area["alternateName"] = AlternateNameArray(others);
+            obj["areaServed"] = area;
+        }
 
         if (telephone is not null) obj["telephone"] = telephone;
 
@@ -574,13 +579,24 @@ internal static class JsonLdSchemas
         moment.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 
     internal static string BreadcrumbList(IReadOnlyList<(string Name, string Url)> items)
+        => BreadcrumbList([.. items.Select(i => (i.Name, i.Url, (IReadOnlyList<string>?)null))]);
+
+    // DEC-412 item 6: a breadcrumb that names a place (a city, a district) carries the place's other names as `alternateName` — the only way a Russian
+    // spelling reaches the markup. `name` stays Ukrainian.
+    internal static string BreadcrumbList(IReadOnlyList<(string Name, string Url, IReadOnlyList<string>? AlternateNames)> items)
     {
-        var elements = items.Select((item, i) => (JsonNode?)new JsonObject
+        var elements = items.Select((item, i) =>
         {
-            ["@type"] = "ListItem",
-            ["position"] = i + 1,
-            ["name"] = item.Name,
-            ["item"] = item.Url,
+            var element = new JsonObject
+            {
+                ["@type"] = "ListItem",
+                ["position"] = i + 1,
+                ["name"] = item.Name,
+            };
+            if (item.AlternateNames is { Count: > 0 } others)
+                element["alternateName"] = AlternateNameArray(others);
+            element["item"] = item.Url;
+            return (JsonNode?)element;
         }).ToArray();
 
         var obj = new JsonObject
@@ -591,6 +607,8 @@ internal static class JsonLdSchemas
         };
         return obj.ToJsonString(Indented);
     }
+
+    internal static JsonArray AlternateNameArray(IReadOnlyList<string> names) => new(names.Select(n => JsonValue.Create(n)).ToArray<JsonNode?>());
 
     // schema.org writes a price as a bare number in the machine's format, with the currency in its own
     // field — deliberately NOT PublicPriceDisplay's «888 ₴», which is the human form. One source (the
