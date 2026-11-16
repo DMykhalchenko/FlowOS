@@ -95,21 +95,30 @@ public sealed class OperatorAuditEntryTests
     public void RecordChange_RefusesAnActionThatIsNotADotNamespacedKey(string action)
     {
         var ex = Assert.Throws<InvalidOperationException>(() => OperatorAuditEntry.RecordChange(
-            Operator, action, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, null, null, Now));
+            Operator, action, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, "x", null, Now));
 
         Assert.Equal("platform.audit_action_invalid", ex.Message);
     }
 
     [Fact]
-    public void RecordChange_TrimsTheReasonAndTreatsBlankAsNone()
+    public void RecordChange_TrimsTheReason()
     {
-        var blank = OperatorAuditEntry.RecordChange(
-            Operator, OperatorAuditActions.LegalPublish, OperatorAuditSubjectKind.LegalDocument, Guid.NewGuid(), null, "   ", null, Now);
         var padded = OperatorAuditEntry.RecordChange(
             Operator, OperatorAuditActions.LegalPublish, OperatorAuditSubjectKind.LegalDocument, Guid.NewGuid(), null, "  typo fix ", null, Now);
 
-        Assert.Null(blank.Reason);
         Assert.Equal("typo fix", padded.Reason);
+    }
+
+    // DEC-306: a changing entry with no reason is refused, whatever the caller's own checks were.
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void RecordChange_WithoutAReason_IsRefused(string reason)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => OperatorAuditEntry.RecordChange(
+            Operator, OperatorAuditActions.LegalPublish, OperatorAuditSubjectKind.LegalDocument, Guid.NewGuid(), null, reason, null, Now));
+
+        Assert.Equal("platform.audit_reason_required", ex.Message);
     }
 
     [Fact]

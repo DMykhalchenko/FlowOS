@@ -57,8 +57,9 @@ public sealed partial class OperatorAuditEntry : IPlatformOwned
 
     private OperatorAuditEntry() { }
 
-    /// <summary>An operator changed something. <paramref name="reason"/> is optional here: which changes
-    /// demand one is the action's own rule (studio suspend, role grant), not the trail's.
+    /// <summary>An operator changed something. <paramref name="reason"/> is mandatory (DEC-306, D34-F4): a changing
+    /// entry with no reason is refused (<c>platform.audit_reason_required</c>), so no changing action reaches the trail
+    /// without one whatever its own handler checks. A read and a search record no reason and never come through here.
     /// <paramref name="sourceEventId"/> is the outbox message an entry was written FROM (the cross-module
     /// bridge, where delivery is at-least-once); a unique index on it makes a redelivery a no-op. Null for
     /// an entry written directly in the change's own transaction.</summary>
@@ -68,12 +69,15 @@ public sealed partial class OperatorAuditEntry : IPlatformOwned
         OperatorAuditSubjectKind subjectKind,
         Guid subjectId,
         Guid? subjectStudioId,
-        string? reason,
+        string reason,
         string? correlationId,
         DateTimeOffset now,
         Guid? sourceEventId = null,
         IReadOnlyList<OperatorAuditFieldChange>? changes = null)
     {
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new InvalidOperationException("platform.audit_reason_required");
+
         var entry = Create(actor, action, subjectKind, subjectId, subjectStudioId, reason, searchTerm: null, correlationId, now);
         entry.SourceEventId = sourceEventId;
         foreach (var change in changes ?? [])

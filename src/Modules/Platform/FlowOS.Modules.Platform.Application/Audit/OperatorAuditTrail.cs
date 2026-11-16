@@ -31,7 +31,7 @@ public sealed class OperatorAuditTrail
         OperatorAuditSubjectKind subjectKind,
         Guid subjectId,
         Guid? subjectStudioId,
-        string? reason,
+        string reason,
         IReadOnlyList<OperatorAuditFieldChange>? changes = null)
         => _repository.Add(OperatorAuditEntry.RecordChange(
             @operator.Actor, action, subjectKind, subjectId, subjectStudioId, reason,
@@ -40,7 +40,7 @@ public sealed class OperatorAuditTrail
     /// <summary><see cref="StageChange"/> for a change to a subscription: the subject is the studio or
     /// practitioner that owns it, and a Studio subject is also the studio the entry references.</summary>
     public void StageSubscriptionChange(
-        OperatorContext @operator, string action, SubscriptionSubject subject, string? reason)
+        OperatorContext @operator, string action, SubscriptionSubject subject, string reason)
         => StageChange(
             @operator, action, OperatorAuditSubjectKind.Subscription, subject.Id,
             subject.Kind == SubscriptionSubjectKind.Studio ? subject.Id : null, reason);
@@ -60,7 +60,8 @@ public sealed class OperatorAuditTrail
             return;
 
         _repository.Add(OperatorAuditEntry.RecordChange(
-            @operator.Actor, action, subjectKind, subjectId, subjectStudioId, reason,
+            @operator.Actor, action, subjectKind, subjectId, subjectStudioId,
+            string.IsNullOrWhiteSpace(reason) ? OperatorAuditReason.NotCarriedByTheEvent : reason,
             @operator.CorrelationId, occurredAt, sourceEventId));
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
