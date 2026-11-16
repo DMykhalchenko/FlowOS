@@ -108,6 +108,8 @@ public static class PlatformInfrastructureExtensions
         .AddClaimsPrincipalFactory<FlowOsUserClaimsPrincipalFactory>()
         .AddDefaultTokenProviders();
 
+        services.AddScoped<FlowOS.Modules.Platform.Infrastructure.Identity.IdentityTokenDiagnosis>();
+
         // #5325 — passkey / Face ID, the reserve authenticator (DEC-116). Identity 10 owns the WebAuthn
         // ceremony, the public key and the signature counter; what is decided here is the option a wrong
         // default would quietly break.

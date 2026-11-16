@@ -8774,6 +8774,12 @@
   <data name="ExpiredLink.IdentityReason" xml:space="preserve">
     <value>строк або вже використано</value>
   </data>
+  <data name="ExpiredLink.ReasonExpired" xml:space="preserve">
+    <value>строк дії посилання минув</value>
+  </data>
+  <data name="ExpiredLink.ReasonUsed" xml:space="preserve">
+    <value>посилання вже використано</value>
+  </data>
   <data name="ExpiredLink.Note" xml:space="preserve">
     <value>Так само — для будь-якого старого посилання.</value>
   </data>
