@@ -176,6 +176,59 @@ public sealed class DataDeletionPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".dd-note--ok"));
     }
 
+    // DEC-326 (#7594, board DataDeletionStatus): the person's own open deletion request is steps, with «Скасувати запит» only until a space is told.
+    private static PrivacyRequestDto Mine(params PrivacyRequestStepView[] steps) =>
+        new(Guid.NewGuid(), "AccountDeletion", "Requested", TimeProvider.System.GetUtcNow().AddDays(-3), null, steps);
+
+    [Fact]
+    public void AnOpenDeletion_ShowsTheFourSteps_TheTerm_AndTheCancelKey_WhileNoSpaceIsTold()
+    {
+        var request = Mine(new PrivacyRequestStepView("Confirmed", TimeProvider.System.GetUtcNow(), 1, 1));
+        var cut = RenderAs(Guid.NewGuid(), new FakeClient(null) { Mine = [request] });
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".dd-step").Count));
+        Assert.Equal(2, cut.FindAll(".dd-step--done").Count);
+        Assert.Contains("Cancel the request", cut.Find(".dd-req .dd-key").TextContent);
+        // One request is open: a second deletion is not offered.
+        Assert.Empty(cut.FindAll(".dd-key--danger"));
+    }
+
+    [Fact]
+    public void OnceTheSpacesAreNotified_TheCountIsShown_AndTheCancelKeyIsGone()
+    {
+        var now = TimeProvider.System.GetUtcNow();
+        var request = Mine(
+            new PrivacyRequestStepView("Confirmed", now, 1, 1),
+            new PrivacyRequestStepView("Found", now, 1, 1),
+            new PrivacyRequestStepView("SpacesNotified", now, 2, 3));
+        var cut = RenderAs(Guid.NewGuid(), new FakeClient(null) { Mine = [request] });
+
+        cut.WaitForAssertion(() => Assert.Contains("Spaces notified — 2 of 3", cut.Markup, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".dd-req button.dd-key"));
+    }
+
+    [Fact]
+    public async Task TappingCancel_AsksForThatRequest_ForThatPerson()
+    {
+        var actor = Guid.NewGuid();
+        var request = Mine();
+        var client = new FakeClient(null) { Mine = [request] };
+        var cut = RenderAs(actor, client);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dd-req .dd-key")));
+
+        await cut.InvokeAsync(() => cut.Find(".dd-req .dd-key").Click());
+
+        Assert.Equal([request.Id], client.Cancelled);
+    }
+
+    [Fact]
+    public void AVisitor_SeesNoRequestOfTheirOwn()
+    {
+        var cut = RenderAs(null, new FakeClient(null) { Mine = [Mine()] });
+
+        Assert.Empty(cut.FindAll(".dd-req"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAs(Guid? actor, FakeClient client)
     {
         Services.AddSingleton<IPrivacyRequestClient>(client);
@@ -201,8 +254,18 @@ public sealed class DataDeletionPageTests : FlowOSTestContext
         public Task<PrivacyRequestStatusDto?> FindRequestByIdAsync(Guid requestId, CancellationToken ct)
             => Task.FromResult(status);
 
+        public IReadOnlyList<PrivacyRequestDto> Mine { get; set; } = [];
+        public List<Guid> Cancelled { get; } = [];
+        public PrivacyRequestResult CancelResult { get; set; } = PrivacyRequestResult.Ok();
+
         public Task<IReadOnlyList<PrivacyRequestDto>> GetMyRequestsAsync(Guid actorId, CancellationToken ct)
-            => Task.FromResult<IReadOnlyList<PrivacyRequestDto>>([]);
+            => Task.FromResult(Mine);
+
+        public Task<PrivacyRequestResult> CancelRequestAsync(Guid actorId, Guid requestId, CancellationToken ct)
+        {
+            Cancelled.Add(requestId);
+            return Task.FromResult(CancelResult);
+        }
 
         public Guid? ExportActor { get; private set; }
         public Guid? DeletionActor { get; private set; }

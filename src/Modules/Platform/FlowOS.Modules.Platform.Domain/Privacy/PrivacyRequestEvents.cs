@@ -16,6 +16,12 @@ public sealed record PrivacyRequestCompleted(
     string ResolvedBy,
     DateTimeOffset ResolvedAtUtc);
 
+// DEC-326 (#7594): the person withdrew the request. Carries no operator — the actor of the entry IS the person.
+public sealed record PrivacyRequestCancelled(
+    PlatformActorId ActorId,
+    PrivacyRequestId RequestId,
+    DateTimeOffset CancelledAtUtc);
+
 public sealed record PrivacyRequestRejected(
     PlatformActorId ActorId,
     PrivacyRequestId RequestId,
