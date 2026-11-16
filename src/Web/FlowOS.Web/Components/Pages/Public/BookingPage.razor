@@ -64,6 +64,7 @@
 @inject FlowOS.Web.Booking.PublicBookingCircuitClientIp CircuitClientIp
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject FlowOS.Web.Booking.IBookingPersonalLinkClient PersonalLink
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 
 @* #7319 3b-2 — embedded over `/p`, the page above owns the title and the head. *@
 @if (ReturnHref is null)
@@ -316,6 +317,15 @@ else if (_state == BookState.SignInRequired)
 
                     <button type="submit" class="@ConfirmClass"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" /><span class="bk-confirm-text">@Localizer["Booking.Guest.Confirm"]</span></button>
                     <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                    @* DEC-282 item 5 (board SpaceBookCode) — a booking with NO code: the space gets the name and the phone, FlowOS sends nothing. *@
+                    @if (CanBookWithoutCode)
+                    {
+                        <div class="bk-nocode">
+                            <span class="bk-nocode-lead">@Localizer["Booking.Guest.NoCodeLead"]</span>
+                            <button type="button" class="bk-back-link" disabled="@_guestSending" @onclick="BookGuestWithoutCodeAsync">@Localizer["Booking.Guest.NoCode"]</button>
+                            <span class="bk-nocode-note">@Localizer["Booking.Guest.NoCodeNote"]</span>
+                        </div>
+                    }
                     @GuestConsentLine
                 </form>
             }
@@ -333,6 +343,15 @@ else if (_state == BookState.SignInRequired)
                         <span class="bk-confirm-text">@(_guestSending ? (GuestPaysByCard ? Localizer["Booking.Guest.GoingToPay", PublicPriceDisplay.Format(GuestChargeKopecks!.Value)] : Localizer["Booking.Submitting"]) : Localizer["Booking.Guest.Confirm"])</span>
                     </button>
                     <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                    @* DEC-282 item 5 (board SpaceBookCode) — a booking with NO code: the space gets the name and the phone, FlowOS sends nothing. *@
+                    @if (CanBookWithoutCode)
+                    {
+                        <div class="bk-nocode">
+                            <span class="bk-nocode-lead">@Localizer["Booking.Guest.NoCodeLead"]</span>
+                            <button type="button" class="bk-back-link" disabled="@_guestSending" @onclick="BookGuestWithoutCodeAsync">@Localizer["Booking.Guest.NoCode"]</button>
+                            <span class="bk-nocode-note">@Localizer["Booking.Guest.NoCodeNote"]</span>
+                        </div>
+                    }
                     @GuestConsentLine
                 </div>
             }
@@ -2327,6 +2346,59 @@ else
                 return;
             }
 
+            await BookGuestAsync(confirmedPhone.Value, phoneConfirmed: true);
+        }
+        finally
+        {
+            _guestSending = false;
+        }
+    }
+
+    // DEC-282 item 5 (D28-C3, D28-K9; board SpaceBookCode, «Записатися без облікового запису») — the path WITHOUT a code: the number was
+    // typed and nothing proved it, so the Client is created flagged unconfirmed (the space sees «телефон не підтверджено») and never
+    // matches an existing client by this number. Offered only where `CanBookWithoutCode` says so; refused here as well, because a
+    // link that is not rendered is not a refusal.
+    private async Task BookGuestWithoutCodeAsync()
+    {
+        if (Slot is null || _guestSending) return;
+        _guestErrorKey = null;
+
+        if (!CanBookWithoutCode)
+        {
+            _guestErrorKey = FlowOS.Web.Booking.PublicBookingWithoutCode.UnavailableKey;
+            LogRefusal(_guestErrorKey, bookingId: null, RefusalSurface.ErrorBox);
+            return;
+        }
+
+        if (!AccountPhoneKey.TryCreate(_guestPhone ?? string.Empty, out var typedPhone))
+        {
+            _guestErrorKey = "account.phone_key_invalid";
+            return;
+        }
+
+        _guestSending = true;
+        try
+        {
+            await BookGuestAsync(typedPhone.Value, phoneConfirmed: false);
+        }
+        finally
+        {
+            _guestSending = false;
+        }
+    }
+
+    // Not offered on a class a practitioner owns (DEC-276/DEC-281: an account is required there), where the space takes only a card
+    // (DEC-396: the card is paid after the code) or where the host switched on the verified-phone gate for bookings (#4788).
+    private bool CanBookWithoutCode => Slot is not null && FlowOS.Web.Booking.PublicBookingWithoutCode.IsOffered(
+        OwnedByPractitioner, GuestPaysByCard, FlowOS.Web.Booking.PublicBookingWithoutCode.PhoneGateEnabled(Configuration));
+
+    // The booking itself, after the phone is either proven (a code) or deliberately not.
+    private async Task BookGuestAsync(string phone, bool phoneConfirmed)
+    {
+        if (Slot is null) return;
+
+        try
+        {
             if (!FlowOS.Web.Booking.PublicBookingGuestName.TrySplit(_guestFullName, out var firstName, out var lastName))
             {
                 // Unreachable through the form (SendGuestCodeAsync already validated this before the code
@@ -2349,7 +2421,7 @@ else
                 // than inventing a new consent policy. Found live on prod (flowos-ops#2085
                 // follow-up): every checkbox-OFF booking attempt by a genuinely new guest failed
                 // with `crm.gdpr_consent_required`, shown as the unexplained generic error.
-                new ResolveOrCreateUnlinkedClientCommand(Slot.TenantId, firstName, lastName, confirmedPhone.Value, email, GdprConsentGiven: true),
+                new ResolveOrCreateUnlinkedClientCommand(Slot.TenantId, firstName, lastName, phone, email, GdprConsentGiven: true, PhoneConfirmed: phoneConfirmed),
                 CancellationToken.None);
             _guestClient = crmClientId;
 
@@ -2392,8 +2464,8 @@ else
                 // Same #5317 escape the registration door uses: an email given here (if any) was never
                 // confirmed by anything, and the verified phone is what carries this booking past #4787's
                 // gate regardless.
-                BookerEmailNotConfirmed: true,
-                BookerHasVerifiedPhone: true), CancellationToken.None);
+                BookerEmailNotConfirmed: phoneConfirmed,
+                BookerHasVerifiedPhone: phoneConfirmed), CancellationToken.None);
 
             _guestLinkToken = await IssueGuestLinkAsync(guestBooking.Id);
 
@@ -2447,10 +2519,6 @@ else
             // a fresh code and the visitor has no way to know that from a blank page.
             _guestErrorKey = "guest_unexpected_error";
             Logger.LogError(ex, "Guest booking failed on slot {SlotId} with an unexplained exception", SlotId);
-        }
-        finally
-        {
-            _guestSending = false;
         }
     }
 

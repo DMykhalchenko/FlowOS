@@ -824,6 +824,94 @@ public sealed class BookingPageTests : FlowOSTestContext
         return (cut, nav);
     }
 
+    // DEC-282 item 5 (D28-C3, D28-K9; board SpaceBookCode) — «Записатися без облікового запису» on the code step is a booking with NO code: the Client is
+    // created flagged unconfirmed and never looked up by the typed number.
+    private async Task<(IRenderedComponent<BookingPage> Cut, IClientRepository Clients)> RenderCodeStepAsync(PublicSlotLookup lookup, bool accountSwitchOff, IPaymentProviderConnectionsClient? payments = null)
+    {
+        var clients = Substitute.For<IClientRepository>();
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var (cut, _) = RenderWithLookup(lookup, AnonymousUser(), clientRepository: clients, tenantStatus: tenantStatus, payments: payments);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        if (accountSwitchOff)
+            await cut.Find(".bk-guest-register button[role=switch]").ClickAsync(new());
+        await SubmitPhoneAsync(cut, "+380671237601", "Ada Lovelace");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=code], input[name=Code]")));
+        return (cut, clients);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CodeStep_OfAStudiosClass_OffersBookingWithoutAnAccount_WhicheverWayTheSwitchIsSet(bool accountSwitchOff)
+    {
+        _trialPolicy = null;
+        var (cut, _) = await RenderCodeStepAsync(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), accountSwitchOff);
+
+        var link = Assert.Single(cut.FindAll(".bk-nocode button"));
+        Assert.Equal("Book without an account", link.TextContent);
+    }
+
+    [Fact]
+    public async Task CodeStep_OfAPractitionersClass_OffersNoWayWithoutACode()
+    {
+        _trialPolicy = null;
+        var practitioners = BookableDetail() with { Owner = SlotOwner.Practitioner(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid())) };
+
+        var (cut, _) = await RenderCodeStepAsync(new PublicSlotLookup(practitioners, AlreadyStarted: false), accountSwitchOff: false);
+
+        Assert.Empty(cut.FindAll(".bk-nocode"));
+    }
+
+    [Fact]
+    public async Task BookingWithoutACode_CreatesAFlaggedClientWithoutLookingTheNumberUp_AndConfirmsTheBooking()
+    {
+        _trialPolicy = null;
+        var (cut, clients) = await RenderCodeStepAsync(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), accountSwitchOff: true);
+
+        await cut.Find(".bk-nocode button").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        await clients.Received(1).AddAsync(
+            Arg.Is<Client>(c => c.IsPhoneUnconfirmed && c.Phone == "+380671237601" && c.LinkedActorId == null), Arg.Any<CancellationToken>());
+        await clients.DidNotReceiveWithAnyArgs().FindByPhoneAsync(default, default!, default);
+    }
+
+    [Fact]
+    public async Task BookingWithACode_StillCreatesAConfirmedClient()
+    {
+        _trialPolicy = null;
+        var phone = AccountPhoneKey.TryCreate("+380671237601", out var key) ? key : throw new InvalidOperationException();
+        var codes = Substitute.For<IPhoneVerificationCodeRepository>();
+        codes.FindLatestAsync(phone, PhoneOtpPurpose.UnauthenticatedBooking, Arg.Any<CancellationToken>())
+            .Returns(PhoneVerificationCode.Issue(phone, PhoneOtpPurpose.UnauthenticatedBooking, "123456", TimeProvider.System.GetUtcNow()));
+        var clients = Substitute.For<IClientRepository>();
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(), clientRepository: clients, tenantStatus: tenantStatus, phoneCodes: codes);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        await cut.Find(".bk-guest-register button[role=switch]").ClickAsync(new());
+        await SubmitPhoneAsync(cut, "+380671237601", "Ada Lovelace");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=code]")));
+        cut.Find("input[name=code]").Change("123456");
+
+        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        await clients.Received(1).AddAsync(Arg.Is<Client>(c => !c.IsPhoneUnconfirmed), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(false, false, false, true)]
+    [InlineData(true, false, false, false)]
+    [InlineData(false, true, false, false)]
+    [InlineData(false, false, true, false)]
+    public void TheWayWithoutACode_IsOfferedOnlyWhereNothingRequiresProof(bool practitioner, bool card, bool gate, bool expected) =>
+        Assert.Equal(expected, FlowOS.Web.Booking.PublicBookingWithoutCode.IsOffered(practitioner, card, gate));
+
     private static async Task SubmitPhoneAsync(IRenderedComponent<BookingPage> cut, string phone, string? name = null)
     {
         if (name is not null) cut.Find("input[name=fullname]").Change(name);
