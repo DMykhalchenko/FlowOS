@@ -165,6 +165,8 @@
            loaded globally for the same reason phone-format.js is, that the auth funnel is static SSR with
            no circuit to call a module from. *@
         <script src="js/telegram-signin-waiting.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* D32-A5 — ticks the code step's «Надіслати ще раз» countdown; inert without #auth-resend. *@
+        <script src="js/sign-in-resend.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         @* #5468 — moves focus into the landmark when the public skip link is activated. Delegated and
            inert on any page without an `a.lp-skip`; no ordering dependency. *@
         <script src="js/skip-link.js?v=@FlowOS.Web.AssetVersion.Current"></script>

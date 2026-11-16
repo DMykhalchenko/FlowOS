@@ -409,7 +409,8 @@ public sealed class EmailLetterComposerTests
         var html = Compose(EmailLetterMoodMap.PasswordResetKey, absoluteLink: BaseUrl + "/account/reset-password?token=x");
 
         Assert.Contains($"bgcolor=\"{EmailLetterPalette.TakeDarkLight}\"", html, StringComparison.Ordinal);
-        Assert.Contains($"color:{EmailLetterPalette.InkOnTake}", html, StringComparison.Ordinal);
+        Assert.Contains($"color:{EmailLetterPalette.InkOnTakeLightTheme}", html, StringComparison.Ordinal);
+        Assert.Contains($".fl-cta a {{ color:{EmailLetterPalette.InkOnTake} !important; }}", html, StringComparison.Ordinal);
 
         // Bare --take's own two values, read out of radzen-theme.css rather than recalled: #5e7a3f light,
         // #88a55f dark. Named literally so that "simplifying" the fill back to --take fails here rather
@@ -418,7 +419,7 @@ public sealed class EmailLetterComposerTests
         Assert.DoesNotContain("#5e7a3f", html, StringComparison.Ordinal);
         Assert.DoesNotContain("#88a55f", html, StringComparison.Ordinal);
 
-        Assert.True(Contrast(EmailLetterPalette.TakeDarkLight, EmailLetterPalette.InkOnTake) >= 4.5);
+        Assert.True(Contrast(EmailLetterPalette.TakeDarkLight, EmailLetterPalette.InkOnTakeLightTheme) >= 4.5);
         Assert.True(Contrast(EmailLetterPalette.TakeDarkDark, EmailLetterPalette.InkOnTake) >= 4.5);
     }
 

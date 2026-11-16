@@ -28,6 +28,7 @@ public sealed class AnonymousAccountDoorsCarryARateLimitTests
     // left every test green — the exact wiring gap this guard exists for.
     [InlineData("/account/sign-in/phone", "account-register")]
     [InlineData("/account/sign-in/phone/confirm", "phone-otp-verify")]
+    [InlineData("/account/sign-in/phone/resend", "account-register")]
     public void TheDoor_IsRegisteredWithItsOwnRateLimitPolicy(string route, string policy)
     {
         var registration = RegistrationOf(route);

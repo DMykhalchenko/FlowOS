@@ -51,12 +51,16 @@ internal static class EmailLetterPalette
     // NOT `--take`. Behind --ink-on-take text, plain --take is 3.7:1 in light and fails AA as a button fill;
     // --take-dark clears 4.5:1 in both themes (#3393, design-tokens.md → Added tokens). The one fill in the
     // entire design system, and the one law email breaks.
-    internal const string TakeDarkLight = "#6e8c4a";
+    internal const string TakeDarkLight = "#4f6a33";
     internal const string TakeDarkDark = "#9bb872";
 
     /// The sanctioned pair for text on <see cref="TakeDarkLight"/> / <see cref="TakeDarkDark"/>. The same
     /// value in both themes, which is why it has no Light/Dark split.
     internal const string InkOnTake = "#181712";
+
+    /// The light theme's button is the darker green (#7519: --take-hi #4f6a33), which dark ink no longer clears —
+    /// it takes the page's own --cta-ink. Dark mode keeps <see cref="InkOnTake"/> on the lighter fill.
+    internal const string InkOnTakeLightTheme = "#f9f5ee";
 
     /// <summary>The mood's accent ink — the ONLY thing it colours is the rule and the eyebrow.</summary>
     /// <remarks>

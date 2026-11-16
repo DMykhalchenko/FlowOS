@@ -21,8 +21,16 @@ namespace FlowOS.Web.Account;
 internal sealed record PendingRegistration(
     string PhoneKey,
     string? InviteToken,
-    string? ReturnUrl)
+    string? ReturnUrl,
+    DateTimeOffset? SentAtUtc = null)
 {
+    /// How long the door makes a person wait before it sends the code again (D32-A5, as D28-C). Server-side
+    /// so a script cannot spend SMS faster than the screen's countdown suggests; the cookie is the clock.
+    public static readonly TimeSpan ResendInterval = TimeSpan.FromSeconds(60);
+
+    public int SecondsUntilResend(DateTimeOffset now) =>
+        SentAtUtc is { } sent ? Math.Max(0, (int)Math.Ceiling((sent + ResendInterval - now).TotalSeconds)) : 0;
+
     /// The protector purpose. A purpose is a KEY, not a label — a payload sealed under one purpose
     /// cannot be opened under another, so this string is load-bearing and must not be "tidied".
     /// Namespaced the way every other protector in this codebase is (`FlowOS.<Area>.<Thing>`).

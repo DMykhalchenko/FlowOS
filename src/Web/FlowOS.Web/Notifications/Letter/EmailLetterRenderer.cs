@@ -122,6 +122,7 @@ internal static class EmailLetterRenderer
           .fl-rule-ouchre { background:{{EmailLetterPalette.OuchreInkDark}} !important; }
           .fl-rule-rose { background:{{EmailLetterPalette.RoseInkDark}} !important; }
           .fl-cta { background:{{EmailLetterPalette.TakeDarkDark}} !important; }
+          .fl-cta a { color:{{EmailLetterPalette.InkOnTake}} !important; }
           .fl-wm-light { display:none !important; }
           .fl-wm-dark { display:inline-block !important; }
         }
@@ -260,7 +261,7 @@ internal static class EmailLetterRenderer
             <tr><td class="fl-pad" style="padding:24px {SidePadding} 0;">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
             <td bgcolor="{EmailLetterPalette.TakeDarkLight}" class="fl-cta" style="background:{EmailLetterPalette.TakeDarkLight};border-radius:11px;">
-            <a href="{Escape(cta.Url)}" style="display:inline-block;min-height:20px;padding:14px 28px;font-family:{EmailLetterPalette.SansStack};font-size:16px;font-weight:600;line-height:20px;color:{EmailLetterPalette.InkOnTake};text-decoration:none;">{Escape(cta.Text)}</a>
+            <a href="{Escape(cta.Url)}" style="display:inline-block;min-height:20px;padding:14px 28px;font-family:{EmailLetterPalette.SansStack};font-size:16px;font-weight:600;line-height:20px;color:{EmailLetterPalette.InkOnTakeLightTheme};text-decoration:none;">{Escape(cta.Text)}</a>
             </td></tr></table>
             </td></tr>
             """);

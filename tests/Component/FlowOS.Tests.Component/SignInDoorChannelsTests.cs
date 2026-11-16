@@ -45,6 +45,38 @@ public sealed class SignInDoorChannelsTests : FlowOSTestContext
     // #7319 3a-1 — the «E-mail» row of the sheet over a public page names its way: the e-mail sheet is already open
     // when the door arrives with `?method=email`. The sibling test below is its control: without the query it is closed.
     [Fact]
+    public void TheCodeStep_OffersResendThroughItsOwnForm()
+    {
+        var cut = RenderDoor("?phase=code&phone=%2B380671234567");
+
+        var form = cut.Find("form#auth-resend");
+        Assert.Equal("/account/sign-in/phone/resend", form.GetAttribute("action"));
+        Assert.Null(cut.Find("form#auth-resend button").GetAttribute("disabled"));
+        Assert.Equal("/account/sign-in/phone/confirm", cut.Find("form#af").GetAttribute("action"));
+    }
+
+    [Fact]
+    public void TheNumberStep_HasNoResend() => Assert.Empty(RenderDoor().FindAll("#auth-resend"));
+
+    [Theory]
+    [InlineData(0, 60)]
+    [InlineData(10, 50)]
+    [InlineData(59, 1)]
+    [InlineData(60, 0)]
+    [InlineData(500, 0)]
+    public void TheResendWaitIsTheCookiesSixtySecondsMinusTheAgeOfTheSend(int ageSeconds, int expectedLeft)
+    {
+        var sent = new DateTimeOffset(2026, 11, 16, 12, 0, 0, TimeSpan.Zero);
+        var pending = new FlowOS.Web.Account.PendingRegistration("+380671234567", null, null, sent);
+
+        Assert.Equal(expectedLeft, pending.SecondsUntilResend(sent.AddSeconds(ageSeconds)));
+    }
+
+    [Fact]
+    public void ACookieWithoutASendTime_MayResendAtOnce() =>
+        Assert.Equal(0, new FlowOS.Web.Account.PendingRegistration("+380671234567", null, null).SecondsUntilResend(DateTimeOffset.UnixEpoch));
+
+    [Fact]
     public void MethodEmail_OpensTheEmailSheet()
     {
         var cut = RenderDoor("?method=email&returnUrl=%2Fs%2Fdemo");

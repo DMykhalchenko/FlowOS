@@ -8758,5 +8758,13 @@
   </data>
   <data name="Booking.Guest.Code.ResendReady" xml:space="preserve">
     <value>Можна надіслати код ще раз</value>
+  <data name="SignIn.Resend" xml:space="preserve">
+    <value>Надіслати ще раз</value>
+  </data>
+  <data name="SignIn.ResendIn" xml:space="preserve">
+    <value>через {0}</value>
+  </data>
+  <data name="SignIn.CodeNotArriving" xml:space="preserve">
+    <value>Не приходить? Перевірте, чи правильний номер.</value>
   </data>
 </root>
