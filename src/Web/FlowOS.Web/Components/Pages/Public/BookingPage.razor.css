@@ -382,6 +382,38 @@
         color: var(--sumi-2, #574f43);
     }
 
+    /* DEC-282 (D28-T1, board SpaceBookTaken) — the lost last seat: a plate in the rose of a refusal, the way forward under it. */
+    .bk-taken {
+        margin-top: 14px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        border: 1px solid var(--rose);
+        background: var(--rose-lo);
+    }
+
+    .bk-taken-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--rose-ink);
+    }
+
+    .bk-taken-text {
+        margin-top: 4px;
+        font-size: 14px;
+        line-height: 1.35;
+        color: var(--sumi-2);
+    }
+
+    .bk-taken-other {
+        display: flex;
+        align-items: center;
+        min-height: 48px;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--take-ink);
+        text-decoration: none;
+    }
+
     .bk-error-title {
         margin: 0 0 4px;
         font-weight: 600;

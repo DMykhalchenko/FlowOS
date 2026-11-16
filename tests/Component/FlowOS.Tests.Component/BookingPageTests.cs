@@ -90,15 +90,39 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     // #6178 — CreateBookingHandler runs its whole decision inside the slot capacity lock; an unconfigured
     // substitute would skip that work and hand back a null booking instead of running it.
-    private static IBookingRepository PassThroughBookingRepository()
+    private IBookingRepository PassThroughBookingRepository()
     {
         var bookings = Substitute.For<IBookingRepository>();
+        // DEC-282 — a class whose seats are all taken: the confirmed count the capacity check and the queue's «at capacity» both read.
+        if (_confirmedSeats is { } seats)
+            bookings.CountConfirmedForSlotAsync(Arg.Any<TenantId>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(), Arg.Any<CancellationToken>()).Returns(seats);
         bookings.ExecuteUnderSlotCapacityLockAsync(
                 Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(),
                 Arg.Any<Func<CancellationToken, Task<BookingDto>>>(),
                 Arg.Any<CancellationToken>())
             .Returns(ci => ci.Arg<Func<CancellationToken, Task<BookingDto>>>()(ci.Arg<CancellationToken>()));
+        // The queue join runs under the same lock and returns its own DTO.
+        bookings.ExecuteUnderSlotCapacityLockAsync(
+                Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(),
+                Arg.Any<Func<CancellationToken, Task<WaitlistDto>>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(ci => ci.Arg<Func<CancellationToken, Task<WaitlistDto>>>()(ci.Arg<CancellationToken>()));
         return bookings;
+    }
+
+    private int? _confirmedSeats;
+    private int _queuedAhead;
+    private IWaitlistRepository? _waitlistRepository;
+
+    private IWaitlistRepository WaitlistRepository()
+    {
+        if (_waitlistRepository is not null)
+            return _waitlistRepository;
+
+        _waitlistRepository = Substitute.For<IWaitlistRepository>();
+        _waitlistRepository.CountQueuedForSlotAsync(Arg.Any<TenantId>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(), Arg.Any<CancellationToken>())
+            .Returns(_ => _queuedAhead);
+        return _waitlistRepository;
     }
 
     // #3794 — the only services a component's @inject properties strictly need registered are the ones
@@ -193,6 +217,8 @@ public sealed class BookingPageTests : FlowOSTestContext
         });
 
         Services.AddScoped(_ => new CreateBookingHandler(PassThroughBookingRepository()));
+        Services.AddScoped(_ => WaitlistRepository());
+        Services.AddScoped(_ => new JoinWaitlistHandler(WaitlistRepository(), PassThroughBookingRepository()));
         Services.AddScoped(_ => new GenerateLiqPayCheckoutHandler(
             Substitute.For<IPaymentRepository>(),
             new OrderProvisioner(Substitute.For<IOrderRepository>()),
@@ -1424,6 +1450,8 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         // Invoked only by a test that clicks Confirm (#3881); the price/badge tests below never do.
         Services.AddScoped(_ => new CreateBookingHandler(PassThroughBookingRepository()));
+        Services.AddScoped(_ => WaitlistRepository());
+        Services.AddScoped(_ => new JoinWaitlistHandler(WaitlistRepository(), PassThroughBookingRepository()));
         Services.AddScoped(_ => new GenerateLiqPayCheckoutHandler(
             Substitute.For<IPaymentRepository>(),
             new OrderProvisioner(Substitute.For<IOrderRepository>()),
@@ -2274,17 +2302,77 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bk-confirm-btn"));
     }
 
-    // #7268 — the phone-code door signed the visitor in and its booking was refused: the page they land on
-    // states the reason instead of offering the form as if nothing had happened.
+    // #7268 — the phone-code door signed the visitor in and its booking was refused: the page they land on states the reason instead of offering the form as if nothing had happened.
     [Fact]
     public void LandedFromTheDoorWithARefusal_ShowsTheReasonAboveTheForm()
     {
         var (cut, _) = RenderWithLookup(
-            PricedLookup(), StudentUser(), startUri: $"/s/demo-studio/book/{SlotId}?guestError=booking.class_is_full",
+            PricedLookup(), StudentUser(), startUri: $"/s/demo-studio/book/{SlotId}?guestError=tenant.booking_not_open",
             payments: new DisconnectedOptionalPayments());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
         Assert.NotEmpty(cut.FindAll(".bk-confirm-btn"));
+    }
+
+    // DEC-282 (D28-T1, T2; board SpaceBookTaken) — the account path: the door signed the person in and the last seat was gone. Not an error box: the plate, the way to other classes, and the key «Стати в чергу · ви N-а».
+    [Fact]
+    public async Task LandedFromTheDoorWithTheLastSeatGone_ShowsThePlate_AndTheQueueKeyWithThePosition_AndJoinsTheQueue()
+    {
+        _queuedAhead = 2;
+        var eventDetail = Substitute.For<IEventDetailClient>();
+        eventDetail.JoinWaitlistAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(RegisterOutcome.Waitlisted);
+        var (cut, _) = RenderWithLookup(
+            PricedLookup(), StudentUser(), startUri: $"/s/demo-studio/book/{SlotId}?guestError=booking.class_is_full",
+            eventDetail: eventDetail, payments: new DisconnectedOptionalPayments());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-taken")));
+        Assert.Empty(cut.FindAll(".bk-error-box"));
+        Assert.Equal("/s/demo-studio/classes", cut.Find(".bk-taken-other").GetAttribute("href"));
+        Assert.Contains("#3", cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
+
+        await cut.Find(".bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.Contains("#3", cut.Find(".bk-pay-status").TextContent, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".bk-confirm-btn"));
+        await eventDetail.Received(1).JoinWaitlistAsync(SlotId, Arg.Any<PlatformActorId>(), "student@example.com", Arg.Any<CancellationToken>());
+    }
+
+    // DEC-282 (D28-T1, T2) — the no-account path: the code is spent and the unlinked client made when the last seat goes. The plate, the name and the phone kept (nothing to type again), the queue key with the position;
+    // the key joins the queue AS that client, and a second press does not queue twice.
+    [Fact]
+    public async Task GuestWithoutAnAccount_WhenTheLastSeatGoesAfterTheCode_KeepsTheNameAndPhone_AndJoinsTheQueueAsTheSameClient()
+    {
+        var phone = AccountPhoneKey.TryCreate("+380671237888", out var key) ? key : throw new InvalidOperationException();
+        var codes = Substitute.For<IPhoneVerificationCodeRepository>();
+        codes.FindLatestAsync(phone, PhoneOtpPurpose.UnauthenticatedBooking, Arg.Any<CancellationToken>())
+            .Returns(PhoneVerificationCode.Issue(phone, PhoneOtpPurpose.UnauthenticatedBooking, "123456", TimeProvider.System.GetUtcNow()));
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+        _confirmedSeats = 10;
+        _queuedAhead = 1;
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(), tenantStatus: tenantStatus, phoneCodes: codes);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        await cut.Find(".flow-switch").ClickAsync(new());
+
+        await SubmitPhoneAsync(cut, "+380671237888", "Ada Lovelace");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=code]")));
+        cut.Find("input[name=code]").Change("123456");
+        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-taken")));
+        Assert.Empty(cut.FindAll(".bk-error-box"));
+        Assert.Equal("Ada Lovelace", cut.Find("input[name=fullname]").GetAttribute("value"));
+        Assert.Contains("380671237888", cut.Find("input[name=phone]").GetAttribute("value")!.Replace(" ", string.Empty), StringComparison.Ordinal);
+        Assert.NotNull(cut.Find("input[name=phone]").GetAttribute("readonly"));
+        Assert.Contains("#2", cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
+
+        await cut.Find(".bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.Contains("#2", cut.Find(".bk-pay-status").TextContent, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".bk-confirm-btn"));
+        await WaitlistRepository().Received(1).AddAsync(Arg.Is<FlowOS.Modules.Booking.Domain.Entities.WaitlistEntry>(e => e.SubjectKind == FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client), Arg.Any<CancellationToken>());
     }
 
     private static PublicSlotLookup PricedLookup() => new(new PublicSlotDetail(

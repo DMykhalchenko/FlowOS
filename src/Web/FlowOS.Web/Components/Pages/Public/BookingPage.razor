@@ -41,6 +41,9 @@
    directly injected on the circuit like CreateBookingHandler above, not resolved per-scope. *@
 @inject ResolveOrCreateUnlinkedClientHandler ResolveUnlinkedClient
 @inject FlowOS.Modules.CRM.Application.Commands.GiveMarketingConsentHandler GiveMarketingConsent
+@* DEC-282 (D28-T1, T2; board SpaceBookTaken) — the lost last seat: the queue position is read here, and a guest with no account joins the queue as the unlinked client the booking just made. *@
+@inject FlowOS.Modules.Booking.Application.Queries.IWaitlistRepository Waitlist
+@inject FlowOS.Modules.Booking.Application.Commands.JoinWaitlistHandler JoinGuestWaitlist
 @* #6214's own verification commands — Platform-module-scoped, same direct-inject precedent as above. *@
 @inject SendPhoneVerificationCodeHandler SendGuestOtp
 @inject VerifyPhoneVerificationCodeHandler VerifyGuestOtp
@@ -156,6 +159,18 @@ else if (_state == BookState.SignInRequired)
             </div>
             @DescriptionBlock
 
+            @if (_guestTaken)
+            {
+                @* DEC-282 (D28-T1, T2; board SpaceBookTaken) — the last seat went while the form was open: the plate, the name and the phone kept (nothing to type again), the queue key. *@
+                @TakenPlate(signedIn: false)
+                <div class="bk-guest-pair">
+                    <FlowLineField LabelUp="true" Label="@Localizer["Booking.Guest.Name"]" Name="fullname" Type="text" @bind-Value="_guestFullName" AdditionalAttributes="@ReadOnlyField" />
+                    <FlowLineField LabelUp="true" Label="@Localizer["Booking.Guest.Phone"]" Name="phone" Type="tel" @bind-Value="_guestPhone" AdditionalAttributes="@ReadOnlyField" />
+                </div>
+                @QueueKey(signedIn: false)
+            }
+            else
+            {
             @if (_guestErrorKey is not null)
             {
                 <div class="bk-error-box @(_guestErrorKey == "phone_claim_sent" ? "bk-error-box--info" : null)" role="@(_guestErrorKey == "phone_claim_sent" ? "status" : "alert")">
@@ -320,6 +335,7 @@ else if (_state == BookState.SignInRequired)
                     <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
                     @GuestConsentLine
                 </div>
+            }
             }
         </section>
 
@@ -682,17 +698,25 @@ else
                     </div>
                 }
 
-                @if (_errorKey is not null)
+                @if (_errorKey == SlotFullKey)
                 {
-                    <div class="bk-error-box" role="alert">
-                        <p>@ErrorMessage</p>
-                    </div>
+                    @TakenPlate(signedIn: true)
+                    @QueueKey(signedIn: true)
                 }
+                else
+                {
+                    @if (_errorKey is not null)
+                    {
+                        <div class="bk-error-box" role="alert">
+                            <p>@ErrorMessage</p>
+                        </div>
+                    }
 
-                <button class="@ConfirmClass" disabled="@(_isSubmitting || !CanConfirm)" @onclick="ConfirmAsync">
+                    <button class="@ConfirmClass" disabled="@(_isSubmitting || !CanConfirm)" @onclick="ConfirmAsync">
                         <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
                         <span class="bk-confirm-text">@(_isSubmitting ? Localizer["Booking.Submitting"] : ConfirmLabel)</span>
                     </button>
+                }
             </div>
         </section>
     </div>
@@ -1013,10 +1037,135 @@ else
     private string? _guestEmail;
     private bool _guestRegister = true;
 
+    // DEC-282 (D28-T1, T2) — the lost last seat. `booking.class_is_full` is NOT a failure of the visitor's input: the name and the phone stay, and the way forward is the queue.
+    private const string SlotFullKey = "booking.class_is_full";
+    private static readonly Dictionary<string, object> ReadOnlyField = new() { ["readonly"] = "readonly" };
+    private bool _guestTaken;
+    private FlowOS.Modules.CRM.Domain.ValueObjects.ClientId? _guestClient;
+    private int? _queueAhead;
+    private bool _queueJoined;
+    private int _queueJoinedAt;
+    private bool _queueJoining;
+    private string? _queueError;
+
     // DEC-281 item 2 — «Новини простору», off by default.
     private bool _guestNews;
 
     // The switch only ever turns the account OFF; a practitioner's class never offers it, so _guestRegister stays at its default, true.
+    private RenderFragment TakenPlate(bool signedIn) => @<text>
+        <div class="bk-taken" role="alert">
+            <div class="bk-taken-title">@Localizer["Booking.Taken.Title"]</div>
+            <div class="bk-taken-text">@Localizer[signedIn ? "Booking.Taken.TextSignedIn" : "Booking.Taken.TextGuest"]</div>
+        </div>
+        <a class="bk-taken-other" href="/s/@Slug/classes">@Localizer["Booking.Taken.Other"] ›</a>
+    </text>;
+
+    // The main key: «Стати в чергу · ви N-а»; once joined it is a plain line, not a key to press twice.
+    private RenderFragment QueueKey(bool signedIn) => @<text>
+        @if (_queueJoined)
+        {
+            <p class="bk-pay-status" role="status">@string.Format(Localizer["Booking.Taken.Queued"].Value, _queueJoinedAt)</p>
+        }
+        else
+        {
+            @if (_queueError is not null)
+            {
+                <div class="bk-error-box" role="alert"><p>@Localizer[_queueError]</p></div>
+            }
+            <button class="@ConfirmClass" disabled="@_queueJoining" @onclick="() => JoinQueueAsync(signedIn)">
+                <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
+                <span class="bk-confirm-text">@(_queueAhead is { } ahead ? string.Format(Localizer["Booking.Taken.Queue"].Value, ahead + 1) : Localizer["Booking.Taken.QueueNoNumber"].Value)</span>
+            </button>
+        }
+    </text>;
+
+    private async Task LoadQueueAheadAsync()
+    {
+        if (Slot is null)
+            return;
+        try
+        {
+            _queueAhead = await Waitlist.CountQueuedForSlotAsync(Slot.TenantId, new SlotId(SlotId), CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A failed read shows the key without a number rather than a made-up one.
+            _queueAhead = null;
+        }
+    }
+
+    private async Task JoinQueueAsync(bool signedIn)
+    {
+        if (_queueJoining || _queueJoined || Slot is null)
+            return;
+
+        _queueJoining = true;
+        _queueError = null;
+        try
+        {
+            var joined = signedIn ? await JoinSignedInQueueAsync() : await JoinGuestQueueAsync();
+            if (joined)
+            {
+                _queueJoinedAt = (_queueAhead ?? 0) + 1;
+                _queueJoined = true;
+            }
+            else
+            {
+                _queueError = "Booking.Taken.QueueFailed";
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Joining the queue of slot {SlotId} failed", SlotId);
+            _queueError = "Booking.Taken.QueueFailed";
+        }
+        finally
+        {
+            _queueJoining = false;
+        }
+    }
+
+    private async Task<bool> JoinSignedInQueueAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return false;
+
+        var auth = await AuthenticationStateTask;
+        var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (actorRaw is null || !Guid.TryParse(actorRaw, out var actorGuid))
+            return false;
+
+        var email = auth.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? string.Empty;
+        return await EventDetail.JoinWaitlistAsync(SlotId, new PlatformActorId(actorGuid), email, CancellationToken.None) == RegisterOutcome.Waitlisted;
+    }
+
+    // The code was spent making the unlinked Client; the queue is joined AS that client, so nothing is asked twice.
+    private async Task<bool> JoinGuestQueueAsync()
+    {
+        if (_guestClient is not { } client || Slot is null)
+            return false;
+
+        try
+        {
+            await JoinGuestWaitlist.HandleAsync(
+                new JoinWaitlistCommand(
+                    Slot.TenantId, BookingSubject.OfClient(new ClientId(client.Value)), new SlotId(SlotId), Slot.Capacity, Slot.StartUtc,
+                    SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false,
+                    BookerEmailNotConfirmed: true, BookerHasVerifiedPhone: true),
+                CancellationToken.None);
+            return true;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "booking.duplicate_waitlist_entry")
+        {
+            return true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            LogRefusal(ex.Message, bookingId: null, RefusalSurface.ErrorBox);
+            return false;
+        }
+    }
+
     private bool OwnedByPractitioner => Slot?.Owner.Kind == FlowOS.Modules.Scheduling.Domain.ValueObjects.SlotOwnerKind.Practitioner;
     private GuestStep _guestStep = GuestStep.Phone;
     private FlowLineField? _guestField;
@@ -1569,6 +1718,8 @@ else
         // studio that stopped taking bookings): it lands here with the reason, which the form then states.
         if (!string.IsNullOrWhiteSpace(GuestErrorQuery))
             _errorKey ??= GuestErrorQuery;
+        if (_errorKey == SlotFullKey)
+            await LoadQueueAheadAsync();
 
         // #4022 — resolved before Ready renders, so the pay-step this viewer is about to see already
         // reflects a membership rather than showing the slot's full price and a pay-method question that
@@ -2019,6 +2170,8 @@ else
             {
                 LogRefusal(ex.Message, bookingId, RefusalSurface.ErrorBox);
                 _errorKey = ex.Message;
+                if (ex.Message == SlotFullKey)
+                    await LoadQueueAheadAsync();
             }
         }
         finally
@@ -2198,6 +2351,7 @@ else
                 // with `crm.gdpr_consent_required`, shown as the unexplained generic error.
                 new ResolveOrCreateUnlinkedClientCommand(Slot.TenantId, firstName, lastName, confirmedPhone.Value, email, GdprConsentGiven: true),
                 CancellationToken.None);
+            _guestClient = crmClientId;
 
             // DEC-281 item 2 — «Новини простору», only when the guest switched it on.
             if (_guestNews && !OwnedByPractitioner)
@@ -2269,6 +2423,14 @@ else
             }
 
             _state = BookState.GuestConfirmed;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == SlotFullKey && _guestClient is not null)
+        {
+            // D28-T1 — not an error box: the plate, the name and the phone kept, and the queue key. The code is spent, and the client it made is what joins.
+            LogRefusal(ex.Message, bookingId: null, RefusalSurface.ErrorBox);
+            _guestErrorKey = null;
+            _guestTaken = true;
+            await LoadQueueAheadAsync();
         }
         catch (InvalidOperationException ex)
         {
