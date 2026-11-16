@@ -269,6 +269,8 @@ public static class DomainErrorCodes
         public const string ClientPhoneInvalid = "crm.client_phone_invalid";
         public const string ClientBlocked = "crm.client_blocked";
         public const string ClientNotFound = "crm.client_not_found";
+        public const string MarketingConsentVersionInvalid = "crm.marketing_consent_version_invalid";
+        public const string MarketingConsentChannelInvalid = "crm.marketing_consent_channel_invalid";
         public const string ClientDuplicate = "crm.client_duplicate";
 
         // Google v2 G1 (#10255) — the student import review: problems a row carries before it is created.

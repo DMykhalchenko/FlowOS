@@ -50,6 +50,13 @@ public sealed class CrmDbContext : DbContext
             b.Property(c => c.Status).HasColumnName("status");
             b.Property(c => c.GdprConsentGiven).HasColumnName("gdpr_consent_given").HasDefaultValue(false);
             b.Property(c => c.GdprConsentAt).HasColumnName("gdpr_consent_at");
+            // DEC-281 item 2 — «Новини простору»; jsonb, NULL = no consent.
+            b.Property(c => c.MarketingConsent)
+             .HasColumnName("marketing_consent")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                 v => string.IsNullOrEmpty(v) ? null : System.Text.Json.JsonSerializer.Deserialize<MarketingConsent>(v, (System.Text.Json.JsonSerializerOptions?)null));
             b.Property(c => c.RelationshipStartedAt).HasColumnName("relationship_started_at");
             // A STRING (the append-only reason on ClientOrigin), nullable: a row that predates the field has none.
             b.Property(c => c.Origin).HasColumnName("origin").HasConversion<string>().HasMaxLength(32).IsRequired(false);

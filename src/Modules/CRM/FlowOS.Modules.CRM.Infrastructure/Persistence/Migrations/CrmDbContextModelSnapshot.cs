@@ -245,6 +245,10 @@ namespace FlowOS.Modules.CRM.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("linked_actor_id");
 
+                    b.Property<string>("MarketingConsent")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("marketing_consent");
+
                     b.Property<string>("Origin")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")

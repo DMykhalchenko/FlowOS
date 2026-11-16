@@ -54,6 +54,7 @@ public sealed class DataExportPackageAssembler
     // #7465 (DEC-271 item 4) — the private note each space keeps about the person. Read directly: the projection's crm.client
     // record is written when the client is created and the note changes afterwards, so it could never be current.
     private const string ClientNotesEntry = "crm.client_notes.json";
+    private const string MarketingConsentsEntry = "crm.marketing_consents.json";
     private const int SchemaVersion = 1;
 
     // Indented and NOT \u-escaped. The default encoder escapes every non-ASCII character, so a Ukrainian
@@ -71,6 +72,7 @@ public sealed class DataExportPackageAssembler
     private readonly ExportTrustHistoryHandler _trustHistory;
     private readonly ExportConversationsHandler _conversations;
     private readonly ExportClientNotesHandler _clientNotes;
+    private readonly ExportMarketingConsentsHandler _marketingConsents;
     private readonly IAccountProfileSource _account;
     private readonly TimeProvider _clock;
 
@@ -79,6 +81,7 @@ public sealed class DataExportPackageAssembler
         ExportTrustHistoryHandler trustHistory,
         ExportConversationsHandler conversations,
         ExportClientNotesHandler clientNotes,
+        ExportMarketingConsentsHandler marketingConsents,
         IAccountProfileSource account,
         TimeProvider clock)
     {
@@ -86,6 +89,7 @@ public sealed class DataExportPackageAssembler
         _trustHistory = trustHistory;
         _conversations = conversations;
         _clientNotes = clientNotes;
+        _marketingConsents = marketingConsents;
         _account = account;
         _clock = clock;
     }
@@ -114,6 +118,10 @@ public sealed class DataExportPackageAssembler
 
         var clientNotes = await _clientNotes
             .HandleAsync(new ExportClientNotesQuery(actorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        var marketingConsents = await _marketingConsents
+            .HandleAsync(new ExportMarketingConsentsQuery(actorId), cancellationToken)
             .ConfigureAwait(false);
 
         // #4698 — read directly, like the trust history above and for the same reason: Identity raises no
@@ -150,6 +158,13 @@ public sealed class DataExportPackageAssembler
                 Write(archive, ClientNotesEntry, JsonSerializer.Serialize(
                     clientNotes.Select(n => new { space_id = n.TenantId.Value, client_id = n.ClientId.Value, note = n.Note }), Json));
                 sections.Add(new SectionManifest("crm.client_notes", clientNotes.Count));
+            }
+
+            if (marketingConsents.Count > 0)
+            {
+                Write(archive, MarketingConsentsEntry, JsonSerializer.Serialize(
+                    marketingConsents.Select(m => new { space_id = m.TenantId.Value, client_id = m.ClientId.Value, given_at = m.GivenAtUtc, version = m.Version, channel = m.Channel.ToString() }), Json));
+                sections.Add(new SectionManifest("crm.marketing_consents", marketingConsents.Count));
             }
 
             if (trustHistory is not null)

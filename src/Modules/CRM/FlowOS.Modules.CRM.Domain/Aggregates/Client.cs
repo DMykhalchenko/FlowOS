@@ -29,6 +29,31 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     public string? PrivateNote { get; private set; }
     public bool GdprConsentGiven { get; private set; }
     public DateTimeOffset? GdprConsentAt { get; private set; }
+
+    // DEC-281 item 2 — «Новини простору»: null = not consented (the default). Cleared on Erase and on withdrawal.
+    public MarketingConsent? MarketingConsent { get; private set; }
+
+    // Idempotent: a second «yes» keeps the first consent (its time and wording are what the person agreed to).
+    public void GiveMarketingConsent(int version, MarketingConsentChannel channel, DateTimeOffset now)
+    {
+        if (IsErased)
+            throw new InvalidOperationException("crm.client_erased");
+        if (MarketingConsent is not null)
+            return;
+
+        MarketingConsent = new MarketingConsent(now, version, channel);
+        _events.Add(new ClientMarketingConsentChanged(TenantId, Id, Given: true, now));
+    }
+
+    // Takes effect at once and is idempotent: nothing to withdraw raises nothing.
+    public void WithdrawMarketingConsent(DateTimeOffset now)
+    {
+        if (MarketingConsent is null)
+            return;
+
+        MarketingConsent = null;
+        _events.Add(new ClientMarketingConsentChanged(TenantId, Id, Given: false, now));
+    }
     public bool IsErased { get; private set; }
 
     // WHEN THIS RELATIONSHIP BEGAN (#2542).
@@ -420,6 +445,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         Phone = null;
         LinkedActorId = null;
         PrivateNote = null;
+        MarketingConsent = null;
         IsErased = true;
         _events.Add(new ClientDataErased(TenantId, Id, now, linkedActorId));
     }

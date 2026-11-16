@@ -167,7 +167,7 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
                 .AddInMemoryCollection(new Dictionary<string, string?> { ["Account:BaseUrl"] = baseUrl })
                 .Build(),
             new DataExportPackageAssembler(
-                log, new ExportTrustHistoryHandler(new NoTrustLedger()), NoConversations(), NoClientNotes(), _accountProfile, TimeProvider.System),
+                log, new ExportTrustHistoryHandler(new NoTrustLedger()), NoConversations(), NoClientNotes(), NoMarketingConsents(), _accountProfile, TimeProvider.System),
             new RecordingStore(_archives, () => _storeRefuses),
             new DataExportPackageRepository(db),
             new BuildDataExportPackageHandler(new DataExportPackageRepository(db), new RecordingStore(_archives, () => false)),
@@ -186,6 +186,9 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
 
     // #7465 — the export reads CRM's private notes too; this world holds none.
     private ExportClientNotesHandler NoClientNotes() => new(new ClientRepository(
+        new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>().UseNpgsql(_connectionString).Options)));
+
+    private ExportMarketingConsentsHandler NoMarketingConsents() => new(new ClientRepository(
         new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>().UseNpgsql(_connectionString).Options)));
 
     private static ConversationsDbContext Ctx(string connectionString) =>
