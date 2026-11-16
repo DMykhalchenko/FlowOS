@@ -67,6 +67,7 @@ public sealed partial class JsonCityReference : ICityReference
                 (raw.Aliases ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).ToList())
             {
                 Districts = ReadDistricts(slug, raw.Districts),
+                AlternateNames = ReadAlternateNames($"city '{slug}'", raw.NameUk!, raw.AlternateNames),
             });
         }
 
@@ -127,16 +128,36 @@ public sealed partial class JsonCityReference : ICityReference
             districts.Add(new District(
                 slug,
                 Required(raw.NameUk, $"nameUk of district '{slug}'"),
-                Required(raw.LocativeUk, $"locativeUk of district '{slug}'")));
+                Required(raw.LocativeUk, $"locativeUk of district '{slug}'"),
+                ReadAlternateNames($"district '{slug}' of city '{citySlug}'", raw.NameUk!, raw.AlternateNames)));
         }
 
         return districts;
+    }
+
+    // DEC-412 item 6: a blank or repeated entry, or the Ukrainian name itself, is a mistake in the table — it would print as a duplicate in the structured data.
+    private static List<string> ReadAlternateNames(string owner, string nameUk, IReadOnlyList<string>? raws)
+    {
+        var names = new List<string>();
+        foreach (var raw in raws ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+                throw new InvalidOperationException($"Cities config has a blank alternate name of {owner}.");
+
+            var name = raw.Trim();
+            if (string.Equals(name, nameUk.Trim(), StringComparison.Ordinal) || names.Contains(name, StringComparer.Ordinal))
+                throw new InvalidOperationException($"Cities config repeats the name '{name}' as an alternate name of {owner}.");
+
+            names.Add(name);
+        }
+
+        return names;
     }
 
     private static string Required(string? value, string what) =>
         string.IsNullOrWhiteSpace(value) ? throw new InvalidOperationException($"Cities config has a blank {what}.") : value.Trim();
 
     private sealed record Document(string? Version, IReadOnlyList<RawCity>? Cities);
-    private sealed record RawCity(string? Slug, string? NameUk, string? LocativeUk, IReadOnlyList<string>? Aliases, IReadOnlyList<RawDistrict>? Districts);
-    private sealed record RawDistrict(string? Slug, string? NameUk, string? LocativeUk);
+    private sealed record RawCity(string? Slug, string? NameUk, string? LocativeUk, IReadOnlyList<string>? Aliases, IReadOnlyList<RawDistrict>? Districts, IReadOnlyList<string>? AlternateNames = null);
+    private sealed record RawDistrict(string? Slug, string? NameUk, string? LocativeUk, IReadOnlyList<string>? AlternateNames = null);
 }
