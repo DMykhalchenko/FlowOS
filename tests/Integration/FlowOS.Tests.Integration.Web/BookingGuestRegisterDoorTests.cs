@@ -228,6 +228,7 @@ public sealed class BookingGuestRegisterDoorTests : IClassFixture<BookingPhoneOt
             // the enum name for a NoAccount pick. Omitting it 400'd every POST here (CI on #8042). Empty/absent
             // → null → the door's auto-resolve; a value rides to the way-switch.
             ["PaymentWay"] = paymentWay?.ToString() ?? string.Empty,
+            ["MarketingNews"] = string.Empty,
         };
 
         return client.PostAsync("/public/book/register", new FormUrlEncodedContent(fields));
