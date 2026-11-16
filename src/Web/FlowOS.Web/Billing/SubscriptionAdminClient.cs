@@ -37,6 +37,7 @@ public interface ISubscriptionAdminClient
     Task<SubscriptionDiscountResult> RemoveDiscountAsync(
         SubscriptionSubjectKind subjectKind,
         Guid subjectId,
+        string reason,
         OperatorContext @operator,
         CancellationToken cancellationToken);
 
@@ -59,6 +60,7 @@ public interface ISubscriptionAdminClient
         Guid subjectId,
         SubscriptionInvoiceId invoiceId,
         string confirmedBy,
+        string reason,
         OperatorContext @operator,
         CancellationToken cancellationToken);
 
@@ -313,6 +315,7 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
     public async Task<SubscriptionDiscountResult> RemoveDiscountAsync(
         SubscriptionSubjectKind subjectKind,
         Guid subjectId,
+        string reason,
         OperatorContext @operator,
         CancellationToken cancellationToken)
     {
@@ -322,7 +325,7 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
         {
             await handler
                 .HandleAsync(
-                    new RemoveSubscriptionDiscountCommand(new SubscriptionSubject(subjectKind, subjectId), @operator),
+                    new RemoveSubscriptionDiscountCommand(new SubscriptionSubject(subjectKind, subjectId), @operator, reason),
                     cancellationToken)
                 .ConfigureAwait(false);
             return SubscriptionDiscountResult.Ok();
@@ -382,6 +385,7 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
         Guid subjectId,
         SubscriptionInvoiceId invoiceId,
         string confirmedBy,
+        string reason,
         OperatorContext @operator,
         CancellationToken cancellationToken)
     {
@@ -392,7 +396,7 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
             await handler
                 .HandleAsync(
                     new ConfirmSubscriptionInvoiceSettlementCommand(
-                        new SubscriptionSubject(subjectKind, subjectId), invoiceId, confirmedBy, @operator),
+                        new SubscriptionSubject(subjectKind, subjectId), invoiceId, confirmedBy, @operator, reason),
                     DateTimeOffset.UtcNow,
                     cancellationToken)
                 .ConfigureAwait(false);

@@ -224,7 +224,7 @@ public sealed class OperatorAuditedActionsTests
         subscription.GrantDiscount(50, "promo", null, Now);
 
         await new RemoveSubscriptionDiscountHandler(new FakeSubscriptionRepository(subscription), audit.Trail())
-            .HandleAsync(new RemoveSubscriptionDiscountCommand(StudioSubject, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new RemoveSubscriptionDiscountCommand(StudioSubject, TestOperator.Context, "comp ended by agreement"), CancellationToken.None);
 
         AssertOneEntry(audit, OperatorAuditActions.SubscriptionsDiscountRemove, OperatorAuditSubjectKind.Subscription, StudioSubject.Id, StudioSubject.Id);
     }
@@ -236,7 +236,7 @@ public sealed class OperatorAuditedActionsTests
         var handler = new RemoveSubscriptionDiscountHandler(new FakeSubscriptionRepository(TrialingSubscription()), audit.Trail());
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            handler.HandleAsync(new RemoveSubscriptionDiscountCommand(StudioSubject, TestOperator.Context), CancellationToken.None));
+            handler.HandleAsync(new RemoveSubscriptionDiscountCommand(StudioSubject, TestOperator.Context, "comp ended by agreement"), CancellationToken.None));
 
         Assert.Empty(audit.Entries);
     }
@@ -249,7 +249,7 @@ public sealed class OperatorAuditedActionsTests
         var invoiceId = subscription.IssueInvoice("INV-1", 150000, Now.AddDays(-1));
 
         await new ConfirmSubscriptionInvoiceSettlementHandler(new FakeSubscriptionRepository(subscription), audit.Trail())
-            .HandleAsync(new ConfirmSubscriptionInvoiceSettlementCommand(StudioSubject, invoiceId, "owner", TestOperator.Context), Now, CancellationToken.None);
+            .HandleAsync(new ConfirmSubscriptionInvoiceSettlementCommand(StudioSubject, invoiceId, "owner", TestOperator.Context, "paid per bank statement"), Now, CancellationToken.None);
 
         AssertOneEntry(audit, OperatorAuditActions.SubscriptionsInvoiceConfirm, OperatorAuditSubjectKind.Subscription, StudioSubject.Id, StudioSubject.Id);
     }
@@ -261,7 +261,7 @@ public sealed class OperatorAuditedActionsTests
         var subscription = TrialingSubscription();
         var invoiceId = subscription.IssueInvoice("INV-1", 150000, Now.AddDays(-1));
         var handler = new ConfirmSubscriptionInvoiceSettlementHandler(new FakeSubscriptionRepository(subscription), audit.Trail());
-        var command = new ConfirmSubscriptionInvoiceSettlementCommand(StudioSubject, invoiceId, "owner", TestOperator.Context);
+        var command = new ConfirmSubscriptionInvoiceSettlementCommand(StudioSubject, invoiceId, "owner", TestOperator.Context, "paid per bank statement");
         await handler.HandleAsync(command, Now, CancellationToken.None);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(command, Now, CancellationToken.None));

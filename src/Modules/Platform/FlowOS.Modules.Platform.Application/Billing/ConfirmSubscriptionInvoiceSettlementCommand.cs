@@ -17,7 +17,7 @@ namespace FlowOS.Modules.Platform.Application.Billing;
 // consumer on SubscriptionInvoiceSettlementConfirmed (FlowOS.Web.Billing) — the outbox event this method
 // already raised drains to it, the same as every other subscription notice; no change needed here.
 public sealed record ConfirmSubscriptionInvoiceSettlementCommand(
-    SubscriptionSubject Subject, SubscriptionInvoiceId InvoiceId, string ConfirmedBy, OperatorContext Operator);
+    SubscriptionSubject Subject, SubscriptionInvoiceId InvoiceId, string ConfirmedBy, OperatorContext Operator, string Reason);
 
 public sealed class ConfirmSubscriptionInvoiceSettlementHandler
 {
@@ -33,6 +33,7 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandler
     public async Task HandleAsync(
         ConfirmSubscriptionInvoiceSettlementCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        var reason = SubscriptionOperatorActionRules.RequireReason(command.Reason);
         var subscription = await _subscriptions.FindBySubjectAsync(command.Subject, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("platform.subscription.not_found");
 
@@ -58,7 +59,7 @@ public sealed class ConfirmSubscriptionInvoiceSettlementHandler
         else
             subscription.Renew(now, periodEnd, periodEnd);
 
-        _audit.StageSubscriptionChange(command.Operator, OperatorAuditActions.SubscriptionsInvoiceConfirm, command.Subject, reason: null);
+        _audit.StageSubscriptionChange(command.Operator, OperatorAuditActions.SubscriptionsInvoiceConfirm, command.Subject, reason);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

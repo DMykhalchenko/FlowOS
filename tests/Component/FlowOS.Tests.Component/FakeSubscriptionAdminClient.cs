@@ -60,10 +60,15 @@ internal sealed class FakeSubscriptionAdminClient : ISubscriptionAdminClient
         return Task.FromResult(GrantResult);
     }
 
+    public string? LastRemoveReason { get; private set; }
+
+    public string? LastConfirmReason { get; private set; }
+
     public Task<SubscriptionDiscountResult> RemoveDiscountAsync(
-        SubscriptionSubjectKind subjectKind, Guid subjectId, OperatorContext @operator, CancellationToken cancellationToken)
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason, OperatorContext @operator, CancellationToken cancellationToken)
     {
         Removed.Add((subjectKind, subjectId));
+        LastRemoveReason = reason;
         OnRemove?.Invoke();
         // The fake must actually LOSE the discount on success, or the page's re-read hands back the
         // same rows and «the discount line disappearing is the feedback» is asserted by a call count
@@ -85,9 +90,10 @@ internal sealed class FakeSubscriptionAdminClient : ISubscriptionAdminClient
 
     public Task<SubscriptionInvoiceResult> ConfirmInvoiceSettlementAsync(
         SubscriptionSubjectKind subjectKind, Guid subjectId, SubscriptionInvoiceId invoiceId,
-        string confirmedBy, OperatorContext @operator, CancellationToken cancellationToken)
+        string confirmedBy, string reason, OperatorContext @operator, CancellationToken cancellationToken)
     {
         Confirmed.Add((subjectKind, subjectId, invoiceId, confirmedBy));
+        LastConfirmReason = reason;
         // The fake must actually CLEAR the pending invoice on success, for the same reason RemoveDiscount
         // does above — the page's re-read must find a real state change, not the same rows back.
         if (ConfirmResult.Success)

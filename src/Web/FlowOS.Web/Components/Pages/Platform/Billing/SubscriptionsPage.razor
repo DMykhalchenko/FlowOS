@@ -4,6 +4,7 @@
 @using FlowOS.Web.Components.Pages.Platform.Home
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.Modules.Platform.Application.Billing
 @using FlowOS.Modules.Platform.Domain.Subscriptions
 @using FlowOS.Web.Billing
 @using FlowOS.Web.Security
@@ -182,6 +183,8 @@
     private bool _issuingOpen;
     private string _percent = DefaultPercent;
     private string _reason = string.Empty;
+    private string _removeReason = string.Empty;
+    private string _confirmReason = string.Empty;
     private string _periods = string.Empty;
     private SubscriptionSubjectKind _issueSubjectKind = SubscriptionSubjectKind.Studio;
     private string _issueSubjectId = string.Empty;
@@ -387,13 +390,19 @@
                 @* Why this action confirms and the grant does not: a grant can be amended by another
                    grant, but a removal discards the reason text that made the row an audit record. *@
                 <p class="sb-note">@Localizer["SubscriptionLedger.RemoveConsequence"]</p>
+                <label class="sb-fld">
+                    <span class="sb-fld-label">@Localizer["SubscriptionLedger.ReasonLabel"]</span>
+                    <input class="sb-fld-in" @bind="_removeReason" @bind:event="oninput"
+                           disabled="@_isMutating" maxlength="500" />
+                </label>
+                <span class="sb-fld-help">@Localizer["SubscriptionDetail.Sheet.ReasonHint"]</span>
                 <div class="sb-dock">
                     <button type="button" class="sb-key" disabled="@_isMutating" @onclick="CancelRemove">
                         @Shared["Common.Cancel"]
                     </button>
                     @* Danger ink, not the take fill: the take fill means «this is the move you came for»,
                        and on a confirm it is the escape that is (component-canon §4a, #3590). *@
-                    <button type="button" class="sb-key sb-key-danger" disabled="@_isMutating"
+                    <button type="button" class="sb-key sb-key-danger" disabled="@(_isMutating || !ReasonGiven(_removeReason))"
                             @onclick="@(() => RemoveAsync(row))">
                         @Localizer["SubscriptionLedger.RemoveSubmit"]
                     </button>
@@ -414,13 +423,19 @@
                 @* No consequence to warn about, unlike «Зняти»: confirming activates or renews the
                    subscription, which is the point of this ledger entry existing. *@
                 <p class="sb-note"><b>@ConfirmInvoiceText(row)</b></p>
+                <label class="sb-fld">
+                    <span class="sb-fld-label">@Localizer["SubscriptionLedger.ReasonLabel"]</span>
+                    <input class="sb-fld-in" @bind="_confirmReason" @bind:event="oninput"
+                           disabled="@_isMutating" maxlength="500" />
+                </label>
+                <span class="sb-fld-help">@Localizer["SubscriptionDetail.Sheet.ReasonHint"]</span>
                 <div class="sb-dock">
                     <button type="button" class="sb-key" disabled="@_isMutating" @onclick="CancelConfirm">
                         @Shared["Common.Cancel"]
                     </button>
                     @* The take fill: this key IS "the move you came for" — the mirror image of «Зняти»'s
                        confirm, which uses the escape ink instead. *@
-                    <button type="button" class="sb-key sb-key-primary" disabled="@_isMutating"
+                    <button type="button" class="sb-key sb-key-primary" disabled="@(_isMutating || !ReasonGiven(_confirmReason))"
                             @onclick="@(() => ConfirmInvoiceAsync(row))">
                         @Localizer["SubscriptionLedger.ConfirmInvoiceSubmit"]
                     </button>
@@ -549,12 +564,14 @@
         CancelIssue();
         _removingKey = KeyOf(row);
         _removeMessage = null;
+        _removeReason = string.Empty;
     }
 
     private void CancelRemove()
     {
         _removingKey = null;
         _removeMessage = null;
+        _removeReason = string.Empty;
     }
 
     private void BeginConfirm(SubscriptionLedgerRow row)
@@ -564,17 +581,22 @@
         CancelIssue();
         _confirmingKey = KeyOf(row);
         _confirmMessage = null;
+        _confirmReason = string.Empty;
     }
 
     private void CancelConfirm()
     {
         _confirmingKey = null;
         _confirmMessage = null;
+        _confirmReason = string.Empty;
     }
+
+    // DEC-306: the same floor as every other operator action on a subscription; the handler checks it as well.
+    private static bool ReasonGiven(string reason) => reason.Trim().Length >= SubscriptionOperatorActionRules.MinReasonLength;
 
     private async Task ConfirmInvoiceAsync(SubscriptionLedgerRow row)
     {
-        if (_isMutating || row.PendingInvoiceId is not { } invoiceId) return;
+        if (_isMutating || !ReasonGiven(_confirmReason) || row.PendingInvoiceId is not { } invoiceId) return;
 
         _isMutating = true;
         _confirmMessage = null;
@@ -582,7 +604,7 @@
         try
         {
             var result = await Subscriptions.ConfirmInvoiceSettlementAsync(
-                row.SubjectKind, row.SubjectId, invoiceId, _operator, _operatorContext, CancellationToken.None);
+                row.SubjectKind, row.SubjectId, invoiceId, _operator, _confirmReason.Trim(), _operatorContext, CancellationToken.None);
             if (result.Success)
             {
                 CancelConfirm();
@@ -673,14 +695,14 @@
 
     private async Task RemoveAsync(SubscriptionLedgerRow row)
     {
-        if (_isMutating) return;
+        if (_isMutating || !ReasonGiven(_removeReason)) return;
 
         _isMutating = true;
         _removeMessage = null;
 
         try
         {
-            var result = await Subscriptions.RemoveDiscountAsync(row.SubjectKind, row.SubjectId, _operatorContext, CancellationToken.None);
+            var result = await Subscriptions.RemoveDiscountAsync(row.SubjectKind, row.SubjectId, _removeReason.Trim(), _operatorContext, CancellationToken.None);
             if (result.Success)
             {
                 CancelRemove();
@@ -719,6 +741,7 @@
         "platform.subscription.no_discount_to_remove" => Localizer["SubscriptionLedger.ErrNoDiscount"],
         "platform.subscription.discount_percent_invalid" => Localizer["SubscriptionLedger.ErrPercentInvalid"],
         "platform.subscription.discount_reason_required" => Localizer["SubscriptionLedger.ErrReasonRequired"],
+        "platform.subscription.reason_required" => Localizer["SubscriptionDetail.Sheet.ErrReasonRequired"],
         "platform.subscription.discount_periods_invalid" => Localizer["SubscriptionLedger.ErrPeriodsInvalid"],
         "platform.subscription.invalid_transition" => Localizer["SubscriptionLedger.ErrCancelled"],
         "platform.subscription.not_found" => Localizer["SubscriptionLedger.ErrNotFound"],
