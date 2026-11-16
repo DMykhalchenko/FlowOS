@@ -29,6 +29,14 @@
 {
     <div class="bkl-shell"><p class="bkl-muted" role="status">@Localizer["Booking.Loading"]</p></div>
 }
+else if (_expired)
+{
+    @* DEC-297 / D33-B3 (#7541): a personal link lives until the end of the class plus 30 days (the receipt's term); after it
+       the page is the shared «Посилання застаріло» screen and carries nothing of the booking. *@
+    <ExpiredLink Lead="@Localizer["BookingLink.ExpiredLead"]" What="@Localizer["BookingLink.ExpiredWhat"]" Reason="@Localizer["BookingLink.ExpiredReason"]">
+        <Action><AuthSubmit Href="/" Label="@Localizer["BookingLink.ExpiredAction"]" /></Action>
+    </ExpiredLink>
+}
 else if (_slot is null)
 {
     <div class="bkl-shell">
@@ -127,6 +135,10 @@ else
     private EventDetailViewModel? _slot;
     private bool _loading = true;
     private bool _cancelled;
+    private bool _expired;
+
+    // D33-B3: the end of the class plus the receipt's retention term.
+    private static readonly TimeSpan LinkTermAfterClass = TimeSpan.FromDays(30);
     private BookingPaymentState? _pay;
     private FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult? _checkout;
 
@@ -142,6 +154,7 @@ else
     {
         _loading = true;
         _slot = null;
+        _expired = false;
         _pay = null;
         _checkout = null;
         var booking = await PersonalLink.FindAsync(Token, CancellationToken.None);
@@ -150,7 +163,12 @@ else
         if (booking is not null)
         {
             _slot = await EventDetail.GetAsync(booking.SlotId, CancellationToken.None);
-            if (!_cancelled)
+            if (_slot is not null && Time.GetUtcNow() > _slot.EndUtc + LinkTermAfterClass)
+            {
+                _expired = true;
+                _slot = null;
+            }
+            else if (!_cancelled)
                 _pay = await EventDetail.GetBookingPaymentStateAsync(booking.SlotId, booking.BookingId, CancellationToken.None);
         }
         _loading = false;

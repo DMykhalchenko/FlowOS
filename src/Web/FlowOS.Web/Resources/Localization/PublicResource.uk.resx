@@ -7608,6 +7608,18 @@
   <data name="BookingLink.NotFound.Text" xml:space="preserve">
     <value>Посилання не діє. Перевірте, що воно скопійоване повністю.</value>
   </data>
+  <data name="BookingLink.ExpiredLead" xml:space="preserve">
+    <value>Особисте посилання на ваш запис більше не відкривається.</value>
+  </data>
+  <data name="BookingLink.ExpiredWhat" xml:space="preserve">
+    <value>Посилання на запис</value>
+  </data>
+  <data name="BookingLink.ExpiredReason" xml:space="preserve">
+    <value>строк посилання минув, це 30 днів після заняття</value>
+  </data>
+  <data name="BookingLink.ExpiredAction" xml:space="preserve">
+    <value>До FlowOS</value>
+  </data>
   <data name="Detail.TakeSeat.Aria" xml:space="preserve">
     <value>Місце для вас</value>
   </data>

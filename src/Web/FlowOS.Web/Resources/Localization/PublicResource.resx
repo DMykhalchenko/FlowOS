@@ -7605,6 +7605,18 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="BookingLink.NotFound.Text" xml:space="preserve">
     <value>This link does not work. Check that it was copied in full.</value>
   </data>
+  <data name="BookingLink.ExpiredLead" xml:space="preserve">
+    <value>The personal link to your booking no longer opens.</value>
+  </data>
+  <data name="BookingLink.ExpiredWhat" xml:space="preserve">
+    <value>Link to a booking</value>
+  </data>
+  <data name="BookingLink.ExpiredReason" xml:space="preserve">
+    <value>the term of the link ended, 30 days after the class</value>
+  </data>
+  <data name="BookingLink.ExpiredAction" xml:space="preserve">
+    <value>To FlowOS</value>
+  </data>
   <data name="Detail.TakeSeat.Aria" xml:space="preserve">
     <value>A seat for you</value>
   </data>
