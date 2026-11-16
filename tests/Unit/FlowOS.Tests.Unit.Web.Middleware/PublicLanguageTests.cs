@@ -236,4 +236,25 @@ public sealed class PublicLanguageTests
     [InlineData("//evil.example", "en", "/en")]
     public void TheSwitcher_GoesToTheSamePageInTheOtherLanguage(string returnUrl, string culture, string expected) =>
         Assert.Equal(expected, CultureEndpoints.ResolveReturnUrl(returnUrl, culture));
+
+    [Theory]
+    [InlineData("/pricing", "en", "/en/pricing")]
+    [InlineData("/", "en", "/en")]
+    [InlineData("/#lp-tools", "en", "/en#lp-tools")]
+    [InlineData("/pricing?plan=pro#top", "en", "/en/pricing?plan=pro#top")]
+    [InlineData("/classes/kyiv/yoga", "en", "/en/classes/kyiv/yoga")]
+    [InlineData("/practitioners?intent=learn", "en", "/practitioners?intent=learn")]
+    [InlineData("/guides", "en", "/guides")]
+    [InlineData("/s/syntez", "en", "/s/syntez")]
+    [InlineData("/account/sign-in?mode=register", "en", "/account/sign-in?mode=register")]
+    [InlineData("/en/pricing", "en", "/en/pricing")]
+    [InlineData("/en", "en", "/en")]
+    [InlineData("/english", "en", "/english")]
+    [InlineData("//evil.example/pricing", "en", "//evil.example/pricing")]
+    [InlineData("https://www.liqpay.ua", "en", "https://www.liqpay.ua")]
+    [InlineData("#lp-tools", "en", "#lp-tools")]
+    [InlineData("/pricing", "uk", "/pricing")]
+    [InlineData("/#lp-tools", "uk", "/#lp-tools")]
+    public void ALinkInAPage_GoesToTheEnglishVersionOnlyOnAnEnglishPage_AndOnlyWhenThePageHasOne(string href, string language, string expected) =>
+        Assert.Equal(expected, PublicLanguage.HrefIn(href, language));
 }

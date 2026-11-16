@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using FlowOS.Tests.TestKit;
+using FlowOS.Web.Localization;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -58,6 +59,23 @@ public sealed class PublicLanguageEndpointTests(ScenarioWorld world)
         Assert.EndsWith("/en", Canonical(en));
         Assert.EndsWith("/", Canonical(uk));
         Assert.DoesNotContain("/en", Canonical(uk).Replace("https://lang.test", string.Empty));
+    }
+
+    // #10495 — a link inside the English landing is an address under /en for every page that has an English version; the served page, not only the component, links nowhere that answers Ukrainian.
+    [Fact]
+    public async Task TheEnglishLanding_LinksToTheEnglishVersionOfEveryPageThatHasOne()
+    {
+        await using var factory = new LanguageWebFactory(world.ConnectionString);
+        using var client = NoRedirects(factory);
+
+        var (response, en) = await Get(client, "/en");
+        var hrefs = Regex.Matches(en, "<a [^>]*?href=\"(/[^\"]*)\"").Select(m => m.Groups[1].Value.Replace("&amp;", "&")).ToArray();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        string[] reached = ["/en/pricing", "/en/privacy", "/en/contacts", "/en#lp-tools"];
+        Assert.All(reached, r => Assert.Contains(r, hrefs));
+        var leaving = hrefs.Where(h => !h.StartsWith("//", StringComparison.Ordinal) && !PublicLanguage.TryStripEnglishPrefix(h.Split('?', '#')[0], out _) && PublicLanguage.HasEnglish(h.Split('?', '#')[0])).ToArray();
+        Assert.True(leaving.Length == 0, "Links that leave the English version: " + string.Join(", ", leaving));
     }
 
     [Fact]

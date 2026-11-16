@@ -4,6 +4,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.ClassCatalogue.IClassCatalogueLinks CatalogueLinks
+@inject NavigationManager Navigation
 
 @* W20-06 «Напрями» (boards LandingDirections at 1440, LandingPhoneDirections at 390; D51-L2, L3, L5-L7): the nine directions of
    D49 from ONE list (LandingDirectionCatalogue), each leading to the catalogue filtered by it — «Знайти →» is
@@ -74,7 +75,7 @@
     }
 
     private string HrefOf(LandingDirection direction) =>
-        _groupPages.TryGetValue(direction.Key, out var page) ? page : $"/practitioners?dir={direction.Key}";
+        _groupPages.TryGetValue(direction.Key, out var page) ? PublicLanguage.HrefIn(page, Navigation) : $"/practitioners?dir={direction.Key}";
 
     // The same teacher door as the hero and the closing card (Home.razor TeachHref).
     private const string TeachHref = "/account/sign-in?mode=register&intent=teach";

@@ -46,7 +46,7 @@ else if (_error)
     <div class="legal-state" role="alert">
         <h1 class="legal-state-title">@Localizer["Legal.Error.Title"]</h1>
         <p class="legal-state-body">@Localizer["Legal.Error.Body"]</p>
-        <a href="/" class="legal-state-link">@Localizer["Legal.Home"]</a>
+        <a href="@PublicLanguage.HrefIn("/", Nav)" class="legal-state-link">@Localizer["Legal.Home"]</a>
     </div>
 }
 else if (Document is null)
@@ -54,7 +54,7 @@ else if (Document is null)
     <div class="legal-state" role="status">
         <h1 class="legal-state-title">@FallbackTitle</h1>
         <p class="legal-state-body">@Localizer["Legal.Unavailable.Body"]</p>
-        <a href="/" class="legal-state-link">@Localizer["Legal.Home"]</a>
+        <a href="@PublicLanguage.HrefIn("/", Nav)" class="legal-state-link">@Localizer["Legal.Home"]</a>
     </div>
 }
 else
@@ -91,7 +91,7 @@ else
         </div>
 
         <footer class="legal-switch">
-            <a href="@SiblingRoute" class="legal-state-link">@Localizer[SiblingLinkKey]</a>
+            <a href="@PublicLanguage.HrefIn(SiblingRoute, Nav)" class="legal-state-link">@Localizer[SiblingLinkKey]</a>
         </footer>
     </article>
 }

@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer
+@inject NavigationManager Navigation
 
 @* Board LandingTrust (1440): «Зроблено для України» — four plates, two of them marked «незабаром» — then «Довіра» — three
    plates — and the closing pair (the free line, «Ціни», «Почати безкоштовно»). Every plate is a claim the product answers
@@ -32,10 +33,10 @@
             <p class="ltr-close-text">@Localizer["Home.TrustCloseText"]</p>
             <div class="ltr-keys ltr-keys--phone">
                 <a class="lp-btn lp-btn-fill ltr-key" href="@StartHref">@Localizer["Home.TrustCloseStart"]</a>
-                <a class="lp-btn lp-btn-ghost ltr-key" href="/pricing">@Localizer["Home.TrustClosePrices"]</a>
+                <a class="lp-btn lp-btn-ghost ltr-key" href="@PublicLanguage.HrefIn("/pricing", Navigation)">@Localizer["Home.TrustClosePrices"]</a>
             </div>
             <div class="ltr-keys ltr-keys--desktop">
-                <a class="lp-btn lp-btn-ghost ltr-key" href="/pricing">@Localizer["Home.TrustClosePrices"]</a>
+                <a class="lp-btn lp-btn-ghost ltr-key" href="@PublicLanguage.HrefIn("/pricing", Navigation)">@Localizer["Home.TrustClosePrices"]</a>
                 <a class="lp-btn lp-btn-fill ltr-key" href="@StartHref">@Localizer["Home.TrustCloseStart"]</a>
             </div>
         </div>
