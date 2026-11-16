@@ -6,6 +6,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
@@ -76,6 +77,13 @@ public interface INotificationsAdminClient
         bool isEnabled,
         TimeOnly start,
         TimeOnly end,
+        string timeZoneId,
+        CancellationToken cancellationToken);
+
+    // DEC-267 — «Пропускати в тихі години»: the kinds the person lets through their window.
+    Task<NotificationsAdminResult<QuietHoursDto>> SetQuietHoursExceptionsAsync(
+        Guid actorId,
+        QuietHoursPassThrough passThrough,
         string timeZoneId,
         CancellationToken cancellationToken);
 
@@ -468,6 +476,30 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
 
         return NotificationsAdminResult<QuietHoursDto>.Success(
             quietHours is null ? QuietHoursDto.Disabled(fallbackTimeZoneId) : QuietHoursDto.From(quietHours));
+    }
+
+    public async Task<NotificationsAdminResult<QuietHoursDto>> SetQuietHoursExceptionsAsync(
+        Guid actorId,
+        QuietHoursPassThrough passThrough,
+        string timeZoneId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var quietHours = await scope.ServiceProvider
+                .GetRequiredService<SetQuietHoursExceptionsHandler>()
+                .HandleAsync(
+                    new SetQuietHoursExceptionsCommand(new PlatformActorId(actorId), passThrough, timeZoneId),
+                    cancellationToken).ConfigureAwait(false);
+
+            return NotificationsAdminResult<QuietHoursDto>.Success(quietHours);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return NotificationsAdminResult<QuietHoursDto>.ValidationError(
+                DomainErrorLocalizer.TryLocalize(ex.Message, out var message) ? message : "This action was refused.");
+        }
     }
 
     public async Task<NotificationsAdminResult<QuietHoursDto>> SetQuietHoursAsync(

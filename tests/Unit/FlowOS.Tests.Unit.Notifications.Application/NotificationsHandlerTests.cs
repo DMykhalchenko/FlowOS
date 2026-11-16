@@ -612,6 +612,44 @@ public sealed class NotificationsHandlerTests
         Assert.Null(stored.DeferUntilUtc);
     }
 
+    // DEC-267 — a kind the person lets through is delivered inside their window; another kind is still held,
+    // and a Mandatory (Transactional) type is untouched by the setting either way.
+    [Theory]
+    [InlineData("collaboration.invited", QuietHoursPassThrough.DeadlineReply, false)]
+    [InlineData("collaboration.invited", QuietHoursPassThrough.ClassStart, true)]
+    [InlineData("booking.leader_replaced", QuietHoursPassThrough.ClassChange, false)]
+    [InlineData("booking.leader_replaced", QuietHoursPassThrough.Message, true)]
+    [InlineData("booking.confirmed", QuietHoursPassThrough.All, true)]
+    public async Task RequestNotification_PassThrough_DeliversOnlyTheChosenKindInsideTheWindow(
+        string key, QuietHoursPassThrough chosen, bool held)
+    {
+        var repo = new FakeNotificationRepository();
+        var actor = Guid.NewGuid();
+        var (start, end) = WindowAroundNow();
+        var row = PlatformQuietHours.Create(new PlatformActorId(actor), isEnabled: true, start, end, "UTC");
+        row.SetPassThrough(chosen);
+
+        await Handler(repo, quietHours: new FakeQuietHoursRepository(row)).HandleAsync(
+            new RequestNotificationCommand(Tenant, NotificationChannel.Email, key, $"actor:{actor}", "x:1"),
+            CancellationToken.None);
+
+        var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
+        Assert.Equal(held, stored.DeferUntilUtc is not null);
+    }
+
+    [Fact]
+    public async Task SetQuietHoursExceptions_SavesTheSet_AndSeedsAWindowForAPersonWithNone()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var repo = new FakeQuietHoursRepository();
+
+        var dto = await new SetQuietHoursExceptionsHandler(repo).HandleAsync(
+            new SetQuietHoursExceptionsCommand(actor, QuietHoursPassThrough.Message, "UTC"), CancellationToken.None);
+
+        Assert.Equal(QuietHoursPassThrough.Message, dto.PassThrough);
+        Assert.Equal(QuietHoursPassThrough.Message, (await repo.FindAsync(actor, CancellationToken.None))!.PassThrough);
+    }
+
     // A window from an hour ago to an hour from now, in UTC — certain to contain "now".
     private static (TimeOnly Start, TimeOnly End) WindowAroundNow()
     {

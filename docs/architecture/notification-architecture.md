@@ -117,6 +117,15 @@ deliberately withheld while Meta App Review was outstanding for the messaging pe
 - Respect tenant-level channel availability.
 - Respect quiet-hours policy: the recipient's own window, else the sending tenant's default, else the
   platform floor (`PlatformQuietHoursDefault`, 22:00-07:00 UTC — DEC-005) when neither is configured.
+- **What the window holds, and what passes through it (DEC-267, #7457).** Only `Critical` bypasses the window; the
+  category plays no part, so a `Transactional`/`Normal` receipt (e.g. `booking.confirmed`) is held like any other
+  Normal type — pinned by `QuietHoursPassThroughTests`. A person may let kinds **through** their own window
+  (`PlatformQuietHours.PassThrough`, flags, default none): `ClassStart`, `ClassChange` (replacement, cancellation,
+  move, changed terms), `DeadlineReply` (an invitation, hall offer or request awaiting an answer) and `Message`.
+  The key→kind table is `QuietHoursPassThroughMap`; a key in no kind is always held. It changes only the moment of
+  delivery — never the category, the opt-out right or `Mandatory`. The enum is persisted by number: append-only.
+  Not built here: reminding a deadline that falls inside the window before it starts (needs a deadline producer),
+  and the settings screen (#7460).
 
 ## Example Triggers
 

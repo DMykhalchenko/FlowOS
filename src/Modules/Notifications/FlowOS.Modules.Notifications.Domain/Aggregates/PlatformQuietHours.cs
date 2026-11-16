@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Events;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Notifications.Domain.Events;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Notifications.Domain.Aggregates;
@@ -19,6 +20,9 @@ public sealed class PlatformQuietHours : IPlatformOwned, IHasDomainEvents
     public TimeOnly Start { get; private set; }
     public TimeOnly End { get; private set; }
     public string TimeZoneId { get; private set; } = "UTC";
+
+    // DEC-267 — the kinds this person lets through the window; None by default.
+    public QuietHoursPassThrough PassThrough { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
     public void ClearDomainEvents() => _domainEvents.Clear();
@@ -54,6 +58,16 @@ public sealed class PlatformQuietHours : IPlatformOwned, IHasDomainEvents
         End = window.End;
         TimeZoneId = window.TimeZoneId;
         AddDomainEvent(new PlatformQuietHoursUpdated(ActorId, isEnabled, start, end, timeZoneId));
+    }
+
+    public void SetPassThrough(QuietHoursPassThrough passThrough)
+    {
+        if ((passThrough & ~QuietHoursPassThrough.All) != 0)
+            throw new InvalidOperationException("notification.quiet_hours_unknown_pass_through");
+        if (passThrough == PassThrough)
+            return;
+        PassThrough = passThrough;
+        AddDomainEvent(new PlatformQuietHoursUpdated(ActorId, IsEnabled, Start, End, TimeZoneId));
     }
 
     // The window to evaluate for deferral — null when quiet hours are off, so QuietHoursPolicy never defers.

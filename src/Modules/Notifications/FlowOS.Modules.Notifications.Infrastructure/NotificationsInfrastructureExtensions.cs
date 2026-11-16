@@ -71,6 +71,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<GetUnreadNotificationRefsByRecipientQueryHandler>();
         services.AddScoped<MarkNotificationsReadByIdsForRecipientHandler>();
         services.AddScoped<SetQuietHoursHandler>();
+        services.AddScoped<SetQuietHoursExceptionsHandler>();
         services.AddScoped<SetDigestCadenceHandler>();
         services.AddScoped<ITenantNotificationDefaultsRepository, TenantNotificationDefaultsRepository>();
         services.AddScoped<SetTenantNotificationDefaultsHandler>();

@@ -301,6 +301,7 @@ public static class DomainErrorCodes
         // NotificationsThrownKeysAreRegisteredGuardTests holds them to it.
         public const string PreferenceUpdateDenied = "notification.preference_update_denied";
         public const string QuietHoursEmptyWindow = "notification.quiet_hours_empty_window";
+        public const string QuietHoursUnknownPassThrough = "notification.quiet_hours_unknown_pass_through";
         public const string QuietHoursInvalidTimeZone = "notification.quiet_hours_invalid_timezone";
         public const string TenantIdNotApplicableForStudioLessRequest = "notification.tenant_id_not_applicable_for_studioless_request";
         public const string EmailMailboxRejected = "notification.email_mailbox_rejected";
