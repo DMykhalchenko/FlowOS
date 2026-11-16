@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
 using FlowOS.BuildingBlocks.Domain.Catalogue;
+using FlowOS.Web.Guides;
 using FlowOS.Web.Localization;
 using Microsoft.Extensions.Localization;
 
@@ -18,6 +19,9 @@ public interface IClassCatalogueLinks
     /// <summary>«Ще йога у Києві ›» for a space: the group with the most classes of that space, in its city (or online); null when that page does not exist or the space has no class.</summary>
     Task<ClassCatalogueLink?> ForSpaceAsync(string spaceSlug, CancellationToken cancellationToken);
 
+    /// <summary>«У гіді: йога на Подолі ›» for a space (#10476, boards SpaceSched / DeskSpacePublic): the published guide of the district the space's classes are placed in; null when the space has no district or no guide names it.</summary>
+    Task<ClassCatalogueLink?> GuideForSpaceAsync(string spaceSlug, CancellationToken cancellationToken);
+
     /// <summary>The same for a teacher, by the slug of the public profile.</summary>
     Task<ClassCatalogueLink?> ForTeacherAsync(string teacherSlug, CancellationToken cancellationToken);
 
@@ -29,10 +33,32 @@ public interface IClassCatalogueLinks
 }
 
 internal sealed class ClassCatalogueLinks(
-    IClassCatalogueClient catalogue, IClassCatalogueResolver resolver, ICityReference cities, ICatalogueReader reader, IStringLocalizer<PublicResource> localizer) : IClassCatalogueLinks
+    IClassCatalogueClient catalogue, IClassCatalogueResolver resolver, ICityReference cities, ICatalogueReader reader, IStringLocalizer<PublicResource> localizer,
+    FlowOS.Web.Guides.IGuideCatalogue guides) : IClassCatalogueLinks
 {
     public async Task<ClassCatalogueLink?> ForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) =>
         await TopPageAsync((await catalogue.GetPlacedAsync(cancellationToken).ConfigureAwait(false)).Where(c => string.Equals(c.Place?.Slug, spaceSlug, StringComparison.OrdinalIgnoreCase)), cancellationToken).ConfigureAwait(false);
+
+    public async Task<ClassCatalogueLink?> GuideForSpaceAsync(string spaceSlug, CancellationToken cancellationToken)
+    {
+        var placed = (await catalogue.GetPlacedAsync(cancellationToken).ConfigureAwait(false))
+            .Where(c => string.Equals(c.Place?.Slug, spaceSlug, StringComparison.OrdinalIgnoreCase) && c.District is not null)
+            .GroupBy(c => (c.City, c.District))
+            .OrderByDescending(g => g.Count())
+            .ThenBy(g => g.Key.City, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (placed is null)
+            return null;
+
+        var (city, district) = (placed.Key.City, placed.Key.District!);
+        if (guides.ForDistrict(city, district) is not { } guide || guide.BlockFor(city, district) is not { } block)
+            return null;
+
+        var culture = CultureInfo.CurrentUICulture;
+        var text = new ClassCatalogueText(localizer, culture, cities, reader);
+        var words = $"{text.GroupName(block.Group).ToLower(culture)} {text.PlaceLocative(new ClassCatalogueTarget(city, block.Group, district))}";
+        return new ClassCatalogueLink($"/guides/{guide.Slug}", string.Format(culture, localizer["Catalogue.SpaceGuideLine"].Value, words));
+    }
 
     public async Task<ClassCatalogueLink?> ForTeacherAsync(string teacherSlug, CancellationToken cancellationToken) =>
         await TopPageAsync((await catalogue.GetPlacedAsync(cancellationToken).ConfigureAwait(false)).Where(c => string.Equals(c.TeacherSlug, teacherSlug, StringComparison.OrdinalIgnoreCase)), cancellationToken).ConfigureAwait(false);

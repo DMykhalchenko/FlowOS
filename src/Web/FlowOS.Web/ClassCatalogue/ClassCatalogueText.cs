@@ -88,6 +88,10 @@ internal sealed class ClassCatalogueText(IStringLocalizer<PublicResource> l, Cul
     /// <summary>The district's name as people search it («Поділ»); the slug when the city list no longer has it.</summary>
     public string DistrictName(string citySlug, string districtSlug) => District(citySlug, districtSlug)?.NameUk ?? districtSlug;
 
+    /// <summary>The last crumb of a district page: «Поділ (Подол)» — the district with its other name once, in brackets (DEC-412 item 6; never in the h1 or the title), from the one table of place names.</summary>
+    public string DistrictCrumb(string citySlug, string districtSlug) =>
+        District(citySlug, districtSlug)?.WithRussianInParentheses() ?? districtSlug;
+
     private District? District(string citySlug, string? districtSlug) =>
         districtSlug is not null && cities.TryGetBySlug(citySlug, out var city) && city.TryGetDistrict(districtSlug, out var district) ? district : null;
 

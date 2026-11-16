@@ -13,12 +13,14 @@
 @using FlowOS.BuildingBlocks.Domain.Catalogue
 @using FlowOS.Web.ClassCatalogue
 @using FlowOS.Web.Feed
+@using FlowOS.Web.Guides
 @using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.Components
 @using FlowOS.Web.Scheduling
 @inject IClassCatalogueResolver Resolver
 @inject IClassCatalogueClient Catalogue
 @inject ICityReference Cities
+@inject FlowOS.Web.Guides.IGuideCatalogue Guides
 @inject ICatalogueReader CatalogueReader
 @inject StudioTime StudioTime
 @inject TimeProvider Clock
@@ -103,7 +105,7 @@ else
                     <span aria-hidden="true">›</span>
                     <a href="@target.WithoutDistrict.Path">@_text.GroupName(target.Group)</a>
                     <span aria-hidden="true">›</span>
-                    <span aria-current="page">@_text.DistrictName(target.City, target.District)</span>
+                    <span aria-current="page">@_text.DistrictCrumb(target.City, target.District)</span>
                 }
             }
         </nav>
@@ -427,9 +429,26 @@ else
                         @(i == 0 ? " " : " · ")<a href="@d.CanonicalPath">@_text.DistrictName(city, d.Target.District!)</a>
                     }
                 </p>
+                @* #10476 (board ClassCatalogue / DeskClassCatalogue): the published guides of those districts — the guide is reached from the catalogue, not only from the guide index. *@
+                var guided = _districts.Select(d => (d, Guides.ForDistrict(city, d.Target.District!))).Where(x => x.Item2 is not null).ToList();
+                @if (guided.Count > 0)
+                {
+                    <p class="cc-also">
+                        @Localizer["Catalogue.Guides"]
+                        @for (var i = 0; i < guided.Count; i++)
+                        {
+                            @(i == 0 ? " " : " · ")<a href="/guides/@guided[i].Item2!.Slug">@_text.Heading(guided[i].d.Target)</a>
+                        }
+                    </p>
+                }
             }
             else if (target.District is not null)
             {
+                @if (Guides.ForDistrict(city, target.District) is { } guide)
+                {
+                    <p class="cc-also">@Localizer["Catalogue.Guide"] <a href="/guides/@guide.Slug">@_text!.Heading(target)</a></p>
+                }
+
                 var others = new List<(string Label, string Href)>();
                 if (_all.FirstOrDefault(r => r.Target == target.WithoutDistrict) is { } whole)
                     others.Add((_text!.Heading(whole.Target), whole.CanonicalPath));
