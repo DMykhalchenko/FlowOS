@@ -381,6 +381,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Membership.ExtensionNotLater] = Names.Validity,
         [DomainErrorCodes.Membership.NotFound] = Names.General,
         [DomainErrorCodes.Membership.DoesNotCoverIndividualSession] = Names.General,
+        [DomainErrorCodes.Membership.DoesNotCoverClass] = Names.General,
+        [DomainErrorCodes.Membership.PlanScopeInvalid] = Names.General,
         [DomainErrorCodes.Membership.PlanNotFound] = Names.General,
         [DomainErrorCodes.Membership.PlanNameInvalid] = Names.Name,
         [DomainErrorCodes.Membership.PlanVisitsInvalid] = Names.Visits,

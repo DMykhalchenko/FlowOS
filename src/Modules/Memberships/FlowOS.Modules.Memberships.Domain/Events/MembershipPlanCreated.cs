@@ -13,4 +13,6 @@ public sealed record MembershipPlanCreated(
     int ValidityDays,
     long PriceKopecks,
     DateTimeOffset OccurredAt,
-    bool CoversIndividualSessions = false);
+    bool CoversIndividualSessions = false,
+    // #7409 — appended, never reordered (the outbox writes the payload); the bool above is its Individual bit.
+    PlanScope Scope = PlanScope.Group);

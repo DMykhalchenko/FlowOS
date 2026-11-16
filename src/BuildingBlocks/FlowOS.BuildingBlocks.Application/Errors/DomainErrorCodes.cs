@@ -485,6 +485,10 @@ public static class DomainErrorCodes
         // spell the same keys out as string literals; the constants exist so the admin plan-management UI
         // can localize them rather than show the raw code.
         public const string PlanNotFound = "membership.plan_not_found";
+        // #7409 / DEC-241 — a plan's «діє на» set must name at least one area that is applied today, and a booking
+        // is refused when the plan's areas do not include any area of the class.
+        public const string DoesNotCoverClass = "membership.does_not_cover_class";
+        public const string PlanScopeInvalid = "membership.plan_scope_invalid";
         public const string PlanNameInvalid = "membership.plan_name_invalid";
         public const string PlanVisitsInvalid = "membership.plan_visits_invalid";
         public const string PlanDurationInvalid = "membership.plan_duration_invalid";

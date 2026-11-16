@@ -226,7 +226,7 @@ public sealed class MembershipGrantOnSettlementHandlerTests
         int validityDays = 30,
         bool coversIndividualSessions = false)
     {
-        var plan = MembershipPlan.Create(_tenant, planName, visits, isUnlimited, validityDays, priceKopecks: 180000, coversIndividualSessions);
+        var plan = MembershipPlan.Create(_tenant, planName, visits, isUnlimited, validityDays, priceKopecks: 180000, coversIndividualSessions ? PlanScope.Group | PlanScope.Individual : PlanScope.Group);
         return MembershipPurchase.Request(plan, new MembershipClientId(_clientId), DateTimeOffset.UtcNow);
     }
 

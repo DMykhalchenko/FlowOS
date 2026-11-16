@@ -42,7 +42,7 @@ public sealed class CreateFreeClassMembershipFromRewardHandler
         var membership = Membership.Create(
             command.TenantId, command.ClientId, PlanName, command.Visits,
             validFrom: command.NowUtc, validUntil: command.NowUtc.Add(Validity),
-            purchasedAt: command.NowUtc, coversIndividualSessions: true, sourceBookingId: command.SourceGrantId);
+            purchasedAt: command.NowUtc, scope: PlanScopes.Applied, sourceBookingId: command.SourceGrantId);
         await _repository.AddAsync(membership, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;

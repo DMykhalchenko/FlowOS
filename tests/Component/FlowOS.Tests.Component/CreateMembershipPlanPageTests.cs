@@ -9,6 +9,7 @@ using FlowOS.Web.Memberships;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 
 namespace FlowOS.Tests.Component;
 
@@ -141,7 +142,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
     public void Edit_PreFillsIndividualCoverage_AndKeepsItOnSave()
     {
         var id = Guid.NewGuid();
-        _client.Plans = [new MembershipPlanDto(id, "8 visits a month", 8, false, 30, 120000, true, CoversIndividualSessions: true)];
+        _client.Plans = [new MembershipPlanDto(id, "8 visits a month", 8, false, 30, 120000, true, Scope: PlanScope.Group | PlanScope.Individual)];
 
         var cut = RenderEditPage(Guid.NewGuid(), id);
         cut.WaitForAssertion(() =>
@@ -362,12 +363,12 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         public Task<IReadOnlyList<MembershipPlanDto>> GetPlansAsync(TenantId tenantId, bool activeOnly, CancellationToken ct)
             => Task.FromResult(Plans);
 
-        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, bool coversIndividualSessions = false)
+        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default)
         {
             CreateCalled = true;
             if (CreateThrows is not null)
                 throw new InvalidOperationException(CreateThrows);
-            CreatedCoversIndividual = coversIndividualSessions;
+            CreatedCoversIndividual = scope.HasFlag(PlanScope.Individual);
             CreatedName = name;
             CreatedVisitCount = visitCount;
             CreatedIsUnlimited = isUnlimited;
@@ -376,10 +377,10 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             return Task.FromResult(new MembershipPlanDto(Guid.NewGuid(), name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
         }
 
-        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, bool coversIndividualSessions = false)
+        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default)
         {
             UpdateCalled = true;
-            LastUpdateCoversIndividual = coversIndividualSessions;
+            LastUpdateCoversIndividual = scope.HasFlag(PlanScope.Individual);
             LastUpdatePlanId = planId;
             LastUpdateName = name;
             LastUpdateVisitCount = visitCount;

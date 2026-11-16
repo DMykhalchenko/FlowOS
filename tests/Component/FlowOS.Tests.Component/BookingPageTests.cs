@@ -452,8 +452,8 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         _plans =
         [
-            new(Guid.NewGuid(), "Groups only", 8, false, 30, 100_000, IsActive: true, CoversIndividualSessions: false),
-            new(Guid.NewGuid(), "With one-to-one", 8, false, 30, 190_000, IsActive: true, CoversIndividualSessions: true),
+            new(Guid.NewGuid(), "Groups only", 8, false, 30, 100_000, IsActive: true, Scope: PlanScope.Group),
+            new(Guid.NewGuid(), "With one-to-one", 8, false, 30, 190_000, IsActive: true, Scope: PlanScope.Group | PlanScope.Individual),
         ];
         var (cut, _) = RenderGuestForm(Policy(TrialPricingMode.Discounted, 30_000), eventType: "Individual");
 
@@ -465,7 +465,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     [Fact]
     public void GuestForm_IndividualSession_WhenOnlyGroupPlansExist_OffersNoMembershipWay()
     {
-        _plans = [new(Guid.NewGuid(), "Groups only", 8, false, 30, 100_000, IsActive: true, CoversIndividualSessions: false)];
+        _plans = [new(Guid.NewGuid(), "Groups only", 8, false, 30, 100_000, IsActive: true, Scope: PlanScope.Group)];
         var (cut, _) = RenderGuestForm(Policy(TrialPricingMode.Discounted, 30_000), eventType: "Individual");
 
         Assert.Empty(cut.FindAll("[data-testid=membership-from]"));
@@ -1418,7 +1418,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             var membership = Membership.Create(
                 Tenant, new MembershipClientId(linkedClient.Id.Value), "Monthly", visits: 8,
                 DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddMonths(1),
-                coversIndividualSessions: membershipCoversIndividual);
+                scope: membershipCoversIndividual ? PlanScope.Group | PlanScope.Individual : PlanScope.Group);
             memberships.GetByClientAsync(
                     Tenant, new MembershipClientId(linkedClient.Id.Value), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
                 .Returns([membership]);

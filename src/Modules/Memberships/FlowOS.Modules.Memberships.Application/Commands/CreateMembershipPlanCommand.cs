@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Memberships.Application.Commands;
 
@@ -17,7 +18,7 @@ public sealed record CreateMembershipPlanCommand(
     bool IsUnlimited,
     int ValidityDays,
     long PriceKopecks,
-    bool CoversIndividualSessions = false);
+    PlanScope Scope = PlanScopes.Default);
 
 public sealed class CreateMembershipPlanHandler
 {
@@ -28,7 +29,7 @@ public sealed class CreateMembershipPlanHandler
     {
         var plan = MembershipPlan.Create(
             command.TenantId, command.Name, command.VisitCount,
-            command.IsUnlimited, command.ValidityDays, command.PriceKopecks, command.CoversIndividualSessions);
+            command.IsUnlimited, command.ValidityDays, command.PriceKopecks, command.Scope);
         await _repository.AddAsync(plan, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return MembershipPlanDto.From(plan);

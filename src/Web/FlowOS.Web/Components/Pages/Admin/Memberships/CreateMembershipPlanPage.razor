@@ -6,6 +6,7 @@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Memberships.Domain.ValueObjects
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Memberships
 @using FlowOS.Web.Settings
@@ -118,7 +119,9 @@
     private TenantId? _tenantId;
     private bool _isUnlimited;
     private bool _isActive = true;
-    private bool _coversIndividualSessions;
+    // #7409 — the whole set is held so an edit through the one-toggle form does not drop areas it cannot show yet.
+    private PlanScope _scope = PlanScopes.Default;
+    private bool _coversIndividualSessions => _scope.HasFlag(PlanScope.Individual);
     // Loaded-from-server status, so Save only calls SetPlanActiveAsync when it actually changed.
     private bool _loadedIsActive = true;
 
@@ -148,7 +151,7 @@
     private string SaveLabel => IsEdit ? Localizer["EditMembershipPlan.Save"] : Localizer["CreateMembershipPlan.CreatePlan"];
 
     private void OnTypeChanged(int index) => _isUnlimited = index == 1;
-    private void OnCoversIndividualChanged(int index) => _coversIndividualSessions = index == 1;
+    private void OnCoversIndividualChanged(int index) => _scope = index == 1 ? _scope | PlanScope.Individual : _scope & ~PlanScope.Individual;
     private void OnStatusChanged(int index) => _isActive = index == 0;
 
     private string MessageClass => _isSuccess
@@ -205,7 +208,7 @@
         _model.VisitsText = plan.VisitCount.ToString(CultureInfo.InvariantCulture);
         _model.ValidityDaysText = plan.ValidityDays.ToString(CultureInfo.InvariantCulture);
         _model.PriceText = Money.FromKopecks(plan.PriceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
-        _coversIndividualSessions = plan.CoversIndividualSessions;
+        _scope = plan.Scope;
         _isActive = plan.IsActive;
         _loadedIsActive = plan.IsActive;
     }
@@ -250,13 +253,13 @@
             if (IsEdit)
             {
                 await MembershipClient.UpdatePlanAsync(
-                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _coversIndividualSessions);
+                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope);
                 planId = PlanId;
             }
             else
             {
                 var created = await MembershipClient.CreatePlanAsync(
-                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _coversIndividualSessions);
+                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope);
                 planId = created.Id;
             }
 

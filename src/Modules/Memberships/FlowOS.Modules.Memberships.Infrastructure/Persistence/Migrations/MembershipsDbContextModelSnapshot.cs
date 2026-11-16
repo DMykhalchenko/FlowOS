@@ -212,12 +212,6 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("client_id");
 
-                    b.Property<bool>("CoversIndividualSessions")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("covers_individual_sessions");
-
                     b.Property<bool>("IsUnlimited")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -237,6 +231,12 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.Property<int>("RemainingVisits")
                         .HasColumnType("integer")
                         .HasColumnName("remaining_visits");
+
+                    b.Property<int>("Scope")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("scope");
 
                     b.Property<Guid?>("SourceBookingId")
                         .HasColumnType("uuid")
@@ -322,12 +322,6 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<bool>("CoversIndividualSessions")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("covers_individual_sessions");
-
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -345,6 +339,12 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.Property<long>("PriceKopecks")
                         .HasColumnType("bigint")
                         .HasColumnName("price_kopecks");
+
+                    b.Property<int>("Scope")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("scope");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -389,12 +389,6 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("completed_at");
 
-                    b.Property<bool>("CoversIndividualSessions")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("covers_individual_sessions");
-
                     b.Property<bool>("IsUnlimited")
                         .HasColumnType("boolean")
                         .HasColumnName("is_unlimited");
@@ -420,6 +414,12 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("RequestedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("requested_at");
+
+                    b.Property<int>("Scope")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("scope");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")

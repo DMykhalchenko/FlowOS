@@ -23,9 +23,10 @@ public sealed record GetUsableMembershipsQuery(
     TenantId TenantId,
     MembershipClientId ClientId,
     DateOnly StudioToday,
-    // #6812 — REQUIRED, no default: a membership that does not cover individual sessions is unusable for
-    // one, and a caller that omitted this would silently offer it. False asks the group-session question.
-    bool ForIndividualSession);
+    // #6812/#7409 — REQUIRED, no default: the areas of the class being booked, resolved server-side from the slot.
+    // A membership whose scope shares none of them is unusable for it, and a caller that omitted this would
+    // silently offer one. None means «no class in question» (a listing) and filters nothing.
+    PlanScope SlotAreas);
 
 public sealed class GetUsableMembershipsQueryHandler
 {
@@ -47,7 +48,7 @@ public sealed class GetUsableMembershipsQueryHandler
         [
             .. memberships
                 .Where(m => m.IsValidOn(query.StudioToday))
-                .Where(m => !query.ForIndividualSession || m.CoversIndividualSessions)
+                .Where(m => query.SlotAreas == PlanScope.None || PlanScopes.Covers(m.Scope, query.SlotAreas))
                 .OrderBy(m => m.ValidUntilDate)
                 .ThenBy(m => m.PurchasedAt)
                 .Select(MembershipDto.From)

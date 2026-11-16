@@ -65,13 +65,13 @@ public sealed class MultiMembershipSelectionTests
     private static async Task<MembershipDto?> SelectAsync(params Membership[] held)
     {
         var handler = new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Repo(held)));
-        return await handler.HandleAsync(new GetUsableMembershipQuery(Tenant, Client, Today, ForIndividualSession: false), CancellationToken.None);
+        return await handler.HandleAsync(new GetUsableMembershipQuery(Tenant, Client, Today, SlotAreas: PlanScope.Group), CancellationToken.None);
     }
 
     private static async Task<IReadOnlyList<MembershipDto>> SelectAllAsync(params Membership[] held)
     {
         var handler = new GetUsableMembershipsQueryHandler(Repo(held));
-        return await handler.HandleAsync(new GetUsableMembershipsQuery(Tenant, Client, Today, ForIndividualSession: false), CancellationToken.None);
+        return await handler.HandleAsync(new GetUsableMembershipsQuery(Tenant, Client, Today, SlotAreas: PlanScope.Group), CancellationToken.None);
     }
 
     // ── Batch read for a page of clients (#7058) ─────────────────────────
@@ -338,7 +338,7 @@ public sealed class MultiMembershipSelectionTests
             new DateTimeOffset(expiresOn.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
             isUnlimited: false,
             purchasedAt: purchasedAt,
-            coversIndividualSessions: covers);
+            scope: covers ? PlanScope.Group | PlanScope.Individual : PlanScope.Group);
 
     [Fact]
     public async Task ForAnIndividualSession_ANonCoveringMembershipIsSkipped_EvenWhenItExpiresSooner()
@@ -348,7 +348,7 @@ public sealed class MultiMembershipSelectionTests
 
         var handler = new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Repo(groupOnly, covering)));
         var result = await handler.HandleAsync(
-            new GetUsableMembershipQuery(Tenant, Client, Today, ForIndividualSession: true), CancellationToken.None);
+            new GetUsableMembershipQuery(Tenant, Client, Today, SlotAreas: PlanScope.Individual), CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal("Covers one-to-one", result.PlanName);
@@ -361,7 +361,7 @@ public sealed class MultiMembershipSelectionTests
 
         var handler = new GetUsableMembershipQueryHandler(new GetUsableMembershipsQueryHandler(Repo(groupOnly)));
         var result = await handler.HandleAsync(
-            new GetUsableMembershipQuery(Tenant, Client, Today, ForIndividualSession: true), CancellationToken.None);
+            new GetUsableMembershipQuery(Tenant, Client, Today, SlotAreas: PlanScope.Individual), CancellationToken.None);
 
         Assert.Null(result);
     }
