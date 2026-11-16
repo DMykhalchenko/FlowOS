@@ -73,6 +73,15 @@ internal static class EmailLetterMoodMap
         [SubscriptionNotificationTemplateKeys.Suspended] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.TrialExpired] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.DiscountExpired] = EmailLetterMood.Movement,
+        // DEC-336 (#7621) — the operator's lifecycle notices on a subscription. They were classified nowhere and so had no mood: a letter with no mood silently
+        // falls back to plain text. Each is something about the subject's OWN account that moved (Movement, a call to Settings), except the receipt, which has
+        // settled and asks for nothing (Settled — no call to action by rule).
+        [SubscriptionNotificationTemplateKeys.TrialExtended] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.ChargeRetryRequested] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.DunningStopped] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.DunningRestarted] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.CancellationScheduled] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = EmailLetterMood.Settled,
 
         // 4 · ВІКНО — yours for a while.
         // #4619 — a link good for seven days and five uses is ВІКНО by definition, and the mood matters

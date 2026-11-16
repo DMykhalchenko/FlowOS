@@ -146,4 +146,41 @@ public sealed class NotificationPreferenceMandatoryTests
         Assert.False(dto.IsEnabled);
         Assert.Single(await repository.GetByActorAsync(Actor, CancellationToken.None));
     }
+
+    // DEC-336 (D42-C2, #7621): «a mandatory one cannot be switched off» — for EVERY mandatory key of the catalogue and every channel, not for the two the fixture
+    // above names. The list is the catalogue itself, so a key classified mandatory tomorrow is held to it without anyone remembering to add a case.
+    public static IEnumerable<object[]> MandatoryKeys =>
+        NotificationTaxonomy.RegisteredKeys.Where(k => !NotificationTaxonomy.Classify(k).IsOptOutable).Order(StringComparer.Ordinal).Select(k => new object[] { k });
+
+    [Theory]
+    [MemberData(nameof(MandatoryKeys))]
+    public async Task EveryMandatoryKey_CannotBeSwitchedOff_OnAnyChannel(string key)
+    {
+        foreach (var channel in Enum.GetValues<NotificationChannel>())
+        {
+            var repository = new FakeNotificationPreferenceRepository();
+
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new SetNotificationPreferenceHandler(repository).HandleAsync(
+                new SetNotificationPreferenceCommand(Tenant, Recipient, key, channel, IsEnabled: false, IsMandatory: false),
+                CancellationToken.None));
+
+            Assert.Equal("notification.preference_update_denied", ex.Message);
+            Assert.Empty(await repository.GetByRecipientAsync(Tenant, Recipient, CancellationToken.None));
+        }
+    }
+
+    // The control: the loop above runs, and the catalogue still holds both kinds — an empty MemberData would pass the theory vacuously.
+    [Fact]
+    public void TheCatalogue_HoldsMandatoryAndOptionalKeys_AndTheDecisionsMandatoryFamiliesAreMandatory()
+    {
+        Assert.NotEmpty(MandatoryKeys);
+        Assert.Contains(NotificationTaxonomy.RegisteredKeys, k => NotificationTaxonomy.Classify(k).IsOptOutable);
+
+        // DEC-336: the data (privacy) letters and the Pro subscription's notices to its owner are mandatory.
+        var families = NotificationTaxonomy.RegisteredKeys
+            .Where(k => k.StartsWith("privacy.", StringComparison.Ordinal) || k.StartsWith("platform.subscription.", StringComparison.Ordinal))
+            .ToList();
+        Assert.True(families.Count >= 20, $"found {families.Count}");
+        Assert.All(families, k => Assert.False(NotificationTaxonomy.Classify(k).IsOptOutable, k));
+    }
 }

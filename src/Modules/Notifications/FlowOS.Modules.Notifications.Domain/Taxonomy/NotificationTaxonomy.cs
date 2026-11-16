@@ -248,16 +248,23 @@ public static class NotificationTaxonomy
         [NudgeTemplateKeys.HostCreateClass] = new(NotificationCategory.Operational, NotificationPriority.Low),
         [NudgeTemplateKeys.HostInviteClients] = new(NotificationCategory.Operational, NotificationPriority.Low),
 
-        // #4631 — the subscription subject's own lifecycle notices. Operational/Normal, matching every
-        // other addressed-to-the-subject-not-a-receipt notice above (collaboration.invited,
-        // telegram.waitlist.promoted): useful and actionable, but not a legal deadline and not a receipt of
-        // the subject's own action, so a subject who mutes platform pings is entitled to mute these too.
-        // Quiet hours may defer a suspension notice to morning — losing a few hours of grace-period notice
-        // is a fair trade for not waking someone at 3 a.m. over a billing lapse.
-        [SubscriptionNotificationTemplateKeys.ChargeFailed] = new(NotificationCategory.Operational, NotificationPriority.Normal),
-        [SubscriptionNotificationTemplateKeys.Suspended] = new(NotificationCategory.Operational, NotificationPriority.Normal),
-        [SubscriptionNotificationTemplateKeys.TrialExpired] = new(NotificationCategory.Operational, NotificationPriority.Normal),
-        [SubscriptionNotificationTemplateKeys.DiscountExpired] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #4631 / DEC-336 (D42-C2, #7621) — the Pro subscription's own lifecycle notices, to the subscription's owner. Transactional: DEC-336 names «the Pro subscription
+        // (to the owner)» among the only e-mail that is mandatory by default, and a mandatory one cannot be switched off. #4631 had them Operational («a subject who mutes
+        // platform pings may mute these too»); the owner's ruling supersedes it — a lapse, a suspension, a trial that ended or a price that changed is not news a person
+        // may miss by having muted the pings. The priority stays Normal: quiet hours may still hold a notice to the morning, which is a fair trade for not waking someone
+        // at 3 a.m. over a billing lapse.
+        [SubscriptionNotificationTemplateKeys.ChargeFailed] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.Suspended] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.TrialExpired] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.DiscountExpired] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        // The operator's lifecycle actions on a subscription (#5985, DEC-140): each notifies the owner (item 10), and each changes what they pay or whether Pro runs,
+        // so each is Transactional like the four above. They were left out of the catalogue and so fell to the Operational default — a mute switch on a billing notice.
+        [SubscriptionNotificationTemplateKeys.TrialExtended] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.ChargeRetryRequested] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.DunningStopped] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.DunningRestarted] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.CancellationScheduled] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
     };
 
     // The notification types the product sends today (the registered set) — for tests and admin surfaces.
