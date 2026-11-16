@@ -162,10 +162,10 @@ self.addEventListener('push', (event) => {
         data: { url: payload.url || '/me/feed' },
     };
 
-    // Action buttons only where the platform supports them (iOS Safari does not render notification
+    // At most ONE button (DEC-336 K-C3). Action buttons only where the platform supports them (iOS Safari does not render notification
     // actions): pass them only when the payload carries some AND the Notification API advertises support.
     if (Array.isArray(payload.actions) && payload.actions.length > 0 && 'actions' in Notification.prototype) {
-        options.actions = payload.actions.slice(0, 2).map((a) => ({ action: a.action, title: a.title }));
+        options.actions = payload.actions.slice(0, 1).map((a) => ({ action: a.action, title: a.title }));
     }
 
     event.waitUntil(self.registration.showNotification(title, options));

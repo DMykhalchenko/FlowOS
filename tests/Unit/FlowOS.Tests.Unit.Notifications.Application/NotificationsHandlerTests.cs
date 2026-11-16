@@ -592,6 +592,42 @@ public sealed class NotificationsHandlerTests
         Assert.Equal(new DateTimeOffset(2026, 1, 15, 7, 0, 0, TimeSpan.Zero), stored.DeferUntilUtc);
     }
 
+    // DEC-336 K-C3 / #10565 — quiet hours hold a PUSH back too: the deferral is channel-agnostic (only the digest hold is
+    // Email-only), so a WebPush notification requested inside the window is created and held to the window's end.
+    [Fact]
+    public async Task RequestNotification_WebPush_InsideQuietHours_IsDeferredToWindowEnd()
+    {
+        var repo = new FakeNotificationRepository();
+        var actor = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 1, 15, 2, 0, 0, TimeSpan.Zero);
+
+        await Handler(repo, clock: new FakeTimeProvider(now)).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.WebPush, "collaboration.invited", $"actor:{actor}", "collab:1"),
+            CancellationToken.None);
+
+        var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
+        Assert.Equal(NotificationChannel.WebPush, stored.Channel);
+        Assert.Equal(new DateTimeOffset(2026, 1, 15, 7, 0, 0, TimeSpan.Zero), stored.DeferUntilUtc);
+    }
+
+    // The control: the same push at noon, outside the window, is not held — so the test above fails for the quiet hours and not for the channel.
+    [Fact]
+    public async Task RequestNotification_WebPush_OutsideQuietHours_IsNotDeferred()
+    {
+        var repo = new FakeNotificationRepository();
+        var actor = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
+
+        await Handler(repo, clock: new FakeTimeProvider(now)).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.WebPush, "collaboration.invited", $"actor:{actor}", "collab:1"),
+            CancellationToken.None);
+
+        var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
+        Assert.Null(stored.DeferUntilUtc);
+    }
+
     // #6507 — a personal quiet-hours row (even a disabled one) still wins over the platform floor: row
     // existence, not window, is what decides inheritance (same rule as the tenant case above).
     [Fact]
