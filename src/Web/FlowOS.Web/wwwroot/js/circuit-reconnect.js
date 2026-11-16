@@ -31,8 +31,11 @@ const BAND_EVENT = 'flowos-reconnect-band';
     }
 }, true));
 
+// #7505 — an edited field whose text is already in the draft store (draft-store.js) loses nothing on a reload, so it does not keep the warning.
+const draftIsWritten = field => !!(window.flowosDrafts && window.flowosDrafts.isProtected(field));
+
 const hasUnsavedInput = () => Array.from(document.querySelectorAll(FIELD_SELECTOR))
-    .some(field => editedFields.has(field));
+    .some(field => editedFields.has(field) && !draftIsWritten(field));
 
 const autoReloadIsCoolingDown = () => {
     try {
