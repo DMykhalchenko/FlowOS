@@ -167,7 +167,7 @@ public class PhoneVerificationCodeHandlersTests
         var wrongCode = issuedCode == "000000" ? "111111" : "000000";
 
         var verifyHandler = new VerifyPhoneVerificationCodeHandler(repository, confirmation, FixedClock(Now));
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<PhoneOtpRefusedException>(
             () => verifyHandler.HandleAsync(new VerifyPhoneVerificationCodeCommand(RawPhone, wrongCode), CancellationToken.None));
 
         Assert.Equal("auth.phone_otp_incorrect", ex.Message);
@@ -262,6 +262,90 @@ public class PhoneVerificationCodeHandlersTests
 
         Assert.Equal(phone, result);
         Assert.Contains(phone, confirmation.Confirmed);
+    }
+
+    // #7496/DEC-282 item 4 — the resend interval is the server's, per number AND purpose.
+    [Fact]
+    public async Task Send_RefusesAResendBeforeSixtySeconds_ForTheBookingPurpose_WithTheSecondsLeft()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var sender = new FakeSmsSender();
+        var first = new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now));
+        var command = new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.UnauthenticatedBooking);
+        await first.HandleAsync(command, CancellationToken.None);
+
+        var tooSoon = new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now.AddSeconds(18)));
+        var ex = await Assert.ThrowsAsync<PhoneOtpRefusedException>(() => tooSoon.HandleAsync(command, CancellationToken.None));
+
+        Assert.Equal("auth.phone_otp_resend_too_soon", ex.Message);
+        Assert.Equal(42, ex.RetryAfterSeconds);
+        Assert.Single(repository.Stored);
+        Assert.Single(sender.Sent);
+    }
+
+    [Fact]
+    public async Task Send_AllowsAResendAfterSixtySeconds_ForTheBookingPurpose()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var sender = new FakeSmsSender();
+        var command = new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.UnauthenticatedBooking);
+        await new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now)).HandleAsync(command, CancellationToken.None);
+
+        await new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now.AddSeconds(60)))
+            .HandleAsync(command, CancellationToken.None);
+
+        Assert.Equal(2, repository.Stored.Count);
+    }
+
+    [Fact]
+    public async Task Send_KeepsNoServerInterval_ForSignIn()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var sender = new FakeSmsSender();
+        var handler = new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now));
+        var command = new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.PhoneOwnership);
+
+        await handler.HandleAsync(command, CancellationToken.None);
+        await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.Equal(2, repository.Stored.Count);
+    }
+
+    [Fact]
+    public async Task Send_TheBookingInterval_IsPerNumber_AndPerPurpose()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var sender = new FakeSmsSender();
+        var handler = new SendPhoneVerificationCodeHandler(repository, sender, FixedClock(Now));
+        await handler.HandleAsync(
+            new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.UnauthenticatedBooking), CancellationToken.None);
+
+        await handler.HandleAsync(
+            new SendPhoneVerificationCodeCommand("+380501234567", PhoneOtpPurpose.UnauthenticatedBooking), CancellationToken.None);
+        await handler.HandleAsync(
+            new SendPhoneVerificationCodeCommand(RawPhone, PhoneOtpPurpose.PhoneOwnership), CancellationToken.None);
+
+        Assert.Equal(3, repository.Stored.Count);
+    }
+
+    [Fact]
+    public async Task Verify_AWrongBookingCode_CarriesTheAttemptsLeft_AndTheThirdLocksIt()
+    {
+        var repository = new FakePhoneVerificationCodeRepository();
+        var phone = AccountPhoneKey.Create(RawPhone);
+        await repository.AddAsync(
+            PhoneVerificationCode.Issue(phone, PhoneOtpPurpose.UnauthenticatedBooking, "123456", Now), CancellationToken.None);
+        var verify = new VerifyPhoneVerificationCodeHandler(repository, new FakeAccountPhoneConfirmation(), FixedClock(Now));
+        var wrong = new VerifyPhoneVerificationCodeCommand(RawPhone, "000000", PhoneOtpPurpose.UnauthenticatedBooking);
+
+        var left = new List<int?>();
+        for (var i = 0; i < 3; i++)
+            left.Add((await Assert.ThrowsAsync<PhoneOtpRefusedException>(() => verify.HandleAsync(wrong, CancellationToken.None))).AttemptsLeft);
+
+        Assert.Equal([2, 1, 0], left);
+        var locked = await Assert.ThrowsAsync<InvalidOperationException>(() => verify.HandleAsync(
+            wrong with { Code = "123456" }, CancellationToken.None));
+        Assert.Equal("auth.phone_otp_attempts_exceeded", locked.Message);
     }
 
     private static TimeProvider FixedClock(DateTimeOffset now) => new FakeTimeProvider(now);

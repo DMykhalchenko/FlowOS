@@ -147,6 +147,50 @@ public sealed class BookingPhoneOtpDoorTests : IClassFixture<BookingPhoneOtpWebF
         Assert.Equal(HttpStatusCode.BadRequest, verifyResponse.StatusCode);
         var body = await verifyResponse.Content.ReadFromJsonAsync<PhoneOtpErrorBody>();
         Assert.Equal("auth.phone_otp_incorrect", body?.Error);
+        Assert.Equal(2, body?.AttemptsLeft);
+    }
+
+    // #7496/DEC-282 items 3–4 — three wrong codes lock the code, each answer says how many are left, and a second send
+    // before 60 seconds is refused by the server with the seconds left (the per-IP window alone allowed five in ten minutes).
+    [Fact]
+    public async Task TheThirdWrongCode_LocksIt_AndEachAnswerCarriesTheAttemptsLeft()
+    {
+        var key = AccountPhoneKey.Create("+380671235031");
+        using var client = NewClient();
+        await client.PostAsJsonAsync("/public/book/phone-otp/send", new { PhoneNumber = key.Value });
+        var code = SoleCodeSentTo(key);
+
+        var left = new List<int?>();
+        for (var i = 0; i < 3; i++)
+        {
+            var wrong = await client.PostAsJsonAsync("/public/book/phone-otp/verify", new { PhoneNumber = key.Value, Code = "000000" });
+            Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+            left.Add((await wrong.Content.ReadFromJsonAsync<PhoneOtpErrorBody>())?.AttemptsLeft);
+        }
+
+        Assert.Equal([2, 1, 0], left);
+
+        var locked = await client.PostAsJsonAsync("/public/book/phone-otp/verify", new { PhoneNumber = key.Value, Code = code });
+        Assert.Equal(HttpStatusCode.BadRequest, locked.StatusCode);
+        Assert.Equal("auth.phone_otp_attempts_exceeded", (await locked.Content.ReadFromJsonAsync<PhoneOtpErrorBody>())?.Error);
+    }
+
+    [Fact]
+    public async Task AResendBeforeSixtySeconds_IsRefused_WithTheSecondsLeft_AndNothingIsSent()
+    {
+        var key = AccountPhoneKey.Create("+380671235032");
+        using var client = NewClient();
+        var first = await client.PostAsJsonAsync("/public/book/phone-otp/send", new { PhoneNumber = key.Value });
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        SoleCodeSentTo(key);
+
+        var second = await client.PostAsJsonAsync("/public/book/phone-otp/send", new { PhoneNumber = key.Value });
+
+        Assert.Equal(HttpStatusCode.BadRequest, second.StatusCode);
+        var body = await second.Content.ReadFromJsonAsync<PhoneOtpErrorBody>();
+        Assert.Equal("auth.phone_otp_resend_too_soon", body?.Error);
+        Assert.InRange(body?.RetryAfterSeconds ?? 0, 1, 60);
+        SoleCodeSentTo(key);
     }
 
     [Fact]
@@ -227,7 +271,7 @@ public sealed class BookingPhoneOtpDoorTests : IClassFixture<BookingPhoneOtpWebF
     private static int _chatIdSeed;
 }
 
-internal sealed record PhoneOtpErrorBody(string Error);
+internal sealed record PhoneOtpErrorBody(string Error, int? AttemptsLeft = null, int? RetryAfterSeconds = null);
 
 /// <summary>
 /// Mirrors <c>PhoneRecoveryWebFactory</c>'s substitutions but with no <c>IDeferredWork</c> swap: unlike

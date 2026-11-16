@@ -67,7 +67,7 @@ public static class PublicBookingPhoneOtpEndpoints
             // arrived, not left waiting on one that will never come.
             loggerFactory.CreateLogger(typeof(PublicBookingPhoneOtpEndpoints))
                 .LogWarning(ex, "Booking phone OTP could not be sent");
-            return Results.BadRequest(new PhoneOtpErrorResponse(ex.Message));
+            return Results.BadRequest(PhoneOtpErrorResponse.From(ex));
         }
 
         return Results.Ok();
@@ -89,7 +89,7 @@ public static class PublicBookingPhoneOtpEndpoints
         }
         catch (InvalidOperationException ex)
         {
-            return Results.BadRequest(new PhoneOtpErrorResponse(ex.Message));
+            return Results.BadRequest(PhoneOtpErrorResponse.From(ex));
         }
 
         return Results.Ok();
