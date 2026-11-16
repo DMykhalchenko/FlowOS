@@ -67,7 +67,7 @@ public sealed class AttendedVisitHistoryTests
         await new ReconcileAttendedVisitsHandler(
                 _visits,
                 new OwnerRewardRuleSource(_rules, new DefaultRewardRuleSource()),
-                new RuleRewardGiver(new AwardPointsHandler(_points), new GrantRuleBadgeHandler(_grants)),
+                new RuleRewardGiver(new AwardPointsHandler(_points), new GrantRuleBadgeHandler(_grants), new GrantRuleFreeClassHandler(_grants)),
                 new UnlockAchievementHandler(_achievements),
                 new FixedTime(Launch.AddDays(1)),
                 new TestStreakZone())
