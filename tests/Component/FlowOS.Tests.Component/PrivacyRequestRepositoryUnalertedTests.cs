@@ -99,4 +99,20 @@ public sealed class PrivacyRequestRepositoryUnalertedTests
         db.PrivacyRequests.Add(request);
         return request;
     }
+
+    // DEC-326 (#7594): a request the person withdrew leaves the operator's queue — and the one still waiting stays in it.
+    [Fact]
+    public async Task TheOperatorQueue_DropsACancelledRequest_AndKeepsTheOpenOne()
+    {
+        await using var db = ADatabase();
+        var open = ARequest(db, daysAgo: 5);
+        var cancelled = ARequest(db, daysAgo: 6);
+        cancelled.Cancel(TimeProvider.System.GetUtcNow());
+        await db.SaveChangesAsync();
+
+        var queue = await new PrivacyRequestRepository(db)
+            .GetQueueAsync(TimeProvider.System.GetUtcNow() - TimeSpan.FromDays(30), 50, CancellationToken.None);
+
+        Assert.Equal([open.Id.Value], queue.Select(r => r.Id));
+    }
 }

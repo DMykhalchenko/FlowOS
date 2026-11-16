@@ -179,6 +179,9 @@ public sealed class PrivacySettingsBodyTests : FlowOSTestContext
         public Task<PrivacyRequestStatusDto?> FindRequestByIdAsync(Guid requestId, CancellationToken ct)
             => Task.FromResult<PrivacyRequestStatusDto?>(null);
 
+        public Task<PrivacyRequestResult> CancelRequestAsync(Guid actorId, Guid requestId, CancellationToken ct)
+            => Task.FromResult(PrivacyRequestResult.Ok());
+
         public Task<PrivacyRequestResult> RequestDataExportAsync(Guid actorId, CancellationToken ct)
         {
             ExportRequested = true;

@@ -38,6 +38,9 @@ public static class OperatorAuditActions
     public const string PrivacyComplete = "platform.privacy.complete";
     public const string PrivacyReject = "platform.privacy.reject";
 
+    // DEC-326 (#7594): the person withdrew their own request; the entry's actor is that person.
+    public const string PrivacyCancel = "platform.privacy.cancel";
+
     // DEC-303 / DEC-306 (#7556) — every step of an account-deletion request is an entry of its own.
     public const string PrivacyStepConfirmed = "platform.privacy.step_confirmed";
     public const string PrivacyStepFound = "platform.privacy.step_found";
