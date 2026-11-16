@@ -1830,6 +1830,11 @@ if (applyMigrations)
 // scheme reflect the browser's https rather than the tunnel's plain http hop.
 app.UseForwardedHeaders();
 
+// DEC-412 — `/en/…` is the application under a path base. The prefix has to move before routing chooses the endpoint, and an explicit UseRouting is what
+// stops the host from adding its own ahead of this middleware; everything after it sees the endpoint as before.
+app.UseMiddleware<FlowOS.Web.Localization.PublicLanguageMiddleware>();
+app.UseRouting();
+
 // #9987 (a DAST finding, #9892) — every deployed environment is served over https and reached only through the tunnel (web is published on
 // 127.0.0.1 alone), yet measured on staging the app answers a request that says X-Forwarded-Proto: https with an antiforgery cookie that is NOT
 // Secure, i.e. it still believes the request is plain http, while the same build honours the header on a developer machine. Until that is

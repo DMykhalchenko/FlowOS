@@ -28,7 +28,7 @@
 
 @if (_resolution is not null && _page is not null)
 {
-    var canonical = PublicSite.Origin(Nav.BaseUri) + _resolution.CanonicalPath;
+    var canonical = PublicSite.Origin(Nav.BaseUri) + PublicLanguage.PathIn(_resolution.CanonicalPath, PublicLanguage.LanguageOf(Nav.BaseUri));
     <PageTitle>@_title</PageTitle>
     <HeadContent>
         <meta name="description" content="@_opening" />
@@ -41,6 +41,10 @@
         <meta property="og:url" content="@canonical" />
         <meta property="og:type" content="website" />
         <link rel="canonical" href="@canonical" />
+        @if (_resolution.RobotsDirective is null)
+        {
+            <PublicAlternateLinks RootPath="@_resolution.CanonicalPath" />
+        }
         @* #9976 / #9977 — the breadcrumbs mirror the visible ones; an Indexable page that lists classes names them as Events, the first ones it shows, each in its own space's context. *@
         <script type="application/ld+json">@((MarkupString)ClassCatalogueJsonLd.Breadcrumbs(_resolution.Target, PublicSite.Origin(Nav.BaseUri), _text!, Cities, Localizer["Catalogue.H1.Root"].Value, Localizer["Catalogue.CrumbCatalogue"].Value))</script>
         @if (_resolution.State == ClassCataloguePageState.Indexable

@@ -28,7 +28,9 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="@Localizer["Home.PageTitle"]" />
     <meta name="twitter:description" content="@Localizer["Home.MetaTwitterDescription"]" />
-    <link rel="canonical" href="@PublicSite.BaseUri(Navigation.BaseUri)" />
+    @* DEC-412 item 5: self-referencing, in the page's own language («/en» is the English landing's own canonical), with the hreflang alternates. *@
+    <link rel="canonical" href="@(PublicSite.Origin(Navigation.BaseUri) + (PublicLanguage.LanguageOf(Navigation.BaseUri) == PublicLanguage.English ? PublicLanguage.EnglishPrefix : "/"))" />
+    <PublicAlternateLinks />
     @* #9977 — the platform as an entity: its name and the spelling people type, the logo, the site. No SearchAction (there is no search), no sameAs (no account of its own on record). *@
     <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Organization(PublicSite.Origin(Navigation.BaseUri), PublicSite.Origin(Navigation.BaseUri) + "/apple-touch-icon.png"))</script>
     <script type="application/ld+json">@((MarkupString)JsonLdSchemas.WebSite(PublicSite.Origin(Navigation.BaseUri)))</script>

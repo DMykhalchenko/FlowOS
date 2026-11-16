@@ -24,8 +24,10 @@ public static class PublicOrigin
         return null;
     }
 
+    // A component hands in its base address, which under the English prefix (DEC-412) is `https://host/en/`: the origin is the authority alone, never a path.
     public static string Resolve(IConfiguration configuration, string requestOrigin) =>
-        Configured(configuration) ?? requestOrigin.Trim().TrimEnd('/');
+        Configured(configuration)
+        ?? (Uri.TryCreate(requestOrigin.Trim(), UriKind.Absolute, out var uri) ? uri.GetLeftPart(UriPartial.Authority) : requestOrigin.Trim().TrimEnd('/'));
 
     public static string Resolve(IConfiguration configuration, HttpRequest request) =>
         Resolve(configuration, $"{request.Scheme}://{request.Host}");
