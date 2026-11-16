@@ -25,7 +25,7 @@ namespace FlowOS.Modules.Platform.Domain.Identity;
 public sealed class PhoneVerificationCode : IPlatformGlobal
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
-    public const int MaxAttempts = 5;
+    public const int MaxAttempts = PhoneOtpPolicy.DefaultMaxAttempts;
     private const int CodeLength = 6;
 
     public Guid Id { get; private set; }
@@ -48,6 +48,19 @@ public sealed class PhoneVerificationCode : IPlatformGlobal
     public DateTimeOffset ExpiresAtUtc { get; private set; }
     public DateTimeOffset? ConsumedAtUtc { get; private set; }
     public int AttemptCount { get; private set; }
+
+    // #7496 — the ceiling is the PURPOSE's (PhoneOtpPolicy), so one code can lock after 3 wrong guesses while another
+    // keeps 5. Derived, never stored: a row issued before this change keeps meaning what its purpose now says.
+    public int MaxAttemptsAllowed => PhoneOtpPolicy.MaxAttemptsFor(Purpose);
+
+    public int AttemptsLeft => Math.Max(0, MaxAttemptsAllowed - AttemptCount);
+
+    // #7496 — whole seconds before the same number may be sent another code of this purpose; 0 when it may be sent now.
+    public int SecondsUntilResend(DateTimeOffset now)
+    {
+        var wait = CreatedAtUtc.Add(PhoneOtpPolicy.ResendIntervalFor(Purpose)) - now;
+        return wait > TimeSpan.Zero ? (int)Math.Ceiling(wait.TotalSeconds) : 0;
+    }
 
     private PhoneVerificationCode() { }
 
@@ -73,7 +86,7 @@ public sealed class PhoneVerificationCode : IPlatformGlobal
         RandomNumberGenerator.GetInt32(0, (int)Math.Pow(10, CodeLength)).ToString($"D{CodeLength}");
 
     public bool IsRedeemable(DateTimeOffset now) =>
-        ConsumedAtUtc is null && now <= ExpiresAtUtc && AttemptCount < MaxAttempts;
+        ConsumedAtUtc is null && now <= ExpiresAtUtc && AttemptCount < MaxAttemptsAllowed;
 
     // Refusal on reuse, expiry, and an exhausted attempt ceiling is the AGGREGATE's own invariant, not
     // caller discipline — a caller that forgets to check first must still get a refusal, not a false
@@ -90,13 +103,13 @@ public sealed class PhoneVerificationCode : IPlatformGlobal
         if (now > ExpiresAtUtc)
             throw new InvalidOperationException("auth.phone_otp_expired");
 
-        if (AttemptCount >= MaxAttempts)
+        if (AttemptCount >= MaxAttemptsAllowed)
             throw new InvalidOperationException("auth.phone_otp_attempts_exceeded");
 
         AttemptCount++;
 
         if (!MatchesCode(candidateCode))
-            throw new InvalidOperationException("auth.phone_otp_incorrect");
+            throw PhoneOtpRefusedException.Incorrect(AttemptsLeft);
 
         ConsumedAtUtc = now;
     }

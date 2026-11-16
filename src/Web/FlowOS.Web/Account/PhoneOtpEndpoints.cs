@@ -40,7 +40,7 @@ public static class PhoneOtpEndpoints
         }
         catch (InvalidOperationException ex)
         {
-            return Results.BadRequest(new PhoneOtpErrorResponse(ex.Message));
+            return Results.BadRequest(PhoneOtpErrorResponse.From(ex));
         }
 
         return Results.Ok();
@@ -59,7 +59,7 @@ public static class PhoneOtpEndpoints
         }
         catch (InvalidOperationException ex)
         {
-            return Results.BadRequest(new PhoneOtpErrorResponse(ex.Message));
+            return Results.BadRequest(PhoneOtpErrorResponse.From(ex));
         }
 
         return Results.Ok();
@@ -71,5 +71,12 @@ internal sealed record VerifyPhoneOtpRequest(string? PhoneNumber, string? Code);
 
 /// <c>Error</c> is one of the dot-namespaced domain error keys thrown by the OTP handlers
 /// (<c>account.phone_key_invalid</c>, <c>auth.phone_otp_incorrect</c>, etc.) — the caller maps it to
-/// copy, same convention as every other typed domain error in this codebase.
-internal sealed record PhoneOtpErrorResponse(string Error);
+/// copy, same convention as every other typed domain error in this codebase. #7496 — <c>AttemptsLeft</c>
+/// follows a wrong code (0 once the code is locked) and <c>RetryAfterSeconds</c> a resend that came too soon;
+/// both are absent from every other refusal.
+internal sealed record PhoneOtpErrorResponse(string Error, int? AttemptsLeft = null, int? RetryAfterSeconds = null)
+{
+    public static PhoneOtpErrorResponse From(InvalidOperationException ex) => ex is PhoneOtpRefusedException refused
+        ? new PhoneOtpErrorResponse(refused.Message, refused.AttemptsLeft, refused.RetryAfterSeconds)
+        : new PhoneOtpErrorResponse(ex.Message);
+}
