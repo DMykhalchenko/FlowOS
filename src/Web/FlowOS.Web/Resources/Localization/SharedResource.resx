@@ -214,6 +214,24 @@
   <data name="Common.ResumeFailed" xml:space="preserve">
     <value>Couldn't restore your session after the tab was backgrounded. Reload to continue.</value>
   </data>
+  <data name="Common.ConnBandLead" xml:space="preserve">
+    <value>No connection.</value>
+  </data>
+  <data name="Common.ConnBandRest" xml:space="preserve">
+    <value>Reconnecting — actions are unavailable for now.</value>
+  </data>
+  <data name="Common.ConnOfflineLead" xml:space="preserve">
+    <value>No internet.</value>
+  </data>
+  <data name="Common.ConnOfflineRest" xml:space="preserve">
+    <value>Actions are unavailable until the connection returns.</value>
+  </data>
+  <data name="Common.RefreshFailed" xml:space="preserve">
+    <value>The page could not be refreshed.</value>
+  </data>
+  <data name="Common.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
   <data name="Common.ReloadPage" xml:space="preserve">
     <value>Reload page</value>
   </data>

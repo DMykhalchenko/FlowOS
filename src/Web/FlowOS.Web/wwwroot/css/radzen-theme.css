@@ -890,6 +890,9 @@
    other :root-only tokens because motion does not change with the theme, so a themed subtree (.account-shell) has
    nothing to re-declare. No spring and no overshoot: a curve that leaves 0…1 is a defect, not a style. */
 :root {
+    /* #7504 — set by circuit-reconnect.js while the connection band shows: where the header ends and where the band ends. */
+    --flow-band-top: 0px;
+    --flow-band-bottom: 0px;
     /* A person's avatar in the conversation list and in a chat header (boards InboxChats / ChatTeacher / DeskChatTeam, #9733): one of five fills picked by the conversation id
        (ConversationAvatarTone), a space's monogram on its own pale one. They are identity colours, the same in both themes, so the initials carry a fixed dark ink. */
     --avatar-tone-0: #9fb7b0;

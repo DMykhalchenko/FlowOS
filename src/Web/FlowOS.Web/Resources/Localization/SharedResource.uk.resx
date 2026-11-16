@@ -214,6 +214,24 @@
   <data name="Common.ResumeFailed" xml:space="preserve">
     <value>Не вдалося відновити сеанс після згортання вкладки. Оновіть сторінку, щоб продовжити.</value>
   </data>
+  <data name="Common.ConnBandLead" xml:space="preserve">
+    <value>Немає звʼязку.</value>
+  </data>
+  <data name="Common.ConnBandRest" xml:space="preserve">
+    <value>Перепідключаємось — дії поки недоступні.</value>
+  </data>
+  <data name="Common.ConnOfflineLead" xml:space="preserve">
+    <value>Немає інтернету.</value>
+  </data>
+  <data name="Common.ConnOfflineRest" xml:space="preserve">
+    <value>Дії недоступні, доки звʼязок не повернеться.</value>
+  </data>
+  <data name="Common.RefreshFailed" xml:space="preserve">
+    <value>Сторінку не вдалося оновити.</value>
+  </data>
+  <data name="Common.Refresh" xml:space="preserve">
+    <value>Оновити</value>
+  </data>
   <data name="Common.ReloadPage" xml:space="preserve">
     <value>Оновити сторінку</value>
   </data>
