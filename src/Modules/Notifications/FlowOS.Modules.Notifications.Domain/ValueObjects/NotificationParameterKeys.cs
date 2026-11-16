@@ -58,6 +58,13 @@ public static class NotificationParameterKeys
     /// </summary>
     public const string SubjectClientId = "SubjectClientId";
 
+    /// <summary>
+    /// DEC-265 (D22-R4) — set on a request that is the FALLBACK of another channel's request for the same matter (same recipient, same correlation key);
+    /// the value is that channel's name. The fallback is sent only if the first one was not delivered: a delivered push suppresses the Telegram
+    /// duplicate. Not template data, never substituted into a message.
+    /// </summary>
+    public const string FallbackOf = "FallbackOf";
+
     /// <summary>#7454 / DEC-264 D22-P4 — the Web-Push <c>tag</c>: the <c>ActionItemId</c> a handler carries, so a newer push about the SAME action
     /// REPLACES the old one on the device and the service worker can close it once the action is resolved. Absent, the payload tags by the
     /// notification's correlation key, which already identifies one fact.</summary>

@@ -77,6 +77,9 @@ internal sealed class EmailNotificationDispatchWorker : PeriodicWorker
         {
             try
             {
+                // D22-R4 — a fallback of a push that was delivered is not sent.
+                if (await FallbackGate.HandledAsync(notification, sp, null, cancellationToken).ConfigureAwait(false)) continue;
+
                 if (await ProcessOneAsync(notification, sp, sender, _logger, cancellationToken).ConfigureAwait(false))
                     sent++;
                 else

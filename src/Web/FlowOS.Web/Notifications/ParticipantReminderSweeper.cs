@@ -8,6 +8,7 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -69,7 +70,7 @@ internal sealed class ParticipantReminderSweeper
     private readonly IBookingRepository _bookings;
     private readonly IClientRepository _clients;
     private readonly HostChannelReachability _reachability;
-    private readonly RequestNotificationHandler _requestNotification;
+    private readonly DispatchByUrgencyHandler _dispatcher;
     private readonly StudioTime _studioTime;
     private readonly ClassWhereLine _where;
     private readonly IStringLocalizer<SharedResource> _localizer;
@@ -80,7 +81,7 @@ internal sealed class ParticipantReminderSweeper
         IBookingRepository bookings,
         IClientRepository clients,
         HostChannelReachability reachability,
-        RequestNotificationHandler requestNotification,
+        DispatchByUrgencyHandler dispatcher,
         StudioTime studioTime,
         ClassWhereLine where,
         IStringLocalizer<SharedResource> localizer,
@@ -90,7 +91,7 @@ internal sealed class ParticipantReminderSweeper
         _bookings = bookings;
         _clients = clients;
         _reachability = reachability;
-        _requestNotification = requestNotification;
+        _dispatcher = dispatcher;
         _studioTime = studioTime;
         _where = where;
         _localizer = localizer;
@@ -229,34 +230,19 @@ internal sealed class ParticipantReminderSweeper
 
         var correlationKey = $"{booking.Id.Value}:{stage}";
 
-        foreach (var channel in channels)
+        // DEC-265 (D22-R2) — a reminder of a class within 24 hours is «Термін»: push when the person has a device, otherwise the first
+        // reachable of Telegram → Email, and the Telegram / Email request is held behind the push as its fallback (D22-R4).
+        try
         {
-            try
-            {
-                await _requestNotification.HandleAsync(
-                    new RequestNotificationCommand(tenantId, channel, TemplateKey, recipientRef, correlationKey, parameters),
-                    cancellationToken).ConfigureAwait(false);
-                // Priority Telegram → Email: stop at the first channel that accepted the request.
-                return 1;
-            }
-            catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
-            {
-                // Already reminded for this booking at this stage — the correct outcome of a re-sweep while
-                // the same slot stays inside the window, not an error.
-                return 0;
-            }
-            catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.ChannelNotConfigured)
-            {
-                // The person opted this channel out — try the next reachable one. Email is always reachable
-                // (HostChannelReachability), so this loop always has either a next step or a terminal state.
-            }
-            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
-            {
-                _logger.LogWarning(
-                    ex, "{TemplateKey} reminder refused on channel {Channel} for booking {BookingId}.",
-                    TemplateKey, channel, booking.Id.Value);
-                return 0;
-            }
+            var result = await _dispatcher.HandleAsync(
+                new DispatchByUrgencyCommand(tenantId, UrgencyClass.Deadline, TemplateKey, recipientRef, correlationKey, parameters, channels),
+                cancellationToken).ConfigureAwait(false);
+            // A repeat (already reminded at this stage) and a muted channel both come back as nothing requested — the right outcome of a re-sweep.
+            return result.Requested.Count > 0 ? 1 : 0;
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _logger.LogWarning(ex, "{TemplateKey} reminder refused for booking {BookingId}.", TemplateKey, booking.Id.Value);
         }
 
         return 0;

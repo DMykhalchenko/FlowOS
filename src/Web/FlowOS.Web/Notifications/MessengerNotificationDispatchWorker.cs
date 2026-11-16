@@ -81,6 +81,9 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         {
             try
             {
+                // D22-R4 — a fallback of a push that was delivered is not sent.
+                if (await FallbackGate.HandledAsync(notification, scope.ServiceProvider, null, cancellationToken)) continue;
+
                 var outcome = await ProcessOneAsync(
                     notification, bindings, pages, templates, clients, sender, markSent, markFailed,
                     markUndeliverable, markPageDegraded, markPageHealthy, platform, _logger, cancellationToken);

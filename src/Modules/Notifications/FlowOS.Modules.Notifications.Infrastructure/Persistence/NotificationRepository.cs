@@ -9,7 +9,7 @@ using Npgsql;
 
 namespace FlowOS.Modules.Notifications.Infrastructure.Persistence;
 
-public sealed class NotificationRepository : INotificationRepository, INotificationReadStateRepository
+public sealed class NotificationRepository : INotificationRepository, INotificationReadStateRepository, INotificationFallbackStatusQuery
 {
     private readonly NotificationsDbContext _db;
 
@@ -102,6 +102,19 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
                 && n.TemplateKey == templateKey
                 && n.Status == NotificationDeliveryStatus.Requested,
                 cancellationToken);
+
+    public async Task<NotificationDeliveryStatus?> GetStatusForCorrelationAsync(
+        TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, CancellationToken cancellationToken)
+    {
+        // The newest row of the channel for the matter: a resend under the same key supersedes the one before it.
+        var statuses = await _db.Notifications
+            .Where(n => n.TenantIdOrNull == tenantId && n.RecipientRef == recipientRef && n.CorrelationKey == correlationKey && n.Channel == channel)
+            .OrderByDescending(n => n.RequestedAtUtc)
+            .Select(n => (NotificationDeliveryStatus?)n.Status)
+            .Take(1)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return statuses.Count == 0 ? null : statuses[0];
+    }
 
     public Task<bool> ExistsAnyStatusForCorrelationAsync(
         TenantId? tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken)
