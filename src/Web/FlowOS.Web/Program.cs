@@ -395,6 +395,8 @@ builder.Services.AddAuthorization(FlowOSAuthorizationPolicies.Configure);
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, FlowOS.Web.Security.SpaceOwnerAuthorizationHandler>();
 builder.Services.AddScoped<FlowOS.Web.Security.ISpaceOwnerGuard, FlowOS.Web.Security.SpaceOwnerGuard>();
 builder.Services.AddScoped<FlowOS.Web.Security.ISpaceStaffGuard, FlowOS.Web.Security.SpaceStaffGuard>();
+// DEC-281 — the platform terms and policy a guest agrees to by booking.
+builder.Services.AddScoped<FlowOS.Web.Booking.IPlatformConsentResolver, FlowOS.Web.Booking.PlatformConsentResolver>();
 builder.Services.AddScoped<FlowOS.Web.Access.ISpaceAccessClient, FlowOS.Web.Access.SpaceAccessClient>();
 builder.Services.AddScoped<ISuspendedSpaceClient, SuspendedSpaceClient>();
 builder.Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();

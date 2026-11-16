@@ -238,6 +238,9 @@ public static class DomainErrorFields
 
         // Booking
         [DomainErrorCodes.Booking.ClassIsFull] = Names.General,
+        [DomainErrorCodes.Booking.ConsentVersionInvalid] = Names.General,
+        [DomainErrorCodes.Booking.ConsentChannelInvalid] = Names.General,
+        [DomainErrorCodes.Booking.ConsentAlreadyRecorded] = Names.General,
         [DomainErrorCodes.Booking.DuplicateActiveBooking] = Names.General,
         [DomainErrorCodes.Booking.InvalidTransition] = Names.General,
         [DomainErrorCodes.Booking.CancellationWindowExpired] = Names.General,

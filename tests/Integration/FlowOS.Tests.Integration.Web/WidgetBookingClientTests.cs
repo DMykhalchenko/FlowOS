@@ -89,6 +89,25 @@ public sealed class WidgetBookingClientTests : IDisposable
         Assert.Null(await FindUserAsync(phone));
     }
 
+    // DEC-281 / DEC-298 — consent by the act of booking at the widget: the platform terms and policy in force, the time, the door.
+    [Fact]
+    public async Task ABookingAtTheWidget_StoresThePlatformTermsAndPolicyInForce()
+    {
+        var inForce = await PublishedPlatformLegalDocuments.EnsureAsync(_factory.Services);
+        var studio = await SeedStudioAsync();
+        var phone = NewPhone();
+        await Client.SubmitPhoneAsync(phone, "198.51.100.1", CancellationToken.None);
+        await Client.SendCodeAsync(phone, "Olha Koval", CancellationToken.None);
+        var verified = await Client.VerifyAsync(phone, CodeSentTo(phone), CancellationToken.None);
+
+        var result = await Client.BookAsync(studio.Slug, studio.SlotId, verified.Proof!, "Olha Koval", null, CancellationToken.None);
+
+        Assert.True(result.Booked, result.Refusal);
+        var consent = (await ConsentOfTheOnlyBookingAsync(studio))!;
+        Assert.Equal((inForce.Terms, inForce.Policy, FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.Widget), (consent.TermsVersion, consent.PolicyVersion, consent.Channel));
+        Assert.NotEqual(default, consent.AtUtc);
+    }
+
     // Owner ruling 2026-10-10: a known phone books as its account, on the code alone.
     [Fact]
     public async Task ANumberKeyedToOneAccount_IsBookedAsThatAccountsLinkedClient_WithNoNameAsked()
@@ -247,6 +266,14 @@ public sealed class WidgetBookingClientTests : IDisposable
         var match = Regex.Match(message.Text, @"\d{4,8}");
         Assert.True(match.Success, $"No code found in the message body: {message.Text}");
         return match.Value;
+    }
+
+    private async Task<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?> ConsentOfTheOnlyBookingAsync(Studio studio)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var slotId = new SlotId(studio.SlotId);
+        return (await scope.ServiceProvider.GetRequiredService<BookingDbContext>()
+            .Bookings.AsNoTracking().SingleAsync(b => b.SlotId == slotId)).Consent;
     }
 
     private async Task<FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo?> AttributionOfTheOnlyBookingAsync(Studio studio)

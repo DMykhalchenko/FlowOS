@@ -56,7 +56,9 @@ public sealed record CreateBookingCommand(
     // an in-person class exactly as before. The format is Scheduling's fact, so the caller reports it; a hybrid class
     // requires AttendanceMode (the domain refuses without), an in-person-only or online-only one fixes it.
     ClassFormat SlotFormat = ClassFormat.InPerson,
-    AttendanceMode? AttendanceMode = null);
+    AttendanceMode? AttendanceMode = null,
+    // DEC-281 — the platform terms and policy in force at a door that records consent by the act (the public page, the widget); null where none is recorded.
+    ConsentRecord? Consent = null);
 
 public sealed class CreateBookingHandler
 {
@@ -107,6 +109,8 @@ public sealed class CreateBookingHandler
             // same one rather than resolving a second time against a later state of the data.
             var now = _clock.GetUtcNow();
             var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed, command.BookerHasVerifiedPhone, command.SlotFormat, command.AttendanceMode);
+            if (command.Consent is { } consent)
+                booking.RecordConsent(consent);
             booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, command.SlotFormat);
 
             await _repository.AddAsync(booking, ct).ConfigureAwait(false);
