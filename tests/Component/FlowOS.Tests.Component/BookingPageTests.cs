@@ -848,6 +848,28 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.DoesNotContain("Online", cut.Find(".fef").TextContent, StringComparison.Ordinal);
     }
 
+    // DEC-276 / DEC-281 (#7494, boards SpaceBookPractitioner / DeskSpaceBookPractitioner) — on a class a PRACTITIONER owns the account switch is not offered (the consent line stays).
+    [Fact]
+    public void GuestSheet_OfAPractitionersClass_OffersNoAccountSwitch()
+    {
+        var practitioners = BookableDetail() with { Owner = SlotOwner.Practitioner(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid())) };
+
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(practitioners, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet input[name=phone]")));
+        Assert.Empty(cut.FindAll(".bk-guest-register"));
+        Assert.Single(cut.FindAll(".bk-sheet .bk-consent-line"));
+    }
+
+    // The control: a studio's own class still offers it, on by default (D28-B1).
+    [Fact]
+    public void GuestSheet_OfAStudiosClass_StillOffersTheAccountSwitch_OnByDefault()
+    {
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-guest-register button[role=switch][aria-checked=true]")));
+    }
+
     // #9212 — the booking sheet (SpaceBook / SpaceBookSignedIn) carries the class's description under the time row.
     [Fact]
     public void Description_ShowsInTheGuestSheet_UnderTheTimeRow()
