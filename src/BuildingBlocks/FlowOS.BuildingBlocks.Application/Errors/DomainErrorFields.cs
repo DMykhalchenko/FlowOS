@@ -282,6 +282,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Notification.NotFound] = Names.General,
         [DomainErrorCodes.Notification.InvalidRecipientRef] = Names.General,
         [DomainErrorCodes.Notification.StudioLessRequiresActorRecipient] = Names.General,
+        [DomainErrorCodes.Notification.PushNotAllowed] = Names.General,
         [DomainErrorCodes.Notification.RecipientHasNoAddress] = Names.General,
         [DomainErrorCodes.PushSubscription.EndpointInvalid] = Names.General,
 

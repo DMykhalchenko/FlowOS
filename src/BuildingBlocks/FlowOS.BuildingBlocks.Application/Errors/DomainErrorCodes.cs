@@ -290,6 +290,8 @@ public static class DomainErrorCodes
         public const string InvalidRecipientRef = "notification.invalid_recipient_ref";
         // DEC-366 — a request with no studio is addressed to a person (`actor:`); a `client:` ref is a CRM row of a studio and has no meaning without one.
         public const string StudioLessRequiresActorRecipient = "notification.studio_less_requires_actor_recipient";
+        // DEC-265 (D22-R5) — «Як пройшло?» is never pushed; a request for it on the web-push channel is refused where every request enters.
+        public const string PushNotAllowed = "notification.push_not_allowed";
         // #6412 — the recipient IS resolved; they simply have no address bound on this channel (no
         // Telegram binding, no active Messenger binding). Distinct from RecipientNotResolved, which
         // means the reference itself could not be resolved to anyone.

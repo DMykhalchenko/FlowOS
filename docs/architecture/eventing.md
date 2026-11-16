@@ -263,6 +263,22 @@ Rules:
 
 Versioning discipline is required because event contracts are module integration surfaces.
 
+### Channel dispatch by urgency (DEC-265, #7456)
+
+A notification **request** is created per channel. The channel is chosen by one dispatcher, `DispatchByUrgencyHandler`, by the class of urgency of the matter (`UrgencyClass`) and by what the person has; the rule itself is the pure `ChannelRouting.Plan`.
+
+| Class | When | Channels |
+|---|---|---|
+| **Now** («Зараз») | a class starts within the person's countdown threshold (default 15 min, DEC-273) | the in-app record (live) **and** the first of: push, then Telegram / Messenger, then Email |
+| **Deadline** («Термін») | a response deadline within 24 h (also a class reminder) | the first of: push (when the person has a device), then Telegram / Messenger, then Email |
+| **Info** («Інфо») | confirmations, «Як пройшло?» | the in-app record and the digest only — never an interrupting channel |
+
+- **First that accepts wins.** A channel the person muted, or a request already made for the matter, passes to the next channel; neither is an error. Email is the last resort and needs no binding, so a person who connected nothing still hears (the rule of `HostChannelReachability`).
+- **One matter, one notification per device (D22-R4).** When push is first in line, the next channel is requested too, as its **fallback** (`NotificationParameterKeys.FallbackOf = WebPush`). The workers of Telegram, Messenger and Email ask `FallbackGate` before sending: a **Sent** push suppresses the fallback (it is marked Undeliverable, reason `push_delivered`), a push still **Requested** holds it for the next cycle, and anything else (no push row, failed, undeliverable — a gone device) sends it. The push status comes from `INotificationFallbackStatusQuery`.
+- **«Як пройшло?» is never pushed (D22-R5).** `ChannelRouting.NeverPushedTemplates` (today `attendance.class.closed`) is Info whatever its timing, and `RequestNotificationHandler` refuses a `WebPush` request for it (`notification.push_not_allowed`) — at the one entry every request passes, so no handler can route around the dispatcher.
+- **Quiet hours** are unchanged: `RequestNotificationHandler` still defers by the person's window (DEC-267 decides what passes through it).
+- **Callers.** `ParticipantReminderSweeper` (Deadline) uses the dispatcher; the other handlers still request a channel of their own and move onto it one by one. The refusal above and the fallback gate hold for all of them.
+
 ## Event Catalog (Initial)
 
 ### Platform

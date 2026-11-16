@@ -67,6 +67,9 @@ internal sealed class TelegramNotificationDispatchWorker : PeriodicWorker
         {
             try
             {
+                // D22-R4 — a fallback of a push that was delivered is not sent.
+                if (await FallbackGate.HandledAsync(notification, scope.ServiceProvider, null, cancellationToken)) continue;
+
                 var outcome = await ProcessOneAsync(
                     notification, bindings, clients, sender, markSent, markFailed, markUndeliverable, _logger, cancellationToken);
                 if (outcome) sentCount++; else failedCount++;

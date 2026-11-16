@@ -226,6 +226,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Notification.NotFound] = "Сповіщення не знайдено.",
         [DomainErrorCodes.Notification.InvalidRecipientRef] = "Некоректний отримувач для цього способу сповіщення.",
         [DomainErrorCodes.Notification.StudioLessRequiresActorRecipient] = "Сповіщення без студії можна надіслати лише людині, а не клієнту студії.",
+        [DomainErrorCodes.Notification.PushNotAllowed] = "Для цього сповіщення пуш не надсилається.",
         [DomainErrorCodes.Notification.RecipientHasNoAddress] = "У отримувача немає адреси для цього способу сповіщення.",
         [DomainErrorCodes.PushSubscription.EndpointInvalid] = "Адреса для push-сповіщень недійсна. Дозволені лише https-адреси публічних push-сервісів.",
 
@@ -677,6 +678,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Notification.NotFound] = "Notification not found.",
         [DomainErrorCodes.Notification.InvalidRecipientRef] = "Invalid recipient for this notification channel.",
         [DomainErrorCodes.Notification.StudioLessRequiresActorRecipient] = "A notification without a studio can only be sent to a person, not to a studio's client.",
+        [DomainErrorCodes.Notification.PushNotAllowed] = "No push is sent for this notification.",
         [DomainErrorCodes.Notification.RecipientHasNoAddress] = "The recipient has no address on this notification channel.",
         [DomainErrorCodes.PushSubscription.EndpointInvalid] = "The push notification address is not valid. Only https addresses of public push services are accepted.",
 
