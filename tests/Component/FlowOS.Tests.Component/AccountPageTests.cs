@@ -97,11 +97,11 @@ public sealed class AccountPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
-        var theme = cut.FindAll("div.apr-seg[aria-label] button[role='radio']");
+        var theme = cut.FindAll("div.apr-seg[aria-label]")[0].QuerySelectorAll("button[role='radio']");
         Assert.Equal(3, theme.Count);
         Assert.Equal(["true", "false", "false"], theme.Select(b => b.GetAttribute("aria-checked")));
 
-        var language = cut.FindAll("form.apr-seg[action='/culture/set'] button[type='submit'][name='culture']");
+        var language = cut.FindAll("form[action='/culture/set'] div.apr-seg button[type='submit'][name='culture']");
         Assert.Equal(["uk", "en"], language.Select(b => b.GetAttribute("value")));
         Assert.Single(language, b => b.GetAttribute("aria-checked") == "true");
 

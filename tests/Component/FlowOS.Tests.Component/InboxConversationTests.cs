@@ -32,6 +32,9 @@ public sealed class InboxConversationTests : FlowOSTestContext
         Services.AddSingleton<IConversationsClient>(_client);
         Services.AddSingleton<IUserTemplatesClient>(_templates);
         Services.AddSingleton<ILiveSignals>(_broker);
+        // #7505 — the draft store the conversation restores its text from; with no draft in the tab (loose JS) it answers nothing and the tests below see no draft.
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        Services.AddScoped<FlowOS.Web.Drafts.IDraftStore, FlowOS.Web.Drafts.DraftStore>();
         Services.AddSingleton(new CircuitLiveSignals(_broker, new FixedUser(_user), NullLogger<CircuitLiveSignals>.Instance));
         // The search scrolls the stream to a hit through a small module (chat-search.js); the scroll is the browser's, so here a call to it simply returns nothing.
         JSInterop.Mode = JSRuntimeMode.Loose;
