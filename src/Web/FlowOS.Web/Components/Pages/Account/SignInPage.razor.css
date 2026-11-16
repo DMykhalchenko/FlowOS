@@ -271,3 +271,36 @@
 @media (prefers-reduced-motion: reduce) {
     .auth-sheet { animation: none; }
 }
+
+/* D32-A5 — «Надіслати ще раз через 0:42» on the code step (board SignInCodeSms). A quiet text key, not a
+   second primary: the code form's «Увійти» stays the one key. */
+.auth-resend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 4px 0 0;
+}
+
+.auth-resend-key {
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: var(--sumi, #2a2620);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.auth-resend-key:disabled {
+    color: var(--sumi-3, #897e6c);
+    text-decoration: none;
+    cursor: default;
+}
+
+.auth-resend-wait {
+    color: var(--sumi-3, #897e6c);
+    font-variant-numeric: tabular-nums;
+}
