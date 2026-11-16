@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Готівка» + «Куди повертаємо» — the same flat/line shape as PaymentsSettingsBody's groups (boards PayProviders, PayRefundWay). */
+.pcr-grp { padding: 6px 0; }
+.pcr-grp + .pcr-grp { border-top: 1px solid var(--line-1); margin-top: 4px; }
+.pcr-head { display: flex; align-items: baseline; gap: 10px; padding: 16px 0 8px; }
+.pcr-head .lbl { font-family: var(--display); font-size: 13px; color: var(--sumi-2); letter-spacing: .02em; white-space: nowrap; }
+.pcr-head .rule { flex: 1; height: 1px; background: linear-gradient(90deg, var(--line-1) 0%, var(--line-1) 70%, transparent); }
+
+.pcr-row { display: flex; align-items: center; gap: 10px; min-height: 52px; width: 100%; padding: 0; border: 0; background: transparent; font: inherit; color: var(--sumi); text-align: left; }
+.pcr-row + .pcr-row { border-top: 1px solid var(--line); }
+.pcr-row-link { cursor: pointer; }
+.pcr-row-link:focus-visible, .pcr-way:focus-visible { outline: 2px solid var(--sumi); outline-offset: -2px; }
+.pcr-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.pcr-name { font-size: 16px; }
+.pcr-sub { font-size: 13px; color: var(--sumi-2); }
+.pcr-value { margin-left: auto; font-size: 13px; color: var(--sumi-2); text-align: right; }
+.pcr-chevron { color: var(--sumi-2); font-size: 18px; }
+
+.pcr-sheet { display: flex; flex-direction: column; gap: 8px; padding: 4px 4px 12px; }
+.pcr-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-2); }
+.pcr-title { margin: 0 0 6px; font-family: var(--display); font-size: 24px; font-weight: 600; }
+.pcr-way { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: transparent; font: inherit; color: var(--sumi); text-align: left; cursor: pointer; }
+.pcr-way[aria-checked="true"] { border: 1.5px solid var(--take); background: color-mix(in srgb, var(--take) 20%, transparent); }
+.pcr-way[data-disabled="true"] { border: var(--disabled-border); background: transparent; color: var(--sumi-3); cursor: default; }
+.pcr-dot { flex: none; width: 18px; height: 18px; border-radius: 9px; border: 1.5px solid var(--sumi-3); box-sizing: border-box; }
+.pcr-way[aria-checked="true"] .pcr-dot { border: 5px solid var(--take); }
+.pcr-foot { margin: 6px 0 0; font-size: 13px; color: var(--sumi-2); }

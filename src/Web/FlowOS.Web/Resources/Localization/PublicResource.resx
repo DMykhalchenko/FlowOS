@@ -8654,4 +8654,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="TrustReflection.CreditedStep" xml:space="preserve">
     <value>step {0} of {1}</value>
   </data>
+  <data name="Detail.PayMethod.CashOff" xml:space="preserve">
+    <value>this space does not take cash</value>
+  </data>
+  <data name="Detail.PayWay.OnSiteNoCash" xml:space="preserve">
+    <value>no cash here</value>
+  </data>
 </root>

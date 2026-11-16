@@ -84,4 +84,22 @@ public sealed class RefundSheetTests : FlowOSTestContext
         Assert.NotEmpty(cut.Find("[data-testid=refund-sheet-notice]").TextContent.Trim());
         Assert.DoesNotContain("payment.refund_requires_refund_owed", cut.Markup);
     }
+
+    [Theory]
+    [InlineData(HostSettleRefundResult.ConfirmedInCash, "Payments.RefundDoneCash")]
+    [InlineData(HostSettleRefundResult.ConfirmedSameWayCashOff, "Payments.RefundDoneSameWayCashOff")]
+    [InlineData(HostSettleRefundResult.ConfirmedSameWayPartial, "Payments.RefundDoneSameWayPart")]
+    public async Task ConfirmedByTheChosenWayOrItsFallback_ToastsWhichWayTheMoneyWent_ThenRaisesOnSettled(HostSettleRefundResult result, string toastKey)
+    {
+        var settled = false;
+        var client = Substitute.For<IHostPaymentClient>();
+        client.SettleRefundAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(result);
+        var cut = RenderSheet(client, Owed(), () => settled = true);
+        var notices = Services.GetRequiredService<FlowOS.Web.Components.ShellNotices>();
+
+        await cut.Find("[data-testid=refund-sheet-confirm]").ClickAsync(new());
+
+        Assert.True(settled);
+        Assert.Equal(string.Format(AdminText.Get(toastKey), FlowOS.Web.Payments.AdminMoneyDisplay.Format(25000)), notices.Toast!.Text);
+    }
 }

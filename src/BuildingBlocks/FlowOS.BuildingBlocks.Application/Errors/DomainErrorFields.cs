@@ -333,6 +333,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Payment.AmountExceedsOutstanding] = Names.Amount,
         [DomainErrorCodes.Payment.OrderAlreadyRecorded] = Names.General,
         [DomainErrorCodes.Payment.CheckoutStillOpen] = Names.General,
+        [DomainErrorCodes.Payment.CashNotAccepted] = Names.General,
         [DomainErrorCodes.Payment.TerminalIntegratorNotConfigured] = Names.General,
         [DomainErrorCodes.Payment.PosProviderNotConnected] = Names.General,
         [DomainErrorCodes.Payment.MonobankTerminalCredentialInvalid] = Names.General,

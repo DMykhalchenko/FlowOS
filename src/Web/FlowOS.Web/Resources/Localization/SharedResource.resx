@@ -5075,4 +5075,40 @@ Submitted: {SubmittedAt}</value>
   <data name="Nav.SpaceSections" xml:space="preserve">
     <value>Space sections</value>
   </data>
+  <data name="PaymentsSettings.CashHeading" xml:space="preserve">
+    <value>On site</value>
+  </data>
+  <data name="PaymentsSettings.Cash" xml:space="preserve">
+    <value>Cash</value>
+  </data>
+  <data name="PaymentsSettings.CashOffSub" xml:space="preserve">
+    <value>not offered on site</value>
+  </data>
+  <data name="PaymentsSettings.RefundHeading" xml:space="preserve">
+    <value>Refunds</value>
+  </data>
+  <data name="PaymentsSettings.RefundWay" xml:space="preserve">
+    <value>Where refunds go</value>
+  </data>
+  <data name="PaymentsSettings.RefundSameWay" xml:space="preserve">
+    <value>The same way</value>
+  </data>
+  <data name="PaymentsSettings.RefundSameWayShort" xml:space="preserve">
+    <value>the same way</value>
+  </data>
+  <data name="PaymentsSettings.RefundSameWaySub" xml:space="preserve">
+    <value>to the card that paid</value>
+  </data>
+  <data name="PaymentsSettings.RefundCash" xml:space="preserve">
+    <value>In cash</value>
+  </data>
+  <data name="PaymentsSettings.RefundCashSub" xml:space="preserve">
+    <value>you hand it back on site and mark it</value>
+  </data>
+  <data name="PaymentsSettings.RefundCashOffSub" xml:space="preserve">
+    <value>cash is switched off in «Payment»</value>
+  </data>
+  <data name="PaymentsSettings.RefundPartNote" xml:space="preserve">
+    <value>A partial refund always goes the same way.</value>
+  </data>
 </root>

@@ -1012,7 +1012,7 @@
                             </button>
                             <button type="button" role="radio" class="ev-paymethod" aria-checked="@(_payMethod == PayMethod.Cash ? "true" : "false")" disabled="@(!PayMethodEnabled(PayMethod.Cash))" @onclick="() => SelectPayMethod(PayMethod.Cash)">
                                 <span class="ev-row-title">@Localizer["Detail.PayMethod.Cash"]</span>
-                                <span class="ev-row-hint">@Localizer["Detail.PayMethod.CashHint"]</span>
+                                <span class="ev-row-hint">@(method.CashAccepted ? Localizer["Detail.PayMethod.CashHint"] : Localizer["Detail.PayMethod.CashOff"])</span>
                             </button>
                         </div>
                         break;
@@ -4166,7 +4166,7 @@ else if (payOptions.Length == 1)
         PayMethod.Qr => state.HasOnlineRail,
         // #6424 — only with a Connected monobank-terminal rail, and (like cash) not while a checkout is open: two attempts against one order at once is the double-charge risk.
         PayMethod.Terminal => state.HasTerminalRail && !state.CheckoutOpen,
-        PayMethod.Cash => !state.CheckoutOpen,
+        PayMethod.Cash => state.CashAccepted && !state.CheckoutOpen,
         _ => false,
     };
 
@@ -4508,7 +4508,9 @@ else if (payOptions.Length == 1)
             var ways = new List<PayWaySheet.PayWay>
             {
                 new(PayWaySheet.PayWayKey.Card, Localizer["Detail.PayWay.Card"].Value, sum),
-                new(PayWaySheet.PayWayKey.OnSite, Localizer["Detail.PayWay.OnSite"].Value, sum),
+                _paymentState is { OnSiteAvailable: false }
+                    ? new(PayWaySheet.PayWayKey.OnSite, Localizer["Detail.PayWay.OnSite"].Value, sum, Localizer["Detail.PayWay.OnSiteNoCash"].Value)
+                    : new(PayWaySheet.PayWayKey.OnSite, Localizer["Detail.PayWay.OnSite"].Value, sum),
             };
             if (!_hasMembership)
                 ways.Add(new(PayWaySheet.PayWayKey.Membership, Localizer["Detail.PayWay.Membership"].Value, sum, Localizer["Detail.PayWay.NoMembership"].Value));

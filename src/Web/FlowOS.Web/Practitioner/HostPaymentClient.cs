@@ -188,6 +188,12 @@ public enum HostSettleRefundResult
     Confirmed,
     Rejected,
     AwaitingVerification,
+
+    // DEC-260 D23-O2 — appended: the refund was confirmed by the way the studio chose («Куди повертаємо»), or by the same way
+    // as the charge because the chosen one could not be honoured; the sheet says which.
+    ConfirmedInCash,
+    ConfirmedSameWayCashOff,
+    ConfirmedSameWayPartial,
 }
 
 // #6424 — the Start command's own new attempt, for the sheet's poll to watch.
@@ -434,14 +440,24 @@ public sealed class HostPaymentClient : IHostPaymentClient
         string reason, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<SettleRefundHandler>();
-        var attempt = await handler.HandleAsync(
-            new SettleRefundCommand(new TenantId(tenantId), ConnectionOwner.Studio(new TenantId(tenantId)), new PaymentId(paymentId), amountKopecks, reason),
+        var handler = scope.ServiceProvider.GetRequiredService<RefundByChosenWayHandler>();
+        var owner = ConnectionOwner.Studio(new TenantId(tenantId));
+        var result = await handler.HandleAsync(
+            new RefundByChosenWayCommand(new TenantId(tenantId), owner, new PaymentId(paymentId), amountKopecks, reason, owner.Id.ToString()),
             cancellationToken).ConfigureAwait(false);
 
-        return attempt.Status switch
+        // A cash refund is recorded as the payment's own attestation (Refunded); a provider refund is a Completed attempt.
+        if (result.Way is RefundDestination.Cash)
+            return HostSettleRefundResult.ConfirmedInCash;
+
+        return result.Refund.Status switch
         {
-            PaymentStatus.Completed => HostSettleRefundResult.Confirmed,
+            PaymentStatus.Completed => result.FallbackReason switch
+            {
+                RefundWay.CashNotAccepted => HostSettleRefundResult.ConfirmedSameWayCashOff,
+                RefundWay.CashCoversWholePaymentOnly => HostSettleRefundResult.ConfirmedSameWayPartial,
+                _ => HostSettleRefundResult.Confirmed,
+            },
             PaymentStatus.RefundFailed => HostSettleRefundResult.Rejected,
             _ => HostSettleRefundResult.AwaitingVerification,
         };

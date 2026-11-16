@@ -5882,6 +5882,25 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("The rest can be paid by QR.", cut.Markup);
     }
 
+    // DEC-260 D23-K7, board PayOnSiteCashOff — with «приймаємо готівку» off the «Готівка» row is there but disabled, and says why.
+    [Fact]
+    public async Task Payment_CashIsNotOffered_WhenTheSpaceDoesNotTakeCash()
+    {
+        var part = Guid.NewGuid();
+        var (cut, pay) = ConductWithWalkIns(
+            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long> { [part] = 12500 }),
+            WalkInRow("Богдан Лисак", part, requested: true));
+        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(
+            FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 12500, HasOnlineRail: true, CashAccepted: false);
+
+        await OpenPaymentForAsync(cut, "Богдан Лисак");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+        Assert.False(PayMethodRow(cut, "QR monobank").HasAttribute("disabled"));
+        Assert.True(PayMethodRow(cut, "Cash").HasAttribute("disabled"));
+        Assert.Contains("this space does not take cash", PayMethodRow(cut, "Cash").TextContent);
+    }
+
     [Fact]
     public async Task Payment_CoveredByAMembership_SaysSo_AndAsksForNothing()
     {

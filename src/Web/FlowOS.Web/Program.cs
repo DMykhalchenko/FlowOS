@@ -698,6 +698,7 @@ builder.Services.AddScoped<FlowOS.Web.Integrations.ISpaceAlarmSourceClient, Flow
 // #10258 (G4) — the space's Google Business Profile: preview, import into the space page, booking link. Scope-isolated per operation (ADR-0014).
 builder.Services.AddScoped<IGoogleBusinessImportClient, GoogleBusinessImportClient>();
 builder.Services.AddScoped<IPaymentProviderConnectionsClient, PaymentProviderConnectionsClient>();
+builder.Services.AddScoped<ITenantPaymentSettingsClient, TenantPaymentSettingsClient>();
 builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestClient, FlowOS.Web.Privacy.PrivacyRequestClient>();
 // #3860 — the PlatformAdmin operator queue; separate from the self-service client above because every
 // read on it names other people.

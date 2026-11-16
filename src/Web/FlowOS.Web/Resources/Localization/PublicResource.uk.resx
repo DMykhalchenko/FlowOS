@@ -8657,4 +8657,10 @@
   <data name="TrustReflection.CreditedStep" xml:space="preserve">
     <value>крок {0} з {1}</value>
   </data>
+  <data name="Detail.PayMethod.CashOff" xml:space="preserve">
+    <value>простір не приймає готівку</value>
+  </data>
+  <data name="Detail.PayWay.OnSiteNoCash" xml:space="preserve">
+    <value>тут не беруть готівку</value>
+  </data>
 </root>
