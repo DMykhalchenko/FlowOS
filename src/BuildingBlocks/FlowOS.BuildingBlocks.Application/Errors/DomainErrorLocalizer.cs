@@ -237,6 +237,7 @@ public static class DomainErrorLocalizer
 
         // #8687 (AUD-NOTI-008) — Notifications keys thrown as literals; one contiguous block.
         [DomainErrorCodes.Notification.PreferenceUpdateDenied] = "Це сповіщення обов’язкове — його не можна вимкнути.",
+        [DomainErrorCodes.Notification.QuietHoursUnknownPassThrough] = "Невідомий вид сповіщень для пропуску в тихі години.",
         [DomainErrorCodes.Notification.QuietHoursEmptyWindow] = "Початок і кінець тихих годин збігаються — проміжок порожній.",
         [DomainErrorCodes.Notification.QuietHoursInvalidTimeZone] = "Невідомий часовий пояс для тихих годин.",
         [DomainErrorCodes.Notification.TenantIdNotApplicableForStudioLessRequest] = "Сповіщення без студії не належить жодній студії.",
@@ -689,6 +690,7 @@ public static class DomainErrorLocalizer
 
         // #8687 (AUD-NOTI-008) — Notifications keys thrown as literals; one contiguous block.
         [DomainErrorCodes.Notification.PreferenceUpdateDenied] = "This notification is mandatory — it cannot be turned off.",
+        [DomainErrorCodes.Notification.QuietHoursUnknownPassThrough] = "That is not a kind of notification that can pass the quiet hours.",
         [DomainErrorCodes.Notification.QuietHoursEmptyWindow] = "Quiet hours start and end at the same time, so the window is empty.",
         [DomainErrorCodes.Notification.QuietHoursInvalidTimeZone] = "Unknown time zone for quiet hours.",
         [DomainErrorCodes.Notification.TenantIdNotApplicableForStudioLessRequest] = "A notification without a studio does not belong to any studio.",

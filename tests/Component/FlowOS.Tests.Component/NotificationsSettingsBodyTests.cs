@@ -1735,6 +1735,13 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
             Guid actorId, string fallbackTimeZoneId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<QuietHoursDto>.Success(QuietHours));
 
+        public Task<NotificationsAdminResult<QuietHoursDto>> SetQuietHoursExceptionsAsync(
+            Guid actorId, FlowOS.Modules.Notifications.Domain.Taxonomy.QuietHoursPassThrough passThrough, string timeZoneId, CancellationToken ct)
+        {
+            QuietHours = QuietHours with { PassThrough = passThrough };
+            return Task.FromResult(NotificationsAdminResult<QuietHoursDto>.Success(QuietHours));
+        }
+
         public Task<NotificationsAdminResult<QuietHoursDto>> SetQuietHoursAsync(
             Guid actorId, bool isEnabled, TimeOnly start, TimeOnly end, string timeZoneId, CancellationToken ct)
         {

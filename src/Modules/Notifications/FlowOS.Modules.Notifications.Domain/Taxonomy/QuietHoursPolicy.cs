@@ -10,9 +10,18 @@ namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
 public static class QuietHoursPolicy
 {
     // Returns the UTC instant to hold delivery until, or null to deliver immediately.
-    public static DateTimeOffset? DeferUntil(QuietHoursWindow? window, NotificationPriority priority, DateTimeOffset nowUtc)
+    //
+    // Category plays no part: a Transactional type is held by the window exactly like an Operational one unless it is
+    // Critical (pinned by QuietHoursPolicyTests). passThrough (DEC-267) is the kinds the person lets through; it is
+    // matched against the type's kind, never against its category, so it cannot weaken Mandatory.
+    public static DateTimeOffset? DeferUntil(
+        QuietHoursWindow? window, NotificationPriority priority, DateTimeOffset nowUtc,
+        QuietHoursPassThrough passThrough = QuietHoursPassThrough.None, string? templateKey = null)
     {
         if (window is null || priority == NotificationPriority.Critical)
+            return null;
+
+        if (templateKey is not null && (QuietHoursPassThroughMap.KindOf(templateKey) & passThrough) != 0)
             return null;
 
         return window.Value.Contains(nowUtc) ? window.Value.EndsAtUtc(nowUtc) : null;

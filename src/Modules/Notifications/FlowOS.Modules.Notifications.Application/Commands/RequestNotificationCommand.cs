@@ -260,9 +260,11 @@ public sealed class RequestNotificationHandler
         // above, so an urgent notification consults none of this.
         var quietHours = await _quietHours.FindAsync(actorId, cancellationToken).ConfigureAwait(false);
         QuietHoursWindow? window;
+        var passThrough = QuietHoursPassThrough.None;
         if (quietHours is not null)
         {
             window = quietHours.ActiveWindow;
+            passThrough = quietHours.PassThrough;
         }
         else
         {
@@ -271,6 +273,6 @@ public sealed class RequestNotificationHandler
                 : null;
             window = tenantDefaults?.DefaultQuietHoursWindow ?? PlatformQuietHoursDefault.Window;
         }
-        return (QuietHoursPolicy.DeferUntil(window, classification.Priority, nowUtc), false);
+        return (QuietHoursPolicy.DeferUntil(window, classification.Priority, nowUtc, passThrough, command.TemplateKey), false);
     }
 }

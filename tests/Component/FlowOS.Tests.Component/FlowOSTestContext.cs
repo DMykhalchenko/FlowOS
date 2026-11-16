@@ -855,6 +855,11 @@ public abstract class FlowOSTestContext : BunitContext
             => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>.Success(
                 QuietHoursDto.Disabled(fallbackTimeZoneId)));
 
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>> SetQuietHoursExceptionsAsync(
+            Guid actorId, FlowOS.Modules.Notifications.Domain.Taxonomy.QuietHoursPassThrough passThrough, string timeZoneId, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>.Success(
+                QuietHoursDto.Disabled(timeZoneId) with { PassThrough = passThrough }));
+
         public Task<FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>> SetQuietHoursAsync(
             Guid actorId, bool isEnabled, TimeOnly start, TimeOnly end, string timeZoneId, CancellationToken ct)
             => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>.Success(

@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Notifications.Domain.Aggregates;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
@@ -268,6 +269,8 @@ public sealed class NotificationsDbContext : DbContext
             b.Property(q => q.Start).HasColumnName("start_local");
             b.Property(q => q.End).HasColumnName("end_local");
             b.Property(q => q.TimeZoneId).HasColumnName("time_zone_id").HasMaxLength(64).HasDefaultValue("UTC");
+            // DEC-267 — a flags number (QuietHoursPassThrough, append-only); 0 = nothing passes.
+            b.Property(q => q.PassThrough).HasColumnName("pass_through").HasDefaultValue(QuietHoursPassThrough.None);
             b.Ignore(q => q.DomainEvents);
         });
 
