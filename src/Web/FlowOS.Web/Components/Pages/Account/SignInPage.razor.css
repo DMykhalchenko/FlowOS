@@ -287,7 +287,7 @@
     padding: 0 8px;
     border: 0;
     background: none;
-    color: var(--sumi, #2a2620);
+    color: var(--sumi);
     font: inherit;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -295,12 +295,12 @@
 }
 
 .auth-resend-key:disabled {
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
     text-decoration: none;
     cursor: default;
 }
 
 .auth-resend-wait {
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
     font-variant-numeric: tabular-nums;
 }
