@@ -4862,6 +4862,21 @@ Email: {Email}
   <data name="Wizard.Where.MeetOwn" xml:space="preserve">
     <value>Своє посилання</value>
   </data>
+  <data name="Wizard.Where.ProviderZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="Wizard.Where.ProviderMeet" xml:space="preserve">
+    <value>Google Meet</value>
+  </data>
+  <data name="Wizard.Where.ProviderTeams" xml:space="preserve">
+    <value>Microsoft Teams</value>
+  </data>
+  <data name="Wizard.Where.ProviderYouTube" xml:space="preserve">
+    <value>YouTube</value>
+  </data>
+  <data name="Wizard.Where.ProviderOther" xml:space="preserve">
+    <value>Інше посилання</value>
+  </data>
   <data name="Wizard.Where.MeetGoogle" xml:space="preserve">
     <value>Google Meet</value>
   </data>

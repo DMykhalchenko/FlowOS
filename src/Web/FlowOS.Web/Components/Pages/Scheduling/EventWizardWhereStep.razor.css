@@ -7,6 +7,7 @@
 .wzd-label { font-size: 12px; font-weight: 400; color: var(--sumi-3); } /* boards EventWhen / EventWhere / EventWho (#10119): 12/400, sentence case */
 .wzd-err { margin: 0; font-size: 12px; color: var(--ouchre-ink); }
 .wzd-hint { margin: 0; font-size: 13px; color: var(--sumi-2); }
+.wzd-platform { font-weight: 600; color: var(--take-press); }
 
 /* Board EventWherePersonal / EventWherePersonalEmpty (D21-O4), measured at 390: a row is a 22px radio mark and two lines on a 12px gap, a 1px line at 13% of the ink under it; the
    chosen one's name is 700 and its mark a 6px ring in the take green, a rental that does not cover the class is held at half strength and cannot be chosen. */
