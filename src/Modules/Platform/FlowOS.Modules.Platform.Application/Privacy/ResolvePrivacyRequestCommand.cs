@@ -39,7 +39,7 @@ public sealed class ResolvePrivacyRequestHandler
     {
         // DEC-306: an operator's resolution carries a reason — asked for before anything changes. The system closing a delivered export has no operator
         // and no reason to give.
-        var auditReason = command.Operator is null ? command.Note : OperatorAuditReason.Require(command.Note);
+        string? auditReason = command.Operator is null ? null : OperatorAuditReason.Require(command.Note);
 
         var request = await _repository.FindByIdAsync(command.RequestId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("privacy.request_not_found");
@@ -56,7 +56,7 @@ public sealed class ResolvePrivacyRequestHandler
         // Operator has NO default: a caller must write `Operator: null` to resolve without one, so leaving it
         // out by accident does not compile (ADR-0022). Null is the system resolver (a delivered data-export closes its own request) — there is
         // no operator to attribute it to, and inventing one would be a false entry. Every human path passes one.
-        if (command.Operator is { } @operator)
+        if (command.Operator is { } @operator && auditReason is not null)
         {
             _audit.StageChange(
                 @operator,

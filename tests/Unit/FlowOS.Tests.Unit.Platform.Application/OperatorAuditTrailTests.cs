@@ -44,6 +44,20 @@ public sealed class OperatorAuditTrailTests
         Assert.Equal(eventId, repository.Entries[0].SourceEventId);
     }
 
+    // DEC-306: an event written before the reason existed has an operator and none — the entry is written and says so; it is neither refused nor given a reason nobody typed.
+    [Fact]
+    public async Task RecordChangeFromEvent_WithNoReasonOnALegacyEvent_WritesTheTransitionalReason()
+    {
+        var repository = new FakeRepository();
+        var trail = new OperatorAuditTrail(repository);
+
+        await trail.RecordChangeFromEventAsync(
+            Operator, OperatorAuditActions.LegalPublish, OperatorAuditSubjectKind.LegalDocument,
+            Guid.NewGuid(), null, null, Guid.NewGuid(), new DateTimeOffset(2026, 11, 16, 9, 0, 0, TimeSpan.Zero), CancellationToken.None);
+
+        Assert.Equal(OperatorAuditReason.NotCarriedByTheEvent, Assert.Single(repository.Entries).Reason);
+    }
+
     [Fact]
     public async Task RecordSearch_FailingToSave_ThrowsSoTheReadCannotReturnUnaudited()
     {
@@ -107,7 +121,7 @@ public sealed class OperatorAuditTrailTests
         for (var i = 0; i < 120; i++)
             repository.Entries.Add(OperatorAuditEntry.RecordChange(
                 Operator.Actor, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio,
-                Guid.NewGuid(), null, null, null, DateTimeOffset.UtcNow.AddMinutes(-(i + 1))));
+                Guid.NewGuid(), null, "a reason", null, DateTimeOffset.UtcNow.AddMinutes(-(i + 1))));
         var handler = new ListOperatorAuditEntriesHandler(repository);
 
         var first = await handler.HandleAsync(
@@ -142,9 +156,9 @@ public sealed class OperatorAuditTrailTests
         var repository = new FakeRepository();
         var early = DateTimeOffset.UtcNow.AddDays(-2);
         repository.Entries.Add(OperatorAuditEntry.RecordChange(
-            Operator.Actor, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, null, null, early.AddHours(-1)));
+            Operator.Actor, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, "a reason", null, early.AddHours(-1)));
         repository.Entries.Add(OperatorAuditEntry.RecordChange(
-            Operator.Actor, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, null, null, early.AddDays(1)));
+            Operator.Actor, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, "a reason", null, early.AddDays(1)));
 
         var page = await new ListOperatorAuditEntriesHandler(repository).HandleAsync(
             new ListOperatorAuditEntriesQuery(Operator, new OperatorAuditFilter(ToUtc: early)), CancellationToken.None);
@@ -183,7 +197,7 @@ public sealed class OperatorAuditTrailTests
 
     private static OperatorAuditEntry Seed() => OperatorAuditEntry.RecordChange(
         Operator.Actor, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio,
-        Guid.NewGuid(), null, null, null, DateTimeOffset.UtcNow);
+        Guid.NewGuid(), null, "a reason", null, DateTimeOffset.UtcNow);
 
     private sealed class FakeRepository : IOperatorAuditRepository
     {

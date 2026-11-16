@@ -7,6 +7,10 @@ public static class OperatorAuditReason
 {
     public const int MaxLength = 500;
 
+    // An event written before DEC-306 can reach the bridge with an operator and no reason. The entry is still written, saying so, rather than
+    // refused (the drain would retry it to its limit and the change would have no trail) or given a reason nobody typed.
+    public const string NotCarriedByTheEvent = "reason not carried by the event (written before DEC-306)";
+
     public static string Require(string? reason)
     {
         var trimmed = reason?.Trim();
