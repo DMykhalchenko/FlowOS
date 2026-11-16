@@ -315,7 +315,8 @@ else if (_state == BookState.SignInRequired)
                                    Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
                                    @bind-Value="_guestCode" />
 
-                    <button type="submit" class="@ConfirmClass"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" /><span class="bk-confirm-text">@Localizer["Booking.Guest.Confirm"]</span></button>
+                    <button type="submit" class="@ConfirmClass" disabled="@GuestCodeLocked"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" /><span class="bk-confirm-text">@Localizer["Booking.Guest.Confirm"]</span></button>
+                    <PhoneCodeResend AvailableAt="@_resendAvailableAt" Disabled="@_guestSending" OnResend="ResendGuestCodeAsync" />
                     <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
                     @* DEC-282 item 5 (board SpaceBookCode) — a booking with NO code: the space gets the name and the phone, FlowOS sends nothing. *@
                     @if (CanBookWithoutCode)
@@ -338,10 +339,11 @@ else if (_state == BookState.SignInRequired)
                                    Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
                                    @bind-Value="_guestCode" />
 
-                    <button class="@ConfirmClass" disabled="@_guestSending" @onclick="VerifyAndBookGuestAsync">
+                    <button class="@ConfirmClass" disabled="@(_guestSending || GuestCodeLocked)" @onclick="VerifyAndBookGuestAsync">
                         <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
                         <span class="bk-confirm-text">@(_guestSending ? (GuestPaysByCard ? Localizer["Booking.Guest.GoingToPay", PublicPriceDisplay.Format(GuestChargeKopecks!.Value)] : Localizer["Booking.Submitting"]) : Localizer["Booking.Guest.Confirm"])</span>
                     </button>
+                    <PhoneCodeResend AvailableAt="@_resendAvailableAt" Disabled="@_guestSending" OnResend="ResendGuestCodeAsync" />
                     <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
                     @* DEC-282 item 5 (board SpaceBookCode) — a booking with NO code: the space gets the name and the phone, FlowOS sends nothing. *@
                     @if (CanBookWithoutCode)
@@ -774,6 +776,10 @@ else
     [SupplyParameterFromQuery(Name = "guestError")]
     public string? GuestErrorQuery { get; set; }
 
+    // DEC-282 item 3 — the tries a wrong code left, carried back by the register door that verified it.
+    [SupplyParameterFromQuery(Name = "guestAttemptsLeft")]
+    public string? GuestAttemptsLeftQuery { get; set; }
+
     // DEC-365 (#7378) — the masked email a claim letter went to, carried back by the register door. Shown only when it has the exact shape the door
     // writes: a query value is anybody's, and «we sent a letter to …» with free text in it is a phishing line.
     [SupplyParameterFromQuery(Name = "guestClaimTo")]
@@ -1196,6 +1202,12 @@ else
     private bool _guestSending;
     private string? _guestErrorKey;
 
+    // DEC-282 items 3–4 (D28-C1/C2) — what the server said about the code step: the tries a wrong code left, and the moment
+    // the next send is allowed. The server is the authority for both; the page only shows them.
+    private int? _guestAttemptsLeft;
+    private DateTimeOffset? _resendAvailableAt;
+    private bool GuestCodeLocked => _guestAttemptsLeft == 0 || _guestErrorKey == FlowOS.Web.Booking.PhoneCodeCopy.AttemptsExceededKey;
+
     // #7408 — the payment WAY the guest picked on Phase 1b (DEC-240/281). Default is the honest full price
     // («Разово»); the visitor opts into a trial or a membership. Shown only on the account-creating flow
     // (the registration switch on), so «Абонемент» — which needs an account to hold — is never offered
@@ -1250,6 +1262,8 @@ else
         _guestStanding = null;
         _guestCode = null;
         _guestErrorKey = null;
+        _guestAttemptsLeft = null;
+        _resendAvailableAt = null;
     }
 
     // #3881 — a checkout refusal that lands AFTER the seat is reserved. It is not the error box's business:
@@ -1508,6 +1522,8 @@ else
         "auth.phone_otp_already_used" => Localizer["Booking.Guest.Error.OtpAlreadyUsed"],
         "auth.phone_otp_expired" => Localizer["Booking.Guest.Error.OtpExpired"],
         "auth.phone_otp_attempts_exceeded" => Localizer["Booking.Guest.Error.OtpAttemptsExceeded"],
+        "auth.phone_otp_incorrect" when _guestAttemptsLeft == 0 => Localizer["Booking.Guest.Error.OtpAttemptsExceeded"],
+        "auth.phone_otp_incorrect" when _guestAttemptsLeft is > 0 and var left => FlowOS.Web.Booking.PhoneCodeCopy.AttemptsLeftText(Localizer, left),
         "auth.phone_otp_incorrect" => Localizer["Booking.Guest.Error.OtpIncorrect"],
         "create_failed" => Localizer["Booking.Guest.Error.CreateFailed"],
         "phone_held_by_another_sign_in" => Localizer["Booking.Guest.Error.PhoneHeldElsewhere"],
@@ -1620,6 +1636,9 @@ else
                 _guestEmail = GuestEmailQuery;
                 _guestRegister = true; // only the door (sign-in or registration) ever redirects back here
                 _guestErrorKey = string.IsNullOrWhiteSpace(GuestErrorQuery) ? null : GuestErrorQuery;
+                _guestAttemptsLeft = _guestErrorKey == FlowOS.Web.Booking.PhoneCodeCopy.IncorrectKey
+                    ? FlowOS.Web.Booking.PhoneCodeCopy.ParseAttemptsLeft(GuestAttemptsLeftQuery)
+                    : null;
 
                 // #6230 — a standing refusal from the door spent no code, so there is nothing to type into
                 // Phase 2: the visitor lands back on the phone step, with the refusal and its sign-in link.
@@ -2293,6 +2312,15 @@ else
                 sp.GetRequiredService<IPlatformTelegramBotSender>(),
                 CancellationToken.None);
             _guestStep = GuestStep.Code;
+            _guestCode = null;
+            _guestErrorKey = null;
+            _guestAttemptsLeft = null;
+            _resendAvailableAt = FlowOS.Web.Booking.PhoneCodeCopy.AvailableAfter(Time);
+        }
+        catch (PhoneOtpRefusedException ex) when (ex.Message == PhoneOtpRefusedException.ResendTooSoonKey)
+        {
+            // D28-C2 — a resend before the interval is not an error to read, it is the seconds left: the control counts them.
+            _resendAvailableAt = FlowOS.Web.Booking.PhoneCodeCopy.AvailableAfter(Time, ex.RetryAfterSeconds);
         }
         catch (InvalidOperationException ex)
         {
@@ -2311,6 +2339,23 @@ else
             // path that stays on the page and logs, instead of an uncaught one that didn't.
             _guestErrorKey = "guest_unexpected_error";
             Logger.LogError(ex, "Guest OTP send failed on slot {SlotId} with an unexplained exception", SlotId);
+        }
+    }
+
+    // D28-C2 — «Надіслати ще раз»: the same send as the first one; the server refuses it before the interval with the seconds left,
+    // which SendCodeToGuestPhoneAsync turns into the countdown rather than an error.
+    private async Task ResendGuestCodeAsync()
+    {
+        if (_guestSending || !AccountPhoneKey.TryCreate(_guestPhone ?? string.Empty, out var phoneKey)) return;
+
+        _guestSending = true;
+        try
+        {
+            await SendCodeToGuestPhoneAsync(phoneKey);
+        }
+        finally
+        {
+            _guestSending = false;
         }
     }
 
@@ -2344,6 +2389,7 @@ else
             catch (InvalidOperationException ex)
             {
                 _guestErrorKey = ex.Message;
+                _guestAttemptsLeft = (ex as PhoneOtpRefusedException)?.AttemptsLeft;
                 LogRefusal(ex.Message, bookingId: null, RefusalSurface.ErrorBox);
                 return;
             }

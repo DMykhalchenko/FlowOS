@@ -817,6 +817,12 @@
     color: var(--accent-ink-dark);
 }
 
+/* The default key too (DEC-282 item 3: a locked code leaves nothing to confirm): the same grey fill, never opacity. */
+.bk-sheet .bk-confirm-btn:disabled:not(.bk-confirm-btn--accent) {
+    filter: grayscale(.5);
+    cursor: default;
+}
+
 .bk-confirm-text {
     position: relative;
 }

@@ -21,6 +21,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<VenuelessBookingPage> Logger
 @inject IServiceScopeFactory ScopeFactory
+@inject TimeProvider Time
 @inject SendPhoneVerificationCodeHandler SendGuestOtp
 @inject PublicBookingPhoneStandingRateLimiter StandingRateLimiter
 @inject PublicBookingCircuitClientIp CircuitClientIp
@@ -135,10 +136,15 @@
                             <input type="hidden" name="FollowTeacher" value="@(_followTeacher ? "true" : string.Empty)" />
 
                             <p class="vlb-code-prompt">@CodeSentPrompt</p>
+                            @if (_guestErrorKey is not null)
+                            {
+                                <div class="vlb-guest-error" role="alert"><p>@GuestErrorMessage</p></div>
+                            }
                             <FlowLineField Label="@Localizer["Booking.Guest.Code"]" Name="Code" Type="text"
                                            Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
                                            @bind-Value="_guestCode" />
-                            <button type="submit" class="vlb-btn">@Localizer["Booking.Guest.Confirm"]</button>
+                            <button type="submit" class="vlb-btn" disabled="@GuestCodeLocked">@Localizer["Booking.Guest.Confirm"]</button>
+                            <PhoneCodeResend AvailableAt="@_resendAvailableAt" Disabled="@_guestSending" OnResend="ResendGuestCodeAsync" />
                             <button type="button" class="vlb-back" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
                         </form>
                     }
@@ -212,12 +218,18 @@ else
     private string? _guestCode;
     private string? _guestErrorKey;
     private bool _guestSending;
+
+    // DEC-282 items 3–4 (D28-C1/C2) — the tries a wrong code left and the moment the next send is allowed; the server is the authority for both.
+    private int? _guestAttemptsLeft;
+    private DateTimeOffset? _resendAvailableAt;
+    private bool GuestCodeLocked => _guestAttemptsLeft == 0 || _guestErrorKey == PhoneCodeCopy.AttemptsExceededKey;
     private bool _followTeacher;
     private PublicBookingPhoneStanding? _guestStanding;
 
     [SupplyParameterFromQuery(Name = "guestPhone")] public string? GuestPhoneQuery { get; set; }
     [SupplyParameterFromQuery(Name = "guestName")] public string? GuestNameQuery { get; set; }
     [SupplyParameterFromQuery(Name = "guestError")] public string? GuestErrorQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "guestAttemptsLeft")] public string? GuestAttemptsLeftQuery { get; set; }
     [SupplyParameterFromQuery(Name = "guestClaimTo")] public string? GuestClaimToQuery { get; set; }
     [SupplyParameterFromQuery(Name = "guestFollow")] public string? GuestFollowQuery { get; set; }
     [SupplyParameterFromQuery(Name = "booked")] public Guid? BookedQuery { get; set; }
@@ -252,6 +264,8 @@ else
         "auth.phone_otp_already_used" => Localizer["Booking.Guest.Error.OtpAlreadyUsed"],
         "auth.phone_otp_expired" => Localizer["Booking.Guest.Error.OtpExpired"],
         "auth.phone_otp_attempts_exceeded" => Localizer["Booking.Guest.Error.OtpAttemptsExceeded"],
+        "auth.phone_otp_incorrect" when _guestAttemptsLeft == 0 => Localizer["Booking.Guest.Error.OtpAttemptsExceeded"],
+        "auth.phone_otp_incorrect" when _guestAttemptsLeft is > 0 and var left => PhoneCodeCopy.AttemptsLeftText(Localizer, left),
         "auth.phone_otp_incorrect" => Localizer["Booking.Guest.Error.OtpIncorrect"],
         "create_failed" => Localizer["Booking.Guest.Error.CreateFailed"],
         "phone_held_by_another_sign_in" => Localizer["Booking.Guest.Error.PhoneHeldElsewhere"],
@@ -270,6 +284,8 @@ else
         _guestStanding = null;
         _guestCode = null;
         _guestErrorKey = null;
+        _guestAttemptsLeft = null;
+        _resendAvailableAt = null;
     }
 
     // The same question, the same budget and the same orchestration as the booking page of a studio class: the per-address counter the door spends too
@@ -326,6 +342,22 @@ else
         }
     }
 
+    // D28-C2 — «Надіслати ще раз»: the same send as the first; before the interval the server answers with the seconds left.
+    private async Task ResendGuestCodeAsync()
+    {
+        if (_guestSending || !AccountPhoneKey.TryCreate(_guestPhone ?? string.Empty, out var phoneKey)) return;
+
+        _guestSending = true;
+        try
+        {
+            await SendCodeToGuestPhoneAsync(phoneKey);
+        }
+        finally
+        {
+            _guestSending = false;
+        }
+    }
+
     private async Task SendCodeToGuestPhoneAsync(AccountPhoneKey phoneKey)
     {
         try
@@ -340,6 +372,15 @@ else
                 sp.GetRequiredService<IPlatformTelegramBotSender>(),
                 CancellationToken.None);
             _guestStep = GuestStep.Code;
+            _guestCode = null;
+            _guestErrorKey = null;
+            _guestAttemptsLeft = null;
+            _resendAvailableAt = PhoneCodeCopy.AvailableAfter(Time);
+        }
+        catch (PhoneOtpRefusedException ex) when (ex.Message == PhoneOtpRefusedException.ResendTooSoonKey)
+        {
+            // D28-C2 — a resend before the interval is the seconds left, not an error: the control counts them.
+            _resendAvailableAt = PhoneCodeCopy.AvailableAfter(Time, ex.RetryAfterSeconds);
         }
         catch (InvalidOperationException ex)
         {
@@ -437,6 +478,14 @@ else
         _followTeacher = string.Equals(GuestFollowQuery, "true", StringComparison.Ordinal);
         _guestErrorKey = string.IsNullOrWhiteSpace(GuestErrorQuery) ? null : GuestErrorQuery;
         _guestStep = GuestStep.Phone;
+
+        // A wrong code spends one try, not the code (D28-C1): the visitor lands back on the code step with the tries that are left.
+        if (_guestErrorKey == PhoneCodeCopy.IncorrectKey)
+        {
+            _guestAttemptsLeft = PhoneCodeCopy.ParseAttemptsLeft(GuestAttemptsLeftQuery);
+            _guestStanding = string.IsNullOrWhiteSpace(GuestNameQuery) ? PublicBookingPhoneStanding.SignIn : PublicBookingPhoneStanding.NoAccount;
+            _guestStep = GuestStep.Code;
+        }
     }
 
     private async Task ConfirmAsync()

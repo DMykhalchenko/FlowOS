@@ -233,7 +233,7 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
     {
         _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
         Services.GetRequiredService<NavigationManager>().NavigateTo(
-            $"/events/{_slotId}/book?guestPhone=%2B380671237099&guestName=Ada&guestError=auth.phone_otp_incorrect&guestFollow=true");
+            $"/events/{_slotId}/book?guestPhone=%2B380671237099&guestName=Ada&guestError=create_failed&guestFollow=true");
 
         var cut = RenderPage(signedIn: false);
 
@@ -241,6 +241,36 @@ public sealed class VenuelessBookingPageTests : FlowOSTestContext
         Assert.Equal("+380671237099", cut.Find("input[name=phone]").GetAttribute("value"));
         Assert.Equal("Ada", cut.Find("input[name=fullname]").GetAttribute("value"));
         Assert.Equal("true", cut.Find(".flow-switch").GetAttribute("aria-checked"));
+    }
+
+    // DEC-282 item 3 (D28-C1) — a wrong code spent one try, not the code: the redirect lands on the code step with the tries that are left, and the resend control.
+    [Fact]
+    public void TheDoorsWrongCodeRedirect_RestoresTheCodeStep_WithTheTriesThatAreLeft()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
+        Services.GetRequiredService<NavigationManager>().NavigateTo(
+            $"/events/{_slotId}/book?guestPhone=%2B380671237099&guestName=Ada&guestError=auth.phone_otp_incorrect&guestAttemptsLeft=2");
+
+        var cut = RenderPage(signedIn: false);
+
+        cut.WaitForAssertion(() => Assert.Contains("Code doesn't match · 2 attempts left", cut.Find(".vlb-guest-error").TextContent, StringComparison.Ordinal));
+        Assert.Single(cut.FindAll("input[name=Code]"));
+        Assert.Empty(cut.FindAll("input[name=phone]"));
+        Assert.False(cut.Find("button.vlb-btn").HasAttribute("disabled"));
+        Assert.Single(cut.FindAll(".pcr-btn"));
+    }
+
+    [Fact]
+    public void TheDoorsWrongCodeRedirect_WithNoTriesLeft_LocksTheConfirm()
+    {
+        _eventDetailClient.Model = MakeModel(tenantId: null, FutureStart);
+        Services.GetRequiredService<NavigationManager>().NavigateTo(
+            $"/events/{_slotId}/book?guestPhone=%2B380671237099&guestName=Ada&guestError=auth.phone_otp_incorrect&guestAttemptsLeft=0");
+
+        var cut = RenderPage(signedIn: false);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=Code]")));
+        Assert.True(cut.Find("button.vlb-btn").HasAttribute("disabled"));
     }
 
     // Back from the door with the seat made: a signed-in visitor on `?booked=` sees the confirmation.

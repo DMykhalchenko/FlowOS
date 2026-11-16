@@ -1,0 +1,40 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.pcr {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+}
+
+.pcr-btn {
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.pcr-btn:disabled {
+    color: var(--sumi-2);
+    cursor: default;
+}
+
+.pcr-btn:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.pcr-timer {
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--sumi-2);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+    .pcr-btn:not(:disabled):hover { text-decoration: underline; }
+}

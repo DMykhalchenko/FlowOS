@@ -8738,6 +8738,24 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.PayWay.OnSiteNoCash" xml:space="preserve">
     <value>no cash here</value>
   </data>
+  <data name="Booking.Guest.Code.AttemptsOne" xml:space="preserve">
+    <value>Code doesn't match · {0} attempt left</value>
+  </data>
+  <data name="Booking.Guest.Code.AttemptsFew" xml:space="preserve">
+    <value>Code doesn't match · {0} attempts left</value>
+  </data>
+  <data name="Booking.Guest.Code.AttemptsMany" xml:space="preserve">
+    <value>Code doesn't match · {0} attempts left</value>
+  </data>
+  <data name="Booking.Guest.Code.Resend" xml:space="preserve">
+    <value>Send again</value>
+  </data>
+  <data name="Booking.Guest.Code.ResendIn" xml:space="preserve">
+    <value>in {0}</value>
+  </data>
+  <data name="Booking.Guest.Code.ResendReady" xml:space="preserve">
+    <value>You can send the code again</value>
+  </data>
   <data name="SignIn.Resend" xml:space="preserve">
     <value>Send again</value>
   </data>
