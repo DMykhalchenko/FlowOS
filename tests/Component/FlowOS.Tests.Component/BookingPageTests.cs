@@ -1107,20 +1107,17 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bk-slot-desc"));
     }
 
-    // #5661 — the begin_booking marker must settle onto the shell once the page is interactive
-    // (protects the OnAfterRender/_interactive gate that keeps it out of the prerendered HTML — see
-    // docs/architecture/seo-analytics-attribution.md's Known emission defect note). bUnit's TestRenderer
-    // runs the whole lifecycle including OnAfterRender, so WaitForAssertion settles on the marker the
-    // same way a live browser settles after blazor.web.js's reconnect.
+    // DEC-331 (K2, #7607): the booking carries no GTM event marker — not begin_booking, not complete_booking. The funnel is counted by the server.
     [Fact]
-    public void SignInRequired_SettlesWithTheBeginBookingMarker()
+    public void SignInRequired_CarriesNoGtmEventMarker()
     {
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
 
-        cut.WaitForAssertion(() => Assert.Equal("begin_booking", cut.Find(".bk-sheet-page").GetAttribute("data-track-event")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-sheet-page")));
+        Assert.Empty(cut.FindAll("[data-track-event]"));
     }
 
     // #5450 — who teaches. The name is a LINK exactly when the teacher has an Active public profile

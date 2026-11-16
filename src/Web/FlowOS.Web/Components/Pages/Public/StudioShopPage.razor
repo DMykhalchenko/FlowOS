@@ -43,7 +43,7 @@ else if (!_loaded)
 }
 else
 {
-    <div class="shp-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
+    <div class="shp-shell">
         <div class="shp-header">
             <a class="shp-back" href="/s/@Slug">‹ @StudioName</a>
             <h1 class="shp-title">@Localizer["StudioShop.Subtitle"]</h1>
@@ -91,10 +91,6 @@ else
     private bool _notFound;
     private bool _loaded;
     private IReadOnlyList<ProductDto> _products = [];
-    // #5661 — see StudioClassesPage._interactive: the view_storefront marker renders only once the
-    // interactive circuit's own first render has happened, so it is never present in the prerendered
-    // HTML at all.
-    private bool _interactive;
 
     private const int LowStockThreshold = 5;
 
@@ -124,12 +120,4 @@ else
         _loaded = true;
     }
 
-    protected override void OnAfterRender(bool firstRender)
-    {
-        if (firstRender)
-        {
-            _interactive = true;
-            StateHasChanged();
-        }
-    }
 }
