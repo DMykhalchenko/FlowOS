@@ -51,6 +51,17 @@ public sealed class LandingLayoutTests : FlowOSTestContext
     // #3612 — the banner is the layout's, so every public page inherits identity and a way home.
     // Asserted on the LAYOUT with an arbitrary body: a page-level render would prove only that
     // whichever page was picked has a header, which is the state this issue was filed about.
+    // #10476 — the guide index was an orphan (nothing linked to /guides), a signal search engines read as «unimportant»; the footer's community group names it, on every public page.
+    [Fact]
+    public void TheFooter_LinksTheGuideIndex_InTheCommunityGroup()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        var link = Assert.Single(cut.FindAll("footer a[href='/guides']"));
+        Assert.False(string.IsNullOrWhiteSpace(link.TextContent));
+        Assert.Contains("lp-footer-community", link.ParentElement!.Id);
+    }
+
     [Fact]
     public void Renders_The_Public_Banner_With_A_Way_Home()
     {
@@ -428,7 +439,7 @@ public sealed class LandingLayoutTests : FlowOSTestContext
             .Select(a => a.GetAttribute("href")!)
             .ToArray();
 
-        Assert.Equal(12, hrefs.Length);
+        Assert.Equal(13, hrefs.Length);
         Assert.Equal(hrefs.Length, hrefs.Distinct(StringComparer.Ordinal).Count());
     }
 

@@ -4891,6 +4891,9 @@
   <data name="Home.FooterGroupCommunity" xml:space="preserve">
     <value>Спільнота</value>
   </data>
+  <data name="Home.FooterGuides" xml:space="preserve">
+    <value>Гіди</value>
+  </data>
   <data name="Home.FooterGroupLegal" xml:space="preserve">
     <value>Правова інформація</value>
   </data>
