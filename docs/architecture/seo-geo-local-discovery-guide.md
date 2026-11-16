@@ -14,6 +14,8 @@ This document describes the technical implementation of SEO, structured data (JS
 
 ## 1. Technical SEO Foundation
 
+**Languages (DEC-412):** Ukrainian at the root, English under `/en/` where the page's main text exists in English, `hreflang` + `x-default` on every page and in the sitemap; Russian only as `alternateName` of places. Mechanism: `localization.md` § *Public surfaces: language in the URL*.
+
 **Status:** Implemented (#739)
 
 ### Meta tags and Open Graph
@@ -44,6 +46,8 @@ These are rendered in `<HeadContent>` blocks inside the Blazor page components.
 All JSON-LD is produced by `src/Web/FlowOS.Web/SEO/JsonLdSchemas.cs`. Methods are purely functional (no state, no side-effects) and return serialized JSON strings for injection into `<script type="application/ld+json">` tags.
 
 ### Schema types in use
+
+**DEC-413 (2026-11-16) amends this table:** `Event` only on a single event's own page; space offers via `makesOffer`; `amenityFeature`; space ↔ teacher `@id` links; `inLanguage`; district `containedInPlace` city with `alternateName`; `Article.datePublished`. Read DEC-413 before changing `JsonLdSchemas.cs`.
 
 | Schema type | Where emitted | Key fields |
 |---|---|---|
