@@ -533,8 +533,9 @@
 
         try
         {
+            var actor = await ResolveViewerAsync();
             var result = await PaymentClient.SettleRefundAsync(
-                TenantId, Payment.Payment.Id, amountKopecks: null, SettleReason, CancellationToken.None);
+                TenantId, Payment.Payment.Id, amountKopecks: null, SettleReason, (actor?.Value ?? TenantId).ToString(), CancellationToken.None);
 
             _busy = false;
 

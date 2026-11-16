@@ -46,6 +46,8 @@
     private bool _busy;
     private string? _notice;
 
+    [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? AuthenticationStateTask { get; set; }
+
     [Parameter, EditorRequired] public PaymentDto Payment { get; set; } = default!;
 
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
@@ -69,7 +71,8 @@
 
         try
         {
-            var result = await PaymentClient.SettleRefundAsync(TenantId, Payment.Id, amountKopecks: null, SettleReason, CancellationToken.None);
+            var actor = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+            var result = await PaymentClient.SettleRefundAsync(TenantId, Payment.Id, amountKopecks: null, SettleReason, actor ?? TenantId.ToString(), CancellationToken.None);
             _busy = false;
 
             switch (result)
