@@ -233,7 +233,7 @@ public sealed class JsonLdSchemasTests
                 new JsonLdSchemas.EventListContext("https://example.com", "s", "https://example.com/s/s#business", "Org", null, null, "Europe/Kyiv", DateTimeOffset.UnixEpoch)),
             JsonLdSchemas.BreadcrumbList([("Home", "https://example.com")]),
             JsonLdSchemas.ServiceList("N", "https://example.com", [new PublicServiceOffering("Svc", 12345)]),
-            JsonLdSchemas.MembershipOffers([MembershipPlan("N", 56000)]),
+            JsonLdSchemas.MembershipOffers("https://example.com/s/s#business", [MembershipPlan("N", 56000)]),
         };
 
         foreach (var s in schemas)
@@ -245,20 +245,22 @@ public sealed class JsonLdSchemasTests
     private static MembershipPlanDto MembershipPlan(string name, long priceKopecks, int visitCount = 8, bool isUnlimited = false, int validityDays = 60) =>
         new(Guid.NewGuid(), name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true);
 
-    [Fact]
-    public void MembershipOffers_emits_one_bare_Offer_per_plan_no_Service_wrapper()
-    {
-        var json = JsonLdSchemas.MembershipOffers([MembershipPlan("Абонемент 8", 560000), MembershipPlan("Безліміт", 900000)]);
-        var items = Parse(json).RootElement.GetProperty("itemListElement").EnumerateArray().ToList();
+    private const string BusinessId = "https://example.com/s/s#business";
 
-        Assert.Equal(2, items.Count);
-        var offer = items[0].GetProperty("item");
-        Assert.Equal("Offer", offer.GetProperty("@type").GetString());
-        Assert.Equal("Абонемент 8", offer.GetProperty("name").GetString());
-        Assert.Equal("5600.00", offer.GetProperty("price").GetString());
-        Assert.Equal("UAH", offer.GetProperty("priceCurrency").GetString());
-        Assert.Equal(1, items[0].GetProperty("position").GetInt32());
-        Assert.Equal(2, items[1].GetProperty("position").GetInt32());
+    // DEC-413 item 2 — the memberships are the space's offers: makesOffer on its @id, a bare Offer per plan, no free-standing ItemList.
+    [Fact]
+    public void MembershipOffers_are_makesOffer_on_the_business_id_one_bare_Offer_per_plan()
+    {
+        var root = Parse(JsonLdSchemas.MembershipOffers(BusinessId, [MembershipPlan("Абонемент 8", 560000), MembershipPlan("Безліміт", 900000)])).RootElement;
+
+        Assert.Equal(BusinessId, root.GetProperty("@id").GetString());
+        Assert.False(root.TryGetProperty("itemListElement", out _));
+        var offers = root.GetProperty("makesOffer").EnumerateArray().ToList();
+        Assert.Equal(2, offers.Count);
+        Assert.Equal("Offer", offers[0].GetProperty("@type").GetString());
+        Assert.Equal("Абонемент 8", offers[0].GetProperty("name").GetString());
+        Assert.Equal("5600.00", offers[0].GetProperty("price").GetString());
+        Assert.Equal("UAH", offers[0].GetProperty("priceCurrency").GetString());
     }
 
     // No collapsing: unlike ServiceList's repeated class titles, each plan row IS its own distinct
@@ -266,10 +268,9 @@ public sealed class JsonLdSchemasTests
     [Fact]
     public void MembershipOffers_does_not_collapse_plans_sharing_a_name()
     {
-        var json = JsonLdSchemas.MembershipOffers([MembershipPlan("Абонемент", 100000), MembershipPlan("Абонемент", 200000)]);
-        var items = Parse(json).RootElement.GetProperty("itemListElement").EnumerateArray().ToList();
+        var json = JsonLdSchemas.MembershipOffers(BusinessId, [MembershipPlan("Абонемент", 100000), MembershipPlan("Абонемент", 200000)]);
 
-        Assert.Equal(2, items.Count);
+        Assert.Equal(2, Parse(json).RootElement.GetProperty("makesOffer").GetArrayLength());
     }
 
     [Fact]
@@ -279,8 +280,8 @@ public sealed class JsonLdSchemasTests
         CultureInfo.CurrentCulture = new CultureInfo("uk-UA");
         try
         {
-            var json = JsonLdSchemas.MembershipOffers([MembershipPlan("Абонемент 8", 560000)]);
-            var price = Parse(json).RootElement.GetProperty("itemListElement")[0].GetProperty("item").GetProperty("price").GetString();
+            var json = JsonLdSchemas.MembershipOffers(BusinessId, [MembershipPlan("Абонемент 8", 560000)]);
+            var price = Parse(json).RootElement.GetProperty("makesOffer")[0].GetProperty("price").GetString();
             Assert.Equal("5600.00", price);
         }
         finally

@@ -9,6 +9,9 @@
 @inject IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject Microsoft.Extensions.Options.IOptions<FlowOS.Web.Platform.PublicSocialLinksOptions> SocialLinks
+@inject Microsoft.Extensions.Options.IOptions<FlowOS.Web.Pricing.PricingCatalogueOptions> CatalogueOptions
+@inject Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Telegram.Application.PlatformTelegramBotOptions> PlatformBot
 
 @if (!_redirecting)
 {
@@ -31,8 +34,11 @@
     @* DEC-412 item 5: self-referencing, in the page's own language («/en» is the English landing's own canonical), with the hreflang alternates. *@
     <link rel="canonical" href="@(PublicSite.Origin(Navigation.BaseUri) + (PublicLanguage.LanguageOf(Navigation.BaseUri) == PublicLanguage.English ? PublicLanguage.EnglishPrefix : "/"))" />
     <PublicAlternateLinks />
-    @* #9977 — the platform as an entity: its name and the spelling people type, the logo, the site. No SearchAction (there is no search), no sameAs (no account of its own on record). *@
-    <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Organization(PublicSite.Origin(Navigation.BaseUri), PublicSite.Origin(Navigation.BaseUri) + "/apple-touch-icon.png"))</script>
+    @* #9977 — the platform as an entity: its name and the spelling people type, the logo, the site. No SearchAction (there is no search). DEC-413 item 8: sameAs is the footer's channels and contactPoint is what /contacts
+       shows, both read from the SAME options those two render from, so a channel added or removed there changes this too. *@
+    <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Organization(PublicSite.Origin(Navigation.BaseUri), PublicSite.Origin(Navigation.BaseUri) + "/apple-touch-icon.png",
+        SocialLinks.Value.Configured.Select(l => l.Url).ToList(),
+        FlowOS.Web.Pricing.PlatformContactFacts.ForMarkup(CatalogueOptions.Value.Merchant, PlatformBot.Value)))</script>
     <script type="application/ld+json">@((MarkupString)JsonLdSchemas.WebSite(PublicSite.Origin(Navigation.BaseUri)))</script>
 </HeadContent>
 

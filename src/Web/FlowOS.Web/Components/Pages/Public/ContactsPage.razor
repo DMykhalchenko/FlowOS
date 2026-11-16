@@ -77,7 +77,7 @@
 
     // The support bot IS the platform bot (ADR-0005, one FlowOS-operated instance), so an operator who has
     // configured it once must not have to name it a second time under Pricing:Merchant to get the row.
-    private string? SupportBot => !string.IsNullOrWhiteSpace(Merchant.SupportBot) ? Merchant.SupportBot : PlatformBot.Value.BotUsername;
+    private string? SupportBot => FlowOS.Web.Pricing.PlatformContactFacts.SupportBot(Merchant, PlatformBot.Value);
 
     private bool HasMerchantData => Rows.Count > 1;
 
@@ -118,6 +118,5 @@
         }
     }
 
-    private static string BotUrl(string bot) =>
-        bot.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? bot : $"https://t.me/{bot.TrimStart('@')}";
+    private static string BotUrl(string bot) => FlowOS.Web.Pricing.PlatformContactFacts.BotUrl(bot);
 }

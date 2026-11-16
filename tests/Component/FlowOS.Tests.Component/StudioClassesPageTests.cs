@@ -93,18 +93,18 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         {
             found = cut.FindAll("script[type='application/ld+json']")
                 .Select(script => (JsonElement?)JsonDocument.Parse(script.TextContent).RootElement)
-                .FirstOrDefault(doc => doc!.Value.GetProperty("@type").GetString() == "ItemList"
-                    && doc.Value.GetProperty("itemListElement")[0].GetProperty("item").GetProperty("@type").GetString() == "Event");
+                .FirstOrDefault(doc => doc!.Value.TryGetProperty("itemListElement", out var list) && list.GetArrayLength() > 0
+                    && list[0].TryGetProperty("url", out _));
             Assert.NotNull(found);
         });
 
+        // DEC-413 item 1 — a list of classes: the item names the class and leads to the space's public classes page, never to the closed booking address; no Event, no performer.
         var items = found!.Value.GetProperty("itemListElement").EnumerateArray().ToList();
-        var item = Assert.Single(items).GetProperty("item");
-        Assert.EndsWith($"/book/{OpenId}", item.GetProperty("url").GetString());
-        Assert.EndsWith("/s/demo-studio#business", item.GetProperty("organizer").GetProperty("@id").GetString());
-        Assert.Equal("UAH", item.GetProperty("offers").GetProperty("priceCurrency").GetString());
-        Assert.Equal("12 Khreshchatyk St", item.GetProperty("location").GetProperty("address").GetProperty("streetAddress").GetString());
-        Assert.False(item.TryGetProperty("performer", out _));
+        var item = Assert.Single(items);
+        Assert.EndsWith("/s/demo-studio/classes", item.GetProperty("url").GetString());
+        Assert.False(item.TryGetProperty("item", out _));
+        Assert.DoesNotContain("/book/", item.GetRawText(), StringComparison.Ordinal);
+        Assert.DoesNotContain("\"Event\"", found.Value.GetRawText(), StringComparison.Ordinal);
     }
 
     // #9977 — the first class, named as the page names it, is one Offer in the page's structured data — only when the trial policy is on, i.e. exactly when the page shows it. Free is a price of 0; a discounted one carries
@@ -122,12 +122,13 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         {
             found = cut.FindAll("script[type='application/ld+json']")
                 .Select(script => (JsonElement?)JsonDocument.Parse(script.TextContent).RootElement)
-                .FirstOrDefault(doc => doc!.Value.GetProperty("@type").GetString() == "ItemList"
-                    && doc.Value.GetProperty("itemListElement")[0].GetProperty("item").GetProperty("@type").GetString() == "Offer");
+                .FirstOrDefault(doc => doc!.Value.TryGetProperty("makesOffer", out _));
             Assert.NotNull(found);
         });
 
-        var offer = found!.Value.GetProperty("itemListElement")[0].GetProperty("item");
+        // DEC-413 item 2 — the offer belongs to the space: makesOffer on the business @id.
+        Assert.EndsWith("/s/demo-studio#business", found!.Value.GetProperty("@id").GetString());
+        var offer = found.Value.GetProperty("makesOffer")[0];
         // The name is the page's own wording (a resource, so its language is the test culture's); the discounted one carries its price in the words.
         Assert.False(string.IsNullOrWhiteSpace(offer.GetProperty("name").GetString()));
         Assert.Contains(nameFragment, offer.GetProperty("name").GetString());
@@ -143,8 +144,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("script[type='application/ld+json']")));
         var offerLists = cut.FindAll("script[type='application/ld+json']")
             .Select(script => JsonDocument.Parse(script.TextContent).RootElement)
-            .Where(doc => doc.GetProperty("@type").GetString() == "ItemList"
-                && doc.GetProperty("itemListElement").EnumerateArray().Any(e => e.GetProperty("item").GetProperty("@type").GetString() == "Offer"));
+            .Where(doc => doc.TryGetProperty("makesOffer", out _));
 
         Assert.Empty(offerLists);
     }

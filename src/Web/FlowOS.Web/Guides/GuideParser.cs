@@ -67,8 +67,14 @@ public static class GuideParser
             _ => throw new FormatException("guide.bad_status"),
         };
 
+        DateOnly? firstPublished = null;
+        if (keys.TryGetValue("first_published", out var firstText))
+            firstPublished = DateOnly.TryParseExact(firstText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var first)
+                ? first
+                : throw new FormatException("guide.bad_first_published");
+
         var (blocks, faq) = ParseBody(lines, close + 1);
-        return new Guide(slug, title, description, keys.GetValueOrDefault("kicker", string.Empty), updated, published, blocks, faq);
+        return new Guide(slug, title, description, keys.GetValueOrDefault("kicker", string.Empty), updated, published, blocks, faq, firstPublished);
     }
 
     private static (List<GuideBlock> Blocks, List<GuideFaqItem> Faq) ParseBody(string[] lines, int start)

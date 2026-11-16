@@ -78,7 +78,7 @@
            renders as a row does the markup exist, matching the region's own render gate above exactly. *@
         @if (_home.Plans.Count > 0)
         {
-            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.MembershipOffers(_home.Plans))</script>
+            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.MembershipOffers(JsonLdSchemas.BusinessId(PublicSite.Origin(Nav.BaseUri), _home.Slug), _home.Plans))</script>
         }
     }
 </HeadContent>

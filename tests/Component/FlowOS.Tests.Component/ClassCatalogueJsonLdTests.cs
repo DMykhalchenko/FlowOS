@@ -57,18 +57,20 @@ public sealed class ClassCatalogueJsonLdTests : FlowOSTestContext
         Assert.Equal([Origin + "/practitioners", Origin + "/classes/kyiv", Origin + "/classes/kyiv/yoga"], items.Select(i => i.GetProperty("item").GetString()));
     }
 
+    // DEC-413 item 1 — a catalogue page is a list: one item per shown class, naming it and leading to ITS space's public classes page; no Event object, no closed booking address.
     [Fact]
-    public void TheEvents_AreOnePerShownClass_EachBookedOnItsOwnSpacesPage_InThatSpacesContext()
+    public void TheList_HasOneItemPerShownClass_EachLeadingToItsOwnSpacesClassesPage_AndNoEvent()
     {
         var page = Page(Row(0), Row(1));
+        var raw = ClassCatalogueJsonLd.Events(page, 60, Origin, Cities)!;
 
-        var json = Parse(ClassCatalogueJsonLd.Events(page, 60, Origin, Cities)!);
+        var items = Parse(raw).GetProperty("itemListElement").EnumerateArray().ToList();
 
-        var events = json.GetProperty("itemListElement").EnumerateArray().Select(i => i.GetProperty("item")).ToList();
-        Assert.Equal(2, events.Count);
-        Assert.Equal($"{Origin}/s/prostir/book/{page.Rows[0].SlotId}", events[0].GetProperty("url").GetString());
-        Assert.Equal("Вечірня віньяса 0", events[0].GetProperty("name").GetString());
-        Assert.Equal("Простір Дихання", events[0].GetProperty("location").GetProperty("name").GetString());
+        Assert.Equal(2, items.Count);
+        Assert.Equal("Вечірня віньяса 0", items[0].GetProperty("name").GetString());
+        Assert.Equal($"{Origin}/s/prostir/classes", items[0].GetProperty("url").GetString());
+        Assert.DoesNotContain("\"Event\"", raw, StringComparison.Ordinal);
+        Assert.DoesNotContain("/book/", raw, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -95,18 +97,6 @@ public sealed class ClassCatalogueJsonLdTests : FlowOSTestContext
     public void AClassWithOnlyNoSpace_GivesNoList()
     {
         Assert.Null(ClassCatalogueJsonLd.Events(Page(Row(0, space: null, online: true)), 60, Origin, Cities));
-    }
-
-    [Theory]
-    [InlineData(4, "https://schema.org/InStock")]
-    [InlineData(0, "https://schema.org/SoldOut")]
-    [InlineData(null, "https://schema.org/InStock")]
-    public void TheOffer_SaysInStockFromTheFreeSeats_AndAClassWithNoCapacityIsAvailable(int? free, string availability)
-    {
-        var json = Parse(ClassCatalogueJsonLd.Events(Page(Row(0, free)), 60, Origin, Cities)!);
-
-        var offer = json.GetProperty("itemListElement")[0].GetProperty("item").GetProperty("offers");
-        Assert.Equal(availability, offer.GetProperty("availability").GetString());
     }
 
     [Fact]

@@ -23,38 +23,23 @@ public sealed class PractitionerEventListJsonLdTests
         trial is { Enabled: true, DiscountedPriceKopecks: { } k } ? new("Перше заняття — 150 ₴", k) : null;
 
     private static List<JsonElement> Items(string? json) =>
-        [.. JsonDocument.Parse(json!).RootElement.GetProperty("itemListElement").EnumerateArray().Select(i => i.GetProperty("item"))];
+        [.. JsonDocument.Parse(json!).RootElement.GetProperty("itemListElement").EnumerateArray()];
 
+    // DEC-413 item 1 — the teacher's page lists classes, so it carries no Event objects: each item names the class and leads to ITS space's public classes page, never to a closed booking address.
     [Fact]
-    public void EachClassIsAnEventOfItsSpace_WithTheTeacherAsPerformer()
+    public void EachClassIsAnItemLeadingToItsSpacesClassesPage_AndCarriesNoEvent()
     {
-        var items = Items(JsonLdSchemas.PractitionerEventList([Session(24)], "Ольга Русіна", Origin, Now, FirstClass));
+        var json = JsonLdSchemas.PractitionerEventList([Session(24), Session(48, "ruh", "Рух")], "Ольга Русіна", Origin, Now, FirstClass)!;
+        var items = Items(json);
 
-        var item = Assert.Single(items);
-        Assert.Equal("Event", item.GetProperty("@type").GetString());
-        Assert.Equal("Ольга Русіна", item.GetProperty("performer").GetProperty("name").GetString());
-        Assert.Equal(JsonLdSchemas.BusinessId(Origin, "syntez"), item.GetProperty("organizer").GetProperty("@id").GetString());
-        Assert.StartsWith($"{Origin}/s/syntez/book/", item.GetProperty("url").GetString());
-        Assert.Equal("Синтез", item.GetProperty("location").GetProperty("name").GetString());
-        Assert.Equal("Юрківська вулиця, 28", item.GetProperty("location").GetProperty("address").GetProperty("streetAddress").GetString());
-    }
-
-    [Fact]
-    public void TheSpacesFirstClassPrice_IsASecondOffer_OnlyWhereItsPolicyIsOn()
-    {
-        var items = Items(JsonLdSchemas.PractitionerEventList([Session(24, trial: Discounted), Session(48, "ruh", "Рух")], "Ольга", Origin, Now, FirstClass));
-
-        Assert.Equal(JsonValueKind.Array, items[0].GetProperty("offers").ValueKind);
-        Assert.Equal("150", items[0].GetProperty("offers")[1].GetProperty("price").GetString());
-        Assert.Equal(JsonValueKind.Object, items[1].GetProperty("offers").ValueKind);
-    }
-
-    [Fact]
-    public void AnOnlineClass_SaysOnline()
-    {
-        var item = Assert.Single(Items(JsonLdSchemas.PractitionerEventList([Session(24, format: "Online")], "Ольга", Origin, Now, FirstClass)));
-
-        Assert.Equal("https://schema.org/OnlineEventAttendanceMode", item.GetProperty("eventAttendanceMode").GetString());
+        Assert.Equal(2, items.Count);
+        Assert.All(items, i => Assert.Equal("ListItem", i.GetProperty("@type").GetString()));
+        Assert.Equal("Хатха", items[0].GetProperty("name").GetString());
+        Assert.Equal($"{Origin}/s/syntez/classes", items[0].GetProperty("url").GetString());
+        Assert.Equal($"{Origin}/s/ruh/classes", items[1].GetProperty("url").GetString());
+        Assert.DoesNotContain("\"Event\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("/book/", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ольга Русіна", json, StringComparison.Ordinal);
     }
 
     [Fact]
