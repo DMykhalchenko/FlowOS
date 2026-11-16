@@ -49,7 +49,8 @@ public enum WidgetPhoneStep
 }
 
 // Refusal is a domain/OTP message key when the step did not happen; Step is set otherwise.
-public sealed record WidgetPhoneResult(WidgetPhoneStep? Step, string? Refusal, string? Phone);
+// RetryAfterSeconds follows a resend the server refused as too soon (D28-C2); AttemptsLeft follows a wrong code (D28-C1).
+public sealed record WidgetPhoneResult(WidgetPhoneStep? Step, string? Refusal, string? Phone, int? RetryAfterSeconds = null);
 
 // Proof that a phone was verified by a code IN THIS CIRCUIT. Only the client mints one (internal ctor),
 // and the page holds it in server memory — it is never a value a browser can supply. It lets a visitor
@@ -68,7 +69,7 @@ public sealed class WidgetPhoneProof
     public DateTimeOffset ExpiresAt { get; }
 }
 
-public sealed record WidgetVerifyResult(WidgetPhoneProof? Proof, string? Refusal);
+public sealed record WidgetVerifyResult(WidgetPhoneProof? Proof, string? Refusal, int? AttemptsLeft = null);
 
 public enum WidgetSettlement { Free, PayAtStudio, Membership, FreeTrial, DiscountedTrial }
 
@@ -209,7 +210,7 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
         }
         catch (InvalidOperationException ex)
         {
-            return new WidgetVerifyResult(null, ex.Message);
+            return new WidgetVerifyResult(null, ex.Message, (ex as PhoneOtpRefusedException)?.AttemptsLeft);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -352,7 +353,7 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
         }
         catch (InvalidOperationException ex)
         {
-            return new WidgetPhoneResult(null, ex.Message, phoneKey.Value);
+            return new WidgetPhoneResult(null, ex.Message, phoneKey.Value, (ex as PhoneOtpRefusedException)?.RetryAfterSeconds);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

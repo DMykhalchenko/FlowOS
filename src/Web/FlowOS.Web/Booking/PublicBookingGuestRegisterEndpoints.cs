@@ -131,7 +131,7 @@ public static class PublicBookingGuestRegisterEndpoints
         }
         catch (InvalidOperationException ex)
         {
-            return Results.Redirect(GuestFormUrl(request, ex.Message));
+            return Results.Redirect(GuestFormUrl(request, ex.Message, (ex as PhoneOtpRefusedException)?.AttemptsLeft));
         }
 
         // DEC-365 — the code is proved; NOW the number's standing decides. Held by an email-keyed account: its owner is asked by letter, and this door says only
@@ -360,12 +360,14 @@ public static class PublicBookingGuestRegisterEndpoints
     // no class booking is created (owner, 2026-10-18).
     private static string StudioHomeUrl(string slug) => $"/s/{Uri.EscapeDataString(slug)}";
 
-    private static string GuestFormUrl(BookingGuestRegisterRequest request, string error)
+    private static string GuestFormUrl(BookingGuestRegisterRequest request, string error, int? attemptsLeft = null)
     {
         var url = BookingPageUrl(request.Slug, request.SlotId)
             + $"?guestPhone={Uri.EscapeDataString(request.PhoneNumber ?? string.Empty)}"
             + $"&guestName={Uri.EscapeDataString(request.FullName ?? string.Empty)}"
             + $"&guestError={Uri.EscapeDataString(error)}";
+        if (attemptsLeft is { } left)
+            url += $"&guestAttemptsLeft={left}";
         if (!string.IsNullOrWhiteSpace(request.Email))
             url += $"&guestEmail={Uri.EscapeDataString(request.Email)}";
         return url;

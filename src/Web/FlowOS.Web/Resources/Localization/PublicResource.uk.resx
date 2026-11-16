@@ -8741,4 +8741,22 @@
   <data name="Detail.PayWay.OnSiteNoCash" xml:space="preserve">
     <value>тут не беруть готівку</value>
   </data>
+  <data name="Booking.Guest.Code.AttemptsOne" xml:space="preserve">
+    <value>Код не підходить · ще {0} спроба</value>
+  </data>
+  <data name="Booking.Guest.Code.AttemptsFew" xml:space="preserve">
+    <value>Код не підходить · ще {0} спроби</value>
+  </data>
+  <data name="Booking.Guest.Code.AttemptsMany" xml:space="preserve">
+    <value>Код не підходить · ще {0} спроб</value>
+  </data>
+  <data name="Booking.Guest.Code.Resend" xml:space="preserve">
+    <value>Надіслати ще раз</value>
+  </data>
+  <data name="Booking.Guest.Code.ResendIn" xml:space="preserve">
+    <value>через {0}</value>
+  </data>
+  <data name="Booking.Guest.Code.ResendReady" xml:space="preserve">
+    <value>Можна надіслати код ще раз</value>
+  </data>
 </root>

@@ -733,6 +733,48 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input[name=Code]"));
     }
 
+    // DEC-282 item 3 (D28-C1; board SpaceBookCode) — a wrong code spent one try, not the code: the door's redirect lands back on the CODE step, saying how many tries are left.
+    [Theory]
+    [InlineData(2, "Code doesn't match · 2 attempts left")]
+    [InlineData(1, "Code doesn't match · 1 attempt left")]
+    public void DoorWrongCode_RestoresTheCodeStep_WithTheTriesThatAreLeft(int left, string line)
+    {
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(),
+            $"/s/demo-studio/book/{SlotId}?guestPhone=%2B380671237005&guestName=&guestError=auth.phone_otp_incorrect&guestAttemptsLeft={left}");
+
+        cut.WaitForAssertion(() => Assert.Contains(line, cut.Find(".bk-error-box").TextContent, StringComparison.Ordinal));
+        Assert.Single(cut.FindAll("input[name=Code]"));
+        Assert.False(cut.Find("button[type=submit]").HasAttribute("disabled"));
+        Assert.Single(cut.FindAll(".pcr-btn"));
+    }
+
+    // D28-C1 — the third wrong code locks it: nothing to confirm until a new one is asked for.
+    [Fact]
+    public void DoorWrongCode_WithNoTriesLeft_LocksTheConfirm_AndLeavesTheResendToAskForANewCode()
+    {
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(),
+            $"/s/demo-studio/book/{SlotId}?guestPhone=%2B380671237005&guestName=&guestError=auth.phone_otp_incorrect&guestAttemptsLeft=0");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=Code]")));
+        Assert.Contains("Too many attempts", cut.Find(".bk-error-box").TextContent, StringComparison.Ordinal);
+        Assert.True(cut.Find("button[type=submit]").HasAttribute("disabled"));
+        Assert.False(cut.Find(".pcr-btn").HasAttribute("disabled"));
+    }
+
+    // A query value is anybody's: a count the server could not have said is not shown as «ще 99 спроб».
+    [Fact]
+    public void DoorWrongCode_WithACountTheServerCouldNotHaveSaid_FallsBackToThePlainLine()
+    {
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(),
+            $"/s/demo-studio/book/{SlotId}?guestPhone=%2B380671237005&guestName=&guestError=auth.phone_otp_incorrect&guestAttemptsLeft=99");
+
+        cut.WaitForAssertion(() => Assert.Contains("That code is incorrect.", cut.Find(".bk-error-box").TextContent, StringComparison.Ordinal));
+        Assert.DoesNotContain("attempts left", cut.Find(".bk-error-box").TextContent, StringComparison.Ordinal);
+    }
+
     // DEC-365 (#7378) — the register door proved the code and sent the claim letter: the fresh circuit its redirect lands on says so, once, with the MASKED
     // address, as a status and not an error, and rebuilds the phone step (the code is spent).
     [Fact]
