@@ -87,7 +87,7 @@ public sealed class LegalDocument : IHasDomainEvents, IPlatformGlobal
         UpdatedAt = now;
     }
 
-    public void Publish(DateTimeOffset effectiveFrom, DateTimeOffset now, PlatformActorId? operatorId = null)
+    public void Publish(DateTimeOffset effectiveFrom, DateTimeOffset now, PlatformActorId? operatorId = null, string? reason = null)
     {
         if (Status != LegalDocumentStatus.Draft)
             throw new InvalidOperationException("legal.invalid_status_transition");
@@ -105,7 +105,7 @@ public sealed class LegalDocument : IHasDomainEvents, IPlatformGlobal
         EffectiveFrom = effectiveFrom;
         PublishedAt = now;
         UpdatedAt = now;
-        _events.Add(new LegalDocumentPublished(Id, Kind, Version, effectiveFrom, now, operatorId));
+        _events.Add(new LegalDocumentPublished(Id, Kind, Version, effectiveFrom, now, operatorId, reason));
     }
 
     /// <summary>

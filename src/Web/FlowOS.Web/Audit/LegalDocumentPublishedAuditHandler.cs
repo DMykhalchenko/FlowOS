@@ -19,8 +19,8 @@ internal sealed class LegalDocumentPublishedAuditHandler : OperatorAuditBridgeHa
             ? null
             : new BridgedChange(
                 e.OperatorId?.Value, OperatorAuditActions.LegalPublish, OperatorAuditSubjectKind.LegalDocument,
-                e.DocumentId.Value, Reason: null);
+                e.DocumentId.Value, e.Reason);
     }
 
-    private sealed record Payload(GuidValue? DocumentId, GuidValue? OperatorId);
+    private sealed record Payload(GuidValue? DocumentId, GuidValue? OperatorId, string? Reason);
 }

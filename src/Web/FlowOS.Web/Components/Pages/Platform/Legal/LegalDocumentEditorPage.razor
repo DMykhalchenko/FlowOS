@@ -116,11 +116,24 @@ else
             }
         }
 
+        @if (!readOnly)
+        {
+            @* DEC-306 (board PlatformLegal): publishing changes what the platform's users are bound by, and goes to the audit with this reason —
+               the key stays inactive without it. *@
+            <label class="le-fld">
+                <span class="le-fld-label">@Localizer["Legal.ReasonLabel"]</span>
+                <input class="le-reason-in" type="text" maxlength="500" value="@_reason" disabled="@_isMutating"
+                       placeholder="@Localizer["Legal.ReasonPlaceholder"]"
+                       @oninput="@(e => _reason = e.Value?.ToString())" />
+                <span class="le-fld-hint">@Localizer["Legal.ReasonHint"]</span>
+            </label>
+        }
+
         <div class="le-dock" role="toolbar" aria-label="@Localizer["Legal.DockAria"]">
             <button type="button" class="le-key" @onclick="GoBack">@Shared["Common.Back"]</button>
             @if (!readOnly)
             {
-                <button type="button" class="le-key le-key-prim" disabled="@_isMutating" @onclick="PublishAsync">
+                <button type="button" class="le-key le-key-prim" disabled="@(_isMutating || string.IsNullOrWhiteSpace(_reason))" @onclick="PublishAsync">
                     @Shared["Common.Publish"]
                 </button>
             }
@@ -252,9 +265,12 @@ else
         }
     }
 
+    // DEC-306: why the operator publishes; spent by the publish.
+    private string? _reason;
+
     private async Task PublishAsync()
     {
-        if (_isMutating) return;
+        if (_isMutating || string.IsNullOrWhiteSpace(_reason)) return;
         _isMutating = true;
         _message = null;
 
@@ -263,7 +279,8 @@ else
             // The operator is read from the signed-in principal at the moment of the action, not cached at
             // load: the audit entry names whoever is at the keyboard when the document goes live.
             var state = await AuthenticationStateTask!;
-            _version = await LegalClient.PublishAsync(Id, OperatorContextFactory.From(state.User), CancellationToken.None);
+            _version = await LegalClient.PublishAsync(Id, OperatorContextFactory.From(state.User), _reason!, CancellationToken.None);
+            _reason = null;
             Rebind();
             _message = Localizer["Legal.PublishedNotice"];
             _isSuccess = true;

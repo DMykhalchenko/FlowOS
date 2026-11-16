@@ -14,7 +14,7 @@ public interface ILegalDocumentAdminClient
     Task<LegalDocumentVersionDto?> GetVersionAsync(Guid id, CancellationToken ct);
     Task<LegalDocumentVersionDto> DraftAsync(LegalDocumentKind kind, CancellationToken ct);
     Task<LegalDocumentVersionDto> SetTranslationAsync(Guid id, string locale, string title, string bodyMarkdown, CancellationToken ct);
-    Task<LegalDocumentVersionDto> PublishAsync(Guid id, OperatorContext @operator, CancellationToken ct);
+    Task<LegalDocumentVersionDto> PublishAsync(Guid id, OperatorContext @operator, string reason, CancellationToken ct);
 }
 
 // Each operation resolves its handler from a fresh DI child scope rather than constructor-injecting
@@ -66,10 +66,10 @@ public sealed class LegalDocumentAdminClient : ILegalDocumentAdminClient
             ct).ConfigureAwait(false);
     }
 
-    public async Task<LegalDocumentVersionDto> PublishAsync(Guid id, OperatorContext @operator, CancellationToken ct)
+    public async Task<LegalDocumentVersionDto> PublishAsync(Guid id, OperatorContext @operator, string reason, CancellationToken ct)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<PublishLegalDocumentHandler>();
-        return await handler.HandleAsync(new PublishLegalDocumentCommand(new LegalDocumentId(id), @operator), ct).ConfigureAwait(false);
+        return await handler.HandleAsync(new PublishLegalDocumentCommand(new LegalDocumentId(id), @operator, reason), ct).ConfigureAwait(false);
     }
 }

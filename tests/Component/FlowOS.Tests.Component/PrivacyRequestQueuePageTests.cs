@@ -477,6 +477,7 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
         var cut = RenderQueue();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.pq-step-do")));
 
+        cut.Find(".pq-reason-in").Input("the reason for the audit");
         cut.Find("button.pq-step-do").Click();
 
         cut.WaitForAssertion(() => Assert.Equal([(row.Id, PrivacyRequestStepKind.Confirmed, 0, 0)], _client.Advanced));
@@ -490,8 +491,12 @@ public sealed class PrivacyRequestQueuePageTests : FlowOSTestContext
         var cut = RenderQueue();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.pq-key-danger")));
         Assert.Empty(cut.FindAll("button.pq-step-do"));
+        // Even with every step done the execution waits for the reason (DEC-306).
+        Assert.True(cut.Find("button.pq-key-danger").HasAttribute("disabled"));
+        cut.Find(".pq-reason-in").Input("the reason for the audit");
         Assert.False(cut.Find("button.pq-key-danger").HasAttribute("disabled"));
 
+        cut.Find(".pq-reason-in").Input("the reason for the audit");
         cut.Find("button.pq-key-danger").Click();
 
         cut.WaitForAssertion(() => Assert.Equal([(row.Id, PrivacyRequestStepKind.Executed, 0, 0)], _client.Advanced));

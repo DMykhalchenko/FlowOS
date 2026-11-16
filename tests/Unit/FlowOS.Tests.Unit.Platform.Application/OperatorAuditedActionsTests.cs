@@ -365,7 +365,7 @@ public sealed class OperatorAuditedActionsTests
         var handler = new AdvancePrivacyRequestStepHandler(repository, audit.Trail(), TimeProvider.System);
 
         Task Do(PrivacyRequestStepKind kind, int notified = 0, int total = 0) => handler.HandleAsync(
-            new AdvancePrivacyRequestStepCommand(request.Id, kind, TestOperator.Context, "op", notified, total), CancellationToken.None);
+            new AdvancePrivacyRequestStepCommand(request.Id, kind, TestOperator.Context, "op", notified, total, "the reason"), CancellationToken.None);
 
         var early = await Assert.ThrowsAsync<InvalidOperationException>(() => Do(PrivacyRequestStepKind.Executed));
         Assert.Equal("privacy.steps_incomplete", early.Message);
@@ -380,7 +380,7 @@ public sealed class OperatorAuditedActionsTests
             [OperatorAuditActions.PrivacyStepConfirmed, OperatorAuditActions.PrivacyStepFound,
              OperatorAuditActions.PrivacyStepSpacesNotified, OperatorAuditActions.PrivacyStepExecuted],
             audit.Entries.Select(e => e.Action));
-        Assert.Equal("3 of 3", audit.Entries[2].Reason);
+        Assert.Equal("3 of 3 · the reason", audit.Entries[2].Reason);
         Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
     }
 

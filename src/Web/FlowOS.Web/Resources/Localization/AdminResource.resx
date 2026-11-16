@@ -3442,6 +3442,15 @@
   <data name="Legal.PublishedNotice" xml:space="preserve">
     <value>Published. This version is now in force and can no longer be edited.</value>
   </data>
+  <data name="Legal.ReasonLabel" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="Legal.ReasonPlaceholder" xml:space="preserve">
+    <value>Why you publish it</value>
+  </data>
+  <data name="Legal.ReasonHint" xml:space="preserve">
+    <value>Required · goes to the audit. The key is inactive without it.</value>
+  </data>
   <data name="Legal.LoadFailedHeading" xml:space="preserve">
     <value>That version could not be loaded</value>
   </data>
@@ -3492,6 +3501,18 @@
   </data>
   <data name="PrivacyQueue.StepsTitle" xml:space="preserve">
     <value>Steps</value>
+  </data>
+  <data name="PrivacyQueue.ReasonLabel" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="PrivacyQueue.ReasonPlaceholder" xml:space="preserve">
+    <value>Why you do it</value>
+  </data>
+  <data name="PrivacyQueue.ReasonHint" xml:space="preserve">
+    <value>Required · goes to the audit. The keys are inactive without it.</value>
+  </data>
+  <data name="PrivacyQueue.ErrReasonRequired" xml:space="preserve">
+    <value>Write the reason first: it goes to the audit.</value>
   </data>
   <data name="PrivacyQueue.StepConfirmed" xml:space="preserve">
     <value>Identity confirmed</value>
@@ -3558,9 +3579,6 @@
   </data>
   <data name="PrivacyQueue.DeniedBack" xml:space="preserve">
     <value>Back to the feed</value>
-  </data>
-  <data name="PrivacyQueue.ErrReasonRequired" xml:space="preserve">
-    <value>A refusal needs a reason — the person has to be told the grounds.</value>
   </data>
   <data name="PrivacyQueue.ErrAlreadyResolved" xml:space="preserve">
     <value>This request was already closed. Reload the page to see its current state.</value>

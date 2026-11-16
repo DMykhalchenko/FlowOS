@@ -30,6 +30,9 @@ public sealed class AdvancePrivacyRequestStepHandler(
 {
     public async Task HandleAsync(AdvancePrivacyRequestStepCommand command, CancellationToken cancellationToken)
     {
+        // DEC-306: every step is done for a reason, asked for before anything changes.
+        var reason = OperatorAuditReason.Require(command.Note);
+
         var request = await repository.FindByIdAsync(command.RequestId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("privacy.request_not_found");
         var now = clock.GetUtcNow();
@@ -50,7 +53,7 @@ public sealed class AdvancePrivacyRequestStepHandler(
                 action = OperatorAuditActions.PrivacyStepSpacesNotified;
                 break;
             case PrivacyRequestStepKind.Executed:
-                request.ExecuteDeletion(command.OperatorName, command.Note, now);
+                request.ExecuteDeletion(command.OperatorName, reason, now);
                 action = OperatorAuditActions.PrivacyStepExecuted;
                 break;
             default:
@@ -63,7 +66,7 @@ public sealed class AdvancePrivacyRequestStepHandler(
             OperatorAuditSubjectKind.PrivacyRequest,
             command.RequestId.Value,
             subjectStudioId: null,
-            command.Step == PrivacyRequestStepKind.SpacesNotified ? $"{command.Notified} of {command.Total}" : command.Note);
+            command.Step == PrivacyRequestStepKind.SpacesNotified ? $"{command.Notified} of {command.Total} · {reason}" : reason);
 
         await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
