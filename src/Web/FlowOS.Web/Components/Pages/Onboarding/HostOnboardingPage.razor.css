@@ -77,7 +77,7 @@
 
     .ob-text-input:focus {
         outline: none;
-        border-color: var(--take, #5e7a3f);
+        border-color: var(--take, #58733a);
     }
 
     .ob-text-input::placeholder {

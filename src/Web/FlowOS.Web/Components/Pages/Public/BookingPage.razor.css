@@ -155,8 +155,8 @@
     }
 
     .bk-slot-card--confirmed {
-        border-color: var(--take-line, rgba(94,122,63,.3));
-        background: var(--take-lo, rgba(94,122,63,.06));
+        border-color: var(--take-line, rgba(88,115,58,.3));
+        background: var(--take-lo, rgba(88,115,58,.06));
     }
 
     .bk-slot-title {
@@ -342,7 +342,7 @@
         padding: 2px 9px;
         border-radius: 999px;
         color: var(--take-ink, #4b6132);
-        box-shadow: inset 0 0 0 1px var(--take, #5e7a3f);
+        box-shadow: inset 0 0 0 1px var(--take, #58733a);
     }
 
     /* Lit primary key — content-sized + centered (not full-width), tone + line, no solid fill
@@ -352,7 +352,7 @@
         min-width: 200px;
         padding: 13px 32px;
         border-radius: 100px;
-        border: 1.5px solid var(--take, #5e7a3f);
+        border: 1.5px solid var(--take, #58733a);
         background: transparent;
         color: var(--take-ink, #4b6132);
         font-family: var(--sans);
@@ -366,8 +366,8 @@
 
     @media (hover: hover) {
         .bk-confirm-btn:hover:not(:disabled) {
-            background: var(--take-lo, rgba(94,122,63,.10));
-            box-shadow: 0 0 12px var(--take-glow, rgba(94,122,63,.22));
+            background: var(--take-lo, rgba(88,115,58,.10));
+            box-shadow: 0 0 12px var(--take-glow, rgba(88,115,58,.22));
         }
     }
     .bk-confirm-btn:disabled { cursor: default; color: var(--sumi-3); }
@@ -434,8 +434,8 @@
         width: 56px;
         height: 56px;
         border-radius: 50%;
-        background: var(--take-lo, rgba(94,122,63,.12));
-        border: 1.5px solid var(--take-line, rgba(94,122,63,.3));
+        background: var(--take-lo, rgba(88,115,58,.12));
+        border: 1.5px solid var(--take-line, rgba(88,115,58,.3));
         display: flex;
         align-items: center;
         justify-content: center;
@@ -512,7 +512,7 @@
 
     .bk-guest-register input[type="checkbox"] {
         margin-top: 2px;
-        accent-color: var(--take, #5e7a3f);
+        accent-color: var(--take, #58733a);
     }
 
     /* #6378 — centred, matching every sibling auth-facet hint under a primary button

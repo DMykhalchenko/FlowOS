@@ -798,9 +798,9 @@ a {
 
 @media (hover: hover) {
     .flow-theme-switch:hover {
-        background: var(--take-lo, rgba(94,122,63,.13));
+        background: var(--take-lo, rgba(88,115,58,.13));
         color: var(--take-ink, #4b6132);
-        border-color: var(--take, #5e7a3f);
+        border-color: var(--take, #58733a);
     }
 }
 
@@ -1597,13 +1597,13 @@ html.flow-reconnecting::after {
 .flow-button-primary {
     background: transparent;
     color: var(--take-ink, #4b6132);
-    text-shadow: 0 0 8px var(--take-glow, rgba(94,122,63,.30));
+    text-shadow: 0 0 8px var(--take-glow, rgba(88,115,58,.30));
 }
 
 @media (hover: hover) {
     .flow-button-primary:hover:not(:disabled) {
-        background: var(--take-lo, rgba(94,122,63,.13));
-        text-shadow: 0 0 12px var(--take-glow, rgba(94,122,63,.40));
+        background: var(--take-lo, rgba(88,115,58,.13));
+        text-shadow: 0 0 12px var(--take-glow, rgba(88,115,58,.40));
         box-shadow: none;
     }
 }
@@ -1621,9 +1621,9 @@ html.flow-reconnecting::after {
 
 @media (hover: hover) {
     .flow-button-secondary:hover:not(:disabled) {
-        background: var(--take-lo, rgba(94,122,63,.13));
+        background: var(--take-lo, rgba(88,115,58,.13));
         color: var(--take-ink, #4b6132);
-        border-color: var(--take, #5e7a3f);
+        border-color: var(--take, #58733a);
     }
 }
 
@@ -1636,7 +1636,7 @@ html.flow-reconnecting::after {
 
 @media (hover: hover) {
     .flow-button-ghost:hover:not(:disabled) {
-        background: var(--take-lo, rgba(94,122,63,.13));
+        background: var(--take-lo, rgba(88,115,58,.13));
         color: var(--take-ink, #4b6132);
     }
 }
@@ -1680,8 +1680,8 @@ html.flow-reconnecting::after {
 }
 
 .flow-input:focus {
-    border-bottom-color: var(--take, #5e7a3f);
-    box-shadow: 0 1px 0 0 var(--take, #5e7a3f);   /* doubles the hairline to a 2px take line — a quiet grow, no ring/box */
+    border-bottom-color: var(--take, #58733a);
+    box-shadow: 0 1px 0 0 var(--take, #58733a);   /* doubles the hairline to a 2px take line — a quiet grow, no ring/box */
     outline: none;
 }
 
@@ -2207,13 +2207,13 @@ html.flow-reconnecting::after {
 
 .flow-data-grid tbody tr.rz-state-highlight,
 .flow-data-grid tbody tr[aria-selected="true"] {
-    background: var(--take-lo, rgba(94,122,63,.13));
-    box-shadow: inset 3px 0 0 var(--take, #5e7a3f);
+    background: var(--take-lo, rgba(88,115,58,.13));
+    box-shadow: inset 3px 0 0 var(--take, #58733a);
 }
 
 /* ── CRM / entity status badges ── */
 .flow-status-badge-active {
-    background: var(--take-lo, rgba(94,122,63,.13));
+    background: var(--take-lo, rgba(88,115,58,.13));
     color: var(--take-ink, #4b6132);
 }
 

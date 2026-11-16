@@ -48,14 +48,14 @@
     padding: 8px 14px;
     background: none;
     color: var(--take-ink, #4b6132);
-    border: 1.5px solid var(--take, #5e7a3f);
+    border: 1.5px solid var(--take, #58733a);
     border-radius: 100px;
     font: 600 13px/1 var(--sans);
     cursor: pointer;
 }
 
 @media (hover: hover) {
-    .mn-mark-all:hover:not(:disabled) { background: var(--take-lo, rgba(94,122,63,.08)); }
+    .mn-mark-all:hover:not(:disabled) { background: var(--take-lo, rgba(88,115,58,.08)); }
 }
 .mn-mark-all:disabled { cursor: default; color: var(--sumi-3); }
 
