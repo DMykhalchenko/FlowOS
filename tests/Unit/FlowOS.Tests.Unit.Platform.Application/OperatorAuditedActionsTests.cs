@@ -67,9 +67,10 @@ public sealed class OperatorAuditedActionsTests
         tenant.Suspend("someone", "suspended in setup", Now);
 
         await new ActivateTenantHandler(repository, audit.Trail())
-            .HandleAsync(new ActivateTenantCommand(tenant.Id, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new ActivateTenantCommand(tenant.Id, TestOperator.Context, "paid up, checked by phone"), CancellationToken.None);
 
         AssertOneEntry(audit, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, tenant.Id.Value, tenant.Id.Value);
+        Assert.Equal("paid up, checked by phone", audit.Entries[0].Reason);
         var change = Assert.Single(audit.Entries[0].Changes);
         Assert.Equal((OperatorAuditFields.TenantStatus, "Suspended", "Active"), (change.Field, change.Before, change.After));
     }
@@ -142,9 +143,27 @@ public sealed class OperatorAuditedActionsTests
         var (repository, tenant) = ATenant();
 
         await new ActivateTenantHandler(repository, audit.Trail())
-            .HandleAsync(new ActivateTenantCommand(tenant.Id, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new ActivateTenantCommand(tenant.Id, TestOperator.Context, "paid up, checked by phone"), CancellationToken.None);
 
         Assert.Empty(audit.Entries);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("too short")]
+    public async Task ActivateTenant_WithoutAReason_IsRefused_AndWritesNoEntry(string reason)
+    {
+        var audit = new RecordingOperatorAuditRepository();
+        var (repository, tenant) = ATenant();
+        tenant.Suspend("someone", "suspended in setup", Now);
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => new ActivateTenantHandler(repository, audit.Trail())
+            .HandleAsync(new ActivateTenantCommand(tenant.Id, TestOperator.Context, reason), CancellationToken.None));
+
+        Assert.Equal("tenant.reason_required", refusal.Message);
+        Assert.Empty(audit.Entries);
+        Assert.Equal(TenantStatus.Suspended, tenant.Status);
     }
 
     [Fact]

@@ -73,14 +73,14 @@
     [Parameter]
     public string? Error { get; set; }
 
-    /// <summary>Raised with the trimmed reason (null for a reactivation, which carries none).</summary>
+    /// <summary>Raised with the trimmed reason — every one of the three actions carries one (DEC-306).</summary>
     [Parameter]
     public EventCallback<string?> OnConfirm { get; set; }
 
     [Parameter]
     public EventCallback OnCancel { get; set; }
 
-    private bool NeedsReason => Action != StudioStatusAction.Activate;
+    private bool NeedsReason => true;
 
     // Shown only once the operator has typed something: an empty field on opening is not yet a mistake.
     private bool ReasonInvalid => _reason.Length > 0 && !ReasonValid;
