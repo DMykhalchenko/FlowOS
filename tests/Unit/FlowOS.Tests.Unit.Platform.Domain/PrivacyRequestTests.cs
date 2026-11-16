@@ -220,4 +220,90 @@ public class PrivacyRequestTests
 
         Assert.Empty(request.DomainEvents);
     }
+
+    // DEC-303 (#7556): the deletion is irreversible and opens only after every step.
+    private static PrivacyRequest Deletion() =>
+        PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, TimeProvider.System.GetUtcNow());
+
+    private static readonly DateTimeOffset At = new(2026, 11, 16, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void ExecuteDeletion_BeforeEveryStep_IsRefused_AndLeavesTheRequestOpen()
+    {
+        var request = Deletion();
+        request.ConfirmIdentity("op@x.test", At);
+        request.RecordFound("op@x.test", At);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => request.ExecuteDeletion("op@x.test", null, At));
+
+        Assert.Equal("privacy.steps_incomplete", ex.Message);
+        Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
+        Assert.DoesNotContain(request.Steps, s => s.Kind == PrivacyRequestStepKind.Executed);
+    }
+
+    [Fact]
+    public void ExecuteDeletion_WhileTheSpacesAreHalfNotified_IsRefused()
+    {
+        var request = Deletion();
+        request.ConfirmIdentity("op@x.test", At);
+        request.RecordFound("op@x.test", At);
+        request.RecordSpacesNotified("op@x.test", 2, 5, At);
+
+        Assert.Equal("privacy.steps_incomplete",
+            Assert.Throws<InvalidOperationException>(() => request.ExecuteDeletion("op@x.test", null, At)).Message);
+    }
+
+    [Theory]
+    [InlineData(5, 5)]
+    [InlineData(0, 0)]
+    public void ExecuteDeletion_AfterEveryStep_CompletesAndRecordsTheExecutor(int notified, int total)
+    {
+        var request = Deletion();
+        request.ConfirmIdentity("a@x.test", At);
+        request.RecordFound("b@x.test", At.AddMinutes(1));
+        request.RecordSpacesNotified("c@x.test", notified, total, At.AddMinutes(2));
+
+        request.ExecuteDeletion("d@x.test", "erased", At.AddMinutes(3));
+
+        Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
+        Assert.Equal(
+            [PrivacyRequestStepKind.Confirmed, PrivacyRequestStepKind.Found, PrivacyRequestStepKind.SpacesNotified, PrivacyRequestStepKind.Executed],
+            request.Steps.Select(s => s.Kind));
+        Assert.Equal("d@x.test", request.Steps[^1].Actor);
+    }
+
+    [Fact]
+    public void ASkippedStep_IsRefused()
+    {
+        var request = Deletion();
+
+        Assert.Equal("privacy.steps_incomplete",
+            Assert.Throws<InvalidOperationException>(() => request.RecordFound("op@x.test", At)).Message);
+        request.ConfirmIdentity("op@x.test", At);
+        Assert.Equal("privacy.steps_incomplete",
+            Assert.Throws<InvalidOperationException>(() => request.RecordSpacesNotified("op@x.test", 1, 1, At)).Message);
+    }
+
+    [Fact]
+    public void TheNotifiedCount_MovesForwardOnly_AndANoteIsNotNeededToRecordIt()
+    {
+        var request = Deletion();
+        request.ConfirmIdentity("op@x.test", At);
+        request.RecordFound("op@x.test", At);
+        request.RecordSpacesNotified("op@x.test", 2, 5, At);
+        request.RecordSpacesNotified("op@x.test", 4, 5, At.AddMinutes(1));
+
+        Assert.Equal("privacy.step_count_regressed",
+            Assert.Throws<InvalidOperationException>(() => request.RecordSpacesNotified("op@x.test", 1, 5, At)).Message);
+        Assert.Equal(4, Assert.Single(request.Steps, s => s.Kind == PrivacyRequestStepKind.SpacesNotified).Done);
+    }
+
+    [Fact]
+    public void StepsBelongToADeletion_NotToAnExport()
+    {
+        var export = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, At);
+
+        Assert.Equal("privacy.steps_only_for_deletion",
+            Assert.Throws<InvalidOperationException>(() => export.ConfirmIdentity("op@x.test", At)).Message);
+    }
 }
