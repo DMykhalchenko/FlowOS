@@ -11,6 +11,27 @@
 
 <PageTitle>@Localizer["VerifyEmail.PageTitle"] — FlowOS</PageTitle>
 
+@if (Failed && !Success)
+{
+    @* Board LinkExpired (#7530). The e-mail token cannot tell «expired» from «used», so the reason is the combined
+       one. The one action is the resend (signed in) or the sign-in that leads to it — the reasoning is the
+       comment further down this file, kept with the old markup's resend rules (#5015). *@
+    <ExpiredLink Lead="@Localizer["VerifyEmail.ExpiredLead"]" What="@Localizer["VerifyEmail.ExpiredWhat"]" Reason="@Localizer["ExpiredLink.IdentityReason"]">
+        <Action>
+            <form id="rcf" method="post" action="/account/resend-confirmation" hidden></form>
+            <AuthorizeView>
+                <Authorized>
+                    <AuthSubmit Form="rcf" Label="@Localizer["ExpiredLink.SendNew"]" />
+                </Authorized>
+                <NotAuthorized>
+                    <AuthSubmit Href="/account/sign-in" Label="@Localizer["VerifyEmail.SignInToResend"]" />
+                </NotAuthorized>
+            </AuthorizeView>
+        </Action>
+    </ExpiredLink>
+}
+else
+{
 <div class="verify-form @(Success ? "verify-form--confirmed" : null)">
     <h1 class="verify-title">@Localizer[Success ? "VerifyEmail.SuccessTitle" : "VerifyEmail.Title"]</h1>
 
@@ -78,6 +99,7 @@
         </p>
     }
 </div>
+}
 
 @code {
     [SupplyParameterFromQuery]
