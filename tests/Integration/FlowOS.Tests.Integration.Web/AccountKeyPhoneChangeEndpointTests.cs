@@ -574,6 +574,53 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
         return full?.Split(';', 2)[0];
     }
 
+    // DEC-295 item 2 (#7539): the action rotates the stamp (the other cookies fall out at their next validation, which
+    // Program.cs sets to every request) and asks for the refresh tokens of THAT subject to be revoked. The revocation
+    // itself is OpenIddict's ExecuteUpdate, which this in-memory host cannot run, so it is recorded here and proved
+    // against the token manager in OtherSessionsRevokerTests.
+    [Fact]
+    public async Task SignOutOthers_RotatesTheStamp_AndRevokesOnlyThatSubject()
+    {
+        var recorder = new RecordingRevoker();
+        using var host = _factory.WithWebHostBuilder(b => b.ConfigureTestServices(services =>
+            services.AddScoped<FlowOS.Modules.Platform.Infrastructure.Identity.IOtherSessionsRevoker>(_ => recorder)));
+
+        // The derived host has its own in-memory store, so the account is created in it.
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For("sign-out-others"));
+        string? stampBefore;
+        using (var scope = host.Services.CreateScope())
+        {
+            var created = await scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().CreateAsync(user, Pw);
+            Assert.True(created.Succeeded);
+            stampBefore = user.SecurityStamp;
+        }
+
+        var userId = user.Id;
+
+        using var client = host.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add("CF-Connecting-IP", _sourceIp);
+        var response = await PostAsync(client, userId, "/account/sign-out-others");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("ok=signed_out_others", response.Headers.Location!.OriginalString);
+        Assert.Equal([userId], recorder.Revoked);
+
+        using var after = host.Services.CreateScope();
+        var stampAfter = (await after.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().FindByIdAsync(userId.ToString()))!.SecurityStamp;
+        Assert.NotEqual(stampBefore, stampAfter);
+    }
+
+    private sealed class RecordingRevoker : FlowOS.Modules.Platform.Infrastructure.Identity.IOtherSessionsRevoker
+    {
+        public List<Guid> Revoked { get; } = [];
+
+        public Task RevokeAsync(Guid userId, CancellationToken ct = default)
+        {
+            Revoked.Add(userId);
+            return Task.CompletedTask;
+        }
+    }
+
     private HttpClient NewClient()
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
