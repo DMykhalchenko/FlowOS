@@ -70,6 +70,42 @@ public sealed class StuckOutboxPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheRequeueKey_IsInactiveWithoutAReason_AndSendsTheTrimmedReason()
+    {
+        _client.Section = MetricSection<IReadOnlyList<StuckOutboxMessageView>>.Ok(
+            [new StuckOutboxMessageView(Guid.NewGuid(), "BookingCancelled", 5, 5, new DateTimeOffset(2026, 11, 16, 9, 0, 0, TimeSpan.Zero),
+                "Telegram: chat not found", null, null, ["BookingCancelledStudioAnnouncementHandler"])]);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("ox-row", cut.Markup));
+        cut.Find(".ox-row").Click();
+        cut.WaitForAssertion(() => Assert.Contains("ox-sheet-primary", cut.Markup));
+
+        Assert.True(cut.Find("button.ox-sheet-primary").HasAttribute("disabled"));
+        cut.Find("#ox-reason").Input("   ");
+        Assert.True(cut.Find("button.ox-sheet-primary").HasAttribute("disabled"));
+        cut.Find("#ox-reason").Input("  Number fixed by the owner  ");
+        Assert.False(cut.Find("button.ox-sheet-primary").HasAttribute("disabled"));
+        cut.Find("button.ox-sheet-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Number fixed by the owner", _client.LastReason));
+    }
+
+    [Fact]
+    public void ASupportCaller_SeesNoReasonField()
+    {
+        _client.Section = MetricSection<IReadOnlyList<StuckOutboxMessageView>>.Ok(
+            [new StuckOutboxMessageView(Guid.NewGuid(), "BookingCancelled", 5, 5, new DateTimeOffset(2026, 11, 16, 9, 0, 0, TimeSpan.Zero),
+                "Telegram: chat not found", null, null, ["BookingCancelledStudioAnnouncementHandler"])]);
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, admin: false));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("ox-row", cut.Markup));
+        cut.Find(".ox-row").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("ox-sheet", cut.Markup));
+        Assert.Empty(cut.FindAll("#ox-reason"));
+    }
+
+    [Fact]
     public void NoStuckMessages_ShowsTheEmptyState()
     {
         _client.Section = MetricSection<IReadOnlyList<StuckOutboxMessageView>>.Ok([]);
@@ -123,8 +159,13 @@ public sealed class StuckOutboxPageTests : FlowOSTestContext
             return Task.FromResult(Section);
         }
 
+        public string? LastReason { get; private set; }
+
         public Task<OutboxActionResult> RequeueAsync(
-            Guid messageId, OperatorContext @operator, ClaimsPrincipal caller, CancellationToken cancellationToken)
-            => Task.FromResult(OutboxActionResult.Ok());
+            Guid messageId, string reason, OperatorContext @operator, ClaimsPrincipal caller, CancellationToken cancellationToken)
+        {
+            LastReason = reason;
+            return Task.FromResult(OutboxActionResult.Ok());
+        }
     }
 }

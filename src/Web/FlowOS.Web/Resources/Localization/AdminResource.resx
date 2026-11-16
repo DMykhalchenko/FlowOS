@@ -7018,6 +7018,15 @@
   <data name="Outbox.Sheet.Requeue" xml:space="preserve">
     <value>Queue for another attempt</value>
   </data>
+  <data name="Outbox.Sheet.Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="Outbox.Sheet.ReasonHint" xml:space="preserve">
+    <value>It goes to the audit log.</value>
+  </data>
+  <data name="Outbox.ErrReasonRequired" xml:space="preserve">
+    <value>Say why the message is requeued.</value>
+  </data>
   <data name="Outbox.Sheet.Working" xml:space="preserve">
     <value>Working…</value>
   </data>
