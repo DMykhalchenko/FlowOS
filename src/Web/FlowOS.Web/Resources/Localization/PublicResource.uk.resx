@@ -2276,7 +2276,7 @@
     <value>За цей період ніхто не приєднався.</value>
   </data>
   <data name="Clients.Erased" xml:space="preserve">
-    <value>Дані видалено</value>
+    <value>Видалений обліковий запис</value>
   </data>
   <data name="ClientStatus.Active" xml:space="preserve">
     <value>Активний</value>

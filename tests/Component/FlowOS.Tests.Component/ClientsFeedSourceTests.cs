@@ -103,7 +103,7 @@ public sealed class ClientsFeedSourceTests
         var item = Assert.Single(await Source(Client("[erased]", "[erased]", joined: Now.AddDays(-5), erased: true))
             .GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None));
 
-        Assert.Equal("Data erased", item.Title);
+        Assert.Equal("Deleted account", item.Title);
     }
 
     // A client with no name at all still has to be reachable — the row falls back to the email rather than
