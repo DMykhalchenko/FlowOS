@@ -65,7 +65,7 @@ else if (_resolution is null || _page is null || _text is null)
 {
     <div class="cc-shell">
         <p class="cc-empty" role="status">@Localizer["StudioClasses.NotFound"]</p>
-        <a class="cc-link" href="/">@Localizer["StudioClasses.BackToHome"]</a>
+        <a class="cc-link" href="@H("/")">@Localizer["StudioClasses.BackToHome"]</a>
     </div>
 }
 else
@@ -95,15 +95,15 @@ else
                 }
                 else if (target.District is null)
                 {
-                    <a href="/classes/@target.City">@CityName(target.City)</a>
+                    <a href="@H("/classes/" + target.City)">@CityName(target.City)</a>
                     <span aria-hidden="true">›</span>
                     <span aria-current="page">@_text.GroupName(target.Group)</span>
                 }
                 else
                 {
-                    <a href="/classes/@target.City">@CityName(target.City)</a>
+                    <a href="@H("/classes/" + target.City)">@CityName(target.City)</a>
                     <span aria-hidden="true">›</span>
-                    <a href="@target.WithoutDistrict.Path">@_text.GroupName(target.Group)</a>
+                    <a href="@H(target.WithoutDistrict.Path)">@_text.GroupName(target.Group)</a>
                     <span aria-hidden="true">›</span>
                     <span aria-current="page">@_text.DistrictCrumb(target.City, target.District)</span>
                 }
@@ -321,6 +321,9 @@ else
     </div>;
 
     // The filters as links: a chip is the same page with one query value changed, so it works before the circuit and can be shared (§4.4). A chip that is on, links to the page without it.
+    // #10495 — a link to a catalogue page, the landing or a platform page goes to its English address on an English page (DEC-412 item 3).
+    private string H(string href) => PublicLanguage.HrefIn(href, Nav);
+
     private string FilterHref(ClassCatalogueFilter f)
     {
         var query = new List<string>();
@@ -329,7 +332,7 @@ else
         if (f.FreeSeats) query.Add("free=1");
         if (f.Trial) query.Add("trial=1");
         if (f.Teacher is not null) query.Add("teacher=" + Uri.EscapeDataString(f.Teacher));
-        return _resolution!.CanonicalPath + (query.Count == 0 ? string.Empty : "?" + string.Join('&', query));
+        return H(_resolution!.CanonicalPath + (query.Count == 0 ? string.Empty : "?" + string.Join('&', query)));
     }
 
     private string DisciplineName(string key) => CatalogueReader.TryGet(CatalogueKind.Discipline, key, out var entry) ? entry.NameUk : key;
@@ -394,7 +397,7 @@ else
                     <span>@Localizer["Catalogue.ThinSee"]</span>
                     @if (_cityPage is not null)
                     {
-                        <a href="@_cityPage.CanonicalPath">@Localizer["Catalogue.ThinAll", scope]</a>
+                        <a href="@H(_cityPage.CanonicalPath)">@Localizer["Catalogue.ThinAll", scope]</a>
                     }
                     @if (_cityPage is not null && _onlinePage is not null)
                     {
@@ -402,7 +405,7 @@ else
                     }
                     @if (_onlinePage is not null)
                     {
-                        <a href="@_onlinePage.CanonicalPath">@Localizer["Catalogue.ThinOnline", _text.GroupName(_resolution.Target.Group!).ToLower(CultureInfo.CurrentUICulture)]</a>
+                        <a href="@H(_onlinePage.CanonicalPath)">@Localizer["Catalogue.ThinOnline", _text.GroupName(_resolution.Target.Group!).ToLower(CultureInfo.CurrentUICulture)]</a>
                     }
                     <span>.</span>
                 }
@@ -426,7 +429,7 @@ else
                     @for (var i = 0; i < _districts.Count; i++)
                     {
                         var d = _districts[i];
-                        @(i == 0 ? " " : " · ")<a href="@d.CanonicalPath">@_text.DistrictName(city, d.Target.District!)</a>
+                        @(i == 0 ? " " : " · ")<a href="@H(d.CanonicalPath)">@_text.DistrictName(city, d.Target.District!)</a>
                     }
                 </p>
                 @* #10476 (board ClassCatalogue / DeskClassCatalogue): the published guides of those districts — the guide is reached from the catalogue, not only from the guide index. *@
@@ -462,7 +465,7 @@ else
                         @Localizer["Catalogue.MoreInCatalogue"]
                         @for (var i = 0; i < others.Count; i++)
                         {
-                            @(i == 0 ? " " : " · ")<a href="@others[i].Href">@others[i].Label</a>
+                            @(i == 0 ? " " : " · ")<a href="@H(others[i].Href)">@others[i].Label</a>
                         }
                     </p>
                 }
@@ -487,7 +490,7 @@ else
         <div class="cc-cards">
             @foreach (var g in cards)
             {
-                <a class="cc-card" href="@g.CanonicalPath">
+                <a class="cc-card" href="@H(g.CanonicalPath)">
                     <span class="cc-card-name">@_text!.GroupName(g.Target.Group!)</span>
                     <span class="cc-card-line">@GroupLine(g)</span>
                     <span class="cc-card-go">@Localizer["Catalogue.Details"] ›</span>
@@ -499,7 +502,7 @@ else
                     <span class="cc-card-name">@Localizer["Catalogue.MoreGroups"]</span>
                     @foreach (var g in rest)
                     {
-                        <a class="cc-card-line" href="@g.CanonicalPath">@_text!.GroupName(g.Target.Group!) · @_text.Count("Catalogue.Classes", g.Classes)</a>
+                        <a class="cc-card-line" href="@H(g.CanonicalPath)">@_text!.GroupName(g.Target.Group!) · @_text.Count("Catalogue.Classes", g.Classes)</a>
                     }
                 </div>
             }
@@ -538,7 +541,7 @@ else
                     <span class="cc-chips">
                         @foreach (var g in online)
                         {
-                            <a class="cc-chip" href="@g.CanonicalPath">@_text.GroupName(g.Target.Group!) @g.Classes</a>
+                            <a class="cc-chip" href="@H(g.CanonicalPath)">@_text.GroupName(g.Target.Group!) @g.Classes</a>
                         }
                     </span>
                 </div>
@@ -546,17 +549,17 @@ else
         </div>
         <p class="cc-foot">
             @Localizer["Catalogue.Foot"]
-            <a class="cc-link" href="/bring-flowos">@Localizer["Catalogue.FootLink"] ›</a>
+            <a class="cc-link" href="@H("/bring-flowos")">@Localizer["Catalogue.FootLink"] ›</a>
         </p>
     </text>;
 
     private RenderFragment IndexCard(string name, int classes, string citySlug, string path) => @<div class="cc-card">
-        <a class="cc-card-name" href="@path">@name</a>
+        <a class="cc-card-name" href="@H(path)">@name</a>
         <span class="cc-card-line">@Localizer["Catalogue.CityLine", _text!.Count("Catalogue.Classes", classes)]</span>
         <span class="cc-chips">
             @foreach (var g in _all.Where(r => r.Target.City == citySlug && r.Target.Group is not null).OrderByDescending(r => r.Classes))
             {
-                <a class="cc-chip" href="@g.CanonicalPath">@_text.GroupName(g.Target.Group!) @g.Classes</a>
+                <a class="cc-chip" href="@H(g.CanonicalPath)">@_text.GroupName(g.Target.Group!) @g.Classes</a>
             }
         </span>
     </div>;

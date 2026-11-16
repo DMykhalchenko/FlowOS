@@ -15,6 +15,7 @@
 @attribute [AllowAnonymous]
 @using FlowOS.Modules.Telegram.Application
 @using FlowOS.Web.Localization
+@inject NavigationManager Navigation
 @using FlowOS.Web.Pricing
 @using Microsoft.Extensions.Options
 @inject IStringLocalizer<PublicResource> Localizer
@@ -64,9 +65,9 @@
     }
 
     <nav class="ct-legal" aria-label="@Localizer["Pricing.Legal.Aria"]">
-        <a class="lp-link" href="/offer">@Localizer["Legal.Offer.Title"]</a>
-        <a class="lp-link" href="/refund-policy">@Localizer["Legal.RefundPolicy.Title"]</a>
-        <a class="lp-link" href="/privacy">@Localizer["Legal.Privacy.Title"]</a>
+        <a class="lp-link" href="@PublicLanguage.HrefIn("/offer", Navigation)">@Localizer["Legal.Offer.Title"]</a>
+        <a class="lp-link" href="@PublicLanguage.HrefIn("/refund-policy", Navigation)">@Localizer["Legal.RefundPolicy.Title"]</a>
+        <a class="lp-link" href="@PublicLanguage.HrefIn("/privacy", Navigation)">@Localizer["Legal.Privacy.Title"]</a>
     </nav>
 </section>
 

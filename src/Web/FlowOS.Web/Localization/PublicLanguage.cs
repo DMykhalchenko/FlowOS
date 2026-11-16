@@ -66,6 +66,28 @@ public static class PublicLanguage
     }
 
     /// <summary>
+    /// A link written as an absolute root path (<c>/pricing</c>, <c>/#lp-tools</c>, <c>/classes/kyiv/yoga?x=1</c>), as it should be rendered inside a page in <paramref name="language"/> (DEC-412 item 3, #10495):
+    /// to a page with an English version it becomes that version's address, because the URL decides the language and a root path leaves the English page for the Ukrainian one. A page with none
+    /// (a space, a teacher, a guide, the app), an external address, an address already under <c>/en</c> and every link in Ukrainian stay as written. Query and fragment are kept.
+    /// </summary>
+    public static string HrefIn(string href, string language)
+    {
+        if (language != English || !href.StartsWith('/') || href.StartsWith("//", StringComparison.Ordinal))
+            return href;
+
+        var end = href.IndexOfAny(['?', '#']);
+        var path = end < 0 ? href : href[..end];
+        if (TryStripEnglishPrefix(path, out _) || !HasEnglish(path))
+            return href;
+
+        return PathIn(path, language) + (end < 0 ? string.Empty : href[end..]);
+    }
+
+    /// <summary>The same for the page being shown: the language is the one of the base address the router lives under, so a page renders its links the same way in the prerender and in the circuit.</summary>
+    public static string HrefIn(string href, Microsoft.AspNetCore.Components.NavigationManager navigation) =>
+        HrefIn(href, LanguageOf(navigation.BaseUri));
+
+    /// <summary>
     /// What a language version of a page says about its alternates (item 5): <c>uk</c>, <c>en</c> and <c>x-default</c> (= the Ukrainian URL) — each a full URL on <paramref name="origin"/>.
     /// Empty for a page with no English version: it carries no alternate at all. The sitemap writes the same list as <c>xhtml:link</c>, from this method.
     /// </summary>

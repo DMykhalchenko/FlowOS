@@ -40,7 +40,7 @@
             @if (!IsHome)
             {
                 <PublicBackButton Class="lp-nav-back" />
-                <a class="lp-brand lp-nav-brand" href="/" aria-label="@Localizer["PublicHeader.HomeAriaLabel"]">
+                <a class="lp-brand lp-nav-brand" href="@Href("/")" aria-label="@Localizer["PublicHeader.HomeAriaLabel"]">
                     @* Nav tier, not Header: at 56px the wordmark is 157px wide and the bar's own row ran past 390px — the switcher's
                        centre landed OUTSIDE the viewport, which the document's own overflow reads as 0 because the excess is clipped,
                        not scrolled (#3589's lesson). *@
@@ -50,7 +50,7 @@
             <nav class="lp-nav-links" aria-label="@Localizer["PublicHeader.NavPrimary"]">
                 @foreach (var item in NavItems)
                 {
-                    <a class="lp-nav-link" href="@item.Href">@Localizer[item.Key]</a>
+                    <a class="lp-nav-link" href="@Href(item.Href)">@Localizer[item.Key]</a>
                 }
             </nav>
             <div class="lp-nav-actions">
@@ -86,7 +86,7 @@
             <nav class="lp-menu-items" aria-label="@Localizer["PublicHeader.NavPrimary"]">
                 @foreach (var item in NavItems)
                 {
-                    <a class="lp-menu-item" href="@item.Href"><span>@Localizer[item.Key]</span><span class="lp-menu-chev" aria-hidden="true">›</span></a>
+                    <a class="lp-menu-item" href="@Href(item.Href)"><span>@Localizer[item.Key]</span><span class="lp-menu-chev" aria-hidden="true">›</span></a>
                 }
             </nav>
             @if (!_authenticated)
@@ -111,7 +111,7 @@
        `/` — the same #3612 fix the header already had, left behind for the footer. *@
     <footer class="lp-footer">
         <div class="lp-footer-inner">
-            <a class="lp-brand" href="/" aria-label="@Localizer["Home.HomeAriaLabel"]">
+            <a class="lp-brand" href="@Href("/")" aria-label="@Localizer["Home.HomeAriaLabel"]">
                 <FlowWordmark Size="FlowWordmarkSize.Nav" />
             </a>
             <p class="lp-footer-slogan">@Localizer["Home.FooterSlogan"]</p>
@@ -138,11 +138,11 @@
                         <a class="lp-link" href="@TeachHref">@Localizer["Home.CreateYourPractice"]</a>
                         <a class="lp-link" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
                     }
-                    <a class="lp-link" href="/pricing">@Localizer["Home.Pricing"]</a>
+                    <a class="lp-link" href="@Href("/pricing")">@Localizer["Home.Pricing"]</a>
                     @* #6975 — absolute `/#…`, never a bare `#lp-faq-title`: the FAQ title element lives
                        only on `/` (Home.razor), so a same-page fragment is a dead anchor on every other
                        public page the footer now renders on — the non-destination the footer forbids. *@
-                    <a class="lp-link" href="/#lp-faq-title">@Localizer["Home.Faq"]</a>
+                    <a class="lp-link" href="@Href("/#lp-faq-title")">@Localizer["Home.Faq"]</a>
                     </div>
                 </nav>
                 <nav class="lp-footer-group" aria-label="@Localizer["Home.FooterGroupCommunity"]">
@@ -151,10 +151,10 @@
                         <svg class="lp-footer-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
                     </button>
                     <div class="lp-footer-panel" id="lp-footer-community">
-                    <a class="lp-link" href="/practitioners">@Localizer["Home.Practitioners"]</a>
-                    <a class="lp-link" href="/bring-flowos">@Localizer["Home.BringToCity"]</a>
+                    <a class="lp-link" href="@Href("/practitioners")">@Localizer["Home.Practitioners"]</a>
+                    <a class="lp-link" href="@Href("/bring-flowos")">@Localizer["Home.BringToCity"]</a>
                     @* #10476 — /guides was an orphan: only the guide index linked to the guides and nothing linked to the index, which is a signal search engines read as «not important». A collapsed group on a phone, so no pixel of the footer boards moves. *@
-                    <a class="lp-link" href="/guides">@Localizer["Home.FooterGuides"]</a>
+                    <a class="lp-link" href="@Href("/guides")">@Localizer["Home.FooterGuides"]</a>
                     </div>
                 </nav>
                 @* Legal access points (#3540) — privacy-consent-legal-ux.md → "Public footer and the
@@ -169,10 +169,10 @@
                         <svg class="lp-footer-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
                     </button>
                     <div class="lp-footer-panel" id="lp-footer-legal">
-                    <a class="lp-link" href="/privacy">@Localizer["Legal.Privacy.Title"]</a>
-                    <a class="lp-link" href="/terms">@Localizer["Legal.Terms.Title"]</a>
-                    <a class="lp-link" href="/offer">@Localizer["Home.FooterOffer"]</a>
-                    <a class="lp-link" href="/refund-policy">@Localizer["Home.FooterRefunds"]</a>
+                    <a class="lp-link" href="@Href("/privacy")">@Localizer["Legal.Privacy.Title"]</a>
+                    <a class="lp-link" href="@Href("/terms")">@Localizer["Legal.Terms.Title"]</a>
+                    <a class="lp-link" href="@Href("/offer")">@Localizer["Home.FooterOffer"]</a>
+                    <a class="lp-link" href="@Href("/refund-policy")">@Localizer["Home.FooterRefunds"]</a>
                     <button type="button" class="lp-link" data-cc-open>@Localizer["Consent.ManagerTitle"]</button>
                     </div>
                 </nav>
@@ -186,8 +186,8 @@
                         <svg class="lp-footer-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
                     </button>
                     <div class="lp-footer-panel" id="lp-footer-contact">
-                    <a class="lp-link" href="/contacts">@Localizer["Contacts.Title"]</a>
-                    <a class="lp-link" href="/feedback">@Localizer["Feedback.Title"]</a>
+                    <a class="lp-link" href="@Href("/contacts")">@Localizer["Contacts.Title"]</a>
+                    <a class="lp-link" href="@Href("/feedback")">@Localizer["Feedback.Title"]</a>
                     @* #5617 — FlowOS's own accounts, in the Contacts cluster because they are another way to
                        reach a human, which is what this cluster is scanned for. Each is a WORD mark, not a
                        logo: a third party's logo needs written permission (Cloudflare's policy says so, with
@@ -249,6 +249,9 @@
         ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LandingDirections)
             ? [.. BaseNavItems[..3], DirectionsNavItem, .. BaseNavItems[3..]]
             : BaseNavItems;
+
+    // #10495 (DEC-412 item 3) — a link to a page that has an English version goes to its /en/ address on an English page; the URL decides the language, so a root path would leave it.
+    private string Href(string href) => PublicLanguage.HrefIn(href, Navigation);
 
     // Computed per render, never cached: the layout instance is REUSED across a client-side navigation (see SkipHref).
     private bool IsHome => string.IsNullOrEmpty(Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/'));

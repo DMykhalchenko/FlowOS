@@ -3,6 +3,7 @@
 @layout LandingLayout
 @attribute [AllowAnonymous]
 @using FlowOS.Web.Localization
+@inject NavigationManager Navigation
 @inject IStringLocalizer<PublicResource> L
 
 @* Public feedback form (#4153) — docs/ui/pages/feedback/{spec.md,mockup.html}. Static SSR: a plain HTML
@@ -24,7 +25,7 @@
             </div>
             <h1 class="fb-done-title">@L["Feedback.DoneTitle"]</h1>
             <p class="fb-done-body">@L["Feedback.DoneBody"]</p>
-            <a class="fb-done-back" href="/">@L["Feedback.BackHome"]</a>
+            <a class="fb-done-back" href="@PublicLanguage.HrefIn("/", Navigation)">@L["Feedback.BackHome"]</a>
         </div>
     }
     else

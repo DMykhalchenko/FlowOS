@@ -3,6 +3,7 @@
 @layout LandingLayout
 @attribute [AllowAnonymous]
 @using FlowOS.Web.Localization
+@inject NavigationManager Navigation
 @inject IStringLocalizer<PublicResource> L
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
@@ -29,7 +30,7 @@
                 <p class="rq-done-body">@L["Conversion.Req.DoneBody"]</p>
             </div>
             <div class="rq-dock">
-                <a class="rq-key" href="/">@L["Conversion.Req.DoneBack"]</a>
+                <a class="rq-key" href="@PublicLanguage.HrefIn("/", Navigation)">@L["Conversion.Req.DoneBack"]</a>
             </div>
         }
         else
@@ -120,7 +121,7 @@
             </div>
             <h1 class="cf-done-title">@L["Conversion.DoneTitle"]</h1>
             <p class="cf-done-body">@L["Conversion.DoneBody"]</p>
-            <a class="cf-done-back" href="/">@L["Conversion.BackHome"]</a>
+            <a class="cf-done-back" href="@PublicLanguage.HrefIn("/", Navigation)">@L["Conversion.BackHome"]</a>
         </div>
     }
     else

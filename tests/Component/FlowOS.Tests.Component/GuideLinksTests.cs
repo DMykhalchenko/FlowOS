@@ -9,6 +9,7 @@ using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Guides;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Platform;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Xunit;
@@ -175,6 +176,24 @@ public sealed class GuideLinksTests : FlowOSTestContext
         Assert.StartsWith("Гіди:", lines[1].TextContent.Trim(), StringComparison.Ordinal);
         Assert.Equal(["/guides/yoga-na-podoli"], lines[1].QuerySelectorAll("a").Select(a => a.GetAttribute("href")));
         Assert.Equal(["Йога на Подолі"], lines[1].QuerySelectorAll("a").Select(a => a.TextContent.Trim()));
+    }
+
+    // #10495 — on an English catalogue page the links to the other catalogue pages (the city and the district) go to their /en/ address; a guide has no English version and keeps its own.
+    [Fact]
+    public void AnEnglishCataloguePage_LinksTheOtherCataloguePagesUnderEn_AndAGuideAtItsOwnAddress()
+    {
+        Services.AddSingleton<NavigationManager>(new PublicPageNavigation("http://localhost/en/"));
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 12, 4);
+        Page(new ClassCatalogueTarget("kyiv", "yoga", "podil"), ClassCataloguePageState.Indexable, 10, 3);
+        UseCatalogue(GuideOf("yoga-na-podoli", "kyiv", "podil"));
+
+        var cut = Render<CataloguePage>(p => p.Add(c => c.City, "kyiv").Add(c => c.Group, "yoga"));
+
+        var hrefs = cut.FindAll("a[href^='/']").Select(a => a.GetAttribute("href")!).ToArray();
+        Assert.Contains("/en/classes/kyiv", hrefs);
+        Assert.Contains("/en/classes/kyiv/yoga/podil", hrefs);
+        Assert.Contains("/guides/yoga-na-podoli", hrefs);
+        Assert.DoesNotContain(hrefs, h => PublicLanguage.HasEnglish(h.Split('?', '#')[0]) && !PublicLanguage.TryStripEnglishPrefix(h.Split('?', '#')[0], out _));
     }
 
     [Fact]
