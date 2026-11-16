@@ -4411,6 +4411,48 @@
   <data name="DataDeletion.Key.Delete" xml:space="preserve">
     <value>Надіслати запит на видалення</value>
   </data>
+  <data name="DataDeletion.Req.Eyebrow" xml:space="preserve">
+    <value>Запит на видалення · {0}</value>
+  </data>
+  <data name="DataDeletion.Req.Title" xml:space="preserve">
+    <value>Виконуємо ваш запит</value>
+  </data>
+  <data name="DataDeletion.Req.Due" xml:space="preserve">
+    <value>Не пізніше {0}. Напишемо, коли буде готово.</value>
+  </data>
+  <data name="DataDeletion.Req.StepReceived" xml:space="preserve">
+    <value>Запит отримано</value>
+  </data>
+  <data name="DataDeletion.Req.StepConfirmed" xml:space="preserve">
+    <value>Особу підтверджено</value>
+  </data>
+  <data name="DataDeletion.Req.StepSpaces" xml:space="preserve">
+    <value>Простори повідомлено</value>
+  </data>
+  <data name="DataDeletion.Req.StepSpacesCount" xml:space="preserve">
+    <value>Простори повідомлено — {0} з {1}</value>
+  </data>
+  <data name="DataDeletion.Req.StepDeleted" xml:space="preserve">
+    <value>Видалено</value>
+  </data>
+  <data name="DataDeletion.Req.StepDeletedNote" xml:space="preserve">
+    <value>після цього вхід за цим номером створить новий обліковий запис</value>
+  </data>
+  <data name="DataDeletion.Req.CancelNote" xml:space="preserve">
+    <value>Поки простори не повідомлено, запит можна скасувати. Записи на майбутні заняття скасуються після видалення — гроші повертає простір за його правилами.</value>
+  </data>
+  <data name="DataDeletion.Req.NoCancelNote" xml:space="preserve">
+    <value>Простори вже повідомлено, тож запит більше не можна скасувати тут. Записи на майбутні заняття скасуються після видалення — гроші повертає простір за його правилами.</value>
+  </data>
+  <data name="DataDeletion.Req.Cancel" xml:space="preserve">
+    <value>Скасувати запит</value>
+  </data>
+  <data name="DataDeletion.Req.Cancelled" xml:space="preserve">
+    <value>Запит скасовано. Нічого не видалено.</value>
+  </data>
+  <data name="DataDeletion.Req.ErrSpacesNotified" xml:space="preserve">
+    <value>Простори щойно повідомлено, тож запит більше не можна скасувати.</value>
+  </data>
   <data name="DataDeletion.Key.Copy" xml:space="preserve">
     <value>Забрати копію даних</value>
   </data>

@@ -14,6 +14,9 @@ public interface IPrivacyRequestClient
 
     Task<PrivacyRequestResult> RequestAccountDeletionAsync(Guid actorId, CancellationToken cancellationToken);
 
+    /// <summary>DEC-326: the person withdraws their own deletion request before the spaces are notified.</summary>
+    Task<PrivacyRequestResult> CancelRequestAsync(Guid actorId, Guid requestId, CancellationToken cancellationToken);
+
     // #3855 — by request id, not by actor: the caller on /data-deletion?code=… is anonymous.
     Task<PrivacyRequestStatusDto?> FindRequestByIdAsync(Guid requestId, CancellationToken cancellationToken);
 }
@@ -71,6 +74,21 @@ public sealed class PrivacyRequestClient : IPrivacyRequestClient
         try
         {
             await handler.HandleAsync(new RequestAccountDeletionCommand(new PlatformActorId(actorId)), cancellationToken).ConfigureAwait(false);
+            return PrivacyRequestResult.Ok();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return PrivacyRequestResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<PrivacyRequestResult> CancelRequestAsync(Guid actorId, Guid requestId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<CancelMyPrivacyRequestHandler>();
+        try
+        {
+            await handler.HandleAsync(new CancelMyPrivacyRequestCommand(new PlatformActorId(actorId), new PrivacyRequestId(requestId)), cancellationToken).ConfigureAwait(false);
             return PrivacyRequestResult.Ok();
         }
         catch (InvalidOperationException ex)

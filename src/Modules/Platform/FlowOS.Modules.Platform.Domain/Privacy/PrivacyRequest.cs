@@ -159,6 +159,25 @@ public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
         _steps.Add(step);
     }
 
+    /// <summary>
+    /// The person withdraws their own account-deletion request, and only before the spaces are told (DEC-326): once the first space
+    /// has been notified the request is no longer theirs alone to take back.
+    /// </summary>
+    public void Cancel(DateTimeOffset now)
+    {
+        if (RequestType != PrivacyRequestType.AccountDeletion)
+            throw new InvalidOperationException("privacy.cancel_only_deletion");
+
+        if (Status is not PrivacyRequestStatus.Requested)
+            throw new InvalidOperationException("privacy.request_already_resolved");
+
+        if (StepOf(PrivacyRequestStepKind.SpacesNotified) is not null)
+            throw new InvalidOperationException("privacy.cancel_after_spaces_notified");
+
+        Status = PrivacyRequestStatus.Cancelled;
+        _domainEvents.Add(new PrivacyRequestCancelled(ActorId, Id, now));
+    }
+
     public bool AllStepsBeforeDeletionDone =>
         StepOf(PrivacyRequestStepKind.Confirmed) is not null
         && StepOf(PrivacyRequestStepKind.Found) is not null

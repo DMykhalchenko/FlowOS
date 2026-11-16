@@ -4408,6 +4408,48 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="DataDeletion.Key.Delete" xml:space="preserve">
     <value>Send the deletion request</value>
   </data>
+  <data name="DataDeletion.Req.Eyebrow" xml:space="preserve">
+    <value>Deletion request · {0}</value>
+  </data>
+  <data name="DataDeletion.Req.Title" xml:space="preserve">
+    <value>We are working on your request</value>
+  </data>
+  <data name="DataDeletion.Req.Due" xml:space="preserve">
+    <value>By {0} at the latest. We will write when it is done.</value>
+  </data>
+  <data name="DataDeletion.Req.StepReceived" xml:space="preserve">
+    <value>Request received</value>
+  </data>
+  <data name="DataDeletion.Req.StepConfirmed" xml:space="preserve">
+    <value>Identity confirmed</value>
+  </data>
+  <data name="DataDeletion.Req.StepSpaces" xml:space="preserve">
+    <value>Spaces notified</value>
+  </data>
+  <data name="DataDeletion.Req.StepSpacesCount" xml:space="preserve">
+    <value>Spaces notified — {0} of {1}</value>
+  </data>
+  <data name="DataDeletion.Req.StepDeleted" xml:space="preserve">
+    <value>Deleted</value>
+  </data>
+  <data name="DataDeletion.Req.StepDeletedNote" xml:space="preserve">
+    <value>after that, signing in with this number creates a new account</value>
+  </data>
+  <data name="DataDeletion.Req.CancelNote" xml:space="preserve">
+    <value>Until the spaces are notified, the request can be cancelled. Bookings for future classes are cancelled after the deletion — the space returns the money by its own rules.</value>
+  </data>
+  <data name="DataDeletion.Req.NoCancelNote" xml:space="preserve">
+    <value>The spaces have been notified, so the request can no longer be cancelled here. Bookings for future classes are cancelled after the deletion — the space returns the money by its own rules.</value>
+  </data>
+  <data name="DataDeletion.Req.Cancel" xml:space="preserve">
+    <value>Cancel the request</value>
+  </data>
+  <data name="DataDeletion.Req.Cancelled" xml:space="preserve">
+    <value>The request is cancelled. Nothing was deleted.</value>
+  </data>
+  <data name="DataDeletion.Req.ErrSpacesNotified" xml:space="preserve">
+    <value>The spaces have just been notified, so the request can no longer be cancelled.</value>
+  </data>
   <data name="DataDeletion.Key.Copy" xml:space="preserve">
     <value>Get a copy of my data</value>
   </data>
