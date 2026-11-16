@@ -116,6 +116,7 @@
     @* CSP `script-src 'self'` (no `unsafe-inline`) forbids inline onclick — these buttons must work
        with the circuit down or rejected, so they can't use Blazor's own @@onclick either; a plain
        same-origin script wiring addEventListener is the only path both CSP and a dead circuit allow. *@
+    <script src="js/draft-store.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/circuit-reconnect.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @if (IsEmbed)
     {
