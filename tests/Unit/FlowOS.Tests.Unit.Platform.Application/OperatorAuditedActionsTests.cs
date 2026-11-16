@@ -55,6 +55,8 @@ public sealed class OperatorAuditedActionsTests
 
         AssertOneEntry(audit, OperatorAuditActions.TenantsSuspend, OperatorAuditSubjectKind.Studio, tenant.Id.Value, tenant.Id.Value);
         Assert.Equal("non-payment", audit.Entries[0].Reason);
+        var change = Assert.Single(audit.Entries[0].Changes);
+        Assert.Equal((OperatorAuditFields.TenantStatus, "Active", "Suspended"), (change.Field, change.Before, change.After));
     }
 
     [Fact]
@@ -68,6 +70,8 @@ public sealed class OperatorAuditedActionsTests
             .HandleAsync(new ActivateTenantCommand(tenant.Id, TestOperator.Context), CancellationToken.None);
 
         AssertOneEntry(audit, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, tenant.Id.Value, tenant.Id.Value);
+        var change = Assert.Single(audit.Entries[0].Changes);
+        Assert.Equal((OperatorAuditFields.TenantStatus, "Suspended", "Active"), (change.Field, change.Before, change.After));
     }
 
     [Fact]
@@ -81,6 +85,8 @@ public sealed class OperatorAuditedActionsTests
 
         AssertOneEntry(audit, OperatorAuditActions.TenantsDeactivate, OperatorAuditSubjectKind.Studio, tenant.Id.Value, tenant.Id.Value);
         Assert.Equal("closed for good", audit.Entries[0].Reason);
+        var change = Assert.Single(audit.Entries[0].Changes);
+        Assert.Equal((OperatorAuditFields.TenantStatus, "Active", "Deactivated"), (change.Field, change.Before, change.After));
     }
 
     [Fact]

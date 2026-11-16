@@ -35,7 +35,8 @@ public sealed record AuditEntryView(
     Guid? StudioId,
     string? StudioName,
     string? Reason,
-    string? SearchTerm);
+    string? SearchTerm,
+    IReadOnlyList<OperatorAuditFieldChange>? Changes = null);
 
 /// <param name="AsOfUtc">The snapshot this page was read against; hand it back for the NEXT page of the same list,
 /// or the offset drifts (each load writes a view entry at the top of a newest-first log).</param>
@@ -120,7 +121,8 @@ public sealed class OperatorAuditAdminClient : IOperatorAuditAdminClient
             e.SubjectStudioId,
             e.SubjectStudioId is { } studio && studios.TryGetValue(studio, out var name) ? name : null,
             e.Reason,
-            e.SearchTerm)).ToList();
+            e.SearchTerm,
+            e.Changes)).ToList();
 
         return AuditLogResult<AuditPageView>.Success(new AuditPageView(items, page.HasMore, skip, page.AsOfUtc));
     }

@@ -27,7 +27,8 @@ public sealed record OperatorAuditEntryDto(
     string? Reason,
     string? SearchTerm,
     string? CorrelationId,
-    DateTimeOffset OccurredAtUtc);
+    DateTimeOffset OccurredAtUtc,
+    IReadOnlyList<OperatorAuditFieldChange>? Changes = null);
 
 /// <param name="HasMore">True when rows exist past this page. A truncated list SAYS it is truncated
 /// (#5973 DoD): a page that silently ends reads as "that is all of it".</param>
@@ -87,5 +88,5 @@ public sealed class ListOperatorAuditEntriesHandler
 
     private static OperatorAuditEntryDto ToDto(OperatorAuditEntry e) => new(
         e.Id, e.ActorId.Value, e.LegacyActor, e.Action, e.SubjectKind, e.SubjectId, e.SubjectStudioId,
-        e.Reason, e.SearchTerm, e.CorrelationId, e.OccurredAtUtc);
+        e.Reason, e.SearchTerm, e.CorrelationId, e.OccurredAtUtc, e.Changes);
 }

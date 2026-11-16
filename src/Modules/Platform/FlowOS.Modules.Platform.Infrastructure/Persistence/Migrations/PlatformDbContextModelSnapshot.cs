@@ -1935,6 +1935,37 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.ToTable("OpenIddictTokens", "public");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Audit.OperatorAuditEntry", b =>
+                {
+                    b.OwnsMany("FlowOS.Modules.Platform.Domain.Audit.OperatorAuditFieldChange", "Changes", b1 =>
+                        {
+                            b1.Property<Guid>("OperatorAuditEntryId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("After");
+
+                            b1.Property<string>("Before");
+
+                            b1.Property<string>("Field")
+                                .IsRequired();
+
+                            b1.HasKey("OperatorAuditEntryId", "__synthesizedOrdinal");
+
+                            b1.ToTable("operator_audit_entries", "platform");
+
+                            b1
+                                .ToJson("changes")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OperatorAuditEntryId");
+                        });
+
+                    b.Navigation("Changes");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequest", b =>
                 {
                     b.OwnsMany("FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequestStep", "Steps", b1 =>

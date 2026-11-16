@@ -9640,4 +9640,37 @@
   <data name="Payments.RefundDoneSameWayPart" xml:space="preserve">
     <value>Частину повернено на картку · готівкою повертають усю суму</value>
   </data>
+  <data name="Audit.FactBefore" xml:space="preserve">
+    <value>Було</value>
+  </data>
+  <data name="Audit.FactAfter" xml:space="preserve">
+    <value>Стало</value>
+  </data>
+  <data name="Audit.Field.tenant.status" xml:space="preserve">
+    <value>Стан простору</value>
+  </data>
+  <data name="Audit.Field.user.locked" xml:space="preserve">
+    <value>Блокування облікового запису</value>
+  </data>
+  <data name="Audit.Field.user.internal" xml:space="preserve">
+    <value>Службовий обліковий запис</value>
+  </data>
+  <data name="Audit.Field.practitioner.catalogue_hidden" xml:space="preserve">
+    <value>Прихований із каталогу</value>
+  </data>
+  <data name="Audit.Value.TenantStatus.Active" xml:space="preserve">
+    <value>активний</value>
+  </data>
+  <data name="Audit.Value.TenantStatus.Suspended" xml:space="preserve">
+    <value>призупинено</value>
+  </data>
+  <data name="Audit.Value.TenantStatus.Deactivated" xml:space="preserve">
+    <value>деактивовано</value>
+  </data>
+  <data name="Audit.Value.true" xml:space="preserve">
+    <value>так</value>
+  </data>
+  <data name="Audit.Value.false" xml:space="preserve">
+    <value>ні</value>
+  </data>
 </root>

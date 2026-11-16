@@ -9640,4 +9640,37 @@
   <data name="Payments.RefundDoneSameWayPart" xml:space="preserve">
     <value>Part refunded to the card · cash refunds cover the whole sum</value>
   </data>
+  <data name="Audit.FactBefore" xml:space="preserve">
+    <value>Before</value>
+  </data>
+  <data name="Audit.FactAfter" xml:space="preserve">
+    <value>After</value>
+  </data>
+  <data name="Audit.Field.tenant.status" xml:space="preserve">
+    <value>Space status</value>
+  </data>
+  <data name="Audit.Field.user.locked" xml:space="preserve">
+    <value>Account lock</value>
+  </data>
+  <data name="Audit.Field.user.internal" xml:space="preserve">
+    <value>Internal account</value>
+  </data>
+  <data name="Audit.Field.practitioner.catalogue_hidden" xml:space="preserve">
+    <value>Hidden from the catalogue</value>
+  </data>
+  <data name="Audit.Value.TenantStatus.Active" xml:space="preserve">
+    <value>active</value>
+  </data>
+  <data name="Audit.Value.TenantStatus.Suspended" xml:space="preserve">
+    <value>suspended</value>
+  </data>
+  <data name="Audit.Value.TenantStatus.Deactivated" xml:space="preserve">
+    <value>deactivated</value>
+  </data>
+  <data name="Audit.Value.true" xml:space="preserve">
+    <value>yes</value>
+  </data>
+  <data name="Audit.Value.false" xml:space="preserve">
+    <value>no</value>
+  </data>
 </root>

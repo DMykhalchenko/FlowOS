@@ -31,10 +31,11 @@ public sealed class OperatorAuditTrail
         OperatorAuditSubjectKind subjectKind,
         Guid subjectId,
         Guid? subjectStudioId,
-        string? reason)
+        string? reason,
+        IReadOnlyList<OperatorAuditFieldChange>? changes = null)
         => _repository.Add(OperatorAuditEntry.RecordChange(
             @operator.Actor, action, subjectKind, subjectId, subjectStudioId, reason,
-            @operator.CorrelationId, DateTimeOffset.UtcNow));
+            @operator.CorrelationId, DateTimeOffset.UtcNow, changes: changes));
 
     /// <summary><see cref="StageChange"/> for a change to a subscription: the subject is the studio or
     /// practitioner that owns it, and a Studio subject is also the studio the entry references.</summary>
