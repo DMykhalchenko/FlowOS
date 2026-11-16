@@ -58,6 +58,17 @@ Precedence, highest first (`ConfigureRequestLocalization`):
 **`Accept-Language` is deliberately NOT a provider** (#2909): this is a Ukrainian-market product where
 English is the opt-in second language, so an `en` browser must not silently override the default.
 
+## Public surfaces: language in the URL (DEC-412)
+
+On the public, indexable surfaces the language is part of the URL: Ukrainian at the root path, English
+under `/en/`, no Russian. There the URL decides the culture, above the user setting and the cookie; the
+switcher navigates to the other language's URL. Every published version carries `<html lang>`, a
+self-referencing canonical and `hreflang` alternates (`uk`, `en` where the page's main text exists in
+English, `x-default` → Ukrainian), and the sitemap lists the same alternates from the same builder. A
+page whose main text is written in Ukrainian by a space or a teacher has no `/en/` version (301 to the
+root). Russian appears only as alternative names of places (`alternateName`, one bracketed mention) from
+one table in code. The order below still governs the signed-in application.
+
 ## Outside a request — outbound notifications (#4681)
 
 A background worker has no request, so none of the chain above runs for it and

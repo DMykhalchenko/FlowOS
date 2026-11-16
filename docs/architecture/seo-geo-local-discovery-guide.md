@@ -14,6 +14,8 @@ This document describes the technical implementation of SEO, structured data (JS
 
 ## 1. Technical SEO Foundation
 
+**Languages (DEC-412):** Ukrainian at the root, English under `/en/` where the page's main text exists in English, `hreflang` + `x-default` on every page and in the sitemap; Russian only as `alternateName` of places. Mechanism: `localization.md` § *Public surfaces: language in the URL*.
+
 **Status:** Implemented (#739)
 
 ### Meta tags and Open Graph
