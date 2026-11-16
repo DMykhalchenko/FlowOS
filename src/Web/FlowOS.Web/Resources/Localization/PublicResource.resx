@@ -7605,6 +7605,18 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="BookingLink.NotFound.Text" xml:space="preserve">
     <value>This link does not work. Check that it was copied in full.</value>
   </data>
+  <data name="BookingLink.ExpiredLead" xml:space="preserve">
+    <value>The personal link to your booking no longer opens.</value>
+  </data>
+  <data name="BookingLink.ExpiredWhat" xml:space="preserve">
+    <value>Link to a booking</value>
+  </data>
+  <data name="BookingLink.ExpiredReason" xml:space="preserve">
+    <value>the term of the link ended, 30 days after the class</value>
+  </data>
+  <data name="BookingLink.ExpiredAction" xml:space="preserve">
+    <value>To FlowOS</value>
+  </data>
   <data name="Detail.TakeSeat.Aria" xml:space="preserve">
     <value>A seat for you</value>
   </data>
@@ -8737,6 +8749,24 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Detail.PayWay.OnSiteNoCash" xml:space="preserve">
     <value>no cash here</value>
+  </data>
+  <data name="Booking.Guest.Code.AttemptsOne" xml:space="preserve">
+    <value>Code doesn't match · {0} attempt left</value>
+  </data>
+  <data name="Booking.Guest.Code.AttemptsFew" xml:space="preserve">
+    <value>Code doesn't match · {0} attempts left</value>
+  </data>
+  <data name="Booking.Guest.Code.AttemptsMany" xml:space="preserve">
+    <value>Code doesn't match · {0} attempts left</value>
+  </data>
+  <data name="Booking.Guest.Code.Resend" xml:space="preserve">
+    <value>Send again</value>
+  </data>
+  <data name="Booking.Guest.Code.ResendIn" xml:space="preserve">
+    <value>in {0}</value>
+  </data>
+  <data name="Booking.Guest.Code.ResendReady" xml:space="preserve">
+    <value>You can send the code again</value>
   </data>
   <data name="SignIn.Resend" xml:space="preserve">
     <value>Send again</value>

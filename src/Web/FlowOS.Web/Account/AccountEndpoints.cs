@@ -139,6 +139,12 @@ public static class AccountEndpoints
            .RequireAuthorization()
            .DisableAntiforgery();
 
+        // DEC-295 item 2 (#7539) — «Вийти на всіх інших пристроях». Native POST for the same reason as change-password:
+        // the stamp rotation must re-issue THIS session's cookie in the response.
+        app.MapPost("/account/sign-out-others", HandleSignOutOthers)
+           .RequireAuthorization()
+           .DisableAntiforgery();
+
         // #3887's phone half (/account/update-phone-number) was deleted by #5408/DEC-126: it only ever
         // wrote the CONTACT PhoneNumber type, never the account-key AccountPhoneKey/UserName, had zero
         // callers since the row went read-only in #5138, and repurposing it would have mixed the two
@@ -1466,6 +1472,7 @@ public static class AccountEndpoints
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
         SignInManager<FlowOSUser> signInManager,
+        IOtherSessionsRevoker otherSessions,
         [Microsoft.AspNetCore.Mvc.FromForm] ChangePasswordRequest request,
         CancellationToken ct)
     {
@@ -1498,8 +1505,30 @@ public static class AccountEndpoints
         // The security stamp changed, so every OTHER session is now invalid — which is the point of changing a
         // password. Refresh this one, or the person who just secured their account would be signed out of it.
         await signInManager.RefreshSignInAsync(user);
+        await otherSessions.RevokeAsync(user.Id, ct);
 
         return Results.Redirect($"{Back}&ok=password");
+    }
+
+    // DEC-295 item 2 (#7539): the stamp rotation signs the other cookie sessions out within the validation interval
+    // (Program.cs — a request, not Identity's 30 minutes); this session is re-issued; the refresh tokens of other
+    // clients are revoked, which the stamp alone does not reach. No list of sessions, no geolocation (deferred).
+    private static async Task<IResult> HandleSignOutOthers(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
+        IOtherSessionsRevoker otherSessions,
+        CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        await userManager.UpdateSecurityStampAsync(user);
+        await signInManager.RefreshSignInAsync(user);
+        await otherSessions.RevokeAsync(user.Id, ct);
+
+        return Results.Redirect("/me/settings?active=security&ok=signed_out_others");
     }
 
     // #5015 — a live support case: a host registered with a mistyped address, the confirmation letter was
@@ -2031,6 +2060,7 @@ public static class AccountEndpoints
     private static async Task<IResult> HandleResetPassword(
         UserManager<FlowOSUser> userManager,
         IdentityTokenDiagnosis tokenDiagnosis,
+        IOtherSessionsRevoker otherSessions,
         [Microsoft.AspNetCore.Mvc.FromForm] ResetPasswordRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Email) ||
@@ -2061,6 +2091,9 @@ public static class AccountEndpoints
         if (!result.Succeeded)
             return Results.Redirect(
                 $"/account/reset-password?email={Uri.EscapeDataString(request.Email)}&token={Uri.EscapeDataString(request.Token)}&error=failed");
+
+        // DEC-295 item 2 (#7539): a reset rotates the stamp, which the cookies notice; the refresh tokens of other clients do not.
+        await otherSessions.RevokeAsync(user.Id);
 
         return Results.Redirect("/account/reset-password?done=true");
     }

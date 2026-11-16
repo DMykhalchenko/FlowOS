@@ -93,7 +93,7 @@ public static class PublicVenuelessGuestRegisterEndpoints
         }
         catch (InvalidOperationException ex)
         {
-            return Results.Redirect(GuestFormUrl(request, ex.Message));
+            return Results.Redirect(GuestFormUrl(request, ex.Message, (ex as PhoneOtpRefusedException)?.AttemptsLeft));
         }
 
         // The code is proved; NOW the number's standing decides (DEC-365): held by two accounts, or by an email-keyed one whose owner is asked by letter.
@@ -165,11 +165,12 @@ public static class PublicVenuelessGuestRegisterEndpoints
 
     private static string BookingPageUrl(Guid slotId) => $"/events/{slotId}/book";
 
-    private static string GuestFormUrl(VenuelessGuestRegisterRequest request, string error) =>
+    private static string GuestFormUrl(VenuelessGuestRegisterRequest request, string error, int? attemptsLeft = null) =>
         BookingPageUrl(request.SlotId)
         + $"?guestPhone={Uri.EscapeDataString(request.PhoneNumber ?? string.Empty)}"
         + $"&guestName={Uri.EscapeDataString(request.FullName ?? string.Empty)}"
         + $"&guestError={Uri.EscapeDataString(error)}"
+        + (attemptsLeft is { } left ? $"&guestAttemptsLeft={left}" : string.Empty)
         + (request.FollowTeacher == "true" ? "&guestFollow=true" : string.Empty);
 }
 
