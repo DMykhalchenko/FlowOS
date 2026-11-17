@@ -239,6 +239,11 @@ public interface IEventDetailClient
     // when there is no linked client and when no membership is usable.
     Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
 
+    // #10655 (board EventQueue, owner 17.11) — what the viewer's usable membership would hold after this class is taken, for the queue body's payment line; null = pays per class.
+    // Read-only like HasUsableMembershipAsync; a default so every double that never resolves a membership says «none».
+    Task<FlowOS.Web.Booking.MembershipVisitsLeft?> GetMembershipVisitsLeftAfterAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult<FlowOS.Web.Booking.MembershipVisitsLeft?>(null);
+
     // #6815 — the viewer holds a usable membership that does not cover this individual session, so the booking
     // step can say why it is not offered. Read-only like HasUsableMembershipAsync; a default so a client that
     // never resolves a membership (a fake, a venue-less stub) answers "no note" without restating it.
@@ -691,6 +696,21 @@ public sealed class EventDetailClient : IEventDetailClient
         var membershipId = await sp.GetRequiredService<FlowOS.Web.Booking.UsableMembershipLookup>()
             .FindForAsync(tenant, client.Id.Value, slotId, cancellationToken).ConfigureAwait(false);
         return membershipId is not null;
+    }
+
+    public async Task<FlowOS.Web.Booking.MembershipVisitsLeft?> GetMembershipVisitsLeftAfterAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var tenant = new TenantId(tenantId);
+        var client = await sp.GetRequiredService<IClientRepository>()
+            .FindByLinkedActorAsync(tenant, actor, cancellationToken).ConfigureAwait(false);
+        if (client is null)
+            return null;
+
+        return await sp.GetRequiredService<FlowOS.Web.Booking.UsableMembershipLookup>()
+            .FindVisitsLeftAfterAsync(tenant, client.Id.Value, slotId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<bool> HoldsNonCoveringMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)

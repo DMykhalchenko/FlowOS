@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* EventQueueView — the board EventQueue (phone): eyebrow 11/700, serif title 28 with the green dot, the note box, the two section heads and 48px rows. */
+
+.eqv {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--dock-fade-h);
+}
+
+.eqv-eyebrow {
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.eqv-title {
+    margin: 4px 0 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 600 28px/1.15 var(--display);
+    color: var(--sumi);
+}
+
+.eqv-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--take);
+    flex-shrink: 0;
+}
+
+.eqv-when {
+    margin: 4px 0 0;
+    font: 400 14px/1.4 var(--sans);
+    color: var(--sumi-2);
+}
+
+.eqv-note {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--sumi) 6%, transparent);
+    font: 400 15px/1.45 var(--sans);
+    color: var(--sumi);
+}
+
+.eqv-sec {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 14px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font: 700 13px/1.2 var(--sans);
+    color: var(--sumi);
+}
+
+.eqv-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 12%, transparent);
+}
+
+.eqv-row-name {
+    flex: 1 1 0;
+    font: 400 15px/1.3 var(--sans);
+    color: var(--sumi);
+}
+
+.eqv-row-val {
+    font: 400 13px/1.3 var(--sans);
+    color: var(--sumi-2);
+    text-align: right;
+}
+
+.eqv-pay {
+    margin: 8px 0 0;
+    font: 400 14px/1.45 var(--sans);
+    color: var(--sumi);
+}

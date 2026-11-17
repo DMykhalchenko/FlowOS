@@ -8969,4 +8969,55 @@
   <data name="CheckMail.SignInByPhone" xml:space="preserve">
     <value>Увійти телефоном</value>
   </data>
+  <data name="EventQueue.Eyebrow" xml:space="preserve">
+    <value>Ви в черзі</value>
+  </data>
+  <data name="EventQueue.Place" xml:space="preserve">
+    <value>Ви {0}-а в черзі.</value>
+  </data>
+  <data name="EventQueue.Hold" xml:space="preserve">
+    <value>Місце звільниться — прийде повідомлення «Взяти місце»; місце тримаємо до {0} год (за {0} год до заняття — {1} хв), далі — наступній.</value>
+  </data>
+  <data name="EventQueue.HowTitle" xml:space="preserve">
+    <value>Як прийде</value>
+  </data>
+  <data name="EventQueue.InApp" xml:space="preserve">
+    <value>У застосунку</value>
+  </data>
+  <data name="EventQueue.InAppWhere" xml:space="preserve">
+    <value>Актуальне · Потребує дії</value>
+  </data>
+  <data name="EventQueue.Push" xml:space="preserve">
+    <value>Push</value>
+  </data>
+  <data name="EventQueue.PushOn" xml:space="preserve">
+    <value>дозволено</value>
+  </data>
+  <data name="EventQueue.PushOff" xml:space="preserve">
+    <value>вимкнено</value>
+  </data>
+  <data name="EventQueue.Telegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="EventQueue.TelegramOn" xml:space="preserve">
+    <value>привʼязано</value>
+  </data>
+  <data name="EventQueue.TelegramOff" xml:space="preserve">
+    <value>не привʼязано</value>
+  </data>
+  <data name="EventQueue.PayTitle" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="EventQueue.PayFree" xml:space="preserve">
+    <value>Поки в черзі — нічого не списуємо.</value>
+  </data>
+  <data name="EventQueue.PayPrice" xml:space="preserve">
+    <value>Поки в черзі — нічого не списуємо. Візьмете місце — {0} за заняття.</value>
+  </data>
+  <data name="EventQueue.PayMembership" xml:space="preserve">
+    <value>Поки в черзі — нічого не списуємо. Візьмете місце — абонемент, залишиться {0}.</value>
+  </data>
+  <data name="EventQueue.PayMembershipUnlimited" xml:space="preserve">
+    <value>Поки в черзі — нічого не списуємо. Візьмете місце — абонемент.</value>
+  </data>
 </root>

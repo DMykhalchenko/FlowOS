@@ -8966,4 +8966,55 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="CheckMail.SignInByPhone" xml:space="preserve">
     <value>Sign in by phone</value>
   </data>
+  <data name="EventQueue.Eyebrow" xml:space="preserve">
+    <value>You are in the queue</value>
+  </data>
+  <data name="EventQueue.Place" xml:space="preserve">
+    <value>You are number {0} in the queue.</value>
+  </data>
+  <data name="EventQueue.Hold" xml:space="preserve">
+    <value>When a place frees up you get a «Take the place» message; we hold it for up to {0} h ({1} min when the class is within {0} h), then it goes to the next person.</value>
+  </data>
+  <data name="EventQueue.HowTitle" xml:space="preserve">
+    <value>How you will hear</value>
+  </data>
+  <data name="EventQueue.InApp" xml:space="preserve">
+    <value>In the app</value>
+  </data>
+  <data name="EventQueue.InAppWhere" xml:space="preserve">
+    <value>Now · Needs action</value>
+  </data>
+  <data name="EventQueue.Push" xml:space="preserve">
+    <value>Push</value>
+  </data>
+  <data name="EventQueue.PushOn" xml:space="preserve">
+    <value>allowed</value>
+  </data>
+  <data name="EventQueue.PushOff" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="EventQueue.Telegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="EventQueue.TelegramOn" xml:space="preserve">
+    <value>connected</value>
+  </data>
+  <data name="EventQueue.TelegramOff" xml:space="preserve">
+    <value>not connected</value>
+  </data>
+  <data name="EventQueue.PayTitle" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="EventQueue.PayFree" xml:space="preserve">
+    <value>While you wait nothing is charged.</value>
+  </data>
+  <data name="EventQueue.PayPrice" xml:space="preserve">
+    <value>While you wait nothing is charged. When you take the place — {0} for the class.</value>
+  </data>
+  <data name="EventQueue.PayMembership" xml:space="preserve">
+    <value>While you wait nothing is charged. When you take the place — your membership, {0} left.</value>
+  </data>
+  <data name="EventQueue.PayMembershipUnlimited" xml:space="preserve">
+    <value>While you wait nothing is charged. When you take the place — your membership.</value>
+  </data>
 </root>
