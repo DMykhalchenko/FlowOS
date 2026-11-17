@@ -33,8 +33,9 @@ public sealed class ShopProductListPageTests : FlowOSTestContext
                 Order(Guid.NewGuid(), "Хтось", "Ремінь", 28_000, "Cancelled", 2),
                 Order(Guid.NewGuid(), "Видано", "Ремінь", 28_000, "Issued", 3),
             ]);
-        _payments.GetUnpaidOrderIdsAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
-            .Returns(new HashSet<Guid> { _unpaidOrder });
+        // Only the paid one is POSITIVELY known paid; the other two are unpaid / unknown and must get no key (absence is not payment, #10600 review).
+        _payments.GetPaidOrderIdsAsync(Arg.Any<TenantId>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new HashSet<Guid> { _paidOrder });
         _shop.GetAllProductsAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns([
                 new ProductDto(Guid.NewGuid(), "Ремінь", "Інвентар", 28_000, 8, true, null),

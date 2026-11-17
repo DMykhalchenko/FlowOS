@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,9 +19,10 @@ public interface IShopOrderCheckoutClient
     Task<IReadOnlyList<CheckoutableShopOrderDto>> GetOutstandingOrdersAsync(
         TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
 
-    // The shop orders of the space that still owe money (same look-back): an order absent from this set is paid. The «Магазин» page reads it to say
-    // «оплачено» / «оплата при видачі» on a row of «Нові замовлення» without asking Payments order by order.
-    Task<IReadOnlySet<Guid>> GetUnpaidOrderIdsAsync(TenantId tenantId, CancellationToken cancellationToken);
+    // Which of these shop orders are PAID — positively found: a Payments order exists for it and nothing is outstanding on it. «Not unpaid» is not «paid»: an order whose
+    // Payments order is not provisioned yet (the outbox has not delivered OrderPlaced) or is outside the look-back is UNKNOWN, and unknown is not in the result. The «Магазин» page
+    // shows the key «Видати» only for a paid one — a key on an unknown order would hand goods over for nothing.
+    Task<IReadOnlySet<Guid>> GetPaidOrderIdsAsync(TenantId tenantId, IReadOnlyCollection<Guid> shopOrderIds, CancellationToken cancellationToken);
 }
 
 public sealed record CheckoutableShopOrderDto(
@@ -60,22 +62,29 @@ public sealed class ShopOrderCheckoutClient : IShopOrderCheckoutClient
             .ToList();
     }
 
-    public async Task<IReadOnlySet<Guid>> GetUnpaidOrderIdsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    public async Task<IReadOnlySet<Guid>> GetPaidOrderIdsAsync(
+        TenantId tenantId, IReadOnlyCollection<Guid> shopOrderIds, CancellationToken cancellationToken)
     {
+        var paid = new HashSet<Guid>();
+        if (shopOrderIds.Count == 0) return paid;
+
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<GetOutstandingOrdersInWindowQueryHandler>();
         var now = _clock.GetUtcNow();
-        var orders = await handler
+        var outstanding = await scope.ServiceProvider.GetRequiredService<GetOutstandingOrdersInWindowQueryHandler>()
             .HandleAsync(new GetOutstandingOrdersInWindowQuery(tenantId, now - LookBack, now), cancellationToken)
             .ConfigureAwait(false);
+        var owing = new HashSet<string>(
+            outstanding.Where(o => o.OutstandingKopecks > 0).Select(o => o.SubjectRef), StringComparer.Ordinal);
 
-        var unpaid = new HashSet<Guid>();
-        foreach (var order in orders)
+        var provisioner = scope.ServiceProvider.GetRequiredService<OrderProvisioner>();
+        foreach (var id in shopOrderIds)
         {
-            if (order.OutstandingKopecks > 0 && ShopOrderPaymentOrderId.TryParseOrderId(order.SubjectRef, out var shopOrderId))
-                unpaid.Add(shopOrderId);
+            var subjectRef = ShopOrderPaymentOrderId.For(id);
+            if (owing.Contains(subjectRef)) continue;
+            if (await provisioner.FindAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false) is not null)
+                paid.Add(id);
         }
 
-        return unpaid;
+        return paid;
     }
 }
