@@ -110,8 +110,12 @@ public sealed record StudioPublicHome(
     FlowOS.Web.SEO.StudioBusinessFacts? Business = null,
     // #7406, DEC-238 item 11 — how the space works (D19-S1) and, for a space that lets hours, what is free today and from what price (D19-S7). Null `Rental` is «no halls to let», or an own-schedule space.
     OperatingMode OperatingMode = OperatingMode.Rental,
-    CatalogRental? Rental = null)
+    CatalogRental? Rental = null,
+    // D19-S3, #10444 — the keys of the line under the name of the space, in the order the host chose; null reads as none chosen.
+    IReadOnlyList<string>? UnderNameKeys = null)
 {
+    public IReadOnlyList<string> UnderNameKeysOrEmpty => UnderNameKeys ?? [];
+
     // The counters of the tiles. Each is zero-safe, and a tile is drawn only when its section has something (D19-S2).
     public int PlanCount => Plans.Count;
     public int HallCount => HallsOrEmpty.Count;
@@ -374,6 +378,8 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             .Concat(halls.Where(h => h.PhotoUrl is not null).Select(h => h.PhotoUrl!))
             .ToList();
 
+        var conditionsRead = await ComposeConditionsAsync(sp, tenant.Id, cancellationToken).ConfigureAwait(false);
+
         return new StudioPublicHome(
             tenant.Name,
             tenant.Slug,
@@ -397,7 +403,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             tenant.SocialLinks.Select(l => new StudioPublicSocialLink(l.Network.ToString(), l.Url)).ToList(),
             tenant.Id.Value,
             rentingTeachers,
-            await ComposeConditionsAsync(sp, tenant.Id, cancellationToken).ConfigureAwait(false),
+            conditionsRead.Conditions,
             await ComposeNearbyAsync(sp, tenant.Id, cancellationToken).ConfigureAwait(false),
             await ComposeHallsAsync(sp, tenant.Id, halls, cancellationToken).ConfigureAwait(false),
             tenant.Accent?.Hex,
@@ -405,7 +411,8 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             tenant.AddressNote,
             await FlowOS.Web.SEO.StudioBusinessFacts.ReadAsync(sp, tenant, cancellationToken).ConfigureAwait(false),
             tenant.OperatingMode,
-            await CatalogScheduleReader.RentalOfAsync(sp, tenant, now, cancellationToken).ConfigureAwait(false));
+            await CatalogScheduleReader.RentalOfAsync(sp, tenant, now, cancellationToken).ConfigureAwait(false),
+            conditionsRead.UnderNameKeys);
     }
 
     // #8485 — the halls for rent. The searcher is nobody (an anonymous visitor): «безкоштовно для мене» is not drawn on the public page.
@@ -436,7 +443,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
     // only «Душ» has said nothing about access, and «немає: ліфт» would be a claim it never made.
     // One resolver for «Умови» and for the class sheet's badges: GetPlaceConditionsHandler (Application) does the
     // grouping, the culture, «немає:» and the own-amenity fallback; this only maps its values to the page's types.
-    private static async Task<StudioPublicConditions?> ComposeConditionsAsync(
+    private static async Task<(StudioPublicConditions? Conditions, IReadOnlyList<string> UnderNameKeys)> ComposeConditionsAsync(
         IServiceProvider sp, TenantId tenantId, CancellationToken cancellationToken)
     {
         var conditions = await sp.GetRequiredService<GetPlaceConditionsHandler>()
@@ -445,7 +452,8 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
                     tenantId, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName),
                 cancellationToken).ConfigureAwait(false);
 
-        return conditions.Groups.Count == 0
+        var underNameKeys = conditions.UnderNameKeys ?? [];
+        var groups = conditions.Groups.Count == 0
             ? null
             : new StudioPublicConditions(conditions.Groups
                 .Select(g => new StudioPublicConditionGroup(
@@ -456,5 +464,6 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
                         i.ShelterOutcome, i.ShelterTransferAfterMinutes, i.ShelterNote)).ToList(),
                     g.Missing))
                 .ToList());
+        return (groups, underNameKeys);
     }
 }

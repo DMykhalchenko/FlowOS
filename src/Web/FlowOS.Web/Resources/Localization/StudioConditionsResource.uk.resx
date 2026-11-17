@@ -148,4 +148,7 @@
   <data name="Sheet.MoreAria" xml:space="preserve">
     <value>ще {0}</value>
   </data>
+  <data name="Conditions.UnderName.Minutes" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
 </root>
