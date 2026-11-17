@@ -12,7 +12,7 @@
 |---|---|---|---|---|---|---|
 | Агент 1 | Tesseract | `flowos-engineering` | Tesseract | `flowos-dev-host` | flowos-engineering@proton.me | `Tesseract <flowos-engineering@proton.me>` |
 | Агент 2 | Brushka | `flowos-brushka` | Brushka | `brushka-host` | flowos-brushka@proton.me | `Brushka <flowos-brushka@proton.me>` |
-| Ревьюер (общий, второй) | — | `flowos-qualityassurance` | — | оба агентских хоста | — | не коммитит |
+| Ревьюер (общий, второй; по умолчанию вместе с владельцем — §3.6) | — | `flowos-qualityassurance` | — | оба агентских хоста | — | не коммитит |
 | Демон — сейчас | `flowos-daemon` | `flowos-devops` (PAT в `daemon-token.txt`) | — | VPS | — | — |
 | Демон — цель | `flowos-daemon` | **GitHub App** (см. §4), не пользователь | — | VPS | — | `flowos-daemon[bot]` |
 | Резерв | — | `flowos-devops` (освобождается после перехода демона на App) | — | — | — | — |
@@ -73,6 +73,12 @@
    хоста — осознанно: два агента ревьюят друг друга через него, а не через токены друг друга. QA в keyring на
    агентском хосте не нужен — ревью идёт PAT-файлом, поэтому его OAuth-вход из keyring убирается (правило 1).
 5. Все файлы токенов: каталог `~/.flowos/tokens/` режим `700`, файлы `600`, имя = роль, внутри только токен.
+6. **Ревьюеры по умолчанию — двое: `flowos-qualityassurance` и `DMykhalchenko`** (решение владельца в командном
+   чате, 2026-11-17, пока устное). `flowos pr open` / `issue finish` запрашивают оба ревью автоматически, а не
+   по одному на усмотрение агента. Это *запрошенные* ревьюеры; сколько одобрений требует защита `main`, задаёт
+   настройка ветки (§ *Branch protection* в `AGENTS.md`), а не этот пункт. Не измерено: как второй запрошенный
+   ревьюер влияет на нативный авто-мердж и на `flowos pr merge`; проверить в flowos-ops#2782 до включения по
+   умолчанию. Если автором PR оказывается `DMykhalchenko`, второй ревьюер не запрашивается (автор не ревьюит себя).
 
 ## 3a. Нормализация git-идентичности
 
