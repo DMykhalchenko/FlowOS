@@ -128,6 +128,55 @@ until you delete them yourself in Google Calendar: the platform does not change 
 disconnect. The "busy" ranges received from Google are deleted together with the connection. Deleting your account has the same effect: every connected Google
 integration is revoked and its tokens erased as part of account deletion (see "Your rights" below).
 
+## Google user data
+
+This section gathers, in one place, everything the platform does with data from your Google Account.
+It applies only to a practitioner (or a studio's administrator) who deliberately connects Google
+Calendar; it never applies to a student or client.
+
+**What Google user data the platform accesses.** Through the Google Calendar API, and only with your
+consent on Google's consent screen:
+
+- `calendar.app.created` — lets the platform create a separate secondary calendar named "FlowOS" in
+  your Google Account and create, change, and delete events in that calendar only. The platform does
+  not read your other calendars or their events.
+- `calendar.freebusy` — lets the platform ask Google only whether you are busy in a time range: the
+  start and end of busy periods, without event titles, attendees, or places.
+- The Google access token and refresh token issued to the platform when you grant consent. No other
+  Google data is accessed: not Gmail, Drive, Contacts, Photos, YouTube, your profile, or your
+  contacts.
+
+**How the platform uses Google user data.** Only to provide the scheduling features you chose: to
+write the title, time, and place of your classes (no student names, prices, or contact details) into
+the "FlowOS" calendar, to remove a class's event when the class is cancelled, and to avoid
+double-booking by checking busy periods. It is not used for advertising, profiling, or to train
+AI/ML models.
+
+**With whom the platform shares Google user data.** With no one. Google user data is sent only from
+the platform's servers to Google's own API to perform the actions above. The platform does not sell,
+transfer, or disclose it to any third party, and does not let humans read it except with your
+consent, for security, or to comply with the law. The platform's use and transfer of information
+received from Google APIs adheres to the
+[Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy),
+including the Limited Use requirements.
+
+**How the platform protects Google user data.** The Google access and refresh tokens are encrypted
+at rest (ASP.NET Data Protection) before they are stored, exist unencrypted only in memory for the
+moment a request is made to Google, and are never shown or exported in readable form to anyone,
+including platform staff. All traffic between you, the platform, and Google is encrypted in transit
+(HTTPS/TLS). Access to stored data is checked against the platform's permission system, and the data
+of one studio is isolated from every other studio.
+
+**How long Google user data is kept, and how to delete it.** Stored only while the connection is
+active. Click **Disconnect** in your settings (a teacher's "Google Calendar" section, or the studio's
+"Integrations" section): the stored tokens are deleted immediately, the busy periods received from
+Google are deleted with them, and the platform stops touching your Google Calendar from that moment.
+Deleting your FlowOS account has the same effect. The "FlowOS" calendar and its events stay in your
+Google Account until you delete the calendar yourself in Google Calendar. You can also revoke the
+platform's access at any time at
+[myaccount.google.com/permissions](https://myaccount.google.com/permissions); to ask for deletion of
+anything else, use the **Privacy** tab in your account settings.
+
 ## Your rights
 
 You can ask for a copy of your data, or ask for your account to be deleted, from the **Privacy** tab
