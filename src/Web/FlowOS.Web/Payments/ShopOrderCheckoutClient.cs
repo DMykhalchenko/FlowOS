@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Shop.Application.Commands;
 using Microsoft.Extensions.DependencyInjection;
+using ShopOrderId = FlowOS.Modules.Shop.Domain.ValueObjects.OrderId;
 
 namespace FlowOS.Web.Payments;
 
@@ -23,7 +27,14 @@ public interface IShopOrderCheckoutClient
     // Payments order is not provisioned yet (the outbox has not delivered OrderPlaced) or is outside the look-back is UNKNOWN, and unknown is not in the result. The «Магазин» page
     // shows the key «Видати» only for a paid one — a key on an unknown order would hand goods over for nothing.
     Task<IReadOnlySet<Guid>> GetPaidOrderIdsAsync(TenantId tenantId, IReadOnlyCollection<Guid> shopOrderIds, CancellationToken cancellationToken);
+
+    // #7514 / DEC-287 item 3 — «Отримати N ₴ і видати»: the settlement in Payments first, then the issue in Shop. Idempotent: what is already paid is not
+    // settled again and an order already issued is not an error. A failed issue leaves the settlement in «Оплати» and the order «до видачі»; the exception is rethrown.
+    Task<CollectAndIssueResult> CollectCashAndIssueAsync(TenantId tenantId, Guid shopOrderId, CancellationToken cancellationToken);
 }
+
+// SettledKopecks is what THIS call took (0 when the order was already paid); AlreadyIssued is true when another call issued it first.
+public sealed record CollectAndIssueResult(long SettledKopecks, bool AlreadyIssued);
 
 public sealed record CheckoutableShopOrderDto(
     string SubjectRef, string Description, long OutstandingKopecks, DateTimeOffset CreatedAt);
@@ -34,6 +45,8 @@ public sealed class ShopOrderCheckoutClient : IShopOrderCheckoutClient
     // in the past), so this is look-back only. Sized the same way ClassCheckoutClient's own window is:
     // to keep the list short rather than showing the client's whole order history.
     // Public: the «Магазин» page lists orders over the SAME window, and its «paid» read holds only while the two are equal (#10604).
+    private const string CashMethod = "cash";
+
     public static readonly TimeSpan LookBack = TimeSpan.FromDays(90);
 
     private readonly IServiceScopeFactory _scopeFactory;
@@ -87,5 +100,49 @@ public sealed class ShopOrderCheckoutClient : IShopOrderCheckoutClient
         }
 
         return paid;
+    }
+
+    public async Task<CollectAndIssueResult> CollectCashAndIssueAsync(TenantId tenantId, Guid shopOrderId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var subjectRef = ShopOrderPaymentOrderId.For(shopOrderId);
+
+        var order = await sp.GetRequiredService<OrderProvisioner>().FindAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("shop.order_payment_not_provisioned");
+
+        var now = _clock.GetUtcNow();
+        var outstanding = await sp.GetRequiredService<GetOutstandingOrdersInWindowQueryHandler>()
+            .HandleAsync(new GetOutstandingOrdersInWindowQuery(tenantId, now - LookBack, now), cancellationToken)
+            .ConfigureAwait(false);
+        var owing = outstanding.FirstOrDefault(o => o.OutstandingKopecks > 0 && o.SubjectRef == subjectRef);
+
+        var settled = 0L;
+        if (owing is not null)
+        {
+            try
+            {
+                await sp.GetRequiredService<RecordOfflinePaymentHandler>().HandleAsync(
+                    new RecordOfflinePaymentCommand(tenantId, order.Payee, order.ClientId, subjectRef, owing.OutstandingKopecks, owing.Description, CashMethod),
+                    cancellationToken).ConfigureAwait(false);
+                settled = owing.OutstandingKopecks;
+            }
+            catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Payment.OrderAlreadyRecorded)
+            {
+                // A concurrent call settled it first: the order is paid, which is all this step is for.
+            }
+        }
+
+        try
+        {
+            await sp.GetRequiredService<IssueOrderHandler>()
+                .HandleAsync(new IssueOrderCommand(tenantId, new ShopOrderId(shopOrderId)), cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "shop.order_already_issued")
+        {
+            return new CollectAndIssueResult(settled, AlreadyIssued: true);
+        }
+
+        return new CollectAndIssueResult(settled, AlreadyIssued: false);
     }
 }
