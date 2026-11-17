@@ -18,6 +18,7 @@ Release.Calendar.MyRequests
 Release.Conversion.OwnerRequest
 Release.Booking.RouteByOwner
 Release.Scheduling.ClassPlaceItem
+Release.Attendance.WalkInUnmarkedItem
 Release.Scheduling.MinBookingsCancel
 Release.Attendance.WhoCameSheet
 Release.Attendance.SealedRosterCorrection
