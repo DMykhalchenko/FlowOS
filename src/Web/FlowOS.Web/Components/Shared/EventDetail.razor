@@ -112,6 +112,7 @@
         <PageTitle>@_model.Title</PageTitle>
         <EventOwnerView Title="@_model.Title"
                              YouLead="@_ownerYouLead"
+                             LeaderOnly="@_ownerLeaderOnly"
                              OwnBookingId="@_myBookingId"
                              CanCancelOwn="@CanCancelBooking"
                              OnCancelOwn="@OpenCancelFromDock"
@@ -129,6 +130,10 @@
                              Busy="@_busy"
                              Notice="@_notice"
                              OnAdd="@OpenAddParticipantFromDock" />
+        @if (LeaderCannotComeRowShown)
+        {
+            @LeaderCannotComeRow
+        }
         @if (_substitutionOpen && _canReplaceLeader && _actor is { } substitutionActor)
         {
             @* DEC-255 D21-S1/S2 (#7432, boards EventOwner, Subst, DeskSubst) — the host's «Замінити» in the leader row opens the same sheet «Заміна викладача» the action «Марія не зможе → Замінити» opens. *@
@@ -1077,16 +1082,7 @@
            Once she has told the space the row says so and offers nothing: she stays the leader until the host puts someone else in. *@
         @if (LeaderCannotComeRowShown)
         {
-            <div class="ev-cannot-come" data-testid="leader-cannot-come">
-                <span class="ev-cannot-come-text">
-                    <span class="ev-cannot-come-title">@(_cannotComeAt is null ? Localizer["EventTeacher.CannotCome"] : Localizer["EventTeacher.CannotComeTold"])</span>
-                    <span class="ev-cannot-come-sub">@(_cannotComeAt is null ? string.Format(Localizer["EventTeacher.CannotComeSub"].Value, _model!.StudioName) : string.Format(Localizer["EventTeacher.CannotComeToldSub"].Value, _model!.StudioName))</span>
-                </span>
-                @if (_cannotComeAt is null)
-                {
-                    <button type="button" class="ev-cannot-come-link" disabled="@_busy" @onclick="OpenFindReplacement">@Localizer["EventTeacher.FindReplacement"]</button>
-                }
-            </div>
+            @LeaderCannotComeRow
         }
 
         @* D21-S1 (#10431, boards EventTeacherFind / DeskEventTeacherFind) — the step after «Знайти заміну»: what happens, who learns, and the two keys of the dock («Не зараз» · «Знайти заміну»). *@
@@ -1691,7 +1687,9 @@
     private bool OwnerViewShown => _ownerRoster is not null && _step == Step.None;
 
     // #10175 (D52-E11) — the viewer has the host's dock on this class (Edit, Message, …): the move of her own booking stays a row of the body, the board of that dock draws no fourth key.
-    private bool HostDockShown => OwnerViewShown || _canEdit;
+    // The leader's form of the owner view (board EventTeacher) keeps the leader's own dock — the host's keys are the host's (#10655).
+    private bool _ownerLeaderOnly;
+    private bool HostDockShown => (OwnerViewShown && !_ownerLeaderOnly) || _canEdit;
 
     private bool FollowerViewShown => _followerView && _myBookingId is null && !_joinedQueue && _step == Step.None;
 
@@ -2740,6 +2738,22 @@ else if (payOptions.Length == 1)
                 _ownerYouLead = leadsOwnClass;
             }
 
+            // #10655 (board EventTeacher, DEC-377) — the leader of a class in a space she does NOT host gets the owner view in its leader's form: the roster client answers role Leader for exactly her
+            // and null for anyone else, so a refusal leaves the old body. Behind the same flag as the other relation bodies; the host (whose roster is asked above) is not asked twice.
+            _ownerLeaderOnly = false;
+            if (_ownerRoster is null && !_canEdit && model is { TenantId: not null } leaderModel && _actor is { } leaderRosterViewer && leaderModel.InstructorActorId == leaderRosterViewer.Value
+                && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarFollowerDetail))
+            {
+                var leaderRoster = await RosterClient.GetAsync(leaderModel.TenantId.Value, SlotId, leaderRosterViewer, CancellationToken.None);
+                if (gen != _gen) return; // a newer load superseded this one
+                if (leaderRoster is { Role: FlowOS.Web.Booking.ClassRosterRole.Leader })
+                {
+                    _ownerRoster = leaderRoster;
+                    _ownerYouLead = true;
+                    _ownerLeaderOnly = true;
+                }
+            }
+
             // Owner review 2026-09-30 — the pay-timing choice is on screen from the start, so what this studio
             // can honour is resolved here, before the first render of it, rather than at the «Записатися» tap.
             // After RecomputeIdentityDerived: it reads _ownsThisClass.
@@ -3557,6 +3571,20 @@ else if (payOptions.Length == 1)
     // DEC-255 D21-S1 (#10431, boards EventTeacher / EventTeacherFind) — the leader who is NOT the host tells the space she cannot come. Offered only where ScheduleSlot.ReportLeaderCannotCome
     // would accept it: EventAccess gave her the action, the class is in a status it can change leader in (BookingOpen, Paused, Alarm), has not begun and is not a draft. `_cannotComeAt` is when she
     // told the space (null: she has not) — read, not guessed, so a reload keeps the row honest.
+    // D21-S1 (#10431, boards EventTeacher / DeskEventTeacher) — «Не зможете прийти?» under the numbers; once she has told the space it says so and offers nothing. One fragment for the old body and the leader's owner view.
+    private RenderFragment LeaderCannotComeRow => @<text>
+        <div class="ev-cannot-come" data-testid="leader-cannot-come">
+                <span class="ev-cannot-come-text">
+                    <span class="ev-cannot-come-title">@(_cannotComeAt is null ? Localizer["EventTeacher.CannotCome"] : Localizer["EventTeacher.CannotComeTold"])</span>
+                    <span class="ev-cannot-come-sub">@(_cannotComeAt is null ? string.Format(Localizer["EventTeacher.CannotComeSub"].Value, _model!.StudioName) : string.Format(Localizer["EventTeacher.CannotComeToldSub"].Value, _model!.StudioName))</span>
+                </span>
+                @if (_cannotComeAt is null)
+                {
+                    <button type="button" class="ev-cannot-come-link" disabled="@_busy" @onclick="OpenFindReplacement">@Localizer["EventTeacher.FindReplacement"]</button>
+                }
+            </div>
+    </text>;
+
     private bool _canReportCannotCome;
     private DateTimeOffset? _cannotComeAt;
 

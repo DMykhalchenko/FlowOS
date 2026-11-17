@@ -3908,7 +3908,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         PersonOccurrenceRoles.Teaching, EventAccess.For(new PersonOccurrence(Guid.NewGuid(), Upcoming, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Leads, false, false), new EventFacts(), PersonOccurrenceRoles.Teaching));
 
     private (Guid SlotId, Guid Leader, Guid Tenant, ISubstitutionClient Api, IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut) RenderCannotCome(
-        string status = "BookingOpen", DateTimeOffset? reportedAt = null, bool asHostOfTheSpace = false, EventAccessResult? access = null)
+        string status = "BookingOpen", DateTimeOffset? reportedAt = null, bool asHostOfTheSpace = false, EventAccessResult? access = null, FlowOS.Web.Booking.ClassRosterView? roster = null)
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -3920,6 +3920,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         api.GetLeaderReportAsync(Arg.Any<PlatformActorId>(), tenantId, id, Arg.Any<CancellationToken>()).Returns(reportedAt);
         Services.AddSingleton(api);
         UseFollowerDetail(flagOn: true, access ?? LeaderAccess);
+        Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => new FakeClassRosterClient(roster));
         JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
 
         if (asHostOfTheSpace)
@@ -3931,6 +3932,32 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
         return (id, leader, tenantId, api, cut);
+    }
+
+    // #10655 (board EventTeacher, DEC-377) — the leader of a class in a space she does not host is shown the owner view in its leader's form, not the old body.
+    [Fact]
+    public void TheLeaderOfAnotherSpacesClass_SeesTheLeadersOwnerView_WithNotesAndNoSum_AndTheReplacementRow()
+    {
+        var (_, _, _, _, cut) = RenderCannotCome(roster: OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole.Leader));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        var text = cut.Find(".eov").TextContent.Replace("\u00A0", " ");
+        Assert.Contains("Your class", text);
+        Assert.Contains("Ірина Шевчук", text);
+        Assert.Contains("note: після травми коліна", text);
+        Assert.DoesNotContain("₴", text.Replace("300 ₴", string.Empty));
+        Assert.Empty(cut.FindAll(".eov-strip:not(.eov-strip--three)"));
+        Assert.Empty(cut.FindAll(".ev-hero, .ev-where"));
+        Assert.Contains("Can't make it?", cut.Find("[data-testid=leader-cannot-come]").TextContent);
+    }
+
+    [Fact]
+    public void TheLeadersOwnerView_HasNoSumCell_OnlyBookedPaidAndQueued()
+    {
+        var (_, _, _, _, cut) = RenderCannotCome(roster: OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole.Leader));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Equal(3, cut.FindAll(".eov-strip .eov-cell").Count);
     }
 
     [Fact]

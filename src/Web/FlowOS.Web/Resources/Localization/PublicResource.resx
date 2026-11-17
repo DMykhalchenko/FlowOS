@@ -6396,6 +6396,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.Leader" xml:space="preserve">
     <value>leader</value>
   </data>
+  <data name="EventOwner.YouLeader" xml:space="preserve">
+    <value>you</value>
+  </data>
+  <data name="EventOwner.YourClass" xml:space="preserve">
+    <value>Your class</value>
+  </data>
   <data name="EventOwner.NotesHintLeaderOnly" xml:space="preserve">
     <value>notes — the leader only</value>
   </data>
