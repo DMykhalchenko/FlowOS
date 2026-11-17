@@ -975,6 +975,18 @@
   <data name="Booking.Way.MembershipNotCovering" xml:space="preserve">
     <value>не діє на це заняття</value>
   </data>
+  <data name="Booking.Way.MembershipNotCovering.Individual" xml:space="preserve">
+    <value>не діє на індивідуальні заняття</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering.Events" xml:space="preserve">
+    <value>не діє на майстер-класи й події</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering.Online" xml:space="preserve">
+    <value>не діє на онлайн-заняття</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering.Group" xml:space="preserve">
+    <value>не діє на групові заняття</value>
+  </data>
   <data name="Booking.Way.MembershipNone" xml:space="preserve">
     <value>немає активного абонемента</value>
   </data>

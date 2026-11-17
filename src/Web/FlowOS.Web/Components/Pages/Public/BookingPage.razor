@@ -711,7 +711,7 @@ else
                                 <span class="flow-radio-mark" aria-hidden="true"></span>
                                 <span class="bk-pay-way-text">
                                     <span class="bk-pay-way-name">@Localizer["Booking.Way.Membership"]</span>
-                                    <span class="bk-pay-way-why">@Localizer[_membershipNotCovering ? "Booking.Way.MembershipNotCovering" : "Booking.Way.MembershipNone"]</span>
+                                    <span class="bk-pay-way-why">@Localizer[_membershipNotCovering ? FlowOS.Web.Booking.PlanScopePhrase.ResourceKey(_notCoveringArea) : "Booking.Way.MembershipNone"]</span>
                                 </span>
                                 <span class="bk-pay-way-amount">—</span>
                             </button>
@@ -1297,6 +1297,7 @@ else
     private bool _hasMembership;
     // #6815 — holds a membership that excludes this individual session; stated, never offered.
     private bool _membershipNotCovering;
+    private FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope _notCoveringArea;
 
     // True once the interactive circuit's own first render has happened (OnAfterRender never runs during prerender). The guest field is focused
     // only then. DEC-331: the booking carries no GTM event marker — the funnel is counted by the server (EventRollup).
@@ -1931,8 +1932,15 @@ else
         var membershipId = await UsableMembership.FindForAsync(Slot.TenantId, client.Id.Value, SlotId, CancellationToken.None);
         // #6815 — resolved from the same lookup in the same pass, so the note and the (absent) coverage line
         // cannot both show; the pay step below it is the ordinary one either way.
-        _membershipNotCovering = membershipId is null
-            && await UsableMembership.HoldsNonCoveringMembershipAsync(Slot.TenantId, client.Id.Value, SlotId, CancellationToken.None);
+        _membershipNotCovering = false;
+        _notCoveringArea = FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope.None;
+        if (membershipId is null)
+        {
+            // #10467 — the line names the area of the class the plan does not cover; None keeps the generic phrase.
+            _notCoveringArea = await UsableMembership.NonCoveringAreaAsync(Slot.TenantId, client.Id.Value, SlotId, CancellationToken.None);
+            _membershipNotCovering = _notCoveringArea != FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope.None
+                || await UsableMembership.HoldsNonCoveringMembershipAsync(Slot.TenantId, client.Id.Value, SlotId, CancellationToken.None);
+        }
         return membershipId is not null;
     }
 

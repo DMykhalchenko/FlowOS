@@ -2036,7 +2036,8 @@ public sealed class BookingPageTests : FlowOSTestContext
         var cut = RenderReady(trialPolicy: null, hasMembership: true, individualSession: true);
 
         var muted = cut.Find(".bk-pay-way--muted");
-        Assert.Contains("doesn’t apply to this class", muted.TextContent, StringComparison.Ordinal);
+        // #10467 (D19-M3): the line names the area of the class — a one-to-one session here.
+        Assert.Contains("doesn’t apply to one-to-one sessions", muted.TextContent, StringComparison.Ordinal);
         Assert.Equal("true", muted.GetAttribute("aria-disabled"));
         Assert.NotEmpty(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)"));
     }

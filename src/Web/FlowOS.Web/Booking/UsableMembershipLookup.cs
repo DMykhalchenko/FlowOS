@@ -82,4 +82,17 @@ public sealed class UsableMembershipLookup
             .ConfigureAwait(false);
         return anyUsable is not null;
     }
+
+    /// <summary>
+    /// #10467 — the area the muted line of a non-covering plan names (<see cref="PlanScopePhrase.PrimaryArea"/>), or <see cref="PlanScope.None"/> when the client does not hold a usable
+    /// non-covering plan for this class. The same answer as <see cref="HoldsNonCoveringMembershipAsync"/>, so the line and the selection cannot disagree.
+    /// </summary>
+    public async Task<PlanScope> NonCoveringAreaAsync(TenantId tenantId, Guid clientId, Guid slotId, CancellationToken cancellationToken)
+    {
+        if (!await HoldsNonCoveringMembershipAsync(tenantId, clientId, slotId, cancellationToken).ConfigureAwait(false))
+            return PlanScope.None;
+
+        var areas = await _slotFormat.AreasAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
+        return PlanScopePhrase.PrimaryArea(areas);
+    }
 }
