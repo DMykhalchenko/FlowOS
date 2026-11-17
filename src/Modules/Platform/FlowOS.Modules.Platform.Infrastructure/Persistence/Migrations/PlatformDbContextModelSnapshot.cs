@@ -897,6 +897,13 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("power_outage_queue");
 
+                    b.Property<string>("UnderNameKeys")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("under_name_keys")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
                     b.HasKey("TenantId");
 
                     b.ToTable("place_characteristics", "platform");

@@ -393,6 +393,18 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
                 v => (IReadOnlyList<PlaceNearby>)v.ToList()));
             nearbyProp.HasDefaultValueSql("'[]'::jsonb");
+            // #10444 / D19-S3 — the keys of the line under the name, an ordered list of at most two; a row stored before the column reads as empty.
+            var underNameProp = b.Property(p => p.UnderNameKeys)
+             .HasColumnName("under_name_keys")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                 v => (IReadOnlyList<string>)(System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()));
+            underNameProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<string>>(
+                (a, c) => a != null && c != null && a.SequenceEqual(c),
+                v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
+                v => (IReadOnlyList<string>)v.ToList()));
+            underNameProp.HasDefaultValueSql("'[]'::jsonb");
             b.Ignore(p => p.DomainEvents);
         });
 
