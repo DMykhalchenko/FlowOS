@@ -145,7 +145,7 @@
             if (!_isPro) return;
 
             var now = Clock.GetUtcNow();
-            var orders = await Shop.GetOrdersInWindowAsync(tenant, now.AddDays(-90), now, CancellationToken.None);
+            var orders = await Shop.GetOrdersInWindowAsync(tenant, now - ShopOrderCheckoutClient.LookBack, now, CancellationToken.None);
             var open = orders.Where(o => o.Status is nameof(OrderStatus.Confirmed) or nameof(OrderStatus.Pending)).ToList();
             var paid = await Payments.GetPaidOrderIdsAsync(tenant, [.. open.Select(o => o.OrderId)], CancellationToken.None);
             _orders = [.. open

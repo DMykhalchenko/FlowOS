@@ -33,7 +33,8 @@ public sealed class ShopOrderCheckoutClient : IShopOrderCheckoutClient
     // #6488 — a Shop order has no "upcoming" half the way a class occurrence does (it is always placed
     // in the past), so this is look-back only. Sized the same way ClassCheckoutClient's own window is:
     // to keep the list short rather than showing the client's whole order history.
-    private static readonly TimeSpan LookBack = TimeSpan.FromDays(90);
+    // Public: the «Магазин» page lists orders over the SAME window, and its «paid» read holds only while the two are equal (#10604).
+    public static readonly TimeSpan LookBack = TimeSpan.FromDays(90);
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly TimeProvider _clock;
