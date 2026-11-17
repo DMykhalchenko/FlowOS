@@ -9883,4 +9883,52 @@
   <data name="SubscriptionLedger.GrantProFindPlaceholder" xml:space="preserve">
     <value>імʼя або slug</value>
   </data>
+  <data name="Shop.Issue.Title" xml:space="preserve">
+    <value>Замовлення № {0}</value>
+  </data>
+  <data name="Shop.Issue.TitleBare" xml:space="preserve">
+    <value>Замовлення</value>
+  </data>
+  <data name="Shop.Issue.Payment" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="Shop.Issue.OnIssue" xml:space="preserve">
+    <value>при видачі</value>
+  </data>
+  <data name="Shop.Issue.How" xml:space="preserve">
+    <value>Як платить</value>
+  </data>
+  <data name="Shop.Issue.WayCard" xml:space="preserve">
+    <value>Картка · Tap to Phone</value>
+  </data>
+  <data name="Shop.Issue.WayCash" xml:space="preserve">
+    <value>Готівка</value>
+  </data>
+  <data name="Shop.Issue.Note" xml:space="preserve">
+    <value>Спершу оплата, потім видача; якщо видача не пройде — оплата вже в «Оплати», замовлення лишається «до видачі».</value>
+  </data>
+  <data name="Shop.Issue.Collect" xml:space="preserve">
+    <value>Отримати {0} і видати</value>
+  </data>
+  <data name="Shop.Issue.CancelOrder" xml:space="preserve">
+    <value>Скасувати замовлення</value>
+  </data>
+  <data name="Shop.Issue.Waiting" xml:space="preserve">
+    <value>Чекаємо оплату…</value>
+  </data>
+  <data name="Shop.Issue.OpenTerminal" xml:space="preserve">
+    <value>Відкрити «Термінал by mono»</value>
+  </data>
+  <data name="Shop.Issue.ChargeFailed" xml:space="preserve">
+    <value>Оплата карткою не пройшла. Спробуйте ще раз або візьміть готівку.</value>
+  </data>
+  <data name="Shop.Issue.PaidNotIssued" xml:space="preserve">
+    <value>Оплачено, гроші в «Оплати», але видача не вдалася. Видайте замовлення зі списку.</value>
+  </data>
+  <data name="Shop.Issue.CancelFailed" xml:space="preserve">
+    <value>Не вдалося скасувати замовлення.</value>
+  </data>
+  <data name="Shop.Issue.Actions" xml:space="preserve">
+    <value>Дії</value>
+  </data>
 </root>

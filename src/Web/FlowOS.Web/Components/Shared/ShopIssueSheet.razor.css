@@ -1,0 +1,134 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* ShopIssueSheet (board ShopIssue): a short sheet — the order, how it is paid, one key. Nothing here scrolls sideways at 360. */
+.shi-title {
+    margin: 0 0 var(--space-1, 0.25rem);
+    font-family: var(--display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.shi-sub {
+    margin: 0 0 var(--space-3, 0.75rem);
+    color: var(--sumi-2);
+}
+
+.shi-lines {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.shi-line {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3, 0.75rem);
+    padding: var(--space-3, 0.75rem) 0;
+    border-bottom: 1px solid var(--line-row);
+    color: var(--sumi);
+}
+
+.shi-line-what {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.shi-line-sum {
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.shi-fact {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3, 0.75rem);
+    margin: 0;
+    padding: var(--space-3, 0.75rem) 0;
+    border-bottom: 1px solid var(--line-row);
+    color: var(--sumi-2);
+}
+
+.shi-fact-value {
+    color: var(--sumi);
+    font-weight: 600;
+}
+
+.shi-way-head {
+    margin: var(--space-4, 1rem) 0 var(--space-2, 0.5rem);
+    color: var(--sumi-2);
+    font-size: 0.875rem;
+}
+
+.shi-ways {
+    display: flex;
+    gap: var(--space-2, 0.5rem);
+}
+
+.shi-way {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+    border: 1px solid var(--line-row);
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--sumi-2);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.shi-way--on {
+    border-color: var(--take);
+    background: transparent;
+    color: var(--take-ink);
+}
+
+.shi-note {
+    margin: var(--space-3, 0.75rem) 0;
+    color: var(--sumi-2);
+    font-size: 0.875rem;
+}
+
+.shi-wait {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2, 0.5rem);
+    margin: var(--space-4, 1rem) 0 var(--space-2, 0.5rem);
+    color: var(--sumi-2);
+}
+
+.shi-dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--take);
+}
+
+.shi-open {
+    display: inline-block;
+    margin-bottom: var(--space-3, 0.75rem);
+    color: var(--take-ink);
+    font-weight: 600;
+}
+
+.shi-error {
+    margin: var(--space-3, 0.75rem) 0;
+    color: var(--rose-ink, var(--sumi));
+}
+
+.shi-cancel-order {
+    display: block;
+    margin: var(--space-2, 0.5rem) 0;
+    padding: var(--space-2, 0.5rem) 0;
+    border: 0;
+    background: transparent;
+    color: var(--rose-ink, var(--sumi-2));
+    font: inherit;
+    cursor: pointer;
+}
+
+.shi-cancel-order:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

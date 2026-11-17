@@ -18,8 +18,8 @@
 
 @* «Магазин» (owner 04.11, boards Shop / ShopIssue / DeskShop): ONE working page — the new orders to hand over above the goods — not a settings
    category and not the feed cell «Замовлення». Phone screen of #10600; the 1440 right panel and the sheet of an UNPAID «Видати» («Отримати N ₴ і видати»,
-   settle then issue) are #10601, which needs #7514 — so a row that still owes money shows its status line and no key yet, never a key that does nothing.
-   A PAID order is handed over at once (D30-S2): the row leaves the list when IssueOrderAsync answers. Pro-gated like the category it replaces. *@
+   settle then issue, ShopIssueSheet) are #10601. A PAID order is handed over at once (D30-S2): the row leaves the list when IssueOrderAsync answers; an UNPAID one opens the sheet
+   where the money is taken first. Pro-gated like the category it replaces. *@
 
 <PageTitle>@Localizer["Shop.Page.Title"] — FlowOS</PageTitle>
 
@@ -66,16 +66,22 @@
                     </span>
                     <span class="shp-pay @(row.Paid ? "shp-pay--paid" : "")">@row.PayLine</span>
                 </span>
-                @if (row.Paid)
-                {
-                    <button type="button" class="shp-issue" aria-label="@Localizer["Shop.Page.IssueFor", number]" disabled="@(_issuing == row.OrderId)"
-                            @onclick="() => IssueAsync(row.OrderId)">@Localizer["Shop.Page.Issue"]</button>
+                @{
+                    var rowId = row.OrderId;
+                    var rowNumber = number;
                 }
+                <button type="button" class="shp-issue" aria-label="@Localizer["Shop.Page.IssueFor", number]" disabled="@(_issuing == row.OrderId)" data-testid="@(row.Paid ? "shop-issue" : "shop-issue-unpaid")"
+                        @onclick="() => IssueKeyAsync(rowId, rowNumber)">@Localizer["Shop.Page.Issue"]</button>
             </div>
         }
         @if (_issueError is not null)
         {
             <p class="shp-error" role="alert">@_issueError</p>
+        }
+        @if (_issueSheet is { } sheetRow && _tenant is { } sheetTenant)
+        {
+            <ShopIssueSheet Tenant="sheetTenant" OrderId="sheetRow.OrderId" Number="_issueSheetNumber" Buyer="@sheetRow.Buyer" Lines="sheetRow.Lines" TotalKopecks="sheetRow.TotalKopecks"
+                            OnClose="CloseIssueSheet" OnIssued="DropIssueSheetRow" OnCancelled="DropIssueSheetRow" />
         }
 
         <div class="shp-sec"><span>@Localizer["Shop.Page.Products"]</span><a class="shp-add" href="/admin/shop/products/new">@Localizer["Shop.Page.Add"]</a></div>
@@ -109,7 +115,10 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private sealed record OrderRow(Guid OrderId, string Buyer, string What, bool Paid, string PayLine);
+    private sealed record OrderRow(Guid OrderId, string Buyer, string What, bool Paid, string PayLine, IReadOnlyList<OrderLineItemDto> Lines, long TotalKopecks);
+
+    private OrderRow? _issueSheet;
+    private int _issueSheetNumber;
 
     private TenantId? _tenant;
     private SpaceMark? _space;
@@ -164,6 +173,34 @@
         }
     }
 
+    // A paid order is handed over at once; an unpaid one opens the sheet where the money is taken first.
+    private async Task IssueKeyAsync(Guid orderId, int number)
+    {
+        if (_orders.FirstOrDefault(r => r.OrderId == orderId) is not { } row)
+            return;
+
+        if (row.Paid)
+            await IssueAsync(orderId);
+        else
+            OpenIssueSheet(orderId, number);
+    }
+
+    private void OpenIssueSheet(Guid orderId, int number)
+    {
+        _issueSheet = _orders.FirstOrDefault(r => r.OrderId == orderId);
+        _issueSheetNumber = number;
+    }
+
+    private void CloseIssueSheet() => _issueSheet = null;
+
+    private void DropIssueSheetRow()
+    {
+        if (_issueSheet is { } row)
+            _orders = [.. _orders.Where(r => r.OrderId != row.OrderId)];
+
+        _issueSheet = null;
+    }
+
     private async Task IssueAsync(Guid orderId)
     {
         if (_tenant is not { } tenant || _issuing is not null) return;
@@ -205,7 +242,9 @@
             string.IsNullOrWhiteSpace(o.ClientDisplayName) ? "—" : o.ClientDisplayName,
             what,
             paid,
-            paid ? Localizer["Shop.Page.Paid", total].Value : Localizer["Shop.Page.PayOnIssue", total].Value);
+            paid ? Localizer["Shop.Page.Paid", total].Value : Localizer["Shop.Page.PayOnIssue", total].Value,
+            o.LineItems,
+            o.TotalKopecks);
     }
 
     // The board lists goods as the studio keeps them; what runs low is not reordered, only marked.

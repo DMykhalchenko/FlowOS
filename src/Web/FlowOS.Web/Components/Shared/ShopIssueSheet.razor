@@ -1,0 +1,243 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* ShopIssueSheet — «Видати» of an UNPAID order (board ShopIssue, D30-S3, K7; #10601, #7514): what was ordered, «Оплата · при видачі», «Як платить» (Картка · Tap to Phone / Готівка) and the one key
+   «Отримати N ₴ і видати». The money comes first: cash is settled and the order issued in one step (IShopOrderCheckoutClient.CollectCashAndIssueAsync, #7514); a card starts a terminal attempt, the
+   operator's phone opens «Термінал by mono», and the order is handed over only when the payment is Completed. A failed issue leaves the payment in «Оплати» and the order «до видачі». *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Payments.Domain.Aggregates
+@using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Shop
+@implements IDisposable
+@inject IShopOrderCheckoutClient Payments
+@inject IShopAdminClient Shop
+@inject NavigationManager Nav
+@inject TimeProvider Clock
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<ShopIssueSheet> Logger
+
+<FlowSheet Label="@Title" LabelledBy="shi-title" OnClose="CloseAsync" CssClass="shi-sheet" HidesDock="true">
+    <h2 class="shi-title" id="shi-title">@Title</h2>
+    <p class="shi-sub">@Buyer</p>
+
+    <ul class="shi-lines" data-testid="shop-issue-lines">
+        @foreach (var line in Lines)
+        {
+            <li class="shi-line"><span class="shi-line-what">@LineText(line)</span><span class="shi-line-sum">@PublicPriceDisplay.Format(line.LineTotalKopecks)</span></li>
+        }
+    </ul>
+    <p class="shi-fact"><span>@Localizer["Shop.Issue.Payment"]</span><span class="shi-fact-value">@Localizer["Shop.Issue.OnIssue"]</span></p>
+
+    @if (_charge is { DeeplinkUrl: { } deeplink })
+    {
+        <p class="shi-wait" role="status" data-testid="shop-issue-waiting"><span class="shi-dot" aria-hidden="true"></span>@Localizer["Shop.Issue.Waiting"]</p>
+        <a class="shi-open" href="@deeplink" target="_blank" rel="noopener" data-testid="shop-issue-terminal">@Localizer["Shop.Issue.OpenTerminal"]</a>
+    }
+    else
+    {
+        <div class="shi-way-head">@Localizer["Shop.Issue.How"]</div>
+        <div class="shi-ways" role="radiogroup" aria-label="@Localizer["Shop.Issue.How"]">
+            <button type="button" role="radio" class="@("shi-way" + (_way == PayWay.Card ? " shi-way--on" : string.Empty))" aria-checked="@(_way == PayWay.Card ? "true" : "false")"
+                    data-testid="shop-issue-way-card" @onclick="() => _way = PayWay.Card">@Localizer["Shop.Issue.WayCard"]</button>
+            <button type="button" role="radio" class="@("shi-way" + (_way == PayWay.Cash ? " shi-way--on" : string.Empty))" aria-checked="@(_way == PayWay.Cash ? "true" : "false")"
+                    data-testid="shop-issue-way-cash" @onclick="() => _way = PayWay.Cash">@Localizer["Shop.Issue.WayCash"]</button>
+        </div>
+        <p class="shi-note">@Localizer["Shop.Issue.Note"]</p>
+    }
+
+    @if (_message is not null)
+    {
+        <p class="shi-error" role="alert" data-testid="shop-issue-error">@_message</p>
+    }
+
+    <button type="button" class="shi-cancel-order" data-testid="shop-issue-cancel-order" disabled="@_busy" @onclick="CancelOrderAsync">@Localizer["Shop.Issue.CancelOrder"]</button>
+    <div class="shi-keys"><ActionRow Keys="Keys" Variant="dock" ButtonClass="shi-key" Label="@Localizer["Shop.Issue.Actions"]" /></div>
+</FlowSheet>
+
+@code {
+    private enum PayWay { Card, Cash }
+
+    [Parameter, EditorRequired] public TenantId Tenant { get; set; }
+
+    [Parameter, EditorRequired] public Guid OrderId { get; set; }
+
+    [Parameter] public int Number { get; set; }
+
+    [Parameter] public string Buyer { get; set; } = string.Empty;
+
+    [Parameter] public IReadOnlyList<OrderLineItemDto> Lines { get; set; } = [];
+
+    [Parameter] public long TotalKopecks { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    /// <summary>The order is handed over (or was already): the page drops its row and closes the sheet.</summary>
+    [Parameter, EditorRequired] public EventCallback OnIssued { get; set; }
+
+    /// <summary>The order is cancelled from the sheet: the page drops its row and closes the sheet.</summary>
+    [Parameter] public EventCallback OnCancelled { get; set; }
+
+    private static readonly TimeSpan PollEvery = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan PollFor = TimeSpan.FromMinutes(10);
+
+    private PayWay _way = PayWay.Cash;
+    private bool _busy;
+    private string? _message;
+    private ShopCardCharge? _charge;
+    private CancellationTokenSource? _poll;
+
+    private string Title => Number > 0 ? Localizer["Shop.Issue.Title", Number].Value : Localizer["Shop.Issue.TitleBare"].Value;
+
+    private IReadOnlyList<DockKey> Keys =>
+    [
+        new DockKey(Localizer["Shop.Issue.Collect", PublicPriceDisplay.Format(TotalKopecks)].Value, "check", EventCallback.Factory.Create(this, CollectAsync), DockKeyKind.Primary, Enabled: !_busy && _charge is null),
+    ];
+
+    private string LineText(OrderLineItemDto line) => line.Quantity > 1 ? $"{line.ProductName} ×{line.Quantity}" : line.ProductName;
+
+    private async Task CollectAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _message = null;
+        try
+        {
+            if (_way == PayWay.Cash)
+            {
+                await Payments.CollectCashAndIssueAsync(Tenant, OrderId, CancellationToken.None);
+                await OnIssued.InvokeAsync();
+                return;
+            }
+
+            var charge = await Payments.StartCardChargeAsync(Tenant, OrderId, Nav.BaseUri, CancellationToken.None);
+            if (charge.ErrorCode is { } code)
+            {
+                _message = DomainErrorLocalizer.Localize(code);
+                return;
+            }
+
+            _charge = charge;
+            StartPolling(charge.PaymentId!.Value);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Collecting and handing over order {OrderId} failed for tenant {TenantId}", OrderId, Tenant);
+            _message = Localizer["Shop.Page.IssueFailed"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void StartPolling(Guid paymentId)
+    {
+        _poll?.Cancel();
+        _poll = new CancellationTokenSource();
+        _ = PollAsync(paymentId, _poll.Token);
+    }
+
+    private async Task PollAsync(Guid paymentId, CancellationToken ct)
+    {
+        var until = Clock.GetUtcNow() + PollFor;
+        try
+        {
+            using var timer = new PeriodicTimer(PollEvery);
+            while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false) && Clock.GetUtcNow() < until)
+            {
+                if (await CheckAsync(paymentId, ct).ConfigureAwait(false))
+                    return;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    // True when the poll can stop: the payment is settled (and the order handed over), or it ended without money.
+    internal async Task<bool> CheckAsync(Guid paymentId, CancellationToken ct)
+    {
+        var status = await Payments.GetChargeStatusAsync(Tenant, paymentId, ct).ConfigureAwait(false);
+        switch (status)
+        {
+            case null:
+                return true;
+            case nameof(PaymentStatus.Completed) or nameof(PaymentStatus.Accepted):
+                await InvokeAsync(HandOverAsync).ConfigureAwait(false);
+                return true;
+            case nameof(PaymentStatus.Failed) or nameof(PaymentStatus.Expired):
+                await InvokeAsync(() =>
+                {
+                    _charge = null;
+                    _message = Localizer["Shop.Issue.ChargeFailed"].Value;
+                    StateHasChanged();
+                }).ConfigureAwait(false);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private async Task HandOverAsync()
+    {
+        try
+        {
+            await Shop.IssueOrderAsync(Tenant, OrderId, CancellationToken.None);
+        }
+        catch (InvalidOperationException ex) when (ex.Message is "shop.order_already_issued")
+        {
+        }
+        catch (Exception ex)
+        {
+            // The money is in «Оплати» and the order stays «до видачі»: the operator hands it over from the page.
+            Logger.LogError(ex, "Handing over order {OrderId} after a card payment failed for tenant {TenantId}", OrderId, Tenant);
+            _charge = null;
+            _message = Localizer["Shop.Issue.PaidNotIssued"].Value;
+            StateHasChanged();
+            return;
+        }
+
+        await OnIssued.InvokeAsync();
+    }
+
+    private async Task CancelOrderAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _message = null;
+        try
+        {
+            await Shop.CancelOrderAsync(Tenant, OrderId, CancellationToken.None);
+            await OnCancelled.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Cancelling order {OrderId} failed for tenant {TenantId}", OrderId, Tenant);
+            _message = Localizer["Shop.Issue.CancelFailed"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        _poll?.Cancel();
+        await OnClose.InvokeAsync();
+    }
+
+    public void Dispose() => _poll?.Cancel();
+}
