@@ -23,6 +23,17 @@ public sealed partial class CalendarPhoneLayoutCssGuardTests
     [GeneratedRegex(@"\.fcal-shell--phone \.fcal-pin\s*\{[^}]*background:\s*var\(--paper\) var\(--bg-grad\) fixed", RegexOptions.Singleline)]
     private static partial Regex PinnedUnitIsOnThePageGradient();
 
+    // Owner 17.11 (#10672, board CalendarMonth): choosing a date mutes nothing — the grid never recedes (opacity) while the day's panel is open.
+    [Fact]
+    public void ChoosingADate_DoesNotDimTheMonthGrid()
+    {
+        var css = Calendar();
+
+        Assert.DoesNotMatch(new Regex(@"\.fcal-shell--has-panel[^{]*\.fcal-grid\s*\{[^}]*opacity", RegexOptions.Singleline), css);
+        // The positive half: the selected day is still the filled ink circle (the phone's «pick» state), so the rule above is not absent for lack of a selected style.
+        Assert.Matches(new Regex(@"\.fcal-shell--phone \.fcal-cell--pick \.fcal-cell-num\s*\{[^}]*background:\s*var\(--sumi\)", RegexOptions.Singleline), css);
+    }
+
     [Fact]
     public void TheEmptyDayAndWeek_AreNotPlacedByANumberFittedToAScreen()
     {
