@@ -665,3 +665,27 @@ FeedNarrowedDark, ActualDark, InboxDark, AttendDark, PayDark, PaymentsDark, Achi
 | /s/{Slug}/book/{SlotId} | W7-03, W14-01, W14-02 |
 | /s/{Slug}/classes | W7-02 |
 | /settings | W1-M6-01 |
+| /account/phone-claim | PhoneClaim, PhoneClaimNo, PhoneClaimDone, DeskPhoneClaim (три збої — спільна LinkExpired) |
+| /admin/crm/import | ImportClientsPaste, ImportClients, ImportClientsGoogle, ImportClientsFix, ImportClientsDone, DeskImportClients |
+| /admin/demand | Demand, DeskDemand, DemandEmpty |
+| /admin/learning-paths | Learning |
+| /b/{Token} | BookingLink, BookingLinkPayFailed |
+| /classes | ClassCatalogue, ClassCatalogueIndex, DeskClassCatalogue |
+| /classes/{City} | ClassCatalogue, DeskClassCatalogueCity |
+| /classes/{City}/{Group} | ClassCatalogue, DeskClassCatalogue |
+| /classes/{City}/{Group}/{District} | ClassCatalogueDistrict, DeskClassCatalogueDistrict |
+| /guides | Guides, DeskGuides |
+| /guides/{Slug} | Guide, DeskGuide |
+| /help | HelpIndex, DeskHelpIndex |
+| /help/{Slug} | HelpArticle, DeskHelpArticle |
+| /me/account | MeOwner, MeOwnerPhoto, MeStudent, DeskMenuPlacesSpace |
+| /me/messages | InboxChats, InboxMsgsEmpty, DeskInboxEmpty |
+| /me/messages/c/{ConversationId} | ChatTeam, ChatTeacher, ChatMeta, DeskChatTeam |
+| /me/messages/c/new | NewChat, ChatNewEmpty, DeskNewChat |
+| /practitioner/find-hall | FindHall, FindHallWhen, FindHallDuration, FindHallWhere, BookHall |
+| /practitioner/overview | OverviewTeacher |
+| /practitioner/spaces/new | NewSpace, NewSpace2, NewSpace3, NewSpace4, NewSpace5, NewSpaceQuota, DeskWizard |
+| /practitioner/students | MyStudents, DeskMyStudents, MyStudentsEmpty |
+| /practitioner/students/{PersonId} | MyStudentCard, DeskMyStudents, MyStudentCardMore |
+
+Строки нижче (з #8056) названі іменами дощок з [`board-index.md`](board-index.md), а не W-номерами: після 26.10 дошки живуть у `canvas/` під іменами. Повний набір станів кожного маршруту — у `board-index.md`; тут лише головні дошки, щоб `page-screen-map-check.ps1` бачив маршрут.

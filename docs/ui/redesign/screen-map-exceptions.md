@@ -7,6 +7,7 @@ Trace ID: D44-A3, DEC-345
 | Маршрут | Причина | Рішення |
 |---|---|---|
 | /account/complete-facebook-signup-form | форма завершення входу через Facebook, без дошки за правилом | D32-A8 |
+| /account/settings | сторінка-перенаправлення на `/settings` (#8355), власного екрана немає — дошки в рядку `/settings` | DEC-186 (I9), #8355 |
 | /account/sign-out | вихід — без сторінки на екрані | D32-K-X1 |
 | /admin/attendance | сторінка-перенаправлення без власного екрану; переходить у таблицю редиректів | DEC-186 (I9) |
 | /admin/bookings | сторінка-перенаправлення без власного екрану; переходить у таблицю редиректів | DEC-186 (I9) |
@@ -64,6 +65,7 @@ Trace ID: D44-A3, DEC-345
 | /practitioner/schedule | зливається в `/calendar` (джерело «Простори») — дошка у цільового маршруту (route-map #122) | DEC-186 (I3) |
 | /practitioner/collaborations | → ячейка/шторка «Контакти · Співпраці» (route-map #103) | DEC-186 (I8) |
 | /practitioner/rent-charges | → ячейка «Оплати» (route-map #121) | DEC-186 (I8) |
+| /practitioner/spaces/new-hall | вхід «Додати зал» майстра приміщень, темний за прапором `Release.Spaces.PremisesWizard` (без прапора — 404); сам майстер має дошки `NewSpace*`, а сторінка — його тонка обгортка, яку остання скиба шляху прибирає (docs/ui/pages/practitioner/venues/spec.md → Premises wizard) | #7359, #8136 |
 | /practitioner/trust | → таблиця редиректів, ціль SettingsDeepLinks.TrustCellRoute (route-map #127) | DEC-186 (I9) |
 | /practitioner/venues | видаляється — розділ правки профілю простору, ціль `/profile` (route-map #128) | DEC-186 (I5) |
 | /activate | остаётся без змін — поза межами редизайну фази 1 (route-map #13 «остаётся») | route-map.md; власник 2026-10-19 (#7700) |
