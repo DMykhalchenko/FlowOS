@@ -209,6 +209,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<GetPlaceCharacteristicsHandler>();
         services.AddScoped<SetPlaceAmenitiesHandler>();
         services.AddScoped<SetPlacePowerOutageQueueHandler>();
+        services.AddScoped<SetPlaceUnderNameLineHandler>();
         services.AddScoped<GetPlacePowerOutageHandler>();
         services.AddScoped<GetPlaceAmenitiesHandler>();
         services.AddScoped<SetPlaceNearbyHandler>();

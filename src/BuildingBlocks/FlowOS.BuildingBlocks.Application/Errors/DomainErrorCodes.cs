@@ -42,6 +42,10 @@ public static class DomainErrorCodes
 
         // #7664 / D48 — amenities of a place.
         public const string AmenityUnknown = "place.amenity_unknown";
+        // #10444 / D19-S3 — the line under the name of a space.
+        public const string UnderNameLimit = "place.under_name_limit";
+        public const string UnderNameDuplicate = "place.under_name_duplicate";
+        public const string UnderNameKeyUnknown = "place.under_name_key_unknown";
         public const string AmenityDuplicate = "place.amenity_duplicate";
         public const string AmenityKeyInvalid = "place.amenity_key_invalid";
         public const string AmenityDetailMismatch = "place.amenity_detail_mismatch";

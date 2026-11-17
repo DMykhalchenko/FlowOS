@@ -32,7 +32,8 @@ internal sealed record HostProvisioningRequest(
     IReadOnlyList<PlaceAmenityDto>? Amenities = null,
     IReadOnlyList<OwnAmenityDto>? OwnAmenities = null,
     IReadOnlyList<PlaceNearbyItemDto>? Nearby = null,
-    string? PowerOutageQueue = null);
+    string? PowerOutageQueue = null,
+    IReadOnlyList<string>? UnderNameKeys = null);
 
 internal enum HostProvisioningOutcome
 {
@@ -72,6 +73,7 @@ internal sealed class HostProvisioning
     private readonly SetPlaceAmenitiesHandler _amenities;
     private readonly SetPlaceNearbyHandler _nearby;
     private readonly SetPlacePowerOutageQueueHandler _powerQueue;
+    private readonly SetPlaceUnderNameLineHandler _underName;
     private readonly PlatformDbContext _db;
 
     public HostProvisioning(
@@ -85,6 +87,7 @@ internal sealed class HostProvisioning
         SetPlaceAmenitiesHandler amenities,
         SetPlaceNearbyHandler nearby,
         SetPlacePowerOutageQueueHandler powerQueue,
+        SetPlaceUnderNameLineHandler underName,
         PlatformDbContext db)
     {
         _users = users;
@@ -97,6 +100,7 @@ internal sealed class HostProvisioning
         _amenities = amenities;
         _nearby = nearby;
         _powerQueue = powerQueue;
+        _underName = underName;
         _db = db;
     }
 
@@ -183,6 +187,10 @@ internal sealed class HostProvisioning
 
             if (!string.IsNullOrWhiteSpace(request.PowerOutageQueue))
                 await _powerQueue.HandleAsync(new SetPlacePowerOutageQueueCommand(tenantId, request.PowerOutageQueue, request.Email), cancellationToken).ConfigureAwait(false);
+
+            // After the amenities and the nearby rows: the line may name only a row the space has.
+            if (request.UnderNameKeys is { Count: > 0 })
+                await _underName.HandleAsync(new SetPlaceUnderNameLineCommand(tenantId, request.UnderNameKeys, request.Email), cancellationToken).ConfigureAwait(false);
 
             if (transaction is not null)
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

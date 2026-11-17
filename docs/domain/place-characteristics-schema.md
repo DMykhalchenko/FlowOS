@@ -98,6 +98,14 @@ read through `ICatalogueReader`) plus up to 10 **own** ones, stored as `jsonb` o
 | Choice | `Choice` | one of the catalogue's options |
 | Shelter | `ShelterWhere`, `ShelterMinutes`, `ShelterOutcome`, `ShelterTransferAfterMinutes`, `ShelterNote` | text ≤ 120; minutes 0–30 (0 = inside the building); outcome `PauseAndShelter` (default) · `ContinueOnSite` · `Cancel`; transfer threshold 1–240, default 45, only for `PauseAndShelter`; note ≤ 300 |
 
+### The line under the name (DEC-238 item 6 / D19-S3, #10444)
+
+`PlaceCharacteristics.UnderNameKeys` (`under_name_keys`, jsonb, `[]` by default): at most **2** keys, in the host's order, each a key of the
+space's **own** system amenities (the catalogue key as it is) or of one of its «Поруч» rows (`nearby.<Kind>`, e.g. `nearby.Metro`). Own free-text
+amenities have no key and cannot be chosen. Refused with `place.under_name_limit` (a third key), `place.under_name_duplicate`, `place.under_name_key_unknown`
+(a key the space does not have). Removing an amenity or a nearby row removes its key from the line in the same write. Command: `SetPlaceUnderNameLineCommand`
+(empty list clears); event `PlaceUnderNameLineUpdated`. The wizard row «Під назвою на сторінці · до 2 ›» and the line on /s are the next layers of #10444.
+
 A hall-level override (a nullable set of the same fields on a hall that differs from the place) is
 ratified in DEC-359 and **not built**: the place is the default and the only level today.
 
