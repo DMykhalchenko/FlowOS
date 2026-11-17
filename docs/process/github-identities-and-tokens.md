@@ -115,7 +115,8 @@
   - **Создано владельцем 2026-11-17 под именем `flowos-daemon-app`** (`flowos-daemon` на GitHub не подошло; имя
     не совпадает с опечаточным аккаунтом `flowos-deamon` из §1). Измерено на странице приложения: права —
     `checks`, `statuses`, `contents`, `issues`, `pull_requests`: write, `metadata`: read; webhook выключен.
-    Не установлено (на странице установки кнопка «Install», не «Installed»). Права `Projects` не выданы:
+    Установлено владельцем 2026-11-17 только на `DMykhalchenko/FlowOS` и `DMykhalchenko/flowos-ops` (измерено на странице
+    установки; права при установке — те же, без `Projects`). Права `Projects` не выданы:
     в форме приложения репозиторное `Projects` — это старые classic-проекты, а доска «FlowOS Roadmap» —
     Projects v2. Не измерено: чей это проект — у `gh` нет скоупа `read:project`, поэтому владельца доски (аккаунт
     `DMykhalchenko` имеет тип User) прочитать не удалось. Не проверено и то, может ли приложение писать в Projects v2
