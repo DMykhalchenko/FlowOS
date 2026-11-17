@@ -236,7 +236,6 @@
     border-radius: 2px;
     appearance: none;
     background: var(--line-1);
-    color: var(--take);
     accent-color: var(--take);
 }
 
