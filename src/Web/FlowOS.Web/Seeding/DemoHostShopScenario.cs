@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Orders;
@@ -20,6 +21,8 @@ internal sealed class DemoHostShopScenario : ISeedScenario
 {
     private const string TenantSlug = "demo-s7";
     private const string Category = "Інвентар";
+    private const string MatName = "Килимок 4 мм";
+    private const int LowStockThreshold = 3;
 
     public string Name => "demo-host-shop";
 
@@ -29,12 +32,19 @@ internal sealed class DemoHostShopScenario : ISeedScenario
             return;
 
         var tenantId = studio.Id;
-        if (await services.GetRequiredService<IProductRepository>().CountByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false) > 0)
+        var products = await services.GetRequiredService<IProductRepository>().GetAllByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        if (products.Count > 0)
+        {
+            // A stand seeded before the low-stock threshold existed (#7334): the mat gets it once, so the red «залишилось 2» of the board can be compared.
+            if (products.FirstOrDefault(p => p.Name == MatName && p.LowStockThreshold is null) is { } seededMat)
+                await SetMatThresholdAsync(services, tenantId, seededMat.Id, cancellationToken).ConfigureAwait(false);
             return;
+        }
 
         var watermark = await DemoPeople.OutboxWatermarkAsync(services, cancellationToken).ConfigureAwait(false);
         var createProduct = services.GetRequiredService<CreateProductHandler>();
-        var mat = await createProduct.HandleAsync(new CreateProductCommand(tenantId, "Килимок 4 мм", Category, 120_000, Stock: 2), cancellationToken).ConfigureAwait(false);
+        var mat = await createProduct.HandleAsync(new CreateProductCommand(tenantId, MatName, Category, 120_000, Stock: 3), cancellationToken).ConfigureAwait(false);
+        await SetMatThresholdAsync(services, tenantId, new ProductId(mat.Id), cancellationToken).ConfigureAwait(false);
         var block = await createProduct.HandleAsync(new CreateProductCommand(tenantId, "Блок для йоги", Category, 35_000, Stock: 12), cancellationToken).ConfigureAwait(false);
         await createProduct.HandleAsync(new CreateProductCommand(tenantId, "Ремінь", Category, 28_000, Stock: 8), cancellationToken).ConfigureAwait(false);
         await createProduct.HandleAsync(new CreateProductCommand(tenantId, "Сертифікат на 5 занять", "Сертифікати", 110_000, Stock: 0), cancellationToken).ConfigureAwait(false);
@@ -63,4 +73,8 @@ internal sealed class DemoHostShopScenario : ISeedScenario
                 ShopOrderPaymentOrderId.For(paid.Id), paid.TotalKopecks, "Оплата замовлення", "cash"), cancellationToken)
             .ConfigureAwait(false);
     }
+
+    private static Task SetMatThresholdAsync(IServiceProvider services, TenantId tenantId, ProductId mat, CancellationToken cancellationToken) =>
+        services.GetRequiredService<SetLowStockThresholdHandler>()
+            .HandleAsync(new SetLowStockThresholdCommand(tenantId, mat, LowStockThreshold), cancellationToken);
 }

@@ -1,45 +1,26 @@
-# Shop products (`/admin/shop/products`) — page spec
+# «Магазин» (`/admin/shop/products`) — page spec
 
 | field | value |
 |---|---|
-| **Route** | `/admin/shop/products` — **a redirect, not a screen**. The product forms (`/admin/shop/products/new`, `/admin/shop/products/{ProductId:guid}/edit`) are **unchanged** — a create/edit surface is a form, and a form is not folded (page-canon §6). |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Shop/ProductListPage.razor` (a redirect: `OnInitialized` → `/settings?active=shop`) |
-| **Layout** | — (nothing renders; the redirect fires on init) |
-| **Auth** | auth (gate) |
-| **Archetype** | none — the product **catalogue** is the «Магазин» **settings category** (`ShopSettingsBody`), not a page |
-| **Canon** | [`../../../settings/spec.md`](../../../settings/spec.md) → «Магазин» (id `shop`) · [`../../../../components/ShopSettingsBody/spec.md`](../../../../components/ShopSettingsBody/spec.md) · page-canon §5a · §6 rule C |
-| **Status** | **catalogue re-homed to settings «Магазин» (#6956, epic #6941)** — reverses the #2512 feed-cell fold. The route stays a redirect; only its target changed. |
+| **Route** | `/admin/shop/products` — a **screen** (owner 04.11, reverses #6956: the catalogue is no longer a settings category). The product forms `/admin/shop/products/new`, `/{id}/edit` stay forms. |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Shop/ProductListPage.razor` |
+| **Boards** | [`Shop`](../../../../redesign/canvas/Shop.html), [`ShopIssue`](../../../../redesign/canvas/ShopIssue.html) (phone), [`DeskShop`](../../../../redesign/canvas/DeskShop.html) (1440) — `docs/ui/redesign/board-index.md` → `/admin/shop/products` |
+| **Auth** | `StudioStaff`; Pro-gated (a locked line with «Порівняти плани» when the space is not on Pro) |
+| **Status** | phone screen built (#10600). 1440 right panel and the sheet of an **unpaid** «Видати» — #10601 (needs #7514). |
 
-## What this route is
+## What it shows
 
-**Nothing renders here.** `/admin/shop/products` redirects to the **«Магазин» category** of settings
-(`/settings?active=shop`).
+One screen: the space link, the title «Магазин», then
 
-## History: feed cell (#2512) → settings catalogue (#6956)
+1. **«Нові замовлення · N»** — orders still to hand over (status Confirmed / Pending), oldest first. A row: number, buyer, what was bought, the pay line («оплачено · N ₴» in the take colour / «оплата при видачі · N ₴»), key **«Видати»**.
+2. **«Товари» · «+ Додати»** — the whole catalogue (low stock first, then by name). A row: image or a placeholder, name, red «залишилось N» (`ProductDto.IsLowStock`, from the product's low-stock threshold, #7334), price. A row opens the edit form.
 
-#2512 folded this screen into a **«Товари» feed cell** when the `/admin/*` exception was abolished.
-Epic #6941 refined the principle (§6 rule C): **a catalogue of what a role OFFERS belongs in settings;
-an event/record belongs in the feed.** A product catalogue is an offering, not a stream of events, so
-#6956 moved it from the feed into the «Магазин» settings category. Shop **orders** (events) stayed a
-feed cell («Замовлення», `OrdersFeedSource`).
+## «Видати»
 
-The no-time-row insight #2512 produced still stands and is still used elsewhere — `IFeedItem.HasTime`
-(default `true`) remains the row law for any timeless feed item; `ProductFeedItem` was its first user and
-is retired with the cell, but the law it taught is kept (component-canon → *FlowFeedItem*).
+- A **paid** order is handed over at once (D30-S2): `IShopAdminClient.IssueOrderAsync` → `Order.Issue`; the row leaves the list. A repeat or a cancelled order is refused by the domain; the page then just drops the stale row.
+- An **unpaid** order shows its pay line and **no key** until #10601 / #7514 («Отримати N ₴ і видати», settle then issue). A key that does nothing is a lie.
+- «Paid» is read from Payments: an order that is not in `IShopOrderCheckoutClient.GetUnpaidOrderIdsAsync` (outstanding > 0, 90-day look-back) is paid.
 
-## Where each capability lives now
+## Entry points
 
-| Capability | Where |
-|---|---|
-| list products | the «Магазин» settings body (`ShopSettingsBody`) — inline flat line-rows, ordered attention-then-alphabetical |
-| name · price · stock · availability | the settings row (title = name; detail = `price ₴ · availability`) |
-| **Edit** | the row's chevron → `/admin/shop/products/{id}/edit` (form, unchanged) |
-| **«New product»** | the «+ Новий товар» action-row → `/admin/shop/products/new` (form, unchanged) |
-| Pro-gate | moved from the feed's `FeedGroupPolicy.ProGatedIds` to the settings tree visibility (Host + Pro); locked-but-visible when not on Pro |
-
-## Discrepancies / backlog
-
-- The product **image** (`ProductDto.ImageRef`) is not shown on the row: the settings ring has no avatar
-  slot, and the retired feed row did not show it either, so nothing regressed. Recorded, not silently
-  dropped.
-- Anything else about the catalogue surface belongs in [`../../../../components/ShopSettingsBody/spec.md`](../../../../components/ShopSettingsBody/spec.md).
+The rail «Магазин» (`SpaceSectionNav`) and the menu block «Вміст» (`LauncherSheet`) lead here. The old `/settings?active=shop` category and the feed cell «Замовлення» remain until the settings of the shop (enable, payment, pickup) are re-homed.

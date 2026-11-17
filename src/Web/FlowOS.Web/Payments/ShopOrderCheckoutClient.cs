@@ -17,6 +17,10 @@ public interface IShopOrderCheckoutClient
 {
     Task<IReadOnlyList<CheckoutableShopOrderDto>> GetOutstandingOrdersAsync(
         TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
+
+    // The shop orders of the space that still owe money (same look-back): an order absent from this set is paid. The «Магазин» page reads it to say
+    // «оплачено» / «оплата при видачі» on a row of «Нові замовлення» without asking Payments order by order.
+    Task<IReadOnlySet<Guid>> GetUnpaidOrderIdsAsync(TenantId tenantId, CancellationToken cancellationToken);
 }
 
 public sealed record CheckoutableShopOrderDto(
@@ -54,5 +58,24 @@ public sealed class ShopOrderCheckoutClient : IShopOrderCheckoutClient
             .OrderByDescending(o => o.CreatedAt)
             .Select(o => new CheckoutableShopOrderDto(o.SubjectRef, o.Description, o.OutstandingKopecks, o.CreatedAt))
             .ToList();
+    }
+
+    public async Task<IReadOnlySet<Guid>> GetUnpaidOrderIdsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetOutstandingOrdersInWindowQueryHandler>();
+        var now = _clock.GetUtcNow();
+        var orders = await handler
+            .HandleAsync(new GetOutstandingOrdersInWindowQuery(tenantId, now - LookBack, now), cancellationToken)
+            .ConfigureAwait(false);
+
+        var unpaid = new HashSet<Guid>();
+        foreach (var order in orders)
+        {
+            if (order.OutstandingKopecks > 0 && ShopOrderPaymentOrderId.TryParseOrderId(order.SubjectRef, out var shopOrderId))
+                unpaid.Add(shopOrderId);
+        }
+
+        return unpaid;
     }
 }

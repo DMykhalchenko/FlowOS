@@ -1,0 +1,224 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Магазин» — the board Shop: a title, two sections each with a heavy rule under its heading, rows of 56 / 64 px with a hairline between. */
+.shp {
+    width: min(720px, 100% - 32px);
+    margin: 0 auto;
+    padding-bottom: 96px;
+}
+
+.shp-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    color: var(--sumi-2);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+}
+
+.shp-chip-mark {
+    width: 20px;
+    height: 20px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    border: 1px solid var(--line-1);
+    background: var(--paper-1);
+    color: var(--sumi);
+    font-size: 8px;
+    letter-spacing: 0;
+}
+
+.shp-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 24px;
+    line-height: 1.1;
+}
+
+.shp-sk {
+    height: 160px;
+    margin-top: 16px;
+    border-radius: var(--r-md);
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+}
+
+.shp-sec {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 16px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.shp-sec > span:last-child {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sumi-3);
+}
+
+.shp-add {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.shp-empty {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.shp-order {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.shp-num {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    border: 1.5px solid var(--take-ink);
+    border-radius: 18px;
+    color: var(--take-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.shp-order-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.shp-order-line {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.shp-buyer {
+    flex-shrink: 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.shp-what {
+    min-width: 0;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.shp-pay {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sumi-3);
+}
+
+.shp-pay--paid {
+    color: var(--take-ink);
+}
+
+.shp-issue {
+    height: 36px;
+    padding: 0 14px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    border-radius: 18px;
+    border: 1px solid var(--take-ink);
+    background: color-mix(in srgb, var(--take-ink) 18%, transparent);
+    color: var(--take-ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.shp-issue:disabled {
+    border: var(--disabled-border);
+    background: transparent;
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.shp-error {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--key-rose);
+}
+
+.shp-product {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    border-bottom: 1px solid var(--line-row);
+    color: inherit;
+    text-decoration: none;
+}
+
+.shp-thumb {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--paper-2), var(--paper-1));
+}
+
+.shp-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.shp-product-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.shp-product-name {
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.shp-low {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--key-rose);
+}
+
+.shp-price {
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
