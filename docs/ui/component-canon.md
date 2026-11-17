@@ -11,6 +11,9 @@ The single authoritative reference for **how a FlowOS control/component looks an
 
 ---
 
+
+> **Slug fields — DEC-414 (owner 2026-11-17):** an address is never an empty field to type first. It is derived from the name by the one shared transliteration, follows the name until edited, and shows as a row «Адреса сторінки · flowos.in.ua/…/<slug> · вільна ✓ ›» that opens the field on tap — by itself only when the derived address cannot be used, with the reason and a free suggestion.
+
 ## 0. The two load-bearing laws
 > **D13 (DEC-202, owner 2026-10-12) — layers over content are glass; a solid fill is used nowhere.** Everything that lies over content (dock, sheets, FAB, fan, popovers) is a translucent surface tone + `backdrop-filter: blur(18px) saturate(1.15)` + a 1px border + a soft shadow (values: *D13 glass and gradient values* in §9 below). **Law 2's «no `box-shadow` for depth» governs zones in the page's flow; a layer over content carries the soft shadow of the glass rule.** The «Consequence: no fills» note below stands and is **extended**: the named exception §3a is withdrawn (primary actions are tinted glass, §3).
 

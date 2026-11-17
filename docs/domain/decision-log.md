@@ -12253,3 +12253,18 @@ broken one (#4788).
   9. **Not now:** `aggregateRating` / `Review` — none until real reviews exist; event `eventAttendanceMode` + `VirtualLocation`, `offers.availability`, `remainingAttendeeCapacity` and `organizer` come with the single-event page of item 1.
 - Impacted Docs: `docs/architecture/seo-geo-local-discovery-guide.md` (§2 table).
 - Next Action: one layer of the landing + guides indexing task, after DEC-412's layer; check each page with the Rich Results Test and record the result in the PR.
+
+## DEC-414
+- Title: An address (slug) is never typed first — it is derived from the name by one transliteration, shown as a row, and edited only by choice or when it cannot be used (owner 17.11)
+- Status: **ACCEPTED — owner 2026-11-17** («сначала мы слаг формируем транслитерацией, и если он по какой-то причине не может быть использован, пользователь его может изменить. Это общее правило для всех мест, где есть поле со слагом»). Restates a rule already applied page by page (#6198 learning paths, #6501 content pages, the board `NewSpace2`) as one rule for every slug.
+- Owner: Danylo
+- Related: #6198, #6501, `docs/ui/pages/practitioner/content/new/spec.md`, `docs/ui/pages/admin/learning-paths/spec.md`, board `NewSpace2`; code `PremisesStepTwo.razor`, `BecomeTeacherSheet.razor` (teacher activation — already a row that opens the field)
+- Context: measured on `main` 2026-11-17 — the premises wizard step 2 (`PremisesStepTwo.razor`) renders «Адреса сторінки» as an always-open text field (`FlowLineField`), while its board `NewSpace2` draws a row with the derived address and «вільна ✓ ›». Four separate derivations exist: `PractitionerSlug` (Cyrillic → Latin), `LearningPathSlugs.Derive`, the content pages' `ToSlug`, and `AccountEndpoints.Slugify`, which keeps Cyrillic letters (`char.IsLetterOrDigit`). Each new form re-decides the rule, which is why it keeps coming back.
+- Decision:
+  1. **One derivation for every slug**: Ukrainian Cabinet romanisation (KMU No 55, 2010) of the name, lower-case, `[a-z0-9-]`, single hyphens, trimmed, length-capped — one function in `BuildingBlocks` used by every module and page. The four derivations above are replaced by it; an architecture guard fails a second one.
+  2. **The address follows the name** while the person has not touched it; once edited by hand it stops following.
+  3. **The address is a row, not an empty field**: «Адреса сторінки · flowos.in.ua/<prefix>/<slug> · вільна ✓ ›». The row opens the field on tap. It opens **by itself** only when the derived address cannot be used (taken, reserved, invalid) — then with the reason in words and a free suggestion (the derived address with the city or a number appended) one tap away.
+  4. **Everywhere a slug exists**: space (premises wizard step 2, space profile), teacher activation and profile, content pages, learning paths, and any later entity with a public address. A form with a slug that does not follow 2–3 is a defect against this entry.
+  5. **Changing an address later** keeps the old one answering (as `Tenant` already does for a space) — unchanged here.
+- Impacted Docs: `docs/ui/component-canon.md` (a pointer under the field rules), the two page specs above (pointer to this entry).
+- Next Action: one task — the shared derivation + guard, then the forms that break 2–3, first `PremisesStepTwo` against `NewSpace2`.
