@@ -5213,4 +5213,13 @@ Email: {Email}
   <data name="Push.HowTo.Done" xml:space="preserve">
     <value>Готово</value>
   </data>
+  <data name="Push.Todo.Title" xml:space="preserve">
+    <value>Сповіщення</value>
+  </data>
+  <data name="Push.Todo.Phone" xml:space="preserve">
+    <value>на телефоні</value>
+  </data>
+  <data name="Push.Todo.Ios" xml:space="preserve">
+    <value>додайте FlowOS на екран «Додому»</value>
+  </data>
 </root>

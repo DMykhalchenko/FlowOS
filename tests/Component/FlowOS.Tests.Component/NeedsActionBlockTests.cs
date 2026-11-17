@@ -311,4 +311,97 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Matches(@"\d{2}:\d{2}", note);
         Assert.Contains("na-name--lead", cut.Find(".na-name").ClassName);
     }
+
+    // ── #10677 layer 2b (boards ActualPushTodo, ActualPushIos) — a row of THIS device: notifications are not on yet ──────────────────────────────────────
+
+    private IRenderedComponent<NeedsActionBlock> RenderWithPush(string state, bool hidden = false, params ActionItemRow[] rows)
+    {
+        JSInterop.Setup<string>("flowosPushState").SetResult(state);
+        JSInterop.Setup<bool>("flowosPushTodoHidden").SetResult(hidden);
+        JSInterop.Setup<bool>("flowosPushTodoHidden", true).SetResult(true);
+        return RenderBlock(rows);
+    }
+
+    [Fact]
+    public void NotDecided_TheRowIsShown_AndCountsAsOneAction_InPlaceOfTheEmptyLine()
+    {
+        var cut = RenderWithPush("default");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=push-todo-row]")));
+        Assert.Equal("1", cut.Find(".na-count").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".na-empty"));
+        Assert.Contains("Turn on", cut.Find("[data-testid=push-todo-row] .na-pill").TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("granted")]
+    [InlineData("denied")]
+    [InlineData("unsupported")]
+    public void WhenThereIsNothingToAsk_NoRowIsShown_AndTheEmptyLineStays(string state)
+    {
+        var cut = RenderWithPush(state);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".na-empty")));
+        Assert.Empty(cut.FindAll("[data-testid=push-todo-row]"));
+    }
+
+    [Fact]
+    public void HiddenForGoodOnThisDevice_TheRowIsNotShown()
+    {
+        var cut = RenderWithPush("default", hidden: true);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".na-empty")));
+        Assert.Empty(cut.FindAll("[data-testid=push-todo-row]"));
+    }
+
+    [Fact]
+    public void TheTap_IsTheGestureThatAsksForThePermission()
+    {
+        JSInterop.Setup<string>("flowosRequestPushPermission").SetResult("granted");
+        var cut = RenderWithPush("default");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=push-todo-row]")));
+
+        cut.Find("[data-testid=push-todo-row] button").Click();
+
+        JSInterop.VerifyInvoke("flowosRequestPushPermission", calledTimes: 1);
+    }
+
+    [Fact]
+    public void OnAnIphoneTab_TheTapOpensTheHowTo_AndAsksForNothing()
+    {
+        var cut = RenderWithPush("ios-tab");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=push-todo-row]")));
+
+        cut.Find("[data-testid=push-todo-row] button").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("How to turn on notifications", cut.Markup));
+        Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "flowosRequestPushPermission");
+    }
+
+    [Fact]
+    public void ASwipeSideways_HidesTheRowForGood_AndRemembersIt()
+    {
+        var cut = RenderWithPush("default");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=push-todo-row]")));
+        var row = cut.Find("[data-testid=push-todo-row]");
+
+        row.TouchStart(new Microsoft.AspNetCore.Components.Web.TouchEventArgs { ChangedTouches = [new Microsoft.AspNetCore.Components.Web.TouchPoint { ClientX = 300 }] });
+        row.TouchEnd(new Microsoft.AspNetCore.Components.Web.TouchEventArgs { ChangedTouches = [new Microsoft.AspNetCore.Components.Web.TouchPoint { ClientX = 120 }] });
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=push-todo-row]")));
+        Assert.Contains(JSInterop.Invocations, i => i.Identifier == "flowosPushTodoHidden" && i.Arguments.Count == 1 && i.Arguments[0] is true);
+    }
+
+    [Fact]
+    public void ATouchThatBarelyMoves_DoesNotHideIt()
+    {
+        var cut = RenderWithPush("default");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=push-todo-row]")));
+        var row = cut.Find("[data-testid=push-todo-row]");
+
+        row.TouchStart(new Microsoft.AspNetCore.Components.Web.TouchEventArgs { ChangedTouches = [new Microsoft.AspNetCore.Components.Web.TouchPoint { ClientX = 300 }] });
+        row.TouchEnd(new Microsoft.AspNetCore.Components.Web.TouchEventArgs { ChangedTouches = [new Microsoft.AspNetCore.Components.Web.TouchPoint { ClientX = 280 }] });
+
+        Assert.Single(cut.FindAll("[data-testid=push-todo-row]"));
+    }
 }
