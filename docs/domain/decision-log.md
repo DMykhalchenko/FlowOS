@@ -12284,3 +12284,18 @@ broken one (#4788).
 - Impacted Docs: `docs/ui/pages/platform/subscriptions/spec.md` (operator actions), `docs/domain/commands-and-queries.md`, `docs/domain/aggregates.md` (Subscription), board-index when the boards land.
 - Next Action: #10646 as a stack — layer 1 this entry and the spec; layer 2 domain + application + tests + migration if any; layer 3 boards (owner approves) then the keys and sheets behind a default-off flag; verify on staging by granting Pro to `demo-collab`.
 
+
+## DEC-416
+- Title: The leader of a class may write to the people booked on THAT class — «Розсилка» for a leader in a space she does not host (owner 17.11)
+- Status: **ACCEPTED — owner 2026-11-17 15:38** («да, вариант 1 вполне подходит»). Corrects the design chat's «без нового права» of 17.11: the board `EventTeacher` gives the leader «Розсилка», and the code allowed the broadcast to the space's owner and administrators only.
+- Owner: Danylo
+- Related: #10655 (layer 2), DEC-147, DEC-283, DEC-377, boards `EventTeacher`, `DeskEventTeacher`; `src/Web/FlowOS.Web/Conversations/SendToBookedClient.cs` (the owner/admin check)
+- Context: `SendToBookedClient.ReadAsync` answers NotFound unless `ISpaceAuthority.IsOwnerOrAdminAsync(actor, tenant)`. The board for a leader in someone else's space draws «Розсилка» and, per student row, «написати» — writing to the class's own students is assumed by the board.
+- Decision:
+  1. **The leader of the class** (the slot's instructor; the practitioner-owner of a class with no studio) may send the class broadcast — the same personal-conversation write the owner sends.
+  2. **Recipients — the same as the owner's**: confirmed bookings of **that one class** that have an account. No other class, no waitlist beyond what the owner's broadcast reaches, no past classes of the space.
+  3. **Privacy**: the message lands in each person's «Розмови»; the leader sees no phone or e-mail of a student she did not already have. Students keep every block / mute they have.
+  4. **Not shown to the space's owner** (no feed line): it is the leader's own correspondence with her group (design chat recommendation, not objected to).
+  5. Everyone else keeps the current rule: owner and administrators of the space; nobody else.
+- Impacted Docs: `docs/ui/components/EventDetail/spec.md` (the leader's keys paragraph — «Розсилка» now backed by this right).
+- Next Action: #10655 layer 2 — the authorization clause with tests (leader of this class ✓, leader of another class of the same space ✗, booked student ✗, owner/admin unchanged), then the dock per `EventTeacher`.
