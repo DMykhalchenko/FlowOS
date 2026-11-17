@@ -1,0 +1,269 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.CRM.Infrastructure.Persistence;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Application.Privacy;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Privacy;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Tests.TestKit;
+using FlowOS.Web.Privacy;
+using FlowOS.Web.Seeding;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Xunit;
+using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
+
+namespace FlowOS.Tests.Integration.Web;
+
+// #10542 (live half of #7556, DEC-303) — the executed deletion proven on a real database, where the component test's doubles cannot reach:
+// one account with a client in TWO spaces, an order and a settlement billed under the account; every step done through the real handler, the
+// execution delivered through the outbox to the registered PlatformAccountErasureHandler, and the same delivery repeated.
+[Trait("Category", "RequiresContainer")]
+[Collection(ScenarioCollection.Name)]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA1001",
+    Justification = "Disposable fields are released via xUnit's IAsyncLifetime.DisposeAsync.")]
+public sealed class AccountDeletionExecutionScenario : IAsyncLifetime
+{
+    private static readonly DateTimeOffset Anchor = new(2030, 3, 4, 10, 0, 0, TimeSpan.Zero);
+    private const string Reason = "verified by a copy of the passport";
+
+    private readonly ScenarioWorld _world;
+    private readonly DeletionWebFactory _app;
+
+    public AccountDeletionExecutionScenario(ScenarioWorld world)
+    {
+        _world = world;
+        _app = new DeletionWebFactory(world.ConnectionString, new FixedClock(Anchor));
+    }
+
+    // The execution fans out to the erasure handlers of EVERY module that holds the person's data (Zoom, Conversations, Booking notes, the
+    // practitioner's integrations …), so the world needs each module's schema — the scenario world migrates only the ones the money path touches.
+    // Migrating a context twice is a no-op, so the database shared by the collection stays what the other classes expect.
+    public async Task InitializeAsync()
+    {
+        // The host is built on first use, and the contexts are known only once it has been.
+        _ = _app.Services;
+        foreach (var context in _app.ContextTypes)
+        {
+            using var scope = _app.Services.CreateScope();
+            await ((DbContext)scope.ServiceProvider.GetRequiredService(context)).Database.MigrateAsync();
+        }
+    }
+
+    public async Task DisposeAsync() => await _app.DisposeAsync();
+
+    [Fact]
+    public async Task AnExecutedDeletion_ErasesTheClientsInBothSpaces_AnonymisesTheLedger_TombstonesTheAccount_AndARedeliveryChangesNothing()
+    {
+        var spaceA = TenantId.New();
+        var spaceB = TenantId.New();
+        var actor = await SeedAccountAsync("deletion-live");
+        var payer = PaymentClientId.ForPlatformActor(actor);
+        var (clientA, clientB) = await SeedClientsAsync(actor, spaceA, spaceB);
+        var (orderId, paymentId) = await SeedLedgerAsync(spaceA, payer);
+        var requestId = await RequestDeletionAsync(actor);
+
+        await AdvanceAsync(requestId, PrivacyRequestStepKind.Confirmed);
+        await AdvanceAsync(requestId, PrivacyRequestStepKind.Found);
+        await AdvanceAsync(requestId, PrivacyRequestStepKind.SpacesNotified, notified: 2, total: 2);
+
+        // Before the execution nothing is touched — the steps record, they erase nothing.
+        Assert.False((await LoadClientAsync(spaceA, clientA)).IsErased);
+        Assert.False((await LoadAccountAsync(actor)).IsDeleted);
+
+        await AdvanceAsync(requestId, PrivacyRequestStepKind.Executed);
+        var delivered = await DeliverTheExecutionAsync(actor);
+
+        var a = await LoadClientAsync(spaceA, clientA);
+        var b = await LoadClientAsync(spaceB, clientB);
+        Assert.True(a.IsErased);
+        Assert.True(b.IsErased);
+        Assert.Null(a.LinkedActorId);
+        Assert.Null(b.LinkedActorId);
+        Assert.Equal("[erased]", a.FirstName);
+        Assert.Equal("[erased]", b.FirstName);
+
+        var order = await LoadOrderAsync(orderId);
+        var payment = await LoadPaymentAsync(paymentId);
+        Assert.Equal(string.Empty, order.Description);
+        Assert.Null(order.ClientDisplayName);
+        Assert.NotEqual(payer, order.ClientId);
+        Assert.Equal(string.Empty, payment.Description);
+        Assert.Null(payment.ClientDisplayName);
+        Assert.NotEqual(payer, payment.ClientId);
+        Assert.Equal(10000, payment.AmountKopecks);
+
+        var account = await LoadAccountAsync(actor);
+        Assert.True(account.IsDeleted);
+        Assert.Null(account.Email);
+        Assert.Null(account.PhoneNumber);
+        Assert.StartsWith("released-", account.UserName);
+
+        var request = await LoadRequestAsync(requestId);
+        Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
+
+        var before = await SnapshotAsync(actor, spaceA, spaceB, clientA, clientB, orderId, paymentId);
+
+        // At-least-once: the same outbox row handed to the same registered handler again must find nothing left to do.
+        await RedeliverAsync(delivered);
+
+        Assert.Equal(before, await SnapshotAsync(actor, spaceA, spaceB, clientA, clientB, orderId, paymentId));
+    }
+
+    private async Task<PlatformActorId> SeedAccountAsync(string name)
+    {
+        using var scope = _app.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var email = $"{name}-{Guid.NewGuid():N}@flowos.local";
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
+        user.EmailConfirmed = true;
+        var created = await users.CreateAsync(user);
+        Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
+        return new PlatformActorId(user.Id);
+    }
+
+    private async Task<(CrmClientId A, CrmClientId B)> SeedClientsAsync(PlatformActorId actor, TenantId spaceA, TenantId spaceB)
+    {
+        await using var db = new CrmDbContext(_world.OptionsFor<CrmDbContext>());
+        var inA = Client.CreateLinked(spaceA, actor, "ann@example.com", "Ann Teststudent");
+        var inB = Client.CreateLinked(spaceB, actor, "ann@example.com", "Ann Teststudent");
+        db.Clients.AddRange(inA, inB);
+        await db.SaveChangesAsync();
+        return (inA.Id, inB.Id);
+    }
+
+    private async Task<(OrderId Order, PaymentId Payment)> SeedLedgerAsync(TenantId space, PaymentClientId payer)
+    {
+        await using var db = new PaymentsDbContext(_world.OptionsFor<PaymentsDbContext>());
+        var order = Order.Create(space, ConnectionOwner.Studio(space), payer, "booking-10542", 10000, "Хатха-йога", Anchor, "Ann Teststudent");
+        var payment = Payment.Create(space, order.Id, payer, "order-10542", 10000, "Хатха-йога", clientDisplayName: "Ann Teststudent");
+        db.Orders.Add(order);
+        db.Payments.Add(payment);
+        await db.SaveChangesAsync();
+        return (order.Id, payment.Id);
+    }
+
+    private async Task<PrivacyRequestId> RequestDeletionAsync(PlatformActorId actor)
+    {
+        using var scope = _app.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<RequestAccountDeletionHandler>()
+            .HandleAsync(new RequestAccountDeletionCommand(actor), CancellationToken.None);
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        return await db.PrivacyRequests.Where(r => r.ActorId == actor).Select(r => r.Id).SingleAsync();
+    }
+
+    private async Task AdvanceAsync(PrivacyRequestId requestId, PrivacyRequestStepKind step, int notified = 0, int total = 0)
+    {
+        using var scope = _app.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<AdvancePrivacyRequestStepHandler>().HandleAsync(
+            new AdvancePrivacyRequestStepCommand(
+                requestId, step, new OperatorContext(new PlatformActorId(Guid.NewGuid())), "Operator Test", notified, total, Reason),
+            CancellationToken.None);
+    }
+
+    // The real delivery: the outbox drainer hands the PrivacyRequestCompleted row to every handler registered for it.
+    private async Task<OutboxMessage> DeliverTheExecutionAsync(PlatformActorId actor)
+    {
+        using (var scope = _app.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<OutboxDrainer>().DrainAsync(100, CancellationToken.None);
+
+        var type = typeof(PrivacyRequestCompleted).FullName!;
+        for (var i = 0; i < 100; i++)
+        {
+            using var scope = _app.Services.CreateScope();
+            var rows = await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Set<OutboxMessage>()
+                .AsNoTracking().Where(m => m.EventType == type).ToListAsync();
+            var row = rows.SingleOrDefault(m => m.Payload.Contains(actor.Value.ToString(), StringComparison.OrdinalIgnoreCase));
+            Assert.NotNull(row);
+            if (row.HandledAtUtc is not null)
+                return row;
+
+            Assert.True(row.Attempts < OutboxDrainer.MaxAttempts, $"the delivery was poisoned: {row.LastError}");
+            await Task.Delay(200);
+        }
+
+        throw new Xunit.Sdk.XunitException("the execution row was never handled");
+    }
+
+    private async Task RedeliverAsync(OutboxMessage row)
+    {
+        using var scope = _app.Services.CreateScope();
+        var handler = scope.ServiceProvider.GetServices<IOutboxEventHandler>().OfType<PlatformAccountErasureHandler>().Single();
+        await handler.HandleAsync(row, CancellationToken.None);
+    }
+
+    private async Task<Client> LoadClientAsync(TenantId space, CrmClientId id)
+    {
+        await using var db = new CrmDbContext(_world.OptionsFor<CrmDbContext>());
+        return await db.Clients.IgnoreQueryFilters().AsNoTracking().SingleAsync(c => c.Id == id && c.TenantId == space);
+    }
+
+    private async Task<Order> LoadOrderAsync(OrderId id)
+    {
+        await using var db = new PaymentsDbContext(_world.OptionsFor<PaymentsDbContext>());
+        return await db.Orders.IgnoreQueryFilters().AsNoTracking().SingleAsync(o => o.Id == id);
+    }
+
+    private async Task<Payment> LoadPaymentAsync(PaymentId id)
+    {
+        await using var db = new PaymentsDbContext(_world.OptionsFor<PaymentsDbContext>());
+        return await db.Payments.IgnoreQueryFilters().AsNoTracking().SingleAsync(p => p.Id == id);
+    }
+
+    private async Task<FlowOSUser> LoadAccountAsync(PlatformActorId actor)
+    {
+        using var scope = _app.Services.CreateScope();
+        return (await scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>().FindByIdAsync(actor.Value.ToString()))!;
+    }
+
+    private async Task<PrivacyRequest> LoadRequestAsync(PrivacyRequestId id)
+    {
+        using var scope = _app.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().PrivacyRequests.AsNoTracking().SingleAsync(r => r.Id == id);
+    }
+
+    // Everything the execution wrote, as comparable text: a redelivery that rewrote any of it (a fresh tombstone time, another placeholder) shows here.
+    private async Task<string> SnapshotAsync(
+        PlatformActorId actor, TenantId spaceA, TenantId spaceB, CrmClientId clientA, CrmClientId clientB, OrderId orderId, PaymentId paymentId)
+    {
+        var a = await LoadClientAsync(spaceA, clientA);
+        var b = await LoadClientAsync(spaceB, clientB);
+        var order = await LoadOrderAsync(orderId);
+        var payment = await LoadPaymentAsync(paymentId);
+        var account = await LoadAccountAsync(actor);
+        return string.Join("|",
+            a.IsErased, a.Email, a.FirstName, b.IsErased, b.Email, b.FirstName,
+            order.ClientId.Value, order.Description, order.ClientDisplayName,
+            payment.ClientId.Value, payment.Description, payment.ClientDisplayName, payment.AmountKopecks,
+            account.DeletedAtUtc, account.UserName, account.Email, account.SecurityStamp);
+    }
+}
+
+internal sealed class DeletionWebFactory(string connectionString, TimeProvider clock) : FlowOSWebFactory(connectionString)
+{
+    public IReadOnlyList<Type> ContextTypes { get; private set; } = [];
+
+    protected override void ConfigureContexts(IServiceCollection services)
+    {
+        RepointEveryRegisteredContext(services);
+
+        ContextTypes = [.. services
+            .Select(d => d.ServiceType)
+            .Where(t => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(DbContextOptions<>))
+            .Select(t => t.GetGenericArguments()[0])
+            .Where(t => typeof(DbContext).IsAssignableFrom(t))
+            .Distinct()];
+
+        services.RemoveAll<TimeProvider>();
+        services.AddSingleton(clock);
+    }
+}
