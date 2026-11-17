@@ -1211,3 +1211,9 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Error Codes:
   - `membership.not_found`
   - `auth.forbidden`
+
+## Platform — operator Pro (DEC-415, #10646)
+
+### Commands
+- GrantProByOperator(Subject, Reason, ValidForPeriods?, Operator) — creates the subject's subscription (Pro, Active, full comp) or brings an existing one to Active with the comp; refused with `platform.subscription.already_granted` when it is already Active and comped; `platform.subscription.reason_required` below 10 characters; audit `platform.subscriptions.pro_grant`
+- SuspendProByOperator(Subject, Reason, Operator) — Trialing / Active / PastDue → Suspended, data and comp kept; `platform.subscription.not_found`, `platform.subscription.invalid_transition`; audit `platform.subscriptions.pro_suspend`

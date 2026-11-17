@@ -168,6 +168,62 @@ public sealed class Subscription : IHasDomainEvents
         return subscription;
     }
 
+    // DEC-415 (#10646) — the operator brings a subject to Pro without a payment: a new row, already Active and carrying a full comp
+    // (100% discount with the reason), so the billing scheduler renews it through RecordCompedRenewal and never charges it.
+    public static Subscription StartGranted(
+        SubscriptionSubject subject, SubscriptionPlan plan, BillingPeriod period, DateTimeOffset now, string reason, int? validForPeriods)
+    {
+        var subscription = new Subscription(SubscriptionId.New(), subject, plan, now) { Period = period };
+        subscription.ApplyOperatorGrant(now, reason, validForPeriods);
+        return subscription;
+    }
+
+    // DEC-415 — an existing row (Trialing, PastDue, Suspended, Cancelled, or an Active paying one) is brought to Active with a full comp.
+    // Refused only when it is already Active AND comped: there is nothing to grant.
+    public void GrantByOperator(DateTimeOffset now, string reason, int? validForPeriods)
+    {
+        if (Status == SubscriptionStatus.Active && Discount is { IsFullComp: true })
+            throw new InvalidOperationException("platform.subscription.already_granted");
+
+        ApplyOperatorGrant(now, reason, validForPeriods);
+    }
+
+    // DEC-415 — the operator takes Pro back. Data and the comp record are kept; the same page can grant again. Unlike Suspend (dunning exhausted),
+    // a Trialing row may be suspended too.
+    public void SuspendByOperator(DateTimeOffset now)
+    {
+        if (Status is not (SubscriptionStatus.Trialing or SubscriptionStatus.Active or SubscriptionStatus.PastDue))
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+
+        Status = SubscriptionStatus.Suspended;
+        NextChargeAt = null;
+        ClearInFlightCharge();
+        _domainEvents.Add(new SubscriptionSuspended(Id, Subject, now));
+    }
+
+    private void ApplyOperatorGrant(DateTimeOffset now, string reason, int? validForPeriods)
+    {
+        // Validates the reason and the periods before anything moves.
+        var comp = SubscriptionDiscount.Create(100, reason, validForPeriods);
+
+        var wasActive = Status == SubscriptionStatus.Active;
+        Discount = comp;
+        Status = SubscriptionStatus.Active;
+        TrialEndsAt = null;
+        if (!wasActive || CurrentPeriodEndsAt is not { } ends || ends <= now)
+            CurrentPeriodEndsAt = now.AddMonths(Period.Months());
+
+        NextChargeAt = CurrentPeriodEndsAt;
+        CancelledAt = null;
+        CancelRequested = false;
+        DunningAttempt = 0;
+        ClearInFlightCharge();
+        if (!wasActive)
+            _domainEvents.Add(new SubscriptionActivated(Id, Subject, Plan, now));
+
+        _domainEvents.Add(new SubscriptionDiscountGranted(Id, Subject, comp.PercentOff, comp.Reason, comp.RemainingPeriods, now));
+    }
+
     // Payment succeeded (trial converted, past-due recovered, or a lapsed subject resubscribed). Sets the
     // paid period end. Refuses only an already-Active subscription — activating what is active is a caller
     // bug, not an idempotent no-op.
