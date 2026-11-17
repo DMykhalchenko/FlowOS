@@ -690,6 +690,23 @@ window.flowosEnsurePushSubscription = async function () {
     }
 };
 
+// #10677 — called once when a signed-in person's app starts (PushSubscriptionKeeper). With the permission already granted (a reinstall, or granted in the browser's own settings) it makes sure this
+// device has a live subscription, with no visit to settings; once per browser session, so a navigation or a new circuit does not repeat the round trip. Anything other than «granted» does nothing:
+// it never asks for the permission.
+window.flowosEnsurePushOnStart = function () {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return Promise.resolve('skipped');
+    try {
+        if (sessionStorage.getItem('flowos.push.ensured') === '1') return Promise.resolve('already');
+    } catch { /* storage blocked: ensure anyway */ }
+
+    return window.flowosEnsurePushSubscription().then(function (status) {
+        if (status === 'subscribed') {
+            try { sessionStorage.setItem('flowos.push.ensured', '1'); } catch { /* ignore */ }
+        }
+        return status;
+    });
+};
+
 // A VAPID key is base64url; PushManager.subscribe wants the raw bytes.
 function urlBase64ToUint8Array(base64) {
     const padding = '='.repeat((4 - (base64.length % 4)) % 4);

@@ -1,0 +1,26 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #10677 — a signed-in person whose browser already allows notifications gets a live push subscription without opening settings. Until now the only thing that made one was switching a push
+   category on in «Налаштування → Сповіщення», so a reinstalled app (a new browser profile: the old endpoint is dead, the permission granted again) never received a push. It draws nothing; the
+   script does the work and is idempotent (it re-sends an existing subscription, so a server that lost the row or a rotated key heals), and it runs once per browser session. *@
+@inject IJSRuntime JS
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            await JS.InvokeVoidAsync("flowosEnsurePushOnStart");
+        }
+        catch (JSException)
+        {
+            // The script is not there (an old cached bundle): nothing to keep alive, and nothing a person could act on.
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is already tearing down.
+        }
+    }
+}
