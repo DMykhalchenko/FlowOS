@@ -164,6 +164,14 @@ public static class ReleaseFlags
         purpose: "The «Меню» by the board Menu (sections, the space card with chips, no tiles) in place of the launcher's grid of tiles. Dark in production until the row captions have their "
             + "readers and the owner says so; then the grid goes with the flag.");
 
+    /// <summary>DEC-415 (#10646, owner 17.11): the platform operator's «Видати Pro» and «Призупинити Pro» on the subscriptions pages — one reasoned, audited action each, Admin only. It adds keys that change what a
+    /// subject can do, so it merges dark; the owner flips it after staging shows a real grant (Pro to demo-collab) and the booking through the widget.</summary>
+    public static readonly ReleaseFlag PlatformOperatorPro = new(
+        name: "Release.Platform.OperatorPro",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 2, 28),
+        purpose: "The operator's «Видати Pro» / «Призупинити Pro» keys and forms (DEC-415). Dark until a real grant on staging is read through the widget; then the flag goes and the keys stay.");
+
     /// <summary>The author's own requests and drafts in the phone «Календар» (board MyRequestsCalendar, #8266 slices b / c, DEC-373): a hollow dot on the day of a request, the rows with the dashed chips
     /// «чекає підтвердження» / «чернетка» and the group «Без дати». It lives inside the phone calendar, so it also needs <c>Release.Calendar.PhoneBoards</c>. It merges dark: a row that opens nothing yet
     /// (the wizard on «Перевірка» is the next slice) must not reach a person. Flipped on by the owner once the tap leads somewhere and staging shows the real request.</summary>
@@ -348,5 +356,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The real air-alarm source: the platform poll of the provider, the held region state, then the space binding and the Scheduling consumer (#10378, DEC-409). Dark until the token is issued and the poll is read against the real provider.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, PlatformOperatorPro, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
 }

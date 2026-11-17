@@ -155,4 +155,31 @@ internal sealed class FakeSubscriptionAdminClient : ISubscriptionAdminClient
         Cancelled.Add((subjectKind, subjectId, reason));
         return Task.FromResult(CancelResult);
     }
+
+    // DEC-415 (#10646) — the operator's «Видати Pro» / «Призупинити Pro».
+    public List<(SubscriptionSubjectKind Kind, Guid SubjectId, string Reason, int? Periods)> ProGranted { get; } = [];
+
+    public List<(SubscriptionSubjectKind Kind, Guid SubjectId, string Reason)> ProSuspended { get; } = [];
+
+    public SubscriptionActionResult GrantProResult { get; set; } = SubscriptionActionResult.Ok();
+
+    public SubscriptionActionResult SuspendProResult { get; set; } = SubscriptionActionResult.Ok();
+
+    public Task<SubscriptionActionResult> GrantProAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason, int? validForPeriods,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        LastOperator = @operator;
+        ProGranted.Add((subjectKind, subjectId, reason, validForPeriods));
+        return Task.FromResult(GrantProResult);
+    }
+
+    public Task<SubscriptionActionResult> SuspendProAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        LastOperator = @operator;
+        ProSuspended.Add((subjectKind, subjectId, reason));
+        return Task.FromResult(SuspendProResult);
+    }
 }

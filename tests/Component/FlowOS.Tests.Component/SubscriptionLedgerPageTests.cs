@@ -7,6 +7,7 @@ using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -707,6 +708,91 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         cut.FindAll(".sb-fld")
             .First(el => el.TextContent.Contains(labelFragment, StringComparison.OrdinalIgnoreCase))
             .QuerySelector("input")!;
+
+    // ── DEC-415 (#10646, behind Release.Platform.OperatorPro; board PlatformSubsProGrant) — «Видати Pro» in the header: Admin only, the subject found by name, a mandatory reason.
+
+    private sealed class AdminRoles(bool admin) : IPlatformRoleGate
+    {
+        public Task<bool> IsAtLeastSupportAsync(ClaimsPrincipal user) => Task.FromResult(true);
+        public Task<bool> IsAtLeastOperatorAsync(ClaimsPrincipal user) => Task.FromResult(true);
+        public Task<bool> IsAtLeastAdminAsync(ClaimsPrincipal user) => Task.FromResult(admin);
+    }
+
+    private readonly Guid _studioId = Guid.NewGuid();
+
+    private void OperatorProOn(bool admin = true)
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new AdminRoles(admin));
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PlatformOperatorPro));
+        var studios = NSubstitute.Substitute.For<FlowOS.Web.Platform.IStudiosAdminClient>();
+        studios.ListAsync(Arg.Any<string?>(), Arg.Any<int>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(
+            FlowOS.Web.Platform.StudiosResult<FlowOS.Modules.Platform.Application.PlatformAdmin.StudioPage>.Success(
+                new FlowOS.Modules.Platform.Application.PlatformAdmin.StudioPage(
+                    [new FlowOS.Modules.Platform.Application.PlatformAdmin.StudioListItem(_studioId, "Зал «Світло»", "svitlo", FlowOS.Modules.Platform.Domain.Tenants.TenantStatus.Active, 1, null)],
+                    1, new Dictionary<FlowOS.Modules.Platform.Domain.Tenants.TenantStatus, int>())));
+        Services.AddSingleton(studios);
+    }
+
+    [Fact]
+    public void TheGrantProKey_IsHidden_WithTheFlagOff()
+    {
+        var cut = RenderLedger();
+
+        cut.WaitForAssertion(() => Assert.Contains("sb-head", cut.Markup));
+        Assert.Empty(cut.FindAll("[data-testid=grant-pro]"));
+    }
+
+    [Fact]
+    public void TheGrantProKey_IsHidden_ForAnOperatorWhoIsNotAnAdmin_EvenWithTheFlagOn()
+    {
+        OperatorProOn(admin: false);
+
+        var cut = RenderLedger();
+
+        cut.WaitForAssertion(() => Assert.Contains("sb-head", cut.Markup));
+        Assert.Empty(cut.FindAll("[data-testid=grant-pro]"));
+    }
+
+    [Fact]
+    public void GrantPro_FindsTheSubjectByName_NeedsAReason_ThenGrantsAndReloads()
+    {
+        OperatorProOn();
+        var cut = RenderLedger();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=grant-pro]")));
+
+        cut.Find("[data-testid=grant-pro]").Click();
+        Assert.True(cut.Find("[data-testid=grant-pro-submit]").HasAttribute("disabled"));
+        cut.Find("[data-testid=grant-pro-term]").Input("Світло");
+        cut.Find("[data-testid=grant-pro-search]").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=grant-pro-match]")));
+        cut.Find("[data-testid=grant-pro-match]").Click();
+        Assert.True(cut.Find("[data-testid=grant-pro-submit]").HasAttribute("disabled"));          // a subject is chosen, the reason is still missing
+        cut.Find("[data-testid=grant-pro-reason]").Input("Partner demonstration agreed on 12.11");
+        cut.Find("[data-testid=grant-pro-periods]").Input("6");
+        cut.Find("[data-testid=grant-pro-submit]").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_client.ProGranted));
+        Assert.Equal((SubscriptionSubjectKind.Studio, _studioId, "Partner demonstration agreed on 12.11", (int?)6), _client.ProGranted[0]);
+    }
+
+    [Fact]
+    public void GrantPro_AlreadyGranted_IsSaidInWords_InTheForm()
+    {
+        OperatorProOn();
+        _client.GrantProResult = SubscriptionActionResult.Fail("platform.subscription.already_granted");
+        var cut = RenderLedger();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=grant-pro]")));
+        cut.Find("[data-testid=grant-pro]").Click();
+        cut.Find("[data-testid=grant-pro-search]").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=grant-pro-match]")));
+        cut.Find("[data-testid=grant-pro-match]").Click();
+        cut.Find("[data-testid=grant-pro-reason]").Input("Partner demonstration agreed on 12.11");
+        cut.Find("[data-testid=grant-pro-submit]").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Pro is already granted.", cut.Markup, StringComparison.Ordinal));
+        Assert.NotEmpty(cut.FindAll("[data-testid=grant-pro-form]"));
+    }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderLedger() =>
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
