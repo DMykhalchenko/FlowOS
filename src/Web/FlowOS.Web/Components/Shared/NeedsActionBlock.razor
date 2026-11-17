@@ -10,9 +10,10 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject StudioTime StudioTime
 @inject TimeProvider Time
+@inject IJSRuntime JS
 
 <section class="na" aria-labelledby="na-title" data-testid="needs-action">
-    @if (Rows.Count == 0)
+    @if (Rows.Count == 0 && !PushRowShown)
     {
         <p class="na-empty" id="na-title">
             <span class="na-empty-ico" aria-hidden="true"><FlowIcon Name="check" Size="18" /></span>
@@ -22,8 +23,26 @@
     else
     {
         @* Board ActualStudent: the title at the left, the count at the right edge (12px, muted), one line under both. *@
-        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@Rows.Count</span></h2>
+        <h2 class="na-title" id="na-title"><span>@Shared["Actual.Actions.Title"]</span><span class="na-count">@(Rows.Count + (PushRowShown ? 1 : 0))</span></h2>
         <ul class="na-list">
+            @if (PushRowShown)
+            {
+                @* #10677 layer 2b (boards ActualPushTodo, ActualPushIos): a row of THIS device, not of the account — notifications are not on yet. The tap is the user gesture that asks for the permission; on an
+                   iPhone in a Safari tab there is nothing to ask yet, so it opens the how-to. A swipe sideways hides it for good on this device. *@
+                <li class="na-push" data-testid="push-todo-row" data-push-state="@_pushState"
+                    @ontouchstart="PushTouchStart" @ontouchend="PushTouchEndAsync">
+                    <button type="button" class="na-row" @onclick="PushTappedAsync">
+                        <span class="na-disc na-disc--neutral" aria-hidden="true"><FlowIcon Name="bell" Size="18" /></span>
+                        <span class="na-what">
+                            <span class="na-line">
+                                <span class="na-name na-name--lead">@Shared["Push.Todo.Title"]</span>
+                                <span class="na-note">@(_pushState == "ios-tab" ? Shared["Push.Todo.Ios"] : Shared["Push.Todo.Phone"])</span>
+                            </span>
+                        </span>
+                        <span class="na-pill">@(_pushState == "ios-tab" ? Shared["Push.Device.IosHow"] : Shared["Push.Device.Enable"])</span>
+                    </button>
+                </li>
+            }
             @foreach (var row in Rows)
             {
                 <li>
@@ -45,6 +64,11 @@
         </ul>
     }
 </section>
+
+@if (_pushHowOpen)
+{
+    <PushHowToSheet OnClose="() => _pushHowOpen = false" />
+}
 
 @code {
     private RenderFragment Inner(ActionItemRow row) =>@<text>
@@ -93,6 +117,70 @@
         }
         <span class="na-pill">@(row.Pill ?? Verb(row.Item))</span>
     </text>;
+
+    // The device's push state (flowosPushState): the row shows only for «not decided» and «an iPhone tab», and not once hidden for good on this device.
+    private string? _pushState;
+    private bool _pushHidden = true;
+    private bool _pushHowOpen;
+    private double _pushTouchStartX;
+    private bool PushRowShown => !_pushHidden && _pushState is "default" or "ios-tab";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            _pushState = await JS.InvokeAsync<string>("flowosPushState");
+            _pushHidden = await JS.InvokeAsync<bool>("flowosPushTodoHidden");
+        }
+        catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException)
+        {
+            _pushState = "unsupported";
+        }
+
+        if (PushRowShown)
+            StateHasChanged();
+    }
+
+    private async Task PushTappedAsync()
+    {
+        if (_pushState == "ios-tab")
+        {
+            _pushHowOpen = true;
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeAsync<string>("flowosRequestPushPermission");
+            _pushState = await JS.InvokeAsync<string>("flowosPushState");
+        }
+        catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException)
+        {
+            // The permission is optional wiring — never worth taking the circuit down over.
+        }
+    }
+
+    private void PushTouchStart(TouchEventArgs e) => _pushTouchStartX = e.ChangedTouches.Length > 0 ? e.ChangedTouches[0].ClientX : 0;
+
+    private async Task PushTouchEndAsync(TouchEventArgs e)
+    {
+        var dx = (e.ChangedTouches.Length > 0 ? e.ChangedTouches[0].ClientX : _pushTouchStartX) - _pushTouchStartX;
+        if (Math.Abs(dx) < 72)
+            return;
+
+        _pushHidden = true;
+        try
+        {
+            await JS.InvokeAsync<bool>("flowosPushTodoHidden", true);
+        }
+        catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException)
+        {
+            // Not stored: it shows again next time, nothing breaks.
+        }
+    }
 
     [Parameter, EditorRequired] public IReadOnlyList<ActionItemRow> Rows { get; set; } = [];
 
