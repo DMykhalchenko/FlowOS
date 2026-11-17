@@ -475,5 +475,5 @@ The two actions DEC-140 left as a proposal, now ratified as **one reasoned, audi
 - **«Призупинити Pro»** — a plain key on a row that holds Pro (Пробний · Активна · Прострочена), with a mandatory **Причина**; the row becomes «Призупинена», the comp record stays.
 - **The list:** a comped row keeps the line «100% · <причина> · безстроково | до <date>»; a row granted by hand reads «видано оператором» in the same line so a partner comp and an operator grant are told apart.
 - **Errors in words, in the form:** `platform.subscription.already_granted` («Pro уже видано»), `platform.subscription.invalid_transition`, a missing reason. No raw ids on screen (page-canon §8).
-- **Boards:** none yet — the panel with the two keys, the header key and the grant form are drawn first (board-authoring.md), the owner approves, then the UI layer.
+- **Boards** (drawn 17.11, awaiting the owner's approval in the docs PR; the UI layer follows the merge): `PlatformSubsProGrant` (header key «Видати Pro», the form), `PlatformSubsProSuspend` (the card of a granted row with the mandatory Причина and «Призупинити Pro»), `PlatformSubsProSuspended` (the row reads «призупинена», the card offers «Видати Pro» again).
 
