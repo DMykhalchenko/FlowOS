@@ -64,6 +64,18 @@ public sealed class HostLeaseTests
         Assert.Equal(50_000, activated.RateKopecks);
     }
 
+    // #7918 — a standing grant is not a rental window: its event must not claim the hours of the hall.
+    [Fact]
+    public void Accept_DoesNotMarkTheActivationAsARentalWindow()
+    {
+        var lease = Propose();
+        lease.ClearDomainEvents();
+
+        lease.Accept(Now);
+
+        Assert.False(Assert.IsType<HostLeaseActivated>(Assert.Single(lease.DomainEvents)).ForRentalWindow);
+    }
+
     [Fact]
     public void AnActiveLease_AuthorisesItsOwnHall_InsideItsWindow()
     {

@@ -142,7 +142,7 @@ public sealed class HostLease : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("host_lease.hall_required");
 
         var lease = Propose(tenantId, granteeActorId, hallId, windowFromUtc, windowToUtc, rateKopecks: 0, now, studioZone);
-        lease.Accept(now);
+        lease.Activate(now, forRentalWindow: true);
         return lease;
     }
 
@@ -175,14 +175,19 @@ public sealed class HostLease : ITenantOwned, IHasDomainEvents
     // ONE acceptance takes the whole grant — the window, the hall and the rate together (DEC-098). No
     // requirement asks for partial acceptance, and splitting rate-consent from scope-consent would be a
     // second state machine answering a question nobody posed.
-    public void Accept(DateTimeOffset now)
+    public void Accept(DateTimeOffset now) => Activate(now, forRentalWindow: false);
+
+    // #7918 / DEC-362 — the event says whether its window is a RENTAL (the hours were asked for and confirmed, so the hall is taken for
+    // exactly them) or a standing grant (leave to create classes over weeks, which takes no hour by itself). Nothing stores the flag:
+    // it is fixed by the one door that raises the event, and Scheduling keeps it from there.
+    private void Activate(DateTimeOffset now, bool forRentalWindow)
     {
         RequireProposed();
 
         Status = HostLeaseStatus.Active;
         AcceptedAt = now;
         AddDomainEvent(new HostLeaseActivated(
-            Id, TenantId, GranteeActorId, HallId, EffectiveFromUtc, EffectiveToUtc, RateKopecks, now));
+            Id, TenantId, GranteeActorId, HallId, EffectiveFromUtc, EffectiveToUtc, RateKopecks, forRentalWindow, now));
     }
 
     public void Decline(DateTimeOffset now)

@@ -299,6 +299,16 @@ public sealed class HallRentalRequestTests
         Assert.Contains(lease.DomainEvents, e => e is HostLeaseActivated);
     }
 
+    // #7918 — the event of a confirmed rental says its window is a rental; the same lease reached by Propose + Accept says it is not.
+    [Fact]
+    public void GrantForRental_MarksItsActivationAsARentalWindow()
+    {
+        var lease = HostLease.GrantForRental(Landlord, Teacher, Hall, Start, Start.AddMinutes(90), Now);
+
+        var activated = Assert.Single(lease.DomainEvents.OfType<HostLeaseActivated>());
+        Assert.True(activated.ForRentalWindow);
+    }
+
     [Fact]
     public void GrantForRental_NeedsAHall()
     {

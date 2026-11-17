@@ -27,13 +27,67 @@ public sealed class LeasedHostGrantProjectionHandlerTests
     private readonly DateTimeOffset _from = new(2026, 9, 1, 0, 0, 0, TimeSpan.Zero);
     private readonly DateTimeOffset _to = new(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
 
-    private OutboxMessage ActivatedMessage() =>
+    private OutboxMessage ActivatedMessage(bool forRentalWindow = false) =>
         OutboxMessage.For(
             _tenant,
             typeof(HostLeaseActivated).FullName!,
             JsonSerializer.Serialize(new HostLeaseActivated(
-                _leaseId, _tenant, _teacher, _hallId, _from, _to, 50_000, DateTimeOffset.UtcNow)),
+                _leaseId, _tenant, _teacher, _hallId, _from, _to, 50_000, forRentalWindow, DateTimeOffset.UtcNow)),
             DateTimeOffset.UtcNow);
+
+    // A message written before the marker existed: the same payload with no ForRentalWindow in it.
+    private OutboxMessage ActivatedMessageWithoutTheMarker(DateTimeOffset from, DateTimeOffset to) =>
+        OutboxMessage.For(
+            _tenant,
+            typeof(HostLeaseActivated).FullName!,
+            JsonSerializer.Serialize(new
+            {
+                HostLeaseId = new { Value = _leaseId.Value },
+                TenantId = new { Value = _tenant.Value },
+                GranteeActorId = new { Value = _teacher.Value },
+                HallId = _hallId,
+                EffectiveFromUtc = from,
+                EffectiveToUtc = to,
+                RateKopecks = 0L,
+                OccurredAt = _from,
+            }),
+            _from);
+
+    private async Task<LeasedHostGrant> ProjectedAsync(OutboxMessage message)
+    {
+        var grants = Substitute.For<ILeasedHostGrantRepository>();
+        grants.FindAsync(_leaseId.Value, Arg.Any<CancellationToken>()).Returns((LeasedHostGrant?)null);
+        grants.TryAddAsync(Arg.Any<LeasedHostGrant>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        await new LeasedHostGrantOnLeaseActivatedHandler(grants, TimeProvider.System).HandleAsync(message, CancellationToken.None);
+
+        return (LeasedHostGrant)grants.ReceivedCalls()
+            .Single(c => c.GetMethodInfo().Name == nameof(ILeasedHostGrantRepository.TryAddAsync))
+            .GetArguments()[0]!;
+    }
+
+    // #7918 — the marker travels from the event into the projection, whichever way it is set.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Activation_KeepsTheRentalWindowMarkerOfTheEvent(bool forRentalWindow)
+    {
+        var projected = await ProjectedAsync(ActivatedMessage(forRentalWindow));
+
+        Assert.Equal(forRentalWindow, projected.ForRentalWindow);
+    }
+
+    // A message still waiting in the outbox from before the marker: a window of up to a day is read as a rental (rentals never cross
+    // midnight), a longer one as a standing grant.
+    [Fact]
+    public async Task ActivationWithoutTheMarker_ReadsAMonthAsAStandingGrant_AndAnHourAsARental()
+    {
+        var month = await ProjectedAsync(ActivatedMessageWithoutTheMarker(_from, _from.AddDays(30)));
+        var hour = await ProjectedAsync(ActivatedMessageWithoutTheMarker(_from.AddHours(10), _from.AddHours(11)));
+
+        Assert.False(month.ForRentalWindow);
+        Assert.True(hour.ForRentalWindow);
+    }
 
     private OutboxMessage EndedMessage() =>
         OutboxMessage.For(

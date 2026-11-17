@@ -36,6 +36,11 @@ public sealed class LeasedHostGrant : ITenantOwned
     public DateTimeOffset EffectiveToUtc { get; private set; }
     public DateTimeOffset ProjectedAtUtc { get; private set; }
 
+    // #7918 / DEC-362 — true when the window is a confirmed hall RENTAL, whose hours are taken; false for a standing grant, which only lets
+    // the grantee create classes inside it and so takes no hour of the hall by itself. The occupancy read paints only the former — before
+    // this, a month of leave to create classes showed the hall «Rented» for the whole month. Copied from HostLeaseActivated, like the rate.
+    public bool ForRentalWindow { get; private set; }
+
     // #4652 — set when HostLeaseEnded arrived. The row is kept as a TOMBSTONE rather than deleted,
     // because deleting it left nothing for a late activation to collide with: OutboxDrainer continues
     // past a failed message, so an activation that threw once and is retried AFTER its own ending has
@@ -55,7 +60,8 @@ public sealed class LeasedHostGrant : ITenantOwned
         long rateKopecks,
         DateTimeOffset effectiveFromUtc,
         DateTimeOffset effectiveToUtc,
-        DateTimeOffset projectedAtUtc)
+        DateTimeOffset projectedAtUtc,
+        bool forRentalWindow)
     {
         HostLeaseId = hostLeaseId;
         TenantId = tenantId;
@@ -65,8 +71,10 @@ public sealed class LeasedHostGrant : ITenantOwned
         EffectiveFromUtc = effectiveFromUtc;
         EffectiveToUtc = effectiveToUtc;
         ProjectedAtUtc = projectedAtUtc;
+        ForRentalWindow = forRentalWindow;
     }
 
+    // forRentalWindow defaults to true: a caller that does not say is read as «the hours are taken», the side that cannot double-book a hall.
     public static LeasedHostGrant Project(
         Guid hostLeaseId,
         TenantId tenantId,
@@ -75,8 +83,9 @@ public sealed class LeasedHostGrant : ITenantOwned
         long rateKopecks,
         DateTimeOffset effectiveFromUtc,
         DateTimeOffset effectiveToUtc,
-        DateTimeOffset projectedAtUtc)
-        => new(hostLeaseId, tenantId, granteeActorId, hallId, rateKopecks, effectiveFromUtc, effectiveToUtc, projectedAtUtc);
+        DateTimeOffset projectedAtUtc,
+        bool forRentalWindow = true)
+        => new(hostLeaseId, tenantId, granteeActorId, hallId, rateKopecks, effectiveFromUtc, effectiveToUtc, projectedAtUtc, forRentalWindow);
 
     // #4652 — the ending, recorded rather than deleted. Idempotent: a redelivered ending must leave the
     // row saying the same thing, and must not move the moment it says the lease ended.
@@ -97,15 +106,18 @@ public sealed class LeasedHostGrant : ITenantOwned
         DateTimeOffset endedAtUtc)
     {
         var grant = new LeasedHostGrant(
-            hostLeaseId, tenantId, granteeActorId, hallId, rateKopecks: 0, endedAtUtc, endedAtUtc, endedAtUtc);
+            hostLeaseId, tenantId, granteeActorId, hallId, rateKopecks: 0, endedAtUtc, endedAtUtc, endedAtUtc, forRentalWindow: false);
         grant.EndedAtUtc = endedAtUtc;
         return grant;
     }
 
     // Idempotent re-projection: the outbox delivers at least once, so the same activation may arrive
     // twice and must leave one row saying the same thing.
-    public void Refresh(HallId? hallId, long rateKopecks, DateTimeOffset effectiveFromUtc, DateTimeOffset effectiveToUtc, DateTimeOffset projectedAtUtc)
+    public void Refresh(
+        HallId? hallId, long rateKopecks, DateTimeOffset effectiveFromUtc, DateTimeOffset effectiveToUtc, DateTimeOffset projectedAtUtc,
+        bool forRentalWindow = true)
     {
+        ForRentalWindow = forRentalWindow;
         HallId = hallId;
         RateKopecks = rateKopecks;
         EffectiveFromUtc = effectiveFromUtc;
