@@ -658,7 +658,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Contains("/me/feed?group=payments", hrefs);
         Assert.Contains("/admin/payments/checkout", hrefs);                                                // «Каса» stays its own screen (coverage table)
         Assert.Contains("/admin/schedule/import", hrefs);
-        Assert.Contains("/settings?active=shop", hrefs);
+        Assert.Contains("/admin/shop/products", hrefs);
         Assert.Contains("/settings?active=space-pages", hrefs);
         Assert.Contains("/settings?active=space-learning-paths", hrefs);
         Assert.Equal("/settings?place=space", cut.Find(".dp-ar--settings").GetAttribute("href"));        // «Налаштування простору» is the page narrowed to the space (D52-N9 / D52-N12), not a tree in the menu

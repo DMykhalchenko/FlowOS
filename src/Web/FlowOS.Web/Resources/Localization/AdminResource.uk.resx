@@ -9775,4 +9775,49 @@
   <data name="Audit.Value.false" xml:space="preserve">
     <value>ні</value>
   </data>
+  <data name="Shop.Page.Title" xml:space="preserve">
+    <value>Магазин</value>
+  </data>
+  <data name="Shop.Page.NewOrders" xml:space="preserve">
+    <value>Нові замовлення</value>
+  </data>
+  <data name="Shop.Page.NoOrders" xml:space="preserve">
+    <value>Нових замовлень немає.</value>
+  </data>
+  <data name="Shop.Page.Products" xml:space="preserve">
+    <value>Товари</value>
+  </data>
+  <data name="Shop.Page.Add" xml:space="preserve">
+    <value>+ Додати</value>
+  </data>
+  <data name="Shop.Page.NoProducts" xml:space="preserve">
+    <value>Ще немає товарів.</value>
+  </data>
+  <data name="Shop.Page.Issue" xml:space="preserve">
+    <value>Видати</value>
+  </data>
+  <data name="Shop.Page.IssueFor" xml:space="preserve">
+    <value>Видати замовлення {0}</value>
+  </data>
+  <data name="Shop.Page.Paid" xml:space="preserve">
+    <value>оплачено · {0}</value>
+  </data>
+  <data name="Shop.Page.PayOnIssue" xml:space="preserve">
+    <value>оплата при видачі · {0}</value>
+  </data>
+  <data name="Shop.Page.LowLeft" xml:space="preserve">
+    <value>залишилось {0}</value>
+  </data>
+  <data name="Shop.Page.IssueFailed" xml:space="preserve">
+    <value>Не вдалося видати замовлення. Спробуйте ще раз.</value>
+  </data>
+  <data name="Shop.Page.LoadError" xml:space="preserve">
+    <value>Магазин не вдалося завантажити.</value>
+  </data>
+  <data name="Shop.Page.Locked" xml:space="preserve">
+    <value>Магазин доступний у тарифі Pro</value>
+  </data>
+  <data name="Shop.Page.LockedAction" xml:space="preserve">
+    <value>Порівняти плани</value>
+  </data>
 </root>

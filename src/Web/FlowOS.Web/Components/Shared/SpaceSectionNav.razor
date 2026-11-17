@@ -60,7 +60,7 @@
                 Held(FeedGroupPolicy.StudioId),
                 Held(FeedGroupPolicy.MembershipsId),
                 Held(FeedGroupPolicy.ClientsId, Shared["Rail.Students"].Value),
-                new Item("shop", Shared["Rail.Shop"].Value, $"{FacetRoutes.Settings}?active={FlowOS.Web.Settings.SettingsTree.Shop}", null),
+                new Item("shop", Shared["Rail.Shop"].Value, "/admin/shop/products", null),
             }.OfType<Item>()];
         }
         catch (Exception ex)
