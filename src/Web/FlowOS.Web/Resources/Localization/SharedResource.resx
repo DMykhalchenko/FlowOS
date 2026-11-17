@@ -5144,4 +5144,37 @@ Submitted: {SubmittedAt}</value>
   <data name="PaymentsSettings.RefundPartNote" xml:space="preserve">
     <value>A partial refund always goes the same way.</value>
   </data>
+  <data name="Actual.Actions.WalkInUnmarked" xml:space="preserve">
+    <value>no mark</value>
+  </data>
+  <data name="WalkInUnmarked.Title" xml:space="preserve">
+    <value>No mark</value>
+  </data>
+  <data name="WalkInUnmarked.Unnamed" xml:space="preserve">
+    <value>Unnamed</value>
+  </data>
+  <data name="WalkInUnmarked.Sub" xml:space="preserve">
+    <value>came without a booking, no mark yet</value>
+  </data>
+  <data name="WalkInUnmarked.When" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="WalkInUnmarked.What" xml:space="preserve">
+    <value>What</value>
+  </data>
+  <data name="WalkInUnmarked.BookedAt" xml:space="preserve">
+    <value>Booked at</value>
+  </data>
+  <data name="WalkInUnmarked.Mark" xml:space="preserve">
+    <value>Mark</value>
+  </data>
+  <data name="WalkInUnmarked.MarkNone" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="WalkInUnmarked.Cancel" xml:space="preserve">
+    <value>Cancel booking</value>
+  </data>
+  <data name="WalkInUnmarked.Failed" xml:space="preserve">
+    <value>Could not do that. Try again.</value>
+  </data>
 </root>

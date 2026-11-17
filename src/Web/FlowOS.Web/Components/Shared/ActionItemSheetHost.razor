@@ -41,6 +41,10 @@
             @* DEC-255 D21-S1/S4 (#7432, boards Subst, ActualSubst) — «Марія не зможе → Замінити»: the host's sheet «Заміна викладача». The studio is the item's own tenant. *@
             <SubstitutionHostSheet Actor="Actor" StudioTenantId="hostingStudio" SlotId="leaderSlot" OnClose="OnClose" OnResolved="@(() => OnResolved.InvokeAsync(row))" />
             break;
+        case ActionItemSheetKind.WalkInUnmarked when Pane == ActionItemSheetPane.Sheet:
+            @* DEC-362 (#7921, boards ActualWalkInUnmarked / ActualWalkInUnmarkedSheet) — «Без відмітки»: the host marks the walk-in present or cancels the booking. The space is the item's own tenant. *@
+            <WalkInUnmarkedSheet Row="row" Actor="Actor" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
+            break;
     }
 }
 

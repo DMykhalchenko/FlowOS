@@ -1,0 +1,113 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Attendance
+@using FlowOS.Web.Components
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Notifications.ActionItems
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IWalkInUnmarkedClient WalkIn
+@inject IStringLocalizer<SharedResource> Shared
+@inject StudioTime StudioTime
+
+@* The sheet of the host's row «Потребує дії» for a walk-in booking left without a presence mark (boards ActualWalkInUnmarked / ActualWalkInUnmarkedSheet, DEC-362, #7921): who came, which class,
+   when the booking was made, and that there is no mark. The dock is «Скасувати запис · Відмітити» (no «Назад»: a sheet closes by swipe or scrim, D52-E2). Nothing is decided here: the client
+   answers both, and a refusal is said in place, never a closed sheet. *@
+<FlowSheet OnClose="CloseAsync" Label="@Shared["WalkInUnmarked.Title"].Value">
+    <div class="wus">
+        <p class="wus-who"><span class="wus-name">@(string.IsNullOrWhiteSpace(Row.PayerName) ? Shared["WalkInUnmarked.Unnamed"].Value : Row.PayerName)</span> <span class="wus-sub">@Shared["WalkInUnmarked.Sub"]</span></p>
+        <dl class="wus-facts">
+            @if (Row.Item.ClassStartsAtUtc is { } start)
+            {
+                <div class="wus-row"><dt>@Shared["WalkInUnmarked.When"]</dt><dd>@WhenText(start)</dd></div>
+            }
+            <div class="wus-row"><dt>@Shared["WalkInUnmarked.What"]</dt><dd>@Row.Title</dd></div>
+            @if (Row.BookedAtUtc is { } booked)
+            {
+                <div class="wus-row"><dt>@Shared["WalkInUnmarked.BookedAt"]</dt><dd>@StudioTime.ToDisplay(booked).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)</dd></div>
+            }
+            <div class="wus-row"><dt>@Shared["WalkInUnmarked.Mark"]</dt><dd>@Shared["WalkInUnmarked.MarkNone"]</dd></div>
+        </dl>
+        @if (_notice is not null)
+        {
+            <p class="wus-notice" role="status">@_notice</p>
+        }
+        @* From 768 px a sheet is a dialog with no dock under it: the keys are the foot of the panel, drawn by FlowPanelActions as in TrustReflectionSheet (D52-K1). *@
+        <div class="wus-foot"><FlowPanelActions /></div>
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public ActionItemRow Row { get; set; } = default!;
+
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The host marked the person or cancelled the booking: the page drops the row and closes this sheet.</summary>
+    [Parameter] public EventCallback OnAnswered { get; set; }
+
+    private bool _busy;
+    private string? _notice;
+    private int _dockToken;
+
+    protected override void OnInitialized() => RefreshDock();
+
+    private string WhenText(DateTimeOffset start)
+    {
+        var local = StudioTime.ToDisplay(start);
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var day = local.Date == StudioTime.Today ? Shared["MyStudents.Today"].Value : local.ToString("ddd, d MMM", culture);
+        return $"{day} · {local.ToString("HH:mm", culture)}";
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>
+        {
+            new(Shared["WalkInUnmarked.Cancel"].Value, "close", EventCallback.Factory.Create(this, CancelAsync), Enabled: !_busy),
+            new(Shared["Actual.Actions.Verb.Mark"].Value, "check", EventCallback.Factory.Create(this, MarkAsync), DockKeyKind.Primary, Enabled: !_busy),
+        };
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+
+        StateHasChanged();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task MarkAsync() => AnswerAsync(WalkIn.MarkAsync);
+
+    private Task CancelAsync() => AnswerAsync(WalkIn.CancelAsync);
+
+    private async Task AnswerAsync(Func<Guid, Guid, PlatformActorId, CancellationToken, Task<WalkInUnmarkedResult>> answer)
+    {
+        if (_busy || Row.Item.TenantId is not { } tenant)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        try
+        {
+            var result = await answer(tenant, Row.Item.SubjectId, Actor, CancellationToken.None);
+            if (result.IsSuccess)
+                await OnAnswered.InvokeAsync();
+            else
+                _notice = result.ErrorCode is { } code && DomainErrorLocalizer.TryLocalize(code, out var message) ? message : Shared["WalkInUnmarked.Failed"].Value;
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

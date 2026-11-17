@@ -38,6 +38,9 @@ public enum ActionItemSheetKind
 
     /// <summary>«Потрібна заміна» (DEC-255 D21-S1/S4, #7432, boards Subst, ActualSubst): the host's sheet «Заміна викладача».</summary>
     LeaderNeeded,
+
+    /// <summary>«Walk-in без відмітки» (DEC-362, #7921, boards ActualWalkInUnmarked / ActualWalkInUnmarkedSheet): the host's sheet «Скасувати запис» / «Відмітити».</summary>
+    WalkInUnmarked,
 }
 
 // Which half of a page a host instance stands in: over the page, or as the detail of its master-detail.
@@ -60,6 +63,7 @@ public static class ActionItemSheets
         { Item: { Type: ActionItemType.SpaceAccessInvitation, TenantId: not null } } => ActionItemSheetKind.SpaceInvitation,
         { RequestId: not null, Item: { Type: ActionItemType.SubstitutionRequest, TenantId: not null } } => ActionItemSheetKind.SubstitutionRequest,
         { SlotId: not null, Item: { Type: ActionItemType.LeaderNeeded, TenantId: not null } } => ActionItemSheetKind.LeaderNeeded,
+        { SlotId: not null, Item: { Type: ActionItemType.WalkInUnmarked, TenantId: not null } } => ActionItemSheetKind.WalkInUnmarked,
         { SlotId: not null } => ActionItemSheetKind.Class,
         { RequestId: not null, Item.TenantId: not null } => ActionItemSheetKind.HostingRequest,
         _ => ActionItemSheetKind.None,

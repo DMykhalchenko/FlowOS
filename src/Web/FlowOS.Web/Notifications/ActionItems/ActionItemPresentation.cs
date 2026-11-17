@@ -14,7 +14,7 @@ public static class ActionItemPresentation
 
     public static string Icon(ActionItemType type) => type switch
     {
-        ActionItemType.MarkAttendance => "check",
+        ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked => "check",
         ActionItemType.RefundOwed => "refund",
         ActionItemType.TakeSeat => "spots",
         ActionItemType.HallRentalRequest => "room",
@@ -34,7 +34,7 @@ public static class ActionItemPresentation
     public static string Tone(ActionItemDto item, DateTimeOffset now) => item.Type switch
     {
         ActionItemType.TakeSeat => ToneOffer,
-        ActionItemType.ClassPlace or ActionItemType.MarkAttendance or ActionItemType.MovedClass or ActionItemType.LeaderNeeded or ActionItemType.AlarmUnended => ToneUrgent,
+        ActionItemType.ClassPlace or ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked or ActionItemType.MovedClass or ActionItemType.LeaderNeeded or ActionItemType.AlarmUnended => ToneUrgent,
         _ when item.DeadlineUtc is { } deadline && deadline - now < TimeSpan.FromDays(1) => ToneUrgent,
         _ => ToneNeutral,
     };
@@ -42,7 +42,7 @@ public static class ActionItemPresentation
     // The resource key of the pill's verb.
     public static string VerbKey(ActionItemDto item) => item.Type switch
     {
-        ActionItemType.MarkAttendance => "Actual.Actions.Verb.Mark",
+        ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked => "Actual.Actions.Verb.Mark",
         ActionItemType.RefundOwed => "Actual.Actions.Verb.Refund",
         ActionItemType.TakeSeat => "Actual.Actions.Verb.TakeSeat",
         ActionItemType.PaymentAwaiting => "Actual.Actions.Verb.Remind",
@@ -62,7 +62,7 @@ public static class ActionItemPresentation
     // D52-T1: a closed row says what was DONE, in the past tense of the verb the open row carried («Відмітити» → «відмічено») — «зроблено» never said which action it was.
     public static string DoneKey(ActionItemDto item) => item.Type switch
     {
-        ActionItemType.MarkAttendance => "MyNotifications.Action.DoneMark",
+        ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked => "MyNotifications.Action.DoneMark",
         ActionItemType.RefundOwed => "MyNotifications.Action.DoneRefund",
         ActionItemType.TakeSeat => "MyNotifications.Action.DoneTakeSeat",
         ActionItemType.HallRentalRequest or ActionItemType.SlotHostingRequest => "MyNotifications.Action.DoneConfirm",

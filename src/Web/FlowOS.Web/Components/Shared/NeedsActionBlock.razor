@@ -108,6 +108,13 @@
     // is a non-breaking one (in the string), so «до 14:30» does not part at the end of a line.
     private string? Caption(ActionItemRow row)
     {
+        if (row.Item.Type == ActionItemType.WalkInUnmarked)
+        {
+            // Board ActualWalkInUnmarked (#7921): «Ірина Ш. · без відмітки» — who came without a mark.
+            var unmarked = Shared["Actual.Actions.WalkInUnmarked"].Value;
+            return string.IsNullOrWhiteSpace(row.PayerName) ? unmarked : $"{row.PayerName} · {unmarked}";
+        }
+
         if (row.Item.Type != ActionItemType.PaymentAwaiting)
             return null;
 

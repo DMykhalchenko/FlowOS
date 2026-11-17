@@ -5117,4 +5117,37 @@ Email: {Email}
   <data name="PaymentsSettings.RefundPartNote" xml:space="preserve">
     <value>Часткове повернення завжди йде тим самим способом.</value>
   </data>
+  <data name="Actual.Actions.WalkInUnmarked" xml:space="preserve">
+    <value>без відмітки</value>
+  </data>
+  <data name="WalkInUnmarked.Title" xml:space="preserve">
+    <value>Без відмітки</value>
+  </data>
+  <data name="WalkInUnmarked.Unnamed" xml:space="preserve">
+    <value>Без імені</value>
+  </data>
+  <data name="WalkInUnmarked.Sub" xml:space="preserve">
+    <value>без запису, відмітки немає</value>
+  </data>
+  <data name="WalkInUnmarked.When" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="WalkInUnmarked.What" xml:space="preserve">
+    <value>Що</value>
+  </data>
+  <data name="WalkInUnmarked.BookedAt" xml:space="preserve">
+    <value>Запис зроблено</value>
+  </data>
+  <data name="WalkInUnmarked.Mark" xml:space="preserve">
+    <value>Відмітка</value>
+  </data>
+  <data name="WalkInUnmarked.MarkNone" xml:space="preserve">
+    <value>немає</value>
+  </data>
+  <data name="WalkInUnmarked.Cancel" xml:space="preserve">
+    <value>Скасувати запис</value>
+  </data>
+  <data name="WalkInUnmarked.Failed" xml:space="preserve">
+    <value>Не вдалося. Спробуйте ще раз.</value>
+  </data>
 </root>
