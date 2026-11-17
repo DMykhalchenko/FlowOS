@@ -50,7 +50,7 @@
         <p class="shi-error" role="alert" data-testid="shop-issue-error">@_message</p>
     }
 
-    <button type="button" class="shi-cancel-order" data-testid="shop-issue-cancel-order" disabled="@_busy" @onclick="CancelOrderAsync">@Localizer["Shop.Issue.CancelOrder"]</button>
+    <button type="button" class="shi-cancel-order" data-testid="shop-issue-cancel-order" disabled="@(_busy || _charge is not null)" @onclick="CancelOrderAsync">@Localizer["Shop.Issue.CancelOrder"]</button>
     <div class="shi-keys"><ActionRow Keys="Keys" Variant="dock" ButtonClass="shi-key" Label="@Localizer["Shop.Issue.Actions"]" /></div>
 </FlowSheet>
 
@@ -154,6 +154,14 @@
                 if (await CheckAsync(paymentId, ct).ConfigureAwait(false))
                     return;
             }
+
+            // Nobody paid in the window: say so and give the keys back (the attempt is the bank's to expire; a new tap replaces it once its retry window has passed).
+            await InvokeAsync(() =>
+            {
+                _charge = null;
+                _message = Localizer["Shop.Issue.ChargeTimedOut"].Value;
+                StateHasChanged();
+            }).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -168,7 +176,7 @@
         {
             case null:
                 return true;
-            case nameof(PaymentStatus.Completed) or nameof(PaymentStatus.Accepted):
+            case nameof(PaymentStatus.Completed):
                 await InvokeAsync(HandOverAsync).ConfigureAwait(false);
                 return true;
             case nameof(PaymentStatus.Failed) or nameof(PaymentStatus.Expired):

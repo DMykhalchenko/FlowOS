@@ -9931,4 +9931,7 @@
   <data name="Shop.Issue.Actions" xml:space="preserve">
     <value>Дії</value>
   </data>
+  <data name="Shop.Issue.ChargeTimedOut" xml:space="preserve">
+    <value>Оплата не надійшла вчасно. Спробуйте ще раз або візьміть готівку.</value>
+  </data>
 </root>

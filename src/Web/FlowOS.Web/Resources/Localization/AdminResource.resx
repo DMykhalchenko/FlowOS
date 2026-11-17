@@ -9931,4 +9931,7 @@
   <data name="Shop.Issue.Actions" xml:space="preserve">
     <value>Actions</value>
   </data>
+  <data name="Shop.Issue.ChargeTimedOut" xml:space="preserve">
+    <value>The payment did not arrive in time. Try again or take cash.</value>
+  </data>
 </root>
