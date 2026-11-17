@@ -8864,4 +8864,43 @@
   <data name="SignIn.ExpiredAction" xml:space="preserve">
     <value>Увійти знову</value>
   </data>
+  <data name="PasswordRules.Label" xml:space="preserve">
+    <value>Правила пароля</value>
+  </data>
+  <data name="PasswordRules.Met" xml:space="preserve">
+    <value>виконано</value>
+  </data>
+  <data name="PasswordRules.Unmet" xml:space="preserve">
+    <value>ще ні</value>
+  </data>
+  <data name="PasswordRules.Length" xml:space="preserve">
+    <value>Від {0} символів</value>
+  </data>
+  <data name="PasswordRules.CaseBoth" xml:space="preserve">
+    <value>Велика й мала літери</value>
+  </data>
+  <data name="PasswordRules.CaseUpper" xml:space="preserve">
+    <value>Велика літера</value>
+  </data>
+  <data name="PasswordRules.CaseLower" xml:space="preserve">
+    <value>Мала літера</value>
+  </data>
+  <data name="PasswordRules.KindBoth" xml:space="preserve">
+    <value>Цифра й символ</value>
+  </data>
+  <data name="PasswordRules.KindDigit" xml:space="preserve">
+    <value>Цифра</value>
+  </data>
+  <data name="PasswordRules.KindSymbol" xml:space="preserve">
+    <value>Символ</value>
+  </data>
+  <data name="ResetPassword.For" xml:space="preserve">
+    <value>Для {0}.</value>
+  </data>
+  <data name="ResetPassword.Hint" xml:space="preserve">
+    <value>Після зміни вийдемо з усіх інших пристроїв — на цьому лишитесь.</value>
+  </data>
+  <data name="ResetPassword.Key" xml:space="preserve">
+    <value>Зберегти й увійти</value>
+  </data>
 </root>
