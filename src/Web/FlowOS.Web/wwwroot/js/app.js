@@ -732,6 +732,15 @@ window.flowosNeedsIosHomeScreenHint = function () {
     return !standalone;
 };
 
+// #10677 layer 2 — what this device can say about push, in one word, for the settings row and the «Потребує дії» row:
+//   'unsupported' (no Notification/serviceWorker/PushManager) · 'ios-tab' (an iPhone in a Safari tab: push exists only in the app from the home screen, and only on a gesture) ·
+//   'granted' · 'denied' (switched off in the phone's own settings — the page cannot ask again) · 'default' (not decided yet — the one state where a tap may ask).
+window.flowosPushState = function () {
+    if (window.flowosNeedsIosHomeScreenHint()) return 'ios-tab';
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
+    return Notification.permission;
+};
+
 // #3303 — land the horizontal photo drum (<Gallery>) on its FOCUS tile, the same logic feed-focus.js
 // (#2283) uses for the vertical Стрічка drum and FlowRing uses for the tab ring: a designated cell is
 // centred at rest, its neighbours peeking to either side (component-canon §6a) — never flush-left, never
