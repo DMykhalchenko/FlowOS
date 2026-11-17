@@ -41,11 +41,13 @@
     .fmd--sheet.fmd-detail-open {
         height: 100%;
         min-height: 0;
+        /* D52-E13 (boards EventOwner & co, inset 96px 0 0): the sheet's top is 96 px from the top of the screen, whatever its content — the header and the faded list strip stay above it. */
+        --fmd-sheet-top: calc(env(safe-area-inset-top, 0px) + 96px);
     }
 
     .fmd--sheet.fmd-detail-open > .fmd-master {
         display: block;
-        flex: 0 0 34%;
+        flex: 0 0 var(--fmd-sheet-top);
         overflow: hidden;
         /* Fully transparent well before the box's own bottom edge (not just AT 100%) — a genuine
            buffer with zero visible content right where the sheet begins. The old 68%→100% fade was
@@ -71,7 +73,7 @@
     /* Fixed + flush to the true viewport edge (#2419) — .fmd-detail was previously an in-flow flex
        child, so it inherited whatever width/inset its ancestors (.me-shell, ultimately) imposed
        instead of the window's own edges, and had no entrance motion (a hard display:none→flex swap).
-       top:34% mirrors .fmd-master's own flex-basis so the sheet's top edge lines up with the masked
+       top: var(--fmd-sheet-top) (D52-E13: 96 px from the top, was 34%) mirrors .fmd-master's own flex-basis so the sheet's top edge lines up with the masked
        band above it; position:fixed resolves % against the viewport (no transformed ancestor between
        here and .flow-shell), same frame FlowDock itself uses. z-index deliberately stays BELOW
        FlowDock's 29–31 band (not the app's usual 40/41 scrim+sheet pairing) — this sheet's own
@@ -81,7 +83,7 @@
         position: fixed;
         left: 0;
         right: 0;
-        top: 34%;
+        top: var(--fmd-sheet-top);
         bottom: 0;
         z-index: 1;
         min-height: 0;
