@@ -36,7 +36,7 @@
 }
 
 .premises-cond-pill:focus-visible {
-    outline: 2px solid var(--focus-ring, currentColor);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
@@ -71,7 +71,7 @@
 
 .premises-cond-own-remove:focus-visible,
 .premises-cond-add:focus-visible {
-    outline: 2px solid var(--focus-ring, currentColor);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
@@ -108,7 +108,7 @@
 }
 
 .premises-near-row:focus-visible {
-    outline: 2px solid var(--focus-ring, currentColor);
+    outline: var(--focus-ring);
     outline-offset: -2px;
 }
 
@@ -136,7 +136,7 @@
 }
 
 .premises-queue-row:focus-visible {
-    outline: 2px solid var(--focus-ring, currentColor);
+    outline: var(--focus-ring);
     outline-offset: -2px;
 }
 

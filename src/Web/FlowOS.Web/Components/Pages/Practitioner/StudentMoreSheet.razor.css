@@ -67,6 +67,6 @@
 .sms-link:focus-visible,
 .sms-danger:focus-visible,
 .sms-cancel:focus-visible {
-    outline: 2px solid var(--focus-ring);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }

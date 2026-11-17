@@ -319,7 +319,7 @@
     cursor: pointer;
 }
 .pd-cond-pill:focus-visible {
-    outline: 2px solid var(--focus-ring, currentColor);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 .pd-cond-pill--on {
@@ -343,7 +343,7 @@
 }
 .pd-cond-all:focus-visible,
 .pd-cond-search:focus-visible {
-    outline: 2px solid var(--focus-ring, currentColor);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 .pd-cond-sheet {

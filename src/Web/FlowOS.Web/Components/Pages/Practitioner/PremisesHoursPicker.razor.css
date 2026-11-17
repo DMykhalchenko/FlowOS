@@ -28,7 +28,7 @@
 }
 
 .phk-open--on { color: var(--take-ink); }
-.phk-open:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 2px; }
+.phk-open:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .phk-name { font-weight: 600; text-transform: capitalize; }
 .phk-state { font-size: 0.8125rem; }
 .phk-day--bad { border-bottom-color: var(--ouchre-ink); }

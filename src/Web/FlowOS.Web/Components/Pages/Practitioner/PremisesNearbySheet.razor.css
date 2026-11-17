@@ -15,7 +15,7 @@
     cursor: pointer;
 }
 .pns-choice--on { background: var(--take-lo); border-color: var(--take); color: var(--take-ink); }
-.pns-choice:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 2px; }
+.pns-choice:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .pns-dock { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
 .pns-btn {
     min-height: 44px;
@@ -29,4 +29,4 @@
 }
 .pns-btn:disabled { color: var(--sumi-3); cursor: default; }
 .pns-btn--quiet { color: var(--sumi-2); font-weight: 400; }
-.pns-btn:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 2px; }
+.pns-btn:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
