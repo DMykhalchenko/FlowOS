@@ -113,18 +113,19 @@
                     <p class="sb-warn flow-inline-message flow-inline-message-error" role="alert">@_grantProMessage</p>
                 }
                 <div class="sb-fld">
-                    <OptionPicker TValue="SubscriptionSubjectKind"
+                    @* Nullable on purpose: OptionPicker reads the enum's own default (Studio = 0) as «no value» and would draw no chip selected, though Studio is what the form starts on. *@
+                    <OptionPicker TValue="SubscriptionSubjectKind?"
                                   Name="grant-pro-kind"
                                   Label="@Localizer["SubscriptionLedger.SubjectKindLabel"]"
-                                  Options="@SubjectKindOptions"
+                                  Options="@GrantProKindOptions"
                                   Required="true"
                                   Disabled="@_isMutating"
-                                  Value="_grantProKind"
+                                  Value="@((SubscriptionSubjectKind?)_grantProKind)"
                                   ValueChanged="OnGrantProKindChanged" />
                 </div>
                 <label class="sb-fld">
                     <span class="sb-fld-label">@Localizer["SubscriptionLedger.GrantProFind"]</span>
-                    <input class="sb-fld-in" data-testid="grant-pro-term" @bind="_grantProTerm" @bind:event="oninput" disabled="@_isMutating" />
+                    <input class="sb-fld-in" data-testid="grant-pro-term" placeholder="@Localizer["SubscriptionLedger.GrantProFindPlaceholder"]" @bind="_grantProTerm" @bind:event="oninput" disabled="@_isMutating" />
                 </label>
                 <button type="button" class="sb-key" data-testid="grant-pro-search" disabled="@_isMutating" @onclick="SearchGrantProSubjectsAsync">@Localizer["SubscriptionLedger.GrantProSearch"]</button>
                 @if (_grantProChosen is { } chosen)
@@ -749,8 +750,18 @@
         _grantProMessage = null;
     }
 
-    private void OnGrantProKindChanged(SubscriptionSubjectKind kind)
+    // The board PlatformSubsProGrant names the two kinds «Простір · Викладач» (the invoice form says «Практик»; this form follows the board).
+    private IReadOnlyList<PickerOption<SubscriptionSubjectKind?>> GrantProKindOptions =>
+    [
+        new(SubscriptionSubjectKind.Studio, Localizer["SubscriptionLedger.SubjectKindStudio"]),
+        new(SubscriptionSubjectKind.Practitioner, Localizer["SubscriptionLedger.GrantProKindTeacher"]),
+    ];
+
+    private void OnGrantProKindChanged(SubscriptionSubjectKind? picked)
     {
+        if (picked is not { } kind)
+            return;
+
         _grantProKind = kind;
         _grantProMatches = [];
         _grantProChosen = null;

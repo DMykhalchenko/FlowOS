@@ -776,6 +776,57 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         Assert.Equal((SubscriptionSubjectKind.Studio, _studioId, "Partner demonstration agreed on 12.11", (int?)6), _client.ProGranted[0]);
     }
 
+    private readonly Guid _teacherActorId = Guid.NewGuid();
+
+    private void TeachersFound()
+    {
+        var teachers = NSubstitute.Substitute.For<FlowOS.Web.Platform.IPractitionersAdminClient>();
+        teachers.ListAsync(Arg.Any<string?>(), Arg.Any<int>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(
+            FlowOS.Web.Platform.PractitionersResult<FlowOS.Web.Platform.OperatorPractitionerList>.Success(
+                new FlowOS.Web.Platform.OperatorPractitionerList(
+                    new FlowOS.Modules.Practitioner.Application.PlatformAdmin.PractitionerPage(
+                        [new FlowOS.Modules.Practitioner.Application.PlatformAdmin.PractitionerListItem(
+                            Guid.NewGuid(), _teacherActorId, "Марія Бондар", "maria", FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerStatus.Active, false)],
+                        1, new Dictionary<FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerStatus, int>()),
+                    new HashSet<Guid>())));
+        Services.AddSingleton(teachers);
+    }
+
+    [Fact]
+    public void TheGrantProForm_StartsOnStudio_WithThatChipDrawnSelected_AndNamesTheOtherOneTeacher()
+    {
+        OperatorProOn();
+        var cut = RenderLedger();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=grant-pro]")));
+
+        cut.Find("[data-testid=grant-pro]").Click();
+
+        var chips = cut.Find("[data-testid=grant-pro-form] .op-field").QuerySelectorAll(".opt-chip");
+        Assert.Equal(["Studio", "Teacher"], chips.Select(c => c.TextContent.Trim()));
+        Assert.Contains("opt-chip--sel", chips[0].ClassName);
+        Assert.DoesNotContain("opt-chip--sel", chips[1].ClassName);
+    }
+
+    [Fact]
+    public void GrantPro_ToATeacher_FindsHerByName_AndGrantsToHerActor()
+    {
+        OperatorProOn();
+        TeachersFound();
+        var cut = RenderLedger();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=grant-pro]")));
+
+        cut.Find("[data-testid=grant-pro]").Click();
+        cut.Find("[data-testid=grant-pro-form] .op-field").QuerySelectorAll(".opt-chip")[1].Click();      // Простір · Викладач
+        cut.Find("[data-testid=grant-pro-search]").Click();
+        cut.WaitForAssertion(() => Assert.Contains("Марія Бондар", cut.Find("[data-testid=grant-pro-match]").TextContent));
+        cut.Find("[data-testid=grant-pro-match]").Click();
+        cut.Find("[data-testid=grant-pro-reason]").Input("Partner demonstration agreed on 12.11");
+        cut.Find("[data-testid=grant-pro-submit]").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_client.ProGranted));
+        Assert.Equal((SubscriptionSubjectKind.Practitioner, _teacherActorId), (_client.ProGranted[0].Kind, _client.ProGranted[0].SubjectId));
+    }
+
     [Fact]
     public void GrantPro_AlreadyGranted_IsSaidInWords_InTheForm()
     {
