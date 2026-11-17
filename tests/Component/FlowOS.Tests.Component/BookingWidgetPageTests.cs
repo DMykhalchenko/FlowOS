@@ -375,6 +375,57 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
             Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<WidgetPhoneProof>(), Arg.Any<string?>(), Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>());
     }
 
+    // DEC-282 item 3 (D28-C1) — the line says how many tries are left; at none the confirm is off until a new code is asked for.
+    [Fact]
+    public void AWrongCode_SaysHowManyTriesAreLeft()
+    {
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: Class("Hatha", 1, 9, Olena, "Olena"));
+        _booking.VerifyAsync("+380671234567", "000000", Arg.Any<CancellationToken>())
+            .Returns(new WidgetVerifyResult(null, "auth.phone_otp_incorrect", AttemptsLeft: 2));
+
+        ToCodeStep(cut);
+        cut.Find("input[name=widget-code]").Change("000000");
+        cut.Find("#bw-form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal("Code doesn't match · 2 attempts left", cut.Find("#bw-error").TextContent));
+        Assert.False(cut.Find("button.bw-confirm").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void AWrongCode_WithNoTriesLeft_LocksTheConfirm()
+    {
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: Class("Hatha", 1, 9, Olena, "Olena"));
+        _booking.VerifyAsync("+380671234567", "000000", Arg.Any<CancellationToken>())
+            .Returns(new WidgetVerifyResult(null, "auth.phone_otp_attempts_exceeded", AttemptsLeft: 0));
+
+        ToCodeStep(cut);
+        cut.Find("input[name=widget-code]").Change("000000");
+        cut.Find("#bw-form").Submit();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#bw-error")));
+        Assert.True(cut.Find("button.bw-confirm").HasAttribute("disabled"));
+    }
+
+    // D28-C2 — a code was just sent, so «Надіслати ще раз» counts down; a resend the server refuses as too soon shows the seconds left, not the generic error.
+    [Fact]
+    public void TheResend_CountsDown_AndATooSoonRefusalShowsTheSecondsLeftNotAnError()
+    {
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes: Class("Hatha", 1, 9, Olena, "Olena"));
+        ToCodeStep(cut);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pcr-timer")));
+        Assert.True(cut.Find(".pcr-btn").HasAttribute("disabled"));
+
+        _booking.SendCodeAsync("+380671234567", "Olha", Arg.Any<CancellationToken>())
+            .Returns(new WidgetPhoneResult(null, "auth.phone_otp_resend_too_soon", "+380671234567", RetryAfterSeconds: 42));
+        cut.InvokeAsync(() => cut.FindComponent<FlowOS.Web.Components.Shared.PhoneCodeResend>().Instance.OnResend.InvokeAsync());
+
+        cut.WaitForAssertion(() => _booking.Received(2).SendCodeAsync("+380671234567", "Olha", Arg.Any<CancellationToken>()));
+        Assert.Empty(cut.FindAll("#bw-error"));
+        Assert.Equal("in 0:42", cut.Find(".pcr-timer").TextContent);
+        Assert.NotEmpty(cut.FindAll("input[name=widget-code]"));
+    }
+
     // «Зайнято» returns to the class list, re-read — seats are never kept.
     [Theory]
     [InlineData("booking.class_is_full", "This class is now full. Pick another.")]
