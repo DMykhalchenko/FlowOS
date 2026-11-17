@@ -21,14 +21,53 @@ public sealed class AccountFrameZonesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ForgotPassword_SentState_HasNoHeaderBack_ItsOwnLinkBackToSignInRemains()
+    public void ForgotPassword_SentState_IsTheOneCheckMailScreen_WithTheBoardsWayBackTopLeft()
     {
         Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/account/forgot-password?Sent=true");
 
         var cut = Render<ForgotPasswordPage>();
 
-        Assert.Empty(cut.FindAll("a.account-back"));
-        Assert.Single(cut.FindAll(".forgot-footer a[href='/account/sign-in']"));
+        // Board CheckMail draws «‹ Назад» top-left (to sign-in); the screen is the shared component, not a banner.
+        Assert.Equal("/account/sign-in", Assert.Single(cut.FindAll("a.account-back")).GetAttribute("href"));
+        Assert.Single(cut.FindAll(".chm-form"));
+        Assert.Empty(cut.FindAll(".forgot-sent"));
+    }
+
+    [Fact]
+    public void CheckMail_NamesTheAddressInBold_ThreeHintsForAReset_AndAResendThatIsClosedWhileTheServerClockRuns()
+    {
+        var cut = Render<FlowOS.Web.Components.Shared.CheckMail>(p => p
+            .Add(c => c.Lead, "Надіслали на {0}.")
+            .Add(c => c.Address, "olena@example.com")
+            .Add(c => c.Term, "Воно діє 1 добу.")
+            .Add(c => c.ResendAction, "/account/forgot-password/resend")
+            .Add(c => c.ChangeHref, "/account/forgot-password")
+            .Add(c => c.SecondsLeft, 42)
+            .Add(c => c.PhoneHint, true));
+
+        Assert.Equal("olena@example.com", cut.Find(".chm-lead b").TextContent);
+        Assert.Contains("Воно діє 1 добу.", cut.Find(".chm-lead").TextContent);
+        Assert.Equal(3, cut.FindAll(".chm-hints li").Count);
+        Assert.NotNull(cut.Find(".chm-resend-key").GetAttribute("disabled"));
+        Assert.Equal("42", cut.Find("#auth-resend").GetAttribute("data-remaining"));
+        Assert.Contains("0:42", cut.Find("[data-resend-wait]").TextContent);
+    }
+
+    [Fact]
+    public void CheckMail_WithNoAddressToShow_SaysTheSentenceWithoutOne_AndTheResendIsOpen()
+    {
+        var cut = Render<FlowOS.Web.Components.Shared.CheckMail>(p => p
+            .Add(c => c.Lead, "Надіслали листа.")
+            .Add(c => c.Address, (string?)null)
+            .Add(c => c.Term, "Воно діє 1 добу.")
+            .Add(c => c.ResendAction, "/account/resend-confirmation")
+            .Add(c => c.ChangeHref, "/me/settings?active=security"));
+
+        Assert.Empty(cut.FindAll(".chm-lead b"));
+        Assert.StartsWith("Надіслали листа.", cut.Find(".chm-lead").TextContent);
+        Assert.Equal(2, cut.FindAll(".chm-hints li").Count);
+        Assert.Null(cut.Find(".chm-resend-key").GetAttribute("disabled"));
+        Assert.Empty(cut.FindAll("[data-resend-wait]"));
     }
 
     [Theory]

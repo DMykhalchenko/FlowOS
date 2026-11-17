@@ -75,11 +75,13 @@ public sealed class VerifyEmailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Waiting_ShowsTheHint_NotTheConfirmedSentence()
+    public void Waiting_IsTheOneCheckMailScreen_NotTheConfirmedSentence()
     {
         var cut = RenderAt("/account/verify-email");
 
-        Assert.Single(cut.FindAll("p.verify-hint"));
+        Assert.Single(cut.FindAll(".chm-form"));
+        Assert.Equal("/account/resend-confirmation", cut.Find("#auth-resend").GetAttribute("action"));
+        Assert.Equal("check-mail", cut.Find("#auth-resend input[name=back]").GetAttribute("value"));
         Assert.DoesNotContain("linked to your account", cut.Markup);
     }
 

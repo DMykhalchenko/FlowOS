@@ -126,6 +126,82 @@ public sealed class ForgotPasswordDoorDefersTheSendTests : IClassFixture<ForgotP
         Assert.Empty(_factory.Mailer.Calls);
     }
 
+    /// #7537 — the «Перевірте пошту» screen names the address the REQUEST carried, so the cookie that holds it is left
+    /// for a registered and an unregistered address alike. A door that stamped only the registered one would make the
+    /// screen after it an oracle; the control is that both answers carry the same cookie, each opening to its own typed value.
+    [Fact]
+    public async Task BothAddresses_LeaveTheSameSealedCookie_NamingWhatWasTyped()
+    {
+        const string registered = "cookie-registered@flowos.test";
+        const string unregistered = "cookie-unregistered@flowos.test";
+        await CreateAccountAsync("+380671234911", registered);
+
+        using var client = NewClient();
+        var first = await PostAsync(client, registered);
+        var second = await PostAsync(client, unregistered);
+
+        Assert.Equal(registered, OpenStampedAddress(first));
+        Assert.Equal(unregistered, OpenStampedAddress(second));
+    }
+
+    /// The 60 s belong to the server: a resend that comes before them is answered like a send — the screen again — and
+    /// queues nothing, whatever the page's `disabled` attribute says.
+    [Fact]
+    public async Task AResendBeforeTheSixtySeconds_QueuesNoSecondLetter()
+    {
+        const string email = "resend-too-early@flowos.test";
+        await CreateAccountAsync("+380671234912", email);
+
+        using var client = NewClient();
+        await PostAsync(client, email);
+        var resent = await client.PostAsync("/account/forgot-password/resend", new FormUrlEncodedContent([]));
+
+        Assert.Equal("/account/forgot-password?sent=true", resent.Headers.Location!.OriginalString);
+        Assert.Equal(1, _factory.Deferred.PendingCount);
+    }
+
+    /// The control for the one above: with the clock run out, the same endpoint DOES send, to the address the cookie holds.
+    [Fact]
+    public async Task AResendAfterTheSixtySeconds_SendsAgain_ToTheSealedAddress()
+    {
+        const string email = "resend-on-time@flowos.test";
+        await CreateAccountAsync("+380671234913", email);
+
+        var dataProtection = _factory.Services.GetRequiredService<IDataProtectionProvider>();
+        var sealedCookie = MailCheckClock.Seal(dataProtection, new MailCheckClock(email, DateTimeOffset.UnixEpoch));
+
+        using var client = NewClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/account/forgot-password/resend")
+        {
+            Content = new FormUrlEncodedContent([]),
+        };
+        request.Headers.Add("Cookie", $"{MailCheckClock.CookieName}={sealedCookie}");
+        var resent = await client.SendAsync(request);
+
+        Assert.Equal("/account/forgot-password?sent=true", resent.Headers.Location!.OriginalString);
+        Assert.Equal(1, _factory.Deferred.PendingCount);
+
+        await _factory.DrainDeferredAsync();
+        Assert.Equal(email, Assert.Single(_factory.Mailer.Calls).Email);
+    }
+
+    [Fact]
+    public async Task AResendWithNoCookie_SendsTheVisitorBackToTheForm_AndQueuesNothing()
+    {
+        using var client = NewClient();
+        var resent = await client.PostAsync("/account/forgot-password/resend", new FormUrlEncodedContent([]));
+
+        Assert.Equal("/account/forgot-password", resent.Headers.Location!.OriginalString);
+        Assert.Equal(0, _factory.Deferred.PendingCount);
+    }
+
+    private string? OpenStampedAddress(HttpResponseMessage response)
+    {
+        var header = response.Headers.GetValues("Set-Cookie").Single(h => h.StartsWith(MailCheckClock.CookieName + "=", StringComparison.Ordinal));
+        var value = Uri.UnescapeDataString(header[(MailCheckClock.CookieName.Length + 1)..].Split(';')[0]);
+        return MailCheckClock.Open(_factory.Services.GetRequiredService<IDataProtectionProvider>(), value)?.Address;
+    }
+
     /// The phone is the account key (DEC-116 (ruling 3 is DEC-117's)/#5135), so an account is created by number and merely
     /// CARRIES the address this door looks up.
     private async Task CreateAccountAsync(string phone, string email)
@@ -208,6 +284,12 @@ public sealed class ForgotPasswordDoorWebFactory : WebApplicationFactory<Program
             config.AddInMemoryCollection(FakeConnectionStrings);
             config.AddInMemoryCollection(RateLimitDisabled);
         });
+
+        // The limiter reads its toggle while the host is still being built, which is before the collection above is
+        // merged in — so the toggle rode along unused and the suite sat exactly AT the ceiling of 5 (nine tests with
+        // the resend now exceed it, as /error/429). UseSetting is the form the host builder reads early.
+        foreach (var (key, value) in RateLimitDisabled)
+            builder.UseSetting(key, value);
 
         builder.ConfigureTestServices(services =>
         {

@@ -8903,4 +8903,52 @@
   <data name="ResetPassword.Key" xml:space="preserve">
     <value>Зберегти й увійти</value>
   </data>
+  <data name="CheckMail.Title" xml:space="preserve">
+    <value>Перевірте пошту</value>
+  </data>
+  <data name="CheckMail.Lead.Reset" xml:space="preserve">
+    <value>Надіслали посилання для нового пароля на {0}.</value>
+  </data>
+  <data name="CheckMail.Lead.Reset.NoAddress" xml:space="preserve">
+    <value>Надіслали посилання для нового пароля.</value>
+  </data>
+  <data name="CheckMail.Lead.Confirm" xml:space="preserve">
+    <value>Ми надіслали лист на {0}. Відкрийте його й натисніть посилання, щоб підтвердити адресу.</value>
+  </data>
+  <data name="CheckMail.Lead.Confirm.NoAddress" xml:space="preserve">
+    <value>Ми надіслали лист. Відкрийте його й натисніть посилання, щоб підтвердити адресу.</value>
+  </data>
+  <data name="CheckMail.Term" xml:space="preserve">
+    <value>Воно діє {0}.</value>
+  </data>
+  <data name="CheckMail.Term.Day" xml:space="preserve">
+    <value>1 добу</value>
+  </data>
+  <data name="CheckMail.Term.Hour" xml:space="preserve">
+    <value>1 годину</value>
+  </data>
+  <data name="CheckMail.Term.Minutes" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
+  <data name="CheckMail.Hint.Spam" xml:space="preserve">
+    <value>Немає листа — загляньте в «Спам» і «Промоакції»</value>
+  </data>
+  <data name="CheckMail.Hint.WrongAddress.Before" xml:space="preserve">
+    <value>Пошта не та — </value>
+  </data>
+  <data name="CheckMail.Hint.WrongAddress.Link" xml:space="preserve">
+    <value>змінити</value>
+  </data>
+  <data name="CheckMail.Hint.Phone" xml:space="preserve">
+    <value>Можна увійти телефоном — пароль не потрібен</value>
+  </data>
+  <data name="CheckMail.Resend" xml:space="preserve">
+    <value>Надіслати ще раз</value>
+  </data>
+  <data name="CheckMail.ResendIn" xml:space="preserve">
+    <value>· через {0}</value>
+  </data>
+  <data name="CheckMail.SignInByPhone" xml:space="preserve">
+    <value>Увійти телефоном</value>
+  </data>
 </root>

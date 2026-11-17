@@ -8900,4 +8900,52 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="ResetPassword.Key" xml:space="preserve">
     <value>Save and sign in</value>
   </data>
+  <data name="CheckMail.Title" xml:space="preserve">
+    <value>Check your mail</value>
+  </data>
+  <data name="CheckMail.Lead.Reset" xml:space="preserve">
+    <value>We sent a link for a new password to {0}.</value>
+  </data>
+  <data name="CheckMail.Lead.Reset.NoAddress" xml:space="preserve">
+    <value>We sent a link for a new password.</value>
+  </data>
+  <data name="CheckMail.Lead.Confirm" xml:space="preserve">
+    <value>We sent a letter to {0}. Open it and click the link to confirm the address.</value>
+  </data>
+  <data name="CheckMail.Lead.Confirm.NoAddress" xml:space="preserve">
+    <value>We sent a letter. Open it and click the link to confirm the address.</value>
+  </data>
+  <data name="CheckMail.Term" xml:space="preserve">
+    <value>It works for {0}.</value>
+  </data>
+  <data name="CheckMail.Term.Day" xml:space="preserve">
+    <value>1 day</value>
+  </data>
+  <data name="CheckMail.Term.Hour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="CheckMail.Term.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="CheckMail.Hint.Spam" xml:space="preserve">
+    <value>No letter? Look in Spam and Promotions</value>
+  </data>
+  <data name="CheckMail.Hint.WrongAddress.Before" xml:space="preserve">
+    <value>Wrong address — </value>
+  </data>
+  <data name="CheckMail.Hint.WrongAddress.Link" xml:space="preserve">
+    <value>change it</value>
+  </data>
+  <data name="CheckMail.Hint.Phone" xml:space="preserve">
+    <value>You can sign in by phone — no password needed</value>
+  </data>
+  <data name="CheckMail.Resend" xml:space="preserve">
+    <value>Send again</value>
+  </data>
+  <data name="CheckMail.ResendIn" xml:space="preserve">
+    <value>· in {0}</value>
+  </data>
+  <data name="CheckMail.SignInByPhone" xml:space="preserve">
+    <value>Sign in by phone</value>
+  </data>
 </root>
