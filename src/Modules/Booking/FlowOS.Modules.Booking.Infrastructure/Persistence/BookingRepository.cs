@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using FlowOS.Modules.Booking.Domain.Entities;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
 
 namespace FlowOS.Modules.Booking.Infrastructure.Persistence;
@@ -74,6 +75,22 @@ public sealed class BookingRepository : IBookingRepository
             .OrderByDescending(b => b.RequestedAtUtc)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<BookingAggregate>> GetConfirmedWalkInsConfirmedBetweenAsync(DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+        => await _db.Bookings
+            .Where(b => b.Source == BookingSource.WalkIn && b.Status == BookingStatus.Confirmed && b.ConfirmedAtUtc >= fromUtc && b.ConfirmedAtUtc <= toUtc)
+            .OrderBy(b => b.ConfirmedAtUtc)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<BookingAggregate>> GetByIdsAsync(IReadOnlyCollection<BookingId> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+            return [];
+
+        var wanted = ids.Distinct().ToList();
+        return await _db.Bookings.Where(b => wanted.Contains(b.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public Task<int> CountByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)

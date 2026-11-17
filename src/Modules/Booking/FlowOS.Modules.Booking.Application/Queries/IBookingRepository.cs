@@ -19,6 +19,15 @@ public interface IBookingRepository
     // tenant to filter on. Never pass ids the caller has not already scoped to the viewer.
     Task<IReadOnlyList<BookingAggregate>> GetBySlotIdsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken);
 
+    // #7921 / DEC-362 — the walk-in bookings still Confirmed that were confirmed in [fromUtc, toUtc], for the clock that asks the host to mark one nobody marked. Cross-tenant BY
+    // DESIGN: a sweep covers every space. Default member so the many test fakes stay unchanged; the real repository answers.
+    Task<IReadOnlyList<BookingAggregate>> GetConfirmedWalkInsConfirmedBetweenAsync(DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+        => throw new NotSupportedException("GetConfirmedWalkInsConfirmedBetweenAsync must be implemented by the real repository.");
+
+    // #7921 — bookings by id, whatever their status or tenant, for the same clock to learn which of its open items were cancelled. Ids it already holds: they are the scope.
+    Task<IReadOnlyList<BookingAggregate>> GetByIdsAsync(IReadOnlyCollection<BookingId> ids, CancellationToken cancellationToken)
+        => throw new NotSupportedException("GetByIdsAsync must be implemented by the real repository.");
+
     Task<int> CountByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken);
 
     // Cross-tenant by design (#2017) — a student's own bookings span studios; the relationship

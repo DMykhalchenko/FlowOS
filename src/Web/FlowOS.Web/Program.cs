@@ -880,6 +880,10 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.ClassPlaceItemSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.ClassPlaceItemService>(
     "notifications-class-place-item", FlowOS.Web.Notifications.ActionItems.ClassPlaceItemService.SweepInterval);
+// #7921 / DEC-362 — «Walk-in без відмітки»: a walk-in booking left without a mark ten minutes after it was made, asked of the host by the clock. Dark behind Release.Attendance.WalkInUnmarkedItem.
+builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.WalkInUnmarkedItemSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.WalkInUnmarkedItemService>(
+    "notifications-walk-in-unmarked-item", FlowOS.Web.Notifications.ActionItems.WalkInUnmarkedItemService.SweepInterval);
 // D52-B1 / #10300 — «Скасувати, якщо мало записів»: the clock that checks a class at its moment, behind Release.Scheduling.MinBookingsCancel.
 builder.Services.AddScoped<FlowOS.Web.Scheduling.MinBookingsCancelSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.MinBookingsCancelService>(
