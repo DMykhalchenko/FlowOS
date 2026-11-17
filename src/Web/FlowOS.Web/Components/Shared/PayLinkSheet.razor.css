@@ -1,0 +1,234 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* PayLinkSheet (boards PayLinkClass / PayLinkFree / PayLinkQr): rows of a list, never a table — nothing scrolls sideways at 360. */
+.plk-title {
+    margin: 0 0 var(--space-3, 0.75rem);
+    font-family: var(--display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.plk-sub {
+    margin: 0 0 var(--space-3, 0.75rem);
+    color: var(--sumi-2);
+}
+
+.plk-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--line-row);
+    margin-bottom: var(--space-2, 0.5rem);
+}
+
+.plk-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: var(--space-3, 0.75rem) var(--space-2, 0.5rem);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--sumi-2);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.plk-tab--on {
+    border-bottom-color: var(--take);
+    color: var(--take-ink);
+}
+
+.plk-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.plk-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3, 0.75rem);
+    width: 100%;
+    padding: var(--space-3, 0.75rem) 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-row);
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.plk-radio {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid var(--sumi-3);
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+.plk-radio--on {
+    border-color: var(--take);
+    box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 22px var(--take);
+}
+
+.plk-row-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.plk-row-title {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.plk-row-sub {
+    color: var(--sumi-2);
+    font-size: 0.8125rem;
+}
+
+.plk-row-price {
+    flex: 0 0 auto;
+    font-weight: 700;
+}
+
+.plk-more {
+    display: block;
+    margin: var(--space-3, 0.75rem) 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.plk-muted {
+    margin: var(--space-3, 0.75rem) 0;
+    color: var(--sumi-2);
+}
+
+.plk-pick {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3, 0.75rem);
+    width: 100%;
+    padding: var(--space-3, 0.75rem) 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-row);
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.plk-pick-label {
+    flex: 0 0 4.5rem;
+    color: var(--sumi-2);
+}
+
+.plk-pick-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.plk-pick-value {
+    font-weight: 600;
+}
+
+.plk-pick-hint {
+    color: var(--sumi-2);
+    font-size: 0.8125rem;
+}
+
+.plk-pick-go {
+    flex: 0 0 auto;
+    color: var(--sumi-3);
+}
+
+.plk-error {
+    margin: var(--space-3, 0.75rem) 0 0;
+    color: var(--ouchre-ink);
+}
+
+.plk-info {
+    margin: var(--space-3, 0.75rem) 0 0;
+    color: var(--sumi-2);
+}
+
+.plk-keys {
+    margin-top: var(--space-4, 1rem);
+}
+
+.plk-qr {
+    display: flex;
+    justify-content: center;
+    margin: var(--space-3, 0.75rem) 0;
+}
+
+.plk-sum {
+    margin: 0;
+    text-align: center;
+    font-family: var(--display);
+    font-size: 1.75rem;
+    font-weight: 700;
+}
+
+.plk-wait {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2, 0.5rem);
+    margin: var(--space-2, 0.5rem) 0;
+    color: var(--sumi-2);
+}
+
+.plk-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--take);
+}
+
+.plk-share {
+    display: block;
+    margin: var(--space-2, 0.5rem) auto 0;
+    padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+    border: 0;
+    background: transparent;
+    color: var(--take-ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.plk-paid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2, 0.5rem);
+    padding: var(--space-4, 1rem) 0;
+}
+
+.plk-paid-ic {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--cta-fill);
+    color: var(--cta-ink);
+}
+
+.plk-paid-title {
+    margin: 0;
+    font-weight: 700;
+    color: var(--take-ink);
+}

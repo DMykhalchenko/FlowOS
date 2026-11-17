@@ -5240,6 +5240,90 @@ Submitted: {SubmittedAt}</value>
   <data name="Push.HowTo.Done" xml:space="preserve">
     <value>Done</value>
   </data>
+  <data name="PayLink.Title" xml:space="preserve">
+    <value>Payment link</value>
+  </data>
+  <data name="PayLink.For" xml:space="preserve">
+    <value>What for</value>
+  </data>
+  <data name="PayLink.TabClass" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="PayLink.TabProduct" xml:space="preserve">
+    <value>Product</value>
+  </data>
+  <data name="PayLink.TabFree" xml:space="preserve">
+    <value>No link</value>
+  </data>
+  <data name="PayLink.NoClasses" xml:space="preserve">
+    <value>No classes to make a link for.</value>
+  </data>
+  <data name="PayLink.NoProducts" xml:space="preserve">
+    <value>No priced products in the shop.</value>
+  </data>
+  <data name="PayLink.OtherClasses" xml:space="preserve">
+    <value>Other classes</value>
+  </data>
+  <data name="PayLink.ForWhat" xml:space="preserve">
+    <value>What for</value>
+  </data>
+  <data name="PayLink.Whom" xml:space="preserve">
+    <value>For whom</value>
+  </data>
+  <data name="PayLink.PickClient" xml:space="preserve">
+    <value>Choose a student</value>
+  </data>
+  <data name="PayLink.WhomHint" xml:space="preserve">
+    <value>who pays</value>
+  </data>
+  <data name="PayLink.Amount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="PayLink.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="PayLink.Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="PayLink.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="PayLink.QrLabel" xml:space="preserve">
+    <value>QR code of the payment link</value>
+  </data>
+  <data name="PayLink.Waiting" xml:space="preserve">
+    <value>Waiting for the payment…</value>
+  </data>
+  <data name="PayLink.Share" xml:space="preserve">
+    <value>Share the link</value>
+  </data>
+  <data name="PayLink.Paid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="PayLink.ClassFree" xml:space="preserve">
+    <value>This class is free — no payment is needed.</value>
+  </data>
+  <data name="PayLink.ClassCovered" xml:space="preserve">
+    <value>The student’s membership already covers this class — no payment is needed.</value>
+  </data>
+  <data name="PayLink.Err.NotConductor" xml:space="preserve">
+    <value>Only whoever conducts this class can add a walk-in for it.</value>
+  </data>
+  <data name="PayLink.Err.Sealed" xml:space="preserve">
+    <value>This class has already ended and its roster is closed. Pick another class, or «No link».</value>
+  </data>
+  <data name="PayLink.Err.NeverConducted" xml:space="preserve">
+    <value>This class already happened and its conduct was never opened, so there is nothing to attach a payment to. Pick another class, or «No link».</value>
+  </data>
+  <data name="PayLink.Err.NoActor" xml:space="preserve">
+    <value>This student cannot be added to a class already in progress — pick a class before it starts, or «No link».</value>
+  </data>
+  <data name="PayLink.Err.OrderPending" xml:space="preserve">
+    <value>The order is still being set up — try again in a few seconds.</value>
+  </data>
+  <data name="PayLink.Err.Amount" xml:space="preserve">
+    <value>Enter an amount above zero.</value>
+  </data>
   <data name="Push.Todo.Title" xml:space="preserve">
     <value>Notifications</value>
   </data>

@@ -1,0 +1,458 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* PayLinkSheet — «Посилання на оплату» (boards PayLinkClass, PayLinkFree, PayLinkQr; #10670, owner 17.11 «делаем шторку»). It replaces the page «Нова оплата»: «За що» is three tabs — Заняття · Товар · Без прив'язки;
+   a class is chosen from a LIST of rows (title, day · time · hall, price), never a table, so nothing scrolls sideways — the nearest ones first, past ones under «Інші заняття ›»; «Кому» is a row that opens the client
+   search (and is preset from a student's card); «Сума» is the class price or the product price, editable. «Створити» makes the link and the sheet turns into its QR — the sum, «Чекаємо оплату…», «Поділитися посиланням» —
+   and when the payment arrives, into «Оплачено». Closing is FlowSheet's (swipe, Esc, the scrim) and «Скасувати». *@
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.CRM.Application.Queries
+@using FlowOS.Modules.Payments.Domain.Aggregates
+@using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Web.CRM
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@using FlowOS.Web.Shop
+@using Microsoft.AspNetCore.Components.Authorization
+@implements IDisposable
+@inject IPayLinkClient PayLinks
+@inject IClassCheckoutClient ClassCheckout
+@inject IShopAdminClient Shop
+@inject ICrmAdminClient Crm
+@inject IPaymentAdminClient PaymentClient
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject StudioTime StudioTime
+@inject TimeProvider Clock
+@inject FlowOS.Web.Components.ShellNotices Notices
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<PayLinkSheet> Logger
+
+<FlowSheet Label="@Shared["PayLink.Title"].Value" LabelledBy="plk-title" OnClose="CloseAsync" CssClass="plk-sheet" HidesDock="true">
+    <h2 class="plk-title" id="plk-title">@Shared["PayLink.Title"]</h2>
+
+    @if (_paid)
+    {
+        <div class="plk-paid" role="status" data-testid="pay-link-paid">
+            <span class="plk-paid-ic" aria-hidden="true"><FlowIcon Name="check" Size="28" Decorative="true" /></span>
+            <p class="plk-paid-title">@Shared["PayLink.Paid"]</p>
+            <p class="plk-sum">@AdminMoneyDisplay.Format(_createdKopecks)</p>
+            <p class="plk-sub">@_createdSubject</p>
+        </div>
+        <div class="plk-keys"><ActionRow Keys="DoneKeys" Variant="dock" ButtonClass="plk-key" Label="@Shared["Panel.Actions"]" /></div>
+    }
+    else if (_result is { Checkout: not null })
+    {
+        <p class="plk-sub">@_createdSubject</p>
+        @if (_result.Qr is { } qr)
+        {
+            <div class="plk-qr" data-testid="pay-link-qr"><FlowQrCode Code="qr" AriaLabel="@Shared["PayLink.QrLabel"].Value" /></div>
+        }
+        <p class="plk-sum">@AdminMoneyDisplay.Format(_createdKopecks)</p>
+        <p class="plk-wait" role="status"><span class="plk-dot" aria-hidden="true"></span>@Shared["PayLink.Waiting"]</p>
+        @if (Link is not null)
+        {
+            <button type="button" class="plk-share" data-testid="pay-link-share" @onclick="ShareAsync">@Shared["PayLink.Share"]</button>
+        }
+        <div class="plk-keys"><ActionRow Keys="DoneKeys" Variant="dock" ButtonClass="plk-key" Label="@Shared["Panel.Actions"]" /></div>
+    }
+    else
+    {
+        <div class="plk-tabs" role="tablist" aria-label="@Shared["PayLink.For"]">
+            @foreach (var (tab, label) in Tabs)
+            {
+                var t = tab;
+                <button type="button" role="tab" class="@("plk-tab" + (_tab == t ? " plk-tab--on" : string.Empty))" aria-selected="@(_tab == t ? "true" : "false")" data-testid="@("pay-link-tab-" + t)" @onclick="() => SelectTab(t)">@label</button>
+            }
+        </div>
+
+        @if (_loading)
+        {
+            <p class="plk-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+        }
+        else if (_tab == PayLinkTab.Class)
+        {
+            @if (_classes.Count == 0)
+            {
+                <p class="plk-muted">@Shared["PayLink.NoClasses"]</p>
+            }
+            <ul class="plk-rows" role="radiogroup" aria-label="@Shared["PayLink.TabClass"]">
+                @foreach (var c in VisibleClasses)
+                {
+                    var occ = c;
+                    <li>
+                        <button type="button" role="radio" class="plk-row" aria-checked="@(_class?.SlotId == occ.SlotId ? "true" : "false")" data-testid="pay-link-class" @onclick="() => PickClassAsync(occ)">
+                            <span class="@("plk-radio" + (_class?.SlotId == occ.SlotId ? " plk-radio--on" : string.Empty))" aria-hidden="true"></span>
+                            <span class="plk-row-main">
+                                <span class="plk-row-title">@occ.Title</span>
+                                <span class="plk-row-sub">@ClassWhen(occ)</span>
+                            </span>
+                            @if (occ.PriceKopecks is > 0)
+                            {
+                                <span class="plk-row-price">@AdminMoneyDisplay.Format(occ.PriceKopecks.Value)</span>
+                            }
+                        </button>
+                    </li>
+                }
+            </ul>
+            @if (!_showAllClasses && HiddenClassCount > 0)
+            {
+                <button type="button" class="plk-more" data-testid="pay-link-more" @onclick="() => _showAllClasses = true">@Shared["PayLink.OtherClasses"] ›</button>
+            }
+        }
+        else if (_tab == PayLinkTab.Product)
+        {
+            @if (_products.Count == 0)
+            {
+                <p class="plk-muted">@Shared["PayLink.NoProducts"]</p>
+            }
+            <ul class="plk-rows" role="radiogroup" aria-label="@Shared["PayLink.TabProduct"]">
+                @foreach (var p in _products)
+                {
+                    var prod = p;
+                    <li>
+                        <button type="button" role="radio" class="plk-row" aria-checked="@(_product?.Id == prod.Id ? "true" : "false")" data-testid="pay-link-product" @onclick="() => PickProduct(prod)">
+                            <span class="@("plk-radio" + (_product?.Id == prod.Id ? " plk-radio--on" : string.Empty))" aria-hidden="true"></span>
+                            <span class="plk-row-main"><span class="plk-row-title">@prod.Name</span></span>
+                            <span class="plk-row-price">@AdminMoneyDisplay.Format(prod.PriceKopecks)</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <FlowLineField Label="@Shared["PayLink.ForWhat"].Value" Value="@_freeWhat" OnValueChange="OnFreeWhatChanged" Required="true" MaxLength="200" />
+        }
+
+        <button type="button" class="plk-pick" data-testid="pay-link-whom" @onclick="() => _pickingClient = !_pickingClient">
+            <span class="plk-pick-label">@Shared["PayLink.Whom"]</span>
+            <span class="plk-pick-main">
+                <span class="plk-pick-value">@(_client is null ? Shared["PayLink.PickClient"].Value : ClientName(_client))</span>
+                @if (_client is null)
+                {
+                    <span class="plk-pick-hint">@Shared["PayLink.WhomHint"]</span>
+                }
+            </span>
+            <span class="plk-pick-go" aria-hidden="true">›</span>
+        </button>
+        @if (_pickingClient)
+        {
+            <FlowClientPicker TenantId="Tenant" Selected="_client" SelectedChanged="OnClientPickedAsync" Label="@Shared["PayLink.Whom"].Value" PriorityClients="_attendees" />
+        }
+
+        <FlowLineField Label="@Shared["PayLink.Amount"].Value" Value="@_amountText" OnValueChange="OnAmountChanged" Required="true" MaxLength="16" />
+
+        @if (_message is not null)
+        {
+            <p class="plk-error" role="alert" data-testid="pay-link-error">@_message</p>
+        }
+        @if (_infoMessage is not null)
+        {
+            <p class="plk-info" role="status" data-testid="pay-link-info">@_infoMessage</p>
+        }
+
+        <div class="plk-keys"><ActionRow Keys="FormKeys" Variant="dock" ButtonClass="plk-key" Label="@Shared["Panel.Actions"]" /></div>
+    }
+</FlowSheet>
+
+@code {
+    public enum PayLinkTab { Class, Product, Free }
+
+    /// <summary>The studio the link is made for.</summary>
+    [Parameter, EditorRequired] public TenantId Tenant { get; set; }
+
+    /// <summary>A student's card opens the sheet with «Кому» already chosen.</summary>
+    [Parameter] public Guid? ClientId { get; set; }
+
+    [Parameter] public Guid? ActorId { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private const int NearestClasses = 3;
+    private static readonly TimeSpan PollEvery = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan PollFor = TimeSpan.FromMinutes(15);
+
+    private PayLinkTab _tab = PayLinkTab.Class;
+    private bool _loading = true;
+    private IReadOnlyList<CheckoutableOccurrenceDto> _classes = [];
+    private IReadOnlyList<ProductDto> _products = [];
+    private IReadOnlyList<ClientDto> _attendees = [];
+    private CheckoutableOccurrenceDto? _class;
+    private ProductDto? _product;
+    private ClientDto? _client;
+    private string _freeWhat = string.Empty;
+    private string _amountText = string.Empty;
+    private bool _showAllClasses;
+    private bool _pickingClient;
+    private bool _busy;
+    private string? _message;
+    private string? _infoMessage;
+    private PayLinkResult? _result;
+    private string _createdSubject = string.Empty;
+    private long _createdKopecks;
+    private bool _paid;
+    private CancellationTokenSource? _poll;
+
+    private IEnumerable<(PayLinkTab Tab, string Label)> Tabs =>
+    [
+        (PayLinkTab.Class, Shared["PayLink.TabClass"].Value),
+        (PayLinkTab.Product, Shared["PayLink.TabProduct"].Value),
+        (PayLinkTab.Free, Shared["PayLink.TabFree"].Value),
+    ];
+
+    // The nearest first (from now on, soonest first), then the past ones — those stay behind «Інші заняття ›».
+    private IReadOnlyList<CheckoutableOccurrenceDto> OrderedClasses => _classes
+        .OrderBy(c => c.EndUtc < Clock.GetUtcNow() ? 1 : 0)
+        .ThenBy(c => c.EndUtc < Clock.GetUtcNow() ? 0 : c.StartUtc.UtcTicks)
+        .ThenByDescending(c => c.StartUtc.UtcTicks)
+        .ToList();
+
+    private IEnumerable<CheckoutableOccurrenceDto> VisibleClasses => _showAllClasses ? OrderedClasses : OrderedClasses.Take(NearestClasses);
+
+    private int HiddenClassCount => Math.Max(0, _classes.Count - NearestClasses);
+
+    private string? Link => _result?.Checkout?.MonobankRedirectUrl;
+
+    private bool CanCreate => !_busy && _client is not null && Kopecks(_amountText) > 0 && _tab switch
+    {
+        PayLinkTab.Class => _class is not null,
+        PayLinkTab.Product => _product is not null,
+        _ => !string.IsNullOrWhiteSpace(_freeWhat),
+    };
+
+    private IReadOnlyList<DockKey> FormKeys =>
+    [
+        new DockKey(Shared["PayLink.Cancel"].Value, "close", EventCallback.Factory.Create(this, CloseAsync)),
+        new DockKey(Shared["PayLink.Create"].Value, "check", EventCallback.Factory.Create(this, CreateAsync), DockKeyKind.Primary, Enabled: CanCreate),
+    ];
+
+    private IReadOnlyList<DockKey> DoneKeys => [new DockKey(Shared["PayLink.Done"].Value, "check", EventCallback.Factory.Create(this, CloseAsync), DockKeyKind.Primary)];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _classes = await ClassCheckout.GetOccurrencesAsync(Tenant, CancellationToken.None);
+            _products = (await Shop.GetAllProductsAsync(Tenant, CancellationToken.None)).Where(p => p.IsAvailable && p.PriceKopecks > 0).OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            if (ClientId is { } id)
+                _client = await Crm.GetClientAsync(Tenant, id, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading the pay-link sheet failed for tenant {TenantId}", Tenant);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void SelectTab(PayLinkTab tab)
+    {
+        _tab = tab;
+        _message = null;
+        _infoMessage = null;
+        // The sum follows what was chosen on the tab, and an old choice on another tab is not carried over.
+        _amountText = tab switch
+        {
+            PayLinkTab.Class when _class?.PriceKopecks is > 0 => AdminMoneyDisplay.Format(_class.PriceKopecks.Value),
+            PayLinkTab.Product when _product is not null => AdminMoneyDisplay.Format(_product.PriceKopecks),
+            _ => string.Empty,
+        };
+    }
+
+    private async Task PickClassAsync(CheckoutableOccurrenceDto occurrence)
+    {
+        _class = occurrence;
+        _message = null;
+        _infoMessage = null;
+        if (occurrence.PriceKopecks is > 0)
+            _amountText = AdminMoneyDisplay.Format(occurrence.PriceKopecks.Value);
+
+        // The roster comes first in the client search («сперва тех, кто на занятті»).
+        _attendees = await ClassCheckout.GetAttendeesAsync(Tenant, occurrence.SlotId, CancellationToken.None);
+    }
+
+    private void PickProduct(ProductDto product)
+    {
+        _product = product;
+        _message = null;
+        _amountText = AdminMoneyDisplay.Format(product.PriceKopecks);
+    }
+
+    private void OnFreeWhatChanged(ChangeEventArgs e) => _freeWhat = e.Value?.ToString() ?? string.Empty;
+
+    private void OnAmountChanged(ChangeEventArgs e)
+    {
+        _amountText = e.Value?.ToString() ?? string.Empty;
+        _message = null;
+    }
+
+    private Task OnClientPickedAsync(ClientDto? client)
+    {
+        _client = client;
+        if (client is not null)
+            _pickingClient = false;
+        return Task.CompletedTask;
+    }
+
+    private static long Kopecks(string? text) =>
+        AdminMoneyDisplay.TryParseUah(text, out var uah) && uah is > 0 and <= AdminMoneyDisplay.MaxUah ? Money.FromUah(uah).Kopecks : 0;
+
+    private static string ClientName(ClientDto c) => $"{c.FirstName} {c.LastName}".Trim();
+
+    private string ClassWhen(CheckoutableOccurrenceDto c)
+    {
+        var start = StudioTime.ToDisplay(c.StartUtc);
+        var day = start.ToString("ddd, d MMMM", System.Globalization.CultureInfo.CurrentCulture);
+        var parts = new List<string> { $"{day} · {start:HH:mm}" };
+        if (!string.IsNullOrWhiteSpace(c.HallName))
+            parts.Add(c.HallName);
+        return string.Join(" · ", parts);
+    }
+
+    private async Task CreateAsync()
+    {
+        if (!CanCreate || _client is not { } client)
+            return;
+
+        var kopecks = Kopecks(_amountText);
+        _busy = true;
+        _message = null;
+        _infoMessage = null;
+        try
+        {
+            PayLinkResult result;
+            string subject;
+            switch (_tab)
+            {
+                case PayLinkTab.Class when _class is { } occurrence:
+                    if (ActorId is not { } actor)
+                    {
+                        _message = Shared["Common.UnexpectedError"].Value;
+                        return;
+                    }
+
+                    subject = occurrence.Title;
+                    result = await PayLinks.CreateForClassAsync(Tenant, new PlatformActorId(actor), client.Id, occurrence, kopecks, Nav.BaseUri, CancellationToken.None);
+                    break;
+                case PayLinkTab.Product when _product is { } product:
+                    subject = product.Name;
+                    result = await PayLinks.CreateForAmountAsync(Tenant, client.Id, ClientName(client), product.Name, kopecks, Nav.BaseUri, CancellationToken.None);
+                    break;
+                default:
+                    subject = _freeWhat.Trim();
+                    result = await PayLinks.CreateForAmountAsync(Tenant, client.Id, ClientName(client), subject, kopecks, Nav.BaseUri, CancellationToken.None);
+                    break;
+            }
+
+            if (result.ErrorCode is { } code)
+            {
+                _message = ErrorText(code);
+                return;
+            }
+
+            if (result.Info is { } info)
+            {
+                _infoMessage = info switch
+                {
+                    PayLinkInfo.ClassFree => Shared["PayLink.ClassFree"].Value,
+                    PayLinkInfo.ClassCovered => Shared["PayLink.ClassCovered"].Value,
+                    _ => FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.Localize(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.OrderAlreadySettled),
+                };
+                return;
+            }
+
+            _result = result;
+            _createdSubject = subject;
+            _createdKopecks = kopecks;
+            StartPolling(result.Checkout!.PaymentId);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Making a pay link failed for tenant {TenantId}, client {ClientId}", Tenant, client.Id);
+            _message = Shared["Common.UnexpectedError"].Value;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // A refusal is a code: the class path's own, or a domain code that already has a sentence somewhere else in the app.
+    private string ErrorText(string code) => code switch
+    {
+        "act.not_conductor" => Shared["PayLink.Err.NotConductor"].Value,
+        "act.occurrence_already_sealed" => Shared["PayLink.Err.Sealed"].Value,
+        "booking.class_already_started" => Shared["PayLink.Err.NeverConducted"].Value,
+        "checkout.client_has_no_platform_actor" => Shared["PayLink.Err.NoActor"].Value,
+        "walk_in_pay.order_pending" or "payment.order_not_found" => Shared["PayLink.Err.OrderPending"].Value,
+        "pay_link.amount_required" => Shared["PayLink.Err.Amount"].Value,
+        { } other when FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.TryLocalize(other, out var text) => text,
+        _ => Shared["Common.UnexpectedError"].Value,
+    };
+
+    // «Чекаємо оплату…» → «Оплачено»: the payment list is read every few seconds for a quarter of an hour, then the sheet simply stays as it is — the payment shows up in «Оплати» either way.
+    private void StartPolling(Guid paymentId)
+    {
+        _poll?.Cancel();
+        _poll = new CancellationTokenSource();
+        _ = PollAsync(paymentId, _poll.Token);
+    }
+
+    private async Task PollAsync(Guid paymentId, CancellationToken token)
+    {
+        var until = Clock.GetUtcNow() + PollFor;
+        try
+        {
+            while (!token.IsCancellationRequested && Clock.GetUtcNow() < until)
+            {
+                await Task.Delay(PollEvery, token);
+                var done = await PaymentClient.GetPaymentsAsync(Tenant, PaymentStatus.Completed, 1, 50, token);
+                if (done.Items.Any(p => p.Id == paymentId))
+                {
+                    _paid = true;
+                    await InvokeAsync(StateHasChanged);
+                    return;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Watching the pay link {PaymentId} failed; the sheet stays as it is", paymentId);
+        }
+    }
+
+    private async Task ShareAsync()
+    {
+        if (Link is null)
+            return;
+
+        try
+        {
+            var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+            await module.InvokeAsync<bool>("shareOrCopy", Link, _createdSubject);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            // The browser cannot share or copy here: the QR is the link.
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        _poll?.Cancel();
+        await OnClose.InvokeAsync();
+    }
+
+    public void Dispose() => _poll?.Cancel();
+}

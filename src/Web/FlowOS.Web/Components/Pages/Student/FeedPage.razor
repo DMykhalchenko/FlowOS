@@ -1580,7 +1580,7 @@
                               OnPaymentClick="@(() => OpenRecordFromClient(clientItem.Client))"
                               OnEnrolClick="@(() => OpenEnrolFromClient(clientItem.Client))"
                               OnCheckoutClick="@(_onlineProviderConnected
-                                  ? EventCallback.Factory.Create(this, () => Nav.NavigateTo($"/admin/payments/checkout?clientId={clientItem.Client.Id}"))
+                                  ? EventCallback.Factory.Create(this, () => OpenPayLink(clientItem.Client.Id))
                                   : default)" />
             }
             else if (_selectedBooking is { } bookingItem)
@@ -1661,6 +1661,13 @@
     </div>
     </div>
 </div>
+
+@* #10670 (boards PayLinkClass, PayLinkFree, PayLinkQr, DeskPayLinkQr) — «Посилання на оплату»: the sheet that replaced the page /admin/payments/checkout, opened by the page action of «Оплати», the menu's «Каса»
+(/me/feed?group=payments&paylink=true) and a student's card (the student is already chosen). *@
+@if (_payLinkOpen && _tenantId is { } payLinkTenant)
+{
+    <PayLinkSheet Tenant="payLinkTenant" ClientId="_payLinkClient" ActorId="_actorId?.Value" OnClose="ClosePayLink" />
+}
 
 @code {
     [CascadingParameter]
@@ -1744,6 +1751,30 @@
     private bool _addStudentHonoured;
     private bool _importOpen;
     private bool _importHonoured;
+
+    // #10670 — «Посилання на оплату» opens from the URL (the menu's «Каса»: ?paylink=1) or in place (the page action, a student's card); closing drops the query so a reload does not open it again.
+    [SupplyParameterFromQuery(Name = "paylink")]
+    public bool? RequestedPayLink { get; set; }
+
+    private bool _payLinkOpen;
+    private bool _payLinkHonoured;
+    private Guid? _payLinkClient;
+
+    private void OpenPayLink(Guid? clientId)
+    {
+        if (_tenantId is null) return;
+        ClearSelection();
+        _payLinkClient = clientId;
+        _payLinkOpen = true;
+    }
+
+    private void ClosePayLink()
+    {
+        _payLinkOpen = false;
+        _payLinkClient = null;
+        if (RequestedPayLink is not null)
+            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["paylink"] = null }), replace: true);
+    }
 
     private void OpenImport()
     {
@@ -2903,6 +2934,15 @@
             _addStudentOpen = true;
         }
 
+        if (RequestedPayLink != true)
+            _payLinkHonoured = false;
+        else if (!_payLinkHonoured && _actorId is not null)
+        {
+            // The tenant is read where the sheet is drawn (a host has one), so a URL that arrives before it is resolved still opens it once it is.
+            _payLinkHonoured = true;
+            _payLinkOpen = true;
+        }
+
         if (RequestedImport != true)
             _importHonoured = false;
         else if (!_importHonoured && _active?.Role == FeedRole.Clients && _tenantId is not null)
@@ -3709,7 +3749,7 @@
                 HeadLabel: AdminLocalizer["Feed.PaymentsRecordHead"], AriaLabel: AdminLocalizer["Feed.PaymentsRecord"]),
         };
         if (_onlineProviderConnected)
-            actions.Add(new DockPageAction(AdminLocalizer["PaymentList.NewCheckoutShort"], "link", Href: "/admin/payments/checkout",
+            actions.Add(new DockPageAction(AdminLocalizer["PaymentList.NewCheckoutShort"], "link", OnClick: EventCallback.Factory.Create(this, () => OpenPayLink(null)),
                 HeadLabel: AdminLocalizer["PaymentList.NewCheckoutHead"], AriaLabel: AdminLocalizer["PaymentList.NewCheckout"]));
         return actions;
     }
