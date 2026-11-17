@@ -503,15 +503,13 @@ button.dka-plaque {
     z-index: 2;
 }
 
-/* D52-K5b: the fourth slot is always laid out; a page with no actions leaves it invisible — opacity only, no display, no width change — so the dock never jumps from three keys to four. */
+/* D52-K20 (board DockKeyGrid; replaces K5b's reserved slot): as many cells as keys. The fourth slot stays in the DOM but takes no cell while the page has no actions, so the dock is a row of three, not three keys leaning left in a row of four. */
 .dk-wrap--actions {
     transition: opacity var(--dur-hover) var(--ease-out);
 }
 
 .dk-wrap--idle {
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
+    display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
