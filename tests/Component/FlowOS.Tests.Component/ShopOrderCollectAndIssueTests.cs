@@ -76,6 +76,19 @@ public sealed class ShopOrderCollectAndIssueTests
         Assert.Equal(15000, f.SettledKopecks);
     }
 
+    // Brushka's review of #10618: an order past the 90-day look-back must still be settled before it is issued, never issued unpaid.
+    [Fact]
+    public async Task AnOrderOlderThanTheLookBack_IsStillSettled_BeforeItIsIssued()
+    {
+        var f = new Fixture(paidKopecks: 0, outsideWindow: true);
+
+        var result = await f.Sut.CollectCashAndIssueAsync(Tenant, f.ShopOrder.Id.Value, CancellationToken.None);
+
+        Assert.Equal(15000, result.SettledKopecks);
+        Assert.Equal(15000, f.SettledKopecks);
+        Assert.Equal(ShopOrderStatus.Issued, f.ShopOrder.Status);
+    }
+
     [Fact]
     public async Task AnOrderWithNoPaymentsOrder_IsRefused_AndNotIssued()
     {
@@ -94,7 +107,7 @@ public sealed class ShopOrderCollectAndIssueTests
         public long SettledKopecks { get; private set; }
         public ShopOrderCheckoutClient Sut { get; }
 
-        public Fixture(long paidKopecks, bool provisioned = true, bool failSaveOfShop = false)
+        public Fixture(long paidKopecks, bool provisioned = true, bool failSaveOfShop = false, bool outsideWindow = false)
         {
             ShopOrder = ShopOrder.Place(
                 Tenant, new ShopClientId(Client), [new ShopOrderLineItem(ShopProductId.New(), "Килимок", 1, 15000)], Stamp);
@@ -112,7 +125,7 @@ public sealed class ShopOrderCollectAndIssueTests
 
             var orders = Substitute.For<IOrderRepository>();
             orders.GetByTenantInWindowAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
-                .Returns(_ => provisioned ? new List<Order> { order } : []);
+                .Returns(_ => provisioned && !outsideWindow ? new List<Order> { order } : []);
             orders.FindBySubjectRefAsync(Tenant, subjectRef, Arg.Any<CancellationToken>()).Returns(_ => provisioned ? order : null);
 
             Payments.GetByOrderAsync(Arg.Any<OrderId>(), Tenant, Arg.Any<CancellationToken>()).Returns(_ => settlements.ToList());
