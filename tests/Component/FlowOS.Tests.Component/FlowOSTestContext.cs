@@ -135,6 +135,9 @@ public abstract class FlowOSTestContext : BunitContext
 
     protected FlowOSTestContext()
     {
+        // #10677 — the signed-in shell asks the browser to keep a push subscription alive (PushSubscriptionKeeper); a test that does not care lets it answer nothing.
+        JSInterop.SetupVoid("flowosEnsurePushOnStart").SetVoidResult();
+
         // FlowCalendar imports its swipe module on first render; every page hosting one would otherwise
         // fail on the unplanned import. Loose because the gesture itself needs a real touch device —
         // FlowCalendarTests drives the JSInvokable it calls instead.
