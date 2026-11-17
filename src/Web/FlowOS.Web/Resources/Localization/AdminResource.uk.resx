@@ -904,14 +904,26 @@
   <data name="CreateMembershipPlan.CreatePlan" xml:space="preserve">
     <value>Створити</value>
   </data>
-  <data name="CreateMembershipPlan.CoversIndividual" xml:space="preserve">
-    <value>Індивідуальні заняття</value>
+  <data name="CreateMembershipPlan.Scope" xml:space="preserve">
+    <value>Діє на</value>
   </data>
-  <data name="CreateMembershipPlan.CoversIndividualNo" xml:space="preserve">
-    <value>Не покриває</value>
+  <data name="CreateMembershipPlan.ScopeHint" xml:space="preserve">
+    <value>видно учням як позначки</value>
   </data>
-  <data name="CreateMembershipPlan.CoversIndividualYes" xml:space="preserve">
-    <value>Покриває</value>
+  <data name="CreateMembershipPlan.ScopeGroup" xml:space="preserve">
+    <value>Групові заняття</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeIndividual" xml:space="preserve">
+    <value>Індивідуальні</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeOnline" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeEvents" xml:space="preserve">
+    <value>Майстер-класи й події</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeOffsite" xml:space="preserve">
+    <value>Виїзні заняття</value>
   </data>
   <data name="CreateMembershipPlan.Status" xml:space="preserve">
     <value>Статус</value>
@@ -1182,12 +1194,6 @@
   </data>
   <data name="CreateMembershipPlan.CardFor" xml:space="preserve">
     <value>Доступний для</value>
-  </data>
-  <data name="CreateMembershipPlan.CardForGroup" xml:space="preserve">
-    <value>Групові заняття</value>
-  </data>
-  <data name="CreateMembershipPlan.CardForAll" xml:space="preserve">
-    <value>Групові та індивідуальні заняття</value>
   </data>
   <data name="CreateMembership.SelectClient" xml:space="preserve">
     <value>Вибрати клієнта</value>

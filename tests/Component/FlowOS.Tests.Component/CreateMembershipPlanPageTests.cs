@@ -131,11 +131,68 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         cut.Find("input[name=plan-visits]").Change("8");
         cut.Find("input[name=plan-validity-days-2]").Change("30");
         cut.Find("input[name=plan-price]").Change("1200");
-        cut.FindAll("button").First(b => b.TextContent.Trim() == "Covered").Click();
+        cut.Find("button[name=plan-scope-individual]").Click();
         cut.Find("form").Submit();
 
         cut.WaitForAssertion(() => Assert.True(_client.CreateCalled));
         Assert.True(_client.CreatedCoversIndividual);
+    }
+
+    [Fact]
+    public void Create_ShowsFiveSwitches_OnlyGroupOnByDefault()
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+
+        var switches = cut.FindAll("button[role=switch][name^=plan-scope-]");
+        Assert.Equal(5, switches.Count);
+        Assert.Equal(["true", "false", "false", "false", "false"], switches.Select(b => b.GetAttribute("aria-checked")));
+    }
+
+    [Fact]
+    public void Create_EveryAreaToggled_SavesTheWholeScope()
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+
+        cut.Find("input[name=plan-name]").Change("8 visits");
+        cut.Find("input[name=plan-visits]").Change("8");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("1200");
+        foreach (var slug in new[] { "individual", "online", "events", "offsite" })
+            cut.Find($"button[name=plan-scope-{slug}]").Click();
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.True(_client.CreateCalled));
+        Assert.Equal(PlanScopes.All, _client.CreatedScope);
+    }
+
+    [Fact]
+    public void Create_OnlyOffsite_IsRefusedAndNotSent()
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+
+        cut.Find("input[name=plan-name]").Change("8 visits");
+        cut.Find("input[name=plan-visits]").Change("8");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("1200");
+        cut.Find("button[name=plan-scope-offsite]").Click();
+        cut.Find("button[name=plan-scope-group]").Click();
+        cut.Find("form").Submit();
+
+        Assert.False(_client.CreateCalled);
+        Assert.NotEmpty(cut.FindAll(".flow-inline-message-error"));
+    }
+
+    [Fact]
+    public void Edit_LoadsTheStoredScopeIntoTheSwitches()
+    {
+        var id = Guid.NewGuid();
+        _client.Plans = [new MembershipPlanDto(id, "Mix", 8, false, 30, 120000, true, Scope: PlanScope.Online | PlanScope.Offsite)];
+
+        var cut = RenderEditPage(Guid.NewGuid(), id);
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal(["false", "false", "true", "false", "true"],
+                cut.FindAll("button[role=switch][name^=plan-scope-]").Select(b => b.GetAttribute("aria-checked"))));
     }
 
     [Fact]
@@ -350,6 +407,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         public long CreatedPriceKopecks { get; private set; }
 
         public bool CreatedCoversIndividual { get; private set; }
+        public PlanScope CreatedScope { get; private set; }
         public bool LastUpdateCoversIndividual { get; private set; }
 
         public bool UpdateCalled { get; private set; }
@@ -369,6 +427,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             if (CreateThrows is not null)
                 throw new InvalidOperationException(CreateThrows);
             CreatedCoversIndividual = scope.HasFlag(PlanScope.Individual);
+            CreatedScope = scope;
             CreatedName = name;
             CreatedVisitCount = visitCount;
             CreatedIsUnlimited = isUnlimited;
