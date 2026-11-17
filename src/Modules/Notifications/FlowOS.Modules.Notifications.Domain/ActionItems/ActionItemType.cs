@@ -63,4 +63,9 @@ public enum ActionItemType
     // all-clear. Opened by the alarm consumer's sweep, closed when the space leaves the alarm — by the map's all-clear, by a manual one, or by the host pressing the pill. Addressed to the
     // space; the subject is the SPACE (its tenant id). An alarm is never ended automatically: the host ends it. Appended — the type is persisted.
     AlarmUnended,
+
+    // «Walk-in без відмітки · Відмітити · Скасувати» (DEC-362, #7921): a walk-in booking the host made was left without a presence mark ten minutes later — the process died between the two writes
+    // (WalkInAdmissionClient) and there is no automatic rollback, because money may already be involved. Opened by the clock, closed by the mark, by the booking being cancelled, or by the
+    // lapse of its deadline (the end of the class). Addressed to the space; the subject is the BOOKING. Appended — the type is persisted.
+    WalkInUnmarked,
 }
