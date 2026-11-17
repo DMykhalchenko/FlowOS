@@ -1,0 +1,70 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #10444 (D19-S3, D41-S4; board AmenEditUnderNameSheet) — the sheet of the row «Під назвою на сторінці»: up to two of the rows the host marked, numbered in the order chosen; the rest
+   are muted with the reason in words once two are taken. «Нічого не показувати» clears. Nothing is saved until the wizard creates the space. *@
+<FlowSheet Label="@Shared["Wizard.Premises.UnderName"].Value" OnClose="OnClose">
+    <div class="pun-sheet">
+        <div class="pun-title">@Shared["Wizard.Premises.UnderName.Sheet"].Value</div>
+        <p class="pun-hint">@Shared["Wizard.Premises.UnderName.Hint"].Value</p>
+
+        <div class="pun-list" role="listbox" aria-multiselectable="true" aria-label="@Shared["Wizard.Premises.UnderName"].Value">
+            <button type="button" role="option" aria-selected="false" class="pun-row" @onclick="ClearAsync">
+                <span class="pun-mark pun-mark--none" aria-hidden="true"></span>
+                <span class="pun-text pun-text--muted">
+                    <span class="pun-name">@Shared["Wizard.Premises.UnderName.None"].Value</span>
+                    <span class="pun-sub">@Shared["Wizard.Premises.UnderName.NoneHint"].Value</span>
+                </span>
+            </button>
+            @foreach (var option in Options)
+            {
+                var index = _picked.IndexOf(option.Key);
+                var on = index >= 0;
+                var full = !on && _picked.Count >= MaxKeys;
+                <button type="button" role="option" aria-selected="@(on ? "true" : "false")" aria-disabled="@(full ? "true" : null)"
+                        class="pun-row @(full ? "pun-row--full" : null)" @onclick="() => ToggleAsync(option.Key)" @key="option.Key">
+                    <span class="pun-mark @(on ? "pun-mark--on" : "pun-mark--off")" aria-hidden="true">@(on ? (index + 1).ToString() : null)</span>
+                    <span class="pun-text @(on ? null : "pun-text--muted")">
+                        <span class="pun-name @(on ? "pun-name--on" : null)">@option.Label</span>
+                        <span class="pun-sub">@(full ? Shared["Wizard.Premises.UnderName.Full"].Value : option.Group)</span>
+                    </span>
+                </button>
+            }
+        </div>
+    </div>
+</FlowSheet>
+
+@code {
+    public const int MaxKeys = 2;
+
+    public sealed record UnderNameOption(string Key, string Label, string Group);
+
+    [Parameter, EditorRequired] public IReadOnlyList<UnderNameOption> Options { get; set; } = [];
+    [Parameter] public IReadOnlyList<string> Value { get; set; } = [];
+    [Parameter] public EventCallback<IReadOnlyList<string>> OnDone { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private List<string> _picked = [];
+
+    protected override void OnInitialized() => _picked = [.. Value];
+
+    private async Task ToggleAsync(string key)
+    {
+        if (!_picked.Remove(key))
+        {
+            if (_picked.Count >= MaxKeys)
+                return;
+            _picked.Add(key);
+        }
+
+        await OnDone.InvokeAsync([.. _picked]);
+    }
+
+    private async Task ClearAsync()
+    {
+        _picked.Clear();
+        await OnDone.InvokeAsync(Array.Empty<string>());
+    }
+}

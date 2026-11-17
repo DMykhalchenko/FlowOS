@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.pun-sheet { display: flex; flex-direction: column; gap: 4px; }
+.pun-title { font: 600 22px/1.2 var(--display); color: var(--sumi); text-align: center; margin-bottom: 4px; }
+.pun-hint { margin: 0 0 0.5rem; font-size: 13px; line-height: 1.4; color: var(--sumi-2); }
+.pun-list { display: flex; flex-direction: column; max-height: min(50vh, 420px); overflow-x: hidden; overflow-y: auto; }
+.pun-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 54px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.pun-row--full { cursor: default; }
+.pun-row:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: -2px; }
+.pun-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    box-sizing: border-box;
+    font-size: 13px;
+    font-weight: 700;
+}
+.pun-mark--on { background: color-mix(in srgb, var(--take) 24%, transparent); border: 1px solid color-mix(in srgb, var(--take) 60%, transparent); color: var(--take-ink); }
+.pun-mark--off, .pun-mark--none { border: 1px dashed var(--line); }
+.pun-text { flex: 1; min-width: 0; }
+.pun-text--muted { color: var(--sumi-2); }
+.pun-name { display: block; font-size: 16px; font-weight: 500; }
+.pun-name--on { font-weight: 700; color: var(--sumi); }
+.pun-sub { display: block; font-size: 12px; color: var(--sumi-2); }

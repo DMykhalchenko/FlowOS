@@ -106,7 +106,8 @@ else
                 <PremisesStepThree Chosen="_amenities" Own="_own"
                                    OnChoose="ChooseAmenity" OnRemove="RemoveAmenity" OnAddOwn="AddOwn" OnRemoveOwn="RemoveOwn"
                                    Nearby="_nearby" OnNearby="SetNearby"
-                                   Queues="PowerQueues" PowerQueue="@ChosenPowerQueue" OnPowerQueue="SetPowerQueue" />
+                                   Queues="PowerQueues" PowerQueue="@ChosenPowerQueue" OnPowerQueue="SetPowerQueue"
+                                   UnderName="ChosenUnderName" OnUnderName="SetUnderName" ShelterMinutes="ShelterMinutesForLine" />
             }
         }
     </FlowWizardShell>
@@ -143,6 +144,7 @@ else
     private readonly Dictionary<string, int?> _amenities = [];
     private readonly List<PremisesOwnCondition> _own = [];
     private readonly Dictionary<PlaceNearbyKind, PremisesNearbyValue> _nearby = [];
+    private List<string> _underName = [];
     private string _shelterWhere = string.Empty;
     private string _shelterMinutes = string.Empty;
     private ShelterAlarmOutcome _shelterRule = ShelterAlarmOutcome.PauseAndShelter;
@@ -368,6 +370,18 @@ else
 
     private void SetPowerQueue(string? queue) => _powerQueue = queue;
 
+    // #10444 — the line under the name. A key whose row the host has since unmarked (back on step 3 or 4) is dropped here, as the domain would refuse it.
+    private int? ShelterMinutesForLine => !string.IsNullOrWhiteSpace(_shelterWhere) && ShelterIsComplete ? int.Parse(_shelterMinutes) : null;
+
+    private IReadOnlyList<string> ChosenUnderName => [.. _underName.Where(HasUnderNameRow)];
+
+    private bool HasUnderNameRow(string key) =>
+        key.StartsWith(PlaceCharacteristics.NearbyKeyPrefix, StringComparison.Ordinal)
+            ? _nearby.Keys.Any(k => PlaceCharacteristics.NearbyKeyPrefix + k == key)
+            : key == ShelterAmenityKey ? ShelterMinutesForLine is not null : _amenities.ContainsKey(key);
+
+    private void SetUnderName(IReadOnlyList<string> keys) => _underName = [.. keys];
+
     private void SetNearby((PlaceNearbyKind Kind, PremisesNearbyValue? Value) choice)
     {
         if (choice.Value is { } value)
@@ -489,7 +503,8 @@ else
             [.. _own.Select(o => new OwnAmenityDto(o.Text, o.Group))],
             [.. _nearby.Select(n => new PlaceNearbyItemDto(n.Key.ToString(), n.Value.Metres, null))],
             terms,
-            ChosenPowerQueue);
+            ChosenPowerQueue,
+            ChosenUnderName);
 
         PremisesSpaceResult result;
         try
