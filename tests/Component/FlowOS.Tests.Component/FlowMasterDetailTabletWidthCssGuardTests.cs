@@ -130,6 +130,21 @@ public sealed class FlowMasterDetailTabletWidthCssGuardTests
         Assert.DoesNotMatch(new Regex(@"\.fmd--sheet\.fmd-detail-open > \.fmd-(detail|master)\s*\{[^}]*(top:\s*34%|flex:\s*0 0 34%)"), css);
     }
 
+    // D52-E13 regression (#10658): the sheet's top is where a page's pinned heads sit (`.me-space-head`, z-index 2, sticky), so it must stack ABOVE them — and still under the dock (29–31).
+    [Fact]
+    public void PhoneSheet_StacksAboveThePinnedHeads_AndBelowTheDock()
+    {
+        var sheet = Regex.Match(Read(), @"\.fmd--sheet\.fmd-detail-open > \.fmd-detail\s*\{[^}]*z-index:\s*(\d+);");
+        Assert.True(sheet.Success);
+        var sheetZ = int.Parse(sheet.Groups[1].Value);
+
+        var feed = Read("Pages", "Student", "FeedPage.razor.css");
+        var head = Regex.Match(feed, @"\.me-space-head\s*\{[^}]*z-index:\s*(\d+);");
+        Assert.True(head.Success, "the control: the pinned head's z-index is read");
+        Assert.True(sheetZ > int.Parse(head.Groups[1].Value), "the sheet must be drawn over the pinned head");
+        Assert.True(sheetZ < 29, "the sheet must stay under the dock (29–31)");
+    }
+
     private static string Read() => Read("Shared", "FlowMasterDetail.razor.css");
 
     private static string Read(params string[] under)

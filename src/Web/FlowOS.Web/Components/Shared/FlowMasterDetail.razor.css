@@ -85,7 +85,9 @@
         right: 0;
         top: var(--fmd-sheet-top);
         bottom: 0;
-        z-index: 1;
+        /* D52-E13 regression (#10658): the sheet now starts at 96 px, where the page's PINNED heads sit (the space's plate and tabs, z-index 2, the search plate), so at z-index 1 they were
+           drawn over its top and cut the handle and the eyebrow. Above every pinned head of the page, still below the dock (29–31) and the header (30). */
+        z-index: 20;
         min-height: 0;
         overflow-y: auto;
         overflow-x: hidden;
