@@ -904,14 +904,26 @@
   <data name="CreateMembershipPlan.CreatePlan" xml:space="preserve">
     <value>Create plan</value>
   </data>
-  <data name="CreateMembershipPlan.CoversIndividual" xml:space="preserve">
+  <data name="CreateMembershipPlan.Scope" xml:space="preserve">
+    <value>Applies to</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeHint" xml:space="preserve">
+    <value>shown to students as marks</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeGroup" xml:space="preserve">
+    <value>Group classes</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeIndividual" xml:space="preserve">
     <value>Individual sessions</value>
   </data>
-  <data name="CreateMembershipPlan.CoversIndividualNo" xml:space="preserve">
-    <value>Not covered</value>
+  <data name="CreateMembershipPlan.ScopeOnline" xml:space="preserve">
+    <value>Online</value>
   </data>
-  <data name="CreateMembershipPlan.CoversIndividualYes" xml:space="preserve">
-    <value>Covered</value>
+  <data name="CreateMembershipPlan.ScopeEvents" xml:space="preserve">
+    <value>Workshops and events</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeOffsite" xml:space="preserve">
+    <value>Offsite classes</value>
   </data>
   <data name="CreateMembershipPlan.Status" xml:space="preserve">
     <value>Status</value>
@@ -1182,12 +1194,6 @@
   </data>
   <data name="CreateMembershipPlan.CardFor" xml:space="preserve">
     <value>Available for</value>
-  </data>
-  <data name="CreateMembershipPlan.CardForGroup" xml:space="preserve">
-    <value>Group classes</value>
-  </data>
-  <data name="CreateMembershipPlan.CardForAll" xml:space="preserve">
-    <value>Group and individual classes</value>
   </data>
   <data name="CreateMembership.SelectClient" xml:space="preserve">
     <value>Select client</value>
