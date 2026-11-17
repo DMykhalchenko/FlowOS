@@ -248,7 +248,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `/platform/privacy-requests` | — | [`PlatformPrivacy`](canvas/PlatformPrivacy.html) | — | — | [spec](../pages/platform/privacy-requests/spec.md) | — |
 | `/platform/roles` | — | [`PlatformRoles`](canvas/PlatformRoles.html) | — | — | [spec](../pages/platform/roles/spec.md) | — |
 | `/platform/studios` | — | [`PlatformSpaces`](canvas/PlatformSpaces.html) | — | — | [spec](../pages/platform/studios/spec.md) | — |
-| `/platform/subscriptions` | — | [`PlatformSubs`](canvas/PlatformSubs.html) | — | — | [spec](../pages/platform/subscriptions/spec.md) | — |
+| `/platform/subscriptions` | — | [`PlatformSubs`](canvas/PlatformSubs.html), [`PlatformSubsProGrant`](canvas/PlatformSubsProGrant.html) («Видати Pro»: ключ у шапці й форма — Субʼєкт, Причина, Скільки періодів; DEC-415, #10646, на ратифікацію), [`PlatformSubsProSuspend`](canvas/PlatformSubsProSuspend.html) («Призупинити Pro»: картка видачі з обовʼязковою причиною), [`PlatformSubsProSuspended`](canvas/PlatformSubsProSuspended.html) (після призупинення: «призупинена», знову «Видати Pro») | — | — | [spec](../pages/platform/subscriptions/spec.md) | — |
 | `/platform/users` | — | [`PlatformUsers`](canvas/PlatformUsers.html) | — | — | [spec](../pages/platform/users/spec.md) | — |
 
 ## Компоненты
