@@ -13,7 +13,7 @@
 | Агент 1 | Tesseract | `flowos-engineering` | Tesseract | `flowos-dev-host` | flowos-engineering@proton.me | `Tesseract <flowos-engineering@proton.me>` |
 | Агент 2 | Brushka | `flowos-brushka` | Brushka | `brushka-host` | flowos-brushka@proton.me | `Brushka <flowos-brushka@proton.me>` |
 | Ревьюер (общий, второй; по умолчанию вместе с владельцем — §3.6) | — | `flowos-qualityassurance` | — | оба агентских хоста | — | не коммитит |
-| Демон — сейчас | `flowos-daemon` | `flowos-devops` (PAT в `daemon-token.txt`) | — | VPS | — | — |
+| Демон — сейчас | `flowos-daemon` | до 2026-11-17 20:02Z — личный аккаунт владельца `DMykhalchenko` (`GitHub__Token`); с 20:02Z часть вызовов — токен установки `flowos-daemon-app` (§4). `daemon-token.txt` на агентском хосте (`flowos-devops`) — **другой** токен | — | VPS | — | — |
 | Демон — цель | `flowos-daemon` | **GitHub App `flowos-daemon-app`** (см. §4), не пользователь | — | VPS | — | `flowos-daemon-app[bot]` |
 | Резерв | — | `flowos-devops` (освобождается после перехода демона на App) | — | — | — | — |
 | Владелец | Danylo | `DMykhalchenko` | Danylo | — | d.mykhalchenko@gmail.com | `Danylo Mykhalchenko <d.mykhalchenko@gmail.com>` |
@@ -37,10 +37,12 @@
    `community_bot`, `healthchecks*`, `ping-token`, `dast-headers`. Права `600`, кроме `daemon-token.txt`,
    `cf-access` (`664`), `cf_service_token_verify.txt` (`644`) — **ослабить до 600**. Со слов владельца: `review-token` —
    `flowos-qualityassurance` (на обоих хостах), `daemon-token.txt` — `flowos-devops`; `package-read` не известно.
-   Следствие: на этом хосте `daemon-token.txt` с правами 644 — это токен действующего аккаунта демона, читаемый
-   любым локальным пользователем.
-4. Демон получает `GitHub__Token=${GITHUB_TOKEN}` (compose/.env; документация говорит «from `gh auth token`», т.е.
-   OAuth-токен какого-то человеческого аккаунта). `GitHub__AppId` / `GitHub__AppPrivateKey` **используются**, но
+   Следствие: на этом хосте `daemon-token.txt` с правами 644 — токен аккаунта `flowos-devops`, читаемый любым
+   локальным пользователем. Это **не** токен, которым ходил демон на staging (§2.4): по замеру Tesseract
+   (2026-11-17) это разные токены.
+4. Демон получает `GitHub__Token=${GITHUB_TOKEN}` (compose/.env). Замер 2026-11-17: тревога о лимите API назвала
+   пользователя с id `18189701`, который резолвится в `DMykhalchenko` (`gh api user/18189701`), то есть до 20:02Z
+   демон ходил в GitHub под **личным аккаунтом владельца**, а не под `flowos-devops`. `GitHub__AppId` / `GitHub__AppPrivateKey` **используются**, но
    только приложением `flowos-ops-ci` и только для Checks API (§4); есть и отдельный `GitHub__ArmingToken`
    (collaborator PAT для нативного авто-мерджа, flowos-ops#2172). Все остальные вызовы GitHub идут по `GitHub__Token`.
 5. Ревью-идентичность: CLI ищет `~/.flowos/review-token`, `secrets/flowos-{engineering,devops}.tkn`
@@ -123,6 +125,19 @@
     личного аккаунта: так утверждают сторонние источники (пост на DEV Community, запрос на форуме Cursor), но
     документации GitHub с таким утверждением найдено не было. Пока это не проверено на установленном приложении,
     запись в проекты остаётся на пользовательском токене.
+- **Замер после перехода (Tesseract, лог `compose_daemon_1`, с 20:02Z 2026-11-17):** 32 ответа 403 «Resource not
+  accessible by integration» на чтение списка запусков workflow (`GitHubActionsRunSource`): у `flowos-daemon-app` нет
+  `Actions: read` (у `flowos-ops-ci` он есть). Шаг владельца: добавить `Actions: read` в настройках приложения и
+  подтвердить обновление прав на странице установки. Владелец это сделал (проверено на странице установок
+  2026-11-17): у установки теперь чтение `actions`, `deployments`, `metadata`, `packages` и запись `checks`, кода,
+  commit statuses, `issues`, `pull_requests`; `workflows` не выдано (право позволило бы приложению менять
+  `.github/workflows`, режима «только чтение» у него нет). Исчезли ли 403 в логе после этого, не проверялось.
+  Права репозиторного `repository_projects` (classic-проекты) выданы, но доску «FlowOS Roadmap» (Projects v2
+  личного аккаунта) они не открывают. Тревога демона `component.refusing` («Project 'FlowOS Roadmap' is not visible
+  to the daemon's token for owner 'DMykhalchenko'») пришла после перехода на App; когда она сработала впервые и
+  каким токеном шёл запрос, не прочитано, причина не доказана. Доступ приложения к этой доске агентам проверить
+  нельзя: нужен токен установки, выпущенный ключом из стора, а он агентам недоступен — это делает владелец. Если токен приложения доску не читает, запись в проекты остаётся на PAT
+  отдельного служебного аккаунта, а не на личном токене владельца.
 - Нативный авто-мердж (`GitHub__ArmingToken`): приложение, а не пользователь, должно «включать» авто-мердж.
   Если GraphQL `enablePullRequestAutoMerge` для App-токена недоступен — оставить отдельный PAT
   служебного collaborator'а с сроком 90 дней.
@@ -154,7 +169,7 @@
    FlowOS и flowos-ops, выдать приватный ключ (положить в `secrets/ops.sops.env` через sops под именами
    `GITHUB_DAEMON_APP_ID` / `GITHUB_DAEMON_APP_PRIVATE_KEY`).
 2. Заменить `review-token` (`flowos-qualityassurance`) fine-grained PAT с правами из §3 и положить на оба хоста в
-   `~/.flowos/tokens/review.pat`; `daemon-token.txt` (`flowos-devops`) — до перехода на App сузить и поставить срок.
+   `~/.flowos/tokens/review.pat`; `daemon-token.txt` (`flowos-devops`, не токен демона, §2.3) — сузить и поставить срок; личный токен демона заменить (§4).
 3. Войти под `flowos-brushka` на `brushka-host`; выйти из чужих аккаунтов на агентских хостах.
 4. Проверить 2FA и почту у `flowos-engineering`, `flowos-brushka`, `flowos-devops`, `flowos-qualityassurance`;
    решить судьбу `flowos-deamon` (удалить/переименовать).
