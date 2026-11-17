@@ -7825,6 +7825,9 @@
   <data name="FindHall.Sheet.Manual" xml:space="preserve">
     <value>вручну</value>
   </data>
+  <data name="FindHall.Sheet.CreateEvent" xml:space="preserve">
+    <value>Одразу створити заняття</value>
+  </data>
   <data name="FindHall.Sheet.Auto" xml:space="preserve">
     <value>автоматично</value>
   </data>

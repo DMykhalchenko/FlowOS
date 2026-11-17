@@ -12,6 +12,8 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<BookHallSheet> Logger
 @inject ShellDockState Dock
+@inject NavigationManager Navigation
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @implements IDisposable
 
 @* #7361 slice 3 — «Оренда залу» (docs/ui/pages/me/find-hall/spec.md → Rental sheet, board BookHall.html). The short sheet of component-canon §4e: the title and
@@ -35,6 +37,14 @@
 
             <ShortSheetRow Label="@Localizer["FindHall.Sheet.Direct"].Value" Value="@SumText" />
             <ShortSheetRow Label="@Localizer["FindHall.Sheet.Confirmation"].Value" Value="@(Hall.Confirmation == ConfirmationMode.Auto ? Localizer["FindHall.Sheet.Auto"].Value : Localizer["FindHall.Sheet.Manual"].Value)" />
+            @if (WizardOn)
+            {
+                @* #8046 — board BookHall's last row: on by default; after the request the event wizard opens with this hall and time. *@
+                <div class="bh-switch-row">
+                    <span class="bh-switch-label" id="bh-create-label">@Localizer["FindHall.Sheet.CreateEvent"]</span>
+                    <FlowSwitch Checked="_createEvent" Disabled="@(_busy || _outcome is not null)" aria-labelledby="bh-create-label" OnToggle="@(() => _createEvent = !_createEvent)" />
+                </div>
+            }
         </ShortSheet>
 
         @* «Зайнято» only while nothing has been asked: once a request is made the hour is NOT free any more, and saying so beside «Зал заброньовано» would contradict it. *@
@@ -84,6 +94,10 @@
     private string? _message;
     private HallRentalOutcome? _outcome;
     private bool _busy;
+    private bool _createEvent = true;
+
+    private bool WizardOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard)
+        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf);
 
     private string Who => $"{Hall.SpaceName} · {FoundHallText.Distance(Hall.DistanceKm, Localizer["FindHall.Metres"].Value, Localizer["FindHall.Kilometres"].Value, CultureInfo.CurrentCulture)}";
 
@@ -149,6 +163,8 @@
         {
             _outcome = await RentHall.RequestAsync(Searcher, OwnStudios, new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Minutes), CancellationToken.None);
             await OnBooked.InvokeAsync();
+            if (WizardOn && _createEvent)
+                Navigation.NavigateTo(FlowOS.Web.Scheduling.HallRentalPrefill.Href(Hall.LandlordTenantId, Hall.HallId, Start, Minutes));
         }
         catch (InvalidOperationException ex)
         {
