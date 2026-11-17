@@ -39,13 +39,17 @@
         </div>
     }
 
-    <div class="eov-strip @(YouLead ? "" : "eov-strip--three")" role="group" aria-label="@Localizer["EventOwner.StripAria"]">
+    <div class="eov-strip @(YouLead && !LeaderOnly ? "" : "eov-strip--three")" role="group" aria-label="@Localizer["EventOwner.StripAria"]">
         <div class="eov-cell"><div class="eov-num">@Roster.Registered / @Roster.Capacity</div><div class="eov-cap">@Localizer["EventOwner.Booked"]</div></div>
         @if (YouLead)
         {
             <div class="eov-cell"><div class="eov-num">@Roster.Paid</div><div class="eov-cap">@Localizer["EventOwner.Paid"]</div></div>
             <div class="eov-cell"><div class="eov-num">@Roster.Queued</div><div class="eov-cap">@Localizer["EventOwner.Queued"]</div></div>
-            <div class="eov-cell"><div class="eov-num">@Money(Roster.PaidKopecks ?? 0)</div><div class="eov-cap">@Localizer["EventOwner.Sum"]</div></div>
+            @* #10655 (board EventTeacher): the leader of a class in a space she does not host has no sum — the money is the space's. *@
+            @if (!LeaderOnly)
+            {
+                <div class="eov-cell"><div class="eov-num">@Money(Roster.PaidKopecks ?? 0)</div><div class="eov-cap">@Localizer["EventOwner.Sum"]</div></div>
+            }
         }
         else
         {
@@ -62,7 +66,7 @@
             <span class="eov-face eov-face--leader" aria-hidden="true">@Face(LeaderAvatarRef, NameInitials.Of(LeaderName))</span>
             <span class="eov-row-tx">
                 <span class="eov-name">@LeaderName</span>
-                <span class="eov-sub">@Localizer[YouLead ? "EventOwner.YouOwner" : "EventOwner.Leader"]</span>
+                <span class="eov-sub">@Localizer[LeaderOnly ? "EventOwner.YouLeader" : YouLead ? "EventOwner.YouOwner" : "EventOwner.Leader"]</span>
             </span>
             @* DEC-255 D21-S1 (#7432, board EventOwner, #10377): «Замінити» opens the sheet «Заміна викладача»; drawn only where ScheduleSlot.ReplaceLeader would accept it. *@
             @if (CanReplaceLeader)
@@ -179,6 +183,9 @@
     // True for EventOwnerLeads (the viewer leads and owns the space), false for EventOwnerBooked (she owns the space and is booked on a class someone else leads).
     [Parameter] public bool YouLead { get; set; } = true;
 
+    // #10655 (board EventTeacher, DeskEventTeacher): the viewer leads the class but does NOT host its space — the leader's set (the booked list with notes, the queue) without the space's sum, the eyebrow «Ваше заняття».
+    [Parameter] public bool LeaderOnly { get; set; }
+
     // The viewer's own booking (EventOwnerBooked): which row of the roster is hers, and whether the band offers to cancel it.
     [Parameter] public Guid? OwnBookingId { get; set; }
     [Parameter] public bool CanCancelOwn { get; set; }
@@ -254,6 +261,9 @@
                 1 => Localizer["EventFollower.Tomorrow"].Value,
                 _ => FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "EventFollower.InDays", days),
             };
+            if (LeaderOnly)
+                return $"{Localizer["EventOwner.YourClass"]} · {away}";
+
             var why = YouLead ? $"{Localizer["EventOwner.Leading"]} · " : string.Empty;
             return string.IsNullOrWhiteSpace(SpaceName) ? $"{why}{away}" : $"{SpaceName} · {why}{away}";
         }
