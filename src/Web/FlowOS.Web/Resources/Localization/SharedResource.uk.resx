@@ -3062,6 +3062,12 @@ Email: {Email}
   <data name="Wizard.Premises.SlugTaken" xml:space="preserve">
     <value>зайнята</value>
   </data>
+  <data name="Wizard.Premises.SlugTakenReason" xml:space="preserve">
+    <value>Адреса зайнята або недоступна — оберіть іншу.</value>
+  </data>
+  <data name="Wizard.Premises.SlugUseSuggested" xml:space="preserve">
+    <value>Взяти flowos.in.ua/s/{0}</value>
+  </data>
   <data name="Wizard.Premises.SlugChecking" xml:space="preserve">
     <value>перевіряємо…</value>
   </data>

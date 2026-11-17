@@ -3089,6 +3089,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.SlugTaken" xml:space="preserve">
     <value>taken</value>
   </data>
+  <data name="Wizard.Premises.SlugTakenReason" xml:space="preserve">
+    <value>That address is taken or unavailable — pick another.</value>
+  </data>
+  <data name="Wizard.Premises.SlugUseSuggested" xml:space="preserve">
+    <value>Take flowos.in.ua/s/{0}</value>
+  </data>
   <data name="Wizard.Premises.SlugChecking" xml:space="preserve">
     <value>checking…</value>
   </data>

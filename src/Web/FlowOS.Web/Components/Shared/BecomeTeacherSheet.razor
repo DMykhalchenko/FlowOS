@@ -264,6 +264,11 @@
         }
 
         await CheckSlugAsync();
+
+        // DEC-414 rule 3: the address row opens by itself only when the derived address cannot be taken (taken, reserved, malformed), with the reason and a free one to take in a tap.
+        if (SlugRefused && _open == Row.None)
+            _open = Row.Slug;
+
         RefreshDock();
     }
 

@@ -83,12 +83,36 @@ public sealed class BecomeTeacherSheetTests : FlowOSTestContext
         _client.CheckSlugAsync(Arg.Any<PlatformActorId>(), "olena-koval", Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new TeacherSlugCheck(TeacherSlugVerdict.Taken, null, "olena-koval-kyiv"));
         var cut = RenderSheet();
-        cut.FindAll(".bt-row").Single(r => r.TextContent.Contains("Public page")).Click();
 
+        // The row opened by itself (DEC-414 rule 3): the address is taken.
         cut.WaitForAssertion(() => Assert.Contains("This address is already taken.", cut.Find(".bt-msg--err").TextContent));
         cut.InvokeAsync(() => cut.Find(".bt-suggest").Click());
 
         cut.WaitForAssertion(() => Assert.Equal("olena-koval-kyiv", Hidden(cut, "slug")));
+    }
+
+    // DEC-414 rule 3: a derived address that cannot be taken opens the row by itself, with the reason and the free one — nobody has to find the row first.
+    [Fact]
+    public void ADerivedAddressThatIsTaken_OpensTheRowByItself_WithTheReasonAndTheSuggestion()
+    {
+        _client.CheckSlugAsync(Arg.Any<PlatformActorId>(), "olena-koval", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new TeacherSlugCheck(TeacherSlugVerdict.Taken, null, "olena-koval-kyiv"));
+
+        var cut = RenderSheet();
+
+        cut.WaitForAssertion(() => Assert.Contains("This address is already taken.", cut.Find(".bt-msg--err").TextContent));
+        Assert.Single(cut.FindAll(".bt-suggest"));
+        Assert.Single(cut.FindAll("#bt-slug"));
+    }
+
+    // The positive control of the above: a free derived address leaves the row closed.
+    [Fact]
+    public void ADerivedAddressThatIsFree_LeavesTheRowClosed()
+    {
+        var cut = RenderSheet();
+
+        cut.WaitForAssertion(() => Assert.Equal("olena-koval", Hidden(cut, "slug")));
+        Assert.Empty(cut.FindAll("#bt-slug"));
     }
 
     [Fact]

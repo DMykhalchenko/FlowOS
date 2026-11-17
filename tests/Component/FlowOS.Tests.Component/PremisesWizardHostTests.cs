@@ -81,9 +81,12 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     private async Task FillStepTwoAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
     {
         var inputs = cut.FindAll("input.lf-input");
+        // DEC-414: the address follows the name («Prostir» → «prostir») and is a row until tapped, so it is not typed here.
         await cut.InvokeAsync(() => inputs[0].Change("Prostir"));
-        await cut.InvokeAsync(() => cut.FindAll("input.lf-input")[1].Change("prostir"));
     }
+
+    private static async Task OpenSlugFieldAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        await cut.InvokeAsync(() => cut.Find("[data-testid=premises-slug-row]").Click());
 
     private ShellDockState Dock => Services.GetRequiredService<ShellDockState>();
 
@@ -230,6 +233,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     {
         var cut = RenderHost();
         await PressAsync(cut, 1);
+        await OpenSlugFieldAsync(cut);
 
         await cut.InvokeAsync(() => cut.FindAll("input.lf-input")[1].Change("prostir"));
         Assert.Equal("free ✓", cut.Find(".premises-slug-state").TextContent.Trim());
@@ -237,7 +241,8 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         _premises.Taken.Add("busy");
         await cut.InvokeAsync(() => cut.FindAll("input.lf-input")[1].Change("Busy"));
         Assert.Equal("taken", cut.Find(".premises-slug-state").TextContent.Trim());
-        Assert.Equal(["prostir", "busy"], _premises.Asked);
+        // DEC-414: a taken address also asks for the first free one after it («busy-2») to offer in a tap.
+        Assert.Equal(["prostir", "busy", "busy-2"], _premises.Asked);
         Assert.All(_premises.AskedBy, id => Assert.Equal(_tenant, id));
     }
 
@@ -266,7 +271,8 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         await PressAsync(cut, 0);
 
         Assert.Equal("Prostir", cut.FindAll("input.lf-input")[0].GetAttribute("value"));
-        Assert.Equal("prostir", cut.FindAll("input.lf-input")[1].GetAttribute("value"));
+        // The address follows the name and is a row (DEC-414), so it is read from the row, and the second input is the city.
+        Assert.Contains("prostir", cut.Find("[data-testid=premises-slug-row]").TextContent);
     }
 
     // «Додати зал» needs a space to add the hall to: a notice, not a wizard that cannot get past step 2 (review of #8004).
@@ -388,6 +394,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         var cut = RenderHost();
         await PressAsync(cut, 1);
         _premises.Fail = true;
+        await OpenSlugFieldAsync(cut);
 
         await cut.InvokeAsync(() => cut.FindAll("input.lf-input")[1].Change("prostir"));
 
@@ -485,7 +492,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         _flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsPowerSchedule).Returns(on);
 
     private static async Task TypeCityAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string city) =>
-        await cut.InvokeAsync(() => cut.FindAll("input.lf-input")[2].Change(city));
+        await cut.InvokeAsync(() => cut.FindAll("input.lf-input")[1].Change(city));
 
     private static string? QueueRow(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
         cut.FindAll(".premises-queue-row").SingleOrDefault() is { } row
