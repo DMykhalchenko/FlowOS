@@ -27,6 +27,9 @@ namespace FlowOS.Web.Booking;
 /// removed outright rather than fixed, #5767; the live visit-consumption path draws
 /// <c>Booking.MembershipId</c> at seal time via
 /// <see cref="FlowOS.Web.Adapters.SealedVisitConsumptionAdapter"/>.)</para>
+// What stays on the membership once one more class is drawn from it. `Remaining` means nothing when `IsUnlimited` (the aggregate keeps 0 for it).
+public sealed record MembershipVisitsLeft(bool IsUnlimited, int Remaining);
+
 public sealed class UsableMembershipLookup
 {
     private readonly GetUsableMembershipQueryHandler _usable;
@@ -46,17 +49,28 @@ public sealed class UsableMembershipLookup
     /// it is an individual session, and a lookup that did not ask would offer a group-only membership for a
     /// one-to-one booking.
     /// </summary>
-    public async Task<Guid?> FindForAsync(TenantId tenantId, Guid clientId, Guid slotId, CancellationToken cancellationToken)
+    public async Task<Guid?> FindForAsync(TenantId tenantId, Guid clientId, Guid slotId, CancellationToken cancellationToken) =>
+        (await FindMembershipAsync(tenantId, clientId, slotId, cancellationToken).ConfigureAwait(false))?.Id;
+
+    /// <summary>
+    /// The same selection as <see cref="FindForAsync"/>, read for what is LEFT of it: the visits the membership would still hold after the class is taken,
+    /// or unlimited. Null is the same answer as there — nothing to draw on, the person pays per class.
+    /// </summary>
+    public async Task<MembershipVisitsLeft?> FindVisitsLeftAfterAsync(TenantId tenantId, Guid clientId, Guid slotId, CancellationToken cancellationToken)
+    {
+        var membership = await FindMembershipAsync(tenantId, clientId, slotId, cancellationToken).ConfigureAwait(false);
+        return membership is null ? null : new MembershipVisitsLeft(membership.IsUnlimited, Math.Max(0, membership.RemainingVisits - 1));
+    }
+
+    private async Task<MembershipDto?> FindMembershipAsync(TenantId tenantId, Guid clientId, Guid slotId, CancellationToken cancellationToken)
     {
         var areas = await _slotFormat.AreasAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
-        var membership = await _usable
+        return await _usable
             .HandleAsync(
                 new GetUsableMembershipQuery(
                     tenantId, new MembershipClientId(clientId), DateOnly.FromDateTime(_studioTime.Today), areas),
                 cancellationToken)
             .ConfigureAwait(false);
-
-        return membership?.Id;
     }
 
     /// <summary>

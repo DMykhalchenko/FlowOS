@@ -4823,6 +4823,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     private sealed class FakeEventDetailClient : IEventDetailClient
     {
+        // #10655 (board EventQueue) — what the viewer's membership would hold after this class; null = pays per class.
+        public FlowOS.Web.Booking.MembershipVisitsLeft? MembershipLeftAfter { get; set; }
+
+        public Task<FlowOS.Web.Booking.MembershipVisitsLeft?> GetMembershipVisitsLeftAfterAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken ct)
+            => Task.FromResult(MembershipLeftAfter);
+
         // #4344 — production's own window, not a convenient one: a stub returning Zero would let every
         // fixture keep its cancel key and hide the gate this suite is meant to exercise.
         public TimeSpan CancellationWindow => TimeSpan.FromHours(24);
@@ -8172,6 +8178,86 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-where")));
         Assert.Empty(cut.FindAll(".esv"));
+    }
+
+    // ── #10655 (board EventQueue, owner 17.11) — the sheet of a student who WAITS for the class.
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderQueued(
+        long? price = 30000, bool telegram = false, string push = "default", FlowOS.Web.Booking.MembershipVisitsLeft? membership = null, bool flagOn = true)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(
+            new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Марія", Guid.NewGuid(), 1, 1, "BookingOpen", "Світлий зал", price),
+            myQueueEntry: new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "Простір Дихання", id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), 2));
+        UseStudentDetail(flagOn);
+        var connect = Substitute.For<FlowOS.Web.Telegram.ITelegramConnectClient>();
+        connect.GetAsync(tenantId, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new FlowOS.Web.Telegram.TelegramConnectionDto(telegram, null));
+        Services.AddScoped(_ => connect);
+        JSInterop.Setup<string>("flowosPushPermission").SetResult(push);
+        _ = Services.GetRequiredService<IEventDetailClient>();   // the fake is made on first resolve; it is the one the page will read
+        _fake!.MembershipLeftAfter = membership;
+        return RenderSheetAsStudent(id);
+    }
+
+    [Fact]
+    public void AStudentInTheQueue_SeesTheBoardSheet_WithPlaceHoldRuleAndThePrice_NotTheOldBody()
+    {
+        var cut = RenderQueued();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eqv")));
+        var text = cut.Find(".eqv").TextContent.Replace("\u00A0", " ");
+        Assert.Contains("You are number 2 in the queue.", text);
+        Assert.Contains("up to 2 h (30 min when the class is within 2 h)", text);
+        Assert.Contains("While you wait nothing is charged. When you take the place — 300", cut.Find("[data-testid=eqv-pay]").TextContent.Replace("\u00A0", " "));
+        Assert.Empty(cut.FindAll(".ev-where, .ev-hero, .esv"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Leave the queue");
+    }
+
+    [Fact]
+    public void TheQueueSheet_SaysWhichChannelsReachThePerson_PushByThePermissionAndTelegramByTheBinding()
+    {
+        var granted = RenderQueued(telegram: true, push: "granted");
+        granted.WaitForAssertion(() => Assert.Single(granted.FindAll(".eqv")));
+        Assert.Equal("allowed", granted.Find("[data-testid=eqv-push] .eqv-row-val").TextContent);
+        Assert.Equal("connected", granted.Find("[data-testid=eqv-telegram] .eqv-row-val").TextContent);
+    }
+
+    [Fact]
+    public void TheQueueSheet_WithoutPermissionOrBinding_SaysOffAndNotConnected()
+    {
+        var cut = RenderQueued(telegram: false, push: "denied");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eqv")));
+        Assert.Equal("off", cut.Find("[data-testid=eqv-push] .eqv-row-val").TextContent);
+        Assert.Equal("not connected", cut.Find("[data-testid=eqv-telegram] .eqv-row-val").TextContent);
+    }
+
+    [Fact]
+    public void TheQueuePaymentLine_NamesWhatTheMembershipWillHoldAfterTheClass_OrJustTheMembershipWhenUnlimited_OrNothingForAFreeClass()
+    {
+        var counted = RenderQueued(membership: new FlowOS.Web.Booking.MembershipVisitsLeft(false, 4));
+        counted.WaitForAssertion(() => Assert.Single(counted.FindAll(".eqv")));
+        Assert.Equal("While you wait nothing is charged. When you take the place — your membership, 4 left.", counted.Find("[data-testid=eqv-pay]").TextContent);
+    }
+
+    [Fact]
+    public void AFreeClassQueue_PromisesOnlyThatNothingIsCharged()
+    {
+        var cut = RenderQueued(price: null);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eqv")));
+        Assert.Equal("While you wait nothing is charged.", cut.Find("[data-testid=eqv-pay]").TextContent);
+    }
+
+    [Fact]
+    public void TheQueueSheet_BehindTheFlag_TheOldBodyWhenOff()
+    {
+        var cut = RenderQueued(flagOn: false);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-where")));
+        Assert.Empty(cut.FindAll(".eqv"));
     }
 
     [Fact]

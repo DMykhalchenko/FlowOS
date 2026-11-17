@@ -1,0 +1,61 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* EventQueueView — the sheet of a class the student WAITS for (board EventQueue, #10655): the eyebrow, the class name with its «day · time · hall» line, the place in the queue with the rule of the hold,
+   how the offer will reach them, and what is charged. It is handed only the person's own queue entry and their own channels; the dock («Вийти з черги») stays EventDetail's. *@
+@inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+
+<div class="eqv" data-testid="eqv">
+    <div class="eqv-eyebrow">@Localizer["EventQueue.Eyebrow"]</div>
+    <h2 class="eqv-title"><span class="eqv-dot" aria-hidden="true"></span>@Title</h2>
+    <p class="eqv-when" data-testid="eqv-when">@WhenLine</p>
+
+    <div class="eqv-note" data-testid="eqv-note"><b>@string.Format(Localizer["EventQueue.Place"].Value, Place)</b> @string.Format(Localizer["EventQueue.Hold"].Value, HoldHours, LastHoursMinutes)</div>
+
+    <div class="eqv-sec"><span>@Localizer["EventQueue.HowTitle"]</span></div>
+    <div class="eqv-row"><span class="eqv-row-name">@Localizer["EventQueue.InApp"]</span><span class="eqv-row-val">@Localizer["EventQueue.InAppWhere"]</span></div>
+    <div class="eqv-row" data-testid="eqv-push"><span class="eqv-row-name">@Localizer["EventQueue.Push"]</span><span class="eqv-row-val">@Localizer[PushAllowed ? "EventQueue.PushOn" : "EventQueue.PushOff"]</span></div>
+    <div class="eqv-row" data-testid="eqv-telegram"><span class="eqv-row-name">@Localizer["EventQueue.Telegram"]</span><span class="eqv-row-val">@Localizer[TelegramConnected ? "EventQueue.TelegramOn" : "EventQueue.TelegramOff"]</span></div>
+
+    <div class="eqv-sec"><span>@Localizer["EventQueue.PayTitle"]</span></div>
+    <p class="eqv-pay" data-testid="eqv-pay">@PayLine</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public DateTimeOffset StartUtc { get; set; }
+    [Parameter] public DateTimeOffset EndUtc { get; set; }
+    [Parameter] public string? HallName { get; set; }
+    [Parameter] public bool IsOnline { get; set; }
+    [Parameter] public int Place { get; set; }
+    [Parameter] public bool PushAllowed { get; set; }
+    [Parameter] public bool TelegramConnected { get; set; }
+    [Parameter] public long? PriceKopecks { get; set; }
+    [Parameter] public FlowOS.Web.Booking.MembershipVisitsLeft? MembershipLeft { get; set; }
+
+    // The rule of the hold is the domain's own (WaitlistEntry), so the sentence cannot drift from what the expiry job does.
+    private static int HoldHours => (int)FlowOS.Modules.Booking.Domain.Entities.WaitlistEntry.PromotionWindow.TotalHours;
+    private static int LastHoursMinutes => (int)FlowOS.Modules.Booking.Domain.Entities.WaitlistEntry.LastHoursWindow.TotalMinutes;
+
+    private string PayLine =>
+        MembershipLeft is { IsUnlimited: true } ? Localizer["EventQueue.PayMembershipUnlimited"].Value
+        : MembershipLeft is { } left ? string.Format(Localizer["EventQueue.PayMembership"].Value, left.Remaining)
+        : PriceKopecks is > 0 ? string.Format(Localizer["EventQueue.PayPrice"].Value, FlowOS.Web.Payments.PublicPriceDisplay.Format(PriceKopecks.Value))
+        : Localizer["EventQueue.PayFree"].Value;
+
+    private string WhenLine
+    {
+        get
+        {
+            var start = StudioTime.ToDisplay(StartUtc);
+            var end = StudioTime.ToDisplay(EndUtc);
+            var days = (start.Date - StudioTime.Today).Days;
+            var day = days switch
+            {
+                0 => Localizer["EventStudent.Today"].Value,
+                1 => Localizer["EventStudent.Tomorrow"].Value,
+                _ => start.ToString("ddd, d MMMM"),
+            };
+            return string.Join(" · ", new[] { day, $"{start:HH:mm}–{end:HH:mm}", IsOnline || string.IsNullOrWhiteSpace(HallName) ? null : HallName }.Where(p => !string.IsNullOrWhiteSpace(p)));
+        }
+    }
+}

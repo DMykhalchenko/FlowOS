@@ -58,6 +58,7 @@
 @inject FlowOS.Web.Profile.IPastClassClient PastClass
 @implements IAsyncDisposable
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
+@inject IServiceProvider Services
 
 <div class="@(ShortSheetOpen ? "ev-shell ev-shell--short" : "ev-shell")">
     @if (_state == ViewState.Loading)
@@ -139,6 +140,18 @@
             @* DEC-255 D21-S1/S2 (#7432, boards EventOwner, Subst, DeskSubst) — the host's «Замінити» in the leader row opens the same sheet «Заміна викладача» the action «Марія не зможе → Замінити» opens. *@
             <SubstitutionHostSheet Actor="substitutionActor" StudioTenantId="_model!.TenantId!.Value" SlotId="SlotId" OnClose="CloseSubstitution" OnResolved="OnSubstitutionResolved" />
         }
+    }
+    else if (QueueViewShown && _myQueueEntry is { } queued)
+    {
+        @* #10655 (board EventQueue), behind Release.Calendar.StudentDetail — a student who WAITS for this class reads the sheet the board draws: the place, the rule of the hold, how the offer will reach them and what is
+           charged. The dock («Вийти з черги») is EventDetail's own. A step of the sheet has the body below to itself. *@
+        <PageTitle>@_model.Title</PageTitle>
+        <EventQueueView Title="@_model.Title"
+                        StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
+                        HallName="@_model.HallName" IsOnline="@_model.IsOnline"
+                        Place="@queued.Place"
+                        PushAllowed="@_queuePushAllowed" TelegramConnected="@_queueTelegramConnected"
+                        PriceKopecks="@_model.PriceKopecks" MembershipLeft="@_queueMembershipLeft" />
     }
     else if (StudentViewShown)
     {
@@ -1701,6 +1714,31 @@
         && !FollowerViewShown && !OwnerViewShown && !_canEdit && !_ownsThisClass
         && _myBookingId is null && !_joinedQueue && _myQueueEntry is null && _step == Step.None && !TimeStateShown;
 
+    // #10655 (board EventQueue) — the sheet of a student who waits for this class: not the host or the leader, not a follower, holding no booking, in a class that is open and has not begun.
+    private bool QueueViewShown =>
+        _studentView && _myQueueEntry is not null && _model is { TenantId: not null, Status: not ("Draft" or "Cancelled") }
+        && !FollowerViewShown && !OwnerViewShown && !_canEdit && !_ownsThisClass
+        && _myBookingId is null && _step == Step.None && !TimeStateShown;
+
+    private bool _queuePushAllowed;
+    private bool _queueTelegramConnected;
+    private FlowOS.Web.Booking.MembershipVisitsLeft? _queueMembershipLeft;
+
+    // What the queue sheet says about how the offer will reach the person, read once per load and only when they wait. The browser's permission is read, never asked for.
+    private async Task LoadQueueExtrasAsync(EventDetailViewModel model, PlatformActorId actor)
+    {
+        _queueMembershipLeft = model.TenantId is { } tenant ? await Client.GetMembershipVisitsLeftAfterAsync(tenant, SlotId, actor, CancellationToken.None) : null;
+        _queueTelegramConnected = model.TenantId is { } space && (await Services.GetRequiredService<FlowOS.Web.Telegram.ITelegramConnectClient>().GetAsync(space, actor.Value, CancellationToken.None)).IsConnected;
+        try
+        {
+            _queuePushAllowed = await JS.InvokeAsync<string>("flowosPushPermission") == "granted";
+        }
+        catch (InvalidOperationException)
+        {
+            _queuePushAllowed = false;   // no browser to ask yet (prerender): the row says «вимкнено» until the circuit is live
+        }
+    }
+
     // «Поруч: до укриття 3 хв» — only what the space declared; the walk to a metro stop is not a declared fact, so it is not drawn.
     private string? StudentNearby => _model?.ShelterMinutes is { } minutes
         ? string.Format(Localizer["EventStudent.Nearby"].Value, string.Format(PlaceWords["Conditions.Shelter"].Value, minutes))
@@ -2711,6 +2749,12 @@ else if (payOptions.Length == 1)
             _what = hasTeacher ? model!.Title : null;
 
             RecomputeIdentityDerived(model);
+
+            if (_myQueueEntry is not null && _studentView && model is not null && _actor is { } queueViewer)
+            {
+                await LoadQueueExtrasAsync(model, queueViewer);
+                if (gen != _gen) return; // a newer load superseded this one
+            }
 
             // D52-E10 (#9904) — the leader of a class in a space they do not host is offered «+ Додати» (their own students, or a name and a phone). The class of a practitioner's own route
             // has its own door, so it is not asked. The answer is a reason or null: a key that can't act stays with the reason under it, it does not vanish.

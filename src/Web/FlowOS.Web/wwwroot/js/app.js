@@ -624,6 +624,10 @@ window.flowosResolvedTimeZone = function () {
     }
 };
 
+// Read-only twin of flowosRequestPushPermission: the browser's current answer, never a prompt (the queue sheet only SAYS whether the offer can reach this device).
+window.flowosPushPermission = function () {
+    return 'Notification' in window ? Notification.permission : 'unsupported';
+};
 // #3841 — request browser push permission, but only when CALLED: contextually, after the person opts
 // into a push-eligible notification category (NotificationsSettingsBody.OnToggleAsync). Never invoked on
 // page load. A browser remembers its own permission decision until the person changes it in browser
