@@ -30,8 +30,9 @@
    - Личный токен владельца на агентской машине — **лишний**: любой агент может им авторить/мерджить как владелец.
    - `delete:packages` и `gist` агенту не нужны.
 2. Переменных `GH_*` / `GITHUB_*` в окружении сессии нет — автозагруженного токена, перебивающего `gh auth`, сейчас нет.
-   Но `.mcp.json` использует `${GITHUB_PERSONAL_ACCESS_TOKEN}`: он станет «залипшим» токеном, как только его
-   экспортируют в профиль shell (см. §3, правило 2).
+   `.mcp.json` раньше брал токен из переменной окружения (`Bearer ${GH_TOKEN}`) — она стала бы «залипшим» токеном,
+   как только её экспортируют в профиль shell (см. §3, правило 2). С #10699 сервер `github` берёт заголовок из
+   `headersHelper`, который читает `~/.flowos/tokens/mcp-github.pat`; нет файла — сервер остаётся без авторизации.
 3. `~/.flowos/` держит: `review-token`, `daemon-token.txt`, `package-read`, `stand-secret*`, `cf-access`,
    `community_bot`, `healthchecks*`, `ping-token`, `dast-headers`. Права `600`, кроме `daemon-token.txt`,
    `cf-access` (`664`), `cf_service_token_verify.txt` (`644`) — **ослабить до 600**. Со слов владельца: `review-token` —
