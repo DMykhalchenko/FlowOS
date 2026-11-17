@@ -19,7 +19,7 @@
     cursor: pointer;
 }
 .pun-row--full { cursor: default; }
-.pun-row:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: -2px; }
+.pun-row:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .pun-mark {
     display: inline-flex;
     align-items: center;

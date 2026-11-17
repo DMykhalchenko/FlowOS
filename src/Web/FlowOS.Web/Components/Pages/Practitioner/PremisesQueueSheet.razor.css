@@ -18,4 +18,4 @@
 }
 .pqs-row--on { color: var(--take-ink); font-weight: 700; }
 .pqs-row--on::after { content: "✓"; margin-left: auto; }
-.pqs-row:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: -2px; }
+.pqs-row:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }

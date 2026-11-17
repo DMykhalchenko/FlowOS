@@ -22,7 +22,7 @@
 .eps-cancel:focus-visible,
 .eps-opt-btn:focus-visible,
 .eps-create:focus-visible {
-    outline: 2px solid var(--focus-ring);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 

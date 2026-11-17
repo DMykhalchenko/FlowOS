@@ -15,4 +15,4 @@
 }
 .pocs-btn:disabled { color: var(--sumi-3); cursor: default; }
 .pocs-btn--quiet { color: var(--sumi-2); font-weight: 400; }
-.pocs-btn:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 2px; }
+.pocs-btn:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
