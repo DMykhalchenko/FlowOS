@@ -1444,7 +1444,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         cut.Find("[data-testid=push-device-how]").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("How to turn on notifications", cut.Markup));
-        Assert.Empty(JSInterop.Invocations.Where(i => i.Identifier == "flowosRequestPushPermission"));
+        Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "flowosRequestPushPermission");
     }
 
     [Fact]
