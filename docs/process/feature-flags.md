@@ -68,6 +68,11 @@ FlowOS turned on (measured on the running staging container, flowos-ops#2461). S
 **Enabling a flag in production is a separate PR, on the owner's word** (owner, 2026-10-18 14:20). Nothing
 else turns one on there, including the PR that declares it.
 
+**Declaring a flag touches several places, and `ReleaseFlagDeclarationPlacesTests` (flowos-ops#2781) names every
+missing one in a single message:** `ReleaseFlags.cs` (declaration and `All`), `appsettings.Staging.json`, the row in
+the table below, the unit mirror `ops-release-flags.txt`, and — where flowos-ops is checked out — its
+`deploy/flowos/release-flags.txt` and the `Release__…` passthrough in the staging, prod and demo composes.
+
 ### The flags — the owner's ruling per environment (DEC-368; the seventh, `Release.Feed.ClassRow`, follows the staging-on rule of 2026-10-18)
 
 This table records the owner's intent and the condition each flag has before production. What is *actually*
