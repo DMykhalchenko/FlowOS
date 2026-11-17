@@ -135,8 +135,8 @@
   accessible by integration» на чтение списка запусков workflow (`GitHubActionsRunSource`): у `flowos-daemon-app` нет
   `Actions: read` (у `flowos-ops-ci` он есть). Шаг владельца: добавить `Actions: read` в настройках приложения и
   подтвердить обновление прав на странице установки. Владелец это сделал (проверено на странице установок
-  2026-11-17): у установки теперь чтение `actions`, `deployments`, `metadata`, `packages` и запись `checks`, кода,
-  commit statuses, `issues`, `pull_requests`; `workflows` не выдано (право позволило бы приложению менять
+  2026-11-17): у установки теперь чтение `actions`, `metadata`, `packages` и запись `checks`, кода,
+  commit statuses, `deployments`, `issues`, `pull_requests` (`deployments` сначала было понижено до чтения — по неверному совету агента, — и в логе демона за 30 минут появились 2 ответа 403 «Resource not accessible by integration» на create-a-deployment: демон **создаёт** GitHub Deployments; владелец вернул запись и подтвердил обновление, на странице установки запись есть, за 6 минут после этого в логе ни одного 403; деплоя в это окно могло не быть, так что подтвердит его только следующий деплой); `workflows` не выдано (право позволило бы приложению менять
   `.github/workflows`, режима «только чтение» у него нет). Замер Tesseract по логу демона (лог текущего экземпляра с 20:18Z, прежний не сохранён, счёт неполный): 403 на чтение запусков — 3 штуки, последняя 20:19:40Z, после этого ноль; к другим эндпоинтам App-токена 403 по deployments и packages не видно, 404 на «get an issue» (2) и «get all references» (1), репозиторий и номер в строке лога не записаны.
   Права репозиторного `repository_projects` (classic-проекты) выданы, но доску «FlowOS Roadmap» (Projects v2
   личного аккаунта) они не открывают. Тревога демона `component.refusing` («Project 'FlowOS Roadmap' is not visible
