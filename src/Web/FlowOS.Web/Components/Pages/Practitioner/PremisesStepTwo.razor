@@ -1,4 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Slugs
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components.Shared
@@ -19,19 +20,46 @@
                    Required="true"
                    MaxLength="200" />
 
-    <FlowLineField Label="@Shared["Wizard.Premises.Slug"].Value"
-                   Value="@Slug"
-                   OnValueChange="SlugChangedAsync"
-                   Hint="@Shared["Wizard.Premises.SlugHint"].Value"
-                   Required="true"
-                   MaxLength="100">
-        <Trailing>
-            @if (_availability is { } state)
+    @* DEC-414 (board NewSpace2): the address is a ROW, not an empty field — it follows the name until a person edits it, and the field opens by a tap. It opens by itself only when the derived
+       address cannot be taken (taken, reserved or not derivable), with the reason in words and a free one to take in a tap. *@
+    @if (_editing)
+    {
+        <FlowLineField Label="@Shared["Wizard.Premises.Slug"].Value"
+                       Value="@Slug"
+                       OnValueChange="SlugChangedAsync"
+                       Hint="@Shared["Wizard.Premises.SlugHint"].Value"
+                       Required="true"
+                       MaxLength="100">
+            <Trailing>
+                @if (_availability is { } state)
+                {
+                    <span class="premises-slug-state premises-slug-state--@state.ToString().ToLowerInvariant()" role="status">@StateText(state)</span>
+                }
+            </Trailing>
+        </FlowLineField>
+    }
+    else
+    {
+        <button type="button" class="premises-slug-row" @onclick="OpenEditor" data-testid="premises-slug-row">
+            <span class="premises-slug-row-label">@Shared["Wizard.Premises.Slug"].Value</span>
+            <span class="premises-slug-row-value">@Shared["Wizard.Premises.SlugHint"].Value.TrimEnd('…')@Slug</span>
+            @if (_availability is { } rowState)
             {
-                <span class="premises-slug-state premises-slug-state--@state.ToString().ToLowerInvariant()" role="status">@StateText(state)</span>
+                <span class="premises-slug-state premises-slug-state--@rowState.ToString().ToLowerInvariant()">@StateText(rowState)</span>
             }
-        </Trailing>
-    </FlowLineField>
+            <span class="premises-slug-row-go" aria-hidden="true">›</span>
+        </button>
+    }
+    @if (_unavailable)
+    {
+        <p class="premises-slug-reason" role="status" data-testid="premises-slug-reason">@Shared["Wizard.Premises.SlugTakenReason"].Value</p>
+        @if (_suggestion is not null)
+        {
+            <button type="button" class="premises-slug-suggest" @onclick="TakeSuggestionAsync" data-testid="premises-slug-suggest">
+                @string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Wizard.Premises.SlugUseSuggested"].Value, _suggestion)
+            </button>
+        }
+    }
 
     <FlowLineField Label="@Shared["Wizard.Premises.City"].Value"
                    Value="@City"
@@ -53,6 +81,11 @@
 
     private SlugAvailability? _availability;
     private CancellationTokenSource? _checking;
+    private bool _editing;
+    private bool _touched;
+    private bool _touchedKnown;
+    private bool _unavailable;
+    private string? _suggestion;
 
     private string StateText(SlugAvailability state) => state switch
     {
@@ -61,12 +94,50 @@
         _ => Shared["Wizard.Premises.SlugChecking"].Value,
     };
 
-    private Task NameChangedAsync(ChangeEventArgs e) => NameChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+    private async Task NameChangedAsync(ChangeEventArgs e)
+    {
+        var name = e.Value?.ToString() ?? string.Empty;
+        await NameChanged.InvokeAsync(name);
+
+        // DEC-414 rule 2: the address follows the name until a person has edited it.
+        if (_touched)
+            return;
+
+        var derived = SlugDerivation.Derive(name);
+        await SlugChanged.InvokeAsync(derived);
+        await CheckAsync(derived);
+
+        // Not derivable from a name that has letters in it (another script, symbols): the person is asked for it, in the field.
+        if (derived.Length == 0 && !string.IsNullOrWhiteSpace(name))
+            _editing = true;
+    }
+
+    private void OpenEditor() => _editing = true;
+
+    private async Task TakeSuggestionAsync()
+    {
+        if (_suggestion is not { } suggestion)
+            return;
+
+        _touched = true;
+        _editing = false;
+        _unavailable = false;
+        _suggestion = null;
+        await SlugChanged.InvokeAsync(suggestion);
+        await CheckAsync(suggestion);
+    }
 
     private Task CityChangedAsync(ChangeEventArgs e) => CityChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
 
     protected override async Task OnParametersSetAsync()
     {
+        // Coming back to the step: an address that is not what the name derives to is one the person chose, and it stops following the name (DEC-414 rule 2).
+        if (!_touchedKnown)
+        {
+            _touched = !string.IsNullOrWhiteSpace(Slug) && Slug != SlugDerivation.Derive(Name);
+            _touchedKnown = true;
+        }
+
         // Coming back to the step with a slug already typed: say whether it is still free, instead of showing a field with no verdict.
         if (_availability is null && !string.IsNullOrWhiteSpace(Slug))
             await CheckAsync(Slug);
@@ -75,6 +146,7 @@
     private async Task SlugChangedAsync(ChangeEventArgs e)
     {
         var slug = (e.Value?.ToString() ?? string.Empty).Trim().ToLowerInvariant();
+        _touched = true;
         await SlugChanged.InvokeAsync(slug);
         await CheckAsync(slug);
     }
@@ -86,6 +158,8 @@
         if (string.IsNullOrWhiteSpace(slug))
         {
             _availability = null;
+            _unavailable = false;
+            _suggestion = null;
             return;
         }
 
@@ -100,6 +174,20 @@
                 return;
 
             _availability = free ? SlugAvailability.Free : SlugAvailability.Taken;
+            _unavailable = !free;
+            _suggestion = null;
+
+            if (!free)
+            {
+                // DEC-414 rule 3: the row opens by itself only now — with a free address to take in one tap (a number after the derived one).
+                _editing = true;
+                for (var n = 2; n <= 6 && _suggestion is null; n++)
+                {
+                    var candidate = $"{slug}-{n}";
+                    if (await Premises.IsSlugAvailableAsync(TenantId, candidate, token) && !token.IsCancellationRequested)
+                        _suggestion = candidate;
+                }
+            }
         }
         catch (OperationCanceledException)
         {
