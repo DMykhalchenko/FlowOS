@@ -642,6 +642,7 @@ builder.Services.AddScoped<FlowOS.Web.Conversations.IConversationsClient, FlowOS
 builder.Services.AddScoped<FlowOS.Web.Conversations.ITeamChatClient, FlowOS.Web.Conversations.TeamChatClient>();
 builder.Services.AddScoped<FlowOS.Web.Conversations.ITeamChatSettingsClient, FlowOS.Web.Conversations.TeamChatSettingsClient>();
 builder.Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient, FlowOS.Web.Conversations.SendToBookedClient>();
+builder.Services.AddScoped<FlowOS.Modules.Conversations.Application.IClassBroadcastAuthority, FlowOS.Web.Conversations.ClassBroadcastAuthority>();
 builder.Services.AddScoped<FlowOS.Web.Conversations.IUserTemplatesClient, FlowOS.Web.Conversations.UserTemplatesClient>();
 builder.Services.AddScoped<NotificationReadSignal>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IFeedReadState, FlowOS.Web.Feed.FeedReadState>();

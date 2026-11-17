@@ -8,7 +8,8 @@ namespace FlowOS.Modules.Conversations.Application.Commands;
 
 /// <summary>
 /// <paramref name="Author"/> writes <paramref name="Text"/> on behalf of <paramref name="OnBehalfOf"/> to
-/// <paramref name="Counterpart"/>: a person writes as themselves, a space is written for by its owner or an administrator.
+/// <paramref name="Counterpart"/>: a person writes as themselves, a space is written for by its owner or an administrator,
+/// or, for a class broadcast only, by the leader of that class to the people booked on it (DEC-416).
 /// <paramref name="Context"/> is what the message is about (a class, D24-C1), set by the sender and stored unresolved.
 /// </summary>
 public sealed record SendMessageCommand(
@@ -38,7 +39,7 @@ public sealed class SendMessageHandler
     public async Task<SendMessageResult> HandleAsync(SendMessageCommand command, CancellationToken cancellationToken)
     {
         // Who may act as this party is answered before anything about the pair is looked up.
-        await _access.EnsureMayActAsAsync(command.Author, command.OnBehalfOf, cancellationToken).ConfigureAwait(false);
+        await _access.EnsureMaySendAsAsync(command.Author, command.OnBehalfOf, command.Counterpart, command.Context, cancellationToken).ConfigureAwait(false);
 
         // Asked on every send, whichever side sends; the aggregate decides what to do with the answer (it checks an erased
         // participant before it looks at the basis, D24-Q7).

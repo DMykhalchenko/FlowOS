@@ -71,6 +71,22 @@ public sealed class SendToBookedClientTests(ScenarioWorld world) : IClassFixture
         return slot.Id.Value;
     }
 
+    // A class of the studio led by a person with an account (DEC-032: the roster row is linked to the actor), optionally for a given leader.
+    private static async Task<Guid> SeedClassLedByAsync(IServiceProvider services, TenantId studio, PlatformActorId leader, string title)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+        var instructor = StudioInstructor.Create(studio, "Оксана");
+        instructor.LinkActor(leader);
+        db.StudioInstructors.Add(instructor);
+        var start = new DateTimeOffset(2030, 1, 14, 9, 0, 0, TimeSpan.Zero);
+        var slot = ScheduleSlot.Create(studio, title, new TimeRange(start, start.AddHours(1)), 12, "Yoga", null, instructorId: instructor.Id);
+        slot.OpenBooking();
+        db.ScheduleSlots.Add(slot);
+        await db.SaveChangesAsync();
+        return slot.Id.Value;
+    }
+
     // A CRM client of the studio, linked to an account or not, holding a booking of the class (confirmed unless said otherwise).
     private static async Task<PlatformActorId?> BookAsync(
         IServiceProvider services, TenantId studio, Guid slotId, string name, bool withAccount, bool confirmed = true)
@@ -161,6 +177,50 @@ public sealed class SendToBookedClientTests(ScenarioWorld world) : IClassFixture
             kind => Assert.Equal(ConversationsResultKind.NotFound, kind));
         Assert.Null(stranger.Value);
         Assert.Null(otherAdmin.Value);
+    }
+
+    [Fact]
+    public async Task TheLeaderOfThisClass_SeesTheBookedAndWritesToThem_ButNotTheLeaderOfAnotherClassOfTheSameSpace()
+    {
+        var w = await BuildAsync();
+        using var _ = w.Factory;
+        var leader = PlatformActorId.New();
+        var ledClass = await SeedClassLedByAsync(w.Services, w.Studio, leader, "Ранкова хатха");
+        var otherLeader = PlatformActorId.New();
+        await SeedClassLedByAsync(w.Services, w.Studio, otherLeader, "Вечірня нідра");
+        var irina = (await BookAsync(w.Services, w.Studio, ledClass, "Ірина Мороз", withAccount: true))!.Value;
+
+        var preview = await w.Client.PreviewAsync(leader.Value, w.Studio.Value, ledClass, default);
+        var sent = await w.Client.SendAsync(leader.Value, w.Studio.Value, ledClass, "Беремо килимки", default);
+        var otherLeaderPreview = await w.Client.PreviewAsync(otherLeader.Value, w.Studio.Value, ledClass, default);
+        var otherLeaderSend = await w.Client.SendAsync(otherLeader.Value, w.Studio.Value, ledClass, "Привіт", default);
+
+        Assert.Equal(["Ірина Мороз"], preview.Value!.Recipients.Select(r => r.Name));
+        Assert.Equal(1, sent.Value!.Sent);
+        var hers = Assert.Single((await w.Conversations.ListAsync(irina.Value, [], default)).Value!);
+        Assert.Equal("Беремо килимки", hers.Last!.Text);
+        Assert.Equal(leader.Value, hers.Last.AuthorActorId);
+        Assert.Equal(ConversationsResultKind.NotFound, otherLeaderPreview.Kind);
+        Assert.Equal(ConversationsResultKind.NotFound, otherLeaderSend.Kind);
+    }
+
+    [Fact]
+    public async Task ABookedStudent_AndTheLeaderOfAClassOfAnotherStudio_AreNotFound()
+    {
+        var w = await BuildAsync();
+        using var _ = w.Factory;
+        var leader = PlatformActorId.New();
+        var ledClass = await SeedClassLedByAsync(w.Services, w.Studio, leader, "Ранкова хатха");
+        var student = (await BookAsync(w.Services, w.Studio, ledClass, "Ірина Мороз", withAccount: true))!.Value;
+        var otherStudio = TenantId.New();
+        var foreignLeader = PlatformActorId.New();
+        await SeedClassLedByAsync(w.Services, otherStudio, foreignLeader, "Чужа група");
+
+        var asStudent = await w.Client.SendAsync(student.Value, w.Studio.Value, ledClass, "Привіт", default);
+        var asForeignLeader = await w.Client.PreviewAsync(foreignLeader.Value, w.Studio.Value, ledClass, default);
+
+        Assert.Equal(ConversationsResultKind.NotFound, asStudent.Kind);
+        Assert.Equal(ConversationsResultKind.NotFound, asForeignLeader.Kind);
     }
 
     [Fact]
