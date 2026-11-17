@@ -134,6 +134,27 @@ public sealed class EmailSignInAfterPhoneKeyTests : IClassFixture<AccountKeyWebF
         Assert.Contains("error=invalid", response.Headers.Location?.OriginalString);
     }
 
+    // #10610 / DEC-294 K-D2 — seven wrong attempts answer the same for a known and an unknown address;
+    // `locked` is for someone who proved the password.
+    [Fact]
+    public async Task ManyWrongAttempts_AnswerTheSame_ForAKnownAndAnUnknownAddress()
+    {
+        const string known = "door-lockout-known@example.com";
+        await CreateUserAsync(AccountPhoneKey.Create("+380675550055"), known);
+
+        for (var attempt = 1; attempt <= 7; attempt++)
+        {
+            var forKnown = await PostLoginAsync(known, "NotTheRealPassword1!");
+            var forUnknown = await PostLoginAsync("door-lockout-unknown@example.com", "NotTheRealPassword1!");
+
+            Assert.Equal(forUnknown.Headers.Location?.OriginalString, forKnown.Headers.Location?.OriginalString);
+            Assert.Contains("error=invalid", forKnown.Headers.Location?.OriginalString);
+        }
+
+        var withTheRightPassword = await PostLoginAsync(known, Password);
+        Assert.Contains("error=locked", withTheRightPassword.Headers.Location?.OriginalString);
+    }
+
     private async Task CreateUserAsync(AccountPhoneKey key, string email)
     {
         using var scope = _factory.Services.CreateScope();
