@@ -126,9 +126,11 @@ public sealed class ShopOrderCheckoutClient : IShopOrderCheckoutClient
                     cancellationToken).ConfigureAwait(false);
                 settled = owed;
             }
-            catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Payment.OrderAlreadyRecorded)
+            catch (InvalidOperationException ex)
             {
-                // A concurrent call settled it first: the order is paid, which is all this step is for.
+                // A concurrent call settled it first: the order is paid, which is all this step is for. Any other code is not ours to name.
+                if (ex.Message != DomainErrorCodes.Payment.OrderAlreadyRecorded)
+                    throw;
             }
         }
 
@@ -137,8 +139,11 @@ public sealed class ShopOrderCheckoutClient : IShopOrderCheckoutClient
             await sp.GetRequiredService<IssueOrderHandler>()
                 .HandleAsync(new IssueOrderCommand(tenantId, new ShopOrderId(shopOrderId)), cancellationToken).ConfigureAwait(false);
         }
-        catch (InvalidOperationException ex) when (ex.Message == "shop.order_already_issued")
+        catch (InvalidOperationException ex)
         {
+            if (ex.Message != "shop.order_already_issued")
+                throw;
+
             return new CollectAndIssueResult(settled, AlreadyIssued: true);
         }
 
