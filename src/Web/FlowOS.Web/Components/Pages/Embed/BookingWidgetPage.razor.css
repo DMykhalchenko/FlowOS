@@ -389,6 +389,12 @@
     position: relative;
 }
 
+/* A locked code leaves nothing to confirm (DEC-282 item 3): the fill goes grey, never opacity (the disabled-state canon). */
+.bw-confirm:disabled:not(.bw-confirm--busy) {
+    filter: grayscale(.5);
+    cursor: default;
+}
+
 /* WidgetColour's two inks — fixed values, not theme tokens: the ink follows the studio's fill, not FlowOS's theme. */
 .bw-confirm--light-ink {
     color: #ebe2cf;
