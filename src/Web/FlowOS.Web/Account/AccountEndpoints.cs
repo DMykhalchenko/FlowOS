@@ -345,13 +345,19 @@ public static class AccountEndpoints
             throw new OperatorLockedSignInException(user.OperatorLockKind!.Value, user.OperatorLockReason ?? string.Empty);
         }
 
-        var result = user is null
-            ? SignInResult.Failed
-            : await signInManager.PasswordSignInAsync(
-                user,
-                request.Password,
-                isPersistent: false,
-                lockoutOnFailure: true);
+        // #10610 / DEC-294 K-D2 — a known and an unknown address answer the same however many attempts are
+        // made. The hash runs for an unknown address too, so the time does not tell them apart either.
+        if (user is null)
+        {
+            userManager.PasswordHasher.HashPassword(null!, request.Password);
+            return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "invalid"));
+        }
+
+        var result = await signInManager.PasswordSignInAsync(
+            user,
+            request.Password,
+            isPersistent: false,
+            lockoutOnFailure: true);
 
         if (result.Succeeded)
         {
@@ -359,7 +365,11 @@ public static class AccountEndpoints
             return Results.Redirect(returnUrl);
         }
 
-        var error = result.IsLockedOut ? "locked" : "invalid";
+        // Brute-force lockout is disclosed only to someone who proved the password (same rule as the
+        // operator's lock above); a wrong password on a locked account is the ordinary refusal.
+        var error = result.IsLockedOut && await userManager.CheckPasswordAsync(user, request.Password)
+            ? "locked"
+            : "invalid";
         return Results.Redirect(BuildSignInUrl(request.ReturnUrl, error));
     }
 
