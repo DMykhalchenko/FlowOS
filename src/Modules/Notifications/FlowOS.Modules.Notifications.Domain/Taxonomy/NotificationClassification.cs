@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+
 namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
 
 // A notification type's place in the taxonomy: its Category and Priority, plus the two preference policies
@@ -15,4 +17,8 @@ public readonly record struct NotificationClassification(
 
     // Marketing is off until the person explicitly enables it; every other category is on by default.
     public bool IsOptInOnly => Category is NotificationCategory.Marketing;
+
+    // DEC-336 D42-C2 / K-C2 (#7622): e-mail is only the mandatory by default. A non-mandatory type (every opt-out-able one: hints, the digest)
+    // reaches the inbox only after the person switches it on; the other channels keep their own default.
+    public bool IsOffByDefaultOn(NotificationChannel channel) => channel is NotificationChannel.Email && IsOptOutable;
 }

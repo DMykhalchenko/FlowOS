@@ -72,8 +72,8 @@ public sealed class ReleaseNotePublishedNotificationHandlerTests
 
         var requestNotification = new RequestNotificationHandler(
             notifications,
-            Substitute.For<INotificationPreferenceRepository>(),
-            Substitute.For<IPlatformNotificationPreferenceRepository>(),
+            ExplicitEmailOptIn.Preferences(),
+            ExplicitEmailOptIn.PlatformPreferences(),
             Substitute.For<IQuietHoursRepository>(),
             Substitute.For<IDigestPreferenceRepository>(),
             Substitute.For<ITenantNotificationDefaultsRepository>(),

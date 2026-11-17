@@ -81,15 +81,16 @@ public sealed class DispatchByUrgencyTests
         Assert.DoesNotContain(rig.Added, n => n.Parameters.ContainsKey(NotificationParameterKeys.FallbackOf));
     }
 
+    // DEC-336: a muted Telegram falls to the next channel, and Email is off by default for a type that is not mandatory — so nothing is requested.
     [Fact]
-    public async Task Deadline_PassesOverAChannelThePersonMuted()
+    public async Task Deadline_PassesOverAChannelThePersonMuted_AndEmailIsOffUnlessSwitchedOn()
     {
         var rig = new Rig(hasPush: false);
         rig.Muted.Add(NotificationChannel.Telegram);
 
         var result = await rig.DispatchAsync(UrgencyClass.Deadline);
 
-        Assert.Equal([NotificationChannel.Email], result.Requested);
+        Assert.Empty(result.Requested);
     }
 
     [Fact]

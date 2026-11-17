@@ -141,7 +141,7 @@ public sealed class SessionInterestAcknowledgedNotificationTests
                 return Task.FromResult(true);
             });
 
-        var platformPreferences = Substitute.For<IPlatformNotificationPreferenceRepository>();
+        var platformPreferences = ExplicitEmailOptIn.PlatformPreferences();
         if (!inAppEnabled)
         {
             platformPreferences.FindAsync(
@@ -156,7 +156,7 @@ public sealed class SessionInterestAcknowledgedNotificationTests
 
         var request = new RequestNotificationHandler(
             notifications,
-            Substitute.For<INotificationPreferenceRepository>(),
+            ExplicitEmailOptIn.Preferences(),
             platformPreferences,
             Substitute.For<IQuietHoursRepository>(),
             Substitute.For<IDigestPreferenceRepository>(),

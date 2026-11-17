@@ -101,7 +101,7 @@ public sealed class NotificationRequestEndpointReachabilityTests : IAsyncLifetim
         Assert.Empty(rows);
     }
 
-    // The control: the same walk-in client, on the ungated Email channel, is NOT refused by this gate —
+    // The control: the same walk-in client, on the ungated Email channel (a mandatory key — a non-mandatory e-mail is off by default, DEC-336), is NOT refused by this gate —
     // without it, a gate that rejected every request (a broken auth wire-up, an always-false stub) would
     // also produce the assertion above.
     [Fact]
@@ -111,7 +111,7 @@ public sealed class NotificationRequestEndpointReachabilityTests : IAsyncLifetim
         using var client = AuthenticatedClient();
 
         var response = await client.PostAsJsonAsync("/notifications/request", new RequestNotificationRequest(
-            NotificationChannel.Email, "telegram.booking.confirmed", $"client:{clientId}", "endpoint-test-2"));
+            NotificationChannel.Email, "booking.confirmed", $"client:{clientId}", "endpoint-test-2"));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 

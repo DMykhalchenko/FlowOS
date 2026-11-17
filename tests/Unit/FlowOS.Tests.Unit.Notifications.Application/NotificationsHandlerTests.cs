@@ -254,7 +254,7 @@ public sealed class NotificationsHandlerTests
 
         var dto = await Handler(repo).HandleAsync(
             new RequestNotificationCommand(
-                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{Guid.NewGuid()}", "collab:1"),
+                Tenant, NotificationChannel.Telegram, "collaboration.invited", $"actor:{Guid.NewGuid()}", "collab:1"),
             CancellationToken.None);
 
         Assert.Equal("Requested", dto.Status);
@@ -439,8 +439,7 @@ public sealed class NotificationsHandlerTests
         Assert.Equal("notification.channel_not_configured", ex.Message);
     }
 
-    // #2895 — muting one channel by default leaves the others on: Telegram is off by default, but the same
-    // type on Email (on by default) still sends for a no-preference recipient.
+    // #2895 — muting one channel by default leaves the others on: Email is off by default (DEC-336), so the other channel is InApp.
     [Fact]
     public async Task RequestNotification_NoPreference_ChannelOff_OtherChannelStillSends()
     {
@@ -451,7 +450,65 @@ public sealed class NotificationsHandlerTests
 
         var dto = await Handler(repo, tenantDefaults: tenantDefaults).HandleAsync(
             new RequestNotificationCommand(
-                Tenant, NotificationChannel.Email, "attendance.present", $"client:{Guid.NewGuid()}", "booking:abc"),
+                Tenant, NotificationChannel.InApp, "attendance.present", $"client:{Guid.NewGuid()}", "booking:abc"),
+            CancellationToken.None);
+
+        Assert.Equal("Sent", dto.Status);   // InApp is delivered the moment it is requested
+    }
+
+    // DEC-336 D42-C2 (#7622) — a new person receives only the mandatory e-mail: an opt-out-able type on Email with no explicit choice is refused,
+    // and a studio default that has e-mail on cannot switch it on for them.
+    [Fact]
+    public async Task RequestNotification_NoPreference_NonMandatoryEmail_IsOffByDefault_EvenWhenTheStudioDefaultIsOn()
+    {
+        var tenantDefaults = new FakeTenantNotificationDefaultsRepository(
+            TenantNotificationDefaults.Create(Tenant, operationalEnabled: true, emailEnabledByDefault: true, telegramEnabledByDefault: true));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Handler(new FakeNotificationRepository(), tenantDefaults: tenantDefaults).HandleAsync(
+                new RequestNotificationCommand(Tenant, NotificationChannel.Email, "attendance.present", $"client:{Guid.NewGuid()}", "booking:1"),
+                CancellationToken.None));
+        Assert.Equal("notification.channel_not_configured", ex.Message);
+    }
+
+    [Fact]
+    public async Task RequestNotification_NoPreference_MandatoryEmail_IsSent()
+    {
+        var dto = await Handler(new FakeNotificationRepository()).HandleAsync(
+            new RequestNotificationCommand(Tenant, NotificationChannel.Email, "booking.confirmed", $"client:{Guid.NewGuid()}", "booking:1"),
+            CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
+    }
+
+    // «An explicit earlier choice is kept» — a stored «on» for the e-mail is honoured; so is the person's own platform-scoped one.
+    [Fact]
+    public async Task RequestNotification_ExplicitEmailPreferenceEnabled_IsSent()
+    {
+        var recipientRef = $"client:{Guid.NewGuid()}";
+        var preferences = new FakeNotificationPreferenceRepository();
+        await preferences.AddAsync(
+            NotificationPreference.Create(Tenant, recipientRef, "attendance.present", NotificationChannel.Email, isEnabled: true, isMandatory: false),
+            CancellationToken.None);
+
+        var dto = await Handler(new FakeNotificationRepository(), preferences).HandleAsync(
+            new RequestNotificationCommand(Tenant, NotificationChannel.Email, "attendance.present", recipientRef, "booking:1"),
+            CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
+    }
+
+    [Fact]
+    public async Task RequestNotification_ActorExplicitEmailPreferenceEnabled_IsSent()
+    {
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var platformPreferences = new FakePlatformNotificationPreferenceRepository();
+        await platformPreferences.AddAsync(
+            PlatformNotificationPreference.Create(teacher, "collaboration.invited", NotificationChannel.Email, isEnabled: true, isMandatory: false),
+            CancellationToken.None);
+
+        var dto = await Handler(new FakeNotificationRepository(), preferences: null, platformPreferences).HandleAsync(
+            new RequestNotificationCommand(Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{teacher.Value}", "collab:1"),
             CancellationToken.None);
 
         Assert.Equal("Requested", dto.Status);
@@ -545,7 +602,7 @@ public sealed class NotificationsHandlerTests
         // collaboration.invited is Operational/Normal (deferrable) and actor-addressed.
         await Handler(repo, quietHours: quietHours).HandleAsync(
             new RequestNotificationCommand(
-                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+                Tenant, NotificationChannel.Telegram, "collaboration.invited", $"actor:{actor}", "collab:1"),
             CancellationToken.None);
 
         var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
@@ -565,7 +622,7 @@ public sealed class NotificationsHandlerTests
 
         await Handler(repo, clock: new FakeTimeProvider(now)).HandleAsync(
             new RequestNotificationCommand(
-                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+                Tenant, NotificationChannel.Telegram, "collaboration.invited", $"actor:{actor}", "collab:1"),
             CancellationToken.None);
 
         var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
@@ -585,7 +642,7 @@ public sealed class NotificationsHandlerTests
 
         await Handler(repo, clock: new FakeTimeProvider(now)).HandleAsync(
             new RequestNotificationCommand(
-                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+                Tenant, NotificationChannel.Telegram, "collaboration.invited", $"actor:{actor}", "collab:1"),
             CancellationToken.None);
 
         var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
@@ -641,7 +698,7 @@ public sealed class NotificationsHandlerTests
 
         await Handler(repo, quietHours: personalOff, clock: new FakeTimeProvider(now)).HandleAsync(
             new RequestNotificationCommand(
-                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+                Tenant, NotificationChannel.Telegram, "collaboration.invited", $"actor:{actor}", "collab:1"),
             CancellationToken.None);
 
         var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
@@ -666,7 +723,7 @@ public sealed class NotificationsHandlerTests
         row.SetPassThrough(chosen);
 
         await Handler(repo, quietHours: new FakeQuietHoursRepository(row)).HandleAsync(
-            new RequestNotificationCommand(Tenant, NotificationChannel.Email, key, $"actor:{actor}", "x:1"),
+            new RequestNotificationCommand(Tenant, NotificationChannel.Telegram, key, $"actor:{actor}", "x:1"),
             CancellationToken.None);
 
         var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
@@ -715,7 +772,7 @@ public sealed class NotificationsHandlerTests
 
         await Handler(repo, tenantDefaults: TenantDefaultsWithQuietHours(enabled: true, start, end)).HandleAsync(
             new RequestNotificationCommand(
-                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+                Tenant, NotificationChannel.Telegram, "collaboration.invited", $"actor:{actor}", "collab:1"),
             CancellationToken.None);
 
         var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
@@ -739,7 +796,7 @@ public sealed class NotificationsHandlerTests
 
         await Handler(repo, tenantDefaults: TenantDefaultsWithQuietHours(enabled: false, start, end), clock: new FakeTimeProvider(now)).HandleAsync(
             new RequestNotificationCommand(
-                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+                Tenant, NotificationChannel.Telegram, "collaboration.invited", $"actor:{actor}", "collab:1"),
             CancellationToken.None);
 
         var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
@@ -761,7 +818,7 @@ public sealed class NotificationsHandlerTests
 
         await Handler(repo, tenantDefaults: TenantDefaultsWithQuietHours(enabled: false, start, end), clock: new FakeTimeProvider(now)).HandleAsync(
             new RequestNotificationCommand(
-                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+                Tenant, NotificationChannel.Telegram, "collaboration.invited", $"actor:{actor}", "collab:1"),
             CancellationToken.None);
 
         var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
@@ -784,7 +841,7 @@ public sealed class NotificationsHandlerTests
         await Handler(repo, quietHours: personalOff, tenantDefaults: TenantDefaultsWithQuietHours(enabled: true, start, end))
             .HandleAsync(
                 new RequestNotificationCommand(
-                    Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+                    Tenant, NotificationChannel.Telegram, "collaboration.invited", $"actor:{actor}", "collab:1"),
                 CancellationToken.None);
 
         var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
@@ -864,13 +921,13 @@ public sealed class NotificationsHandlerTests
         // A tenant-scoped row disabling it — which must NOT be consulted for a person-addressed notification.
         await preferences.AddAsync(
             NotificationPreference.Create(
-                Tenant, actorRef, "collaboration.invited", NotificationChannel.Email,
+                Tenant, actorRef, "collaboration.invited", NotificationChannel.Telegram,
                 isEnabled: false, isMandatory: false),
             CancellationToken.None);
 
         var dto = await Handler(repo, preferences).HandleAsync(
             new RequestNotificationCommand(
-                Tenant, NotificationChannel.Email, "collaboration.invited", actorRef, "collab:1"),
+                Tenant, NotificationChannel.Telegram, "collaboration.invited", actorRef, "collab:1"),
             CancellationToken.None);
 
         Assert.Equal("Requested", dto.Status);
@@ -988,7 +1045,7 @@ public sealed class NotificationsHandlerTests
         await handler.HandleAsync(Cmd(), CancellationToken.None);
         await handler.HandleAsync(Cmd(), CancellationToken.None);
         await handler.HandleAsync(
-            new RequestNotificationCommand(otherTenant, NotificationChannel.Email, "x", $"client:{Guid.NewGuid()}", "c"),
+            new RequestNotificationCommand(otherTenant, NotificationChannel.Telegram, "x", $"client:{Guid.NewGuid()}", "c"),
             CancellationToken.None);
 
         var result = await new GetPendingNotificationsQueryHandler(repo).HandleAsync(
@@ -1043,10 +1100,10 @@ public sealed class NotificationsHandlerTests
         var me = $"actor:{Guid.NewGuid()}";
 
         await handler.HandleAsync(
-            new RequestNotificationCommand(studioA, NotificationChannel.Email, "collaboration.invited", me, "collab:a"),
+            new RequestNotificationCommand(studioA, NotificationChannel.Telegram, "collaboration.invited", me, "collab:a"),
             CancellationToken.None);
         await handler.HandleAsync(
-            new RequestNotificationCommand(studioB, NotificationChannel.Email, "collaboration.invited", me, "collab:b"),
+            new RequestNotificationCommand(studioB, NotificationChannel.Telegram, "collaboration.invited", me, "collab:b"),
             CancellationToken.None);
 
         var result = await new GetNotificationsByRecipientQueryHandler(repo).HandleAsync(

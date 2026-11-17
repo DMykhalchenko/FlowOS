@@ -51,7 +51,7 @@ public sealed class ClassInvitationAnsweredNotificationTests
             });
 
         var request = new RequestNotificationHandler(
-            notifications, Substitute.For<INotificationPreferenceRepository>(), Substitute.For<IPlatformNotificationPreferenceRepository>(), Substitute.For<IQuietHoursRepository>(),
+            notifications, ExplicitEmailOptIn.Preferences(), ExplicitEmailOptIn.PlatformPreferences(), Substitute.For<IQuietHoursRepository>(),
             Substitute.For<IDigestPreferenceRepository>(), Substitute.For<ITenantNotificationDefaultsRepository>(), TimeProvider.System);
 
         var students = Substitute.For<IStudentProfileRepository>();

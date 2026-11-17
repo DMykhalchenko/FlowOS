@@ -940,9 +940,12 @@ else
     private static IEnumerable<NotificationChannel> ChannelsOf(NotificationTypeOption type) =>
         type.SecondaryChannel is { } secondary ? [type.Channel, secondary] : [type.Channel];
 
-    // No explicit preference row = enabled (opt-out model), mirroring RequestNotificationHandler's own default.
+    // No explicit preference row = enabled (opt-out model), mirroring RequestNotificationHandler's own default —
+    // except an e-mail that is not mandatory, which is off until switched on (DEC-336, #7622).
     private bool GetEnabled(string type, NotificationChannel channel) =>
-        !_enabled.TryGetValue((type, channel), out var value) || value;
+        _enabled.TryGetValue((type, channel), out var value)
+            ? value
+            : !NotificationTaxonomy.Classify(type).IsOffByDefaultOn(channel);
 
     private bool IsActive(NotificationTypeOption type, NotificationChannel channel) =>
         IsChannelConnected(channel) && GetEnabled(type.Key, channel);

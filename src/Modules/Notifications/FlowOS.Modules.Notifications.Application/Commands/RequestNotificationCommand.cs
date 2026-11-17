@@ -180,6 +180,17 @@ public sealed class RequestNotificationHandler
                 return preference.IsEnabled;
         }
 
+        // DEC-336 (#7622) — no explicit choice and the e-mail is not mandatory: it stays off until the person switches it on in «Сповіщення».
+        // Before the tenant default on purpose: a studio's default cannot switch on a letter the person never asked for. A daily digest is
+        // an explicit choice about e-mail and is kept — that person asked for the letter, batched.
+        if (classification.IsOffByDefaultOn(command.Channel))
+        {
+            if (!recipient.IsActor || !DigestPolicy.IsEligible(classification))
+                return false;
+            var digest = await _digestPreferences.FindAsync(new PlatformActorId(recipient.Id), cancellationToken).ConfigureAwait(false);
+            return DigestPolicy.NextDeliveryUtc(digest?.Cadence ?? DigestCadence.Off, _clock.GetUtcNow()) is not null;
+        }
+
         // #2863/#2895 — no explicit preference, so inherit the SENDING studio's tenant default. Two axes,
         // ANDed: the CATEGORY default (Operational on/off) and the per-CHANNEL default (is this channel on by
         // default). Both must allow delivery. A studio that never set defaults has no row, and the prior

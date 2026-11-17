@@ -1,4 +1,5 @@
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Notifications.Domain;
@@ -82,6 +83,19 @@ public sealed class NotificationTaxonomyTests
         Assert.Equal(NotificationCategory.Transactional, classification.Category);
         Assert.False(classification.IsOptOutable);
         Assert.False(classification.IsOptInOnly);
+    }
+
+    // DEC-336 D42-C2 (#7622): e-mail is only the mandatory by default — a Transactional type is never off, every other type is off on e-mail only.
+    [Fact]
+    public void EmailIsOffByDefault_ForEveryNonMandatoryType_AndNeverForAMandatoryOne()
+    {
+        var mandatory = NotificationTaxonomy.Classify("booking.confirmed");
+        Assert.False(mandatory.IsOffByDefaultOn(NotificationChannel.Email));
+
+        var operational = NotificationTaxonomy.Classify("attendance.present");
+        Assert.True(operational.IsOffByDefaultOn(NotificationChannel.Email));
+        Assert.False(operational.IsOffByDefaultOn(NotificationChannel.Telegram));
+        Assert.False(operational.IsOffByDefaultOn(NotificationChannel.InApp));
     }
 
     [Fact]

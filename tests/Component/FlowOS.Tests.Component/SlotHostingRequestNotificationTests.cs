@@ -135,7 +135,7 @@ public sealed class SlotHostingRequestNotificationTests
                 return Task.FromResult(true);
             });
 
-        var platformPreferences = Substitute.For<IPlatformNotificationPreferenceRepository>();
+        var platformPreferences = ExplicitEmailOptIn.PlatformPreferences();
         if (!inAppEnabled)
             platformPreferences.FindAsync(Teacher, Arg.Any<string>(), NotificationChannel.InApp, Arg.Any<CancellationToken>())
                 .Returns(ci => PlatformNotificationPreference.Create(
@@ -143,7 +143,7 @@ public sealed class SlotHostingRequestNotificationTests
 
         var request = new RequestNotificationHandler(
             notifications,
-            Substitute.For<INotificationPreferenceRepository>(),
+            ExplicitEmailOptIn.Preferences(),
             platformPreferences,
             Substitute.For<IQuietHoursRepository>(),
             Substitute.For<IDigestPreferenceRepository>(),
