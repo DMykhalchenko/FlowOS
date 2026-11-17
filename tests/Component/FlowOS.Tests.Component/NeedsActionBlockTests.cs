@@ -297,4 +297,18 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".na-when"));
         Assert.Contains("na-name--whole", cut.Find(".na-name").ClassName);
     }
+
+    // #10559 (board DeskActualAlarmUnended): the row says which space is in an alarm and since when (deadline minus the three hours).
+    [Fact]
+    public void AnUnendedAlarm_SaysTheSpaceAndTheTimeTheAlarmBegan()
+    {
+        var deadline = new DateTimeOffset(2026, 10, 19, 15, 50, 0, TimeSpan.Zero);
+        var row = Row(ActionItemType.AlarmUnended, "Відбій не надійшов", deadline: deadline) with { Note = "Простір Дихання" };
+        var cut = RenderBlock([row]);
+
+        var note = cut.Find(".na-note").TextContent;
+        Assert.Contains("Простір Дихання", note);
+        Assert.Matches(@"\d{2}:\d{2}", note);
+        Assert.Contains("na-name--lead", cut.Find(".na-name").ClassName);
+    }
 }
