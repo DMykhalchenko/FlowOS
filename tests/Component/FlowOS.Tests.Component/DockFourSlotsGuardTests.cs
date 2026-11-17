@@ -4,30 +4,26 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// D52-K5b: the dock is always four slots. A page without actions leaves the fourth invisible (visibility/opacity, same width), because a dock that changes from three keys to four moves the nav keys in x — the jerk the owner saw
-// on the phone. The menu is loaded before «Меню» is pressed, not while the sheet slides in.
+// D52-K20 (replaces K5b's reserved fourth slot): the dock has as many cells as keys — four only when the page has «Дії», otherwise a row of three, never three keys leaning left in a row of four (owner 17.11).
+// The fourth slot stays in the DOM, taking no cell while idle. The menu is loaded before «Меню» is pressed, not while the sheet slides in.
 public sealed class DockFourSlotsGuardTests
 {
     [Fact]
-    public void FourthSlot_IsAlwaysInTheDom_AndTheDockIsFourWheneverItIsNotContextual()
+    public void FourthSlot_IsInTheDom_AndTheDockIsFourOnlyWhileThePageHasActions()
     {
         var dock = ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor");
 
-        Assert.Contains(@"(Dock.ContextActive ? null : ""dock--four"")", dock);
-        Assert.DoesNotContain(@"(HasActionsKey ? ""dock--four"" : null)", dock);
+        Assert.Contains(@"(Dock.ContextActive || !HasActionsKey ? null : ""dock--four"")", dock);
         Assert.Matches(@"dk-wrap dk-wrap--actions"" \+ \(HasActionsKey \? null : "" dk-wrap--idle""\)", dock);
     }
 
     [Fact]
-    public void IdleSlot_HidesByVisibilityAndOpacity_NeverByDisplayOrWidth()
+    public void IdleSlot_TakesNoCell()
     {
         var css = StripComments(ReadText("src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor.css"));
         var idle = Regex.Match(css, @"\.dk-wrap--idle\s*\{([^{}]*)\}").Groups[1].Value;
 
-        Assert.Contains("visibility: hidden", idle);
-        Assert.Contains("opacity: 0", idle);
-        Assert.DoesNotContain("display", idle);
-        Assert.DoesNotContain("width", idle);
+        Assert.Contains("display: none", idle);
         Assert.Matches(@"\.dk-wrap--actions\s*\{[^{}]*transition:\s*opacity\s", css);
     }
 
