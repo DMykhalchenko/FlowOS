@@ -466,3 +466,14 @@ open questions instead"). Concretely, until the owner resolves them:
   order id survives anywhere. So «Нарахування» can show the **last recorded callback for the order in
   flight right now**, and nothing earlier — a callback history is unreachable and not built from today's
   data. Building one starts with Billing recording a subject-keyed callback log, not with this page.
+
+## Operator Pro: «Видати Pro» and «Призупинити Pro» (DEC-415, #10646)
+
+The two actions DEC-140 left as a proposal, now ratified as **one reasoned, audited action each**, Admin only (Support sees no key).
+
+- **«Видати Pro»** — a ghost key in the page header beside «Виставити рахунок» (a subject may have no row) and on a row whose status is not Active-and-comped. It opens the same inline form the invoice flow uses: **Суб'єкт** (studio or teacher, the same subject fields), **Причина** (mandatory, goes to the Audit, DEC-306), **До** (optional date; empty = until suspended). Submitting creates or reactivates the subscription with a full comp.
+- **«Призупинити Pro»** — a plain key on a row that holds Pro (Пробний · Активна · Прострочена), with a mandatory **Причина**; the row becomes «Призупинена», the comp record stays.
+- **The list:** a comped row keeps the line «100% · <причина> · безстроково | до <date>»; a row granted by hand reads «видано оператором» in the same line so a partner comp and an operator grant are told apart.
+- **Errors in words, in the form:** `platform.subscription.already_granted` («Pro уже видано»), `platform.subscription.invalid_transition`, a missing reason. No raw ids on screen (page-canon §8).
+- **Boards:** none yet — the panel with the two keys, the header key and the grant form are drawn first (board-authoring.md), the owner approves, then the UI layer.
+
