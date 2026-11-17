@@ -191,7 +191,6 @@ src/Web/FlowOS.Web/Booking/VenuelessBookingEndpoints.cs	1
 src/Web/FlowOS.Web/Booking/WaitlistPromotionExpiryWorker.cs	1
 src/Web/FlowOS.Web/Components/Layout/LandingLayout.razor	1
 src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/CreateMembershipPage.razor	2
-src/Web/FlowOS.Web/Components/Pages/Admin/Payments/CheckoutPage.razor	1
 src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor	1
 src/Web/FlowOS.Web/Components/Pages/Payments/TerminalChargeReturnPage.razor	2
 src/Web/FlowOS.Web/Components/Pages/Platform/Conversion/ConversionLeadsPage.razor	1
@@ -301,7 +300,6 @@ tests/Component/FlowOS.Tests.Component/BookingStudentNoteClientTests.cs	3
 tests/Component/FlowOS.Tests.Component/BookingStudentNoteErasureHandlerTests.cs	4
 tests/Component/FlowOS.Tests.Component/BookingWidgetPageTests.cs	1
 tests/Component/FlowOS.Tests.Component/BookingsFeedSourceTests.cs	3
-tests/Component/FlowOS.Tests.Component/CheckoutPageTests.cs	14
 tests/Component/FlowOS.Tests.Component/ClassCardAccessTests.cs	4
 tests/Component/FlowOS.Tests.Component/ClassCheckoutClientTests.cs	14
 tests/Component/FlowOS.Tests.Component/ClassClosedNotificationAdapterTests.cs	2

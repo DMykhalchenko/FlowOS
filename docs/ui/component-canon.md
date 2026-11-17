@@ -407,6 +407,8 @@ action, so it carries no separate hint of its own (`FeedAssistLink.cs`'s own doc
 
 ## 4c. Client-facing presentation overlay (`FlowPresentationOverlay`, #6455)
 
+> **RETIRED (#10670).** `FlowPresentationOverlay` was deleted with `/admin/payments/checkout`, its one caller; the payment link's QR now shows inside the sheet «Посилання на оплату» (board `PayLinkQr`). The pattern below is kept as history; a new caller restores the component.
+
 A **third dialog kind**, distinct from both §4's confirmation dialogs and §6b's drill-in sheets — first
 identified as a canon gap by #6455 (no existing pattern covered it). It exists for exactly one job: putting
 a generated code or address on screen for the **payer**, not the operator, when the operator hands their own

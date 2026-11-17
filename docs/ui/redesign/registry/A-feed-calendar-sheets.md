@@ -100,7 +100,7 @@ A-41…A-63: хост `FeedPage.razor:1368–1554` (FlowMasterDetail Sheet); т�
 | A-71 | `Shared/OptionPicker.razor:140` | 15 файлов: `AccountControlSheet`, `CreateVenuelessEventPage`, `EditVenuelessEventPage`, `InstructorsPage`, `ProposeHostLeasePage`, `PractitionerDirectoryPage`, A-06, A-07, A-40, `ContentBlockEditor`, `LearningPathEditor`, A-44, A-61, `SpaceBookingSettingsBody`, `SubscriptionSettingsBody` | прототип «карточки выбора» D11 (R12); P6 !: у FilterRail «назад» в шапке vs R5 (Q-A2) |
 | A-72 | `Shared/QuickAddInstructorSheet.razor:15` | `CreateSlotPage.razor:595` (A-06) | |
 | A-73 | `Shared/QuickAddHallSheet.razor:11` | `CreateSlotPage.razor:600` (A-06) | |
-| A-74 | `Shared/FlowPresentationOverlay.razor:11` (`Full`) | `Admin/Payments/CheckoutPage` | |
+| A-74 | `Shared/FlowPresentationOverlay.razor:11` (`Full`) | retired with `Admin/Payments/CheckoutPage` (#10670) | |
 | A-75 | `Shared/Settings/TelegramSettingsBody.razor:169` | `SettingsPage` | confirm |
 | A-76 | `Shared/FlowTimeField.razor:41` | `FlowDateTimeField`, `NotificationsSettingsBody`, `TenantNotificationDefaultsBody` | пикер |
 | A-77 | `Pages/Platform/Roles/PlatformRolesPage.razor:154` | сам | platform |

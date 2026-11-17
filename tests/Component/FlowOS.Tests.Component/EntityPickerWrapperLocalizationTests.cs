@@ -6,7 +6,6 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Shop.Application.Queries;
 using FlowOS.Web.Components.Shared;
-using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Shop;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,8 +32,6 @@ public sealed class EntityPickerWrapperLocalizationTests : FlowOSTestContext
             .Returns(new PagedResult<ProductDto>([], 0, 1, 50));
         Services.AddSingleton(shop);
 
-        Services.AddSingleton<IClassCheckoutClient>(new NullClassCheckoutClient());
-        Services.AddSingleton<IShopOrderCheckoutClient>(new NullShopOrderCheckoutClient());
     }
 
     [Fact]
@@ -56,28 +53,10 @@ public sealed class EntityPickerWrapperLocalizationTests : FlowOSTestContext
     });
 
     [Fact]
-    public void FlowClassCheckoutPicker_EmptyText_IsLocalized() => InUk(() =>
-    {
-        var cut = Render<FlowClassCheckoutPicker>(p => p.Add(x => x.TenantId, Tenant));
-        cut.WaitForAssertion(() => Assert.Contains(Shared("Picker.ClassesEmpty"), cut.Markup, StringComparison.Ordinal));
-        Assert.DoesNotContain("No classes", cut.Markup, StringComparison.Ordinal);
-    });
-
-    [Fact]
-    public void FlowShopOrderCheckoutPicker_EmptyText_IsLocalized() => InUk(() =>
-    {
-        var cut = Render<FlowShopOrderCheckoutPicker>(p => p
-            .Add(x => x.TenantId, Tenant)
-            .Add(x => x.ClientId, Guid.NewGuid()));
-        cut.WaitForAssertion(() => Assert.Contains(Shared("Picker.OrdersEmpty"), cut.Markup, StringComparison.Ordinal));
-        Assert.DoesNotContain("No unsettled", cut.Markup, StringComparison.Ordinal);
-    });
-
-    [Fact]
     public void TheUkrainianValues_AreNotTheEnglishOnes() => InUk(() =>
     {
         foreach (var key in new[] { "Picker.SlotsLoading", "Picker.SlotsEmpty", "Picker.ProductsLoading", "Picker.ProductsEmpty",
-                     "Picker.ClassesLoading", "Picker.ClassesEmpty", "Picker.OrdersLoading", "Picker.OrdersEmpty" })
+                     })
         {
             Assert.NotEqual(EnglishOf(key), Shared(key));
         }
