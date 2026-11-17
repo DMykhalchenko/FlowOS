@@ -205,7 +205,7 @@
         var inForce = view.Manual is not null;
         var key = inForce
             ? new FlowOS.Web.Components.DockKey(Localizer["AlarmSource.KeyClear"].Value, "check", EventCallback.Factory.Create(this, () => AnnounceAsync(false)), FlowOS.Web.Components.DockKeyKind.Primary, Enabled: !_busy)
-            : new FlowOS.Web.Components.DockKey(Localizer["AlarmSource.KeyAnnounce"].Value, "warning-triangle", EventCallback.Factory.Create(this, () => AnnounceAsync(true)), FlowOS.Web.Components.DockKeyKind.Destructive, Enabled: !_busy);
+            : new FlowOS.Web.Components.DockKey(Localizer["AlarmSource.KeyAnnounce"].Value, "siren", EventCallback.Factory.Create(this, () => AnnounceAsync(true)), FlowOS.Web.Components.DockKeyKind.Destructive, Enabled: !_busy);
         _dockToken = Dock.EnterOver(new FlowOS.Web.Components.DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: [key]));
     }
