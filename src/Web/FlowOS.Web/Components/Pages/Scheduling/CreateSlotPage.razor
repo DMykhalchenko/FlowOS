@@ -1267,6 +1267,18 @@ else
         var disciplines = PractitionerClient.GetDisciplineTaxonomy()
             .Select(d => new PickerOption<string>(d.Name, DisciplineDisplayName.Resolve(d), d.Element))
             .ToList();
+        if (ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf)
+            && HallRentalPrefill.TryCreate(
+                query.TryGetValue("rentalStudio", out var rentalStudio) ? rentalStudio.ToString() : null,
+                query.TryGetValue("rentalHall", out var rentalHall) ? rentalHall.ToString() : null,
+                query.TryGetValue("at", out var at) ? at.ToString() : null,
+                query.TryGetValue("minutes", out var minutes) ? minutes.ToString() : null,
+                StudioTime, Clock.GetUtcNow()) is { } rented)
+        {
+            _demandModel = rented;
+            return;
+        }
+
         _demandModel = DemandPrefill.TryCreate(
             query.TryGetValue("discipline", out var discipline) ? discipline.ToString() : null,
             query.TryGetValue("days", out var days) ? days.ToString() : null,
