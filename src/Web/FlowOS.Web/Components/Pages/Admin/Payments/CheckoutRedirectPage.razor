@@ -1,0 +1,11 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/admin/payments/checkout"
+@inject NavigationManager Nav
+
+@* /admin/payments/checkout is not a screen — it is a redirect to «Оплати» (#10670, layer 2; owner 17.11 «делаем шторку»).
+   A payment link is now made in the sheet «Посилання на оплату» (PayLinkSheet, opened from «Оплати», the menu's «Каса» and a student's card), so the old form page is gone and
+   an old bookmark or message still lands where the sheet's page action lives. Removal date: 2027-02-18 — after it the route may 404 (docs/ui/sitemap.md, row of this route). *@
+
+@code {
+    protected override void OnInitialized() => Nav.NavigateTo("/me/feed?group=payments", replace: true);
+}

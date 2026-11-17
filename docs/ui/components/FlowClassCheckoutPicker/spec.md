@@ -1,5 +1,7 @@
 # FlowClassCheckoutPicker — spec (folded)
 
+> **RETIRED (#10670).** `FlowClassCheckoutPicker` was deleted with the page `/admin/payments/checkout`, its last caller (the payment link is now the sheet «Посилання на оплату»). The text below is kept as history only.
+
 Board: `canvas/SelectPhone.html`, `canvas/SelectDesk.html`, `canvas/PickerRules.html` — via `docs/ui/redesign/board-index.md`; the old `mockup.html` was removed (#8174).
 
 | field | value |
