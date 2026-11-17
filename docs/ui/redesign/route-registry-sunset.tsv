@@ -1,0 +1,7 @@
+# route<TAB>earliest removal date<TAB>reason — owner 2026-11-17 (#10641): redirects are kept until at least 2027-01-31; measure http_server_request_duration_seconds_count by http_route on prod again first (Prometheus keeps 15 days, Blazor in-circuit navigation is not counted).
+/me/notifications/c/{ConversationId}	2027-01-31	old letters / pushes name the route; redirect to /me/messages (DEC-389)
+/me/notifications/c/new	2027-01-31	same
+/me/membership	2027-01-31	one hop to /me/account already
+/admin/attendance	2027-01-31	redirect to /calendar (#2527)
+/practitioner/media-library	2027-01-31	redirect to /practitioner/profile/edit?active=gallery
+/admin/settings/messenger	2027-01-31	redirect to /settings?active=messenger (#3709)

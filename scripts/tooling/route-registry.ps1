@@ -95,6 +95,17 @@ if (Test-Path -LiteralPath $verdictFile) {
     }
 }
 
+# sunset dates: route -> «not before <date> (reason)». Hand-edited input: docs/ui/redesign/route-registry-sunset.tsv (route<TAB>date<TAB>reason).
+$sunset = @{}
+$sunsetFile = Join-Path $Root 'docs/ui/redesign/route-registry-sunset.tsv'
+if (Test-Path -LiteralPath $sunsetFile) {
+    foreach ($line in Get-Content -LiteralPath $sunsetFile -Encoding UTF8) {
+        if ($line.StartsWith('#') -or [string]::IsNullOrWhiteSpace($line)) { continue }
+        $p = $line.Split("`t")
+        if ($p.Count -ge 3) { $sunset[(Get-Key $p[0])] = "не раньше $($p[1].Trim()): $($p[2].Trim())" }
+    }
+}
+
 # help articles: route -> slug
 $help = @{}
 foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Root 'docs/help/articles') -Filter '*.md' -File) {
@@ -122,7 +133,8 @@ $rows = foreach ($key in ($pages.Keys | Sort-Object)) {
     $flagText = if ($p.Flags.Count -eq 0) { '—' } else { (($p.Flags | Sort-Object) | ForEach-Object { "``$_``" }) -join ', ' }
     $helpText = if ($help.ContainsKey($key)) { "``$($help[$key])``" } else { '—' }
     $file = $p.Files[0].Replace('src/Web/FlowOS.Web/Components/Pages/', '')
-    "| ``$($p.Route)`` | $phone | $desk | $states | $flagText | $helpText | $need | ``$file`` |"
+    $sun = if ($sunset.ContainsKey($key)) { $sunset[$key] } else { '—' }
+    "| ``$($p.Route)`` | $phone | $desk | $states | $flagText | $helpText | $need | $sun | ``$file`` |"
 }
 
 $lines = @(
@@ -130,14 +142,14 @@ $lines = @(
     '',
     'Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (пункт 6). **Файл сгенерирован** `pwsh scripts/tooling/route-registry.ps1`; руками правится только `route-registry-verdicts.tsv` (вердикты маршрутов, которых нет в board-index).',
     '',
-    "Маршрутов: **$($pages.Count)**. Колонки: маршрут · доски телефона · десктопа · состояний (из [`board-index.md`](board-index.md)) · release-флаги страницы (``ReleaseFlags.*`` в .razor) · статья справки (`route:` в `docs/help/articles`) · нужна ли доска · файл страницы.",
+    "Маршрутов: **$($pages.Count)**. Колонки: маршрут · доски телефона · десктопа · состояний (из [`board-index.md`](board-index.md)) · release-флаги страницы (``ReleaseFlags.*`` в .razor) · статья справки (`route:` в `docs/help/articles`) · нужна ли доска · срок снятия редиректа (`route-registry-sunset.tsv`) · файл страницы.",
     '',
     '`ПОТРІБНА / вирішити` — у маршрута нет ни доски, ни исключения, ни вердикта: пустое место не заполняется догадкой.',
     '',
     "Флаги — только те, что названы в самом `.razor` страницы (`ReleaseFlags.*`); флаг внутри общего компонента страницы здесь не виден. Справка — по `route:` статьи: сейчас статей **$($help.Count)** из **$($pages.Count)** маршрутов (см. #10626).",
     '',
-    '| Маршрут | Телефон | Десктоп | Состояния | Флаги | Справка | Доска нужна? | Страница |',
-    '|---|---|---|---|---|---|---|---|'
+    '| Маршрут | Телефон | Десктоп | Состояния | Флаги | Справка | Доска нужна? | Снятие | Страница |',
+    '|---|---|---|---|---|---|---|---|---|'
 ) + @($rows) + @('')
 
 $text = ($lines -join "`n")
