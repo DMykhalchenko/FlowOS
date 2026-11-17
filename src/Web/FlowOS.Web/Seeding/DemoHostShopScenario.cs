@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Orders;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Shop.Application.Commands;
+using FlowOS.Modules.Shop.Application.Queries;
+using FlowOS.Modules.Shop.Domain.ValueObjects;
+using FlowOS.Web.Payments;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Web.Seeding;
+
+// #8334 — the shop of the host demo studio (demo-s7): the verification of boards Shop / ShopIssue found the seed
+// creates no products and no orders, so neither the «Нові замовлення» rows, the «Видати» key nor the low-stock mark
+// could be compared. Four products (one low on stock) and two new orders: one paid, one to pay on issue.
+// Create-once per studio by the presence of any product: a host who edited the catalogue is never overwritten.
+internal sealed class DemoHostShopScenario : ISeedScenario
+{
+    private const string TenantSlug = "demo-s7";
+    private const string Category = "Інвентар";
+
+    public string Name => "demo-host-shop";
+
+    public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        if (await services.GetRequiredService<ITenantRepository>().FindBySlugAsync(TenantSlug, cancellationToken).ConfigureAwait(false) is not { } studio)
+            return;
+
+        var tenantId = studio.Id;
+        if (await services.GetRequiredService<IProductRepository>().CountByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false) > 0)
+            return;
+
+        var watermark = await DemoPeople.OutboxWatermarkAsync(services, cancellationToken).ConfigureAwait(false);
+        var createProduct = services.GetRequiredService<CreateProductHandler>();
+        var mat = await createProduct.HandleAsync(new CreateProductCommand(tenantId, "Килимок 4 мм", Category, 120_000, Stock: 2), cancellationToken).ConfigureAwait(false);
+        var block = await createProduct.HandleAsync(new CreateProductCommand(tenantId, "Блок для йоги", Category, 35_000, Stock: 12), cancellationToken).ConfigureAwait(false);
+        await createProduct.HandleAsync(new CreateProductCommand(tenantId, "Ремінь", Category, 28_000, Stock: 8), cancellationToken).ConfigureAwait(false);
+        await createProduct.HandleAsync(new CreateProductCommand(tenantId, "Сертифікат на 5 занять", "Сертифікати", 110_000, Stock: 0), cancellationToken).ConfigureAwait(false);
+
+        var createClient = services.GetRequiredService<CreateClientHandler>();
+        var iryna = await createClient
+            .HandleAsync(new CreateClientCommand(tenantId, "Ірина", "Мороз", "shop.iryna@demo.flowos.ua", Phone: null, GdprConsentGiven: true), cancellationToken)
+            .ConfigureAwait(false);
+        var oksana = await createClient
+            .HandleAsync(new CreateClientCommand(tenantId, "Оксана", "Ткач", "shop.oksana@demo.flowos.ua", Phone: null, GdprConsentGiven: true), cancellationToken)
+            .ConfigureAwait(false);
+
+        var place = services.GetRequiredService<PlaceOrderHandler>();
+        var paid = await place
+            .HandleAsync(new PlaceOrderCommand(tenantId, new ShopClientId(iryna.Id), [new OrderItemRequest(mat.Id, 1)]), cancellationToken)
+            .ConfigureAwait(false);
+        await place
+            .HandleAsync(new PlaceOrderCommand(tenantId, new ShopClientId(oksana.Id), [new OrderItemRequest(block.Id, 1)]), cancellationToken)
+            .ConfigureAwait(false);
+
+        // The Payments order is provisioned from the event, so it has to be delivered before anything settles it.
+        await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+        await services.GetRequiredService<RecordOfflinePaymentHandler>()
+            .HandleAsync(new RecordOfflinePaymentCommand(
+                tenantId, ConnectionOwner.Studio(tenantId), PaymentClientId.ForCrmClient(paid.ClientId),
+                ShopOrderPaymentOrderId.For(paid.Id), paid.TotalKopecks, "Оплата замовлення", "cash"), cancellationToken)
+            .ConfigureAwait(false);
+    }
+}

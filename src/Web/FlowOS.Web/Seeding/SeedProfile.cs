@@ -43,6 +43,8 @@ internal static class SeedProfile
         // D52-H3 (#9893): the rules row of demo-s7 and the hall demo-collab offers for rent — what the help capture run needs. Reads two tenants the scenarios above
         // (and demo-host-activation) made, and skips whichever is absent.
         "demo-help-articles",
+        // #8334: the shop of demo-s7 — four products (one low on stock) and two new orders, what the boards Shop / ShopIssue need to be compared. Skips when demo-s7 is absent.
+        "demo-host-shop",
         // Last: confirms the synthetic phone of every account the scenarios above (and the older ones) made.
         "demo-synthetic-phones",
     ];
