@@ -6040,6 +6040,12 @@
   <data name="Audit.Action.platform.subscriptions.cancel" xml:space="preserve">
     <value>Скасовано підписку</value>
   </data>
+  <data name="Audit.Action.platform.subscriptions.pro_grant" xml:space="preserve">
+    <value>Видав Pro суб’єкту</value>
+  </data>
+  <data name="Audit.Action.platform.subscriptions.pro_suspend" xml:space="preserve">
+    <value>Призупинив Pro суб’єкту</value>
+  </data>
   <data name="Audit.Action.platform.legal.publish" xml:space="preserve">
     <value>Опубліковано юридичний документ</value>
   </data>
