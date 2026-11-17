@@ -31,7 +31,7 @@ Three mutually exclusive states, driven entirely by query flags — no fetch, no
 |---|---|
 | `?Success=true` | **Boards VerifyEmail / DeskVerifyEmail (owner 2026-10-24, #8450):** title «Пошту підтверджено», the sentence «`<address>` тепер привʼязана до вашого акаунта.» (16/1.45 on the phone, 14/1.45 from 768px) and the primary key «Продовжити» — to `/` when signed in, to `/account/sign-in` otherwise. |
 | `?Failed=true` | Failure message + a recovery action that **depends on whether the visitor is signed in** (FlowOS#5015, see below) + a "back to sign-in" footer link. |
-| *(neither)* | Hint copy only ("check your email") — this is the state shown immediately after registration, before the user has clicked the link. |
+| *(neither)* | **The one «Перевірте пошту» screen (DEC-294 item 2, #7537; board `VerifyEmailSent`; the same `CheckMail` component as the password reset):** where the letter went (the signed-in account's own address, else the sealed `flowos_mail_check` cookie's, else the sentence has none), the term of the link (from the Identity token options), two hints (spam · wrong address → Security settings), the outline key «Надіслати ще раз · через 0:42» and no other key. The resend posts `/account/resend-confirmation` with `back=check-mail`, which answers with this screen again; the 60 s are the server's (it refuses an earlier post like a send). An anonymous visitor's resend leads to sign-in, as below. |
 
 ## The address in the confirmed sentence (#8450)
 

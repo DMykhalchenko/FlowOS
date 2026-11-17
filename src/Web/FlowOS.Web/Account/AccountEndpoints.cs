@@ -115,6 +115,11 @@ public static class AccountEndpoints
            .DisableAntiforgery()
            .RequireRateLimiting("account-password-reset");
 
+        app.MapPost("/account/forgot-password/resend", HandleForgotPasswordResend)
+           .AllowAnonymous()
+           .DisableAntiforgery()
+           .RequireRateLimiting("account-password-reset");
+
         // #5225/DEC-120 ruling 3 — the SMS half of the same door. Two routes rather than one with a
         // Method parameter, for the reason #5143 already split its own two phases: an SMS send and a
         // code guess are different abuse shapes needing different rate-limit policies, and a single
@@ -1093,6 +1098,7 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         IDeferredWork deferredWork,
         IConfiguration configuration,
+        IDataProtectionProvider dataProtection,
         [Microsoft.AspNetCore.Mvc.FromForm] ForgotPasswordRequest request)
     {
         if (!string.IsNullOrWhiteSpace(request.Email))
@@ -1143,7 +1149,42 @@ public static class AccountEndpoints
         // for which addresses are registered. The failure is recorded in the log by the mailer, which is
         // where an operator can act on it, and is not surfaced here. Since #5249 the independence covers
         // the response's DURATION too, which this comment used to be silent about while the code leaked it.
+        //
+        // #7537 — the «Перевірте пошту» screen names the address THIS request carried and keeps the 60 s of its
+        // resend; both ride a sealed cookie (MailCheckClock), stamped for any non-empty address, registered or
+        // not, so the screen that follows is the same for both. Nothing is read from the user store for it.
+        if (!string.IsNullOrWhiteSpace(request.Email))
+            MailCheckClock.Stamp(ctx, dataProtection, ShownAddress(request.Email));
+
         return Results.Redirect("/account/forgot-password?sent=true");
+    }
+
+    // #7537 — «Надіслати ще раз» of the reset letter: the same send, to the address the sealed cookie holds, no sooner
+    // than 60 s after the last one. Too early is answered exactly like a send (the screen, the countdown still running),
+    // so the door gives a script nothing to tell the two apart by; no cookie sends the person back to the form.
+    private static async Task<IResult> HandleForgotPasswordResend(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        IDeferredWork deferredWork,
+        IConfiguration configuration,
+        IDataProtectionProvider dataProtection)
+    {
+        var pending = MailCheckClock.Read(ctx, dataProtection);
+        if (pending?.Address is not { } address)
+            return Results.Redirect("/account/forgot-password");
+
+        var now = (ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        if (pending.SecondsUntilResend(now) > 0)
+            return Results.Redirect("/account/forgot-password?sent=true");
+
+        return await HandleForgotPassword(ctx, userManager, deferredWork, configuration, dataProtection, new ForgotPasswordRequest(address));
+    }
+
+    // The address as the screen shows it: what the person typed, trimmed and capped, so the cookie stays small.
+    private static string ShownAddress(string typed)
+    {
+        var trimmed = typed.Trim();
+        return trimmed.Length <= 254 ? trimmed : trimmed[..254];
     }
 
     /// <summary>
@@ -1806,16 +1847,30 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         IEmailConfirmationMailer confirmationMailer,
         IConfiguration configuration,
+        IDataProtectionProvider dataProtection,
         CancellationToken ct)
     {
         var user = await userManager.GetUserAsync(ctx.User);
         if (user is null)
             return Results.Redirect("/account/sign-in");
 
+        // #7537 — asked from the «Перевірте пошту» screen (it posts back=check-mail): the answer is that screen again,
+        // with the address and the 60 s the server keeps for it, instead of the settings page.
+        var fromCheckMail = ctx.Request.HasFormContentType && ctx.Request.Form["back"] == MailCheckBack;
+        const string CheckMailScreen = "/account/verify-email";
+
         const string Back = "/me/settings?active=security";
 
         if (user.EmailConfirmed)
             return Results.Redirect($"{Back}&info=already_confirmed");
+
+        if (fromCheckMail
+            && MailCheckClock.Read(ctx, dataProtection) is { } pending
+            && pending.SecondsUntilResend((ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow()) > 0)
+        {
+            // Too early: answered like a send, so the screen only shows its (still running) countdown.
+            return Results.Redirect(CheckMailScreen);
+        }
 
         var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
         var sent = await confirmationMailer.SendAsync(
@@ -1823,8 +1878,17 @@ public static class AccountEndpoints
 
         // Unlike the change above, sending IS the whole act here — there is nothing else this request did,
         // so a failed send is reported as a failure rather than swallowed behind a success message.
+        if (fromCheckMail && sent)
+        {
+            MailCheckClock.Stamp(ctx, dataProtection, user.Email);
+            return Results.Redirect(CheckMailScreen);
+        }
+
         return Results.Redirect(sent ? $"{Back}&ok=confirmation_sent" : $"{Back}&error=confirmation_send_failed");
     }
+
+    /// The hidden field the «Перевірте пошту» screen's resend posts to name its way back (#7537).
+    internal const string MailCheckBack = "check-mail";
 
     // Identity's error codes, not its English prose: the person can act on "this address is taken" and on
     // "this address is malformed", and on nothing else the validator might say.

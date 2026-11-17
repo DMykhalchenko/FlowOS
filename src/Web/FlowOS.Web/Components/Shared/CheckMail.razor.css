@@ -1,0 +1,133 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boards CheckMail / VerifyEmailSent (DEC-294 item 2, #7537). */
+.chm-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+}
+
+.chm-icon {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 1px solid var(--take-pill-line);
+    background: var(--take-pill-bg);
+    color: var(--take-ink);
+}
+
+.chm-title {
+    margin: 2px 0 0;
+}
+
+.chm-lead {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+    overflow-wrap: anywhere;
+}
+
+.chm-lead b {
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.chm-hints {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--sumi-3);
+}
+
+.chm-hints li {
+    display: flex;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line-soft);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.38;
+    color: var(--sumi);
+}
+
+.chm-hints a,
+.chm-link {
+    color: var(--take-ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .chm-hints a:hover,
+    .chm-link:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+}
+
+.chm-hints a:active,
+.chm-link:active {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.chm-num {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 1.5px solid var(--take);
+    color: var(--take-ink);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.chm-resend {
+    margin: 6px 0 0;
+}
+
+.chm-resend-key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 52px;
+    box-sizing: border-box;
+    border-radius: 26px;
+    border: 1px solid var(--sumi-3);
+    background: transparent;
+    color: var(--sumi);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.chm-resend-key:disabled {
+    color: var(--sumi-3);
+    cursor: default;
+}
+
+.chm-resend-key [data-resend-wait] {
+    font-variant-numeric: tabular-nums;
+}
+
+.chm-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    font-size: 14px;
+}

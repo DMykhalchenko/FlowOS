@@ -71,7 +71,7 @@ two phases on one route. No new mechanism, and no navigation between paths — s
 | State | Renders | Submits to |
 |---|---|---|
 | `Method=email`, not sent *(default)* | hint + email field | `POST /account/forgot-password` |
-| `Method=email`, `?Sent=true` | confirmation + "Back to sign-in"; the email field is not shown again | — |
+| `Method=email`, `?Sent=true` | **The one «Перевірте пошту» screen (DEC-294 item 2, #7537; board `CheckMail`; component `CheckMail`, shared with `/account/verify-email`):** «‹ Назад» top-left (to sign-in), the sentence «Надіслали посилання для нового пароля на **<address>**. Воно діє …», three hints (spam · wrong address → `/account/forgot-password` · sign in by phone), the outline key «Надіслати ще раз · через 0:42» and a quiet «Увійти телефоном». The email field is not shown again. The `<address>` is the one the request carried, sealed in the `flowos_mail_check` cookie (`MailCheckClock`) — never a lookup, so the screen is the same for a registered and an unregistered address; with no readable cookie the sentence has no address. The term is read from the Identity token options. The 60 s are the server's: `POST /account/forgot-password/resend` sends again only when the cookie's moment is older than 60 s and otherwise answers like a send (the screen again); the countdown (`sign-in-resend.js`) only makes the wait visible. | `POST /account/forgot-password/resend` |
 | `Method=phone`, no phase | hint + phone field (`type=tel`, `autocomplete=tel`) | `POST /account/forgot-password/phone` |
 | `Method=phone`, `Phase=code` | the number the code went to + code field (`inputmode=numeric`, `autocomplete=one-time-code`) | `POST /account/forgot-password/phone/confirm` |
 
