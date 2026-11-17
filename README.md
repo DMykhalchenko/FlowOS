@@ -16,7 +16,11 @@ public commitments and [Mission](docs/product/mission.md) for the philosophical 
 ## Quality Signals
 
 Every badge below measures **`main`** — not a pull request, not the staging deployment — and is
-recomputed from the pipeline run that the most recent merge triggered.
+computed on request from the newest verdict on `main` of **either** of two sources: a run of the
+`flowos-ops` daemon's own build-node pipeline, or the `ci` workflow's run on GitHub Actions, whose
+`ci-summary` the daemon stores for every run ([flowos-ops#2787](https://github.com/DMykhalchenko/flowos-ops/issues/2787)).
+The newer one wins. With no build node online the second source answers alone, so a badge no longer
+goes grey just because the daemon's own pipeline is not running.
 
 [![ci](https://img.shields.io/endpoint?url=https%3A%2F%2Fflowos-ops.mykhalchenko.org%2Fbadge%2FDMykhalchenko%2FFlowOS%2Fci.json)](https://github.com/DMykhalchenko/FlowOS/commits/main)
 [![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fflowos-ops.mykhalchenko.org%2Fbadge%2FDMykhalchenko%2FFlowOS%2Fcoverage.json)](https://flowos-ops.mykhalchenko.org/coverage/DMykhalchenko/FlowOS/latest/)
@@ -26,16 +30,17 @@ recomputed from the pipeline run that the most recent merge triggered.
 
 | Badge | What it measures on `main` |
 |---|---|
-| **ci** | The verdict of the whole pipeline run — restore, audit, format, lint, `lint-ps1`/`lint-yaml`/`lint-py`/`lint-md`/`lint-sh`, secrets, build, test. The five per-tool linters count toward that verdict since [flowos-ops#1394](https://github.com/DMykhalchenko/flowos-ops/issues/1394); before it they reported beside a green tick without blocking. |
-| **coverage** | Line coverage of the full solution, from the `coverage` step. Links to the browsable per-file report for the newest measured commit. |
-| **lint** | Dockerfiles (`hadolint`). The other non-.NET checkers of [#4199](https://github.com/DMykhalchenko/FlowOS/issues/4199) do **not** widen this step — each lands as its own named step instead (`lint-ps1` for PowerShell, `lint-yaml` for YAML), so a red says which tool found it. `dotnet format` is the separate `format` step and is covered by **ci**. |
-| **secrets** | A `gitleaks` scan of the tree, server-side. The pre-commit hook runs the same config; this is the half that cannot be skipped. |
-| **audit** | `dotnet restore` with NuGet auditing — a known-vulnerable dependency fails it. |
+| **ci** | The verdict of the whole run, from either source — restore, audit, format, lint, `lint-ps1`/`lint-yaml`/`lint-py`/`lint-md`/`lint-sh`, secrets, build, test. The five per-tool linters count toward that verdict since [flowos-ops#1394](https://github.com/DMykhalchenko/flowos-ops/issues/1394); before it they reported beside a green tick without blocking. |
+| **coverage** | Line coverage of the full solution, from the `coverage` step. Links to the browsable per-file report for the newest measured commit. Only the daemon's own pipeline run measures it: the GitHub Actions summary carries no coverage number, so with no build node online this badge stays `not measured` (or `stale`) rather than showing a number from nowhere. |
+| **lint** | Dockerfiles (`hadolint`). The other non-.NET checkers of [#4199](https://github.com/DMykhalchenko/FlowOS/issues/4199) do **not** widen this step — each lands as its own named step instead (`lint-ps1` for PowerShell, `lint-yaml` for YAML), so a red says which tool found it. `dotnet format` is the separate `format` step and is covered by **ci**. Only the daemon's own pipeline run carries it: the `ci` workflow has no Dockerfile lint step, so this badge stays `not measured` while no build node runs. |
+| **secrets** | A `gitleaks` scan of the tree, server-side. The pre-commit hook runs the same config; this is the half that cannot be skipped. Either source: the daemon's `secrets` step, or the `Secret scan (gitleaks, committed tree)` step of the Actions run. |
+| **audit** | `dotnet restore` with NuGet auditing — a known-vulnerable dependency fails it. Either source: the daemon's `audit` step, or the `Security scan (vulnerable NuGet packages)` step of the Actions run. |
 
 **A grey badge is not a pass.** Three states are deliberately not green, and none of them shows a
 number:
 
-- `not measured` — no run on `main` carries that check. Never `0%`: an absent measurement is not a
+- `not measured` — neither source has a run on `main` that carries that check; a step the Actions
+  run recorded as `skipped` counts as not carrying it. Never `0%`: an absent measurement is not a
   measurement of zero.
 - `stale <age>` — the newest run that *does* carry it is more than 48 hours old. It reports the age
   rather than the last known value, because a three-day-old `72.4%` is indistinguishable on sight
