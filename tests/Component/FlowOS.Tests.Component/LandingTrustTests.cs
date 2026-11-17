@@ -1,4 +1,5 @@
 using FlowOS.Web.Components.Shared;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -29,6 +30,35 @@ public sealed class LandingTrustTests : FlowOSTestContext
             .ToList();
 
         Assert.Equal(["During an air alert", "Without power"], marked);
+    }
+
+    // #10635 (owner 17.11): the word goes with the prod flag of its function — each plate stops saying «Незабаром» when ITS flag is on, and only then.
+    [Fact]
+    public void EachSoonMark_GoesWithTheFlagOfItsOwnFunction()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsAirAlarmSource));
+
+        var cut = Render<LandingTrust>();
+
+        var marked = cut.FindAll(".ltr-plate")
+            .Where(p => p.QuerySelector(".ltr-soon") is not null)
+            .Select(p => p.QuerySelector(".ltr-name")!.TextContent)
+            .ToList();
+
+        Assert.Equal(["Without power"], marked);
+    }
+
+    [Fact]
+    public void WithBothFlagsOn_NoPlateSaysComingSoon()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsAirAlarmSource,
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsPowerSchedule));
+
+        var cut = Render<LandingTrust>();
+
+        Assert.Empty(cut.FindAll(".ltr-soon"));
     }
 
     // #8569 (owner 2026-10-26) — Tab follows what is drawn. The boards draw the closing keys in opposite orders (LandingPhoneTrust: the main

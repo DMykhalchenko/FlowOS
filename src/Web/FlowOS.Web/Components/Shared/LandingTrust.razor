@@ -2,6 +2,7 @@
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer
 @inject NavigationManager Navigation
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 @* Board LandingTrust (1440): «Зроблено для України» — four plates, two of them marked «незабаром» — then «Довіра» — three
    plates — and the closing pair (the free line, «Ціни», «Почати безкоштовно»). Every plate is a claim the product answers
@@ -44,23 +45,24 @@
 </section>
 
 @code {
-    private sealed record TrustPlate(int Number, string Icon, bool Soon);
+    // SoonUntil — the plate says «Незабаром» until the release flag of its own function is on (owner 17.11: the word goes with the prod flag of the function, not with an array).
+    private sealed record TrustPlate(int Number, string Icon, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag? SoonUntil = null);
 
-    // The marks are the board's: only the two alarm / no-power plates are not built yet. The glyphs are the
+    // The marks are the board's: the alarm and the no-power plates say «Незабаром» until their flags are on. The glyphs are the
     // registry's nearest names to the board's drawn ones.
     private static readonly TrustPlate[] Ukraine =
     [
-        new(1, "warning-triangle", true),
-        new(2, "clock", true),
-        new(3, "payment", false),
-        new(4, "online", false),
+        new(1, "warning-triangle", FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsAirAlarmSource),
+        new(2, "clock", FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.IntegrationsPowerSchedule),
+        new(3, "payment"),
+        new(4, "online"),
     ];
 
     private static readonly TrustPlate[] Conscience =
     [
-        new(5, "receipt", false),
-        new(6, "lock", false),
-        new(7, "import", false),
+        new(5, "receipt"),
+        new(6, "lock"),
+        new(7, "import"),
     ];
 
     private const string StartHref = "/account/sign-in?mode=register&intent=teach";
@@ -68,6 +70,6 @@
     private RenderFragment Plate(TrustPlate plate) => @<li class="ltr-plate">
         <span class="ltr-glyph"><FlowIcon Name="@plate.Icon" Size="28" Decorative="true" /></span>
         <span class="ltr-name">@Localizer[$"Home.Trust{plate.Number}Name"]</span>
-        <p class="ltr-text">@if (plate.Soon){<b class="ltr-soon">@Localizer["Home.TrustSoon"]</b>@(" ")}@Localizer[$"Home.Trust{plate.Number}Text"]</p>
+        <p class="ltr-text">@if (plate.SoonUntil is { } until && !ReleaseGate.IsEnabled(until)){<b class="ltr-soon">@Localizer["Home.TrustSoon"]</b>@(" ")}@Localizer[$"Home.Trust{plate.Number}Text"]</p>
     </li>;
 }
