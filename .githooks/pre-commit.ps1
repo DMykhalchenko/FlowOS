@@ -435,10 +435,17 @@ $stagedScriptFiles = $allStagedFiles | Where-Object {
 if ($stagedScriptFiles) {
     Write-Host "FlowOS pre-commit: running PowerShell script test suites (staged build/hook script changes)"
     $scriptTestFailures = @()
+    # A hook runs with GIT_DIR / GIT_INDEX_FILE / GIT_WORK_TREE set; a suite that runs `git init` in a temp
+    # directory would then write into THIS repository (core.bare=true, flowos-ops#2778). Hand each suite a
+    # process without them, whatever the suite does itself.
+    $gitEnvNames = @("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE")
+    $savedGitEnv = @{}
+    foreach ($n in $gitEnvNames) { $savedGitEnv[$n] = [Environment]::GetEnvironmentVariable($n); [Environment]::SetEnvironmentVariable($n, $null) }
     foreach ($suite in (Get-ChildItem "tests/Scripts/*.ps1" | Sort-Object Name)) {
         & pwsh -NoProfile -ExecutionPolicy Bypass -File $suite.FullName *> $null
         if ($LASTEXITCODE -ne 0) { $scriptTestFailures += $suite.Name }
     }
+    foreach ($n in $gitEnvNames) { [Environment]::SetEnvironmentVariable($n, $savedGitEnv[$n]) }
     if ($scriptTestFailures) {
         $joined = $scriptTestFailures -join ", "
         if ($env:FLOWOS_HOOK_SCRIPTTESTS -eq "1") {

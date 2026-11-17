@@ -28,6 +28,13 @@ function Invoke-Check {
     return @{ Out = $out; Code = $LASTEXITCODE }
 }
 
+# Run from the pre-commit hook this process inherits GIT_DIR / GIT_INDEX_FILE / GIT_WORK_TREE, which make
+# `git -C <temp> init` and `config` act on the REAL repository: core.bare=true lands in the shared config and
+# every checkout fails «must be run in a work tree» (flowos-ops#2778; same cause as Test-CiScope.ps1).
+foreach ($name in @("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE")) {
+    Remove-Item -Path "Env:$name" -ErrorAction SilentlyContinue
+}
+
 function Invoke-TestGit { & git -C $repo @args 2>&1 | Out-Null }
 
 $repo = Join-Path ([IO.Path]::GetTempPath()) ("help-check-" + [guid]::NewGuid().ToString('N'))
