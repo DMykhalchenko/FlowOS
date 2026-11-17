@@ -207,3 +207,24 @@
     border: 1.5px solid var(--take);
     border-radius: 18px;
 }
+
+/* #10677 layer 2b (boards ActualPushTodo, ActualPushIos): the push row of THIS device draws its title bold and the quiet second text after it on a phone too (the other rows keep the note for wide screens). */
+.na-push .na-note {
+    display: inline;
+}
+
+.na-push .na-name--lead {
+    font-weight: 600;
+}
+
+/* The title of the push row is never cut — on an iPhone the second text is long and wraps beside it (board ActualPushIos). */
+.na-push .na-name {
+    flex: 0 0 auto;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.na-push .na-line {
+    flex-wrap: wrap;
+    row-gap: 2px;
+}

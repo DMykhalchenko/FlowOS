@@ -741,6 +741,15 @@ window.flowosPushState = function () {
     return Notification.permission;
 };
 
+// #10677 layer 2b — the «Потребує дії» row about notifications is hidden for good on this device once the person swipes it away (a per-device choice, so localStorage, not the account).
+// Called with no argument it answers whether it is hidden; with `true` it hides it. Storage blocked → «not hidden» (the row shows again next time, nothing breaks).
+window.flowosPushTodoHidden = function (hide) {
+    try {
+        if (hide === true) { localStorage.setItem('flowos.push.todo.hidden', '1'); return true; }
+        return localStorage.getItem('flowos.push.todo.hidden') === '1';
+    } catch { return hide === true; }
+};
+
 // #3303 — land the horizontal photo drum (<Gallery>) on its FOCUS tile, the same logic feed-focus.js
 // (#2283) uses for the vertical Стрічка drum and FlowRing uses for the tab ring: a designated cell is
 // centred at rest, its neighbours peeking to either side (component-canon §6a) — never flush-left, never
