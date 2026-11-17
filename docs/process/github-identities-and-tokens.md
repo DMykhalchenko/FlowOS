@@ -14,7 +14,7 @@
 | Агент 2 | Brushka | `flowos-brushka` | Brushka | `brushka-host` | flowos-brushka@proton.me | `Brushka <flowos-brushka@proton.me>` |
 | Ревьюер (общий, второй; по умолчанию вместе с владельцем — §3.6) | — | `flowos-qualityassurance` | — | оба агентских хоста | — | не коммитит |
 | Демон — сейчас | `flowos-daemon` | `flowos-devops` (PAT в `daemon-token.txt`) | — | VPS | — | — |
-| Демон — цель | `flowos-daemon` | **GitHub App** (см. §4), не пользователь | — | VPS | — | `flowos-daemon[bot]` |
+| Демон — цель | `flowos-daemon` | **GitHub App `flowos-daemon-app`** (см. §4), не пользователь | — | VPS | — | `flowos-daemon-app[bot]` |
 | Резерв | — | `flowos-devops` (освобождается после перехода демона на App) | — | — | — | — |
 | Владелец | Danylo | `DMykhalchenko` | Danylo | — | d.mykhalchenko@gmail.com | `Danylo Mykhalchenko <d.mykhalchenko@gmail.com>` |
 
@@ -89,7 +89,7 @@
 
 ## 4. Демон
 
-Рекомендация: **GitHub App** (`flowos-daemon`), не пользовательский аккаунт.
+Рекомендация: **GitHub App** (`flowos-daemon-app`), не пользовательский аккаунт.
 - Не требует почты и пароля; нет 2FA/восстановления; владелец — организация/владелец аккаунта.
 - Токен установки живёт 1 час и выпускается из приватного ключа сам — ротация токена бесплатна; ротируется
   только ключ приложения (≤ раз в 180 дней, допускается два активных ключа на время смены).
@@ -109,8 +109,15 @@
     (`app_id` 15368), не `flowos/ci`; это значение переключает владелец, его читают живьём, не из этого файла.
   - Новые секреты — под **новыми именами** (`GITHUB_DAEMON_APP_ID`, `GITHUB_DAEMON_APP_PRIVATE_KEY`), чтобы не
     перезаписать `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` приложения `flowos-ops-ci`. Код демона нужно научить
-    выбирать приложение по назначению (checks → `flowos-ops-ci`, остальное → `flowos-daemon`) и не падать обратно
+    выбирать приложение по назначению (checks → `flowos-ops-ci`, остальное → `flowos-daemon-app`) и не падать обратно
     на `GITHUB_TOKEN`.
+  - **Создано владельцем 2026-11-17 под именем `flowos-daemon-app`** (`flowos-daemon` на GitHub не подошло; имя
+    не совпадает с опечаточным аккаунтом `flowos-deamon` из §1). Измерено на странице приложения: права —
+    `checks`, `statuses`, `contents`, `issues`, `pull_requests`: write, `metadata`: read; webhook выключен.
+    Не установлено (на странице установки кнопка «Install», не «Installed»). Права `Projects` не выданы:
+    в форме приложения репозиторное `Projects` — это старые classic-проекты, а доска «FlowOS Roadmap» —
+    Projects v2 аккаунта; доступ приложения к Projects v2 личного аккаунта не проверен (по документации GitHub
+    он ограничен), поэтому запись в проекты остаётся на пользовательском токене, пока это не проверено.
 - Нативный авто-мердж (`GitHub__ArmingToken`): приложение, а не пользователь, должно «включать» авто-мердж.
   Если GraphQL `enablePullRequestAutoMerge` для App-токена недоступен — оставить отдельный PAT
   служебного collaborator'а с сроком 90 дней.
@@ -138,7 +145,7 @@
 
 Агент не вводит пароли, не создаёт аккаунты/токены/ключи и не меняет настройки доступа — это шаги владельца:
 
-1. Создать **новое** GitHub App `flowos-daemon` (не трогая `flowos-ops-ci`, §4), с правами из §4, установить на
+1. Создать **новое** GitHub App `flowos-daemon-app` (не трогая `flowos-ops-ci`, §4), с правами из §4, установить на
    FlowOS и flowos-ops, выдать приватный ключ (положить в `secrets/ops.sops.env` через sops под именами
    `GITHUB_DAEMON_APP_ID` / `GITHUB_DAEMON_APP_PRIVATE_KEY`).
 2. Заменить `review-token` (`flowos-qualityassurance`) fine-grained PAT с правами из §3 и положить на оба хоста в
@@ -154,6 +161,6 @@
 2. Агент (flowos-ops): `flowos auth check`/`need`/`run`/`rotate` (§5) за флагом, тесты на каждую ветку «кто/скоупы/срок».
 3. Агент (FlowOS): `.mailmap`, правки AGENTS.md (правила §3), снять `GITHUB_PERSONAL_ACCESS_TOKEN` из `.mcp.json`
    в пользу обёртки.
-4. Владелец: §6.2 и создание `flowos-daemon` (§6.1); агент (flowos-ops): выбор приложения по назначению в коде
+4. Владелец: §6.2 и создание `flowos-daemon-app` (§6.1); агент (flowos-ops): выбор приложения по назначению в коде
    демона, проверка «токен приложения включает нативный авто-мердж?» (иначе остаётся `ArmingToken`) и переключение
    демона; затем агент — проверка `flowos auth check` на обоих хостах.
