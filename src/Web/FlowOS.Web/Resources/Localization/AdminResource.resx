@@ -9877,4 +9877,10 @@
   <data name="SubscriptionLedger.GrantProSearch" xml:space="preserve">
     <value>Find</value>
   </data>
+  <data name="SubscriptionLedger.GrantProKindTeacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="SubscriptionLedger.GrantProFindPlaceholder" xml:space="preserve">
+    <value>name or slug</value>
+  </data>
 </root>
