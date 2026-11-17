@@ -2,10 +2,8 @@
   "mcpServers": {
     "github": {
       "type": "http",
-      "url": "https://api.githubcopilot.com/mcp",
-      "headers": {
-        "Authorization": "Bearer ${GH_TOKEN}"
-      }
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headersHelper": "t=$(tr -d '\\r\\n' < \"$HOME/.flowos/tokens/mcp-github.pat\") && jq -cn --arg t \"$t\" '{Authorization: (\"Bearer \" + $t)}'"
     }
   }
 }
