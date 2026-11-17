@@ -12,7 +12,12 @@
 @using FlowOS.Web.Security
 @using FlowOS.Web.Billing
 @using FlowOS.Web.Components.Shared
+@implements IDisposable
 @inject ISubscriptionBillingClient SubscriptionClient
+@inject FlowOS.Web.Leasing.IRentalTermsClient RentalTerms
+@inject FlowOS.Web.Scheduling.IOnlineWeekQuotaClient OnlineQuota
+@inject FlowOS.Web.Components.ShellDockState Dock
+@inject TimeProvider Clock
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
@@ -38,9 +43,35 @@
 
 <section class="pc" aria-labelledby="pc-title">
     <header class="pc-head">
-        <h1 id="pc-title" class="pc-title">@Localizer["Plans.Title"]</h1>
-        <p class="pc-lead">@Localizer["Plans.Lead"]</p>
+        <h1 id="pc-title" class="pc-title">@Localizer["Plans.TariffTitle"]</h1>
     </header>
+
+    @* Board Tariff (D23-R1): the state on top, this week's limits as bars (an exhausted one in the key rose), then «З Pro — без ліміту».
+       The numbers are read from the same handlers the guards use (Leasing GetRentableHallQuota, Scheduling GetOnlineWeekQuota), never written here. *@
+    @if (!_forbidden && _state == PageState.Ready)
+    {
+        <div class="pc-state">
+            <span class="pc-state-name">@(_holdsPro ? Localizer["Plans.StatePro"] : Localizer["Plans.StateFree"])</span>
+            <span class="pc-state-note">@(_holdsPro ? ProUntilText : Localizer["Plans.StateFreeNote"].Value)</span>
+        </div>
+
+        @if (!_holdsPro && _halls is not null && _online is not null)
+        {
+            <div class="pc-sec"><span>@Localizer["Plans.WeekHeading"]</span><span>@Localizer["Plans.WeekRange"]</span></div>
+            <div class="pc-use">
+                <div class="pc-use-row"><span class="pc-use-name">@Localizer["Plans.LimitHalls"]</span><span class="pc-use-num @(Full(_halls.Used, _halls.Limit) ? "pc-use-full" : "")">@UsedOf(_halls.Used, _halls.Limit)</span></div>
+                <progress class="pc-bar @(Full(_halls.Used, _halls.Limit) ? "pc-use-full" : "")" max="100" value="@Percent(_halls.Used, _halls.Limit)" aria-hidden="true"></progress>
+            </div>
+            <div class="pc-use">
+                <div class="pc-use-row"><span class="pc-use-name">@Localizer["Plans.LimitOnline"]</span><span class="pc-use-num @(Full(_online.Used, _online.Limit) ? "pc-use-full" : "")">@UsedOf(_online.Used, _online.Limit)</span></div>
+                <progress class="pc-bar @(Full(_online.Used, _online.Limit) ? "pc-use-full" : "")" max="100" value="@Percent(_online.Used, _online.Limit)" aria-hidden="true"></progress>
+            </div>
+        }
+
+        <div class="pc-sec"><span>@Localizer["Plans.WithPro"]</span><span></span></div>
+        <div class="pc-row"><span class="pc-row-name">@Localizer["Plans.LimitHalls"]</span><span class="pc-row-note">@Localizer["Plans.Unlimited"]</span></div>
+        <div class="pc-row"><span class="pc-row-name">@Localizer["Plans.LimitOnline"]</span><span class="pc-row-note">@Localizer["Plans.Unlimited"]</span></div>
+    }
 
     @* #5366 — the shipped Pro set (IProEntitlementQuery), same order as /pricing (spec §Pro capability
        list): online payments first — it's the gate that routes a visitor to this page in the first
@@ -106,7 +137,7 @@
     }
     else
     {
-        <div class="pc-plans" aria-label="@Localizer["Plans.PurchaseAria"]">
+        <div id="pc-plans" class="pc-plans" aria-label="@Localizer["Plans.PurchaseAria"]">
             @foreach (var option in PurchasableOptions)
             {
                 <div class="pc-plan">
@@ -196,6 +227,10 @@
     // double-purchase on its own, so the recoverable side of an unknown is the one that still lets a paying
     // subject reach checkout.
     private bool _holdsPro;
+    private DateTimeOffset? _proUntil;
+    private FlowOS.Modules.Leasing.Application.Queries.RentableHallQuotaDto? _halls;
+    private FlowOS.Web.Scheduling.OnlineWeekQuota? _online;
+    private int _dockToken;
     private BillingPeriod? _pendingPeriod;
     private SubscriptionPurchaseResult? _checkout;
     private string? _message;
@@ -222,11 +257,16 @@
         {
             var view = await SubscriptionClient.GetForTenantAsync(_tenantId.Value, CancellationToken.None);
             _holdsPro = view.GrantsPro;
+            _proUntil = view.CurrentPeriodEndsAt ?? view.TrialEndsAt;
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Loading subscription state failed for tenant {TenantId}", _tenantId);
         }
+
+        // Sequential after the read above (the #2453 shape). A failed read hides the bars: an unknown count is not shown as zero.
+        if (!_holdsPro)
+            await ReloadUseAsync();
 
         // #4890 — its OWN try, and sequential after the read above. Sequential because both resolve their
         // own child scope but the circuit is still one Blazor Server connection, and overlapping awaits
@@ -235,7 +275,47 @@
         await ReloadTermsAsync();
 
         _state = PageState.Ready;
+        SyncDock();
     }
+
+    private async Task ReloadUseAsync()
+    {
+        try
+        {
+            _halls = await RentalTerms.GetQuotaAsync(_tenantId!.Value, CancellationToken.None);
+            _online = await OnlineQuota.GetAsync(_tenantId, null, [Clock.GetUtcNow()], null, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _halls = null;
+            _online = null;
+            Logger.LogError(ex, "Loading the week's limits failed for tenant {TenantId}", _tenantId);
+        }
+    }
+
+    private static bool Full(int used, int? limit) => limit is { } max && used >= max;
+
+    private static int Percent(int used, int? limit) => limit is not { } max || max <= 0 ? 100 : Math.Clamp(used * 100 / max, 4, 100);
+
+    private string UsedOf(int used, int? limit) => limit is { } max ? Localizer["Plans.UsedOf", used, max].Value : used.ToString(CultureInfo.CurrentCulture);
+
+    private string ProUntilText => _proUntil is { } until ? Localizer["Plans.StateProUntil", until.ToString("d", CultureInfo.CurrentCulture)].Value : string.Empty;
+
+    // Board Tariff: the dock's one key «Активувати Pro» leads to the purchase cards below; there is none for a subject that already holds Pro.
+    private void SyncDock()
+    {
+        Dock.Exit(_dockToken);
+        if (_holdsPro || !_termsKnown)
+            return;
+
+        var keys = new List<FlowOS.Web.Components.DockKey>
+        {
+            new(Localizer["Plans.Activate"].Value, "check", EventCallback.Factory.Create(this, () => Navigation.NavigateTo("/admin/settings/billing/plans#pc-plans")), FlowOS.Web.Components.DockKeyKind.Primary),
+        };
+        _dockToken = Dock.Enter(new FlowOS.Web.Components.DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
 
     // The purchasable periods on this surface (#4477, re-priced #4531/DEC-093) — ONE paid tier, priced by
     // BillingPeriod. The full capabilities × plans grid stays out of scope; see the file-header comment.
