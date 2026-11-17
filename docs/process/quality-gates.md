@@ -418,11 +418,13 @@ either. What exists:
 | Browsable per-file HTML report, per commit | `https://flowos-ops.mykhalchenko.org/coverage/DMykhalchenko/FlowOS/<sha>/` |
 | The same, newest measured commit | `…/coverage/DMykhalchenko/FlowOS/latest/` |
 | Scan-step verdicts of one run | `…/scan/<runId>` |
-| README badges | `…/badge/DMykhalchenko/FlowOS/<metric>.json`, rendered through shields.io |
+| README badges | `…/badge/DMykhalchenko/FlowOS/<metric>.json`, rendered through shields.io; each is the newest verdict on `main` of the daemon's own pipeline run or of the stored GitHub Actions `ci` summary ([flowos-ops#2787](https://github.com/DMykhalchenko/flowos-ops/issues/2787)) |
 | A line per merge, with the number, the delta and the link | the `#ci` Telegram topic |
 
 Retention is `Coverage:RetentionDays` / `Coverage:KeepPerRepo` on the daemon (30 days / 8 reports per
-repo, whichever bites first; the newest is never dropped). A badge whose newest reading is older than
+repo, whichever bites first; the newest is never dropped). `coverage` and `lint` (Dockerfiles) are measured by
+the daemon's own pipeline run only; the Actions summary carries neither, so they stay `not measured` while no build
+node runs. A badge whose newest reading is older than
 48 hours reports `stale <age>` rather than the last known value — see the README's *Quality Signals*
 for what each badge measures and why grey is not a pass. The endpoint contract is
 [flowos-ops#1325](https://github.com/DMykhalchenko/flowos-ops/issues/1325).
