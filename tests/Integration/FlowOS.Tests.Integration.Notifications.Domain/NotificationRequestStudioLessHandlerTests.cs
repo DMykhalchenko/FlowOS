@@ -42,7 +42,7 @@ public sealed class NotificationRequestStudioLessHandlerTests(SharedPostgresCont
         new TenantNotificationDefaultsRepository(db),
         TimeProvider.System);
 
-    private async Task RequestAsync(TenantId? tenant, string recipient, string correlation, NotificationChannel channel = NotificationChannel.Email)
+    private async Task RequestAsync(TenantId? tenant, string recipient, string correlation, NotificationChannel channel = NotificationChannel.Telegram)
     {
         await using var db = new NotificationsDbContext(Options());
         await HandlerOver(db).HandleAsync(

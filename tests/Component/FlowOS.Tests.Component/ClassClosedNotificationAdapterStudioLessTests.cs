@@ -63,8 +63,8 @@ public sealed class ClassClosedNotificationAdapterStudioLessTests
             .Returns(ci => { requests.Add(ci.ArgAt<NotificationRequest>(0)); return Task.FromResult(true); });
         var request = new RequestNotificationHandler(
             notifications,
-            Substitute.For<INotificationPreferenceRepository>(),
-            Substitute.For<IPlatformNotificationPreferenceRepository>(),
+            ExplicitEmailOptIn.Preferences(),
+            ExplicitEmailOptIn.PlatformPreferences(),
             Substitute.For<IQuietHoursRepository>(),
             Substitute.For<IDigestPreferenceRepository>(),
             Substitute.For<ITenantNotificationDefaultsRepository>(),

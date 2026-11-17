@@ -107,12 +107,12 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var actorId = Guid.NewGuid();
 
         var cut = RenderFor(teacher: true, isClient: false, actorId: actorId);
-        ToggleChannel(cut, "Collaboration invites", NotificationChannel.Email, off: true);
+        ToggleChannel(cut, "Collaboration invites", NotificationChannel.Email, off: false);
 
         Assert.Equal(actorId, _client.LastPlatformSetActorId);
         Assert.Equal("collaboration.invited", _client.LastPlatformSetNotificationType);
         Assert.Equal(NotificationChannel.Email, _client.LastPlatformSetChannel);   // NOT Telegram
-        Assert.False(_client.LastPlatformSetIsEnabled);
+        Assert.True(_client.LastPlatformSetIsEnabled);
 
         // And it must NOT have gone down the tenant-scoped path — the one that has no tenant to use.
         Assert.Equal(Guid.Empty, _client.LastSetTenantId);
@@ -293,12 +293,12 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var actorId = Guid.NewGuid();
 
         var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId);
-        ToggleChannel(cut, "Class needs closing", NotificationChannel.Email, off: true);
+        ToggleChannel(cut, "Class needs closing", NotificationChannel.Email, off: false);
 
         var call = Assert.Single(_client.PlatformSetCalls, c => c.Type == "attendance.occurrence_needs_closing");
         Assert.Equal(actorId, call.ActorId);
         Assert.Equal(NotificationChannel.Email, call.Channel);
-        Assert.False(call.IsEnabled);
+        Assert.True(call.IsEnabled);
         Assert.Equal(Guid.Empty, _client.LastSetTenantId);
     }
 
@@ -342,10 +342,10 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var actorId = Guid.NewGuid();
 
         var cut = RenderFor(teacher: false, isClient: true, actorId: actorId);
-        ToggleChannel(cut, "Upcoming class", NotificationChannel.Email, off: true);
+        ToggleChannel(cut, "Upcoming class", NotificationChannel.Email, off: false);
 
         Assert.Contains(_client.PlatformSetCalls, c =>
-            c.ActorId == actorId && c.Type == "booking.reminder.upcoming" && c.Channel == NotificationChannel.Email && !c.IsEnabled);
+            c.ActorId == actorId && c.Type == "booking.reminder.upcoming" && c.Channel == NotificationChannel.Email && c.IsEnabled);
         Assert.Equal(Guid.Empty, _client.LastSetTenantId);
     }
 
@@ -356,7 +356,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     public void ClientTogglingThePaymentAbandonedReminder_SavesItAgainstTheStudio()
     {
         var cut = RenderFor(teacher: false, isClient: true);
-        ToggleChannel(cut, "Your payment wasn't completed", NotificationChannel.Email, off: true);
+        ToggleChannel(cut, "Your payment wasn't completed", NotificationChannel.Email, off: false);
 
         // The tenant comes from the CLIENT ROW (FakeCrm), not from a claim — same reasoning as
         // TogglingAPreference_WritesItWhereTheSenderWillLookForIt above.
@@ -364,7 +364,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Equal($"client:{ClientId}", _client.LastSetRecipientId);
         Assert.Equal("payment.client_checkout_abandoned", _client.LastSetNotificationType);
         Assert.Equal(NotificationChannel.Email, _client.LastSetChannel);
-        Assert.False(_client.LastSetIsEnabled);
+        Assert.True(_client.LastSetIsEnabled);
     }
 
     [Fact]
@@ -376,10 +376,10 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var actorId = Guid.NewGuid();
 
         var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId);
-        ToggleChannel(cut, "Someone booked your class", NotificationChannel.Email, off: true);
+        ToggleChannel(cut, "Someone booked your class", NotificationChannel.Email, off: false);
 
         Assert.Contains(_client.PlatformSetCalls, c =>
-            c.ActorId == actorId && c.Type == "booking.host_notified" && c.Channel == NotificationChannel.Email && !c.IsEnabled);
+            c.ActorId == actorId && c.Type == "booking.host_notified" && c.Channel == NotificationChannel.Email && c.IsEnabled);
         Assert.Equal(Guid.Empty, _client.LastSetTenantId);
     }
 
@@ -1333,7 +1333,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var call = Assert.Single(_client.PlatformSetCalls);
         Assert.Equal(NotificationChannel.Telegram, call.Channel);
         Assert.False(call.IsEnabled);
-        Assert.Contains(cut.FindAll(".ns-ch-active"), e => e.TextContent.Trim().StartsWith("Email"));
+        Assert.Contains(cut.FindAll(".ns-ch-off"), e => e.TextContent.Trim().StartsWith("Email"));   // DEC-336: e-mail starts off, and is left as it was
         Assert.Contains(cut.FindAll(".ns-ch-off"), e => e.TextContent.Trim().StartsWith("Telegram"));
     }
 

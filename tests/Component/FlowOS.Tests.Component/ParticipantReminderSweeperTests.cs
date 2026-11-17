@@ -469,19 +469,19 @@ public sealed class ParticipantReminderSweeperTests
                 store.First(n => n.TemplateKey == templateKey && n.CorrelationKey == correlationKey)
                     .MarkSent("attempt-1", "msg-1", DateTimeOffset.UtcNow);
 
-            var platformPreferences = Substitute.For<IPlatformNotificationPreferenceRepository>();
+            var platformPreferences = ExplicitEmailOptIn.PlatformPreferences();
             platformPreferences.FindAsync(Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(), Arg.Any<CancellationToken>())
                 .Returns(ci =>
                 {
                     var key = (ci.ArgAt<PlatformActorId>(0), ci.ArgAt<NotificationChannel>(2));
-                    if (!_preferences.TryGetValue(key, out var isEnabled))
-                        return (PlatformNotificationPreference?)null;
+                    // No entry = the person switched the channel on (DEC-336: an e-mail that is not mandatory is otherwise off by default).
+                    var isEnabled = !_preferences.TryGetValue(key, out var chosen) || chosen;
                     return PlatformNotificationPreference.Create(key.Item1, ci.ArgAt<string>(1), key.Item2, isEnabled, isMandatory: false);
                 });
 
             var request = new RequestNotificationHandler(
                 notifications,
-                Substitute.For<INotificationPreferenceRepository>(),
+                ExplicitEmailOptIn.Preferences(),
                 platformPreferences,
                 Substitute.For<IQuietHoursRepository>(),
                 Substitute.For<IDigestPreferenceRepository>(),
