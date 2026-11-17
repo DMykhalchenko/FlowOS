@@ -12,6 +12,6 @@ internal sealed class NullShopOrderCheckoutClient : IShopOrderCheckoutClient
         TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<CheckoutableShopOrderDto>>([]);
 
-    public Task<IReadOnlySet<Guid>> GetUnpaidOrderIdsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    public Task<IReadOnlySet<Guid>> GetPaidOrderIdsAsync(TenantId tenantId, IReadOnlyCollection<Guid> shopOrderIds, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlySet<Guid>>(new HashSet<Guid>());
 }

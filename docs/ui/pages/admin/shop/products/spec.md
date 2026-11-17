@@ -19,7 +19,7 @@ One screen: the space link, the title «Магазин», then
 
 - A **paid** order is handed over at once (D30-S2): `IShopAdminClient.IssueOrderAsync` → `Order.Issue`; the row leaves the list. A repeat or a cancelled order is refused by the domain; the page then just drops the stale row.
 - An **unpaid** order shows its pay line and **no key** until #10601 / #7514 («Отримати N ₴ і видати», settle then issue). A key that does nothing is a lie.
-- «Paid» is read from Payments: an order that is not in `IShopOrderCheckoutClient.GetUnpaidOrderIdsAsync` (outstanding > 0, 90-day look-back) is paid.
+- «Paid» is FOUND in Payments, never inferred: `IShopOrderCheckoutClient.GetPaidOrderIdsAsync` returns an order only when a Payments order exists for it and nothing is outstanding on it (90-day look-back). An order with no Payments order yet (the outbox has not delivered `OrderPlaced`) or outside the look-back is unknown — no key, the «оплата при видачі» line.
 
 ## Entry points
 

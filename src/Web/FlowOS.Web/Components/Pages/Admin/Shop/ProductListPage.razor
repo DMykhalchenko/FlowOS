@@ -145,12 +145,12 @@
             if (!_isPro) return;
 
             var now = Clock.GetUtcNow();
-            var orders = await Shop.GetOrdersInWindowAsync(tenant, now.AddDays(-90), now, CancellationToken.None);
-            var unpaid = await Payments.GetUnpaidOrderIdsAsync(tenant, CancellationToken.None);
-            _orders = [.. orders
-                .Where(o => o.Status is nameof(OrderStatus.Confirmed) or nameof(OrderStatus.Pending))
+            var orders = await Shop.GetOrdersInWindowAsync(tenant, now - ShopOrderCheckoutClient.LookBack, now, CancellationToken.None);
+            var open = orders.Where(o => o.Status is nameof(OrderStatus.Confirmed) or nameof(OrderStatus.Pending)).ToList();
+            var paid = await Payments.GetPaidOrderIdsAsync(tenant, [.. open.Select(o => o.OrderId)], CancellationToken.None);
+            _orders = [.. open
                 .OrderBy(o => o.PlacedAt)
-                .Select(o => Row(o, paid: !unpaid.Contains(o.OrderId)))];
+                .Select(o => Row(o, paid: paid.Contains(o.OrderId)))];
             _products = Order(await Shop.GetAllProductsAsync(tenant, CancellationToken.None));
         }
         catch (Exception ex)
