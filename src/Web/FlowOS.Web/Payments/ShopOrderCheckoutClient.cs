@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Shop.Application.Commands;
 using Microsoft.Extensions.DependencyInjection;
 using ShopOrderId = FlowOS.Modules.Shop.Domain.ValueObjects.OrderId;
@@ -111,21 +112,19 @@ public sealed class ShopOrderCheckoutClient : IShopOrderCheckoutClient
         var order = await sp.GetRequiredService<OrderProvisioner>().FindAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("shop.order_payment_not_provisioned");
 
-        var now = _clock.GetUtcNow();
-        var outstanding = await sp.GetRequiredService<GetOutstandingOrdersInWindowQueryHandler>()
-            .HandleAsync(new GetOutstandingOrdersInWindowQuery(tenantId, now - LookBack, now), cancellationToken)
-            .ConfigureAwait(false);
-        var owing = outstanding.FirstOrDefault(o => o.OutstandingKopecks > 0 && o.SubjectRef == subjectRef);
+        // Read straight off the order, not through the look-back window: an order older than the window must never read as «nothing owed» and be issued unpaid.
+        var settlements = await sp.GetRequiredService<IPaymentRepository>().GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
+        var owed = order.OutstandingKopecks(settlements.Select(SettlementLine.From));
 
         var settled = 0L;
-        if (owing is not null)
+        if (owed > 0)
         {
             try
             {
                 await sp.GetRequiredService<RecordOfflinePaymentHandler>().HandleAsync(
-                    new RecordOfflinePaymentCommand(tenantId, order.Payee, order.ClientId, subjectRef, owing.OutstandingKopecks, owing.Description, CashMethod),
+                    new RecordOfflinePaymentCommand(tenantId, order.Payee, order.ClientId, subjectRef, owed, order.Description, CashMethod),
                     cancellationToken).ConfigureAwait(false);
-                settled = owing.OutstandingKopecks;
+                settled = owed;
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Payment.OrderAlreadyRecorded)
             {
