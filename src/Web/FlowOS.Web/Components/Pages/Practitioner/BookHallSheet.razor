@@ -163,7 +163,7 @@
         {
             _outcome = await RentHall.RequestAsync(Searcher, OwnStudios, new HallWindow(Hall.LandlordTenantId, Hall.HallId, Start, Minutes), CancellationToken.None);
             await OnBooked.InvokeAsync();
-            if (WizardOn && _createEvent)
+            if (WizardOn && _createEvent && _outcome.Confirmed)
                 Navigation.NavigateTo(FlowOS.Web.Scheduling.HallRentalPrefill.Href(Hall.LandlordTenantId, Hall.HallId, Start, Minutes));
         }
         catch (InvalidOperationException ex)
