@@ -7,6 +7,8 @@
 > **D36 (DEC-310, owner 2026-10-13):** on the desktop the door is a two-column card — the wordmark and the slogan on the left, «Вхід або реєстрація» on the right.
 
 > **D33 (DEC-294, owner 2026-10-13):** the e-mail screen is «Вхід або реєстрація»; sign-in by an unknown e-mail answers `invalid` as before, an account is created only in the registration request.
+>
+> **Pinned by `EmailDoorSignInCreatesNothingTests` (#7537, layer 3):** `POST /account/login` for an address the product does not know answers `/account/sign-in?error=invalid` — the same words as a known address with a wrong password — and creates no account; the same door signs a known address with the right password in (the control). There is no registration request today (DEC-290 item 1 removed `mode=register` and the POST door), so «Зареєструватися поштою» is not drawn. **Known gap, not closed here: #10610** — a REGISTERED address answers `locked` from the fifth wrong attempt and an unknown one never does, so the door still tells the two apart.
 
 > **D32 (DEC-290, owner 2026-10-13):** one door for sign-in and sign-up; the SMS code is the primary and «Отримати код у Telegram» the reserve; «Інші способи» is a sheet; a new number asks only the name.
 
