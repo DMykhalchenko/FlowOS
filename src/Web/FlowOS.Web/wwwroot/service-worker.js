@@ -158,7 +158,7 @@ self.addEventListener('push', (event) => {
         // A re-push on the same tag replaces silently rather than buzzing again for the same fact.
         renotify: payload.tag ? false : undefined,
         icon: '/icons/icon-192.png',
-        badge: '/icons/icon-192.png',
+        badge: '/icons/badge-96.png',
         data: { url: payload.url || '/me/feed' },
     };
 
