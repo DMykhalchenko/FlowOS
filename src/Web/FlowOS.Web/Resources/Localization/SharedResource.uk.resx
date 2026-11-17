@@ -5306,4 +5306,28 @@ Email: {Email}
   <data name="Push.Todo.Ios" xml:space="preserve">
     <value>додайте FlowOS на екран «Додому»</value>
   </data>
+  <data name="Wizard.Premises.UnderName" xml:space="preserve">
+    <value>Під назвою на сторінці</value>
+  </data>
+  <data name="Wizard.Premises.UnderName.Limit" xml:space="preserve">
+    <value>до 2</value>
+  </data>
+  <data name="Wizard.Premises.UnderName.Sheet" xml:space="preserve">
+    <value>Під назвою</value>
+  </data>
+  <data name="Wizard.Premises.UnderName.Hint" xml:space="preserve">
+    <value>Оберіть до двох рядків із того, що ви позначили. Їх видно під назвою простору.</value>
+  </data>
+  <data name="Wizard.Premises.UnderName.None" xml:space="preserve">
+    <value>Нічого не показувати</value>
+  </data>
+  <data name="Wizard.Premises.UnderName.NoneHint" xml:space="preserve">
+    <value>під назвою буде лише адреса</value>
+  </data>
+  <data name="Wizard.Premises.UnderName.Full" xml:space="preserve">
+    <value>вже обрано два — зніміть один</value>
+  </data>
+  <data name="Wizard.Premises.UnderName.Minutes" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
 </root>

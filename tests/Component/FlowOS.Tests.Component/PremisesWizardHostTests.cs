@@ -1770,4 +1770,108 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
             return Task.FromResult(!Taken.Contains(slug));
         }
     }
+
+    // ── #10444 (D19-S3; boards AmenEditUnderName, AmenEditUnderNameSheet): step 3 «Під назвою на сторінці» ──
+
+    private static string[] UnderNameRows(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) =>
+        cut.FindAll(".premises-queue-row").Where(r => r.QuerySelector(".premises-undername-limit") is not null)
+            .Select(r => r.QuerySelector(".premises-queue-label")!.TextContent + " | " + (r.QuerySelector(".premises-queue-hint")?.TextContent ?? string.Empty)).ToArray();
+
+    [Fact]
+    public async Task StepThree_UnderName_IsHiddenUntilARowIsMarked_AndShowsOnceOneIs()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+
+        Assert.Empty(UnderNameRows(cut));
+
+        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[2].Click());
+
+        Assert.Equal(["Under the name on the page | "], UnderNameRows(cut));
+    }
+
+    [Fact]
+    public async Task StepThree_UnderName_TheSheetTakesTwo_NumbersThemInOrder_AndMutesTheRestWithTheReason()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+        foreach (var pill in new[] { 2, 3, 4 })
+            await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[pill].Click());
+
+        await cut.InvokeAsync(() => cut.FindAll(".premises-queue-row").Single(r => r.QuerySelector(".premises-undername-limit") is not null).Click());
+        var options = () => cut.FindAll(".pun-row").Skip(1).ToList();
+        Assert.Equal(3, options().Count);
+
+        await cut.InvokeAsync(() => options()[2].Click());
+        await cut.InvokeAsync(() => options()[0].Click());
+        Assert.Equal("1", options()[2].QuerySelector(".pun-mark")!.TextContent);
+        Assert.Equal("2", options()[0].QuerySelector(".pun-mark")!.TextContent);
+
+        var third = options()[1];
+        Assert.Equal("true", third.GetAttribute("aria-disabled"));
+        Assert.Contains("two are already chosen", third.TextContent);
+        await cut.InvokeAsync(() => third.Click());
+        Assert.Equal("false", options()[1].GetAttribute("aria-selected"));
+
+        await cut.InvokeAsync(() => options()[2].Click());
+        Assert.Null(options()[1].GetAttribute("aria-disabled"));
+    }
+
+    [Fact]
+    public async Task StepThree_UnderName_NothingToShowClearsTheChoice_AndTheRowReadsAsTheChosenRows()
+    {
+        var cut = RenderHost();
+        await GoToStepThreeAsync(cut);
+        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[2].Click());
+        var row = () => cut.FindAll(".premises-queue-row").Single(r => r.QuerySelector(".premises-undername-limit") is not null);
+
+        await cut.InvokeAsync(() => row().Click());
+        await cut.InvokeAsync(() => cut.FindAll(".pun-row")[1].Click());
+        Assert.NotEqual(string.Empty, row().QuerySelector(".premises-queue-hint")?.TextContent ?? string.Empty);
+
+        await cut.InvokeAsync(() => cut.FindAll(".pun-row")[0].Click());
+        Assert.Null(row().QuerySelector(".premises-queue-hint"));
+    }
+
+    private async Task<FlowOS.Web.Practitioner.PremisesSpaceRequest> CreateWithUnderNameAsync(bool unmarkAfterChoosing)
+    {
+        _spaceCreator.CreateAsync(default, default!, default).ReturnsForAnyArgs(
+            new FlowOS.Web.Practitioner.PremisesSpaceResult(FlowOS.Web.Practitioner.PremisesSpaceOutcome.Created, null, Guid.NewGuid()));
+        var cut = await StepThreeOfANewSpaceInAsync("Київ");
+        await cut.InvokeAsync(() => cut.FindAll(".premises-cond-pill")[2].Click());
+        await cut.InvokeAsync(() => cut.FindAll(".premises-queue-row").Single(r => r.QuerySelector(".premises-undername-limit") is not null).Click());
+        await cut.InvokeAsync(() => cut.FindAll(".pun-row")[1].Click());
+        if (unmarkAfterChoosing)
+        {
+            await cut.InvokeAsync(() => cut.FindAll(".pun-row")[0].Click());
+            await cut.InvokeAsync(() => cut.FindAll(".pun-row")[1].Click());
+            await cut.InvokeAsync(() => cut.Find(".premises-cond-pill--on").Click());
+        }
+
+        await PressAsync(cut, 1);
+        await PressAsync(cut, 1);
+        await cut.InvokeAsync(() => cut.Find("input[name=premises-hour-price]").Input("300"));
+        await PressAsync(cut, 1);
+
+        var call = Assert.Single(_spaceCreator.ReceivedCalls());
+        return Assert.IsType<FlowOS.Web.Practitioner.PremisesSpaceRequest>(call.GetArguments()[1]);
+    }
+
+    [Fact]
+    public async Task NewSpace_Create_CarriesTheLineUnderTheName_TheKeysOfTheRowsChosen()
+    {
+        var request = await CreateWithUnderNameAsync(unmarkAfterChoosing: false);
+
+        var key = Assert.Single(request.UnderNameKeys!);
+        Assert.Contains(request.Amenities, a => a.Key == key);
+    }
+
+    [Fact]
+    public async Task NewSpace_Create_DropsAKeyWhoseRowWasUnmarkedAfterChoosingIt()
+    {
+        var request = await CreateWithUnderNameAsync(unmarkAfterChoosing: true);
+
+        Assert.Empty(request.UnderNameKeys ?? []);
+        Assert.Empty(request.Amenities);
+    }
 }

@@ -157,3 +157,6 @@
     font-size: 0.875rem;
     color: var(--sumi);
 }
+
+/* #10444 — the right end of the row «Під назвою на сторінці»: the limit and a chevron, plain text (board AmenEditUnderName). */
+.premises-undername-limit { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--sumi-2); }

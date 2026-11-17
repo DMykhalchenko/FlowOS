@@ -5333,4 +5333,28 @@ Submitted: {SubmittedAt}</value>
   <data name="Push.Todo.Ios" xml:space="preserve">
     <value>add FlowOS to the Home Screen</value>
   </data>
+  <data name="Wizard.Premises.UnderName" xml:space="preserve">
+    <value>Under the name on the page</value>
+  </data>
+  <data name="Wizard.Premises.UnderName.Limit" xml:space="preserve">
+    <value>up to 2</value>
+  </data>
+  <data name="Wizard.Premises.UnderName.Sheet" xml:space="preserve">
+    <value>Under the name</value>
+  </data>
+  <data name="Wizard.Premises.UnderName.Hint" xml:space="preserve">
+    <value>Pick up to two rows from what you marked. They show under the name of the space.</value>
+  </data>
+  <data name="Wizard.Premises.UnderName.None" xml:space="preserve">
+    <value>Show nothing</value>
+  </data>
+  <data name="Wizard.Premises.UnderName.NoneHint" xml:space="preserve">
+    <value>only the address under the name</value>
+  </data>
+  <data name="Wizard.Premises.UnderName.Full" xml:space="preserve">
+    <value>two are already chosen - clear one</value>
+  </data>
+  <data name="Wizard.Premises.UnderName.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
 </root>

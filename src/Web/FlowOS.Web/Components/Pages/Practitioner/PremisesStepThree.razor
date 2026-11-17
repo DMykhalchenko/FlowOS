@@ -50,6 +50,21 @@
             <span class="premises-queue-value">@(PowerQueue is { } q ? PowerScheduleRegions.QueueLabel(q) : Shared["Wizard.Premises.PowerQueue.Empty"].Value)<span aria-hidden="true"> ⌄</span></span>
         </button>
     }
+
+    @if (_underNameOptions.Count > 0)
+    {
+        @* #10444 (D19-S3; boards AmenEditUnderName, AmenEditUnderNameSheet) — the row «Під назвою на сторінці · до 2 ›»: which of the marked rows /s shows under the name. Only when there is a row to pick. *@
+        <button type="button" class="premises-queue-row" aria-haspopup="dialog" @onclick="() => _underNameOpen = true">
+            <span class="premises-queue-text">
+                <span class="premises-queue-label">@Shared["Wizard.Premises.UnderName"].Value</span>
+                @if (UnderNameText is { } line)
+                {
+                    <span class="premises-queue-hint">@line</span>
+                }
+            </span>
+            <span class="premises-undername-limit">@Shared["Wizard.Premises.UnderName.Limit"].Value<span aria-hidden="true"> ›</span></span>
+        </button>
+    }
 </fieldset>
 
 <fieldset class="premises-cond premises-near">
@@ -90,6 +105,11 @@
     <PremisesQueueSheet Queues="Queues" Value="PowerQueue" OnPick="PickQueueAsync" OnClose="() => _queueOpen = false" />
 }
 
+@if (_underNameOpen)
+{
+    <PremisesUnderNameSheet Options="_underNameOptions" Value="UnderName" OnDone="UnderNameDoneAsync" OnClose="() => _underNameOpen = false" />
+}
+
 @if (_addingOwn)
 {
     <PremisesOwnConditionSheet Groups="_groups" Taken="Own.Select(o => o.Text).ToList()" OnAdd="AddOwnAsync" OnClose="() => _addingOwn = false" />
@@ -97,6 +117,7 @@
 
 @code {
     private const int TopCount = 8;
+    private const string ShelterKey = "safety.shelter";
     public const int MaxOwn = 10;
 
     [Parameter] public IReadOnlyDictionary<string, int?> Chosen { get; set; } = new Dictionary<string, int?>();
@@ -113,11 +134,20 @@
     [Parameter] public string? PowerQueue { get; set; }
     [Parameter] public EventCallback<string?> OnPowerQueue { get; set; }
 
+    /// <summary>The line under the name (#10444): the keys chosen, in order — an amenity's key, or <c>nearby.</c> and a kind. The host keeps only keys the space still has.</summary>
+    [Parameter] public IReadOnlyList<string> UnderName { get; set; } = [];
+    [Parameter] public EventCallback<IReadOnlyList<string>> OnUnderName { get; set; }
+
+    /// <summary>The minutes to the shelter from step 4, when it is complete; the shelter is a row to pick only then.</summary>
+    [Parameter] public int? ShelterMinutes { get; set; }
+
     private IReadOnlyList<CatalogueEntry> _entries = [];
     private IReadOnlyList<(string Key, string Name)> _groups = [];
     private CatalogueEntry? _hoursFor;
     private bool _addingOwn;
     private bool _queueOpen;
+    private bool _underNameOpen;
+    private IReadOnlyList<PremisesUnderNameSheet.UnderNameOption> _underNameOptions = [];
     private PlaceNearbyKind? _nearbyFor;
     private static readonly PlaceNearbyKind[] _nearbyKinds = [PlaceNearbyKind.Metro];
 
@@ -131,6 +161,37 @@
             .Where(e => e.Detail is CatalogueDetailKind.None or CatalogueDetailKind.Hours)];
         _groups = [.. Catalogue.GetGroups(CatalogueKind.Amenity).Select(g => (g.Key, NameOf(g.NameUk, g.NameEn)))];
     }
+
+    protected override void OnParametersSet() => _underNameOptions = BuildUnderNameOptions();
+
+    private string? UnderNameText => UnderName.Count == 0
+        ? null
+        : string.Join(" · ", UnderName.Select(k => _underNameOptions.FirstOrDefault(o => o.Key == k)?.Label).Where(l => l is not null));
+
+    // The rows the host marked on this and the next step, the system ones only — the line never names an own condition (the domain refuses a key the space does not have).
+    private IReadOnlyList<PremisesUnderNameSheet.UnderNameOption> BuildUnderNameOptions()
+    {
+        var options = new List<PremisesUnderNameSheet.UnderNameOption>();
+        var groups = Catalogue.GetGroups(CatalogueKind.Amenity);
+        foreach (var entry in Catalogue.GetAll(CatalogueKind.Amenity).Where(e => Chosen.ContainsKey(e.Key) || (e.Key == ShelterKey && ShelterMinutes is not null)))
+        {
+            var group = groups.FirstOrDefault(g => string.Equals(g.Key, entry.Group, StringComparison.OrdinalIgnoreCase));
+            var label = entry.Key == ShelterKey
+                ? (ShelterMinutes is > 0 ? $"{NameOf(entry)} · {Shared["Wizard.Premises.UnderName.Minutes", ShelterMinutes].Value}" : NameOf(entry))
+                : LabelOf(entry);
+            options.Add(new PremisesUnderNameSheet.UnderNameOption(entry.Key, label, group is null ? string.Empty : NameOf(group.NameUk, group.NameEn)));
+        }
+
+        foreach (var (kind, _) in Nearby)
+        {
+            options.Add(new PremisesUnderNameSheet.UnderNameOption(
+                PlaceCharacteristics.NearbyKeyPrefix + kind, $"{NearbyName(kind)} · {NearbyText(kind)}", Shared["Wizard.Premises.Nearby"].Value));
+        }
+
+        return options;
+    }
+
+    private Task UnderNameDoneAsync(IReadOnlyList<string> keys) => OnUnderName.InvokeAsync(keys);
 
     private Task TapAsync(CatalogueEntry entry)
     {
