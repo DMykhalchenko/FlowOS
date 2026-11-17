@@ -1,8 +1,10 @@
 # GitHub-идентичности агентов, токены и ротация
 
 Задача #10696, эпик #10695, тулинг flowos-ops#2782. Статус: **на утверждении у владельца.** Измерено 2026-11-17 на `flowos-dev-host` (одна машина).
-Значения токенов нигде не печатались; проверка «кто этот токен» через API по файлам `~/.flowos/*` **не выполнена**
-(запрос отклонён) — помечено ниже как «не измерено».
+Значения токенов нигде не печатались; проверка «кто этот токен» через API по файлам `~/.flowos/*` агентом **не выполнена**
+(запрос отклонён). Принадлежность токенов — **со слов владельца (2026-11-17), не измерена**: `review-token` на обоих
+агентских хостах — `flowos-qualityassurance`, `daemon-token.txt` — `flowos-devops`. `package-read` — не известно.
+`flowos auth check` (§5) должен заменить слова измерением.
 
 ## 1. Нормализованные идентичности
 
@@ -10,9 +12,10 @@
 |---|---|---|---|---|---|---|
 | Агент 1 | Tesseract | `flowos-engineering` | Tesseract | `flowos-dev-host` | flowos-engineering@proton.me | `Tesseract <flowos-engineering@proton.me>` |
 | Агент 2 | Brushka | `flowos-brushka` | Brushka | `brushka-host` | flowos-brushka@proton.me | `Brushka <flowos-brushka@proton.me>` |
-| Ревьюер (общий, второй) | — | `flowos-devops` | — | любой | — | не коммитит |
-| Резерв | — | `flowos-qualityassurance` | — | — | — | — |
-| Демон | `flowos-daemon` | **GitHub App** (см. §4), не пользователь | — | VPS | — | `flowos-daemon[bot]` |
+| Ревьюер (общий, второй) | — | `flowos-qualityassurance` | — | оба агентских хоста | — | не коммитит |
+| Демон — сейчас | `flowos-daemon` | `flowos-devops` (PAT в `daemon-token.txt`) | — | VPS | — | — |
+| Демон — цель | `flowos-daemon` | **GitHub App** (см. §4), не пользователь | — | VPS | — | `flowos-daemon[bot]` |
+| Резерв | — | `flowos-devops` (освобождается после перехода демона на App) | — | — | — | — |
 | Владелец | Danylo | `DMykhalchenko` | Danylo | — | d.mykhalchenko@gmail.com | `Danylo Mykhalchenko <d.mykhalchenko@gmail.com>` |
 
 Имя сессии `flowos msg` / `plan next --agent` = колонка «Имя агента» (регистр как в таблице).
@@ -31,14 +34,18 @@
    экспортируют в профиль shell (см. §3, правило 2).
 3. `~/.flowos/` держит: `review-token`, `daemon-token.txt`, `package-read`, `stand-secret*`, `cf-access`,
    `community_bot`, `healthchecks*`, `ping-token`, `dast-headers`. Права `600`, кроме `daemon-token.txt`,
-   `cf-access` (`664`), `cf_service_token_verify.txt` (`644`) — **ослабить до 600**. Чьим логином аутентифицируются
-   `review-token`, `daemon-token.txt`, `package-read` — не измерено.
+   `cf-access` (`664`), `cf_service_token_verify.txt` (`644`) — **ослабить до 600**. Со слов владельца: `review-token` —
+   `flowos-qualityassurance` (на обоих хостах), `daemon-token.txt` — `flowos-devops`; `package-read` не известно.
+   Следствие: на этом хосте `daemon-token.txt` с правами 644 — это токен действующего аккаунта демона, читаемый
+   любым локальным пользователем.
 4. Демон получает `GitHub__Token=${GITHUB_TOKEN}` (compose/.env; документация говорит «from `gh auth token`», т.е.
    OAuth-токен какого-то человеческого аккаунта). Есть неиспользованные `GitHub__AppId` / `GitHub__AppPrivateKey`
    и отдельный `GitHub__ArmingToken` (collaborator PAT для нативного авто-мерджа, flowos-ops#2172).
 5. Ревью-идентичность: CLI ищет `~/.flowos/review-token`, `secrets/flowos-{engineering,devops}.tkn`
    (`ReviewIdentity.cs`); `scripts/make-review-token.sh` выпускает токен device-flow со скоупом `repo` для
-   `flowos-devops`. Проверка «токен ≠ автор» уже есть (`flowos status` → review identity).
+   `flowos-devops` по умолчанию, а `HOST_IDENTITY=flowos-qualityassurance` отвергает как «собственную идентичность
+   хоста». Фактический ревьюер — `flowos-qualityassurance`, так что скрипт и документация `methodology.md` расходятся
+   с практикой (flowos-ops#2782). Проверка «токен ≠ автор» уже есть (`flowos status` → review identity).
 6. Git: в репозитории `user.name=t`, `user.email=t@example.com`; глобально `user.name=Danylo`, email пуст. Коммиты
    агентов не атрибутируются ни агенту, ни владельцу.
 
@@ -56,12 +63,14 @@
    | Роль | Кто | Тип | Права | Срок |
    |---|---|---|---|---|
    | `author` | аккаунт агента | `gh` keyring (OAuth) | `repo`, `workflow`, `read:org` | пока не отозван; пересмотр раз в 90 дней |
-   | `review` | `flowos-devops` | fine-grained PAT, `~/.flowos/tokens/review.pat` | repos FlowOS + flowos-ops; Pull requests: **write**, Contents/Metadata: read | 90 дней |
+   | `review` | `flowos-qualityassurance` | fine-grained PAT, `~/.flowos/tokens/review.pat` | repos FlowOS + flowos-ops; Pull requests: **write**, Contents/Metadata: read | 90 дней |
    | `release` | владелец, по запросу | fine-grained PAT или device flow, не хранится | по задаче (§5) | ≤ 1 час / одна операция |
 
    Пакеты: `read:packages` отдельным токеном `~/.flowos/tokens/packages.pat` (read-only), не в аккаунте агента.
-4. Аккаунты `flowos-devops` и агентов — collaborator'ы обоих репозиториев с минимальной ролью; `flowos-devops`
-   не должен совпадать с автором PR (проверяет `ReviewIdentity`).
+4. Аккаунты ревьюера и агентов — collaborator'ы обоих репозиториев с минимальной ролью; ревьюер
+   (`flowos-qualityassurance`) не должен совпадать с автором PR (проверяет `ReviewIdentity`). Один ревьюер на оба
+   хоста — осознанно: два агента ревьюят друг друга через него, а не через токены друг друга. QA в keyring на
+   агентском хосте не нужен — ревью идёт PAT-файлом, поэтому его OAuth-вход из keyring убирается (правило 1).
 5. Все файлы токенов: каталог `~/.flowos/tokens/` режим `700`, файлы `600`, имя = роль, внутри только токен.
 
 ## 3a. Нормализация git-идентичности
@@ -84,8 +93,9 @@
 - Нативный авто-мердж (`GitHub__ArmingToken`): приложение, а не пользователь, должно «включать» авто-мердж.
   Если GraphQL `enablePullRequestAutoMerge` для App-токена недоступен — оставить отдельный PAT
   служебного collaborator'а с сроком 90 дней.
-- Fallback, если App невозможен: fine-grained PAT аккаунта `flowos-devops`/`flowos-qualityassurance` с почтой,
-  которой владелец управляет; **не** `flowos-deamon`.
+- Fallback, если App невозможен: остаться на PAT `flowos-devops` (сейчас в `daemon-token.txt`), но сделать его
+  fine-grained с минимальными правами и сроком 90 дней, права файла 600; **не** `flowos-deamon`. Ротацию этого
+  токена нужно проверить так же, как review: `flowos auth check` показывает срок.
 
 ## 5. Расширение тулинга (`flowos-ops`, отдельная задача)
 
@@ -109,7 +119,8 @@
 
 1. Создать GitHub App `flowos-daemon`, установить на FlowOS и flowos-ops, выдать приватный ключ (положить в
    `secrets/ops.sops.env` через sops).
-2. Выпустить fine-grained PAT для `flowos-devops` (review) и положить на оба хоста в `~/.flowos/tokens/review.pat`.
+2. Заменить `review-token` (`flowos-qualityassurance`) fine-grained PAT с правами из §3 и положить на оба хоста в
+   `~/.flowos/tokens/review.pat`; `daemon-token.txt` (`flowos-devops`) — до перехода на App сузить и поставить срок.
 3. Войти под `flowos-brushka` на `brushka-host`; выйти из чужих аккаунтов на агентских хостах.
 4. Проверить 2FA и почту у `flowos-engineering`, `flowos-brushka`, `flowos-devops`, `flowos-qualityassurance`;
    решить судьбу `flowos-deamon` (удалить/переименовать).
@@ -117,7 +128,7 @@
 
 ## 7. Порядок работ
 
-1. Владелец: пункты §6.3 (выход из лишних аккаунтов), §6.1.
+1. Владелец: пункты §6.3 (выход из лишних аккаунтов), §6.1. Агент: `chmod 600` на `daemon-token.txt` и `cf-access`.
 2. Агент (flowos-ops): `flowos auth check`/`need`/`run`/`rotate` (§5) за флагом, тесты на каждую ветку «кто/скоупы/срок».
 3. Агент (FlowOS): `.mailmap`, правки AGENTS.md (правила §3), снять `GITHUB_PERSONAL_ACCESS_TOKEN` из `.mcp.json`
    в пользу обёртки.
