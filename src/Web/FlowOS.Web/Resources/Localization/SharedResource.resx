@@ -5323,6 +5323,7 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="PayLink.Err.Amount" xml:space="preserve">
     <value>Enter an amount above zero.</value>
+  </data>
   <data name="Push.Todo.Title" xml:space="preserve">
     <value>Notifications</value>
   </data>

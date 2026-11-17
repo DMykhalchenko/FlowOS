@@ -5213,7 +5213,6 @@ Email: {Email}
   <data name="Push.HowTo.Done" xml:space="preserve">
     <value>Готово</value>
   </data>
-<<<<<<< HEAD
   <data name="PayLink.Title" xml:space="preserve">
     <value>Посилання на оплату</value>
   </data>
@@ -5297,7 +5296,7 @@ Email: {Email}
   </data>
   <data name="PayLink.Err.Amount" xml:space="preserve">
     <value>Вкажіть суму більшу за нуль.</value>
-=======
+  </data>
   <data name="Push.Todo.Title" xml:space="preserve">
     <value>Сповіщення</value>
   </data>
@@ -5306,6 +5305,5 @@ Email: {Email}
   </data>
   <data name="Push.Todo.Ios" xml:space="preserve">
     <value>додайте FlowOS на екран «Додому»</value>
->>>>>>> origin/main
   </data>
 </root>
