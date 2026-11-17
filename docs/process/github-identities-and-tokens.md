@@ -1,10 +1,10 @@
 # GitHub-идентичности агентов, токены и ротация
 
 Задача #10696, эпик #10695, тулинг flowos-ops#2782. Статус: **на утверждении у владельца.** Измерено 2026-11-17 на `flowos-dev-host` (одна машина).
-Значения токенов нигде не печатались; проверка «кто этот токен» через API по файлам `~/.flowos/*` агентом **не выполнена**
-(запрос отклонён). Принадлежность токенов — **со слов владельца (2026-11-17), не измерена**: `review-token` на обоих
-агентских хостах — `flowos-qualityassurance`, `daemon-token.txt` — `flowos-devops`. `package-read` — не известно.
-`flowos auth check` (§5) должен заменить слова измерением.
+Значения токенов нигде не печатались. Замер `flowos auth check` на `flowos-dev-host` (2026-11-17): `review-token` —
+`flowos-qualityassurance`, без срока, права 600; `daemon-token.txt` в момент замера отвечал как `flowos-devops` (скоуп
+`delete:packages` сверх нужного), позже GitHub его отверг (§2.3). Для `brushka-host` и для `package-read` замера нет;
+`review-token` на `brushka-host` — со слов владельца.
 
 ## 1. Нормализованные идентичности
 
@@ -29,14 +29,18 @@
    `flowos-qualityassurance`. Токены `gho_` (OAuth device flow), живут без срока.
    - Личный токен владельца на агентской машине — **лишний**: любой агент может им авторить/мерджить как владелец.
    - `delete:packages` и `gist` агенту не нужны.
+   - **Сделано 2026-11-17 с разрешения владельца:** `gh auth logout` для `DMykhalchenko` и `flowos-qualityassurance` на
+     `flowos-dev-host`; в keyring остался только `flowos-engineering`, `gh api user` отвечает этим логином. Скоупы
+     `delete:packages`/`gist` остаются до повторного входа владельцем.
 2. Переменных `GH_*` / `GITHUB_*` в окружении сессии нет — автозагруженного токена, перебивающего `gh auth`, сейчас нет.
    `.mcp.json` раньше брал токен из переменной окружения (`Bearer ${GH_TOKEN}`) — она стала бы «залипшим» токеном,
    как только её экспортируют в профиль shell (см. §3, правило 2). С #10699 сервер `github` берёт заголовок из
    `headersHelper`, который читает `~/.flowos/tokens/mcp-github.pat`; нет файла — сервер остаётся без авторизации.
 3. `~/.flowos/` держит: `review-token`, `daemon-token.txt`, `package-read`, `stand-secret*`, `cf-access`,
    `community_bot`, `healthchecks*`, `ping-token`, `dast-headers`. Права `600`, кроме `daemon-token.txt`,
-   `cf-access` (`664`), `cf_service_token_verify.txt` (`644`) — **ослабить до 600**. Со слов владельца: `review-token` —
-   `flowos-qualityassurance` (на обоих хостах), `daemon-token.txt` — `flowos-devops`; `package-read` не известно.
+   `cf-access` (`664`), `cf_service_token_verify.txt` (`644`) — на `flowos-dev-host` **ослаблено до 600 (сделано
+   2026-11-17)**. Замер `flowos auth check`: `review-token` — `flowos-qualityassurance`, `daemon-token.txt` —
+   `flowos-devops`; `package-read` не проверялся (в списке `auth check` его нет).
    Следствие: на этом хосте `daemon-token.txt` с правами 644 — токен аккаунта `flowos-devops`, читаемый любым
    локальным пользователем. Это **не** токен, которым ходил демон на staging (§2.4): по замеру Tesseract
    (2026-11-17) это разные токены. Там же замерено, что GitHub теперь отвергает токен `flowos-devops` из `daemon-token.txt` на хосте Tesseract (отозван), файл можно удалить; на других хостах состояние файла не проверялось.
@@ -47,11 +51,13 @@
    (collaborator PAT для нативного авто-мерджа, flowos-ops#2172). Все остальные вызовы GitHub идут по `GitHub__Token`.
 5. Ревью-идентичность: CLI ищет `~/.flowos/review-token`, `secrets/flowos-{engineering,devops}.tkn`
    (`ReviewIdentity.cs`); `scripts/make-review-token.sh` выпускает токен device-flow со скоупом `repo` для
-   `flowos-devops` по умолчанию, а `HOST_IDENTITY=flowos-qualityassurance` отвергает как «собственную идентичность
-   хоста». Фактический ревьюер — `flowos-qualityassurance`, так что скрипт и документация `methodology.md` расходятся
-   с практикой (flowos-ops#2782). Проверка «токен ≠ автор» уже есть (`flowos status` → review identity).
-6. Git: в репозитории `user.name=t`, `user.email=t@example.com`; глобально `user.name=Danylo`, email пуст. Коммиты
-   агентов не атрибутируются ни агенту, ни владельцу.
+   `flowos-devops` по умолчанию, а `HOST_IDENTITY=flowos-qualityassurance` отвергал как «собственную идентичность
+   хоста». **Исправлено в flowos-ops#2785:** ревьюер по умолчанию `flowos-qualityassurance`, идентичность хоста берётся
+   из того, под кем отвечает `gh`; `docs/methodology.md` приведён к практике. Проверка «токен ≠ автор» уже есть
+   (`flowos status` → review identity).
+6. Git: в репозитории было `user.name=t`, `user.email=t@example.com`; глобально `user.name=Danylo`, email пуст.
+   **Исправлено на `flowos-dev-host` 2026-11-17:** глобально и в репозитории `Tesseract <flowos-engineering@proton.me>`.
+   `brushka-host` не замерялся. `.mailmap` в репозитории (#10697) показывает старые коммиты под каноническими именами.
 
 ## 3. Правила
 
@@ -156,7 +162,14 @@
   fine-grained с минимальными правами и сроком 90 дней, права файла 600; **не** `flowos-deamon`. Ротацию этого
   токена нужно проверить так же, как review: `flowos auth check` показывает срок.
 
-## 5. Расширение тулинга (`flowos-ops`, отдельная задача)
+## 5. Расширение тулинга (`flowos-ops`)
+
+**Статус 2026-11-17:** пункты 1–4 в `main` flowos-ops (`auth check` — #2783, `run`/`need` — #2784, `rotate` — #2785);
+пункт 5 — проверка `github-auth` в `flowos daemon health` (#2793, #2797; возраст ключа приложения GitHub не отдаёт —
+показываются App id, срок токена установки, время обновления); напоминание в `flowos status` — #2798; напоминание в
+`#ops-attention` за 14 дней по PAT демона (`GITHUB_PROJECTS_TOKEN`, `GITHUB_ARMING_TOKEN`) — #2799, живой отправки ещё
+не было: у обоих токенов нет срока. `auth need` пока только **печатает** запрос владельцу, в `#ops-attention` сам не
+постит. `auth rotate` принимает токен только со stdin и в боевом режиме на реальном токене не запускался.
 
 1. `flowos auth check` — для каждой роли: файл/keyring найден, **кто** аутентифицируется (GET /user), скоупы
    (`X-OAuth-Scopes`) против таблицы §3, дней до истечения (`github-authentication-token-expiration`),
