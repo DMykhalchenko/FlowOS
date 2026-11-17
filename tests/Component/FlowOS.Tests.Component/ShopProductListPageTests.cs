@@ -43,9 +43,11 @@ public sealed class ShopProductListPageTests : FlowOSTestContext
             ]);
     }
 
-    private static TenantOrderView Order(Guid id, string buyer, string product, long total, string status, int minutes) =>
+    private readonly Guid _buyerActor = Guid.NewGuid();
+
+    private TenantOrderView Order(Guid id, string buyer, string product, long total, string status, int minutes) =>
         new(id, Guid.NewGuid(), buyer, status, total, new DateTimeOffset(2026, 11, 17, 9, minutes, 0, TimeSpan.Zero),
-            [new OrderLineItemDto(Guid.NewGuid(), product, 1, total, total)]);
+            [new OrderLineItemDto(Guid.NewGuid(), product, 1, total, total)], id == _paidOrder ? _buyerActor : null);
 
     [Fact]
     public void ListsOnlyOrdersStillToHandOver_AndMarksLowStock()
@@ -144,6 +146,85 @@ public sealed class ShopProductListPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shp-locked")));
         Assert.Empty(cut.FindAll("[data-testid=shop-order]"));
         _shop.DidNotReceiveWithAnyArgs().GetOrdersInWindowAsync(default, default, default, default);
+    }
+
+    [Fact]
+    public void TheBodyOfAnOrderRow_OpensThePanelWithTheBuyerTheLinesAndThePayment()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=shop-order-open]").Count));
+
+        cut.FindAll("[data-testid=shop-order-open]")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-order-panel]")));
+        Assert.Contains("Оксана Ткач", cut.Find("[data-testid=shop-order-panel]").TextContent);
+        Assert.Contains("Блок для йоги", cut.Find("[data-testid=shop-order-panel-lines]").TextContent);
+        Assert.Contains("350", cut.Find("[data-testid=shop-order-panel-pay]").TextContent);
+        _shop.DidNotReceiveWithAnyArgs().IssueOrderAsync(default, default, default);
+    }
+
+    [Fact]
+    public void ThePanelOfAPaidOrder_IssuesIt_AndClosesWhenTheRowLeaves()
+    {
+        _shop.IssueOrderAsync(Arg.Any<TenantId>(), _paidOrder, Arg.Any<CancellationToken>())
+            .Returns(new OrderDto(_paidOrder, Guid.NewGuid(), "Issued", 120_000, new DateTimeOffset(2026, 11, 17, 9, 0, 0, TimeSpan.Zero), []));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=shop-order-open]").Count));
+        cut.FindAll("[data-testid=shop-order-open]")[0].Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-order-panel]")));
+
+        cut.FindAll("[data-testid=shop-order-panel] .flow-key, .sop-foot button").Last().Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=shop-order-panel]")));
+        _shop.Received(1).IssueOrderAsync(_tenantId, _paidOrder, Arg.Any<CancellationToken>());
+        Assert.Single(cut.FindAll("[data-testid=shop-order]"));
+    }
+
+    [Fact]
+    public void ThePanelOfAnUnpaidOrder_HandsOverToTheSheetWhereTheMoneyIsTaken()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=shop-order-open]").Count));
+        cut.FindAll("[data-testid=shop-order-open]")[1].Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-order-panel]")));
+
+        cut.FindAll(".sop-foot button").Last().Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shi-sheet")));
+        Assert.Empty(cut.FindAll("[data-testid=shop-order-panel]"));
+        _shop.DidNotReceiveWithAnyArgs().IssueOrderAsync(default, default, default);
+    }
+
+    [Fact]
+    public void CancellingFromThePanel_CancelsTheOrder_AndTheRowLeaves()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=shop-order-open]").Count));
+        cut.FindAll("[data-testid=shop-order-open]")[1].Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-order-panel]")));
+
+        var keys = cut.FindAll(".sop-foot button");
+        keys[^2].Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-order]")));
+        _shop.Received(1).CancelOrderAsync(_tenantId, _unpaidOrder, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void WriteIsOnlyForABuyerWithAnAccount_AndOpensTheirConversation()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=shop-order-open]").Count));
+
+        cut.FindAll("[data-testid=shop-order-open]")[1].Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-order-panel]")));
+        Assert.Equal(2, cut.FindAll(".sop-foot button").Count);
+
+        cut.FindAll("[data-testid=shop-order-open]")[0].Click();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".sop-foot button").Count));
+        cut.FindAll(".sop-foot button")[0].Click();
+
+        Assert.EndsWith($"/me/messages/c/new?with={_buyerActor}&as={_tenantId.Value}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
