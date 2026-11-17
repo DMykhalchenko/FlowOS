@@ -975,6 +975,18 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Way.MembershipNotCovering" xml:space="preserve">
     <value>doesn’t apply to this class</value>
   </data>
+  <data name="Booking.Way.MembershipNotCovering.Individual" xml:space="preserve">
+    <value>doesn’t apply to one-to-one sessions</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering.Events" xml:space="preserve">
+    <value>doesn’t apply to workshops and events</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering.Online" xml:space="preserve">
+    <value>doesn’t apply to online classes</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering.Group" xml:space="preserve">
+    <value>doesn’t apply to group classes</value>
+  </data>
   <data name="Booking.Way.MembershipNone" xml:space="preserve">
     <value>no active membership</value>
   </data>

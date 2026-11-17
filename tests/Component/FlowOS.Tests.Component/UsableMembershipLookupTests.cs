@@ -64,4 +64,40 @@ public sealed class UsableMembershipLookupTests
 
         Assert.False(await lookup.HoldsNonCoveringMembershipAsync(Tenant, Client.Value, SlotId, CancellationToken.None));
     }
+
+    // #10467 (D19-M3): the muted line names the narrowest area of the class, in the owner's order.
+    [Theory]
+    [InlineData(PlanScope.Individual, PlanScope.Individual)]
+    [InlineData(PlanScope.EventsAndWorkshops, PlanScope.EventsAndWorkshops)]
+    [InlineData(PlanScope.Online | PlanScope.Group, PlanScope.Online)]
+    [InlineData(PlanScope.Group, PlanScope.Group)]
+    [InlineData(PlanScope.Individual | PlanScope.Online | PlanScope.EventsAndWorkshops, PlanScope.Individual)]
+    [InlineData(PlanScope.EventsAndWorkshops | PlanScope.Online, PlanScope.EventsAndWorkshops)]
+    [InlineData(PlanScope.Offsite, PlanScope.None)]
+    public void PrimaryArea_PicksTheNarrowestAreaFirst(PlanScope classAreas, PlanScope expected) =>
+        Assert.Equal(expected, PlanScopePhrase.PrimaryArea(classAreas));
+
+    [Fact]
+    public async Task NonCoveringArea_NamesTheAreaOfTheClass_WhenOnlyAGroupMembershipIsHeld()
+    {
+        var lookup = Build(FixedSlotFormat.Individual, Held(coversIndividual: false));
+
+        Assert.Equal(PlanScope.Individual, await lookup.NonCoveringAreaAsync(Tenant, Client.Value, SlotId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task NonCoveringArea_IsNone_WhenAMembershipCoversTheClass_OrNoneIsHeld()
+    {
+        Assert.Equal(PlanScope.None, await Build(FixedSlotFormat.Group, Held(coversIndividual: false)).NonCoveringAreaAsync(Tenant, Client.Value, SlotId, CancellationToken.None));
+        Assert.Equal(PlanScope.None, await Build(FixedSlotFormat.Individual).NonCoveringAreaAsync(Tenant, Client.Value, SlotId, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData(PlanScope.Individual, "Booking.Way.MembershipNotCovering.Individual")]
+    [InlineData(PlanScope.EventsAndWorkshops, "Booking.Way.MembershipNotCovering.Events")]
+    [InlineData(PlanScope.Online, "Booking.Way.MembershipNotCovering.Online")]
+    [InlineData(PlanScope.Group, "Booking.Way.MembershipNotCovering.Group")]
+    [InlineData(PlanScope.None, "Booking.Way.MembershipNotCovering")]
+    public void ResourceKey_IsPerArea_AndGenericWhenThereIsNone(PlanScope area, string key) =>
+        Assert.Equal(key, PlanScopePhrase.ResourceKey(area));
 }
