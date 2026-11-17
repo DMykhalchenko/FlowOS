@@ -9883,4 +9883,52 @@
   <data name="SubscriptionLedger.GrantProFindPlaceholder" xml:space="preserve">
     <value>name or slug</value>
   </data>
+  <data name="Shop.Issue.Title" xml:space="preserve">
+    <value>Order № {0}</value>
+  </data>
+  <data name="Shop.Issue.TitleBare" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="Shop.Issue.Payment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Shop.Issue.OnIssue" xml:space="preserve">
+    <value>at hand-over</value>
+  </data>
+  <data name="Shop.Issue.How" xml:space="preserve">
+    <value>How the buyer pays</value>
+  </data>
+  <data name="Shop.Issue.WayCard" xml:space="preserve">
+    <value>Card · Tap to Phone</value>
+  </data>
+  <data name="Shop.Issue.WayCash" xml:space="preserve">
+    <value>Cash</value>
+  </data>
+  <data name="Shop.Issue.Note" xml:space="preserve">
+    <value>Payment first, then hand-over; if the hand-over fails the payment is already in «Payments» and the order stays «to hand over».</value>
+  </data>
+  <data name="Shop.Issue.Collect" xml:space="preserve">
+    <value>Take {0} and hand over</value>
+  </data>
+  <data name="Shop.Issue.CancelOrder" xml:space="preserve">
+    <value>Cancel the order</value>
+  </data>
+  <data name="Shop.Issue.Waiting" xml:space="preserve">
+    <value>Waiting for the payment…</value>
+  </data>
+  <data name="Shop.Issue.OpenTerminal" xml:space="preserve">
+    <value>Open the mono terminal</value>
+  </data>
+  <data name="Shop.Issue.ChargeFailed" xml:space="preserve">
+    <value>The card payment did not go through. Try again or take cash.</value>
+  </data>
+  <data name="Shop.Issue.PaidNotIssued" xml:space="preserve">
+    <value>Paid — the money is in «Payments», but the hand-over failed. Hand the order over from the list.</value>
+  </data>
+  <data name="Shop.Issue.CancelFailed" xml:space="preserve">
+    <value>Could not cancel the order.</value>
+  </data>
+  <data name="Shop.Issue.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
 </root>

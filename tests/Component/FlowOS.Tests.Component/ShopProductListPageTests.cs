@@ -12,7 +12,7 @@ using NSubstitute;
 namespace FlowOS.Tests.Component;
 
 // #10600 — the «Магазин» page of the boards Shop / ShopIssue: new orders above the goods; a PAID order is handed over by its key and leaves the list,
-// an unpaid one shows its status line and no key (the sheet is #10601); the low-stock mark comes from the read, not from the page.
+// an unpaid one opens the sheet where the money is taken first (#10601); the low-stock mark comes from the read, not from the page.
 public sealed class ShopProductListPageTests : FlowOSTestContext
 {
     private readonly IShopAdminClient _shop = Substitute.For<IShopAdminClient>();
@@ -62,16 +62,47 @@ public sealed class ShopProductListPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void PaidOrderHasTheKey_UnpaidOrderHasNone()
+    public void BothOrdersHaveTheKey_ThePaidOneIssuesAtOnce_TheUnpaidOneOpensTheSheet()
     {
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=shop-order]").Count));
         var rows = cut.FindAll("[data-testid=shop-order]");
-        Assert.Single(rows[0].QuerySelectorAll(".shp-issue"));
+        Assert.Single(rows[0].QuerySelectorAll("[data-testid=shop-issue]"));
         Assert.Contains("Ірина Мороз", rows[0].TextContent);
-        Assert.Empty(rows[1].QuerySelectorAll(".shp-issue"));
+        Assert.Single(rows[1].QuerySelectorAll("[data-testid=shop-issue-unpaid]"));
         Assert.Contains("Оксана Ткач", rows[1].TextContent);
+        Assert.Empty(cut.FindAll(".shi-sheet"));
+    }
+
+    [Fact]
+    public void TheKeyOfAnUnpaidOrder_OpensTheSheetWithItsLines_AndIssuesNothingYet()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-issue-unpaid]")));
+
+        cut.Find("[data-testid=shop-issue-unpaid]").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-issue-lines]")));
+        Assert.Contains("Блок для йоги", cut.Find("[data-testid=shop-issue-lines]").TextContent);
+        _shop.DidNotReceiveWithAnyArgs().IssueOrderAsync(default, default, default);
+        _payments.DidNotReceiveWithAnyArgs().CollectCashAndIssueAsync(default, default, default);
+    }
+
+    [Fact]
+    public void CashFromTheSheet_SettlesThenIssues_AndTheRowLeaves()
+    {
+        _payments.CollectCashAndIssueAsync(Arg.Any<TenantId>(), _unpaidOrder, Arg.Any<CancellationToken>()).Returns(new CollectAndIssueResult(35_000, false));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-issue-unpaid]")));
+        cut.Find("[data-testid=shop-issue-unpaid]").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shi-sheet")));
+
+        cut.Find(".shi-key").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-order]")));
+        _payments.Received(1).CollectCashAndIssueAsync(_tenantId, _unpaidOrder, Arg.Any<CancellationToken>());
+        Assert.Empty(cut.FindAll(".shi-sheet"));
     }
 
     [Fact]
@@ -80,13 +111,13 @@ public sealed class ShopProductListPageTests : FlowOSTestContext
         _shop.IssueOrderAsync(Arg.Any<TenantId>(), _paidOrder, Arg.Any<CancellationToken>())
             .Returns(new OrderDto(_paidOrder, Guid.NewGuid(), "Issued", 120_000, new DateTimeOffset(2026, 11, 17, 9, 0, 0, TimeSpan.Zero), []));
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shp-issue")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-issue]")));
 
-        cut.Find(".shp-issue").Click();
+        cut.Find("[data-testid=shop-issue]").Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-order]")));
         _shop.Received(1).IssueOrderAsync(_tenantId, _paidOrder, Arg.Any<CancellationToken>());
-        Assert.Empty(cut.FindAll(".shp-issue"));
+        Assert.Empty(cut.FindAll("[data-testid=shop-issue]"));
     }
 
     [Fact]
@@ -95,9 +126,9 @@ public sealed class ShopProductListPageTests : FlowOSTestContext
         _shop.IssueOrderAsync(Arg.Any<TenantId>(), _paidOrder, Arg.Any<CancellationToken>())
             .Returns<OrderDto>(_ => throw new InvalidOperationException("boom"));
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shp-issue")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-issue]")));
 
-        cut.Find(".shp-issue").Click();
+        cut.Find("[data-testid=shop-issue]").Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shp-error")));
         Assert.Equal(2, cut.FindAll("[data-testid=shop-order]").Count);

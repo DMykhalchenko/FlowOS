@@ -5,6 +5,7 @@ using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Shop.Application.Commands;
 using Microsoft.Extensions.DependencyInjection;
 using ShopOrderId = FlowOS.Modules.Shop.Domain.ValueObjects.OrderId;
@@ -32,7 +33,17 @@ public interface IShopOrderCheckoutClient
     // #7514 / DEC-287 item 3 — «Отримати N ₴ і видати»: the settlement in Payments first, then the issue in Shop. Idempotent: what is already paid is not
     // settled again and an order already issued is not an error. A failed issue leaves the settlement in «Оплати» and the order «до видачі»; the exception is rethrown.
     Task<CollectAndIssueResult> CollectCashAndIssueAsync(TenantId tenantId, Guid shopOrderId, CancellationToken cancellationToken);
+
+    // #10601 — «Картка · Tap to Phone»: starts a monobank terminal attempt for what the order still owes and returns the link that opens «Термінал by mono» on the OPERATOR'S phone. Nothing is issued here:
+    // the page polls the payment and hands the order over only when it is Completed. A refusal comes back as a code (never thrown), the same shape the class desk charge answers in.
+    Task<ShopCardCharge> StartCardChargeAsync(TenantId tenantId, Guid shopOrderId, string baseUrl, CancellationToken cancellationToken);
+
+    // The attempt's own status — null when the payment is not found for this tenant; the caller's poll treats null as «stop».
+    Task<string?> GetChargeStatusAsync(TenantId tenantId, Guid paymentId, CancellationToken cancellationToken);
 }
+
+// DeeplinkUrl is null exactly when ErrorCode is set; PaymentId is the attempt the page watches.
+public sealed record ShopCardCharge(Guid? PaymentId, string? DeeplinkUrl, string? ErrorCode = null);
 
 // SettledKopecks is what THIS call took (0 when the order was already paid); AlreadyIssued is true when another call issued it first.
 public sealed record CollectAndIssueResult(long SettledKopecks, bool AlreadyIssued);
@@ -148,5 +159,44 @@ public sealed class ShopOrderCheckoutClient : IShopOrderCheckoutClient
         }
 
         return new CollectAndIssueResult(settled, AlreadyIssued: false);
+    }
+
+    public async Task<ShopCardCharge> StartCardChargeAsync(TenantId tenantId, Guid shopOrderId, string baseUrl, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var subjectRef = ShopOrderPaymentOrderId.For(shopOrderId);
+
+        var order = await sp.GetRequiredService<OrderProvisioner>().FindAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false);
+        if (order is null)
+            return new ShopCardCharge(null, null, "shop.order_payment_not_provisioned");
+
+        var settlements = await sp.GetRequiredService<IPaymentRepository>().GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
+        var owed = order.OutstandingKopecks(settlements.Select(SettlementLine.From));
+        if (owed <= 0)
+            return new ShopCardCharge(null, null, DomainErrorCodes.Payment.OrderAlreadySettled);
+
+        var trimmedBase = baseUrl.TrimEnd('/');
+        try
+        {
+            var started = await sp.GetRequiredService<StartMonobankTerminalChargeHandler>().HandleAsync(
+                new StartMonobankTerminalChargeCommand(
+                    tenantId, order.ClientId, subjectRef, owed, order.Description,
+                    $"{trimmedBase}/payments/mono-terminal/callback", $"{trimmedBase}/payments/mono-terminal/return"),
+                cancellationToken).ConfigureAwait(false);
+            return new ShopCardCharge(started.PaymentId.Value, started.DeeplinkUrl);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return new ShopCardCharge(null, null, ex.Message);
+        }
+    }
+
+    public async Task<string?> GetChargeStatusAsync(TenantId tenantId, Guid paymentId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var payment = await scope.ServiceProvider.GetRequiredService<IPaymentRepository>()
+            .FindAsync(new PaymentId(paymentId), tenantId, cancellationToken).ConfigureAwait(false);
+        return payment?.Status.ToString();
     }
 }
