@@ -171,6 +171,15 @@ public static class ReleaseFlags
         owner: "DMykhalchenko",
         removalDeadline: new DateOnly(2027, 2, 28),
         purpose: "The operator's «Видати Pro» / «Призупинити Pro» keys and forms (DEC-415). Dark until a real grant on staging is read through the widget; then the flag goes and the keys stay.");
+    /// <summary>D52-N17 (#10622, owner 17.11): «Плани навчання» of a space and of a teacher and «Мої викладачі» of a student leave `/settings?active=` for their own routes — `/admin/learning-paths`,
+    /// `/practitioner/learning-paths`, `/me/teachers` — with the «Меню» entries pointing there and the old `?active=` links redirecting to them. It changes where three menu entries lead, so it merges
+    /// dark; the owner flips it once the pages match their boards on staging. The settings categories and the redirect table go with this flag.</summary>
+    public static readonly ReleaseFlag MenuOwnPages = new(
+        name: "Release.Menu.OwnPages",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 2, 28),
+        purpose: "The own routes of «Плани навчання» (space, teacher) and «Мої викладачі» in place of the settings categories (D52-N17). Dark until the pages are read against their boards on staging; "
+            + "then the settings categories and their ?active= branch go with the flag.");
 
     /// <summary>The author's own requests and drafts in the phone «Календар» (board MyRequestsCalendar, #8266 slices b / c, DEC-373): a hollow dot on the day of a request, the rows with the dashed chips
     /// «чекає підтвердження» / «чернетка» and the group «Без дати». It lives inside the phone calendar, so it also needs <c>Release.Calendar.PhoneBoards</c>. It merges dark: a row that opens nothing yet
@@ -356,5 +365,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The real air-alarm source: the platform poll of the provider, the held region state, then the space binding and the Scheduling consumer (#10378, DEC-409). Dark until the token is issued and the poll is read against the real provider.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, PlatformOperatorPro, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
 }

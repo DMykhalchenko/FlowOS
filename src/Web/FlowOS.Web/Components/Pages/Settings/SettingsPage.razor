@@ -554,6 +554,15 @@ else
             return;
         }
 
+        // D52-N17 (#10622) — «Плани навчання» and «Мої викладачі» are pages of their own behind Release.Menu.OwnPages; the rest of the query (a teacher's card, the removal step) goes with the link.
+        if (SettingsDeepLinks.OwnPageFor(RequestedActive) is { } ownPage && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages))
+        {
+            var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(Nav.ToAbsoluteUri(Nav.Uri).Query);
+            var carried = query.Where(q => !string.Equals(q.Key, "active", StringComparison.OrdinalIgnoreCase)).ToDictionary(q => q.Key, q => (string?)q.Value.ToString());
+            Nav.NavigateTo(Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(ownPage, carried), replace: true);
+            return;
+        }
+
         if (SettingsDeepLinks.RouteFor(RequestedActive) is { } route)
         {
             Nav.NavigateTo(route, replace: true);

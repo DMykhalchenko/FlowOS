@@ -1,0 +1,98 @@
+using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.Web.Components.Pages.Admin.LearningPaths;
+using FlowOS.Web.Components.Pages.Practitioner.LearningPaths;
+using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Web.Components.Shared.Settings;
+using FlowOS.Web.Settings;
+using Bunit.TestDoubles;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// D52-N17 (#10622, layer 2, rows 3-5) — «Плани навчання» of a space and of a teacher and «Мої викладачі» are pages of their own behind Release.Menu.OwnPages. Dark: every address leaves for the
+// settings category it still is. Lit: the page holds the body of the category, the way InstructorsPage does.
+public sealed class MenuOwnPagesTests : FlowOSTestContext
+{
+    private void FlagOn() =>
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.MenuOwnPages));
+
+    private string PathAndQuery => new Uri(Services.GetRequiredService<NavigationManager>().Uri).PathAndQuery;
+
+    private static void AssertRouted<TPage>(string route) where TPage : IComponent =>
+        Assert.Contains(route, typeof(TPage).GetCustomAttributes(typeof(RouteAttribute), inherit: false).Cast<RouteAttribute>().Select(a => a.Template));
+
+    [Theory]
+    [InlineData(SettingsTree.SpaceLearningPaths, "/admin/learning-paths")]
+    [InlineData(SettingsTree.LearningPaths, "/practitioner/learning-paths")]
+    [InlineData(SettingsTree.StudentPeople, "/me/teachers")]
+    public void TheThreeIds_HaveAnOwnPage_AndNoOtherIdDoes(string id, string route)
+    {
+        Assert.Equal(route, SettingsDeepLinks.OwnPageFor(id));
+        Assert.Equal(route, SettingsDeepLinks.OwnPageFor(id.ToUpperInvariant()));
+        Assert.Null(SettingsDeepLinks.OwnPageFor(SettingsTree.SpacePages));
+        Assert.Null(SettingsDeepLinks.OwnPageFor(SettingsTree.MembershipPlans));
+        Assert.Null(SettingsDeepLinks.OwnPageFor(null));
+    }
+
+    [Fact]
+    public void FlagOff_TheTeachersLearningPathsAddress_LeavesForTheCategory()
+    {
+        AssertRouted<TeacherLearningPathsPage>("/practitioner/learning-paths");
+
+        Render<TeacherLearningPathsPage>();
+
+        Assert.Equal("/settings?active=learning-paths", PathAndQuery);
+    }
+
+    [Fact]
+    public void FlagOff_MyTeachers_LeavesForTheCategory_WithTheQueryItCarried()
+    {
+        AssertRouted<MyTeachersPage>("/me/teachers");
+        var id = Guid.NewGuid();
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/teachers?teacher={id}");
+
+        Render<MyTeachersPage>();
+
+        Assert.Equal($"/settings?active=student-people&teacher={id}", PathAndQuery);
+    }
+
+    [Fact]
+    public void FlagOn_TheTeachersLearningPaths_IsAPageWithTheBodyAndTheBackLinkOfItsPlace()
+    {
+        FlagOn();
+        ComponentFactories.AddStub<LearningPathsSettingsBody>();
+
+        var cut = Render<TeacherLearningPathsPage>();
+
+        Assert.NotNull(cut.FindComponent<Stub<LearningPathsSettingsBody>>());
+        Assert.Single(cut.FindAll("[data-testid=settings-back]"));
+        Assert.DoesNotContain("/settings", PathAndQuery);
+    }
+
+    [Fact]
+    public void FlagOn_MyTeachers_IsAPageWithTheBody_AndNoSettingsBackLink()
+    {
+        FlagOn();
+        ComponentFactories.AddStub<MyTeachersSettingsBody>();
+
+        var cut = Render<MyTeachersPage>();
+
+        Assert.NotNull(cut.FindComponent<Stub<MyTeachersSettingsBody>>());
+        Assert.Empty(cut.FindAll("[data-testid=settings-back]"));
+    }
+
+    [Fact]
+    public void FlagOn_TheSpacesLearningPaths_IsNoLongerARedirect()
+    {
+        FlagOn();
+        ComponentFactories.AddStub<LearningPathsSettingsBody>();
+        var before = PathAndQuery;
+
+        var cut = Render<LearningPathsPage>();
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.FindComponent<Stub<LearningPathsSettingsBody>>()));
+        Assert.Equal(before, PathAndQuery);
+    }
+}
