@@ -14,6 +14,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CreateHallPage> Logger
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <PageTitle>@Localizer["CreateHall.PageTitle"] — FlowOS</PageTitle>
 
@@ -23,6 +24,14 @@
    CropShape.Wide pattern VenuesPage's edit sheet already uses, uploading via the existing
    Client.UploadHallPhotoAsync and carrying the returned /media/{ref} the same way UpdateHallAsync does. *@
 
+@* #10644 (D16, slice 5b-5) — with `Release.Spaces.PremisesWizard` on, «Додати зал» is the hall mode of the premises wizard (the hall step and «Умови оренди»); the wizard was built and flag-on but linked from nowhere.
+   A form that sent the person here with a `returnUrl` (the create-class page's space-onboarding gate, #2763) keeps the flat form below: the wizard lands on /practitioner/venues and does not carry the person back. *@
+@if (UseWizard)
+{
+    <PremisesWizardHost Mode="PremisesWizardMode.Hall" />
+}
+else
+{
 <FlowCreatePanel Title="@Localizer["CreateHall.Title"]"
                  Subtitle="@Localizer["CreateHall.Subtitle"]"
                  ParentLabel="@Localizer["Venues.Title"]"
@@ -84,6 +93,7 @@
         }
     }
 </FlowCreatePanel>
+}
 
 @code {
     [CascadingParameter]
@@ -124,6 +134,9 @@
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
+
+    private bool UseWizard => string.IsNullOrWhiteSpace(ReturnUrl)
+        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SpacesPremisesWizard);
 
     protected override void OnInitialized() => _editContext = new EditContext(_model);
 

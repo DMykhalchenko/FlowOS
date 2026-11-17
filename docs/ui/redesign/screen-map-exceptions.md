@@ -65,7 +65,6 @@ Trace ID: D44-A3, DEC-345
 | /practitioner/schedule | зливається в `/calendar` (джерело «Простори») — дошка у цільового маршруту (route-map #122) | DEC-186 (I3) |
 | /practitioner/collaborations | → ячейка/шторка «Контакти · Співпраці» (route-map #103) | DEC-186 (I8) |
 | /practitioner/rent-charges | → ячейка «Оплати» (route-map #121) | DEC-186 (I8) |
-| /practitioner/spaces/new-hall | вхід «Додати зал» майстра приміщень, темний за прапором `Release.Spaces.PremisesWizard` (без прапора — 404); сам майстер має дошки `NewSpace*`, а сторінка — його тонка обгортка, яку остання скиба шляху прибирає (docs/ui/pages/practitioner/venues/spec.md → Premises wizard) | #7359, #8136 |
 | /practitioner/trust | → таблиця редиректів, ціль SettingsDeepLinks.TrustCellRoute (route-map #127) | DEC-186 (I9) |
 | /practitioner/venues | видаляється — розділ правки профілю простору, ціль `/profile` (route-map #128) | DEC-186 (I5) |
 | /activate | остаётся без змін — поза межами редизайну фази 1 (route-map #13 «остаётся») | route-map.md; власник 2026-10-19 (#7700) |
