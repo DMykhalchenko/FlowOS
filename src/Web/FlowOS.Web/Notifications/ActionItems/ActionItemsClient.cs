@@ -26,8 +26,9 @@ namespace FlowOS.Web.Notifications.ActionItems;
 // subject's state (INV of #7349), so the name is read here, at display time.
 // `Pill` — what the row's tinted pill says when it is not the item type's short verb: the student's own unpaid booking says the sum («350 ₴», board ActualStudent), a #8215 projection.
 // `RequestId` — the hosting request a «Підтвердити заняття» row is about (D21-K1, #7431 S6d): that row opens the studio's sheet, not a class.
+// Note — the quiet second text of a row on a wide screen: the space of a «Відбій не надійшов» (board DeskActualAlarmUnended, #10559).
 // PayerName — «Ірина Ш.» and OwedKopecks — what is still owed, only on an unpaid booking (PaymentAwaiting): the host's row names WHO has not paid, its sheet says how much (bug #9021).
-public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null, DateTimeOffset? BookedAtUtc = null)
+public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null, DateTimeOffset? BookedAtUtc = null, string? Note = null)
 {
     // A row opens a sheet when there is something to open: a class, a hosting request, or an invitation to administer a space (its sheet reads the item's own tenant). Anything else says
     // its verb and is not a control (#7311 slice 2).
@@ -122,13 +123,18 @@ public sealed class ActionItemsClient : IActionItemsClient
         var inviterOf = await ResolveInvitersAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var spaceAccessOf = await ResolveSpaceInvitationTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var leaderNeededOf = await ResolveLeaderNeededTitlesAsync(sp, items, slotOf, cancellationToken).ConfigureAwait(false);
+        var spaceNameOf = await ResolveAlarmSpaceNamesAsync(sp, items, cancellationToken).ConfigureAwait(false);
 
         // «Марія Б.» is what the row of an invitation names (board ActualStudentInvite) — who invites, not the class (the sheet names the class).
         return [.. items.Select(item =>
         {
             var row = RowOf(item, slotOf, titles, hallNameOf, requestTitleOf, starts, payerOf);
             if (item.Type == ActionItemType.AlarmUnended)
-                return row with { Title = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()["Actual.Actions.AlarmUnended"].Value };
+                return row with
+                {
+                    Title = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()["Actual.Actions.AlarmUnended"].Value,
+                    Note = spaceNameOf.GetValueOrDefault(item.Id),
+                };
 
             if (spaceAccessOf.TryGetValue(item.Id, out var spaceTitle))
                 return row with { Title = spaceTitle };
@@ -447,6 +453,25 @@ public sealed class ActionItemsClient : IActionItemsClient
             var tenant = await tenants.FindAsync(new TenantId(item.TenantId!.Value), cancellationToken).ConfigureAwait(false);
             if (tenant is not null)
                 result[item.Id] = string.Format(localizer["Actual.Actions.SpaceAccess"].Value, tenant.Name);
+        }
+
+        return result;
+    }
+
+    // #10559 (board DeskActualAlarmUnended): the space an unended alarm is about — with several spaces the row has to say which one.
+    private static async Task<Dictionary<Guid, string>> ResolveAlarmSpaceNamesAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, string>();
+        var unended = items.Where(i => i is { Type: ActionItemType.AlarmUnended, TenantId: not null }).ToList();
+        if (unended.Count == 0)
+            return result;
+
+        var tenants = sp.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>();
+        foreach (var item in unended)
+        {
+            var tenant = await tenants.FindAsync(new TenantId(item.TenantId!.Value), cancellationToken).ConfigureAwait(false);
+            if (tenant is not null)
+                result[item.Id] = tenant.Name;
         }
 
         return result;
