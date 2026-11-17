@@ -1,55 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-using System.Text;
 using System.Text.RegularExpressions;
+using FlowOS.BuildingBlocks.Domain.Slugs;
 
 namespace FlowOS.Modules.Practitioner.Domain.ValueObjects;
 
 public readonly record struct PractitionerSlug
 {
     private static readonly Regex ValidPattern = new(@"^[a-z0-9][a-z0-9\-]{1,58}[a-z0-9]$", RegexOptions.Compiled);
-
-    // Ukrainian/Russian Cyrillic → Latin transliteration (Ukrainian Cabinet romanisation).
-    // Applied in Derive() so display names with Cyrillic produce distinct, readable slugs.
-    private static readonly Dictionary<char, string> CyrillicMap = new()
-    {
-        ['а'] = "a",
-        ['б'] = "b",
-        ['в'] = "v",
-        ['г'] = "h",
-        ['ґ'] = "g",
-        ['д'] = "d",
-        ['е'] = "e",
-        ['є'] = "ie",
-        ['ж'] = "zh",
-        ['з'] = "z",
-        ['и'] = "y",
-        ['і'] = "i",
-        ['ї'] = "i",
-        ['й'] = "i",
-        ['к'] = "k",
-        ['л'] = "l",
-        ['м'] = "m",
-        ['н'] = "n",
-        ['о'] = "o",
-        ['п'] = "p",
-        ['р'] = "r",
-        ['с'] = "s",
-        ['т'] = "t",
-        ['у'] = "u",
-        ['ф'] = "f",
-        ['х'] = "kh",
-        ['ц'] = "ts",
-        ['ч'] = "ch",
-        ['ш'] = "sh",
-        ['щ'] = "shch",
-        ['ь'] = "",
-        ['ю'] = "iu",
-        ['я'] = "ia",
-        // Russian-only letters, kept for fallback
-        ['э'] = "e",
-        ['ъ'] = "",
-        ['ё'] = "e",
-    };
 
     // #6937 — a slug is the public address of a profile and is listed in the sitemap, so a value that
     // is a phone number (9+ digits once hyphens are dropped) hands that number to every crawler. An
@@ -141,28 +98,13 @@ public readonly record struct PractitionerSlug
         return true;
     }
 
-    // Derives a slug from a display name — caller must still check uniqueness.
+    // Derives a slug from a display name — caller must still check uniqueness. The derivation itself is DEC-414's one (SlugDerivation); only the length floor of this
+    // value object's pattern is added here.
     public static PractitionerSlug Derive(string displayName)
     {
-        var lower = displayName.Trim().ToLowerInvariant();
-
-        // Transliterate Cyrillic characters before the ASCII-only strip.
-        var sb = new StringBuilder(lower.Length * 2);
-        foreach (var ch in lower)
-        {
-            if (CyrillicMap.TryGetValue(ch, out var latin))
-                sb.Append(latin);
-            else
-                sb.Append(ch);
-        }
-
-        var slug = sb.ToString();
-        slug = Regex.Replace(slug, @"[^a-z0-9\s\-]", "");
-        slug = Regex.Replace(slug, @"\s+", "-");
-        slug = Regex.Replace(slug, @"-{2,}", "-").Trim('-');
+        var slug = SlugDerivation.Derive(displayName, 60);
 
         if (slug.Length < 3) slug = slug.PadRight(3, '0');
-        if (slug.Length > 60) slug = slug[..60].TrimEnd('-');
 
         return new PractitionerSlug(slug);
     }

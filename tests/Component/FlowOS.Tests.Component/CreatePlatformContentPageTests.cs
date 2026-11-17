@@ -84,12 +84,12 @@ public sealed class CreatePlatformContentPageTests : FlowOSTestContext
         // #6501 — found live: the pre-existing ToSlug (`[^a-z0-9]+` strip) reduces an all-Cyrillic
         // Назва to an empty string, which made the new collapsed hint's "the link will appear once
         // you type a title" promise false for the common case on a Ukrainian-first product. Now
-        // routed through the same LearningPathSlugs.Derive table CreateLearningPathPage already uses.
+        // routed through the same derivation CreateLearningPathPage uses; since DEC-414 that is the one КМУ № 55 table, where a word-initial «й» is «y» («йоги» → «yohy»).
         var cut = RenderPage();
 
         cut.Find("input[name='page-title']").Change("Про мою практику йоги");
 
-        cut.WaitForAssertion(() => Assert.Contains("pro-moiu-praktyku-iohy", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("pro-moiu-praktyku-yohy", cut.Markup));
     }
 
     [Fact]

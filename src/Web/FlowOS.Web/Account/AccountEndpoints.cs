@@ -1081,27 +1081,8 @@ public static class AccountEndpoints
         return candidate;
     }
 
-    private static string Slugify(string value)
-    {
-        var builder = new StringBuilder(value.Length);
-        var lastWasHyphen = false;
-
-        foreach (var ch in value.Trim().ToLowerInvariant())
-        {
-            if (char.IsLetterOrDigit(ch))
-            {
-                builder.Append(ch);
-                lastWasHyphen = false;
-            }
-            else if (!lastWasHyphen && builder.Length > 0)
-            {
-                builder.Append('-');
-                lastWasHyphen = true;
-            }
-        }
-
-        return builder.ToString().Trim('-');
-    }
+    // DEC-414: the one derivation. It used to keep Cyrillic letters (char.IsLetterOrDigit), so a studio named in Ukrainian got a Cyrillic address.
+    private static string Slugify(string value) => FlowOS.BuildingBlocks.Domain.Slugs.SlugDerivation.Derive(value);
 
     private static async Task<IResult> HandleForgotPassword(
         HttpContext ctx,

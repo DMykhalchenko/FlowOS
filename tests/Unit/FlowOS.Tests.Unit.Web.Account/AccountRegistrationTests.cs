@@ -23,7 +23,7 @@ public sealed class AccountRegistrationTests
     [Theory]
     [InlineData("Jane Doe", "jane@example.com", "jane-doe")]
     [InlineData("  Jane   Doe  ", "jane@example.com", "jane-doe")]
-    [InlineData("Café & Co!!", "x@example.com", "café-co")]
+    [InlineData("Café & Co!!", "x@example.com", "cafe-co")]
     public void BuildStudioSlug_Slugifies_Full_Name(string fullName, string email, string expected)
         => Assert.Equal(expected, AccountEndpoints.BuildStudioSlug(fullName, email));
 
