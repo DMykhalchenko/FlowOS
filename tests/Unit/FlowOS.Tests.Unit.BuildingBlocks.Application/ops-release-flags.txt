@@ -33,4 +33,5 @@ Release.Integrations.GoogleMeetLink
 Release.Integrations.PowerSchedule
 Release.Integrations.Zoom
 Release.Integrations.AirAlarmSource
+Release.Platform.OperatorPro
 Release.Menu.OwnPages

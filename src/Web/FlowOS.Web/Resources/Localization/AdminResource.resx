@@ -9832,4 +9832,49 @@
   <data name="Shop.Page.LockedAction" xml:space="preserve">
     <value>Compare plans</value>
   </data>
+  <data name="SubscriptionDetail.GrantPro" xml:space="preserve">
+    <value>Grant Pro</value>
+  </data>
+  <data name="SubscriptionDetail.SuspendPro" xml:space="preserve">
+    <value>Suspend Pro</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.GrantPro" xml:space="preserve">
+    <value>Grant Pro — {0}</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.SuspendPro" xml:space="preserve">
+    <value>Suspend Pro — {0}</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.GrantPro" xml:space="preserve">
+    <value>Granting restores the subscription and removes all charges from it. The reason goes to the Audit.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.SuspendPro" xml:space="preserve">
+    <value>Suspending takes Pro away: the data is kept and Pro can be granted again. The reason goes to the Audit.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.GrantPro" xml:space="preserve">
+    <value>Grant Pro</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.SuspendPro" xml:space="preserve">
+    <value>Suspend Pro</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.PeriodsLabel" xml:space="preserve">
+    <value>How many periods</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.PeriodsPlaceholder" xml:space="preserve">
+    <value>until suspended</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.PeriodsHint" xml:space="preserve">
+    <value>optional · months; empty — until suspended</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrAlreadyGranted" xml:space="preserve">
+    <value>Pro is already granted.</value>
+  </data>
+  <data name="SubscriptionLedger.GrantPro" xml:space="preserve">
+    <value>Grant Pro</value>
+  </data>
+  <data name="SubscriptionLedger.GrantProFind" xml:space="preserve">
+    <value>Space or teacher</value>
+  </data>
+  <data name="SubscriptionLedger.GrantProSearch" xml:space="preserve">
+    <value>Find</value>
+  </data>
 </root>

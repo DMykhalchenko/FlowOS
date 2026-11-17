@@ -414,6 +414,94 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         Assert.Single(_client.StoppedDunning);
     }
 
+    // ── DEC-415 (#10646, behind Release.Platform.OperatorPro) — «Видати Pro» / «Призупинити Pro»: Admin only, a mandatory reason, the key where the domain would accept it.
+
+    private void OperatorProOn(bool admin = true)
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true, admin: admin));
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PlatformOperatorPro));
+    }
+
+    [Theory]
+    [InlineData(SubscriptionViewState.Active, true, false)]
+    [InlineData(SubscriptionViewState.PastDue, true, false)]
+    [InlineData(SubscriptionViewState.Trialing, true, true)]
+    [InlineData(SubscriptionViewState.Suspended, false, true)]
+    [InlineData(SubscriptionViewState.Cancelled, false, true)]
+    public void TheProKeys_StandWhereTheDomainWouldAcceptThem_ForAnAdmin(SubscriptionViewState state, bool suspend, bool grant)
+    {
+        OperatorProOn();
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: state));
+
+        var cut = RenderDetail("studio", Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("sd-sub", cut.Markup));
+        Assert.Equal(suspend, cut.FindAll("[data-testid=suspend-pro]").Count == 1);
+        Assert.Equal(grant, cut.FindAll("[data-testid=grant-pro]").Count == 1);
+    }
+
+    [Fact]
+    public void TheProKeys_AreNotShown_ToAnOperatorWhoIsNotAnAdmin_OrWithTheFlagOff()
+    {
+        OperatorProOn(admin: false);
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.Active));
+        var notAdmin = RenderDetail("studio", Guid.NewGuid());
+        notAdmin.WaitForAssertion(() => Assert.Contains("sd-sub", notAdmin.Markup));
+        Assert.Empty(notAdmin.FindAll("[data-testid=suspend-pro], [data-testid=grant-pro]"));
+    }
+
+    [Fact]
+    public void TheProKeys_AreNotShown_WithTheFlagOff_EvenForAnAdmin()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true, admin: true));
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.Active));
+
+        var cut = RenderDetail("studio", Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("sd-sub", cut.Markup));
+        Assert.Empty(cut.FindAll("[data-testid=suspend-pro], [data-testid=grant-pro]"));
+    }
+
+    [Fact]
+    public void SuspendPro_NeedsAReason_ThenCallsTheClient_AndReloads()
+    {
+        OperatorProOn();
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.Active));
+        var subject = Guid.NewGuid();
+        var cut = RenderDetail("studio", subject);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=suspend-pro]")));
+
+        cut.Find("[data-testid=suspend-pro]").Click();
+        cut.WaitForAssertion(() => Assert.Contains("sas-in", cut.Markup));
+        Assert.True(cut.Find(".sas-primary").HasAttribute("disabled"));
+        cut.Find("#sas-reason").Input("The partnership ended — back to the paid plan");
+        cut.Find(".sas-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_client.ProSuspended));
+        Assert.Equal((SubscriptionSubjectKind.Studio, subject, "The partnership ended — back to the paid plan"), _client.ProSuspended[0]);
+    }
+
+    [Fact]
+    public void GrantPro_CarriesTheReasonAndTheOptionalPeriods_AndSaysAlreadyGrantedInWords()
+    {
+        OperatorProOn();
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.Suspended));
+        _client.GrantProResult = SubscriptionActionResult.Fail("platform.subscription.already_granted");
+        var cut = RenderDetail("studio", Guid.NewGuid());
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=grant-pro]")));
+
+        cut.Find("[data-testid=grant-pro]").Click();
+        cut.WaitForAssertion(() => Assert.Contains("sas-periods", cut.Markup));
+        cut.Find("#sas-periods").Input("6");
+        cut.Find("#sas-reason").Input("Partner demonstration agreed on 12.11");
+        cut.Find(".sas-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_client.ProGranted));
+        Assert.Equal(6, _client.ProGranted[0].Periods);
+        cut.WaitForAssertion(() => Assert.Contains("Pro is already granted.", cut.Markup, StringComparison.Ordinal));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderDetail(string kind, Guid subjectId) =>
         Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, AuthState())
