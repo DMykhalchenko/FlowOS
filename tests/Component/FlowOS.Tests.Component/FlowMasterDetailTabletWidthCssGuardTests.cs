@@ -117,6 +117,19 @@ public sealed class FlowMasterDetailTabletWidthCssGuardTests
         Assert.Matches(new Regex(@"@media \(min-width: 768px\)\s*\{\s*\.fmd-close\s*\{\s*display:\s*flex;"), css);
     }
 
+    // D52-E13 (#10650) — the sheet of a detail on the phone starts 96 px from the top of the screen (boards EventOwner & co, inset 96px 0 0), not at 34% of it; the strip above it follows the same edge.
+    [Fact]
+    public void PhoneSheet_StartsNinetySixPixelsFromTheTop_AndTheStripAboveItFollows()
+    {
+        var css = Read();
+
+        Assert.Matches(new Regex(@"--fmd-sheet-top:\s*calc\(env\(safe-area-inset-top,\s*0px\)\s*\+\s*96px\);"), css);
+        Assert.Matches(new Regex(@"\.fmd--sheet\.fmd-detail-open > \.fmd-detail\s*\{[^}]*top:\s*var\(--fmd-sheet-top\);"), css);
+        Assert.Matches(new Regex(@"\.fmd--sheet\.fmd-detail-open > \.fmd-master\s*\{[^}]*flex:\s*0 0 var\(--fmd-sheet-top\);"), css);
+        // The control: the old percentage is gone from both.
+        Assert.DoesNotMatch(new Regex(@"\.fmd--sheet\.fmd-detail-open > \.fmd-(detail|master)\s*\{[^}]*(top:\s*34%|flex:\s*0 0 34%)"), css);
+    }
+
     private static string Read() => Read("Shared", "FlowMasterDetail.razor.css");
 
     private static string Read(params string[] under)
