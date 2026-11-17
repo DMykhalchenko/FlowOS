@@ -34,7 +34,7 @@ public sealed class PwaManifestTests
         var files = shots.Select(s => s.GetProperty("src").GetString()!)
             .Concat(m.GetProperty("icons").EnumerateArray().Select(i => i.GetProperty("src").GetString()!));
         // The control: the check can fail — a file that is not there is reported by name.
-        Assert.Empty(files.Where(f => !File.Exists(Path.Combine(Wwwroot(), f))));
+        Assert.DoesNotContain(files, f => !File.Exists(Path.Combine(Wwwroot(), f)));
     }
 
     [Fact]
