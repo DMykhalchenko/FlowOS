@@ -26,6 +26,7 @@ INDEX = """# Индекс
 | `/settings` | [`Settings`](canvas/Settings.html) | [`DeskSettings`](canvas/DeskSettings.html) | — | D34 | s | — |
 | `/me/event/{SlotId}` | [`Detail`](canvas/Detail.html) | — | — | — | s | — |
 | `/account/sign-out` | **нет доски** | — | — | — | s | — |
+| `/me/membership` | переадресация на `/me/account`, своих досок нет | — | — | — | s | — |
 | Компонент | Телефон | Десктоп | Состояния | D | Спека | Заметка |
 | `FlowCard` | **нет доски** | — | — | — | s | — |
 | `FlowChip` | [`Chips`](canvas/Chips.html) | — | — | — | s | — |
@@ -61,6 +62,9 @@ def run():
         signout = f"{WEB}/SignOut.razor"
         with open(os.path.join(root, signout), "w", encoding="utf-8") as fh:
             fh.write('@page "/account/sign-out"\n')
+        membership = f"{WEB}/MyMembershipPage.razor"
+        with open(os.path.join(root, membership), "w", encoding="utf-8") as fh:
+            fh.write('@page "/me/membership"\n')
         state_dir = os.path.join(tmp, "tmp")
         os.makedirs(state_dir)
 
@@ -96,6 +100,10 @@ def run():
             )
 
         # --- edit gate
+        check(
+            "a redirect row with no board to open → allowed (flowos-ops#2777)",
+            edit("rd1", membership).returncode == 0,
+        )
         r = edit("s1", page)
         check("UI file, board not opened → blocked", r.returncode == 2)
         check(

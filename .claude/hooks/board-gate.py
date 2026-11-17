@@ -234,6 +234,10 @@ def edit_verdict(root, fp, content, state, index):
             f"draw: send `flowos msg send '{NO_BOARD}: <screen> · <state> · <where in code>'` naming "
             f"`{key}`, take another slice, then this edit is unblocked (#8412)."
         )
+    if not row["boards"]:
+        # A row that names no board and is not «нет доски» (a redirect page: «своих досок нет»,
+        # flowos-ops#2777) has nothing to open; refusing could never be satisfied.
+        return None
     if any(b in state["boards"] for b in row["boards"]):
         return None
     names = ", ".join(f"{b}.html" for b in row["boards"])
