@@ -26,8 +26,19 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult("Y3JvcHBlZA==");
     }
 
-    // #7359 — «Додати зал» keeps its flat form whatever the premises-wizard flag says: the wizard is the entry «Новий простір»
-    // (`/practitioner/spaces/new`), and the hall path of the wizard is not built yet. Both states are tested because staging runs the flag ON.
+    // #10644 (D16, slice 5b-5) — with the premises-wizard flag on, «Додати зал» is the hall mode of the wizard (it was built and linked from nowhere); with the flag off it is the
+    // flat form; and a form that sent the person here with a returnUrl keeps the flat form, because the wizard does not carry the person back.
+    private void WizardServices()
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SpacesPremisesWizard));
+        Services.AddSingleton<FlowOS.Web.Admin.IPremisesClient>(new PremisesWizardHostTests.FakePremisesClient());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPremisesHallCreator>());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPremisesSpaceCreator>());
+        Services.AddScoped<FlowOS.Web.Practitioner.PremisesWizardSession>();
+        Services.AddSingleton<FlowOS.Web.Leasing.IRentalTermsClient>(new PremisesWizardHostTests.FakeRentalTermsClient());
+    }
+
     [Fact]
     public void PremisesWizardFlag_Off_ShowsTheFlatForm_AndNoWizard()
     {
@@ -38,10 +49,23 @@ public sealed class CreateHallPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void PremisesWizardFlag_On_StillShowsTheFlatForm_NotTheWizard()
+    public void PremisesWizardFlag_On_ShowsTheTwoStepHallWizard_NotTheFlatForm()
     {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SpacesPremisesWizard));
+        WizardServices();
+
+        var cut = RenderPage(_tenantId);
+
+        Assert.NotEmpty(cut.FindAll(".wiz"));
+        Assert.Equal(2, cut.FindAll(".wiz-seg").Count);
+        Assert.NotEmpty(cut.FindAll("input[name=premises-hall-name]"));
+        Assert.Empty(cut.FindAll("input[name=hall-name]"));
+    }
+
+    [Fact]
+    public void PremisesWizardFlag_On_WithAReturnUrl_KeepsTheFlatForm()
+    {
+        WizardServices();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/practitioner/venues/new?returnUrl=%2Fpractitioner%2Fevents%2Fnew");
 
         var cut = RenderPage(_tenantId);
 
