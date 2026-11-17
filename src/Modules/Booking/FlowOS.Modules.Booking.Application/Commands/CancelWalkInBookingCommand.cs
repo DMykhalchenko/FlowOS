@@ -8,7 +8,8 @@ namespace FlowOS.Modules.Booking.Application.Commands;
 // #7328 — the compensation for CreateWalkInBookingCommand: the booking was made, the presence mark that was
 // to follow it in the same action was refused, so the booking is withdrawn. Not CancelBookingCommand: that is
 // the person's own cancellation and is refused past the window, which a walk-in always is.
-public sealed record CancelWalkInBookingCommand(TenantId TenantId, BookingId BookingId);
+// `LeftUnmarked`: the host cancels, from «Walk-in без відмітки» (#7921), a walk-in nobody marked — not the automatic rollback, so no five-minute window.
+public sealed record CancelWalkInBookingCommand(TenantId TenantId, BookingId BookingId, bool LeftUnmarked = false);
 
 public sealed class CancelWalkInBookingHandler
 {
@@ -26,7 +27,10 @@ public sealed class CancelWalkInBookingHandler
         var booking = await _repository.FindAsync(command.BookingId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("booking.not_found");
 
-        booking.CancelBecauseWalkInAdmissionFailed(_clock.GetUtcNow());
+        if (command.LeftUnmarked)
+            booking.CancelBecauseWalkInLeftUnmarked(_clock.GetUtcNow());
+        else
+            booking.CancelBecauseWalkInAdmissionFailed(_clock.GetUtcNow());
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return BookingDto.From(booking);

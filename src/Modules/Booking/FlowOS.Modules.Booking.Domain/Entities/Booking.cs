@@ -859,6 +859,28 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.WalkInAdmissionFailed));
     }
 
+    // #7921 / DEC-362 — a walk-in booking nobody marked present, which the host chose to cancel from «Walk-in без відмітки». That item exists only ten minutes after the booking, so
+    // the five-minute window of CancelBecauseWalkInAdmissionFailed is closed by then — by design: that rollback is automatic and must not undo a booking whose money may be
+    // involved, while this one is the host's own decision. The reason and the event are the same ones: the admission did not complete, and the person is told nothing.
+    // Only a walk-in that still stands; idempotent, like every cancel here.
+    public void CancelBecauseWalkInLeftUnmarked(DateTimeOffset nowUtc)
+    {
+        if (Status == BookingStatus.Cancelled)
+        {
+            return;
+        }
+
+        if (Source != BookingSource.WalkIn || Status != BookingStatus.Confirmed)
+        {
+            throw new InvalidOperationException("booking.walk_in_rollback_not_allowed");
+        }
+
+        Status = BookingStatus.Cancelled;
+        CancelledAtUtc = nowUtc;
+        CancellationReasonCode = BookingCancellationReasons.WalkInAdmissionFailed;
+        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.WalkInAdmissionFailed));
+    }
+
     // DEC-236 item 5 / #7385 — the class this booking was made for was an in-person one in a hall and has since been moved online. The student may
     // leave, outside the ordinary participant window, because what they signed up for changed; the refund and the restored visit follow from
     // the BookingCancelled every consumer already reads, under a reason code they can tell apart.

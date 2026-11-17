@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board ActualWalkInUnmarkedSheet (DEC-362): who came without a mark, the class in hairline rows. Tokens only. */
+.wus { display: flex; flex-direction: column; gap: 12px; padding: 8px 24px 96px; }
+.wus-who { margin: 0; font: 500 22px/1.25 var(--display); color: var(--sumi); }
+.wus-name { font-weight: 600; }
+.wus-sub { font-weight: 400; color: var(--sumi-2); }
+.wus-facts { margin: 0; }
+.wus-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 48px; padding: 10px 0; border-bottom: 1px solid var(--line-1); }
+.wus-row dt { flex: none; font-size: 12px; color: var(--sumi-2); }
+.wus-row dd { margin: 0; text-align: right; font-size: 15px; color: var(--sumi); }
+.wus-notice { margin: 0; font-size: 13px; color: var(--sumi-2); }
+
+.wus-foot { display: none; }
+@media (min-width: 768px) {
+    .wus { padding-bottom: 0; }
+    .wus-foot { display: block; margin: 24px -24px 0; }
+}
