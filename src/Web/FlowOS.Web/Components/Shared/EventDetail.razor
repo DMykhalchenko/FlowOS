@@ -1340,7 +1340,7 @@
            criteria) rather than one pass/fail line for the whole batch. *@
         @* #7451 (D24-C4) — «Написати записаним»: the host's one message to everyone booked, into each person's own conversation. A step like
            the others (§6b): the body is the text, the dock is «Надіслати M людям». The step reads and writes through ISendToBookedClient, which
-           is NotFound to anyone but the owner and administrators of the space, so it needs no gate of its own beyond the dock key's. *@
+           is NotFound to anyone but the owner, the administrators of the space and the leader of THIS class (DEC-416), so it needs no gate of its own beyond the dock key's. *@
         @if (_step == Step.WriteToBooked && _model?.TenantId is { } writeTenant)
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.WriteToBooked.Aria"]" @ref="_stepRef">
@@ -3058,7 +3058,9 @@ else if (payOptions.Length == 1)
 
             // #7451 (D24-C4) — «Розсилка»: the ownership gate of «Змінити» (_canEdit), not withheld once the class began, and
             // absent on a cancelled one — the cancel already told the booked, and this key is not the way to say it again.
-            if (_canEdit && _model.Status != "Cancelled" && !IsDraftClass)
+            // #10655 layer 2 (EventTeacher / DeskEventTeacher, DEC-416) — the leader of a class in a space she does not host has «Розсилка» too, and nothing else of the host's: no «Змінити», no «Скасувати»
+            // (those stay on _canEdit). ISendToBookedClient answers her for THIS class only; in the conduct window «Провести заняття» joins below and the grid puts the two in cells 1 and 3.
+            if ((_canEdit || _ownerLeaderOnly) && _model.Status != "Cancelled" && !IsDraftClass)
             {
                 keys.Add(new DockKey(Localizer["Detail.Broadcast"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
             }
@@ -3279,7 +3281,7 @@ else if (payOptions.Length == 1)
 
             // #8251 — the boards draw the dock of the class's host (EventOwner, EventTeacher) and of a booked student (EventStudent) without «Назад»: the sheet closes by swipe or a tap on the scrim
             // (21f §2), and the keys the board names are the whole dock. A host or a student with nothing else to offer keeps «Назад» — never a dead end.
-            if (keys.Count > 1 && _model.TenantId is not null && (_canEdit || _myBookingId is not null))
+            if (keys.Count > 1 && _model.TenantId is not null && (_canEdit || _ownerLeaderOnly || _myBookingId is not null))
                 keys.RemoveAt(0);
 
             // EventFollower (owner, 2026-10-22): the follower's dock is ONE wide «Записатися» in a sheet (opened from «Календар» / «Актуальне»), which closes by swipe or scrim; on the page
@@ -3537,11 +3539,11 @@ else if (payOptions.Length == 1)
     private WriteToBookedStep? _writeToBooked;
     private int _writeToBookedReady;
 
-    // Host-only, never on a cancelled class; unlike «Додати запис» it is NOT time-gated: telling the people booked into a class that
+    // The host's, and the leader's of this class (DEC-416); never on a cancelled class; unlike «Додати запис» it is NOT time-gated: telling the people booked into a class that
     // already began (or finished) is a legitimate message.
     private Task OpenWriteToBooked()
     {
-        if (_busy || _model is null || !_canEdit || _model.TenantId is null)
+        if (_busy || _model is null || !(_canEdit || _ownerLeaderOnly) || _model.TenantId is null)
             return Task.CompletedTask;
         _writeToBookedReady = 0;
         EnterStep(Step.WriteToBooked);

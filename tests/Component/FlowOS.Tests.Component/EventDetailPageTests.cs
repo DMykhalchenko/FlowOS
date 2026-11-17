@@ -3960,6 +3960,46 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(3, cut.FindAll(".eov-strip .eov-cell").Count);
     }
 
+    // #10655 layer 2 (boards EventTeacher / DeskEventTeacher, DEC-416) — the leader's dock is «Розсилка» ONLY: «Змінити» and «Скасувати» are the host's, and «Назад» is not drawn.
+    [Fact]
+    public void TheLeadersDock_IsTheBroadcastKeyAlone_WithNoEditNoCancelAndNoBack()
+    {
+        Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => new FakeSendToBooked(withAccount: 2, withoutAccount: 0));
+        var (_, _, _, _, cut) = RenderCannotCome(roster: OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole.Leader));
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
+
+        Assert.Equal(["Broadcast"], dock.AllKeys().Select(k => k.Label));
+    }
+
+    [Fact]
+    public async Task TheLeadersBroadcastKey_OpensTheStep_ThatReadsThroughTheClientAsHer()
+    {
+        JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var fake = new FakeSendToBooked(withAccount: 2, withoutAccount: 1);
+        Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => fake);
+        var (_, _, _, _, cut) = RenderCannotCome(roster: OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole.Leader));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Broadcast").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal("3 people", cut.Find(".wtb-to-count").TextContent));
+    }
+
+    [Fact]
+    public void ALeaderWhoseRosterIsRefused_HasNoBroadcastKey()
+    {
+        Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => new FakeSendToBooked(withAccount: 2, withoutAccount: 0));
+        var (_, _, _, _, cut) = RenderCannotCome(roster: null);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ev-where, [data-testid=leader-cannot-come]")));
+
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Broadcast");
+    }
+
     [Fact]
     public void TheLeaderOfAnotherSpacesClass_SeesTheRow_AndItsLinkOpensTheStep()
     {
