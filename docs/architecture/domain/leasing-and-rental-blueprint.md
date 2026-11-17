@@ -63,6 +63,10 @@ There is no consumer of `BookingCancelled` that «returns the visit», and none 
 | The marker of the rental window in `HostLeaseActivated` | **Yes**, a P2 task (#7918). |
 | The membership visit | See the row for #7919 in §3b: no consumer means a bug S2. |
 
+## 3c-1. Built for #7918: the marker of the rental window
+
+`HostLeaseActivated` carries `ForRentalWindow` — `true` from `HostLease.GrantForRental` (a confirmed hall rental: its hours are taken), `false` from `Propose` + `Accept` (a standing grant: leave to create classes over weeks, which takes no hour by itself). Scheduling's `LeasedHostGrant` keeps it (`for_rental_window`), and `GetHallOccupancyHandler` paints `Rented` only from a grant that has it set; a class a renter creates under a standing grant is a slot and paints its own hours as before. Rows and outbox messages from before the marker are read by the length of the window — up to 25 hours (a rental never crosses midnight, B-2) is a rental, longer is a standing grant; the migration backfills the same way, and a short standing grant read as a rental only keeps its hours painted, the side that cannot double-book.
+
 ## 3d. «Знайти зал» — who sees what (owner's ruling of 2026-10-18, 09:30; built in #7361 slice 1)
 
 The search reads across studios, so what leaves a studio is decided once and pinned by the shape of `FoundHall` (`FoundHallPrivacyTests`).

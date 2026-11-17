@@ -96,6 +96,33 @@ public sealed class GetHallOccupancyHandlerTests
         Assert.Equal(22, day.FreeHours);
     }
 
+    // #7918 — a month of leave to create classes in this hall is not a month of the hall taken: the grant paints nothing, and the classes
+    // the renter creates inside it are the slots that do. A confirmed rental window on the same hall still takes exactly its hours.
+    [Fact]
+    public async Task AMonthLongStandingGrant_TakesNoHour_WhileARentalWindowInsideItTakesItsOwn()
+    {
+        var handler = await HandlerAsync();
+        var teacher = PlatformActorId.New();
+        _grants.Add(LeasedHostGrant.Project(
+            Guid.NewGuid(), _studio, teacher, _hall.Id, 0, LocalToUtc(Monday.AddDays(-10), 0), LocalToUtc(Monday.AddDays(20), 0), LongBefore,
+            forRentalWindow: false));
+        _grants.Add(LeasedHostGrant.Project(
+            Guid.NewGuid(), _studio, PlatformActorId.New(), _hall.Id, 0, LocalToUtc(Monday, 16), LocalToUtc(Monday, 18), LongBefore,
+            forRentalWindow: true));
+        await AddClassAsync(SlotOwner.Practitioner(teacher), 9, 10);
+
+        var days = await handler.HandleAsync(Query(days: 3), default);
+
+        var monday = days[0];
+        Assert.Equal(HallHourKind.Rented, At(monday, 9));
+        Assert.Equal(HallHourKind.Free, At(monday, 12));
+        Assert.Equal(HallHourKind.Rented, At(monday, 16));
+        Assert.Equal(HallHourKind.Rented, At(monday, 17));
+        Assert.Equal(HallHourKind.Free, At(monday, 18));
+        Assert.Equal(21, monday.FreeHours);
+        Assert.All(days.Skip(1), d => Assert.Equal(24, d.FreeHours));
+    }
+
     [Fact]
     public async Task AGrantForNoParticularHall_IsAStandingPermission_NotAnOccupation()
     {
