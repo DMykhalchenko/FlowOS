@@ -2059,6 +2059,7 @@ public static class AccountEndpoints
 
     private static async Task<IResult> HandleResetPassword(
         UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
         IdentityTokenDiagnosis tokenDiagnosis,
         IOtherSessionsRevoker otherSessions,
         [Microsoft.AspNetCore.Mvc.FromForm] ResetPasswordRequest request)
@@ -2094,6 +2095,15 @@ public static class AccountEndpoints
 
         // DEC-295 item 2 (#7539): a reset rotates the stamp, which the cookies notice; the refresh tokens of other clients do not.
         await otherSessions.RevokeAsync(user.Id);
+
+        // DEC-294 item 4 (#7537, board NewPassword «Зберегти й увійти»): the person who proved the address by the link and chose the password stays signed in HERE, on the
+        // device that asked; every other one was just signed out by the stamp the reset rotated. Only where an ordinary sign-in would be allowed: an operator's lock is not
+        // disclosed by this door (it answers the plain «done» screen, as before), and an account that may not sign in yet is not signed in by a password change.
+        if (!user.IsOperatorLocked && !await userManager.IsLockedOutAsync(user) && await signInManager.CanSignInAsync(user))
+        {
+            await signInManager.SignInAsync(user, isPersistent: false);
+            return Results.Redirect(SanitizeReturnUrl(null));
+        }
 
         return Results.Redirect("/account/reset-password?done=true");
     }
