@@ -7,6 +7,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Conversations.Application;
 using FlowOS.Modules.Conversations.Application.Commands;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -32,8 +33,9 @@ public sealed record SendToBookedOutcome(int Sent, int WithoutAccount, IReadOnly
 // come from Booking, who has an account from CRM, and each message is an ordinary `SendMessage` as the SPACE into that person's own
 // conversation, so they never see each other and their replies arrive in the same personal threads.
 //
-// Only the owner and administrators of the space may ask, for a class of that space: anyone else, and a class that is not the space's, is
-// the same NotFound (INV-PRIV-003). That is also the whole of «the names go to nobody else» — the names are not on any other path.
+// Only the owner and administrators of the space, and the leader of THAT class (DEC-416), may ask, for a class of that space: anyone else,
+// and a class that is not the space's, is the same NotFound (INV-PRIV-003). That is also the whole of «the names go to nobody else» — the
+// names are not on any other path.
 //
 // Resolved per operation from a fresh scope (ADR-0014, #2453); each send runs in its OWN scope, so a person it cannot be written to (no
 // basis, an erased account) never leaves a half-failed context behind for the next one.
@@ -66,8 +68,14 @@ public sealed class SendToBookedClient : ISendToBookedClient
         Guid actorId, Guid tenantId, Guid slotId, string? text, CancellationToken cancellationToken)
     {
         BookedRecipientsView? view;
+        bool asLeader;
         await using (var scope = _scopeFactory.CreateAsyncScope())
+        {
             view = await ReadAsync(scope.ServiceProvider, actorId, tenantId, slotId, cancellationToken).ConfigureAwait(false);
+            asLeader = view is not null
+                && !await scope.ServiceProvider.GetRequiredService<ISpaceAuthority>()
+                    .IsOwnerOrAdminAsync(new PlatformActorId(actorId), new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+        }
 
         if (view is null)
             return ConversationsResult<SendToBookedOutcome>.NotFound();
@@ -87,6 +95,8 @@ public sealed class SendToBookedClient : ISendToBookedClient
 
         var author = new PlatformActorId(actorId);
         var space = ConversationParty.Space(new TenantId(tenantId));
+        // DEC-416: the leader writes as the space only for THIS class, and the class is what lets Conversations tell the broadcast from any other write.
+        MessageContext? context = asLeader ? new MessageContext(PartyAccess.ClassContextKind, slotId) : null;
         var sent = 0;
         var refused = new List<string>();
 
@@ -97,7 +107,7 @@ public sealed class SendToBookedClient : ISendToBookedClient
             {
                 await scope.ServiceProvider.GetRequiredService<SendMessageHandler>()
                     .HandleAsync(
-                        new SendMessageCommand(author, space, ConversationParty.Person(new PlatformActorId(recipient.ActorId)), text),
+                        new SendMessageCommand(author, space, ConversationParty.Person(new PlatformActorId(recipient.ActorId)), text, context),
                         cancellationToken)
                     .ConfigureAwait(false);
                 sent++;
@@ -111,17 +121,21 @@ public sealed class SendToBookedClient : ISendToBookedClient
         return ConversationsResult<SendToBookedOutcome>.Success(new SendToBookedOutcome(sent, view.WithoutAccount, refused));
     }
 
-    // null is NotFound: the person is not an owner or administrator of the space, or the class is not the space's.
+    // null is NotFound: the class is not the space's, or the person is neither an owner/administrator of the space nor the leader of THIS class
+    // (DEC-416) — a leader of another class of the same space is the same NotFound.
     private static async Task<BookedRecipientsView?> ReadAsync(
         IServiceProvider sp, Guid actorId, Guid tenantId, Guid slotId, CancellationToken cancellationToken)
     {
         var tenant = new TenantId(tenantId);
-        if (!await sp.GetRequiredService<ISpaceAuthority>()
-                .IsOwnerOrAdminAsync(new PlatformActorId(actorId), tenant, cancellationToken).ConfigureAwait(false))
-            return null;
+        var actor = new PlatformActorId(actorId);
 
         if (await sp.GetRequiredService<IScheduleSlotRepository>()
                 .FindAsync(new SchedulingSlotId(slotId), tenant, cancellationToken).ConfigureAwait(false) is null)
+            return null;
+
+        if (!await sp.GetRequiredService<ISpaceAuthority>().IsOwnerOrAdminAsync(actor, tenant, cancellationToken).ConfigureAwait(false)
+            && !await sp.GetRequiredService<IsActorSlotInstructorHandler>()
+                .HandleAsync(new IsActorSlotInstructorQuery(new SchedulingSlotId(slotId), actor), cancellationToken).ConfigureAwait(false))
             return null;
 
         // Only people who HOLD a seat: a confirmed booking by a CRM client. A requested or cancelled one is not «записаний».

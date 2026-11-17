@@ -14,9 +14,37 @@ namespace FlowOS.Modules.Conversations.Application;
 /// </summary>
 public sealed class PartyAccess
 {
-    private readonly ISpaceAuthority _authority;
+    // The class-broadcast grant is optional so a host that registers none keeps today's rule: a space is written for by its owner or an administrator.
+    public const string ClassContextKind = "class";
 
-    public PartyAccess(ISpaceAuthority authority) => _authority = authority;
+    private readonly ISpaceAuthority _authority;
+    private readonly IClassBroadcastAuthority? _classBroadcast;
+
+    public PartyAccess(ISpaceAuthority authority, IClassBroadcastAuthority? classBroadcast = null)
+    {
+        _authority = authority;
+        _classBroadcast = classBroadcast;
+    }
+
+    /// <summary>
+    /// The check for SENDING. Everything <see cref="EnsureMayActAsAsync"/> allows, plus the one narrow case of DEC-416: the leader of a class
+    /// writing as the space to a person booked on that very class, the class named by <paramref name="context"/>. Nothing else widens.
+    /// </summary>
+    public async Task EnsureMaySendAsAsync(
+        PlatformActorId actor, ConversationParty onBehalfOf, ConversationParty counterpart, MessageContext? context, CancellationToken cancellationToken)
+    {
+        if (onBehalfOf.IsSpace
+            && counterpart.IsPerson
+            && _classBroadcast is not null
+            && context is { Kind: ClassContextKind } classContext
+            && !await _authority.IsOwnerOrAdminAsync(actor, new TenantId(onBehalfOf.Id), cancellationToken).ConfigureAwait(false)
+            && await _classBroadcast
+                .MayBroadcastAsync(actor, new TenantId(onBehalfOf.Id), classContext.Id, new PlatformActorId(counterpart.Id), cancellationToken)
+                .ConfigureAwait(false))
+            return;
+
+        await EnsureMayActAsAsync(actor, onBehalfOf, cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task EnsureMayActAsAsync(PlatformActorId actor, ConversationParty party, CancellationToken cancellationToken)
     {
