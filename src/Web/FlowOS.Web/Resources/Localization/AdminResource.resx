@@ -61,6 +61,45 @@
   <data name="Plans.PageTitle" xml:space="preserve">
     <value>Pro subscription</value>
   </data>
+  <data name="Plans.TariffTitle" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="Plans.StateFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Plans.StateFreeNote" xml:space="preserve">
+    <value>no charge</value>
+  </data>
+  <data name="Plans.StatePro" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="Plans.StateProUntil" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
+  <data name="Plans.WeekHeading" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="Plans.WeekRange" xml:space="preserve">
+    <value>Mon–Sun</value>
+  </data>
+  <data name="Plans.LimitHalls" xml:space="preserve">
+    <value>Halls for rent</value>
+  </data>
+  <data name="Plans.LimitOnline" xml:space="preserve">
+    <value>Online classes</value>
+  </data>
+  <data name="Plans.UsedOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Plans.WithPro" xml:space="preserve">
+    <value>With Pro</value>
+  </data>
+  <data name="Plans.Unlimited" xml:space="preserve">
+    <value>no limit</value>
+  </data>
+  <data name="Plans.Activate" xml:space="preserve">
+    <value>Activate Pro</value>
+  </data>
   <data name="Plans.Title" xml:space="preserve">
     <value>Unlock Pro</value>
   </data>

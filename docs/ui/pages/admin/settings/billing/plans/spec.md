@@ -11,6 +11,10 @@
 | **Эталон** | TRC-BILLING-001 → `docs/ui/blueprints/packaging-pricing-entitlement-ux.md` (capabilities × plans) · `docs/ui/blueprints/billing-subscription-ux.md` |
 | **Status** | **partially real (#4477, re-priced #4531/DEC-093, subject-kind-priced #4537, offer-acceptance #4890)** — the ONE paid tier (Pro), priced by period AND subject kind. This page always purchases FOR A TENANT (`GetForTenantAsync`/`StartPurchaseForTenantAsync`), i.e. a Studio subject, so it displays and charges the Studio rate: 1500 / 8100 / 15000 UAH — month / six-month / year (a solo Practitioner subject, reached from a different surface, pays 500 / 2700 / 5000 instead). Purchases for real via the STAND'S CONFIGURED acquirer's hosted capture (#5162 — `PlatformBilling:Provider`, ADR-0020; LiqPay until the owner's 2026-09-05 ruling, Monobank after it) and renews at that same period; the full capabilities × plans grid and the billing account (manage/cancel/invoices) are still pending (#4402/pricing catalogue, #3184) |
 
+## The first screen — board Tariff (#10589, D23-R1)
+
+The page opens with the board `Tariff`, not with the purchase: the title «Тариф»; the state («Без Pro · безкоштовно», or «Pro · до <дата>»); for a space without Pro «Цього тижня · пн–нд» with two limit lines as bars — «Зали в оренду N з M» and «Онлайн-заняття N з M», the exhausted one in the key rose; «З Pro» with «без ліміту» for both; the dock key «Активувати Pro» leading to the purchase cards below. The numbers come from the guards' own reads (Leasing `GetRentableHallQuota`, Scheduling `GetOnlineWeekQuota`), never from literals; a failed read hides the bars instead of showing zero. A Pro space sees the state and «З Pro» only. The space name above the title of the board is not drawn yet.
+
 ## Purpose
 
 The **in-app upgrade destination**: the capabilities × plans comparison a non-Pro studio reaches when it wants to unlock a Pro feature. This is the single surface every "Upgrade to unlock" path lands on — the in-ring **«Розблокувати Pro»** assist row (below), a locked-feature affordance, and Studio Settings → Billing.

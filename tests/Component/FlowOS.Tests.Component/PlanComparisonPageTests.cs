@@ -1,5 +1,11 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Leasing;
+using FlowOS.Web.Scheduling;
+using NSubstitute;
 using FlowOS.Modules.Platform.Application.Billing;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Web.Billing;
@@ -25,6 +31,43 @@ public sealed class PlanComparisonPageTests : FlowOSTestContext
     public PlanComparisonPageTests()
     {
         Services.AddSingleton<ISubscriptionBillingClient>(_client);
+        _rent.GetQuotaAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(new RentableHallQuotaDto(1, 1));
+        _online.GetAsync(Arg.Any<TenantId?>(), Arg.Any<PlatformActorId?>(), Arg.Any<IReadOnlyCollection<DateTimeOffset>>(), Arg.Any<OnlineWeekSeries?>(), Arg.Any<CancellationToken>())
+            .Returns(new OnlineWeekQuota(1, true, new DateOnly(2026, 11, 16), 0));
+        Services.AddSingleton(_rent);
+        Services.AddSingleton(_online);
+    }
+
+    private readonly IRentalTermsClient _rent = Substitute.For<IRentalTermsClient>();
+    private readonly IOnlineWeekQuotaClient _online = Substitute.For<IOnlineWeekQuotaClient>();
+
+    // Board Tariff (#10589): a free space sees its week's limits, the numbers read from the guards' own handlers; a Pro one sees no limits.
+    [Fact]
+    public void Free_ShowsTheWeeksLimits_AsUsedOfCap_AndTheRowsWithPro()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null, false, false);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(["1 of 1", "0 of 1"], cut.FindAll(".pc-use-num").Select(n => n.TextContent.Trim()).ToArray());
+            Assert.Single(cut.FindAll(".pc-use-num.pc-use-full"));
+            Assert.Equal(2, cut.FindAll(".pc-row").Count);
+            Assert.Equal("Free", cut.Find(".pc-state-name").TextContent.Trim());
+        });
+    }
+
+    [Fact]
+    public void Pro_ShowsNoWeekLimits()
+    {
+        _client.View = new SubscriptionBillingView(SubscriptionViewState.Active, null, new DateTimeOffset(2027, 1, 5, 0, 0, 0, TimeSpan.Zero), null, null, null, false, true);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("Pro", cut.Find(".pc-state-name").TextContent.Trim()));
+        Assert.Empty(cut.FindAll(".pc-use"));
+        _rent.DidNotReceive().GetQuotaAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
