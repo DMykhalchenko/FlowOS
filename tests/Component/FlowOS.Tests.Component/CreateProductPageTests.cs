@@ -289,5 +289,7 @@ public sealed class CreateProductPageTests : FlowOSTestContext
 
         public Task<OrderDto> CancelOrderAsync(TenantId tenantId, Guid orderId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<OrderDto> IssueOrderAsync(TenantId tenantId, Guid orderId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ProductDto> SetLowStockThresholdAsync(TenantId tenantId, Guid productId, int? threshold, CancellationToken ct) => throw new NotSupportedException();
     }
 }

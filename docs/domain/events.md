@@ -1101,6 +1101,15 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: cancellation idempotent per order
 
+### OrderIssued
+- Classification: Domain Event
+- Description: The goods of a confirmed order were handed to the buyer («Видати», D30-K6, DEC-287). `OrderStatus.Issued = 4`, appended at the end of the persisted enum.
+- Producer Context: Shop (`Order.Issue`)
+- Consumer Contexts: none yet (the Payments settle-then-issue step is #7514)
+- Required Data: TenantId, OrderId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: issuing once — a second `Issue` is refused (`shop.order_already_issued`), a cancelled order is not issuable (`shop.order_not_issuable`)
+
 ### OrderFulfilled
 - Classification: Integration Event
 - Description: Order fulfillment completed.

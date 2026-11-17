@@ -18,6 +18,7 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     public long TotalKopecks { get; private set; }
     public DateTimeOffset PlacedAt { get; private set; }
     public DateTimeOffset? CancelledAt { get; private set; }
+    public DateTimeOffset? IssuedAt { get; private set; }
     public IReadOnlyList<OrderLineItem> LineItems => _lineItems.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -42,6 +43,17 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         order.TotalKopecks = lineItems.Sum(l => l.LineTotalKopecks);
         order._events.Add(new OrderPlaced(tenantId, order.Id, clientId, order.TotalKopecks, now));
         return order;
+    }
+
+    // «Видати» — the goods are handed to the buyer, once. A second call is refused, not ignored: a hand-over repeated
+    // by a double tap must not look like a second hand-over (D30-S2, D30-K6). Only a confirmed order can be issued.
+    public void Issue(DateTimeOffset now)
+    {
+        if (Status == OrderStatus.Issued) throw new InvalidOperationException("shop.order_already_issued");
+        if (Status != OrderStatus.Confirmed) throw new InvalidOperationException("shop.order_not_issuable");
+        Status = OrderStatus.Issued;
+        IssuedAt = now;
+        _events.Add(new OrderIssued(TenantId, Id, now));
     }
 
     public void Cancel(DateTimeOffset now)

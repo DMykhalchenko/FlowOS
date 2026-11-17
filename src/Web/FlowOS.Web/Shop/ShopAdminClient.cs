@@ -50,6 +50,8 @@ public interface IShopAdminClient
     Task<PagedResult<OrderDto>> GetOrdersAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken);
     Task<OrderDto> PlaceOrderAsync(TenantId tenantId, Guid clientId, IReadOnlyList<OrderItemRequest> items, CancellationToken cancellationToken);
     Task<OrderDto> CancelOrderAsync(TenantId tenantId, Guid orderId, CancellationToken cancellationToken);
+    Task<OrderDto> IssueOrderAsync(TenantId tenantId, Guid orderId, CancellationToken cancellationToken);
+    Task<ProductDto> SetLowStockThresholdAsync(TenantId tenantId, Guid productId, int? threshold, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handler from a fresh DI child scope instead of constructor-injecting it, so
@@ -160,4 +162,12 @@ public sealed class ShopAdminClient : IShopAdminClient
     public Task<OrderDto> CancelOrderAsync(TenantId tenantId, Guid orderId, CancellationToken cancellationToken)
         => InScopeAsync<CancelOrderHandler, OrderDto>(
             h => h.HandleAsync(new CancelOrderCommand(tenantId, new OrderId(orderId)), cancellationToken));
+
+    public Task<OrderDto> IssueOrderAsync(TenantId tenantId, Guid orderId, CancellationToken cancellationToken)
+        => InScopeAsync<IssueOrderHandler, OrderDto>(
+            h => h.HandleAsync(new IssueOrderCommand(tenantId, new OrderId(orderId)), cancellationToken));
+
+    public Task<ProductDto> SetLowStockThresholdAsync(TenantId tenantId, Guid productId, int? threshold, CancellationToken cancellationToken)
+        => InScopeAsync<SetLowStockThresholdHandler, ProductDto>(
+            h => h.HandleAsync(new SetLowStockThresholdCommand(tenantId, new ProductId(productId), threshold), cancellationToken));
 }

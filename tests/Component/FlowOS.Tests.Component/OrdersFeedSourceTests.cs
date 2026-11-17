@@ -141,5 +141,7 @@ public sealed class OrdersFeedSourceTests
         public Task<PagedResult<OrderDto>> GetOrdersAsync(TenantId tenantId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
         public Task<OrderDto> PlaceOrderAsync(TenantId tenantId, Guid clientId, IReadOnlyList<OrderItemRequest> items, CancellationToken ct) => throw new NotSupportedException();
         public Task<OrderDto> CancelOrderAsync(TenantId tenantId, Guid orderId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<OrderDto> IssueOrderAsync(TenantId tenantId, Guid orderId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ProductDto> SetLowStockThresholdAsync(TenantId tenantId, Guid productId, int? threshold, CancellationToken ct) => throw new NotSupportedException();
     }
 }

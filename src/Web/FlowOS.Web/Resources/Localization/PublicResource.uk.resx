@@ -1894,6 +1894,9 @@
   <data name="OrderStatus.Cancelled" xml:space="preserve">
     <value>Скасовано</value>
   </data>
+  <data name="OrderStatus.Issued" xml:space="preserve">
+    <value>Видано</value>
+  </data>
   <data name="Feed.GroupMemberships" xml:space="preserve">
     <value>Абонементи</value>
   </data>
