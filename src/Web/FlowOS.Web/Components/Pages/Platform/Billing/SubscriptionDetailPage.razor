@@ -12,6 +12,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject ISubscriptionAdminClient Subscriptions
 @inject IPlatformRoleGate Roles
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<SubscriptionDetailPage> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -41,6 +42,21 @@
                         <button type="button" class="sd-act" @onclick="@(() => OpenAction(ActionKind.ExtendTrial))">@Localizer["SubscriptionDetail.ExtendTrial"]</button>
                     }
                     <button type="button" class="sd-act sd-act-danger" @onclick="@(() => OpenAction(ActionKind.Cancel))">@Localizer["SubscriptionDetail.Cancel"]</button>
+                </div>
+            }
+            @* DEC-415 (#10646, behind Release.Platform.OperatorPro) — Admin only: «Призупинити Pro» while the subject holds Pro, «Видати Pro» while it does not (a lapsed row) or is still on trial. The reason is
+               mandatory and goes to the audit; the domain refuses what does not fit (already granted, invalid transition) and the sheet says so in words. *@
+            @if (_isAdmin && OperatorProOn && d0.State is SubscriptionViewState.Trialing or SubscriptionViewState.Active or SubscriptionViewState.PastDue or SubscriptionViewState.Suspended or SubscriptionViewState.Cancelled)
+            {
+                <div class="sd-acts">
+                    @if (d0.State is SubscriptionViewState.Trialing or SubscriptionViewState.Suspended or SubscriptionViewState.Cancelled)
+                    {
+                        <button type="button" class="sd-act" data-testid="grant-pro" @onclick="@(() => OpenAction(ActionKind.GrantPro))">@Localizer["SubscriptionDetail.GrantPro"]</button>
+                    }
+                    @if (d0.State is SubscriptionViewState.Trialing or SubscriptionViewState.Active or SubscriptionViewState.PastDue)
+                    {
+                        <button type="button" class="sd-act" data-testid="suspend-pro" @onclick="@(() => OpenAction(ActionKind.SuspendPro))">@Localizer["SubscriptionDetail.SuspendPro"]</button>
+                    }
                 </div>
             }
         }
@@ -257,6 +273,7 @@
         ReasonLabel="@(action == ActionKind.Cancel ? Localizer["SubscriptionDetail.Sheet.ReasonLabel.Cancel"].Value : Localizer["SubscriptionDetail.Sheet.ReasonLabel"].Value)"
         PrimaryLabel="@Localizer["SubscriptionDetail.Sheet.Primary." + action]"
         ShowDaysField="@(action == ActionKind.ExtendTrial)"
+        ShowPeriodsField="@(action == ActionKind.GrantPro)"
         Danger="@(action == ActionKind.Cancel)"
         Busy="_actionBusy"
         Error="@_actionError"
@@ -285,12 +302,13 @@
     private SubscriptionSubjectKind? _subjectKind;
     private bool _isOperator;
     private bool _isAdmin;
+    private bool OperatorProOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PlatformOperatorPro);
     private OperatorContext _operatorContext = null!;
 
     // #5985/DEC-140 — the five operator actions plus #6063's ConfirmSettlement (the sixth the confirmation
     // sheet's own spec section already accounts for). Not Reactivate/Suspend: DEC-140 still marks both
     // (proposal), so this surface offers no key for either (spec: Operator actions → What's not here).
-    private enum ActionKind { ExtendTrial, RetryCharge, StopDunning, RestartDunning, Cancel, ConfirmSettlement }
+    private enum ActionKind { ExtendTrial, RetryCharge, StopDunning, RestartDunning, Cancel, ConfirmSettlement, GrantPro, SuspendPro }
 
     private ActionKind? _openAction;
     private bool _actionBusy;
@@ -552,6 +570,8 @@
                     ActionKind.StopDunning => await Subscriptions.StopDunningAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
                     ActionKind.RestartDunning => await Subscriptions.RestartDunningAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
                     ActionKind.Cancel => await Subscriptions.CancelAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
+                    ActionKind.GrantPro when _isAdmin && OperatorProOn => await Subscriptions.GrantProAsync(kind, SubjectId, input.Reason, input.Days, _operatorContext, CancellationToken.None),
+                    ActionKind.SuspendPro when _isAdmin && OperatorProOn => await Subscriptions.SuspendProAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
                     _ => throw new ArgumentOutOfRangeException(nameof(action)),
                 };
                 (success, errorCode) = (result.Success, result.ErrorCode);
@@ -595,6 +615,7 @@
         "platform.subscription.dunning_held" => Localizer["SubscriptionDetail.Sheet.ErrDunningHeld"],
         "platform.subscription.dunning_already_held" => Localizer["SubscriptionDetail.Sheet.ErrDunningAlreadyHeld"],
         "platform.subscription.dunning_not_held" => Localizer["SubscriptionDetail.Sheet.ErrDunningNotHeld"],
+        "platform.subscription.already_granted" => Localizer["SubscriptionDetail.Sheet.ErrAlreadyGranted"],
         "platform.subscription.cancellation_already_scheduled" => Localizer["SubscriptionDetail.Sheet.ErrCancellationAlreadyScheduled"],
         // #6063 — ConfirmInvoiceSettlementAsync's own refusals, reachable only through ConfirmSettlement.
         "platform.subscription.invoice_not_found" => Localizer["SubscriptionDetail.Sheet.ErrInvoiceNotFound"],

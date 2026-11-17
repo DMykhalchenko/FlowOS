@@ -64,6 +64,16 @@ public interface ISubscriptionAdminClient
         OperatorContext @operator,
         CancellationToken cancellationToken);
 
+    // DEC-415 (#10646) — «Видати Pro» / «Призупинити Pro»: Admin only (the caller's gate), the reason mandatory and written to the audit in the same unit of work. A subject with no row is granted
+    // by creating one; the domain's own refusals (platform.subscription.already_granted, invalid_transition, not_found, reason_required) come back as the code.
+    Task<SubscriptionActionResult> GrantProAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason, int? validForPeriods,
+        OperatorContext @operator, CancellationToken cancellationToken);
+
+    Task<SubscriptionActionResult> SuspendProAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken);
+
     // #5983 — the invoice detail. Builds its own OperatorContext from operatorId (like
     // IStudiosAdminClient's per-section reads do): opening the detail is itself audited, unlike ListAsync.
     Task<SubscriptionReadResult<SubscriptionDetailView>> GetDetailAsync(
@@ -524,6 +534,44 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
         {
             // platform.subscription.{not_found,invalid_transition,cancellation_already_scheduled,
             // charge_already_in_flight,reason_required} reach the page as codes it localizes.
+            return SubscriptionActionResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<SubscriptionActionResult> GrantProAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason, int? validForPeriods,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<OperatorProHandler>();
+        try
+        {
+            await handler
+                .GrantAsync(new GrantProByOperatorCommand(new SubscriptionSubject(subjectKind, subjectId), reason, validForPeriods, @operator), scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow(), cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionActionResult.Ok();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return SubscriptionActionResult.Fail(ex.Message);
+        }
+    }
+
+    public async Task<SubscriptionActionResult> SuspendProAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<OperatorProHandler>();
+        try
+        {
+            await handler
+                .SuspendAsync(new SuspendProByOperatorCommand(new SubscriptionSubject(subjectKind, subjectId), reason, @operator), scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow(), cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionActionResult.Ok();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
             return SubscriptionActionResult.Fail(ex.Message);
         }
     }

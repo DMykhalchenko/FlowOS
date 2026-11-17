@@ -7,6 +7,7 @@ using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Settings;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Student;
+using Bunit;
 using Bunit.TestDoubles;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -29,6 +30,10 @@ public sealed class MyTeachersOwnPageRedirectTests : FlowOSTestContext
         Services.AddSingleton<IStudentPaymentMethodsClient>(new NoCardsClient());
         Services.AddSingleton<IStudentClient>(new NoProfileClient());
         Services.AddScoped<FlowOS.Web.Security.IClientPermissionCheck, ClaimsRolePermissionCheck>();
+
+        // The redirect leaves the page while it is still being drawn; whatever the shell asks the authentication provider for in that window (not the cascaded value) must be answered, not
+        // thrown as bUnit's «no authorization registered» — which surfaced only on a slower machine (#10622, seen in CI as MissingBunitAuthorizationException).
+        this.AddAuthorization().SetAuthorized("student@example.com");
     }
 
     private string PathAndQuery => new Uri(Services.GetRequiredService<NavigationManager>().Uri).PathAndQuery;

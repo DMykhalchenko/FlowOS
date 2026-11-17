@@ -30,6 +30,17 @@
         }
     }
 
+    @if (ShowPeriodsField)
+    {
+        <label class="sas-lbl" for="sas-periods">@Localizer["SubscriptionDetail.Sheet.PeriodsLabel"]</label>
+        <div class="sas-fld @(PeriodsInvalid ? "sas-bad" : string.Empty)">
+            <input id="sas-periods" type="number" min="1" max="60" inputmode="numeric" placeholder="@Localizer["SubscriptionDetail.Sheet.PeriodsPlaceholder"]"
+                   @bind="_periods" @bind:event="oninput" disabled="@Busy" aria-invalid="@(PeriodsInvalid ? "true" : "false")"
+                   class="sas-in" />
+        </div>
+        <p class="sas-hint">@Localizer["SubscriptionDetail.Sheet.PeriodsHint"]</p>
+    }
+
     @if (ShowReasonField)
     {
         <label class="sas-lbl" for="sas-reason">@ReasonLabel</label>
@@ -60,6 +71,7 @@
     private ElementReference _daysInput;
     private string _reason = string.Empty;
     private int? _days;
+    private int? _periods;
 
     [Parameter, EditorRequired]
     public string Title { get; set; } = string.Empty;
@@ -76,6 +88,10 @@
     /// <summary>Extend trial only — every other action carries no extra field (DEC-140's own action table).</summary>
     [Parameter]
     public bool ShowDaysField { get; set; }
+
+    /// <summary>DEC-415 — «Видати Pro» only: how many billing periods the grant lasts, optional (empty = until suspended). Raised through the same Days slot of <see cref="OnConfirm"/>; no action asks for both fields.</summary>
+    [Parameter]
+    public bool ShowPeriodsField { get; set; }
 
     /// <summary>
     /// False only for Confirm settlement (DEC-140): the invoice reference already typed at issuing time
@@ -112,7 +128,9 @@
 
     private bool DaysValid => !ShowDaysField || _days is >= 1 and <= 14;
 
-    private bool CanConfirm => !Busy && ReasonValid && DaysValid;
+    private bool PeriodsInvalid => ShowPeriodsField && _periods is { } n && n is < 1 or > 60;
+
+    private bool CanConfirm => !Busy && ReasonValid && DaysValid && !PeriodsInvalid;
 
     // Runs once the panel is up (FlowSheet OnOpened): the shell-root host draws it one render after this
     // component's own, so a field @ref is not set during OnAfterRenderAsync.
@@ -131,7 +149,7 @@
         if (!CanConfirm)
             return;
 
-        await OnConfirm.InvokeAsync((ShowReasonField ? _reason.Trim() : string.Empty, ShowDaysField ? _days : null));
+        await OnConfirm.InvokeAsync((ShowReasonField ? _reason.Trim() : string.Empty, ShowDaysField ? _days : ShowPeriodsField ? _periods : null));
     }
 
 

@@ -5323,5 +5323,13 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="PayLink.Err.Amount" xml:space="preserve">
     <value>Enter an amount above zero.</value>
+  <data name="Push.Todo.Title" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Push.Todo.Phone" xml:space="preserve">
+    <value>on this phone</value>
+  </data>
+  <data name="Push.Todo.Ios" xml:space="preserve">
+    <value>add FlowOS to the Home Screen</value>
   </data>
 </root>

@@ -13,6 +13,8 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject ISubscriptionAdminClient Subscriptions
 @inject IPlatformAdminGate PlatformAdmin
+@inject IServiceProvider Services
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<SubscriptionsPage> Logger
@@ -41,6 +43,13 @@
                 <button type="button" class="sb-head-act" disabled="@_isMutating" @onclick="BeginIssue">
                     @Localizer["SubscriptionLedger.IssueInvoice"]
                 </button>
+                @if (_canGrantPro)
+                {
+                    @* DEC-415 (#10646, behind Release.Platform.OperatorPro; board PlatformSubsProGrant) — Admin only: Pro to a subject that may have no row at all. *@
+                    <button type="button" class="sb-head-act" data-testid="grant-pro" disabled="@_isMutating" @onclick="BeginGrantPro">
+                        @Localizer["SubscriptionLedger.GrantPro"]
+                    </button>
+                }
             }
         </div>
         @if (_state == ListState.Ready)
@@ -90,6 +99,64 @@
                     </button>
                     <button type="button" class="sb-key sb-key-primary" disabled="@_isMutating" @onclick="IssueAsync">
                         @Localizer["SubscriptionLedger.IssueSubmit"]
+                    </button>
+                </div>
+            </div>
+        }
+
+        @if (_grantProOpen)
+        {
+            @* The form of the board PlatformSubsProGrant: Суб'єкт (kind + a search by name), Причина (mandatory, goes to the Audit, DEC-306), Скільки періодів (optional; empty = until suspended). *@
+            <div class="sb-form" data-testid="grant-pro-form">
+                @if (!string.IsNullOrWhiteSpace(_grantProMessage))
+                {
+                    <p class="sb-warn flow-inline-message flow-inline-message-error" role="alert">@_grantProMessage</p>
+                }
+                <div class="sb-fld">
+                    <OptionPicker TValue="SubscriptionSubjectKind"
+                                  Name="grant-pro-kind"
+                                  Label="@Localizer["SubscriptionLedger.SubjectKindLabel"]"
+                                  Options="@SubjectKindOptions"
+                                  Required="true"
+                                  Disabled="@_isMutating"
+                                  Value="_grantProKind"
+                                  ValueChanged="OnGrantProKindChanged" />
+                </div>
+                <label class="sb-fld">
+                    <span class="sb-fld-label">@Localizer["SubscriptionLedger.GrantProFind"]</span>
+                    <input class="sb-fld-in" data-testid="grant-pro-term" @bind="_grantProTerm" @bind:event="oninput" disabled="@_isMutating" />
+                </label>
+                <button type="button" class="sb-key" data-testid="grant-pro-search" disabled="@_isMutating" @onclick="SearchGrantProSubjectsAsync">@Localizer["SubscriptionLedger.GrantProSearch"]</button>
+                @if (_grantProChosen is { } chosen)
+                {
+                    <p class="sb-sub" data-testid="grant-pro-chosen">@chosen.Name</p>
+                }
+                else if (_grantProMatches.Count > 0)
+                {
+                    <ul class="sb-matches">
+                        @foreach (var match in _grantProMatches)
+                        {
+                            <li><button type="button" class="sb-key" data-testid="grant-pro-match" @onclick="() => _grantProChosen = match">@match.Name</button></li>
+                        }
+                    </ul>
+                }
+                <label class="sb-fld">
+                    <span class="sb-fld-label">@Localizer["SubscriptionDetail.Sheet.ReasonLabel"]</span>
+                    <input class="sb-fld-in" data-testid="grant-pro-reason" @bind="_grantProReason" @bind:event="oninput" disabled="@_isMutating" autocomplete="off" />
+                    <span class="sb-fld-hint">@Localizer["SubscriptionDetail.Sheet.ReasonHint"]</span>
+                </label>
+                <label class="sb-fld">
+                    <span class="sb-fld-label">@Localizer["SubscriptionDetail.Sheet.PeriodsLabel"]</span>
+                    <input class="sb-fld-in" type="number" min="1" max="60" inputmode="numeric" data-testid="grant-pro-periods" placeholder="@Localizer["SubscriptionDetail.Sheet.PeriodsPlaceholder"]"
+                           @bind="_grantProPeriods" @bind:event="oninput" disabled="@_isMutating" />
+                    <span class="sb-fld-hint">@Localizer["SubscriptionDetail.Sheet.PeriodsHint"]</span>
+                </label>
+                <div class="sb-dock">
+                    <button type="button" class="sb-key" disabled="@_isMutating" @onclick="CancelGrantPro">
+                        @Shared["Common.Cancel"]
+                    </button>
+                    <button type="button" class="sb-key sb-key-primary" data-testid="grant-pro-submit" disabled="@(_isMutating || !GrantProReady)" @onclick="GrantProAsync">
+                        @Localizer["SubscriptionDetail.Sheet.Primary.GrantPro"]
                     </button>
                 </div>
             </div>
@@ -226,6 +293,10 @@
 
         _operator = await ResolveOperatorNameAsync();
         _operatorContext = await ResolveOperatorContextAsync();
+
+        // DEC-415 — Admin only, and only behind the flag: a Support or Operator role sees no key (the audit still names the role the caller of OperatorProHandler checked).
+        _canGrantPro = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.PlatformOperatorPro)
+            && AuthenticationStateTask is { } authTask && await Services.GetRequiredService<IPlatformRoleGate>().IsAtLeastAdminAsync((await authTask).User);
 
         await LoadAsync();
     }
@@ -629,6 +700,7 @@
 
     private void BeginIssue()
     {
+        CancelGrantPro();
         CancelGrant();
         CancelRemove();
         CancelConfirm();
@@ -638,6 +710,112 @@
         _issueSubjectId = string.Empty;
         _issuePeriod = BillingPeriod.Month;
         _issueReference = string.Empty;
+    }
+
+    // DEC-415 (#10646) — «Видати Pro» from the header: the subject is picked by NAME (a studio or a teacher, found through the same operator directories the platform lists use), never typed as an id.
+    private bool _canGrantPro;
+    private bool _grantProOpen;
+    private string? _grantProMessage;
+    private SubscriptionSubjectKind _grantProKind = SubscriptionSubjectKind.Studio;
+    private string _grantProTerm = string.Empty;
+    private string _grantProReason = string.Empty;
+    private int? _grantProPeriods;
+    private IReadOnlyList<GrantProSubject> _grantProMatches = [];
+    private GrantProSubject? _grantProChosen;
+
+    private sealed record GrantProSubject(Guid Id, string Name);
+
+    private bool GrantProReady => _grantProChosen is not null && _grantProReason.Trim().Length >= SubscriptionOperatorActionRules.MinReasonLength && _grantProPeriods is null or (>= 1 and <= 60);
+
+    private void BeginGrantPro()
+    {
+        CancelIssue();
+        CancelGrant();
+        CancelRemove();
+        CancelConfirm();
+        _grantProOpen = true;
+        _grantProMessage = null;
+        _grantProKind = SubscriptionSubjectKind.Studio;
+        _grantProTerm = string.Empty;
+        _grantProReason = string.Empty;
+        _grantProPeriods = null;
+        _grantProMatches = [];
+        _grantProChosen = null;
+    }
+
+    private void CancelGrantPro()
+    {
+        _grantProOpen = false;
+        _grantProMessage = null;
+    }
+
+    private void OnGrantProKindChanged(SubscriptionSubjectKind kind)
+    {
+        _grantProKind = kind;
+        _grantProMatches = [];
+        _grantProChosen = null;
+    }
+
+    private async Task SearchGrantProSubjectsAsync()
+    {
+        _grantProMessage = null;
+        _grantProChosen = null;
+        var term = string.IsNullOrWhiteSpace(_grantProTerm) ? null : _grantProTerm.Trim();
+        var operatorId = _operatorContext.Actor.Value.ToString();
+        if (_grantProKind == SubscriptionSubjectKind.Studio)
+        {
+            var result = await Services.GetRequiredService<FlowOS.Web.Platform.IStudiosAdminClient>().ListAsync(term, 0, operatorId, CancellationToken.None);
+            if (!result.Ok || result.Value is not { } page)
+            {
+                _grantProMessage = Shared["Common.UnexpectedError"];
+                return;
+            }
+
+            _grantProMatches = [.. page.Items.Select(i => new GrantProSubject(i.Id, i.Name))];
+        }
+        else
+        {
+            var result = await Services.GetRequiredService<FlowOS.Web.Platform.IPractitionersAdminClient>().ListAsync(term, 0, operatorId, CancellationToken.None);
+            if (!result.Ok || result.Value is not { } list)
+            {
+                _grantProMessage = Shared["Common.UnexpectedError"];
+                return;
+            }
+
+            _grantProMatches = [.. list.Page.Items.Select(i => new GrantProSubject(i.ActorId, i.DisplayName))];
+        }
+    }
+
+    private async Task GrantProAsync()
+    {
+        if (_isMutating || !_canGrantPro || _grantProChosen is not { } subject || !GrantProReady) return;
+
+        _isMutating = true;
+        _grantProMessage = null;
+        try
+        {
+            var result = await Subscriptions.GrantProAsync(_grantProKind, subject.Id, _grantProReason.Trim(), _grantProPeriods, _operatorContext, CancellationToken.None);
+            if (result.Success)
+            {
+                CancelGrantPro();
+                await LoadAsync();
+            }
+            else
+            {
+                _grantProMessage = result.ErrorCode == "platform.subscription.already_granted"
+                    ? Localizer["SubscriptionDetail.Sheet.ErrAlreadyGranted"]
+                    : MapError(result.ErrorCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Granting Pro to a subject failed");
+            _grantProMessage = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
     }
 
     private void CancelIssue()
