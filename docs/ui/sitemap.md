@@ -254,7 +254,7 @@ genuinely distinct `/platform/*` carve-out (see below).
 | `/admin/memberships/new` | `Admin/Memberships/CreateMembershipPage.razor` | `drill-in` | gate / auth |
 | `/admin/memberships/{MembershipId:guid}/edit` | `Admin/Memberships/CreateMembershipPage.razor` | `drill-in` | gate / auth |
 | `/admin/payments` | `Admin/Payments/PaymentListPage.razor` | redirect | → `/me/feed?group=payments` — **folded into the «Оплати» cell (#2479, epic #2473)** |
-| `/admin/payments/checkout` | `Admin/Payments/CheckoutPage.razor` | `drill-in` | gate / auth |
+| `/admin/payments/checkout` | `Admin/Payments/CheckoutRedirectPage.razor` | redirect | → `/me/feed?group=payments` — **the page «Нова оплата» became the sheet «Посилання на оплату» (#10670, owner 17.11); removal date 2027-02-18, after it the route may 404** |
 | `/admin/gamification` | `Admin/Gamification/GamificationPage.razor` | redirect | → `/me/feed?group=achievements` — **⏸ the cell is hidden, waiting on #6274 (#6945): the redirect falls back to the default cell**; folded into the «Досягнення» cell (#2506, epic #2473)**. The ⚠ this row used to carry ("verify vs deprecated Щаблі/numeric-leaderboard decisions") is **resolved**: RES-007 removed the *trust* tiers, not client achievements, and this screen never rendered a leaderboard — see `pages/admin/gamification/spec.md`. |
 | `/admin/shop/products` | `Admin/Shop/ProductListPage.razor` | redirect | → `/settings?active=shop` — **the product catalogue is the «Простір → Магазин» settings category (`ShopSettingsBody`, #6956, epic #6941)**, reversing the #2512 «Товари» feed-cell fold per §6 rule C (Pro-gate kept; orders stay a feed cell) |
 | `/admin/shop/products/new` | `Admin/Shop/CreateProductPage.razor` | `drill-in` | gate / auth |

@@ -1,5 +1,7 @@
 # FlowShopOrderCheckoutPicker — spec (folded)
 
+> **RETIRED (#10670).** `FlowShopOrderCheckoutPicker` was deleted with the page `/admin/payments/checkout`, its last caller (the payment link is now the sheet «Посилання на оплату»). The text below is kept as history only.
+
 | field | value |
 |---|---|
 | **Type** | `FlowShopOrderCheckoutPicker` |
