@@ -3,7 +3,7 @@
    no «Маршрут», no key — the class is not in an alarm and the space's rule does not apply; this only says something nearby is. *@
 @inject IStringLocalizer<SharedResource> Shared
 
-<div class="aln" role="status" data-testid="alarm-near-line">
+<div class="aln @(Schedule ? "aln--schedule" : null)" role="status" data-testid="alarm-near-line">
     <span class="aln-dot" aria-hidden="true"></span>
     <span class="aln-text">@string.Format(Shared["Alarm.Near.Line"].Value, Region)</span>
 </div>
@@ -11,4 +11,7 @@
 @code {
     /// <summary>The region after «в частині»: «Київської області», «Києва».</summary>
     [Parameter, EditorRequired] public string Region { get; set; } = string.Empty;
+
+    /// <summary>The line over the space's «Розклад» (board MainAlarmNear): inset 4 px more than the one under «Актуальне» (ActualAlarmNear), which sits on the page gutter.</summary>
+    [Parameter] public bool Schedule { get; set; }
 }

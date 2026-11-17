@@ -40,10 +40,11 @@ public sealed class SuspendTenantHandler
         // A repeat is a no-op in the aggregate (no event raised): the trail records what CHANGED, so a
         // double-click or a retry writes nothing rather than a state change that never happened.
         var raised = tenant.DomainEvents.Count;
+        var statusBefore = tenant.Status;
         tenant.Suspend(command.Operator.Actor.ToString(), command.Reason, DateTimeOffset.UtcNow, command.DisplayReason);
         var changed = tenant.DomainEvents.Count > raised;
         if (changed)
-            _audit.StageChange(command.Operator, OperatorAuditActions.TenantsSuspend, OperatorAuditSubjectKind.Studio, command.TenantId.Value, command.TenantId.Value, command.Reason);
+            _audit.StageChange(command.Operator, OperatorAuditActions.TenantsSuspend, OperatorAuditSubjectKind.Studio, command.TenantId.Value, command.TenantId.Value, command.Reason, TenantAuditChanges.Status(statusBefore, tenant.Status));
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return new TenantStatusChangeResult(tenant.Status, changed);
     }
@@ -62,15 +63,19 @@ public sealed class ActivateTenantHandler
 
     public async Task<TenantStatusChangeResult> HandleAsync(ActivateTenantCommand command, CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(command.Reason) || command.Reason.Trim().Length < FlowOS.Modules.Platform.Domain.Tenants.Tenant.MinReasonLength)
+            throw new InvalidOperationException("tenant.reason_required");
+
         var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("tenant.not_found");
         // A repeat is a no-op in the aggregate (no event raised): the trail records what CHANGED, so a
         // double-click or a retry writes nothing rather than a state change that never happened.
         var raised = tenant.DomainEvents.Count;
+        var statusBefore = tenant.Status;
         tenant.Activate(command.Operator.Actor.ToString(), DateTimeOffset.UtcNow);
         var changed = tenant.DomainEvents.Count > raised;
         if (changed)
-            _audit.StageChange(command.Operator, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, command.TenantId.Value, command.TenantId.Value, reason: null);
+            _audit.StageChange(command.Operator, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, command.TenantId.Value, command.TenantId.Value, command.Reason.Trim(), TenantAuditChanges.Status(statusBefore, tenant.Status));
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return new TenantStatusChangeResult(tenant.Status, changed);
     }
@@ -94,10 +99,11 @@ public sealed class DeactivateTenantHandler
         // A repeat is a no-op in the aggregate (no event raised): the trail records what CHANGED, so a
         // double-click or a retry writes nothing rather than a state change that never happened.
         var raised = tenant.DomainEvents.Count;
+        var statusBefore = tenant.Status;
         tenant.Deactivate(command.Operator.Actor.ToString(), command.Reason, DateTimeOffset.UtcNow);
         var changed = tenant.DomainEvents.Count > raised;
         if (changed)
-            _audit.StageChange(command.Operator, OperatorAuditActions.TenantsDeactivate, OperatorAuditSubjectKind.Studio, command.TenantId.Value, command.TenantId.Value, command.Reason);
+            _audit.StageChange(command.Operator, OperatorAuditActions.TenantsDeactivate, OperatorAuditSubjectKind.Studio, command.TenantId.Value, command.TenantId.Value, command.Reason, TenantAuditChanges.Status(statusBefore, tenant.Status));
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return new TenantStatusChangeResult(tenant.Status, changed);
     }

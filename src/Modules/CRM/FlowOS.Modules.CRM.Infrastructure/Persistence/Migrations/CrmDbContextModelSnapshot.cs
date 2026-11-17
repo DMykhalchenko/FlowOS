@@ -235,6 +235,12 @@ namespace FlowOS.Modules.CRM.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("is_erased");
 
+                    b.Property<bool>("IsPhoneUnconfirmed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_phone_unconfirmed");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -244,6 +250,10 @@ namespace FlowOS.Modules.CRM.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("LinkedActorId")
                         .HasColumnType("uuid")
                         .HasColumnName("linked_actor_id");
+
+                    b.Property<string>("MarketingConsent")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("marketing_consent");
 
                     b.Property<string>("Origin")
                         .HasMaxLength(32)

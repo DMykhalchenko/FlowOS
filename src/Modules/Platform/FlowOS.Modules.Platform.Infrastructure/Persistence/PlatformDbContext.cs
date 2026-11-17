@@ -203,6 +203,10 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // #7005 / DEC-137 §9 — an empty duplicate that released its keys without a merge.
             b.Property(u => u.KeysReleasedByActionId)
              .HasColumnName("keys_released_by_action_id");
+            // DEC-303 (#7556) — presence means the person's account was erased by an executed deletion request.
+            b.Property(u => u.DeletedAtUtc)
+             .HasColumnName("deleted_at_utc");
+            b.Ignore(u => u.IsDeleted);
         });
 
         builder.Entity<Tenant>(b =>
@@ -389,6 +393,18 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
                 v => (IReadOnlyList<PlaceNearby>)v.ToList()));
             nearbyProp.HasDefaultValueSql("'[]'::jsonb");
+            // #10444 / D19-S3 — the keys of the line under the name, an ordered list of at most two; a row stored before the column reads as empty.
+            var underNameProp = b.Property(p => p.UnderNameKeys)
+             .HasColumnName("under_name_keys")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                 v => (IReadOnlyList<string>)(System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()));
+            underNameProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<string>>(
+                (a, c) => a != null && c != null && a.SequenceEqual(c),
+                v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
+                v => (IReadOnlyList<string>)v.ToList()));
+            underNameProp.HasDefaultValueSql("'[]'::jsonb");
             b.Ignore(p => p.DomainEvents);
         });
 
@@ -416,6 +432,16 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // escalated is exactly what the escalation sweep is looking for, whatever its age. No backfill.
             b.Property(r => r.EscalatedAtUtc).HasColumnName("escalated_at_utc");
             b.Ignore(r => r.DomainEvents);
+
+            // DEC-303 (#7556) — the steps of the request, one jsonb document. Null/empty on every pre-existing row, which is the right
+            // reading of a request that predates the steps: none was done.
+            b.OwnsMany(r => r.Steps, steps =>
+            {
+                steps.ToJson("steps");
+                // By NAME, as the enum says: a step kind is never renumbered, and a reader of the document sees what the step was.
+                steps.Property(x => x.Kind).HasConversion<string>();
+            });
+            b.Navigation(r => r.Steps).UsePropertyAccessMode(PropertyAccessMode.Field);
 
             // INV-PRIV-001 — at most one Requested request per (ActorId, RequestType); the
             // application handler checks this too, this index is the DB-level backstop.
@@ -588,6 +614,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
             b.Property(e => e.CorrelationId).HasColumnName("correlation_id").HasMaxLength(OperatorAuditEntry.MaxCorrelationIdLength);
             b.Property(e => e.SourceEventId).HasColumnName("source_event_id");
             b.Property(e => e.OccurredAtUtc).HasColumnName("occurred_at_utc");
+            // DEC-306 — «було → стало» per field, one jsonb document; null on every entry that predates it.
+            b.OwnsMany(e => e.Changes, c => c.ToJson("changes"));
+            b.Navigation(e => e.Changes).UsePropertyAccessMode(PropertyAccessMode.Field);
             // The retention sweep deletes by age and the audit log lists newest first.
             b.HasIndex(e => e.OccurredAtUtc).HasDatabaseName("ix_operator_audit_entries_occurred_at");
             b.HasIndex(e => new { e.ActorId, e.OccurredAtUtc }).HasDatabaseName("ix_operator_audit_entries_actor");

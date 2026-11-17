@@ -1,0 +1,111 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Готівка» and «Куди повертаємо» of the payment settings (DEC-260 D23-K7 / D23-K8; boards PayProviders, PayProvidersCashOff,
+   PayRefundWay, PayRefundWayCashOff). Both apply at once, no «Зберегти». «Готівкою» as a way of refunding stays choosable while cash is
+   off but is disabled in the sheet with its reason: a stored choice is resolved at refund time, so switching cash off never rewrites it. *@
+@using FlowOS.Modules.Payments.Domain.ValueObjects
+@using FlowOS.Web.Errors
+@using FlowOS.Web.Payments
+@inject ITenantPaymentSettingsClient SettingsClient
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (_loaded)
+{
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+
+    <section class="pcr-grp" aria-label="@Shared["PaymentsSettings.CashHeading"]">
+        <div class="pcr-head"><span class="lbl">@Shared["PaymentsSettings.CashHeading"]</span><span class="rule" aria-hidden="true"></span></div>
+        <div class="pcr-row">
+            <span class="pcr-body">
+                <span class="pcr-name">@Shared["PaymentsSettings.Cash"]</span>
+                @if (!_cashAccepted)
+                {
+                    <span class="pcr-sub">@Shared["PaymentsSettings.CashOffSub"]</span>
+                }
+            </span>
+            <FlowSwitch Checked="_cashAccepted" Disabled="_busy" aria-label="@Shared["PaymentsSettings.Cash"]" OnToggle="ToggleCashAsync" data-testid="cash-accepted-switch" />
+        </div>
+    </section>
+
+    <section class="pcr-grp" aria-label="@Shared["PaymentsSettings.RefundHeading"]">
+        <div class="pcr-head"><span class="lbl">@Shared["PaymentsSettings.RefundHeading"]</span><span class="rule" aria-hidden="true"></span></div>
+        <button type="button" class="pcr-row pcr-row-link" @onclick="() => _sheetOpen = true" data-testid="refund-way-row">
+            <span class="pcr-name">@Shared["PaymentsSettings.RefundWay"]</span>
+            <span class="pcr-value">@WayLabel(_refundDestination)</span>
+            <span class="pcr-chevron" aria-hidden="true">›</span>
+        </button>
+    </section>
+
+    @if (_sheetOpen)
+    {
+        <FlowSheet Label="@Shared["PaymentsSettings.RefundWay"]" OnClose="() => { _sheetOpen = false; return Task.CompletedTask; }">
+            <div class="pcr-sheet" role="radiogroup" aria-label="@Shared["PaymentsSettings.RefundWay"]">
+                <div class="pcr-eyebrow">@Shared["PaymentsSettings.RefundHeading"]</div>
+                <h2 class="pcr-title">@Shared["PaymentsSettings.RefundWay"]</h2>
+                <button type="button" role="radio" class="pcr-way" aria-checked="@(_refundDestination == RefundDestination.SameWay ? "true" : "false")"
+                        @onclick="() => ChooseAsync(RefundDestination.SameWay)" data-testid="refund-way-same">
+                    <span class="pcr-dot" aria-hidden="true"></span>
+                    <span class="pcr-body"><span class="pcr-name">@Shared["PaymentsSettings.RefundSameWay"]</span><span class="pcr-sub">@Shared["PaymentsSettings.RefundSameWaySub"]</span></span>
+                </button>
+                <button type="button" role="radio" class="pcr-way" aria-checked="@(_refundDestination == RefundDestination.Cash ? "true" : "false")"
+                        aria-disabled="@(_cashAccepted ? null : "true")" data-disabled="@(_cashAccepted ? null : "true")"
+                        @onclick="() => ChooseAsync(RefundDestination.Cash)" data-testid="refund-way-cash">
+                    <span class="pcr-dot" aria-hidden="true"></span>
+                    <span class="pcr-body"><span class="pcr-name">@Shared["PaymentsSettings.RefundCash"]</span><span class="pcr-sub">@Shared[_cashAccepted ? "PaymentsSettings.RefundCashSub" : "PaymentsSettings.RefundCashOffSub"]</span></span>
+                </button>
+                <p class="pcr-foot">@Shared["PaymentsSettings.RefundPartNote"]</p>
+            </div>
+        </FlowSheet>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    private string? _notice;
+    private bool _loaded;
+    private bool _busy;
+    private bool _sheetOpen;
+    private bool _cashAccepted = true;
+    private RefundDestination _refundDestination = RefundDestination.SameWay;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var settings = await SettingsClient.GetAsync(TenantId, CancellationToken.None);
+        (_cashAccepted, _refundDestination) = (settings.CashAccepted, settings.RefundDestination);
+        _loaded = true;
+    }
+
+    private string WayLabel(RefundDestination way) => way is RefundDestination.Cash
+        ? Shared["PaymentsSettings.RefundCash"].Value
+        : Shared["PaymentsSettings.RefundSameWayShort"].Value;
+
+    private async Task ToggleCashAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        var next = !_cashAccepted;
+        // A refusal of the domain is a sentence on the row, never a page that is gone (DomainRejectionGuardTests).
+        var rejection = await DomainAction.TryAsync(() => SettingsClient.SetCashAcceptedAsync(TenantId, next, CancellationToken.None));
+        _notice = rejection?.Message;
+        if (rejection is null)
+            _cashAccepted = next;
+        _busy = false;
+    }
+
+    private async Task ChooseAsync(RefundDestination way)
+    {
+        if (way is RefundDestination.Cash && !_cashAccepted)
+            return;
+
+        var rejection = await DomainAction.TryAsync(() => SettingsClient.SetRefundDestinationAsync(TenantId, way, CancellationToken.None));
+        _notice = rejection?.Message;
+        if (rejection is null)
+            _refundDestination = way;
+        _sheetOpen = false;
+    }
+}

@@ -38,8 +38,11 @@ public sealed class ClassCatalogueLinkPlacementTests : FlowOSTestContext
         public IReadOnlyList<HelpShot> For(string slug, int step) => [];
     }
 
-    private sealed class Links(bool exists = false, string? space = null, string? teacher = null, Dictionary<string, string>? directions = null) : IClassCatalogueLinks
+    private sealed class Links(bool exists = false, string? space = null, string? teacher = null, Dictionary<string, string>? directions = null, string? guide = null) : IClassCatalogueLinks
     {
+        public Task<ClassCatalogueLink?> GuideForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) =>
+            Task.FromResult(spaceSlug == guide ? new ClassCatalogueLink("/guides/yoga-na-podoli", "У гіді: йога на Подолі ›") : null);
+
         public Task<ClassCatalogueLink?> ForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) =>
             Task.FromResult(spaceSlug == space ? new ClassCatalogueLink("/classes/kyiv/yoga", "Ще йога у Києві ›") : null);
 

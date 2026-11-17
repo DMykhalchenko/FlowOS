@@ -123,10 +123,10 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
         var cut = RenderDetail(Row(Guid.NewGuid()), viewerIsTeacher: false);
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Follow");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Add to favorites");
         Assert.Empty(cut.FindAll(".prd-hero .prd-follow"));
         var follow = Assert.Single(cut.FindAll(".prd-follow"));
-        Assert.Equal("Follow", follow.TextContent.Trim());
+        Assert.Equal("Add to favorites", follow.TextContent.Trim());
         Assert.Equal("false", follow.GetAttribute("aria-pressed"));
     }
 
@@ -142,7 +142,7 @@ public sealed class PractitionerDetailTeacherEstablishTests : FlowOSTestContext
         var group = Assert.Single(cut.FindAll(".prd-keys"));
         Assert.Equal("toolbar", group.GetAttribute("role"));
         Assert.Equal(
-            ["View", "Follow"],
+            ["View", "Add to favorites"],
             group.QuerySelectorAll(".prd-key").Select(k => k.TextContent.Trim()));
         Assert.Single(cut.FindAll(".prd-key-link"));
         Assert.Single(cut.FindAll(".prd-follow"));

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Platform.Domain.Privacy;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Billing;
@@ -54,6 +55,8 @@ public sealed class OperatorAuditedActionsTests
 
         AssertOneEntry(audit, OperatorAuditActions.TenantsSuspend, OperatorAuditSubjectKind.Studio, tenant.Id.Value, tenant.Id.Value);
         Assert.Equal("non-payment", audit.Entries[0].Reason);
+        var change = Assert.Single(audit.Entries[0].Changes);
+        Assert.Equal((OperatorAuditFields.TenantStatus, "Active", "Suspended"), (change.Field, change.Before, change.After));
     }
 
     [Fact]
@@ -64,9 +67,12 @@ public sealed class OperatorAuditedActionsTests
         tenant.Suspend("someone", "suspended in setup", Now);
 
         await new ActivateTenantHandler(repository, audit.Trail())
-            .HandleAsync(new ActivateTenantCommand(tenant.Id, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new ActivateTenantCommand(tenant.Id, TestOperator.Context, "paid up, checked by phone"), CancellationToken.None);
 
         AssertOneEntry(audit, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, tenant.Id.Value, tenant.Id.Value);
+        Assert.Equal("paid up, checked by phone", audit.Entries[0].Reason);
+        var change = Assert.Single(audit.Entries[0].Changes);
+        Assert.Equal((OperatorAuditFields.TenantStatus, "Suspended", "Active"), (change.Field, change.Before, change.After));
     }
 
     [Fact]
@@ -80,6 +86,8 @@ public sealed class OperatorAuditedActionsTests
 
         AssertOneEntry(audit, OperatorAuditActions.TenantsDeactivate, OperatorAuditSubjectKind.Studio, tenant.Id.Value, tenant.Id.Value);
         Assert.Equal("closed for good", audit.Entries[0].Reason);
+        var change = Assert.Single(audit.Entries[0].Changes);
+        Assert.Equal((OperatorAuditFields.TenantStatus, "Active", "Deactivated"), (change.Field, change.Before, change.After));
     }
 
     [Fact]
@@ -135,9 +143,27 @@ public sealed class OperatorAuditedActionsTests
         var (repository, tenant) = ATenant();
 
         await new ActivateTenantHandler(repository, audit.Trail())
-            .HandleAsync(new ActivateTenantCommand(tenant.Id, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new ActivateTenantCommand(tenant.Id, TestOperator.Context, "paid up, checked by phone"), CancellationToken.None);
 
         Assert.Empty(audit.Entries);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("too short")]
+    public async Task ActivateTenant_WithoutAReason_IsRefused_AndWritesNoEntry(string reason)
+    {
+        var audit = new RecordingOperatorAuditRepository();
+        var (repository, tenant) = ATenant();
+        tenant.Suspend("someone", "suspended in setup", Now);
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => new ActivateTenantHandler(repository, audit.Trail())
+            .HandleAsync(new ActivateTenantCommand(tenant.Id, TestOperator.Context, reason), CancellationToken.None));
+
+        Assert.Equal("tenant.reason_required", refusal.Message);
+        Assert.Empty(audit.Entries);
+        Assert.Equal(TenantStatus.Suspended, tenant.Status);
     }
 
     [Fact]
@@ -198,7 +224,7 @@ public sealed class OperatorAuditedActionsTests
         subscription.GrantDiscount(50, "promo", null, Now);
 
         await new RemoveSubscriptionDiscountHandler(new FakeSubscriptionRepository(subscription), audit.Trail())
-            .HandleAsync(new RemoveSubscriptionDiscountCommand(StudioSubject, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new RemoveSubscriptionDiscountCommand(StudioSubject, TestOperator.Context, "comp ended by agreement"), CancellationToken.None);
 
         AssertOneEntry(audit, OperatorAuditActions.SubscriptionsDiscountRemove, OperatorAuditSubjectKind.Subscription, StudioSubject.Id, StudioSubject.Id);
     }
@@ -210,7 +236,7 @@ public sealed class OperatorAuditedActionsTests
         var handler = new RemoveSubscriptionDiscountHandler(new FakeSubscriptionRepository(TrialingSubscription()), audit.Trail());
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            handler.HandleAsync(new RemoveSubscriptionDiscountCommand(StudioSubject, TestOperator.Context), CancellationToken.None));
+            handler.HandleAsync(new RemoveSubscriptionDiscountCommand(StudioSubject, TestOperator.Context, "comp ended by agreement"), CancellationToken.None));
 
         Assert.Empty(audit.Entries);
     }
@@ -223,7 +249,7 @@ public sealed class OperatorAuditedActionsTests
         var invoiceId = subscription.IssueInvoice("INV-1", 150000, Now.AddDays(-1));
 
         await new ConfirmSubscriptionInvoiceSettlementHandler(new FakeSubscriptionRepository(subscription), audit.Trail())
-            .HandleAsync(new ConfirmSubscriptionInvoiceSettlementCommand(StudioSubject, invoiceId, "owner", TestOperator.Context), Now, CancellationToken.None);
+            .HandleAsync(new ConfirmSubscriptionInvoiceSettlementCommand(StudioSubject, invoiceId, "owner", TestOperator.Context, "paid per bank statement"), Now, CancellationToken.None);
 
         AssertOneEntry(audit, OperatorAuditActions.SubscriptionsInvoiceConfirm, OperatorAuditSubjectKind.Subscription, StudioSubject.Id, StudioSubject.Id);
     }
@@ -235,7 +261,7 @@ public sealed class OperatorAuditedActionsTests
         var subscription = TrialingSubscription();
         var invoiceId = subscription.IssueInvoice("INV-1", 150000, Now.AddDays(-1));
         var handler = new ConfirmSubscriptionInvoiceSettlementHandler(new FakeSubscriptionRepository(subscription), audit.Trail());
-        var command = new ConfirmSubscriptionInvoiceSettlementCommand(StudioSubject, invoiceId, "owner", TestOperator.Context);
+        var command = new ConfirmSubscriptionInvoiceSettlementCommand(StudioSubject, invoiceId, "owner", TestOperator.Context, "paid per bank statement");
         await handler.HandleAsync(command, Now, CancellationToken.None);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(command, Now, CancellationToken.None));
@@ -256,7 +282,7 @@ public sealed class OperatorAuditedActionsTests
         await repository.AddAsync(lead, CancellationToken.None);
 
         await new ResolveConversionLeadHandler(repository, audit.Trail())
-            .HandleAsync(new ResolveConversionLeadCommand(lead.Id, answered, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new ResolveConversionLeadCommand(lead.Id, answered, TestOperator.Context, "a reason for the audit"), CancellationToken.None);
 
         AssertOneEntry(audit, action, OperatorAuditSubjectKind.ConversionLead, lead.Id.Value, studioId: null);
     }
@@ -272,7 +298,7 @@ public sealed class OperatorAuditedActionsTests
         await repository.AddAsync(submission, CancellationToken.None);
 
         await new StartFeedbackSubmissionHandler(repository, audit.Trail())
-            .HandleAsync(new StartFeedbackSubmissionCommand(submission.Id, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new StartFeedbackSubmissionCommand(submission.Id, TestOperator.Context, "a reason for the audit"), CancellationToken.None);
 
         AssertOneEntry(audit, OperatorAuditActions.FeedbackStart, OperatorAuditSubjectKind.FeedbackSubmission, submission.Id.Value, studioId: null);
     }
@@ -286,7 +312,7 @@ public sealed class OperatorAuditedActionsTests
         await repository.AddAsync(submission, CancellationToken.None);
 
         await new ResolveFeedbackSubmissionHandler(repository, audit.Trail())
-            .HandleAsync(new ResolveFeedbackSubmissionCommand(submission.Id, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new ResolveFeedbackSubmissionCommand(submission.Id, TestOperator.Context, "a reason for the audit"), CancellationToken.None);
 
         AssertOneEntry(audit, OperatorAuditActions.FeedbackResolve, OperatorAuditSubjectKind.FeedbackSubmission, submission.Id.Value, studioId: null);
         Assert.Equal(TestOperator.Context.Actor, submission.ResolvedBy);
@@ -301,7 +327,7 @@ public sealed class OperatorAuditedActionsTests
         await repository.AddAsync(submission, CancellationToken.None);
 
         await new LinkFeedbackSubmissionIssueHandler(repository, audit.Trail())
-            .HandleAsync(new LinkFeedbackSubmissionIssueCommand(submission.Id, 6931, TestOperator.Context), CancellationToken.None);
+            .HandleAsync(new LinkFeedbackSubmissionIssueCommand(submission.Id, 6931, TestOperator.Context, "a reason for the audit"), CancellationToken.None);
 
         AssertOneEntry(audit, OperatorAuditActions.FeedbackLinkIssue, OperatorAuditSubjectKind.FeedbackSubmission, submission.Id.Value, studioId: null);
     }
@@ -325,6 +351,37 @@ public sealed class OperatorAuditedActionsTests
 
         AssertOneEntry(audit, action, OperatorAuditSubjectKind.PrivacyRequest, request.Id.Value, studioId: null);
         Assert.Equal("handled by hand", audit.Entries[0].Reason);
+    }
+
+    // DEC-303 / DEC-306 (#7556): every step is an entry of its own, and the deletion cannot be executed out of order.
+    [Fact]
+    public async Task AdvancePrivacyRequestStep_WritesOneEntryPerStep_AndRefusesTheExecutionBeforeTheOthers()
+    {
+        var audit = new RecordingOperatorAuditRepository();
+        var repository = new FakePrivacyRequestRepository();
+        var actorId = PlatformActorId.New();
+        await new RequestAccountDeletionHandler(repository).HandleAsync(new RequestAccountDeletionCommand(actorId), CancellationToken.None);
+        var request = Assert.Single(await repository.GetAllByActorAsync(actorId, CancellationToken.None));
+        var handler = new AdvancePrivacyRequestStepHandler(repository, audit.Trail(), TimeProvider.System);
+
+        Task Do(PrivacyRequestStepKind kind, int notified = 0, int total = 0) => handler.HandleAsync(
+            new AdvancePrivacyRequestStepCommand(request.Id, kind, TestOperator.Context, "op", notified, total, "the reason"), CancellationToken.None);
+
+        var early = await Assert.ThrowsAsync<InvalidOperationException>(() => Do(PrivacyRequestStepKind.Executed));
+        Assert.Equal("privacy.steps_incomplete", early.Message);
+        Assert.Empty(audit.Entries);
+
+        await Do(PrivacyRequestStepKind.Confirmed);
+        await Do(PrivacyRequestStepKind.Found);
+        await Do(PrivacyRequestStepKind.SpacesNotified, 3, 3);
+        await Do(PrivacyRequestStepKind.Executed);
+
+        Assert.Equal(
+            [OperatorAuditActions.PrivacyStepConfirmed, OperatorAuditActions.PrivacyStepFound,
+             OperatorAuditActions.PrivacyStepSpacesNotified, OperatorAuditActions.PrivacyStepExecuted],
+            audit.Entries.Select(e => e.Action));
+        Assert.Equal("3 of 3 · the reason", audit.Entries[2].Reason);
+        Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
     }
 
     [Fact]

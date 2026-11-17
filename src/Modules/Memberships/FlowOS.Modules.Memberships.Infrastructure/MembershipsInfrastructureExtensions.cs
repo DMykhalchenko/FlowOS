@@ -38,6 +38,7 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<IMembershipPurchaseRepository, MembershipPurchaseRepository>();
         services.AddScoped<CreateMembershipHandler>();
         services.AddScoped<CreateOneClassMembershipForCancelledClassHandler>();
+        services.AddScoped<CreateFreeClassMembershipFromRewardHandler>();
         services.AddScoped<UpdateMembershipHandler>();
         services.AddScoped<SuspendMembershipHandler>();
         services.AddScoped<ResumeMembershipHandler>();

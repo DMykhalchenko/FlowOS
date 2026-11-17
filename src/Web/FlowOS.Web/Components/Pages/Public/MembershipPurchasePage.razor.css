@@ -70,7 +70,7 @@
         background: var(--paper-1, #f7f2e6);
     }
 
-    .mp-plan-card.is-acquired { border-color: var(--take, #5e7a3f); }
+    .mp-plan-card.is-acquired { border-color: var(--take, #58733a); }
 
     .mp-plan-name {
         display: block;

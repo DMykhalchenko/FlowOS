@@ -780,7 +780,7 @@ public sealed class MembershipTests
     [Fact]
     public void Create_CopiesIndividualCoverageFromThePlanTerms() =>
         Assert.True(Membership.Create(
-            Tenant, Client, "Monthly", 8, Now.AddDays(-1), Future, coversIndividualSessions: true).CoversIndividualSessions);
+            Tenant, Client, "Monthly", 8, Now.AddDays(-1), Future, scope: PlanScope.Group | PlanScope.Individual).CoversIndividualSessions);
 
     // ── IsExpiringOn (#7332) ─────────────────────────────────────────────
 

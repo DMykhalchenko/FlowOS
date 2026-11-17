@@ -1,4 +1,3 @@
-using FlowOS.Web.Components.Pages.Admin.Analytics;
 using FlowOS.Web.Components.Pages.Admin.Bookings;
 using FlowOS.Web.Components.Pages.Admin.LearningPaths;
 using FlowOS.Web.Components.Pages.Admin.Notifications;
@@ -20,10 +19,6 @@ public sealed class RetiredAdminAddressesRedirectTests : FlowOSTestContext
     [Fact]
     public void AdminBookingsWaitlist_GoesToTheFeed() =>
         AssertRedirect<WaitlistPage>("/admin/bookings/waitlist", "/me/feed");
-
-    [Fact]
-    public void AdminAnalytics_GoesToTheStudioOverview() =>
-        AssertRedirect<AnalyticsPage>("/admin/analytics", "/me/feed?group=studio");
 
     [Fact]
     public void AdminLearningPaths_GoesToTheSpaceLearningPathsCategory() =>

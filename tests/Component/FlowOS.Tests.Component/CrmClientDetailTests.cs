@@ -170,6 +170,24 @@ public sealed class CrmClientDetailTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cc-source-sub"));
     }
 
+    // DEC-282 item 5 (D28-K9, board DeskStudentCardPhoneUnconfirmed) — a guest who booked without a code: the source block adds that the phone is not confirmed.
+    [Fact]
+    public void ThePersonWhoBookedWithoutACode_GetsThePhoneUnconfirmedLineInTheSourceBlock()
+    {
+        InCulture("uk", () =>
+        {
+            var unconfirmed = Render<CrmClientDetail>(p => p
+                .Add(c => c.Card, MakeCard("Active", false, phone: "+380671237611") with { IsPhoneUnconfirmed = true })
+                .Add(c => c.Origin, "Guest"));
+            var confirmed = Render<CrmClientDetail>(p => p
+                .Add(c => c.Card, MakeCard("Active", false, phone: "+380671237611"))
+                .Add(c => c.Origin, "Guest"));
+
+            Assert.Equal("телефон не підтверджено", unconfirmed.Find("[data-block=source] [data-fact=phone-unconfirmed]").TextContent.Trim());
+            Assert.Empty(confirmed.FindAll("[data-fact=phone-unconfirmed]"));
+        });
+    }
+
     [Fact]
     public void TheNote_NamesWhoSeesIt()
     {

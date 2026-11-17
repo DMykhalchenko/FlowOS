@@ -228,7 +228,7 @@ public sealed class UnansweredPrivacyRequestSweepTests
     {
         var fixture = Build(Guid.NewGuid());
         var request = ARequestMadeDaysAgo(fixture, 40, PrivacyRequestType.AccountDeletion);
-        request.Complete("operator@flowos.app", note: null, DateTimeOffset.UtcNow);
+        request.CompleteForTest("operator@flowos.app", note: null, DateTimeOffset.UtcNow);
 
         await fixture.Worker.RunCycleAsync(CancellationToken.None);
 
@@ -330,7 +330,7 @@ public sealed class UnansweredPrivacyRequestSweepTests
     {
         var fixture = Build(Guid.NewGuid());
         var request = ARequestMadeDaysAgo(fixture, 40, PrivacyRequestType.DataExport);
-        request.Complete("operator@flowos.app", note: null, DateTimeOffset.UtcNow, artifactReference: "s3://exports/x.zip");
+        request.CompleteForTest("operator@flowos.app", note: null, DateTimeOffset.UtcNow, artifactReference: "s3://exports/x.zip");
 
         await fixture.Worker.RunCycleAsync(CancellationToken.None);
 

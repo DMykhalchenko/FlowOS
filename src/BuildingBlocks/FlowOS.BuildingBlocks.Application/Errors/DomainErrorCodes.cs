@@ -42,6 +42,10 @@ public static class DomainErrorCodes
 
         // #7664 / D48 — amenities of a place.
         public const string AmenityUnknown = "place.amenity_unknown";
+        // #10444 / D19-S3 — the line under the name of a space.
+        public const string UnderNameLimit = "place.under_name_limit";
+        public const string UnderNameDuplicate = "place.under_name_duplicate";
+        public const string UnderNameKeyUnknown = "place.under_name_key_unknown";
         public const string AmenityDuplicate = "place.amenity_duplicate";
         public const string AmenityKeyInvalid = "place.amenity_key_invalid";
         public const string AmenityDetailMismatch = "place.amenity_detail_mismatch";
@@ -143,6 +147,11 @@ public static class DomainErrorCodes
         // A row that failed to be CREATED for a reason the domain did not name (a storage failure,
         // e.g.). The row is reported, not the batch — see ConfirmScheduleImportHandler.
         public const string ImportRowNotCreated = "schedule.import.row_not_created";
+        // DEC-251 / DEC-254 (#7430) — a leader named in a row who is not among the space's teachers and instructors: the import stops at the row, with the name
+        // carried so the host can add the instructor, pick one from the list, or skip the row.
+        public const string ImportLeaderUnknown = "schedule.import.leader_unknown";
+        // D21-I3 (#7430) — the first line of a paste that looks like column titles is not data, but the heuristic can be wrong, so it is a skipped row with this reason, not a vanished one.
+        public const string ImportRowIsHeader = "schedule.import.row_is_header";
 
         // Google v2 G1 (#10255) — a Google Calendar / iCalendar (.ics) export read as a schedule source.
         public const string IcsNotACalendar = "schedule.import.ics_not_a_calendar";
@@ -214,6 +223,9 @@ public static class DomainErrorCodes
     public static class Booking
     {
         public const string ClassIsFull = "booking.class_is_full";
+        public const string ConsentVersionInvalid = "booking.consent_version_invalid";
+        public const string ConsentChannelInvalid = "booking.consent_channel_invalid";
+        public const string ConsentAlreadyRecorded = "booking.consent_already_recorded";
         public const string DuplicateActiveBooking = "booking.duplicate_active_booking";
         public const string InvalidTransition = "booking.invalid_transition";
         public const string CancellationWindowExpired = "booking.cancellation_window_expired";
@@ -239,6 +251,12 @@ public static class DomainErrorCodes
         public const string InvalidWaitlistTransition = "booking.invalid_waitlist_transition";
     }
 
+    // DEC-295 item 1 (#7538) — the last way to sign in is not removed. The same literal as SignInWays.LastWayKey (the domain cannot reference this file); a test holds them equal.
+    public static class SignIn
+    {
+        public const string LastWay = "sign_in.last_way";
+    }
+
     // D52-E10 (#9904) — the leader of a class in a space they do not host adds a person to it. Each is a reason shown to the leader, never nothing.
     public static class LeaderAdd
     {
@@ -261,6 +279,8 @@ public static class DomainErrorCodes
         public const string ClientPhoneInvalid = "crm.client_phone_invalid";
         public const string ClientBlocked = "crm.client_blocked";
         public const string ClientNotFound = "crm.client_not_found";
+        public const string MarketingConsentVersionInvalid = "crm.marketing_consent_version_invalid";
+        public const string MarketingConsentChannelInvalid = "crm.marketing_consent_channel_invalid";
         public const string ClientDuplicate = "crm.client_duplicate";
 
         // Google v2 G1 (#10255) — the student import review: problems a row carries before it is created.
@@ -285,6 +305,8 @@ public static class DomainErrorCodes
         public const string InvalidRecipientRef = "notification.invalid_recipient_ref";
         // DEC-366 — a request with no studio is addressed to a person (`actor:`); a `client:` ref is a CRM row of a studio and has no meaning without one.
         public const string StudioLessRequiresActorRecipient = "notification.studio_less_requires_actor_recipient";
+        // DEC-265 (D22-R5) — «Як пройшло?» is never pushed; a request for it on the web-push channel is refused where every request enters.
+        public const string PushNotAllowed = "notification.push_not_allowed";
         // #6412 — the recipient IS resolved; they simply have no address bound on this channel (no
         // Telegram binding, no active Messenger binding). Distinct from RecipientNotResolved, which
         // means the reference itself could not be resolved to anyone.
@@ -294,6 +316,7 @@ public static class DomainErrorCodes
         // NotificationsThrownKeysAreRegisteredGuardTests holds them to it.
         public const string PreferenceUpdateDenied = "notification.preference_update_denied";
         public const string QuietHoursEmptyWindow = "notification.quiet_hours_empty_window";
+        public const string QuietHoursUnknownPassThrough = "notification.quiet_hours_unknown_pass_through";
         public const string QuietHoursInvalidTimeZone = "notification.quiet_hours_invalid_timezone";
         public const string TenantIdNotApplicableForStudioLessRequest = "notification.tenant_id_not_applicable_for_studioless_request";
         public const string EmailMailboxRejected = "notification.email_mailbox_rejected";
@@ -373,6 +396,8 @@ public static class DomainErrorCodes
         // #6396 (DEC-150) — an online attempt under this order is still Pending and can still settle, so a desk
         // settlement beside it would over-settle the order.
         public const string CheckoutStillOpen = "payment.checkout_still_open";
+        // DEC-260 D23-K7 — the studio switched «приймаємо готівку» off, so a desk settlement in cash is refused.
+        public const string CashNotAccepted = "payment.cash_not_accepted";
         // #6407 (DEC-151) — monobank issues its Tap-to-Phone integrator id to FlowOS; without it no charge link can
         // be built, so a terminal charge refuses before anything is written.
         public const string TerminalIntegratorNotConfigured = "payment.terminal_integrator_not_configured";
@@ -485,6 +510,10 @@ public static class DomainErrorCodes
         // spell the same keys out as string literals; the constants exist so the admin plan-management UI
         // can localize them rather than show the raw code.
         public const string PlanNotFound = "membership.plan_not_found";
+        // #7409 / DEC-241 — a plan's «діє на» set must name at least one area that is applied today, and a booking
+        // is refused when the plan's areas do not include any area of the class.
+        public const string DoesNotCoverClass = "membership.does_not_cover_class";
+        public const string PlanScopeInvalid = "membership.plan_scope_invalid";
         public const string PlanNameInvalid = "membership.plan_name_invalid";
         public const string PlanVisitsInvalid = "membership.plan_visits_invalid";
         public const string PlanDurationInvalid = "membership.plan_duration_invalid";

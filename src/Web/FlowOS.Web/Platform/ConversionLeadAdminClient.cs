@@ -17,18 +17,18 @@ public interface IConversionLeadAdminClient
         ConversionLeadStatus status, CancellationToken cancellationToken);
 
     Task<ConversionLeadResult> ResolveAsync(
-        Guid leadId, bool answered, OperatorContext @operator, CancellationToken cancellationToken);
+        Guid leadId, bool answered, OperatorContext @operator, string reason, CancellationToken cancellationToken);
 
     // #7588 — the board's chips are sets of statuses («У роботі» is Answered and BookingShown).
     Task<IReadOnlyList<ConversionLeadQueueRow>> GetByStatesAsync(
         IReadOnlyCollection<ConversionLeadStatus> statuses, CancellationToken cancellationToken);
 
     Task<ConversionLeadResult> AdvanceAsync(
-        Guid leadId, ConversionLeadStep step, OperatorContext @operator, CancellationToken cancellationToken);
+        Guid leadId, ConversionLeadStep step, OperatorContext @operator, string reason, CancellationToken cancellationToken);
 
     // The key «Показати контакт»: audited, and refused for a closed lead (DEC-323).
     Task<ConversionLeadRevealResult> RevealContactAsync(
-        Guid leadId, OperatorContext @operator, CancellationToken cancellationToken);
+        Guid leadId, OperatorContext @operator, string reason, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ConversionLeadCityCount>> GetCitiesAsync(CancellationToken cancellationToken);
 }
@@ -111,7 +111,7 @@ public sealed class ConversionLeadAdminClient : IConversionLeadAdminClient
     }
 
     public async Task<ConversionLeadResult> AdvanceAsync(
-        Guid leadId, ConversionLeadStep step, OperatorContext @operator, CancellationToken cancellationToken)
+        Guid leadId, ConversionLeadStep step, OperatorContext @operator, string reason, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<AdvanceConversionLeadHandler>();
@@ -119,7 +119,7 @@ public sealed class ConversionLeadAdminClient : IConversionLeadAdminClient
         {
             await handler
                 .HandleAsync(
-                    new AdvanceConversionLeadCommand(new ConversionLeadId(leadId), step, @operator),
+                    new AdvanceConversionLeadCommand(new ConversionLeadId(leadId), step, @operator, reason),
                     _clock.GetUtcNow(),
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -132,14 +132,14 @@ public sealed class ConversionLeadAdminClient : IConversionLeadAdminClient
     }
 
     public async Task<ConversionLeadRevealResult> RevealContactAsync(
-        Guid leadId, OperatorContext @operator, CancellationToken cancellationToken)
+        Guid leadId, OperatorContext @operator, string reason, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RevealConversionLeadContactHandler>();
         try
         {
             var revealed = await handler
-                .HandleAsync(new RevealConversionLeadContactCommand(new ConversionLeadId(leadId), @operator), cancellationToken)
+                .HandleAsync(new RevealConversionLeadContactCommand(new ConversionLeadId(leadId), @operator, reason), cancellationToken)
                 .ConfigureAwait(false);
             return ConversionLeadRevealResult.Ok(revealed.Kind, revealed.Value);
         }
@@ -173,7 +173,7 @@ public sealed class ConversionLeadAdminClient : IConversionLeadAdminClient
     }
 
     public async Task<ConversionLeadResult> ResolveAsync(
-        Guid leadId, bool answered, OperatorContext @operator, CancellationToken cancellationToken)
+        Guid leadId, bool answered, OperatorContext @operator, string reason, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ResolveConversionLeadHandler>();
@@ -181,7 +181,7 @@ public sealed class ConversionLeadAdminClient : IConversionLeadAdminClient
         {
             await handler
                 .HandleAsync(
-                    new ResolveConversionLeadCommand(new ConversionLeadId(leadId), answered, @operator),
+                    new ResolveConversionLeadCommand(new ConversionLeadId(leadId), answered, @operator, reason),
                     cancellationToken)
                 .ConfigureAwait(false);
             return ConversionLeadResult.Ok();

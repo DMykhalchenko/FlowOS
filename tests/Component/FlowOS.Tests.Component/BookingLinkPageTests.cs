@@ -56,6 +56,26 @@ public sealed class BookingLinkPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.StartsWith("Cancel booking · free until", cut.Find(".bcl-link").TextContent));
     }
 
+    // DEC-297 / D33-B3 (#7541): the link lives until the end of the class + 30 days; the control is a link one day inside the term.
+    [Theory]
+    [InlineData(31, true)]
+    [InlineData(29, false)]
+    public void TheTermIsTheEndOfTheClassPlus30Days(int daysSinceTheClass, bool expired)
+    {
+        var start = TimeProvider.System.GetUtcNow().AddDays(-daysSinceTheClass);
+        var links = new FakePersonalLinkClient(Token, new PersonalLinkBooking(BookingId, SlotId, IsCancelled: false));
+
+        var cut = Render(Token, links, DetailOf(Class(start)));
+
+        cut.WaitForAssertion(() => Assert.Equal(expired, cut.FindAll(".expl-form").Count > 0));
+        if (expired)
+        {
+            Assert.Contains("30 days after the class", cut.Find(".expl-why").TextContent, StringComparison.Ordinal);
+            Assert.DoesNotContain("Vinyasa", cut.Markup, StringComparison.Ordinal);
+            Assert.Empty(cut.FindAll("a.bkl-calendar"));
+        }
+    }
+
     [Fact]
     public void ATokenThatNamesNothing_DrawsNotFound_AndNoBooking()
     {

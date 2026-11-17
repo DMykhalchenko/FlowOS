@@ -5,6 +5,7 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Integrations
+@using FlowOS.BuildingBlocks.Domain.Online
 @inject IStringLocalizer<SharedResource> Shared
 @inject NavigationManager Navigation
 @inject StudioTime StudioClock
@@ -147,6 +148,11 @@
             @if (Has(WhereError.LinkRequired))
             {
                 <p class="wzd-err" role="alert">@Shared["Wizard.Where.ErrMeetingLink"]</p>
+            }
+            else if (LinkPlatform() is { } platform)
+            {
+                @* D17-O1, board EventWhere: the recognised platform under the field, never the link; an unrecognised host reads «Інше посилання». *@
+                <p class="wzd-hint wzd-platform" name="wzd-platform">@platform ✓</p>
             }
         }
     }
@@ -316,6 +322,31 @@
     {
         Model.Address = value ?? string.Empty;
         await ChangedAsync();
+    }
+
+    // People paste «meet.google.com/abc» without a scheme, so one is assumed; a value the MeetingLink rules refuse names no platform.
+    private string? LinkPlatform()
+    {
+        var raw = (Model.MeetingLink ?? string.Empty).Trim();
+        if (raw.Length == 0)
+            return null;
+
+        var candidate = raw.Contains("://", StringComparison.Ordinal) ? raw : "https://" + raw;
+        try
+        {
+            return MeetingLink.Create(candidate).Provider switch
+            {
+                MeetingProvider.Zoom => Shared["Wizard.Where.ProviderZoom"].Value,
+                MeetingProvider.GoogleMeet => Shared["Wizard.Where.ProviderMeet"].Value,
+                MeetingProvider.Teams => Shared["Wizard.Where.ProviderTeams"].Value,
+                MeetingProvider.YouTube => Shared["Wizard.Where.ProviderYouTube"].Value,
+                _ => Shared["Wizard.Where.ProviderOther"].Value,
+            };
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private async Task OnLinkChanged(string? value)

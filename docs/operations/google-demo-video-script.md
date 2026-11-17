@@ -4,6 +4,16 @@ Trace ID: TRC-GOOGLE-CALENDAR-001 · Status: draft for the owner to record · 20
 
 What Google asked for (console, «Data access», and the email thread of 28 Aug): a video that shows how each requested scope is used in the app, recorded on **staging or a test project, never on production traffic**; the unverified-app screen **must be shown**; the video must include **every OAuth client assigned to the project** (there are two: `flowos-staging` and `flowos-prod`). Upload as an unlisted YouTube video and put the link in «Data access → Demo video».
 
+## Re-submission requirements (Google email, 2026-11-17)
+
+Google asked for an updated video; the old one did not satisfy these. Check each before uploading:
+
+- **The full end-to-end flow including the OAuth grant** and every point of integration with the Google API. If there is more than one consent workflow, show each: here the personal calendar (B), the studio's shared calendar (C) and, if `calendar.events` stays registered, a pre-G3 connection.
+- **The complete OAuth consent screen**, not cropped, with the **language switch at the bottom-left set to English** (shown in frame), and the scopes **identical to those registered in «Data access»** — read them off the screen and compare before recording.
+- **The app functions that use the scopes**: a class created → appears in «FlowOS»; cancelled → disappears; busy time checked, no titles read.
+- The privacy policy now has a dedicated «Google user data» section (data accessed, use, sharing, protection, retention and deletion): scroll to it in part D.
+- Reply to the Google email with the video link **and** resubmit in Cloud Console → Verification Center; the reply alone does not continue the review.
+
 ## Decide first — which scopes the video has to cover
 
 | Scope | Sensitive? | Where it is used | In the video? |
@@ -43,7 +53,7 @@ Owner decision 2026-11-13 («пока без сенсетив прав»): both 
 3. Say: «Nothing else in the Google account is read.»
 
 **D. Privacy and the second client (5:30–6:30).**
-1. Open the privacy policy on staging (`/privacy`): scroll to «Google Calendar» and the Limited Use statement; to «How long it is kept» (disconnect deletes the tokens).
+1. Open the privacy policy on staging (`/privacy`, English): scroll to the section «Google user data» and read its five headings; show the Limited Use statement and the retention/deletion paragraph (disconnect deletes the tokens).
 2. In the Google Cloud console → «Clients»: show both `flowos-staging` and `flowos-prod` with their client IDs, and say that the video was recorded on staging with the staging client and that production uses the same code with the `flowos-prod` client — **Google asked that every client be included; this segment is how it is covered without touching production**.
 
 ## After recording

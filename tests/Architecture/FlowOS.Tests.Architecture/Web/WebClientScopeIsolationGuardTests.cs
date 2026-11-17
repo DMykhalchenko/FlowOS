@@ -279,7 +279,11 @@ public sealed class WebClientScopeIsolationGuardTests : IDisposable
         // guards is a Web composition type reaching straight past that layer into an Application/
         // Infrastructure Scoped dependency (repository, handler, query, DbContext — whatever it is
         // named), which is exactly the shape a name-suffix list kept missing.
-        && type.Assembly != WebAssembly;
+        && type.Assembly != WebAssembly
+        // The circuit's own browser handle (#7505's DraftStore holds it): scoped by Blazor itself, owns no database context, and is the one framework
+        // type a Web composition type has to take. Named exactly rather than excusing every non-FlowOS assembly — UserManager<T> and its Identity
+        // DbContext live in framework assemblies too, and that is the hazard this guard exists for.
+        && type != typeof(Microsoft.JSInterop.IJSRuntime);
 
     /// <summary>
     /// Every Scoped Web-assembly type reachable as a circuit composition root, discovered from the real

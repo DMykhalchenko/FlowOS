@@ -29,6 +29,10 @@ public sealed class AccountControlHandler
         _clock = clock;
     }
 
+    // DEC-306 — a yes/no state of the account, said as «true» / «false» on each side.
+    private static IReadOnlyList<OperatorAuditFieldChange> Flag(string field, bool before, bool after) =>
+        [new(field, before ? OperatorAuditFields.True : OperatorAuditFields.False, after ? OperatorAuditFields.True : OperatorAuditFields.False)];
+
     public async Task<AccountControlResult> LockAsync(LockAccountCommand command, CancellationToken cancellationToken)
     {
         var reason = RequireReason(command.Reason);
@@ -43,7 +47,8 @@ public sealed class AccountControlHandler
 
         user.LockByOperator(kind, reason);
         await LockHidingAsync(user.Id, command.Operator.Actor, cancellationToken).ConfigureAwait(false);
-        _audit.StageChange(command.Operator, OperatorAuditActions.UsersLock, OperatorAuditSubjectKind.User, user.Id, null, reason);
+        _audit.StageChange(command.Operator, OperatorAuditActions.UsersLock, OperatorAuditSubjectKind.User, user.Id, null, reason,
+            Flag(OperatorAuditFields.UserLocked, before: false, after: true));
         await _store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         // Committed. A Compromise lock hands the notifier NO reason — the neutral text is the notifier's,
@@ -61,7 +66,8 @@ public sealed class AccountControlHandler
 
         user.UnlockByOperator();
         await ClearHidingAsync(user.Id, cancellationToken).ConfigureAwait(false);
-        _audit.StageChange(command.Operator, OperatorAuditActions.UsersUnlock, OperatorAuditSubjectKind.User, user.Id, null, reason);
+        _audit.StageChange(command.Operator, OperatorAuditActions.UsersUnlock, OperatorAuditSubjectKind.User, user.Id, null, reason,
+            Flag(OperatorAuditFields.UserLocked, before: true, after: false));
         await _store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         var outcome = await NotifyAsync(() => _notifier.NotifyUnlockedAsync(user.Id, cancellationToken));
@@ -89,7 +95,8 @@ public sealed class AccountControlHandler
         var user = await FindAsync(command.AccountId, cancellationToken).ConfigureAwait(false);
 
         user.MarkInternal(reason);
-        _audit.StageChange(command.Operator, OperatorAuditActions.UsersInternalMark, OperatorAuditSubjectKind.User, user.Id, null, reason);
+        _audit.StageChange(command.Operator, OperatorAuditActions.UsersInternalMark, OperatorAuditSubjectKind.User, user.Id, null, reason,
+            Flag(OperatorAuditFields.UserInternal, before: false, after: true));
         await _store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return new AccountControlResult(AccountNotificationOutcome.NotApplicable);
@@ -102,7 +109,8 @@ public sealed class AccountControlHandler
         var user = await FindAsync(command.AccountId, cancellationToken).ConfigureAwait(false);
 
         user.ClearInternal();
-        _audit.StageChange(command.Operator, OperatorAuditActions.UsersInternalClear, OperatorAuditSubjectKind.User, user.Id, null, reason);
+        _audit.StageChange(command.Operator, OperatorAuditActions.UsersInternalClear, OperatorAuditSubjectKind.User, user.Id, null, reason,
+            Flag(OperatorAuditFields.UserInternal, before: true, after: false));
         await _store.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return new AccountControlResult(AccountNotificationOutcome.NotApplicable);

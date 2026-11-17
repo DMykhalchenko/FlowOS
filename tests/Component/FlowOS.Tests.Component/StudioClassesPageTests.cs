@@ -93,18 +93,18 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         {
             found = cut.FindAll("script[type='application/ld+json']")
                 .Select(script => (JsonElement?)JsonDocument.Parse(script.TextContent).RootElement)
-                .FirstOrDefault(doc => doc!.Value.GetProperty("@type").GetString() == "ItemList"
-                    && doc.Value.GetProperty("itemListElement")[0].GetProperty("item").GetProperty("@type").GetString() == "Event");
+                .FirstOrDefault(doc => doc!.Value.TryGetProperty("itemListElement", out var list) && list.GetArrayLength() > 0
+                    && list[0].TryGetProperty("url", out _));
             Assert.NotNull(found);
         });
 
+        // DEC-413 item 1 — a list of classes: the item names the class and leads to the space's public classes page, never to the closed booking address; no Event, no performer.
         var items = found!.Value.GetProperty("itemListElement").EnumerateArray().ToList();
-        var item = Assert.Single(items).GetProperty("item");
-        Assert.EndsWith($"/book/{OpenId}", item.GetProperty("url").GetString());
-        Assert.EndsWith("/s/demo-studio#business", item.GetProperty("organizer").GetProperty("@id").GetString());
-        Assert.Equal("UAH", item.GetProperty("offers").GetProperty("priceCurrency").GetString());
-        Assert.Equal("12 Khreshchatyk St", item.GetProperty("location").GetProperty("address").GetProperty("streetAddress").GetString());
-        Assert.False(item.TryGetProperty("performer", out _));
+        var item = Assert.Single(items);
+        Assert.EndsWith("/s/demo-studio/classes", item.GetProperty("url").GetString());
+        Assert.False(item.TryGetProperty("item", out _));
+        Assert.DoesNotContain("/book/", item.GetRawText(), StringComparison.Ordinal);
+        Assert.DoesNotContain("\"Event\"", found.Value.GetRawText(), StringComparison.Ordinal);
     }
 
     // #9977 — the first class, named as the page names it, is one Offer in the page's structured data — only when the trial policy is on, i.e. exactly when the page shows it. Free is a price of 0; a discounted one carries
@@ -122,12 +122,13 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         {
             found = cut.FindAll("script[type='application/ld+json']")
                 .Select(script => (JsonElement?)JsonDocument.Parse(script.TextContent).RootElement)
-                .FirstOrDefault(doc => doc!.Value.GetProperty("@type").GetString() == "ItemList"
-                    && doc.Value.GetProperty("itemListElement")[0].GetProperty("item").GetProperty("@type").GetString() == "Offer");
+                .FirstOrDefault(doc => doc!.Value.TryGetProperty("makesOffer", out _));
             Assert.NotNull(found);
         });
 
-        var offer = found!.Value.GetProperty("itemListElement")[0].GetProperty("item");
+        // DEC-413 item 2 — the offer belongs to the space: makesOffer on the business @id.
+        Assert.EndsWith("/s/demo-studio#business", found!.Value.GetProperty("@id").GetString());
+        var offer = found.Value.GetProperty("makesOffer")[0];
         // The name is the page's own wording (a resource, so its language is the test culture's); the discounted one carries its price in the words.
         Assert.False(string.IsNullOrWhiteSpace(offer.GetProperty("name").GetString()));
         Assert.Contains(nameFragment, offer.GetProperty("name").GetString());
@@ -143,8 +144,7 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("script[type='application/ld+json']")));
         var offerLists = cut.FindAll("script[type='application/ld+json']")
             .Select(script => JsonDocument.Parse(script.TextContent).RootElement)
-            .Where(doc => doc.GetProperty("@type").GetString() == "ItemList"
-                && doc.GetProperty("itemListElement").EnumerateArray().Any(e => e.GetProperty("item").GetProperty("@type").GetString() == "Offer"));
+            .Where(doc => doc.TryGetProperty("makesOffer", out _));
 
         Assert.Empty(offerLists);
     }
@@ -241,15 +241,15 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         new(id, $"Class {id.ToString()[..4]}", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             capacity, booked, status, priceKopecks, InstructorName: null, ImageUrl: imageUrl, Description: description);
 
-    // #5661 — the view_storefront marker must settle onto the shell once the page is interactive
-    // (protects the OnAfterRender/_interactive gate that keeps it out of the prerendered HTML — see
-    // docs/architecture/seo-analytics-attribution.md's Known emission defect note).
+    // DEC-331 (K2, #7607): /s/{slug}/classes carries no GTM event marker — the storefront view is not a tag event any more.
     [Fact]
-    public void ViewStorefrontMarker_SettlesOnTheShell()
+    public void TheShell_CarriesNoGtmEventMarker()
     {
         var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
 
-        cut.WaitForAssertion(() => Assert.Equal("view_storefront", cut.Find(".cls-shell").GetAttribute("data-track-event")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-shell")))
+        ;
+        Assert.Empty(cut.FindAll("[data-track-event]"));
     }
 
     [Fact]
@@ -322,10 +322,20 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     // the read. Reproduced on staging: a Wednesday earlier in the current week showed a live «Записатися»
     // for a class that started the day before (#3747).
 
+    // #10453: "two hours ago" fell into the PREVIOUS week between Monday 00:00 and 02:00 Kyiv, where the week
+    // view never renders it. The start is the later of two hours ago and this week's first instant on the
+    // studio wall clock — still strictly in the past, never before the week the page is showing.
     private static PublicClassSlot SlotStartedToday(
-        Guid id, int capacity, int booked, long? priceKopecks = 50_000) =>
-        new(id, $"Class {id.ToString()[..4]}", DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-1),
+        Guid id, int capacity, int booked, long? priceKopecks = 50_000)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var studioToday = DateOnly.FromDateTime(StudioNow);
+        var weekStartDate = studioToday.AddDays(-((int)studioToday.DayOfWeek + 6) % 7);
+        var weekStart = StudioClock.FromWallClock(weekStartDate.ToDateTime(TimeOnly.MinValue));
+        var start = now.AddHours(-2) > weekStart ? now.AddHours(-2) : weekStart;
+        return new(id, $"Class {id.ToString()[..4]}", start, start.AddHours(1),
             capacity, booked, PublicClassStatus.Open, priceKopecks);
+    }
 
     [Fact]
     public void Started_ShowsBookingClosed_NoBookLink()

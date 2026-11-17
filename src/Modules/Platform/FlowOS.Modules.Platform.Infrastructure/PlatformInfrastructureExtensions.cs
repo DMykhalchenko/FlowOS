@@ -108,6 +108,9 @@ public static class PlatformInfrastructureExtensions
         .AddClaimsPrincipalFactory<FlowOsUserClaimsPrincipalFactory>()
         .AddDefaultTokenProviders();
 
+        services.AddScoped<FlowOS.Modules.Platform.Infrastructure.Identity.IdentityTokenDiagnosis>();
+        services.AddScoped<FlowOS.Modules.Platform.Infrastructure.Identity.IOtherSessionsRevoker, FlowOS.Modules.Platform.Infrastructure.Identity.OtherSessionsRevoker>();
+
         // #5325 — passkey / Face ID, the reserve authenticator (DEC-116). Identity 10 owns the WebAuthn
         // ceremony, the public key and the signature counter; what is decided here is the option a wrong
         // default would quietly break.
@@ -206,6 +209,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<GetPlaceCharacteristicsHandler>();
         services.AddScoped<SetPlaceAmenitiesHandler>();
         services.AddScoped<SetPlacePowerOutageQueueHandler>();
+        services.AddScoped<SetPlaceUnderNameLineHandler>();
         services.AddScoped<GetPlacePowerOutageHandler>();
         services.AddScoped<GetPlaceAmenitiesHandler>();
         services.AddScoped<SetPlaceNearbyHandler>();
@@ -218,6 +222,10 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<RequestAccountDeletionHandler>();
         // #3855 — the idempotent variant the Meta data-deletion callback needs (Meta retries).
         services.AddScoped<EnsureAccountDeletionRequestedHandler>();
+        services.AddScoped<AdvancePrivacyRequestStepHandler>();
+        services.AddScoped<EraseDeletedAccountHandler>();
+        services.AddScoped<CancelMyPrivacyRequestHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Merges.NotifyMergeSurvivorHandler>();
         services.AddScoped<GetMyPrivacyRequestsQueryHandler>();
         services.AddScoped<GetPrivacyRequestByIdQueryHandler>();
         // #3860 — the operator queue and the human resolution it records.

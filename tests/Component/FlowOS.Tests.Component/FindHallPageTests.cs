@@ -508,6 +508,29 @@ public sealed class FindHallPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bh-message"));
     }
 
+    // #10585 — the wizard opens only for a rental that exists. A request waiting for the host's confirmation has no lease yet.
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task TheWizardOpensAfterABooking_OnlyWhenTheRentalIsConfirmed(bool confirmed, bool opensWizard)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall,
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard,
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
+        _rent.Confirmed = confirmed;
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
+        await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
+
+        await PressDockKeyAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bh-done")));
+        Assert.Equal(opensWizard, Services.GetRequiredService<NavigationManager>().Uri.Contains("/admin/schedule/new"));
+    }
+
     [Fact]
     public async Task ALateQuote_NeverOverwritesTheSumOfTheDurationNowOnScreen()
     {

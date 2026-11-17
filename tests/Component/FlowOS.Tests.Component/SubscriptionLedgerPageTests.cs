@@ -364,9 +364,12 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         Assert.Contains("partner agreement", cut.Find(".sb-form").TextContent);
         Assert.Empty(_client.Removed);
 
+        Assert.True(cut.Find("button.sb-key-danger").HasAttribute("disabled"));
+        cut.Find(".sb-form input.sb-fld-in").Input("  Comp ended by agreement  ");
         cut.Find("button.sb-key-danger").Click();
 
         cut.WaitForAssertion(() => Assert.Single(_client.Removed));
+        Assert.Equal("Comp ended by agreement", _client.LastRemoveReason);
         Assert.Equal(SubscriptionSubjectKind.Studio, _client.Removed[0].Kind);
         Assert.Equal(subjectId, _client.Removed[0].SubjectId);
         // The ledger is re-read AND the surface reflects it: the discount line disappearing is the
@@ -413,6 +416,7 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("sb-row", cut.Markup));
         RemoveKey(cut).Click();
         cut.WaitForAssertion(() => Assert.Contains("sb-key-danger", cut.Markup));
+        cut.Find(".sb-form input.sb-fld-in").Input("Comp ended by agreement");
         cut.Find("button.sb-key-danger").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
@@ -445,7 +449,8 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         RemoveKeyIn(cut, "Сінтез").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("sb-key-danger", cut.Markup));
-        Assert.DoesNotContain("sb-fld", cut.Markup);
+        // The grant form's numeric fields (percent, periods) are gone; the removal's own field is the reason.
+        Assert.Empty(cut.FindAll(".sb-form input[inputmode='numeric']"));
         Assert.Single(cut.FindAll(".sb-form"));
     }
 
@@ -496,6 +501,7 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("sb-row", cut.Markup));
         RemoveKeyIn(cut, "Сінтез").Click();
         cut.WaitForAssertion(() => Assert.Contains("sb-key-danger", cut.Markup));
+        cut.Find(".sb-form input.sb-fld-in").Input("Comp ended by agreement");
         cut.Find("button.sb-key-danger").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
@@ -605,9 +611,15 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("sb-key-primary", cut.Markup));
         // The take fill, unlike «Remove»'s confirm — this key IS "the move you came for".
         Assert.DoesNotContain("sb-key-danger", cut.Markup);
+        // DEC-306: the key waits for a reason, and the trimmed text reaches the client.
+        Assert.True(cut.Find("button.sb-key-primary").HasAttribute("disabled"));
+        cut.Find(".sb-form input.sb-fld-in").Input("too short");
+        Assert.True(cut.Find("button.sb-key-primary").HasAttribute("disabled"));
+        cut.Find(".sb-form input.sb-fld-in").Input("  Paid per the bank statement  ");
         cut.Find("button.sb-key-primary").Click();
 
         cut.WaitForAssertion(() => Assert.Single(_client.Confirmed));
+        Assert.Equal("Paid per the bank statement", _client.LastConfirmReason);
         var confirmed = _client.Confirmed[0];
         Assert.Equal(SubscriptionSubjectKind.Studio, confirmed.Kind);
         Assert.Equal(subjectId, confirmed.SubjectId);
@@ -718,12 +730,16 @@ public sealed class SubscriptionLedgerPageTests : FlowOSTestContext
 
     private sealed class AllowPlatformAdminGate : IPlatformAdminGate
     {
+        public Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask) => IsPlatformAdminAsync(authenticationStateTask);
+
         public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask)
             => Task.FromResult(true);
     }
 
     private sealed class DenyPlatformAdminGate : IPlatformAdminGate
     {
+        public Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask) => IsPlatformAdminAsync(authenticationStateTask);
+
         public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask)
             => Task.FromResult(false);
     }

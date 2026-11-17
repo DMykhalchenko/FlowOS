@@ -185,7 +185,8 @@
 }
 
 /* ── row action ─────────────────────────────────────────────────────────── */
-.pq-act {
+.pq-act,
+.pq-step-do {
     flex: none;
     font-family: inherit;
     font-weight: 600;
@@ -205,12 +206,14 @@
     }
 }
 
-.pq-act:focus-visible {
+.pq-act:focus-visible,
+.pq-step-do:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
 
-.pq-act:disabled {
+.pq-act:disabled,
+.pq-step-do:disabled {
     cursor: default;
     color: var(--sumi-3);
     background: transparent; border: var(--disabled-border);
@@ -438,4 +441,106 @@
     color: var(--sumi-2);
     font-family: var(--num);
     margin-top: 3px;
+}
+
+/* ── DEC-303: the steps of a deletion request ──────────────────────────────── */
+.pq-steps-title {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--sumi-2);
+    letter-spacing: .02em;
+    margin: 4px 0 6px;
+}
+
+.pq-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pq-step {
+    display: flex;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.pq-step-mark {
+    flex: none;
+    width: 18px;
+    color: var(--sumi-2);
+}
+
+.pq-step-done .pq-step-mark {
+    color: var(--take-ink);
+}
+
+.pq-step-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+}
+
+.pq-step-name {
+    font-size: 14px;
+    color: var(--sumi);
+}
+
+.pq-step-meta {
+    font-size: 11px;
+    color: var(--sumi-2);
+}
+
+.pq-step-count {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.pq-step-num {
+    width: 64px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.pq-key-danger:disabled {
+    cursor: default;
+    color: var(--sumi-3);
+    background: transparent;
+    border: var(--disabled-border);
+}
+
+/* DEC-306: the reason row of the steps — the PlatformUsers «Причина» row. */
+.pq-reason {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 4px 0 12px;
+}
+
+.pq-reason-in {
+    width: 100%;
+    min-height: 44px;
+    font-family: var(--sans);
+    font-size: 16px;
+    color: var(--sumi);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    padding: 0 2px;
+}
+
+.pq-reason-in:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.pq-reason-hint {
+    font-size: 12px;
+    color: var(--sumi-2);
 }

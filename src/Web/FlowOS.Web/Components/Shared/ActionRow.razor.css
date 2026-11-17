@@ -6,14 +6,9 @@
     width: 100%;
 }
 
-/* D52-K19 (board DockKeyGrid, #10413): the keys stand on a grid of three cells, each a third of the row. Three keys fill them (equal cells below); two stand in cells 1 and 3, the middle empty; a lone key stands in cell 3,
-   and a lone «Назад» in cell 1 — so the destructive key of a confirmation step stands under the key that opened it, and no state of a sheet moves a key sideways. */
+/* D52-K19 (board DockKeyGrid, #10413): the keys stand on a grid of three cells, each a third of the row. Three keys fill them (equal cells below); two stand in cells 1 and 3, the middle empty (so the destructive key of a confirmation step stands under the key that opened it); a lone key — «Назад» or the main one — stands in the middle cell (D52-K20). */
 .ar--one {
-    justify-content: flex-end;
-}
-
-.ar--one.ar--back {
-    justify-content: flex-start;
+    justify-content: center;
 }
 
 .ar--one .ar-key {

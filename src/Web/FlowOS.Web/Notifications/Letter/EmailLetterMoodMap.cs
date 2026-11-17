@@ -73,6 +73,15 @@ internal static class EmailLetterMoodMap
         [SubscriptionNotificationTemplateKeys.Suspended] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.TrialExpired] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.DiscountExpired] = EmailLetterMood.Movement,
+        // DEC-336 (#7621) — the operator's lifecycle notices on a subscription. They were classified nowhere and so had no mood: a letter with no mood silently
+        // falls back to plain text. Each is something about the subject's OWN account that moved (Movement, a call to Settings), except the receipt, which has
+        // settled and asks for nothing (Settled — no call to action by rule).
+        [SubscriptionNotificationTemplateKeys.TrialExtended] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.ChargeRetryRequested] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.DunningStopped] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.DunningRestarted] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.CancellationScheduled] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.InvoiceSettlementConfirmed] = EmailLetterMood.Settled,
 
         // 4 · ВІКНО — yours for a while.
         // #4619 — a link good for seven days and five uses is ВІКНО by definition, and the mood matters
@@ -151,6 +160,16 @@ internal static class EmailLetterMoodMap
     private static readonly Dictionary<string, EmailLetterFact[]> Facts = new(StringComparer.Ordinal)
     {
         ["payment.host_received"] = [new("Price", Kind: EmailLetterFactKind.Numeric), new("Name")],
+
+        // D42-E1 / K-E1 (DEC-337) — the table of details a participant's letter opens with: what, when, where. Each of these keys' `.Body.Templated` states
+        // the same facts in a sentence, which is what a fact block re-presents in a form you can scan. The sum is the `Price` row the shell already draws
+        // (Numeric); the payer's own «Оплату отримано» key does not exist yet (D50-S1 produces it), so no key lists a payment-number row.
+        ["booking.confirmed"] = [new("ClassName"), new("When"), new("Where")],
+        ["booking.participant_cancelled"] = [new("ClassName"), new("When"), new("Where")],
+        ["booking.reminder.upcoming"] = [new("ClassName"), new("When")],
+        ["booking.class_moved_online"] = [new("ClassName"), new("When")],
+        ["booking.class_moved_pending"] = [new("ClassName"), new("When")],
+        ["booking.class_new_time"] = [new("ClassName"), new("When")],
 
         // Their `.Body.Templated` reads as a SENTENCE — "Olena just booked a spot in Yoga." — so the rows
         // re-present the same facts in a form you can scan, which is what a fact block is for.

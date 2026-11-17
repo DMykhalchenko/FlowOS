@@ -2,6 +2,7 @@
 using System.Buffers.Text;
 using System.Security.Claims;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Telegram.Application.Ports;
 using Microsoft.AspNetCore.Identity;
 
 namespace FlowOS.Web.Account;
@@ -171,6 +172,7 @@ internal static class PasskeyEndpoints
 
     private static async Task<IResult> HandleRemove(
         UserManager<FlowOSUser> userManager,
+        IPlatformTelegramBindingRepository telegramBindings,
         ClaimsPrincipal principal,
         [Microsoft.AspNetCore.Mvc.FromForm] PasskeyRemoveRequest request)
     {
@@ -191,9 +193,12 @@ internal static class PasskeyEndpoints
             return Results.Redirect("/me/settings?category=security");
         }
 
-        // Removing the last passkey is allowed on purpose: it is a RESERVE authenticator, and the number
-        // plus DEC-120 recovery are what the account cannot be left without. Refusing here would make a
-        // lost device unrevokable, which is the opposite of the property this feature owes.
+        // A passkey is a RESERVE authenticator: with the number (the account key) or any other way in beside it, even the last
+        // key goes, so a lost device stays revokable. Only when the key is the ONLY way the account has is it refused (DEC-295 item 1).
+        var ways = await SignInWaysReader.ReadAsync(userManager, user, telegramBindings, CancellationToken.None);
+        if (!ways.CanRemove(SignInWay.Passkey))
+            return Results.Redirect("/account/settings/security?error=last_credential");
+
         await userManager.RemovePasskeyAsync(user, credentialId);
         return Results.Redirect("/me/settings?category=security");
     }

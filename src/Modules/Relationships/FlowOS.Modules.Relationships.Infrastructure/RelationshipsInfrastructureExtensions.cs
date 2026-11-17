@@ -64,6 +64,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<AppendTeacherClientActHandler>();
         services.AddScoped<SetTeacherClientVisibilityHandler>();
         services.AddScoped<SetTeacherClientNoteHandler>();
+        services.AddScoped<ScrubTeacherClientProfilesHandler>();
         services.AddScoped<GetTeacherClientNoteHandler>();
         services.AddScoped<GetClientRelationshipsForTeacherHandler>();
         // #6232 — session-interest requests. RequestSessionInterestHandler also needs IPractitionerExistenceProbe,

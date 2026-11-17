@@ -25,6 +25,8 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
         Services.AddSingleton<IConversationsClient>(_conversations);
         Services.AddSingleton<IPersonalNotificationsClient>(new OneUnreadNotification());
         JSInterop.Mode = JSRuntimeMode.Loose;
+        // #7505 — the open conversation restores its draft through the store; loose JS answers nothing, so there is no draft.
+        Services.AddScoped<FlowOS.Web.Drafts.IDraftStore, FlowOS.Web.Drafts.DraftStore>();
     }
 
     private static ConversationRow Row(int unread) => new(

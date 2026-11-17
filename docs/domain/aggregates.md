@@ -428,7 +428,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - create/update the sellable terms
   - withdraw from sale / return to sale — deliberately non-cascading: memberships already issued keep their own copied terms
   - derive the validity window and initial visit balance a `Membership` is issued with
-  - declare whether the plan covers individual (one-to-one) sessions (#6770) — `CoversIndividualSessions`, false by default; copied plan → `MembershipPurchase` → `Membership` at issue time like every other term, so a later edit never changes what is already held. Booking honours it (#6812): an individual session draws only a membership that covers them — `GetUsableMembershipsQuery.ForIndividualSession` filters the choice, and `MembershipValidationAdapter` refuses a non-covering one with `membership.does_not_cover_individual_session` as a backstop. Whether a slot is individual is resolved server-side from the slot (`SlotFormatLookup`), never reported by the caller.
+  - declare what the plan «діє на» (#7409, DEC-241) — `PlanScope`, a bit set {Group=1, Individual=2, Online=4, EventsAndWorkshops=8, Offsite=16} replacing the old flag (`CoversIndividualSessions` is now its Individual bit; the migration maps the flag to Group|Individual, everything else to Group). A scope applying to nothing is refused (`membership.plan_scope_invalid`). Booking compares it with the class's areas — type (class/series → Group, individual → Individual, masterclass → EventsAndWorkshops) plus Online by format — and ANY shared area covers (`PlanScopes.Covers`), so a plan that covered an online group class before still does; refusal is `membership.does_not_cover_class` (`…_individual_session` for an individual one). Offsite is stored and not applied until the class has a place (#7346). The areas are copied plan → `MembershipPurchase` → `Membership` like every term, and — the older text —  copied plan → `MembershipPurchase` → `Membership` at issue time like every other term, so a later edit never changes what is already held. Booking honours it (#6812): an individual session draws only a membership that covers them — `GetUsableMembershipsQuery.ForIndividualSession` filters the choice, and `MembershipValidationAdapter` refuses a non-covering one with `membership.does_not_cover_individual_session` as a backstop. Whether a slot is individual is resolved server-side from the slot (`SlotFormatLookup`), never reported by the caller.
 - Events:
   - MembershipPlanCreated
   - MembershipPlanUpdated
@@ -489,6 +489,17 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
 - Events:
   - StoredPaymentMethodSaved
   - StoredPaymentMethodRevoked
+
+### Aggregate: TenantPaymentPolicy
+- Purpose: one row per tenant holding the studio's payment settings (the tenant is its identity). An absent row reads as the defaults, so a studio that never touched a setting behaves as before.
+- State: `TimingPolicy` (#2949, booking payment timing), `CashAccepted` (DEC-260 D23-K7, «приймаємо готівку», default **true**), `RefundDestination` (DEC-260 D23-K8, «Куди повертаємо», default `SameWay`; `Cash` — persisted by ordinal, append-only).
+- Invariants:
+  - `RefundDestination` is one of the defined values (`payment.refund_destination_invalid`)
+  - a stored way is never invalidated by another setting: choosing `Cash` while cash is off is allowed, and the choice is resolved at refund time
+- Behaviors (commands `SetCashAccepted`, `SetRefundDestination`; query `GetTenantPaymentSettings`):
+  - `RefundWay.Resolve(chosen, cashAccepted, wholePayment)` — the chosen way is honoured, or the refund goes `SameWay` with a typed reason: `payment.refund_way_cash_not_accepted` (cash is off) or `payment.refund_way_cash_whole_payment_only` (a cash refund is one fact against the payment, so a part of it goes the way the charge came)
+  - `RefundByChosenWayCommand` — «Повернути» of a refund-owed payment by that way. `Cash` records the attestation (`MarkRefundedManually`, reference `cash`, no provider call); `SameWay` is `SettleRefundCommand` unchanged (DEC-094 rule 1). The result carries the way taken and the fallback reason, if any.
+- Events: none (a setting, not a fact about money).
 
 ### Aggregate: Invoice
 - Purpose: billing document state for payable obligations.
@@ -614,6 +625,7 @@ Scope: **no marker** — a conversation has a person on one side and a person or
   - OrderCreated
   - OrderPaid
   - OrderCancelled
+  - OrderIssued (Shop, #7334: a confirmed order is handed over once; `Product.LowStockThreshold` flags «running low» on the read, `IsLowStock`)
   - OrderFulfilled
 
 ### Aggregate: GiftCertificate
@@ -725,6 +737,30 @@ Scope: **no marker** — a conversation has a person on one side and a person or
   - confirming records the price snapshot and the lease it created; no other CONFIRMED request of the hall overlaps the window (decisions about one hall are serialised)
 - Events:
   - HallRentalRequested, HallRentalConfirmed, HallRentalDeclined, HallRentalCancelled
+
+---
+
+## Learning Paths
+
+### Aggregate: LearningPath
+- Purpose: a plan of steps a teacher or a studio offers; students are enrolled into it (DEC-146, DEC-246).
+- Invariants:
+  - owned by a studio or by a teacher as a person (`INullableTenantOwned`); a slug is unique per owner
+  - `Form` is `PathForm {Steps, Levels, Hours}` (D20-L1, DEC-246), set at creation and **fixed from the first enrolment** — `ChangeForm` after `FirstEnrolledAt` is refused with `learning_path.form_locked`; `Enrollment.Enrol` stamps `FirstEnrolledAt` on the plan, and the plan's `xmin` row version makes a form change and a first enrolment unable to both commit (ADR-0029; the loser's command runs again on the winner's state)
+  - what a form carries is validated in `PathFormSpec`: Levels — 2 to 12 distinct names of at most 60 characters, ordered; Hours — a goal of 1 to 60 000 minutes; Steps — nothing. A plan from before the form existed is `Steps`
+  - published only with at least one step
+- Events:
+  - LearningPathCreated, LearningPathPublished, LearningPathUnpublished, LearningPathArchived, LearningPathStepAdded, LearningPathStepRemoved, LearningPathStepsReordered, LearningPathOwnerMovedOnMerge
+
+### Aggregate: Enrollment
+- Purpose: one student's progress through one plan; carries a snapshot of the plan's owner and form, which cannot go stale because both are fixed once an enrolment exists.
+- Invariants:
+  - `Active → Completed / Withdrawn`; completes when every required step is done
+  - **levels** (Levels plans): `LevelIndex` starts at 0 and the teacher raises it with `RaiseLevel(to)` — the target must exist on the plan (`enrollment.level_out_of_range`) and be above the current one (`enrollment.level_not_higher`), so levels only go up and the first is the floor; refused on a plan that has no levels (`enrollment.path_form_not_levels`)
+  - **hours** (Hours plans): `RecordHours(occurrence, minutes)` adds the minutes of one attended class — 1 to 1 440 (`enrollment.hours_minutes_out_of_range`), once per occurrence (a redelivery returns false and adds nothing); the total `HoursMinutes` is the sum of `HoursEntry` rows keyed by (enrolment, occurrence), so two classes recorded together both land and a repeated one is refused by the key; refused on a plan that does not count hours (`enrollment.path_form_not_hours`)
+  - `RaiseLevel` needs an `Active` enrolment; `RecordHours` refuses only a `Withdrawn` one (`enrollment.not_active`) — a `Completed` enrolment (its steps are done) keeps counting hours, because the bar is a different measure from the steps. Whether an Hours plan should complete at its goal instead is an open question (#10465)
+- Events:
+  - StudentEnrolled, StepCompleted, EnrollmentCompleted, EnrollmentWithdrawn, EnrollmentMovedOnMerge. `RaiseLevel` and `RecordHours` raise none yet: nothing consumes a level or an hour — add the event with its first consumer.
 
 ---
 

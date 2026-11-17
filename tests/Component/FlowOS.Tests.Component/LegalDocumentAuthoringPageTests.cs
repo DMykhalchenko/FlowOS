@@ -263,10 +263,29 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
         var cut = RenderEditor(draft.Id);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.le-key-prim")));
 
+        cut.Find(".le-reason-in").Input("the reason for the audit");
         cut.Find("button.le-key-prim").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
         Assert.DoesNotContain("legal.translation_required", cut.Markup);
+    }
+
+    // DEC-306 (#7560, board PlatformLegal): publishing waits for the reason, and the reason travels with it.
+    [Fact]
+    public void Editor_PublishKey_IsInactiveWithoutAReason_AndTheReasonTravelsWithThePublish()
+    {
+        var draft = Draft(1);
+        _client.Versions[LegalDocumentKind.PrivacyPolicy] = [draft];
+        var cut = RenderEditor(draft.Id);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.le-key-prim")));
+
+        Assert.True(cut.Find("button.le-key-prim").HasAttribute("disabled"));
+
+        cut.Find(".le-reason-in").Input("  Updated the receipt retention  ");
+        Assert.False(cut.Find("button.le-key-prim").HasAttribute("disabled"));
+        cut.Find("button.le-key-prim").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(["  Updated the receipt retention  "], _client.PublishReasons));
     }
 
     /// <summary>
@@ -354,6 +373,8 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
 
     private sealed class DenyPlatformAdminGate : IPlatformAdminGate
     {
+        public Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask) => IsPlatformAdminAsync(authenticationStateTask);
+
         public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask)
             => Task.FromResult(false);
     }
@@ -395,8 +416,11 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
             return Task.FromResult(current with { Translations = translations });
         }
 
-        public Task<LegalDocumentVersionDto> PublishAsync(Guid id, OperatorContext @operator, CancellationToken ct)
+        public List<string> PublishReasons { get; } = [];
+
+        public Task<LegalDocumentVersionDto> PublishAsync(Guid id, OperatorContext @operator, string reason, CancellationToken ct)
         {
+            PublishReasons.Add(reason);
             if (ThrowOnPublish is not null) throw ThrowOnPublish;
             var current = Versions.Values.SelectMany(v => v).First(v => v.Id == id);
             return Task.FromResult(current with { Status = LegalDocumentStatus.Published });

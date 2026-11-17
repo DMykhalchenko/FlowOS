@@ -25,7 +25,7 @@ public sealed class RewardRuleHandlersTests
     private readonly InMemoryRewardGrantRepository _grants = new();
 
     private AwardForLearningPlanHandler Awards() =>
-        new(new OwnerRewardRuleSource(_rules, new DefaultRewardRuleSource()), new RuleRewardGiver(new AwardPointsHandler(_points), new GrantRuleBadgeHandler(_grants)));
+        new(new OwnerRewardRuleSource(_rules, new DefaultRewardRuleSource()), new RuleRewardGiver(new AwardPointsHandler(_points), new GrantRuleBadgeHandler(_grants), new GrantRuleFreeClassHandler(_grants)));
 
     private ReverseLearningPlanAwardsHandler Reversal() => new(_points);
 
@@ -278,10 +278,38 @@ public sealed class RewardRuleHandlersTests
         Assert.Single(_grants.Store);
     }
 
+    [Fact]
+    public async Task AFreeClassRule_GivesOneGrantWithItsVisits_AndARedeliveryGivesNoSecond()
+    {
+        var ruleId = await CreatePlanRule(Studio, RewardKind.FreeClass, 2);
+        var enrollment = Guid.NewGuid();
+
+        await Awards().HandleAsync(Completed(Studio, Client, enrollment), CancellationToken.None);
+        await Awards().HandleAsync(Completed(Studio, Client, enrollment), CancellationToken.None);
+
+        var grant = Assert.Single(_grants.Store);
+        Assert.Equal(RewardKind.FreeClass, grant.RuleKind);
+        Assert.Equal(Tenant, grant.TenantId);
+        var raised = Assert.IsType<FlowOS.Modules.Gamification.Domain.Events.RuleFreeClassGranted>(Assert.Single(grant.DomainEvents));
+        Assert.Equal((2, ruleId, Client), (raised.Visits, raised.RuleId, raised.Subject));
+        Assert.Empty(_points.Store);
+    }
+
+    [Fact]
+    public async Task AFreeClassForAPlatformActor_IsRefusedByTheDomain_AndGivesNothing()
+    {
+        Assert.Equal(
+            "gamification.subject_tenant_mismatch",
+            Assert.Throws<InvalidOperationException>(() =>
+                RewardGrant.GrantFreeClassFromRule(Tenant, Student, RewardRuleId.New(), 1, "src", new DateTimeOffset(2026, 11, 16, 10, 0, 0, TimeSpan.Zero))).Message);
+
+        await Awards().HandleAsync(Completed(Teacher, Student, Guid.NewGuid()), CancellationToken.None);
+        Assert.Empty(_grants.Store);
+    }
+
     [Theory]
-    [InlineData(RewardKind.FreeClass, 1)]
     [InlineData(RewardKind.Discount, 15)]
-    public async Task AFreeClassOrADiscountRule_IsStored_ButGivesNothingYet(RewardKind kind, int value)
+    public async Task ADiscountRule_IsStored_ButGivesNothingYet(RewardKind kind, int value)
     {
         await CreatePlanRule(Studio, kind, value);
 

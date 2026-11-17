@@ -37,6 +37,19 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             """));
     }
 
+    // DEC-289 item 5 (D31-L1, #7521) — the sign-in provider switch is named by the provider's own name, the title of its row.
+    [Fact]
+    public void SocialSignInSwitch_IsNamedByTheProvider()
+    {
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", null, null, null, null, "UTC", IsGoogleSignInEnabled: true, IsFacebookSignInEnabled: true);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider("Google"));
+
+        var cut = RenderStudioSettingsPage(Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Equal("Google", Assert.Single(cut.FindAll("button[role='switch']")).GetAttribute("aria-label")));
+    }
+
     [Fact]
     public void SocialSignIn_RendersSwitch_OnlyForConfiguredProvider_AndTogglesThroughClient()
     {

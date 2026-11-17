@@ -43,6 +43,7 @@
     <!-- #10222 / DEC-401 — WithheldTenants is internal (an EF read behind IWithheldTenants); the predicate that keeps a review
          account's studio out of every public list is proved against a real DbContext, not a fake of it. -->
     <InternalsVisibleTo Include="FlowOS.Tests.Unit.Web.Account" />
+    <InternalsVisibleTo Include="FlowOS.Tests.Component" />
   </ItemGroup>
 
   <ItemGroup>

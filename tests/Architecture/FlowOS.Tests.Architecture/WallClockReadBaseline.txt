@@ -534,7 +534,7 @@ tests/Component/FlowOS.Tests.Component/StudentDetailTests.cs	6
 tests/Component/FlowOS.Tests.Component/StudentDisciplinesHardGateTests.cs	1
 tests/Component/FlowOS.Tests.Component/StudentPaymentMethodsClientTests.cs	2
 tests/Component/FlowOS.Tests.Component/StudioAnnouncementHandlersTests.cs	2
-tests/Component/FlowOS.Tests.Component/StudioClassesPageTests.cs	7
+tests/Component/FlowOS.Tests.Component/StudioClassesPageTests.cs	6
 tests/Component/FlowOS.Tests.Component/StudioPlansSheetTests.cs	2
 tests/Component/FlowOS.Tests.Component/StudioPublicHomeClientTests.cs	15
 tests/Component/FlowOS.Tests.Component/StudioPublicHomePageTests.cs	10

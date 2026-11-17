@@ -24,7 +24,7 @@ public sealed class ActorPhoneConfirmationLookup
     public ActorPhoneConfirmationLookup(UserManager<FlowOSUser> userManager, IConfiguration configuration)
     {
         _userManager = userManager;
-        _gateEnabled = configuration.GetValue("Registration:RequireVerifiedPhoneForBooking", false);
+        _gateEnabled = PublicBookingWithoutCode.PhoneGateEnabled(configuration);
     }
 
     /// <summary>True only when the gate is switched on AND this account's phone is unverified — the exact

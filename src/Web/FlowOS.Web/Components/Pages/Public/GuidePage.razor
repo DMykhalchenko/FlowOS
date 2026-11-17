@@ -25,7 +25,7 @@ else
     <PageTitle>@_guide.Title — FlowOS</PageTitle>
     <PublicPageMeta Title="@_guide.Title" Description="@_guide.Description">
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Article(new JsonLdSchemas.ArticleFacts(
-            _guide.Title, _guide.Description, Url, SocialImage.Default(Origin), null, new DateTimeOffset(_guide.Updated.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), "FlowOS", Origin + "/", false)))</script>
+            _guide.Title, _guide.Description, Url, SocialImage.Default(Origin), _guide.FirstPublished is { } first ? new DateTimeOffset(first.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero) : null, new DateTimeOffset(_guide.Updated.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), "FlowOS", Origin + "/", false, JsonLdSchemas.OrganizationId(Origin))))</script>
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([
             (Localizer["PractitionerPublic.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)),
             (Localizer["Guides.Title"].Value, Origin + "/guides"),

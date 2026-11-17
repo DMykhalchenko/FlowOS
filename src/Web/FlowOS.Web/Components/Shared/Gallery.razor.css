@@ -80,7 +80,7 @@
     height: 20px;
     border-radius: 50%;
     border: 2px solid var(--line-1, rgba(42,38,32,.1));
-    border-top-color: var(--take, #5e7a3f);
+    border-top-color: var(--take, #58733a);
     animation: gallery-spin .8s linear infinite;
 }
 
@@ -194,7 +194,7 @@
     inset: -8px;
 }
 
-.gallery-default-chip--on { box-shadow: 0 0 0 1px var(--take, #5e7a3f); }
+.gallery-default-chip--on { box-shadow: 0 0 0 1px var(--take, #58733a); }
 @media (hover: hover) {
     .gallery-default-chip:hover:not(:disabled) { background: var(--paper-2, #f3ecdd); }
 }

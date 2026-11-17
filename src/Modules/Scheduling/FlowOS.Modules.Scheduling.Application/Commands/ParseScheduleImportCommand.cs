@@ -140,6 +140,21 @@ public sealed class ParseScheduleImportHandler
         return new ScheduleImportResult(results);
     }
 
+    /// <summary>DEC-251 (#7430): one line parsed again after the host corrected it — the same rules as a pasted row (columns, discipline, hall and leader matching), without the
+    /// header heuristic, which only ever applies to the first line of a paste. The row keeps its number, so it lands back where it was in the batch.</summary>
+    public async Task<ScheduleImportRowResult> ParseRowAsync(TenantId tenantId, ScheduleImportRow row, CancellationToken cancellationToken)
+    {
+        var halls = await _halls.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        var instructors = await _instructors.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+
+        var fields = SplitFields(row.RawText);
+        if (fields.Length < MinColumns)
+            return ScheduleImportRowResult.Failure(row, DomainErrorCodes.Schedule.ImportRowTooFewColumns);
+
+        var (draft, error) = ParseRow(fields, halls, instructors, _taxonomy);
+        return error is not null ? ScheduleImportRowResult.Failure(row, error) : ScheduleImportRowResult.Success(row, draft!);
+    }
+
     private static string[] SplitFields(string line)
     {
         var delimiter = Delimiters.FirstOrDefault(line.Contains);

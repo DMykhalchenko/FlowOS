@@ -54,12 +54,23 @@ public static class StudioLessSender
             return null;
 
         using var _ = NotificationCulture.Render();
-        var ukrainian = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk";
+        var ukrainian = IsUkrainian();
         var name = parameters.TryGetValue(NotificationParameterKeys.SenderName, out var stored) ? Choose(stored) : null;
         name ??= ukrainian ? FallbackUk : FallbackEn;
 
-        return ukrainian ? $"{name} через FlowOS" : $"{name} via FlowOS";
+        return Through(name, ukrainian);
     }
+
+    /// <summary>«{name} через FlowOS» in the render culture — the one shape of a From name that speaks for someone else (D42-K-E2); <paramref name="name"/> is already clean.</summary>
+    internal static string Through(string name)
+    {
+        using var _ = NotificationCulture.Render();
+        return Through(name, IsUkrainian());
+    }
+
+    private static bool IsUkrainian() => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk";
+
+    private static string Through(string name, bool ukrainian) => ukrainian ? $"{name} через FlowOS" : $"{name} via FlowOS";
 }
 
 /// <summary>Resolves the name a notification sent in a teacher's name carries: the practitioner profile's display name, then the student profile's.</summary>

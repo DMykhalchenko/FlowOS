@@ -175,6 +175,37 @@ public sealed class EventWizardWhereStepTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".wzd-hint"));
     }
 
+    // D17-O1 (#7372), board EventWhere: the platform is named under the field as the host types; the link itself is never printed.
+    [Theory]
+    [InlineData("meet.google.com/kdv-wqpr-tmn", "Google Meet")]
+    [InlineData("https://us02web.zoom.us/j/123", "Zoom")]
+    [InlineData("https://teams.microsoft.com/l/meetup-join/x", "Microsoft Teams")]
+    [InlineData("https://youtu.be/abc", "YouTube")]
+    public void AnOwnLink_NamesItsRecognisedPlatform_NeverTheLink(string link, string platform)
+    {
+        _model.SetFormat(EventFormat.Online);
+        _model.MeetingLink = link;
+        var cut = RenderStep();
+
+        var line = Assert.Single(cut.FindAll("[name=wzd-platform]"));
+        Assert.Contains(platform, line.TextContent);
+        Assert.DoesNotContain(link, line.TextContent);
+    }
+
+    [Fact]
+    public void AnUnrecognisedHost_ReadsAsAnotherLink_AndAnInvalidOneNamesNoPlatform()
+    {
+        _model.SetFormat(EventFormat.Online);
+        _model.MeetingLink = "https://jitsi.example.org/room";
+        var other = Assert.Single(RenderStep().FindAll("[name=wzd-platform]")).TextContent;
+        Assert.DoesNotContain("Google Meet", other);
+
+        _model.MeetingLink = "tomorrow";
+        Assert.Empty(RenderStep(WhereError.LinkRequired).FindAll("[name=wzd-platform]"));
+        _model.MeetingLink = string.Empty;
+        Assert.Empty(RenderStep().FindAll("[name=wzd-platform]"));
+    }
+
     [Fact]
     public void TheErrors_RenderUnderTheirFields_WhenRefused()
     {

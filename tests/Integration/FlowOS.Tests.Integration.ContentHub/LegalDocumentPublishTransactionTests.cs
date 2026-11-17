@@ -82,7 +82,7 @@ public sealed class LegalDocumentPublishTransactionTests(SharedPostgresContainer
             await repo.SaveChangesAsync(CancellationToken.None);
 
             await new PublishLegalDocumentHandler(repo)
-                .HandleAsync(new PublishLegalDocumentCommand(v2.Id, new OperatorContext(PlatformActorId.New())), CancellationToken.None);
+                .HandleAsync(new PublishLegalDocumentCommand(v2.Id, new OperatorContext(PlatformActorId.New()), "a reason for the audit"), CancellationToken.None);
         }
 
         await using (var ctx = new ContentHubPlatformDbContext(Options()))

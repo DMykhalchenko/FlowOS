@@ -82,7 +82,7 @@
         @* #9977 — the first class, as the page names it («Перше заняття — 300 ₴»), is a fact a newcomer searches for and it is already public: one more Offer, only when the trial policy is on, i.e. exactly when the page shows it. *@
         @if (_trial.Enabled)
         {
-            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.FirstClassOffer(TrialSummary(), _trial.Mode == TrialPricingMode.Discounted ? _trial.DiscountedPriceKopecks!.Value : 0))</script>
+            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.FirstClassOffer(JsonLdSchemas.BusinessId(PublicSite.Origin(Nav.BaseUri), Slug), TrialSummary(), _trial.Mode == TrialPricingMode.Discounted ? _trial.DiscountedPriceKopecks!.Value : 0))</script>
         }
     }
 </HeadContent>
@@ -124,7 +124,7 @@ else
                      ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
                      ShareIcon="@(_justCopied ? "check" : "share")"
                      OnShare="ShareAsync">
-    <div class="cls-shell" data-view="@_view.ToString().ToLowerInvariant()" data-track-event="@(_interactive ? "view_storefront" : null)">
+    <div class="cls-shell" data-view="@_view.ToString().ToLowerInvariant()">
         <div class="cls-lede-block">
             <p class="cls-lede">@Localizer["StudioClasses.Subtitle"]</p>
             @if (_nap?.StreetAddress is { Length: > 0 } streetAddress)
@@ -399,11 +399,6 @@ else
     private string? _subscribeUrl;
     private bool _notFound;
     private bool _loaded;
-    // #5661 — the view_storefront marker renders only once the interactive circuit's own first render
-    // has happened (OnAfterRender never runs during prerender), so it is never present in the
-    // prerendered HTML at all and blazor.web.js's reconnect swap can no longer make gtm-loader.js's
-    // per-element dedup see two elements for the same visit.
-    private bool _interactive;
     private IReadOnlyList<PublicClassSlot> _slots = [];
     private IReadOnlyList<PublicClassSlot> _upcoming = [];
     // #4903 — the tenant's trial-class offer, read once per window load (spec → Trial offer mark).
@@ -674,14 +669,6 @@ else
         _mapsApiKey = Configuration["GoogleMaps:BrowserApiKey"];
     }
 
-    protected override void OnAfterRender(bool firstRender)
-    {
-        if (firstRender)
-        {
-            _interactive = true;
-            StateHasChanged();
-        }
-    }
 
     // #3518 — a Maps Embed API iframe URL, or null when either side is missing: no tenant address (nothing
     // to show a map OF) or no platform browser key configured. This is the PRESENCE check only — a key

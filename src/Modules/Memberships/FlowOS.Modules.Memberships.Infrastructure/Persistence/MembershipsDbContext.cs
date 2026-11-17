@@ -38,7 +38,8 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(m => m.PlanName).HasColumnName("plan_name").HasMaxLength(Membership.PlanNameMaxLength);
             b.Property(m => m.RemainingVisits).HasColumnName("remaining_visits");
             b.Property(m => m.IsUnlimited).HasColumnName("is_unlimited").HasDefaultValue(false);
-            b.Property(m => m.CoversIndividualSessions).HasColumnName("covers_individual_sessions").HasDefaultValue(false);
+            b.Property(m => m.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default);
+            b.Ignore(m => m.CoversIndividualSessions);
             b.Property(m => m.Status).HasColumnName("status");
             b.Property(m => m.ValidFrom).HasColumnName("valid_from");
             b.Property(m => m.ValidUntil).HasColumnName("valid_until");
@@ -127,7 +128,8 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(p => p.IsUnlimited).HasColumnName("is_unlimited");
             b.Property(p => p.ValidityDays).HasColumnName("validity_days");
             b.Property(p => p.PriceKopecks).HasColumnName("price_kopecks");
-            b.Property(p => p.CoversIndividualSessions).HasColumnName("covers_individual_sessions").HasDefaultValue(false);
+            b.Property(p => p.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default);
+            b.Ignore(p => p.CoversIndividualSessions);
             b.Property(p => p.IsActive).HasColumnName("is_active");
             b.Ignore(p => p.DomainEvents);
             // InitialVisits is DERIVED from IsUnlimited/VisitCount — ignored for the same reason
@@ -166,7 +168,8 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(p => p.IsUnlimited).HasColumnName("is_unlimited");
             b.Property(p => p.ValidityDays).HasColumnName("validity_days");
             b.Property(p => p.PriceKopecks).HasColumnName("price_kopecks");
-            b.Property(p => p.CoversIndividualSessions).HasColumnName("covers_individual_sessions").HasDefaultValue(false);
+            b.Property(p => p.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default);
+            b.Ignore(p => p.CoversIndividualSessions);
             b.Property(p => p.Status).HasColumnName("status");
             b.Property(p => p.RequestedAt).HasColumnName("requested_at");
             b.Property(p => p.CompletedAt).HasColumnName("completed_at");

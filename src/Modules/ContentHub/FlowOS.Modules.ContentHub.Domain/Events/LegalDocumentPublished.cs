@@ -20,4 +20,6 @@ public sealed record LegalDocumentPublished(
     DocumentVersion Version,
     DateTimeOffset EffectiveFrom,
     DateTimeOffset OccurredAt,
-    PlatformActorId? OperatorId = null);
+    PlatformActorId? OperatorId = null,
+    // DEC-306 (#7560): why the operator published — null for the startup seeder, which has no operator.
+    string? Reason = null);

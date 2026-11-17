@@ -66,7 +66,7 @@ internal static class CultureEndpoints
             }
         }
 
-        return Results.LocalRedirect(ResolveReturnUrl(returnUrl));
+        return Results.LocalRedirect(ResolveReturnUrl(returnUrl, resolved));
     }
 
     // Every browser that matters sends Sec-Fetch-Site on a form post: «same-origin» from our own page, «none» when the person typed or bookmarked the
@@ -84,6 +84,21 @@ internal static class CultureEndpoints
 
     // Local rooted paths only (matches ASP.NET IsLocalUrl: a single leading '/', not '//' or '/\'),
     // preserving any query string; rejects absolute/protocol-relative URLs and control-char injection.
+    // DEC-412 item 3: the switcher leads to the SAME page in the other language. A public page that has both versions goes to its own `/en/…` or root path,
+    // whatever address the form was posted from; any other page keeps the address it came from (the cookie decides there).
+    internal static string ResolveReturnUrl(string? returnUrl, string culture)
+    {
+        var local = ResolveReturnUrl(returnUrl);
+        var queryAt = local.IndexOfAny(['?', '#']);
+        var path = queryAt < 0 ? local : local[..queryAt];
+        var tail = queryAt < 0 ? string.Empty : local[queryAt..];
+        PublicLanguage.TryStripEnglishPrefix(path, out var rootPath);
+
+        return PublicLanguage.IsPageLike(rootPath) && PublicLanguage.HasEnglish(rootPath)
+            ? PublicLanguage.PathIn(rootPath, culture) + tail
+            : local;
+    }
+
     internal static string ResolveReturnUrl(string? returnUrl) =>
         !string.IsNullOrEmpty(returnUrl)
         && returnUrl[0] == '/'

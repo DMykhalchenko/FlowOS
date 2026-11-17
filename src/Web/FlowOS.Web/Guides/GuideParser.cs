@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace FlowOS.Web.Guides;
 
@@ -13,12 +14,23 @@ namespace FlowOS.Web.Guides;
 public static class GuideParser
 {
     private const string Fence = "---";
+
+    private static string ExpandPlaces(string text, Func<string, string, string?>? placeName) =>
+        PlaceToken.Replace(text, m =>
+            placeName?.Invoke(m.Groups["kind"].Value, m.Groups["path"].Value)
+            ?? throw new FormatException($"guide.place_unknown:{m.Value}"));
     private const string FaqMark = "{faq}";
     private const int DefaultLimit = 4;
     private const int MaxLimit = 6;
 
-    public static Guide Parse(string slug, string text)
+    // DEC-412 item 6: «{{district:kyiv/podil}}» in a guide's text becomes «Поділ (Подол)» from the one table of place names, so no guide spells a Russian
+    // name by hand. Write it once, at the first natural mention in the introduction — never in the title, the description or a heading.
+    private static readonly Regex PlaceToken = new(@"\{\{(?<kind>city|district):(?<path>[a-z0-9/-]+)\}\}", RegexOptions.Compiled);
+
+    /// <param name="placeName">Resolves a place token (<c>city</c>/<c>district</c>, <c>kyiv</c> or <c>kyiv/podil</c>) to its name with the other name in parentheses; null when the place is not in the table. With none, a token is an error.</param>
+    public static Guide Parse(string slug, string text, Func<string, string, string?>? placeName = null)
     {
+        text = ExpandPlaces(text, placeName);
         var lines = text.Replace("\r\n", "\n").Split('\n');
         if (lines.Length == 0 || lines[0].Trim() != Fence)
             throw new FormatException("guide.no_frontmatter");
@@ -55,8 +67,14 @@ public static class GuideParser
             _ => throw new FormatException("guide.bad_status"),
         };
 
+        DateOnly? firstPublished = null;
+        if (keys.TryGetValue("first_published", out var firstText))
+            firstPublished = DateOnly.TryParseExact(firstText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var first)
+                ? first
+                : throw new FormatException("guide.bad_first_published");
+
         var (blocks, faq) = ParseBody(lines, close + 1);
-        return new Guide(slug, title, description, keys.GetValueOrDefault("kicker", string.Empty), updated, published, blocks, faq);
+        return new Guide(slug, title, description, keys.GetValueOrDefault("kicker", string.Empty), updated, published, blocks, faq, firstPublished);
     }
 
     private static (List<GuideBlock> Blocks, List<GuideFaqItem> Faq) ParseBody(string[] lines, int start)

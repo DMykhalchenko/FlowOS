@@ -74,6 +74,50 @@ public sealed class AuditLogPageTests : FlowOSTestContext
         Assert.DoesNotContain(subject.ToString(), row.TextContent);
     }
 
+    // DEC-306 / D34-A2 — a changing entry shows «було → стало» of its fields, in words, never as a state key.
+    [Fact]
+    public void AChangingRow_ShowsBeforeAndAfter_InWords()
+    {
+        _client.Page = Page([Entry(
+            action: OperatorAuditActions.TenantsActivate, kind: OperatorAuditSubjectKind.Studio, subject: Guid.NewGuid(), reason: "paid on the 15th",
+            changes: [new(OperatorAuditFields.TenantStatus, "Suspended", "Active")])]);
+
+        var cut = RenderPage();
+
+        var line = cut.WaitForElement(".au-en-change");
+        Assert.Contains(Text("Audit.Field.tenant.status"), line.TextContent);
+        Assert.Equal(Text("Audit.Value.TenantStatus.Suspended"), line.QuerySelector(".au-was")!.TextContent);
+        Assert.Equal(Text("Audit.Value.TenantStatus.Active"), line.QuerySelector(".au-now")!.TextContent);
+        Assert.DoesNotContain("Suspended", cut.Find(".au-en").TextContent);
+    }
+
+    [Fact]
+    public void AFlagChange_ReadsYesAndNo_AndAnEntryWithoutChangesShowsNoLine()
+    {
+        _client.Page = Page([
+            Entry(action: OperatorAuditActions.UsersLock, changes: [new(OperatorAuditFields.UserLocked, "false", "true")]),
+            Entry(action: OperatorAuditActions.StudiosOpen)]);
+
+        var cut = RenderPage();
+
+        cut.WaitForElement(".au-en-change");
+        var change = Assert.Single(cut.FindAll(".au-en-change"));
+        Assert.Equal(Text("Audit.Value.false"), change.QuerySelector(".au-was")!.TextContent);
+        Assert.Equal(Text("Audit.Value.true"), change.QuerySelector(".au-now")!.TextContent);
+    }
+
+    [Fact]
+    public void AFieldOrValueWithNoPhrase_ReadsAsNone_NeverAsItsKey()
+    {
+        _client.Page = Page([Entry(changes: [new(OperatorAuditFields.UserInternal, "maybe", null)])]);
+
+        var cut = RenderPage();
+
+        var line = cut.WaitForElement(".au-en-change");
+        Assert.Equal(Text("Audit.None"), line.QuerySelector(".au-was")!.TextContent);
+        Assert.DoesNotContain("maybe", line.TextContent);
+    }
+
     [Fact]
     public void ARowsFacts_AreLinksThatNarrowTheList()
     {
@@ -384,13 +428,16 @@ public sealed class AuditLogPageTests : FlowOSTestContext
         Guid? studio = null,
         string? studioName = null,
         string? reason = null,
-        string? searchTerm = null) => new(
+        string? searchTerm = null,
+        IReadOnlyList<OperatorAuditFieldChange>? changes = null) => new(
             Guid.NewGuid(), action, DateTimeOffset.UtcNow,
             actor ?? new AuditActorView(AuditActorKind.Operator, Guid.NewGuid(), "operator@example.com"),
-            kind, subject, studio, studioName, reason, searchTerm);
+            kind, subject, studio, studioName, reason, searchTerm, changes);
 
     private sealed class Gate(bool allowed) : IPlatformAdminGate
     {
+        public Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask) => IsPlatformAdminAsync(authenticationStateTask);
+
         public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask) => Task.FromResult(allowed);
     }
 

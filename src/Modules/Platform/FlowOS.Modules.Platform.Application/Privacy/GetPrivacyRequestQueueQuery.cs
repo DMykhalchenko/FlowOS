@@ -27,7 +27,11 @@ public sealed record PrivacyRequestQueueItem(
     string? ResolvedBy,
     DateTimeOffset? ResolvedAtUtc,
     string? ResolutionNote,
-    string? ArtifactReference);
+    string? ArtifactReference,
+    IReadOnlyList<PrivacyRequestStepItem>? Steps = null);
+
+// DEC-303 (#7556): one step as the operator sees it. Kind is the enum name; Done of Total is the «N of M» of the spaces step.
+public sealed record PrivacyRequestStepItem(string Kind, string Actor, DateTimeOffset AtUtc, int Done, int Total);
 
 public sealed class GetPrivacyRequestQueueQueryHandler
 {

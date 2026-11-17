@@ -10,6 +10,7 @@ public sealed class PlaceCharacteristics : ITenantOwned, IHasDomainEvents
     private readonly List<PlaceAmenity> _amenities = [];
     private readonly List<OwnAmenity> _ownAmenities = [];
     private readonly List<PlaceNearby> _nearby = [];
+    private readonly List<string> _underNameKeys = [];
     private readonly List<object> _events = [];
 
     public TenantId TenantId { get; private set; }
@@ -25,6 +26,14 @@ public sealed class PlaceCharacteristics : ITenantOwned, IHasDomainEvents
     public string? PowerOutageQueue { get; private set; }
 
     public const int MaxPowerOutageQueueLength = 32;
+
+    /// <summary>The words shown under the name of the space on /s: up to <see cref="MaxUnderNameKeys"/> keys, in the order the host chose, each a key of its own amenities or nearby rows.</summary>
+    public IReadOnlyList<string> UnderNameKeys => _underNameKeys.AsReadOnly();
+
+    public const int MaxUnderNameKeys = 2;
+
+    /// <summary>The key of a «Поруч» row in <see cref="UnderNameKeys"/>: the prefix and the kind's name. An amenity's key is its catalogue key as it is.</summary>
+    public const string NearbyKeyPrefix = "nearby.";
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
     public void ClearDomainEvents() => _events.Clear();
@@ -56,6 +65,7 @@ public sealed class PlaceCharacteristics : ITenantOwned, IHasDomainEvents
 
         _amenities.Clear();
         _amenities.AddRange(amenities);
+        PruneUnderNameKeys(now, actor);
         _ownAmenities.Clear();
         _ownAmenities.AddRange(ownAmenities);
         _events.Add(new PlaceAmenitiesUpdated(TenantId, amenities.Select(a => a.Key).ToList(), ownAmenities.Count, actor, now));
@@ -74,6 +84,7 @@ public sealed class PlaceCharacteristics : ITenantOwned, IHasDomainEvents
 
         _nearby.Clear();
         _nearby.AddRange(checkedRows);
+        PruneUnderNameKeys(now, actor);
         _events.Add(new PlaceNearbyUpdated(TenantId, nearby.Select(n => n.Kind).ToList(), actor, now));
     }
 
@@ -90,5 +101,35 @@ public sealed class PlaceCharacteristics : ITenantOwned, IHasDomainEvents
 
         PowerOutageQueue = value;
         _events.Add(new PowerOutageQueueUpdated(TenantId, value, actor, now));
+    }
+
+    // «Під назвою на сторінці» (DEC-238 item 6, D19-S3): at most two of the space's OWN amenities / nearby rows, an ordered list, replaced whole. A key the space does not
+    // have is refused — the line must never name a condition the page below does not carry — and so is a repeat or a third key. Empty clears the line.
+    public void SetUnderNameKeys(IReadOnlyList<string> keys, string actor, DateTimeOffset now)
+    {
+        if (keys.Count > MaxUnderNameKeys)
+            throw new InvalidOperationException("place.under_name_limit");
+        if (keys.Distinct(StringComparer.Ordinal).Count() != keys.Count)
+            throw new InvalidOperationException("place.under_name_duplicate");
+        if (keys.Any(k => !HasKey(k)))
+            throw new InvalidOperationException("place.under_name_key_unknown");
+
+        if (_underNameKeys.SequenceEqual(keys, StringComparer.Ordinal))
+            return;
+
+        _underNameKeys.Clear();
+        _underNameKeys.AddRange(keys);
+        _events.Add(new PlaceUnderNameLineUpdated(TenantId, keys, actor, now));
+    }
+
+    private bool HasKey(string key) =>
+        _amenities.Any(a => string.Equals(a.Key, key, StringComparison.Ordinal))
+        || _nearby.Any(n => string.Equals(NearbyKeyPrefix + n.Kind, key, StringComparison.Ordinal));
+
+    // A row the host removes from the amenities or nearby leaves the line with it: a stored key is always one the space has.
+    private void PruneUnderNameKeys(DateTimeOffset now, string actor)
+    {
+        if (_underNameKeys.RemoveAll(k => !HasKey(k)) > 0)
+            _events.Add(new PlaceUnderNameLineUpdated(TenantId, _underNameKeys.ToList(), actor, now));
     }
 }

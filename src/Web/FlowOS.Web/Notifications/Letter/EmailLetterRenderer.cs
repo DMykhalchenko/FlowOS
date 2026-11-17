@@ -122,6 +122,7 @@ internal static class EmailLetterRenderer
           .fl-rule-ouchre { background:{{EmailLetterPalette.OuchreInkDark}} !important; }
           .fl-rule-rose { background:{{EmailLetterPalette.RoseInkDark}} !important; }
           .fl-cta { background:{{EmailLetterPalette.TakeDarkDark}} !important; }
+          .fl-cta a { color:{{EmailLetterPalette.InkOnTake}} !important; }
           .fl-wm-light { display:none !important; }
           .fl-wm-dark { display:inline-block !important; }
         }
@@ -260,7 +261,7 @@ internal static class EmailLetterRenderer
             <tr><td class="fl-pad" style="padding:24px {SidePadding} 0;">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
             <td bgcolor="{EmailLetterPalette.TakeDarkLight}" class="fl-cta" style="background:{EmailLetterPalette.TakeDarkLight};border-radius:11px;">
-            <a href="{Escape(cta.Url)}" style="display:inline-block;min-height:20px;padding:14px 28px;font-family:{EmailLetterPalette.SansStack};font-size:16px;font-weight:600;line-height:20px;color:{EmailLetterPalette.InkOnTake};text-decoration:none;">{Escape(cta.Text)}</a>
+            <a href="{Escape(cta.Url)}" style="display:inline-block;min-height:20px;padding:14px 28px;font-family:{EmailLetterPalette.SansStack};font-size:16px;font-weight:600;line-height:20px;color:{EmailLetterPalette.InkOnTakeLightTheme};text-decoration:none;">{Escape(cta.Text)}</a>
             </td></tr></table>
             </td></tr>
             """);
@@ -278,10 +279,17 @@ internal static class EmailLetterRenderer
             ? string.Empty
             : $""" <a href="{Escape(content.OptOut.Url)}" style="color:{EmailLetterPalette.Sumi3Light};">{Escape(content.OptOut.Text)}</a>""";
 
+        // The requisites and the policy are a second block, not a second sentence of the first: the first says WHY this letter arrived, the second
+        // says WHO is behind it. A requisite line is left out when its value is not configured.
+        var requisites = string.Concat(content.FooterRequisites.Select(line => $"{Escape(line)}<br>"));
+
         html.Append(CultureInfo.InvariantCulture, $"""
             <tr><td style="padding:26px 0 0;"><div class="fl-hairline" style="height:1px;line-height:1px;font-size:0;background:{EmailLetterPalette.LineLight};">&nbsp;</div></td></tr>
-            <tr><td class="fl-pad" style="padding:16px {SidePadding} 26px;">
+            <tr><td class="fl-pad" style="padding:16px {SidePadding} 0;">
             <p class="fl-sumi-3" style="margin:0;font-family:{EmailLetterPalette.SansStack};font-size:11px;line-height:1.7;color:{EmailLetterPalette.Sumi3Light};">{Escape(content.FooterIdentity)}<br>{Escape(content.FooterReason)}{optOut}</p>
+            </td></tr>
+            <tr><td class="fl-pad" style="padding:10px {SidePadding} 26px;">
+            <p class="fl-sumi-3" style="margin:0;font-family:{EmailLetterPalette.SansStack};font-size:11px;line-height:1.7;color:{EmailLetterPalette.Sumi3Light};">{requisites}<a href="{Escape(content.PrivacyPolicy.Url)}" style="color:{EmailLetterPalette.Sumi3Light};">{Escape(content.PrivacyPolicy.Text)}</a></p>
             </td></tr>
             """);
     }

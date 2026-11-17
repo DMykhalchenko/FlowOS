@@ -58,6 +58,19 @@ Precedence, highest first (`ConfigureRequestLocalization`):
 **`Accept-Language` is deliberately NOT a provider** (#2909): this is a Ukrainian-market product where
 English is the opt-in second language, so an `en` browser must not silently override the default.
 
+## Public surfaces: language in the URL (DEC-412)
+
+On the public, indexable surfaces the language is part of the URL: Ukrainian at the root path, English
+under `/en/`, no Russian. There the URL decides the culture, above the user setting and the cookie; the
+switcher navigates to the other language's URL. Every published version carries `<html lang>`, a
+self-referencing canonical and `hreflang` alternates (`uk`, `en` where the page's main text exists in
+English, `x-default` → Ukrainian), and the sitemap lists the same alternates from the same builder. A
+page whose main text is written in Ukrainian by a space or a teacher has no `/en/` version (301 to the
+root). Russian appears only as alternative names of places (`alternateName`, one bracketed mention) from
+one table in code. The order below still governs the signed-in application.
+
+**Built (#10476).** `PublicLanguage` is the one place that knows which pages have an English version (`EnglishPaths`: the landing, `/pricing`, `/bring-flowos`, `/contacts`, `/feedback`, the four legal texts; `EnglishPrefixes`: `/classes`) — a new public page is Ukrainian-only until it is added there. `PublicLanguageMiddleware` runs before routing: `/en/…` moves the prefix to `PathBase` (so the router, static files, the circuit and `<base href>` need no second set of routes), and a page-like `/en/<path>` with no English version answers 301 to the root with its query; `PublicPathCultureProvider` makes the URL win over the user setting and the cookie, and is silent elsewhere. `PublicAlternateLinks` writes the `hreflang` set and `SitemapGenerator` the same set as `xhtml:link` (both from `PublicLanguage.Alternates`; an English page is its own `<url>`); the switcher posts to `/culture/set`, which returns to the same page in the chosen language. **Links inside a page (#10495).** An absolute root path leaves the English page for the Ukrainian one, so a link to a page that has an English version is written through `PublicLanguage.HrefIn(href, navigation)` — `/pricing` → `/en/pricing`, `/#lp-tools` → `/en#lp-tools`, query and fragment kept; a page with none, an external address and an address already under `/en` stay as written. The header and menu, the footer, the closing card of the landing, the direction tiles, the cookie notice, `/pricing`, `/contacts`, `/feedback`, `/bring-flowos`, the legal texts and the class catalogue pages use it; a new link to a public page goes through it too (`EnglishLandingLinksTests` renders the English landing and finds no link to a Ukrainian address of a page with an English version). **Not yet:** a space's `/s/…` and a teacher's `/p/…` stay Ukrainian-only until their text exists in English.
+
 ## Outside a request — outbound notifications (#4681)
 
 A background worker has no request, so none of the chain above runs for it and

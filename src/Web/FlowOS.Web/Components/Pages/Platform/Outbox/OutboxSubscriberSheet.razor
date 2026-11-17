@@ -1,6 +1,7 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using System.Globalization
 @using FlowOS.Modules.Platform.Application.Outbox
+@using FlowOS.Modules.Platform.Domain.Audit
 @inject IStringLocalizer<AdminResource> Localizer
 
 @* The subscriber sheet (#5987, spec → "Component inventory"): names the message and every handler
@@ -36,10 +37,18 @@
         </ul>
     }
 
+    @if (CanRequeue)
+    {
+        <label class="ox-sheet-lbl" for="ox-reason">@Localizer["Outbox.Sheet.Reason"]</label>
+        <input id="ox-reason" class="ox-sheet-in" @bind="_reason" @bind:event="oninput" disabled="@Busy"
+               autocomplete="off" maxlength="@OperatorAuditEntry.MaxReasonLength" aria-describedby="ox-reason-hint" />
+        <p id="ox-reason-hint" class="ox-sheet-hint">@Localizer["Outbox.Sheet.ReasonHint"]</p>
+    }
+
     <div class="ox-sheet-keys">
         @if (CanRequeue)
         {
-            <button type="button" class="ox-sheet-key ox-sheet-primary" disabled="@Busy" @onclick="RequeueAsync">
+            <button type="button" class="ox-sheet-key ox-sheet-primary" disabled="@(Busy || !ReasonGiven)" @onclick="RequeueAsync">
                 @(Busy ? Localizer["Outbox.Sheet.Working"] : Localizer["Outbox.Sheet.Requeue"])
             </button>
         }
@@ -60,12 +69,17 @@
     public string? Error { get; set; }
 
     [Parameter]
-    public EventCallback OnRequeue { get; set; }
+    public EventCallback<string> OnRequeue { get; set; }
 
     [Parameter]
     public EventCallback OnClose { get; set; }
 
-    private Task RequeueAsync() => OnRequeue.InvokeAsync();
+    private string _reason = string.Empty;
+
+    // DEC-306: the key is inactive until there is a reason; the handler refuses a blank one as well.
+    private bool ReasonGiven => !string.IsNullOrWhiteSpace(_reason);
+
+    private Task RequeueAsync() => ReasonGiven ? OnRequeue.InvokeAsync(_reason.Trim()) : Task.CompletedTask;
 
 
     private async Task DismissAsync()

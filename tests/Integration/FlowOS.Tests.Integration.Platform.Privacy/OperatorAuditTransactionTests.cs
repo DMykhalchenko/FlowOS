@@ -137,7 +137,7 @@ public sealed class OperatorAuditTransactionTests(SharedPostgresContainer postgr
         {
             db.Add(OperatorAuditEntry.RecordChange(
                 Operator.Actor, OperatorAuditActions.LegalPublish, OperatorAuditSubjectKind.LegalDocument,
-                Guid.NewGuid(), null, null, null, DateTimeOffset.UtcNow, sourceEvent));
+                Guid.NewGuid(), null, "a reason", null, DateTimeOffset.UtcNow, sourceEvent));
             await db.SaveChangesAsync();
         }
 
@@ -145,7 +145,7 @@ public sealed class OperatorAuditTransactionTests(SharedPostgresContainer postgr
         await using var second = Db();
         second.Add(OperatorAuditEntry.RecordChange(
             Operator.Actor, OperatorAuditActions.LegalPublish, OperatorAuditSubjectKind.LegalDocument,
-            Guid.NewGuid(), null, null, null, DateTimeOffset.UtcNow, sourceEvent));
+            Guid.NewGuid(), null, "a reason", null, DateTimeOffset.UtcNow, sourceEvent));
         await Assert.ThrowsAsync<DbUpdateException>(() => second.SaveChangesAsync());
     }
 
@@ -158,9 +158,9 @@ public sealed class OperatorAuditTransactionTests(SharedPostgresContainer postgr
         await using (var db = Db())
         {
             var oldEntry = OperatorAuditEntry.RecordChange(
-                Operator.Actor, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, null, null, old);
+                Operator.Actor, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, "a reason", null, old);
             var freshEntry = OperatorAuditEntry.RecordChange(
-                Operator.Actor, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, null, null, fresh);
+                Operator.Actor, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, "a reason", null, fresh);
             oldId = oldEntry.Id;
             freshId = freshEntry.Id;
             db.AddRange(oldEntry, freshEntry);

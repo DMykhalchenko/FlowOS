@@ -44,6 +44,8 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<IDigestPreferenceRepository, DigestPreferenceRepository>();
         services.AddScoped<IDigestDeliveryQuery, DigestDeliveryQuery>();
         services.AddScoped<RequestNotificationHandler>();
+        services.AddScoped<DispatchByUrgencyHandler>();
+        services.AddScoped<INotificationFallbackStatusQuery>(sp => (INotificationFallbackStatusQuery)sp.GetRequiredService<INotificationRepository>());
         services.AddScoped<SubscribePushHandler>();
         services.AddScoped<MarkNotificationSentHandler>();
         services.AddScoped<MarkNotificationFailedHandler>();
@@ -69,6 +71,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<GetUnreadNotificationRefsByRecipientQueryHandler>();
         services.AddScoped<MarkNotificationsReadByIdsForRecipientHandler>();
         services.AddScoped<SetQuietHoursHandler>();
+        services.AddScoped<SetQuietHoursExceptionsHandler>();
         services.AddScoped<SetDigestCadenceHandler>();
         services.AddScoped<ITenantNotificationDefaultsRepository, TenantNotificationDefaultsRepository>();
         services.AddScoped<SetTenantNotificationDefaultsHandler>();

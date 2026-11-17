@@ -16,8 +16,12 @@ public static class FlowOSRoles
     public const string Teacher = "Teacher";
     public const string Student = "Student";
 
+    // DEC-319 (#7580): «Юрист» is a RIGHT over any grade, not a grade — privacy requests (DEC-303) and documents (DEC-304). It is held beside one
+    // grade (or alone), is not part of PlatformRoleHierarchy's ranking, and is given and taken like a role, with a reason.
+    public const string PlatformLegal = "PlatformLegal";
+
     public static readonly IReadOnlyList<string> PlatformRoles =
-        [PlatformOwner, PlatformAdmin, PlatformOperator, BillingAdmin, SupportAdmin];
+        [PlatformOwner, PlatformAdmin, PlatformOperator, BillingAdmin, SupportAdmin, PlatformLegal];
 
     public static readonly IReadOnlyList<string> FacetRoles =
         [Host, Teacher, Student];

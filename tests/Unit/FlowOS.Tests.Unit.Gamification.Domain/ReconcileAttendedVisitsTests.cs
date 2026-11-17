@@ -32,7 +32,7 @@ public sealed class ReconcileAttendedVisitsTests
     private ReconcileAttendedVisitsHandler Handler() => new(
         _visits,
         new OwnerRewardRuleSource(_rules, new DefaultRewardRuleSource()),
-        new RuleRewardGiver(new AwardPointsHandler(_points), new GrantRuleBadgeHandler(_grants)),
+        new RuleRewardGiver(new AwardPointsHandler(_points), new GrantRuleBadgeHandler(_grants), new GrantRuleFreeClassHandler(_grants)),
         new UnlockAchievementHandler(_achievements),
         new FixedClock(_now),
         new TestStreakZone());

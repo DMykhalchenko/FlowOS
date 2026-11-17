@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Web.Security;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.Modules.Booking.Application.Commands;
@@ -13,7 +14,7 @@ internal static class BookingEndpoints
 {
     internal static IEndpointRouteBuilder MapBookingEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/bookings").RequireAuthorization();
+        var group = app.MapGroup("/bookings").RequireAuthorization(AuthorizationPolicies.StudioStaff);
 
         group.MapGet("/", async (
             [FromQuery] Guid clientId,
@@ -118,7 +119,7 @@ internal static class BookingEndpoints
             return Results.Ok(booking);
         });
 
-        var waitlist = app.MapGroup("/bookings/waitlist").RequireAuthorization();
+        var waitlist = app.MapGroup("/bookings/waitlist").RequireAuthorization(AuthorizationPolicies.StudioStaff);
 
         waitlist.MapPost("/", async (
             [FromBody] JoinWaitlistRequest request,

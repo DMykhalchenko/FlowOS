@@ -16,6 +16,8 @@ using FlowOS.Web.Account;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Identity;
 using ClientOrigin = FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin;
+using MarketingConsentChannel = FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel;
+using MarketingConsentWording = FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentWording;
 
 namespace FlowOS.Web.Booking;
 
@@ -69,6 +71,9 @@ public static class PublicBookingGuestRegisterEndpoints
         ResolveOrCreateLinkedClientHandler resolveLinkedClient,
         ILinkedClientCommandLookup linkedClientCommand,
         CreateBookingHandler bookingHandler,
+        IPlatformConsentResolver consentResolver,
+        GiveMarketingConsentHandler giveMarketingConsent,
+        TimeProvider timeProvider,
         ITenantStatusQuery tenantStatus,
         IsActorSlotInstructorHandler isSlotInstructor,
         UsableMembershipLookup usableMembership,
@@ -126,7 +131,7 @@ public static class PublicBookingGuestRegisterEndpoints
         }
         catch (InvalidOperationException ex)
         {
-            return Results.Redirect(GuestFormUrl(request, ex.Message));
+            return Results.Redirect(GuestFormUrl(request, ex.Message, (ex as PhoneOtpRefusedException)?.AttemptsLeft));
         }
 
         // DEC-365 — the code is proved; NOW the number's standing decides. Held by an email-keyed account: its owner is asked by letter, and this door says only
@@ -212,6 +217,11 @@ public static class PublicBookingGuestRegisterEndpoints
 
         var linkCommand = await linkedClientCommand.ForAsync(slot.TenantId, actorId, ClientOrigin.Booking, cancellationToken);
         var crmClientId = await resolveLinkedClient.HandleAsync(linkCommand, cancellationToken);
+
+        // DEC-281 item 2 — «Новини простору» is its own consent, off unless the guest switched it on; it sits on the studio's Client, so a practitioner's class (handled above, no Client) never gets here.
+        if (string.Equals(request.MarketingNews, "true", StringComparison.OrdinalIgnoreCase))
+            await giveMarketingConsent.HandleAsync(new GiveMarketingConsentCommand(
+                slot.TenantId, crmClientId, MarketingConsentWording.CurrentVersion, MarketingConsentChannel.PublicPage), cancellationToken);
 
         try
         {
@@ -302,7 +312,9 @@ public static class PublicBookingGuestRegisterEndpoints
                 BookerEmailNotConfirmed: true,
                 BookerHasVerifiedPhone: true,
                 SlotFormat: AttendanceModeDefaults.Parse(slot.Format),
-                AttendanceMode: AttendanceModeDefaults.For(AttendanceModeDefaults.Parse(slot.Format))), cancellationToken);
+                AttendanceMode: AttendanceModeDefaults.For(AttendanceModeDefaults.Parse(slot.Format)),
+                // DEC-281 — consent by the act of booking, at the public page: the platform terms and policy in force now.
+                Consent: await consentResolver.ResolveAsync(ConsentChannel.PublicPage, timeProvider.GetUtcNow(), cancellationToken)), cancellationToken);
 
             await DrainOutboxAsync(ctx.RequestServices, logger, cancellationToken);
 
@@ -348,12 +360,14 @@ public static class PublicBookingGuestRegisterEndpoints
     // no class booking is created (owner, 2026-10-18).
     private static string StudioHomeUrl(string slug) => $"/s/{Uri.EscapeDataString(slug)}";
 
-    private static string GuestFormUrl(BookingGuestRegisterRequest request, string error)
+    private static string GuestFormUrl(BookingGuestRegisterRequest request, string error, int? attemptsLeft = null)
     {
         var url = BookingPageUrl(request.Slug, request.SlotId)
             + $"?guestPhone={Uri.EscapeDataString(request.PhoneNumber ?? string.Empty)}"
             + $"&guestName={Uri.EscapeDataString(request.FullName ?? string.Empty)}"
             + $"&guestError={Uri.EscapeDataString(error)}";
+        if (attemptsLeft is { } left)
+            url += $"&guestAttemptsLeft={left}";
         if (!string.IsNullOrWhiteSpace(request.Email))
             url += $"&guestEmail={Uri.EscapeDataString(request.Email)}";
         return url;
@@ -369,4 +383,6 @@ internal sealed record BookingGuestRegisterRequest(
     // field. A string sends and binds empty cleanly ("Email" does); a nullable enum given "" is not a shape
     // this binder was confirmed to accept. The form posts the enum name ("FirstFree"/"Single"/"Membership")
     // or empty for a SignIn; empty/absent/unparsed all mean null → the door's prior auto-resolve.
-    string? PaymentWay = null);
+    string? PaymentWay = null,
+    // DEC-281 item 2 — «Новини простору»: "true" when the guest switched it on, empty otherwise. A string for the same binder reason as PaymentWay.
+    string? MarketingNews = null);

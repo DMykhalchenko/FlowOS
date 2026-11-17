@@ -73,7 +73,7 @@ public sealed class AddSpaceMembersBackfillTests(SharedPostgresContainer postgre
         var user = FlowOSUser.CreateTenantUser(AccountPhoneKey.Create(phone), tenant, $"{Guid.NewGuid():N}@example.com");
         user.NormalizedUserName = user.UserName!.ToUpperInvariant();
         user.NormalizedEmail = user.Email!.ToUpperInvariant();
-        ctx.Users.Add(user);
+        await InsertAtTheHistoricalSchemaAsync(ctx, user);
 
         var role = await ctx.Roles.SingleOrDefaultAsync(r => r.Name == roleName);
         if (role is null)
@@ -86,5 +86,37 @@ public sealed class AddSpaceMembersBackfillTests(SharedPostgresContainer postgre
         ctx.UserRoles.Add(new IdentityUserRole<Guid> { UserId = user.Id, RoleId = role.Id });
         await ctx.SaveChangesAsync();
         return user.Id;
+    }
+
+    // This test seeds users while the database is at an OLD migration, so the current model's insert names columns that do not exist yet
+    // (the next column added to AspNetUsers broke it, #7556). The row is written with the columns the database has, taken from the model.
+    private static async Task InsertAtTheHistoricalSchemaAsync(PlatformDbContext ctx, FlowOSUser user)
+    {
+        var entityType = ctx.Model.FindEntityType(typeof(FlowOSUser))!;
+        var connection = (Npgsql.NpgsqlConnection)ctx.Database.GetDbConnection();
+        await ctx.Database.OpenConnectionAsync();
+
+        var existing = new HashSet<string>(StringComparer.Ordinal);
+        await using (var columns = new Npgsql.NpgsqlCommand(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'AspNetUsers'", connection))
+        await using (var reader = await columns.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+                existing.Add(reader.GetString(0));
+        }
+
+        var entry = ctx.Entry(user);
+        var values = entityType.GetProperties()
+            .Where(p => p.GetColumnName() is { } column && existing.Contains(column))
+            .Select(p => (Column: p.GetColumnName()!, Value: p.GetValueConverter() is { } converter
+                ? converter.ConvertToProvider(entry.Property(p.Name).CurrentValue)
+                : entry.Property(p.Name).CurrentValue))
+            .ToList();
+
+        var sql = $"INSERT INTO \"AspNetUsers\" ({string.Join(", ", values.Select(v => $"\"{v.Column}\""))}) VALUES ({string.Join(", ", values.Select((_, i) => $"@p{i}"))})";
+        await using var insert = new Npgsql.NpgsqlCommand(sql, connection);
+        for (var i = 0; i < values.Count; i++)
+            insert.Parameters.AddWithValue($"p{i}", values[i].Value ?? DBNull.Value);
+        await insert.ExecuteNonQueryAsync();
     }
 }

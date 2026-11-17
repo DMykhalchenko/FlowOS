@@ -74,10 +74,11 @@ public sealed class GetHallOccupancyHandler
             .ListForHallAsync(query.TenantId, query.HallId, rangeStart, rangeEnd, cancellationToken)
             .ConfigureAwait(false);
 
-        // A class owned by the studio is its own schedule; one owned by a person is the renter's, in a hall they have the use of.
+        // A class owned by the studio is its own schedule; one owned by a person is the renter's, in a hall they have the use of. Of the grants only
+        // a rental window takes its hours (#7918): a standing grant is leave to create classes, and the classes it leads to are the slots above.
         var own = slots.Where(s => s.Owner.Kind == SlotOwnerKind.Studio).Select(Range).ToList();
         var rented = slots.Where(s => s.Owner.Kind != SlotOwnerKind.Studio).Select(Range)
-            .Concat(grants.Select(g => (g.EffectiveFromUtc, g.EffectiveToUtc))).ToList();
+            .Concat(grants.Where(g => g.ForRentalWindow).Select(g => (g.EffectiveFromUtc, g.EffectiveToUtc))).ToList();
 
         return [.. days.Select(day => DayOf(day, zone, query, own, rented))];
     }

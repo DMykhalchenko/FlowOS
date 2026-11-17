@@ -1,0 +1,185 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/practitioner/overview"
+@attribute [Authorize(Policy = AuthorizationPolicies.Practitioner)]
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Overview
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Relationships
+@inject ITeacherOverviewClient OverviewClient
+@inject ISessionInterestClient Requests
+@inject IPractitionerClient Practitioner
+@inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<TeacherOverviewPage> Logger
+
+<PageTitle>@Localizer["Overview.PageTitle"] — FlowOS</PageTitle>
+
+@* Board OverviewTeacher (D25-T1…T4, DEC-269, #7468 layer 2): the same period and numbers as a space's, over every class the teacher leads or owns, whoever organises it. «Де ви ведете» says where the attendance was and
+   whom the class pays; «надійшло» is only what is paid to the teacher; «Запити на заняття» stand where a space has «Попит». No board draws a desktop or an empty state of this page: it keeps the phone column. *@
+<OverviewFrame Eyebrow="@_eyebrow" EyebrowHref="@FacetRoutes.Feed" Period="_period" OnPeriod="ChooseAsync" Loading="_loading">
+    <ChildContent>
+        @if (_loading && _overview is null)
+        {
+            <FlowSkeleton Lines="4" />
+        }
+        else if (_error is not null)
+        {
+            <p class="ov-error" role="alert">@_error</p>
+        }
+        else if (_overview is { } overview && IsEmpty(overview))
+        {
+            <div class="ov-empty" data-testid="overview-empty">
+                <p class="ov-empty-title">@Localizer["Overview.EmptyTitle"]</p>
+                <p class="ov-empty-body">@Localizer["Overview.EmptyBody"]</p>
+                <ol class="ov-empty-steps">
+                    <li>@Localizer["Overview.EmptyStep1"]</li>
+                    <li>@Localizer["Overview.EmptyStep2"]</li>
+                </ol>
+                <a class="ov-empty-action" href="/practitioner/schedule">@Localizer["Overview.EmptyActionTeacher"]</a>
+            </div>
+        }
+        else if (_overview is { } shown)
+        {
+            <OverviewBody Attendance="shown.Attendance" Fill="shown.Fill" Income="shown.Income?.Kopecks" PreviousIncome="shown.Income?.Previous" IncomeNote="@Localizer["Overview.IncomeNoteTeacher"]"
+                          Students="shown.NewStudents" Weeks="shown.Weeks" WeeksMonth="@OverviewFormatter.MonthName(shown.Current.FirstDay, Culture)" Since="@Since(shown)"
+                          RowsTitle="@Localizer["Overview.Places"]" RowsAside="@Localizer["Overview.PlacesNote"]" Rows="@PlaceRows(shown)"
+                          LeadHref="/me/feed?group=bookings&view=interest" LeadName="@Localizer["Overview.Requests"]" LeadText="@(_newRequests is > 0 ? string.Format(Localizer["Overview.RequestsNew"].Value, _newRequests) : null)" />
+        }
+    </ChildContent>
+</OverviewFrame>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private TeacherOverview? _overview;
+    private OverviewPeriod _period = OverviewPeriod.Month;
+    private bool _loading = true;
+    private string? _error;
+    private string? _eyebrow;
+    private int? _newRequests;
+    private PlatformActorId? _actor;
+    private IReadOnlyCollection<TenantId> _ownSpaces = [];
+    private readonly Dictionary<Guid, string> _placeNames = [];
+
+    private static CultureInfo Culture => CultureInfo.CurrentUICulture;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
+        _actor = user is not null && Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorGuid) ? new PlatformActorId(actorGuid) : null;
+        if (_actor is null)
+        {
+            _error = Localizer["Overview.TeacherForbidden"];
+            _loading = false;
+            return;
+        }
+
+        // The space this person hosts, when they host one: its classes are theirs to read in full (D25-K2).
+        var tenant = user?.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value ?? user?.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        if (Guid.TryParse(tenant, out var space))
+            _ownSpaces = [new TenantId(space)];
+
+        // The plate and the requests are courtesies: a teacher whose name or requests cannot be read still sees the numbers.
+        try
+        {
+            var profile = await Practitioner.GetOwnProfileAsync(_actor.Value, CancellationToken.None);
+            _eyebrow = string.IsNullOrWhiteSpace(profile?.DisplayName) ? null : string.Format(Localizer["Overview.Teaching"].Value, profile.DisplayName);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The name of the teacher could not be read for the overview");
+        }
+
+        try
+        {
+            _newRequests = (await Requests.GetInboxAsync(_actor.Value, CancellationToken.None)).Count;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The requests of the teacher could not be read for the overview");
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task ChooseAsync(OverviewPeriod period)
+    {
+        if (period == _period)
+            return;
+
+        _period = period;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            _overview = await OverviewClient.GetAsync(_actor!.Value, _ownSpaces, _period, CancellationToken.None);
+            await NamePlacesAsync(_overview);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The overview of a teacher could not be loaded");
+            _error = Localizer["Overview.LoadFailed"];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // A studio is named by its own settings, read once for each; a name that cannot be read leaves the row nameless of it rather than hiding the attendance.
+    private async Task NamePlacesAsync(TeacherOverview overview)
+    {
+        foreach (var tenantId in (overview.Places ?? []).Where(p => p.TenantId is not null).Select(p => p.TenantId!.Value).Distinct())
+        {
+            if (_placeNames.ContainsKey(tenantId))
+                continue;
+
+            try
+            {
+                if (await StudioSettings.GetAsync(new TenantId(tenantId), CancellationToken.None) is { } settings)
+                    _placeNames[tenantId] = settings.Name;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "The name of a place could not be read for the overview of a teacher");
+            }
+        }
+    }
+
+    // No closed class, no money, no new student: «Поки замало даних». The board OverviewEmpty is a space's; the teacher's has none yet.
+    private static bool IsEmpty(TeacherOverview overview) =>
+        overview.HasClosedClass == false && (overview.Income?.Kopecks ?? 0) == 0 && overview.NewStudents is not { New: > 0 };
+
+    private string Since(TeacherOverview overview) => overview.Period switch
+    {
+        OverviewPeriod.Week => Localizer["Overview.Since.Week"],
+        OverviewPeriod.Quarter => Localizer["Overview.Since.Quarter"],
+        _ => string.Format(Localizer["Overview.Since.Month"].Value, OverviewFormatter.MonthGenitive(overview.Previous.FirstDay, Culture)),
+    };
+
+    private IReadOnlyList<OverviewBody.Row>? PlaceRows(TeacherOverview overview)
+    {
+        if (overview.Places is not { Count: > 0 } places)
+            return null;
+
+        var most = Math.Max(1, places.Max(p => p.Attendance));
+        return [.. places.Select(p => new OverviewBody.Row(
+            PlaceName(p), Localizer[$"Overview.PaidTo.{p.PaidTo}"].Value, p.Attendance.ToString("N0", Culture), p.Attendance * 100 / most, NameGrows: true))];
+    }
+
+    private string PlaceName(TeacherPlaceRow place) => place.Place switch
+    {
+        LeaderClassPlace.Personal => Localizer["Overview.Personal"],
+        _ => place.TenantId is { } id && _placeNames.TryGetValue(id, out var name) ? name : string.Empty,
+    };
+}

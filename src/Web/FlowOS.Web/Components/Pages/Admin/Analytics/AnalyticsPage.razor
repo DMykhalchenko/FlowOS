@@ -1,12 +1,160 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/admin/analytics"
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
-@inject NavigationManager Nav
+@using FlowOS.Web.Overview
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Relationships
+@inject ISpaceOverviewClient OverviewClient
+@inject ISpaceDemandClient DemandClient
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IStringLocalizer<AdminResource> Localizer
+@inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
+@inject ShellSpaceNameState SpaceName
+@inject ILogger<AnalyticsPage> Logger
 
-@* /admin/analytics is no longer a screen: its cell was removed on purpose (#8329), and an old link in a bookmark or an e-mail
-   must not answer 404 (#9575, found by the #9390 walk). It redirects to the nearest live place. *@
+<PageTitle>@Localizer["Overview.PageTitle"] — FlowOS</PageTitle>
+
+@* Boards Overview, OverviewEmpty, DeskOverview (D25-O1…O7, DEC-268, #7468): the overview of a space — a period, four numbers with a comparison, the attendance by weeks, the fill of classes, a row «Попит». A page of numbers, not a feed
+   (spec: page-canon §6 exception). Every number is read on its own; one that could not be read is a dash, never a zero. From 768 px the sections of the space stand as one row above (SpaceSectionNav), «Огляд» current. *@
+<OverviewFrame Eyebrow="@_spaceName" EyebrowHref="@($"{FacetRoutes.Feed}?menu=1")" Period="_period" OnPeriod="ChooseAsync" Loading="_loading">
+    <Nav><SpaceSectionNav Current="@SpaceSectionNav.OverviewId" /></Nav>
+    <ChildContent>
+        @if (_loading && _overview is null)
+        {
+            <FlowSkeleton Lines="4" />
+        }
+        else if (_error is not null)
+        {
+            <p class="ov-error" role="alert">@_error</p>
+        }
+        else if (_overview is { } overview && IsEmpty(overview))
+        {
+            <div class="ov-empty" data-testid="overview-empty">
+                <p class="ov-empty-title">@Localizer["Overview.EmptyTitle"]</p>
+                <p class="ov-empty-body">@Localizer["Overview.EmptyBody"]</p>
+                <ol class="ov-empty-steps">
+                    <li>@Localizer["Overview.EmptyStep1"]</li>
+                    <li>@Localizer["Overview.EmptyStep2"]</li>
+                    <li>@Localizer["Overview.EmptyStep3"]</li>
+                </ol>
+                <a class="ov-empty-action" href="/me/feed?group=@FeedGroupPolicy.StudioId&view=@FeedGroupPolicy.ViewAll">@Localizer["Overview.EmptyAction"]</a>
+            </div>
+        }
+        else if (_overview is { } shown)
+        {
+            <OverviewBody Attendance="shown.Attendance" Fill="shown.Fill" Income="shown.Income?.TotalKopecks" PreviousIncome="shown.Income?.PreviousTotalKopecks" IncomeNote="@IncomeSplit(shown)"
+                          Students="shown.NewStudents" Weeks="shown.Weeks" WeeksMonth="@OverviewFormatter.MonthName(shown.Current.FirstDay, Culture)" Since="@Since(shown)"
+                          RowsTitle="@Localizer["Overview.Classes"]" RowsAside="@Localizer["Overview.ClassesNote"]" Rows="@ClassRows(shown)"
+                          LeadHref="/admin/demand" LeadName="@Localizer["Overview.Demand"]" LeadText="@(_demandGroups is > 0 ? DemandText(_demandGroups.Value) : null)" />
+        }
+    </ChildContent>
+</OverviewFrame>
 
 @code {
-    protected override void OnInitialized() =>
-        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.StudioId}", replace: true);
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private SpaceOverview? _overview;
+    private OverviewPeriod _period = OverviewPeriod.Month;
+    private bool _loading = true;
+    private string? _error;
+    private string? _spaceName;
+    private int? _demandGroups;
+    private TenantId? _space;
+    private PlatformActorId? _actor;
+
+    private static CultureInfo Culture => CultureInfo.CurrentUICulture;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
+        _actor = user is not null && Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actorGuid) ? new PlatformActorId(actorGuid) : null;
+        var tenant = user?.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value ?? user?.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        if (_actor is null || !Guid.TryParse(tenant, out var space))
+        {
+            _error = Localizer["Overview.Forbidden"];
+            _loading = false;
+            return;
+        }
+
+        _space = new TenantId(space);
+
+        // The plate above the title and the demand row are courtesies: a space whose name or demand cannot be read still shows its numbers.
+        try
+        {
+            _spaceName = (await SpaceName.GetAsync(_space.Value, async id => (await StudioSettings.GetAsync(id, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null))?.Name;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The name of the space could not be read for its overview");
+        }
+
+        try
+        {
+            _demandGroups = DemandGroup.From(await DemandClient.GetAsync(_actor.Value, _space.Value, StudioTime.Id, CancellationToken.None)).Count;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The demand of the space could not be read for its overview");
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task ChooseAsync(OverviewPeriod period)
+    {
+        if (period == _period)
+            return;
+
+        _period = period;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            _overview = await OverviewClient.GetAsync(_space!.Value, _period, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The overview of a space could not be loaded");
+            _error = Localizer["Overview.LoadFailed"];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // OverviewEmpty: no closed class yet and no money in either half — «Поки замало даних». A space with money but no closed class still shows its numbers, with dashes where there is nothing to say.
+    private static bool IsEmpty(SpaceOverview overview) =>
+        overview.HasClosedClass == false && (overview.Income?.TotalKopecks ?? 0) == 0 && overview.NewStudents is not { New: > 0 };
+
+    private string Since(SpaceOverview overview) => overview.Period switch
+    {
+        OverviewPeriod.Week => Localizer["Overview.Since.Week"],
+        OverviewPeriod.Quarter => Localizer["Overview.Since.Quarter"],
+        _ => string.Format(Localizer["Overview.Since.Month"].Value, OverviewFormatter.MonthGenitive(overview.Previous.FirstDay, Culture)),
+    };
+
+    private string DemandText(int count)
+    {
+        var key = count % 10 == 1 && count % 100 != 11 ? "Overview.DemandCount.One" : DemandFormatter.UsesFewForm(count) ? "Overview.DemandCount.Few" : "Overview.DemandCount.Many";
+        return string.Format(Localizer[key].Value, count);
+    }
+
+    private string? IncomeSplit(SpaceOverview overview) =>
+        overview.Income is { StudentsKopecks: { } students, RentKopecks: { } rent }
+            ? string.Format(Localizer["Overview.IncomeSplit"].Value, AdminMoneyDisplay.FormatCompact(students), AdminMoneyDisplay.FormatCompact(rent))
+            : null;
+
+    private IReadOnlyList<OverviewBody.Row>? ClassRows(SpaceOverview overview) =>
+        overview.Classes?.Select(row => new OverviewBody.Row(row.Title, OverviewFormatter.ClassWhen(row, Culture), OverviewFormatter.Percent(row.Fill) + "%", (int)Math.Round(row.Fill * 100d, MidpointRounding.AwayFromZero))).ToList();
 }

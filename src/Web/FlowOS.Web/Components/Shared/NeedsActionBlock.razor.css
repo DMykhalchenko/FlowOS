@@ -142,6 +142,31 @@
     color: var(--sumi);
 }
 
+.na-name--whole {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+/* DeskActualAlarmUnended: the title bold and a quiet second text after it. Phone (ActualAlarmUnended) draws the title alone. */
+.na-note {
+    display: none;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+@media (min-width: 1024px) {
+    .na-name--lead {
+        font-weight: 600;
+    }
+
+    .na-note {
+        display: inline;
+    }
+}
+
 .na-pill {
     flex-shrink: 0;
     display: flex;

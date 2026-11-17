@@ -56,5 +56,5 @@ public sealed class LearningPathRepository : ILearningPathRepository
     }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+        => LearningPathsSave.SaveAsync(_db, cancellationToken);
 }

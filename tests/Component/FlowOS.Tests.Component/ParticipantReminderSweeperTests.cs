@@ -491,7 +491,7 @@ public sealed class ParticipantReminderSweeperTests
             var studioTime = new StudioTime(new ConfigurationBuilder().Build());
 
             Sweeper = new ParticipantReminderSweeper(
-                slotRepo, bookingRepo, clientRepo, reachability, request, studioTime,
+                slotRepo, bookingRepo, clientRepo, reachability, new DispatchByUrgencyHandler(request, Substitute.For<IPushSubscriptionRepository>()), studioTime,
                 new ClassWhereLine(hallRepo, tenantRepo, new StringLocalizer<SharedResource>(new ResourceManagerStringLocalizerFactory(
                     Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
                     NullLoggerFactory.Instance))),

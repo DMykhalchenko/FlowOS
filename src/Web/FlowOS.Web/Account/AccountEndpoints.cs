@@ -96,6 +96,13 @@ public static class AccountEndpoints
            .AllowAnonymous()
            .RequireRateLimiting("account-register");
 
+        // D32-A5 — «Надіслати ще раз»: the same send, for the number the sealed cookie holds, no sooner than
+        // 60 s after the last one. Same limiter as the first send.
+        app.MapPost("/account/sign-in/phone/resend", HandlePhoneDoorResend)
+           .AllowAnonymous()
+           .DisableAntiforgery()
+           .RequireRateLimiting("account-register");
+
         // #5236 / DEC-121 — the gate the door stopped asking for. A phone-registered account has a
         // number and nothing else, so the name (required) and a recovery email (optional) are collected
         // here, once, before the disciplines gate.
@@ -104,6 +111,11 @@ public static class AccountEndpoints
            .DisableAntiforgery();
 
         app.MapPost("/account/forgot-password", HandleForgotPassword)
+           .AllowAnonymous()
+           .DisableAntiforgery()
+           .RequireRateLimiting("account-password-reset");
+
+        app.MapPost("/account/forgot-password/resend", HandleForgotPasswordResend)
            .AllowAnonymous()
            .DisableAntiforgery()
            .RequireRateLimiting("account-password-reset");
@@ -129,6 +141,12 @@ public static class AccountEndpoints
         // #2649 — there was NO way to change your password. «Безпека» offered exactly two rows, both about
         // linking Google and Facebook; the one thing a security page exists for was not there.
         app.MapPost("/account/change-password", HandleChangePassword)
+           .RequireAuthorization()
+           .DisableAntiforgery();
+
+        // DEC-295 item 2 (#7539) — «Вийти на всіх інших пристроях». Native POST for the same reason as change-password:
+        // the stamp rotation must re-issue THIS session's cookie in the response.
+        app.MapPost("/account/sign-out-others", HandleSignOutOthers)
            .RequireAuthorization()
            .DisableAntiforgery();
 
@@ -327,13 +345,19 @@ public static class AccountEndpoints
             throw new OperatorLockedSignInException(user.OperatorLockKind!.Value, user.OperatorLockReason ?? string.Empty);
         }
 
-        var result = user is null
-            ? SignInResult.Failed
-            : await signInManager.PasswordSignInAsync(
-                user,
-                request.Password,
-                isPersistent: false,
-                lockoutOnFailure: true);
+        // #10610 / DEC-294 K-D2 — a known and an unknown address answer the same however many attempts are
+        // made. The hash runs for an unknown address too, so the time does not tell them apart either.
+        if (user is null)
+        {
+            userManager.PasswordHasher.HashPassword(null!, request.Password);
+            return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "invalid"));
+        }
+
+        var result = await signInManager.PasswordSignInAsync(
+            user,
+            request.Password,
+            isPersistent: false,
+            lockoutOnFailure: true);
 
         if (result.Succeeded)
         {
@@ -341,7 +365,11 @@ public static class AccountEndpoints
             return Results.Redirect(returnUrl);
         }
 
-        var error = result.IsLockedOut ? "locked" : "invalid";
+        // Brute-force lockout is disclosed only to someone who proved the password (same rule as the
+        // operator's lock above); a wrong password on a locked account is the ordinary refusal.
+        var error = result.IsLockedOut && await userManager.CheckPasswordAsync(user, request.Password)
+            ? "locked"
+            : "invalid";
         return Results.Redirect(BuildSignInUrl(request.ReturnUrl, error));
     }
 
@@ -481,9 +509,36 @@ public static class AccountEndpoints
         // step two trusted it, anyone could post a code against any number they liked and the cookie
         // would be decoration.
         StorePendingRegistration(ctx, PendingRegistration.Protect(dataProtection,
-            new PendingRegistration(phoneKey.Value, inviteToken, returnUrl)));
+            new PendingRegistration(phoneKey.Value, inviteToken, returnUrl,
+                (ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow())));
 
         return Results.Redirect(PhoneDoorUrl(phase: "code", phone: phoneKey.Value, returnUrl: returnUrl));
+    }
+
+    private static async Task<IResult> HandlePhoneDoorResend(
+        SendPhoneVerificationCodeHandler sendHandler,
+        UserManager<FlowOSUser> userManager,
+        IPlatformTelegramBindingRepository telegramBindings,
+        IPlatformTelegramBotSender telegramSender,
+        ILoggerFactory loggerFactory,
+        IDataProtectionProvider dataProtection,
+        HttpContext ctx,
+        CancellationToken ct)
+    {
+        var pending = PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie]);
+        if (pending is null)
+            return Results.Redirect(PhoneDoorUrl());
+
+        var now = (ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        if (pending.SecondsUntilResend(now) > 0)
+        {
+            // Too soon: answered exactly like a send, so the screen only shows its (still running) countdown.
+            return Results.Redirect(PhoneDoorUrl(phase: "code", phone: pending.PhoneKey, returnUrl: pending.ReturnUrl));
+        }
+
+        return await HandlePhoneDoorSend(
+            sendHandler, userManager, telegramBindings, telegramSender, loggerFactory, dataProtection, ctx,
+            new PhoneDoorRequest { PhoneNumber = pending.PhoneKey, Invite = pending.InviteToken, ReturnUrl = pending.ReturnUrl }, ct);
     }
 
     // #5292's chat lookup and #5290's Telegram send moved to PhoneDoorChannel when #5322 made the
@@ -856,7 +911,7 @@ public static class AccountEndpoints
     /// records a request line — none of which should hold a registration in flight. It rides an
     /// HttpOnly cookie instead, which is also why the code step needs no hidden field for it: the
     /// browser cannot read it, script cannot reach it, and it is deleted the moment it is spent.
-    private const string PendingRegistrationCookie = "flowos_pending_registration";
+    internal const string PendingRegistrationCookie = "flowos_pending_registration";
 
     internal static void StorePendingRegistration(HttpContext ctx, string sealedPending) =>
         ctx.Response.Cookies.Append(PendingRegistrationCookie, sealedPending, new CookieOptions
@@ -870,6 +925,11 @@ public static class AccountEndpoints
             MaxAge = TimeSpan.FromMinutes(15),
             Path = "/account",
         });
+
+    /// Seconds the code step still has to wait before «Надіслати ще раз» opens; 0 when the cookie is gone.
+    internal static int DoorResendSecondsLeft(HttpContext ctx, IDataProtectionProvider dataProtection) =>
+        PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie])
+            ?.SecondsUntilResend((ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow()) ?? 0;
 
     private static void ClearPendingRegistration(HttpContext ctx) =>
         ctx.Response.Cookies.Delete(PendingRegistrationCookie, new CookieOptions { Path = "/account" });
@@ -1048,6 +1108,7 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         IDeferredWork deferredWork,
         IConfiguration configuration,
+        IDataProtectionProvider dataProtection,
         [Microsoft.AspNetCore.Mvc.FromForm] ForgotPasswordRequest request)
     {
         if (!string.IsNullOrWhiteSpace(request.Email))
@@ -1098,7 +1159,42 @@ public static class AccountEndpoints
         // for which addresses are registered. The failure is recorded in the log by the mailer, which is
         // where an operator can act on it, and is not surfaced here. Since #5249 the independence covers
         // the response's DURATION too, which this comment used to be silent about while the code leaked it.
+        //
+        // #7537 — the «Перевірте пошту» screen names the address THIS request carried and keeps the 60 s of its
+        // resend; both ride a sealed cookie (MailCheckClock), stamped for any non-empty address, registered or
+        // not, so the screen that follows is the same for both. Nothing is read from the user store for it.
+        if (!string.IsNullOrWhiteSpace(request.Email))
+            MailCheckClock.Stamp(ctx, dataProtection, ShownAddress(request.Email));
+
         return Results.Redirect("/account/forgot-password?sent=true");
+    }
+
+    // #7537 — «Надіслати ще раз» of the reset letter: the same send, to the address the sealed cookie holds, no sooner
+    // than 60 s after the last one. Too early is answered exactly like a send (the screen, the countdown still running),
+    // so the door gives a script nothing to tell the two apart by; no cookie sends the person back to the form.
+    private static async Task<IResult> HandleForgotPasswordResend(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        IDeferredWork deferredWork,
+        IConfiguration configuration,
+        IDataProtectionProvider dataProtection)
+    {
+        var pending = MailCheckClock.Read(ctx, dataProtection);
+        if (pending?.Address is not { } address)
+            return Results.Redirect("/account/forgot-password");
+
+        var now = (ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        if (pending.SecondsUntilResend(now) > 0)
+            return Results.Redirect("/account/forgot-password?sent=true");
+
+        return await HandleForgotPassword(ctx, userManager, deferredWork, configuration, dataProtection, new ForgotPasswordRequest(address));
+    }
+
+    // The address as the screen shows it: what the person typed, trimmed and capped, so the cookie stays small.
+    private static string ShownAddress(string typed)
+    {
+        var trimmed = typed.Trim();
+        return trimmed.Length <= 254 ? trimmed : trimmed[..254];
     }
 
     /// <summary>
@@ -1427,6 +1523,7 @@ public static class AccountEndpoints
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
         SignInManager<FlowOSUser> signInManager,
+        IOtherSessionsRevoker otherSessions,
         [Microsoft.AspNetCore.Mvc.FromForm] ChangePasswordRequest request,
         CancellationToken ct)
     {
@@ -1459,8 +1556,30 @@ public static class AccountEndpoints
         // The security stamp changed, so every OTHER session is now invalid — which is the point of changing a
         // password. Refresh this one, or the person who just secured their account would be signed out of it.
         await signInManager.RefreshSignInAsync(user);
+        await otherSessions.RevokeAsync(user.Id, ct);
 
         return Results.Redirect($"{Back}&ok=password");
+    }
+
+    // DEC-295 item 2 (#7539): the stamp rotation signs the other cookie sessions out within the validation interval
+    // (Program.cs — a request, not Identity's 30 minutes); this session is re-issued; the refresh tokens of other
+    // clients are revoked, which the stamp alone does not reach. No list of sessions, no geolocation (deferred).
+    private static async Task<IResult> HandleSignOutOthers(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
+        IOtherSessionsRevoker otherSessions,
+        CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        await userManager.UpdateSecurityStampAsync(user);
+        await signInManager.RefreshSignInAsync(user);
+        await otherSessions.RevokeAsync(user.Id, ct);
+
+        return Results.Redirect("/me/settings?active=security&ok=signed_out_others");
     }
 
     // #5015 — a live support case: a host registered with a mistyped address, the confirmation letter was
@@ -1738,16 +1857,30 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         IEmailConfirmationMailer confirmationMailer,
         IConfiguration configuration,
+        IDataProtectionProvider dataProtection,
         CancellationToken ct)
     {
         var user = await userManager.GetUserAsync(ctx.User);
         if (user is null)
             return Results.Redirect("/account/sign-in");
 
+        // #7537 — asked from the «Перевірте пошту» screen (it posts back=check-mail): the answer is that screen again,
+        // with the address and the 60 s the server keeps for it, instead of the settings page.
+        var fromCheckMail = ctx.Request.HasFormContentType && ctx.Request.Form["back"] == MailCheckBack;
+        const string CheckMailScreen = "/account/verify-email";
+
         const string Back = "/me/settings?active=security";
 
         if (user.EmailConfirmed)
             return Results.Redirect($"{Back}&info=already_confirmed");
+
+        if (fromCheckMail
+            && MailCheckClock.Read(ctx, dataProtection) is { } pending
+            && pending.SecondsUntilResend((ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow()) > 0)
+        {
+            // Too early: answered like a send, so the screen only shows its (still running) countdown.
+            return Results.Redirect(CheckMailScreen);
+        }
 
         var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
         var sent = await confirmationMailer.SendAsync(
@@ -1755,8 +1888,17 @@ public static class AccountEndpoints
 
         // Unlike the change above, sending IS the whole act here — there is nothing else this request did,
         // so a failed send is reported as a failure rather than swallowed behind a success message.
+        if (fromCheckMail && sent)
+        {
+            MailCheckClock.Stamp(ctx, dataProtection, user.Email);
+            return Results.Redirect(CheckMailScreen);
+        }
+
         return Results.Redirect(sent ? $"{Back}&ok=confirmation_sent" : $"{Back}&error=confirmation_send_failed");
     }
+
+    /// The hidden field the «Перевірте пошту» screen's resend posts to name its way back (#7537).
+    internal const string MailCheckBack = "check-mail";
 
     // Identity's error codes, not its English prose: the person can act on "this address is taken" and on
     // "this address is malformed", and on nothing else the validator might say.
@@ -1991,6 +2133,9 @@ public static class AccountEndpoints
 
     private static async Task<IResult> HandleResetPassword(
         UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
+        IdentityTokenDiagnosis tokenDiagnosis,
+        IOtherSessionsRevoker otherSessions,
         [Microsoft.AspNetCore.Mvc.FromForm] ResetPasswordRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Email) ||
@@ -2010,8 +2155,29 @@ public static class AccountEndpoints
 
         var result = await userManager.ResetPasswordAsync(user, request.Token, request.Password);
         if (!result.Succeeded)
+        {
+            // D32-K9 (#7531): a link that is spent or out of term is the «Посилання застаріло» screen with its reason; any
+            // other refusal (a weak password, an unreadable token) keeps the form and its error as before.
+            var fate = tokenDiagnosis.Diagnose(user, UserManager<FlowOSUser>.ResetPasswordTokenPurpose, request.Token);
+            if (fate is IdentityTokenFate.Expired or IdentityTokenFate.Used)
+                return Results.Redirect($"/account/reset-password?error={fate.ToString().ToLowerInvariant()}");
+        }
+
+        if (!result.Succeeded)
             return Results.Redirect(
                 $"/account/reset-password?email={Uri.EscapeDataString(request.Email)}&token={Uri.EscapeDataString(request.Token)}&error=failed");
+
+        // DEC-295 item 2 (#7539): a reset rotates the stamp, which the cookies notice; the refresh tokens of other clients do not.
+        await otherSessions.RevokeAsync(user.Id);
+
+        // DEC-294 item 4 (#7537, board NewPassword «Зберегти й увійти»): the person who proved the address by the link and chose the password stays signed in HERE, on the
+        // device that asked; every other one was just signed out by the stamp the reset rotated. Only where an ordinary sign-in would be allowed: an operator's lock is not
+        // disclosed by this door (it answers the plain «done» screen, as before), and an account that may not sign in yet is not signed in by a password change.
+        if (!user.IsOperatorLocked && !await userManager.IsLockedOutAsync(user) && await signInManager.CanSignInAsync(user))
+        {
+            await signInManager.SignInAsync(user, isPersistent: false);
+            return Results.Redirect(SanitizeReturnUrl(null));
+        }
 
         return Results.Redirect("/account/reset-password?done=true");
     }
@@ -2019,6 +2185,7 @@ public static class AccountEndpoints
     private static async Task<IResult> HandleVerifyEmail(
         UserManager<FlowOSUser> userManager,
         IDataProtectionProvider dataProtection,
+        IdentityTokenDiagnosis tokenDiagnosis,
         string? userId,
         string? token)
     {
@@ -2029,9 +2196,18 @@ public static class AccountEndpoints
         if (user is null)
             return Results.Redirect("/account/verify-email?failed=true");
 
+        // D32-K9 (#7531): the link is single-use. A confirmed address no longer takes it, and says so rather than «invalid».
+        if (user.EmailConfirmed)
+            return Results.Redirect("/account/verify-email?failed=true&reason=used");
+
         var result = await userManager.ConfirmEmailAsync(user, token);
         if (!result.Succeeded)
-            return Results.Redirect("/account/verify-email?failed=true");
+        {
+            var fate = tokenDiagnosis.Diagnose(user, UserManager<FlowOSUser>.ConfirmEmailTokenPurpose, token);
+            return Results.Redirect(fate is IdentityTokenFate.Expired or IdentityTokenFate.Used
+                ? $"/account/verify-email?failed=true&reason={fate.ToString().ToLowerInvariant()}"
+                : "/account/verify-email?failed=true");
+        }
 
         return user.Email is { Length: > 0 } address
             ? Results.Redirect(
@@ -2153,7 +2329,8 @@ public static class AccountEndpoints
 
     private static async Task<IResult> HandleUnlinkGoogle(
         HttpContext ctx,
-        UserManager<FlowOSUser> userManager)
+        UserManager<FlowOSUser> userManager,
+        IPlatformTelegramBindingRepository telegramBindings)
     {
         var user = await userManager.GetUserAsync(ctx.User);
         if (user is null)
@@ -2164,9 +2341,9 @@ public static class AccountEndpoints
         if (googleLogin is null)
             return Results.Redirect("/account/settings/security?info=not_linked");
 
-        // Prevent removing the only sign-in method if no password is set.
-        var hasPassword = await userManager.HasPasswordAsync(user);
-        if (!hasPassword && logins.Count == 1)
+        // DEC-295 item 1 — any way but the last can go; the count is every way, not the external logins alone.
+        var ways = await SignInWaysReader.ReadAsync(userManager, user, telegramBindings, ctx.RequestAborted);
+        if (!ways.CanRemove(SignInWay.Google))
             return Results.Redirect("/account/settings/security?error=last_credential");
 
         await userManager.RemoveLoginAsync(user, googleLogin.LoginProvider, googleLogin.ProviderKey);
@@ -2804,7 +2981,8 @@ public static class AccountEndpoints
 
     private static async Task<IResult> HandleUnlinkFacebook(
         HttpContext ctx,
-        UserManager<FlowOSUser> userManager)
+        UserManager<FlowOSUser> userManager,
+        IPlatformTelegramBindingRepository telegramBindings)
     {
         var user = await userManager.GetUserAsync(ctx.User);
         if (user is null)
@@ -2815,8 +2993,8 @@ public static class AccountEndpoints
         if (facebookLogin is null)
             return Results.Redirect("/account/settings/security?info=facebook_not_linked");
 
-        var hasPassword = await userManager.HasPasswordAsync(user);
-        if (!hasPassword && logins.Count == 1)
+        var ways = await SignInWaysReader.ReadAsync(userManager, user, telegramBindings, ctx.RequestAborted);
+        if (!ways.CanRemove(SignInWay.Facebook))
             return Results.Redirect("/account/settings/security?error=last_credential");
 
         await userManager.RemoveLoginAsync(user, facebookLogin.LoginProvider, facebookLogin.ProviderKey);
@@ -3050,7 +3228,14 @@ public static class AccountEndpoints
 }
 
 internal sealed record LoginRequest(string? Email, string? Password, string? ReturnUrl);
-internal sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword, string? ConfirmPassword);
+// Properties, not constructor parameters: the form binder refuses a positional record when a parameter's field is not posted, even with a default (#10594).
+// DEC-158 (#6913): the confirmation field is optional — the forms no longer post it.
+internal sealed record ChangePasswordRequest
+{
+    public string? CurrentPassword { get; init; }
+    public string? NewPassword { get; init; }
+    public string? ConfirmPassword { get; init; }
+}
 
 internal sealed record ChangeEmailRequest(string? Email);
 internal sealed record ChangePhoneNumberRequest(string? NewPhoneNumber);
@@ -3080,7 +3265,13 @@ internal sealed class CompleteProfileRequest
 }
 internal sealed record ForgotPasswordPhoneRequest(string? PhoneNumber);
 internal sealed record ForgotPasswordPhoneConfirmRequest(string? PhoneNumber, string? Code);
-internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
+internal sealed record ResetPasswordRequest
+{
+    public string? Email { get; init; }
+    public string? Token { get; init; }
+    public string? Password { get; init; }
+    public string? ConfirmPassword { get; init; }
+}
 internal sealed record CompleteFacebookSignupRequest(string? Email, string? ReturnUrl);
 internal sealed record CompletePhoneSignupRequest(string? PhoneNumber, string? Email, string? ReturnUrl);
 internal sealed record CompletePhoneSignupConfirmRequest(string? PhoneNumber, string? Code, string? Email, string? ReturnUrl);

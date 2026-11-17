@@ -1,0 +1,96 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* PhoneCodeResend — the «Надіслати ще раз · через 0:42» line under the code field of a guest booking (DEC-282 items 3–4,
+   D28-C2; boards SpaceBookCode / A11yCode). The server owns the interval (PhoneOtpPolicy), so the page hands over the
+   moment the next send is allowed — a fresh send, or the seconds a too-soon refusal reported — and this only counts
+   down to it. The timer is a sighted aid: it is aria-hidden, and the one thing announced is «можна надіслати ще раз»
+   when the wait ends (A11yCode: the countdown never pressures, it is announced only when it becomes available). *@
+
+@implements IDisposable
+@inject IStringLocalizer<PublicResource> Localizer
+@inject TimeProvider Clock
+
+<div class="pcr" data-testid="phone-code-resend">
+    <button type="button" class="pcr-btn" disabled="@(Disabled || _secondsLeft > 0)" @onclick="OnResend">@Localizer["Booking.Guest.Code.Resend"]</button>
+    @if (_secondsLeft > 0)
+    {
+        <span class="pcr-timer" aria-hidden="true" data-testid="phone-code-resend-timer">@Localizer["Booking.Guest.Code.ResendIn", FlowOS.Web.Booking.PhoneCodeCopy.Countdown(_secondsLeft)]</span>
+    }
+    <span class="sr-only" role="status">@(_announceReady && _secondsLeft == 0 ? Localizer["Booking.Guest.Code.ResendReady"].Value : string.Empty)</span>
+</div>
+
+@code {
+    private CancellationTokenSource? _ticks;
+    private int _secondsLeft;
+    private bool _announceReady;
+    private DateTimeOffset? _shownFor;
+
+    /// <summary>When the next send is allowed; null or a past moment means «now».</summary>
+    [Parameter] public DateTimeOffset? AvailableAt { get; set; }
+
+    /// <summary>The wrong-code lock or a send in flight: the control stays off whatever the clock says.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public EventCallback OnResend { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (_shownFor == AvailableAt)
+            return;
+
+        _shownFor = AvailableAt;
+        _announceReady = false;
+        Recompute();
+        RestartTicks();
+    }
+
+    private void Recompute() => _secondsLeft = AvailableAt is { } at
+        ? Math.Max(0, (int)Math.Ceiling((at - Clock.GetUtcNow()).TotalSeconds))
+        : 0;
+
+    private void RestartTicks()
+    {
+        _ticks?.Cancel();
+        _ticks?.Dispose();
+        _ticks = null;
+
+        if (_secondsLeft == 0)
+            return;
+
+        var ticks = _ticks = new CancellationTokenSource();
+        _ = TickAsync(ticks.Token);
+    }
+
+    private async Task TickAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                await InvokeAsync(() =>
+                {
+                    Recompute();
+                    if (_secondsLeft == 0)
+                        _announceReady = true;
+                    StateHasChanged();
+                });
+
+                if (_secondsLeft == 0)
+                    return;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The page moved on (a new send, or it left): nothing to count.
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
+    public void Dispose()
+    {
+        _ticks?.Cancel();
+        _ticks?.Dispose();
+    }
+}

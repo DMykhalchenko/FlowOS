@@ -188,6 +188,8 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OffReleaseFlagGate());
         // #10379 — the premises wizard reads the outage queues of the typed city's region: by default no city resolves and no schedule is held, so the row is never drawn.
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>(new NoCities());
+        // #10476 — the catalogue pages and the space's line look for the guide of a district: by default there is none.
+        Services.AddSingleton<FlowOS.Web.Guides.IGuideCatalogue>(new NoGuides());
         Services.AddSingleton(new FlowOS.Modules.Integrations.Application.PowerSchedule.PowerOutageWindowReader(new NoSchedules(), TimeProvider.System));
         // #10378 — the block «Тривога» of the integrations settings: no space view by default, so the row is never drawn.
         Services.AddSingleton<FlowOS.Web.Integrations.ISpaceAlarmSourceClient>(new FakeSpaceAlarmSourceClient());
@@ -581,6 +583,8 @@ public abstract class FlowOSTestContext : BunitContext
         // the fix belongs where the next page to need it will also find it (the lesson of #2928).
         // Defaults are the quiet ones — no provider, policy Off — so no existing test starts seeing a note.
         Services.AddScoped<IPaymentProviderConnectionsClient, NullPaymentProviderConnectionsClient>();
+        Services.AddSingleton<FakeTenantPaymentSettingsClient>();
+        Services.AddScoped<FlowOS.Web.Payments.ITenantPaymentSettingsClient>(sp => sp.GetRequiredService<FakeTenantPaymentSettingsClient>());
 
         // #5571 — CreateSlotPage now injects IHostLeaseClient to predict whether the slot it is about to
         // create will resolve to a leasing practitioner (DEC-094 rule 2) rather than the studio, so its
@@ -852,6 +856,11 @@ public abstract class FlowOSTestContext : BunitContext
             Guid actorId, string fallbackTimeZoneId, CancellationToken ct)
             => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>.Success(
                 QuietHoursDto.Disabled(fallbackTimeZoneId)));
+
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>> SetQuietHoursExceptionsAsync(
+            Guid actorId, FlowOS.Modules.Notifications.Domain.Taxonomy.QuietHoursPassThrough passThrough, string timeZoneId, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>.Success(
+                QuietHoursDto.Disabled(timeZoneId) with { PassThrough = passThrough }));
 
         public Task<FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>> SetQuietHoursAsync(
             Guid actorId, bool isEnabled, TimeOnly start, TimeOnly end, string timeZoneId, CancellationToken ct)
@@ -1523,6 +1532,26 @@ public abstract class FlowOSTestContext : BunitContext
             => Task.FromResult<IReadOnlyList<FlowOS.Web.ContentHub.PublicContentPageLink>>([]);
     }
 
+    // DEC-260 — the studio's cash switch and refund way; a test reads or sets .Current and sees what was written to it.
+    public sealed class FakeTenantPaymentSettingsClient : FlowOS.Web.Payments.ITenantPaymentSettingsClient
+    {
+        public FlowOS.Modules.Payments.Application.Queries.TenantPaymentSettings Current { get; set; } = FlowOS.Modules.Payments.Application.Queries.TenantPaymentSettings.Default;
+
+        public Task<FlowOS.Modules.Payments.Application.Queries.TenantPaymentSettings> GetAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(Current);
+
+        public Task SetCashAcceptedAsync(Guid tenantId, bool accepted, CancellationToken cancellationToken)
+        {
+            Current = Current with { CashAccepted = accepted };
+            return Task.CompletedTask;
+        }
+
+        public Task SetRefundDestinationAsync(Guid tenantId, FlowOS.Modules.Payments.Domain.ValueObjects.RefundDestination destination, CancellationToken cancellationToken)
+        {
+            Current = Current with { RefundDestination = destination };
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class NullPaymentProviderConnectionsClient : IPaymentProviderConnectionsClient
     {
         // #4337 — Pro, so this shared default keeps every surface that renders payment settings in the
@@ -1719,9 +1748,20 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<string>> GetAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<string>>([]);
     }
 
+    private sealed class NoGuides : FlowOS.Web.Guides.IGuideCatalogue
+    {
+        public IReadOnlyList<FlowOS.Web.Guides.Guide> All => [];
+
+        public IReadOnlyList<string> Failed => [];
+
+        public FlowOS.Web.Guides.Guide? Find(string slug) => null;
+    }
+
     private sealed class NullClassCatalogueLinks : FlowOS.Web.ClassCatalogue.IClassCatalogueLinks
     {
         public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> ForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
+
+        public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> GuideForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
 
         public Task<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?> ForTeacherAsync(string teacherSlug, CancellationToken cancellationToken) => Task.FromResult<FlowOS.Web.ClassCatalogue.ClassCatalogueLink?>(null);
 

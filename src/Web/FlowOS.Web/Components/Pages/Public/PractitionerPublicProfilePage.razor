@@ -207,7 +207,7 @@ else
         }
     </AfterNavigation>
 
-    <div class="pub-shell" data-track-event="@(_interactive ? "view_storefront" : null)">
+    <div class="pub-shell">
 
         @* #8387 (D13-P1…P5, board PublicProfile) — the first screen is PublicHero: the practitioner's chosen main
            photo (the FIRST of the gallery — the order is the cover, D52-P7), «Поділитися» in the transparent header (D19-S5:
@@ -522,9 +522,7 @@ else
     private IJSObjectReference? _intentModule;
     private bool _justCopied;
 
-    // #5661 — see StudioClassesPage._interactive: the view_storefront marker renders only once the
-    // interactive circuit's own first render has happened, so it is never present in the prerendered
-    // HTML at all.
+    // True once the interactive circuit's own first render has happened (never during prerender): the followed-state resume waits for it.
     private bool _interactive;
 
     private string CanonicalUrl => PublicSite.Origin(Nav.BaseUri) + "/p/" + Slug;

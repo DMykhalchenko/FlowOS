@@ -366,7 +366,7 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ConfirmSettlement_Confirmed_CallsTheClientWithThePendingInvoiceId_NoReasonField()
+    public void ConfirmSettlement_NeedsAReason_ThenCallsTheClientWithThePendingInvoiceIdAndIt()
     {
         var subjectId = Guid.NewGuid();
         var pending = PendingInvoiceRow();
@@ -377,12 +377,15 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
 
         cut.FindAll(".sd-act").First(e => e.TextContent.Contains("Confirm", StringComparison.Ordinal)).Click();
         cut.WaitForAssertion(() => Assert.Contains("sas-title", cut.Markup));
-        // No reason field on this one sheet — ShowReasonField is false for ConfirmSettlement.
-        Assert.Empty(cut.FindAll("#sas-reason"));
+        // DEC-306: the sheet asks for a reason like the other five, and its key waits for one.
+        Assert.NotEmpty(cut.FindAll("#sas-reason"));
+        Assert.True(cut.Find(".sas-primary").HasAttribute("disabled"));
+        cut.Find("#sas-reason").Input("  Paid per the bank statement  ");
         cut.Find(".sas-primary").Click();
 
         cut.WaitForAssertion(() => Assert.Single(_client.Confirmed));
         Assert.Equal((SubscriptionSubjectKind.Studio, subjectId, pending.Id, "danylo@example.com"), _client.Confirmed[0]);
+        Assert.Equal("Paid per the bank statement", _client.LastConfirmReason);
         Assert.Equal(2, _client.DetailCalls);
     }
 

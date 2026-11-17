@@ -14,23 +14,26 @@ internal static class ClassCatalogueJsonLd
 {
     public static string Breadcrumbs(ClassCatalogueTarget target, string origin, ClassCatalogueText text, ICityReference cities, string rootName, string catalogueName)
     {
-        var items = new List<(string Name, string Url)> { (catalogueName, origin + "/practitioners") };
+        var items = new List<(string Name, string Url, IReadOnlyList<string>? AlternateNames)> { (catalogueName, origin + "/practitioners", null) };
         if (target.City is null)
         {
-            items.Add((rootName, origin + ClassCatalogueTarget.Root));
+            items.Add((rootName, origin + ClassCatalogueTarget.Root, null));
         }
         else if (target.City == ICityReference.OnlineSlug)
         {
-            items.Add((cities.TryGetBySlug(target.City, out var online) ? online.NameUk : "Online", origin + target.Path));
+            items.Add((cities.TryGetBySlug(target.City, out var online) ? online.NameUk : "Online", origin + target.Path, null));
         }
         else
         {
-            var cityName = cities.TryGetBySlug(target.City, out var city) ? city.NameUk : target.City;
-            items.Add((cityName, origin + new ClassCatalogueTarget(target.City, null).Path));
+            var known = cities.TryGetBySlug(target.City, out var city);
+            items.Add((known ? city!.NameUk : target.City, origin + new ClassCatalogueTarget(target.City, null).Path, known ? city!.AlternateNames : null));
             if (target.Group is { } group)
-                items.Add((text.GroupName(group), origin + target.WithoutDistrict.Path));
+                items.Add((text.GroupName(group), origin + target.WithoutDistrict.Path, null));
             if (target.District is { } district)
-                items.Add((text.DistrictName(target.City, district), origin + target.Path));
+            {
+                var places = known && city!.TryGetDistrict(district, out var placeDistrict) ? placeDistrict.AlternateNames : null;
+                items.Add((text.DistrictName(target.City, district), origin + target.Path, places));
+            }
         }
 
         return JsonLdSchemas.BreadcrumbList(items);

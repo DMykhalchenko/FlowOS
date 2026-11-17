@@ -13,19 +13,19 @@ public interface IFeedbackAdminClient
 {
     Task<IReadOnlyList<FeedbackQueueItem>> GetOpenAsync(CancellationToken cancellationToken);
 
-    Task<FeedbackResult> StartAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken);
+    Task<FeedbackResult> StartAsync(Guid submissionId, OperatorContext @operator, string reason, CancellationToken cancellationToken);
 
-    Task<FeedbackResult> ResolveAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken);
+    Task<FeedbackResult> ResolveAsync(Guid submissionId, OperatorContext @operator, string reason, CancellationToken cancellationToken);
 
     Task<FeedbackResult> LinkIssueAsync(
-        Guid submissionId, int? issueNumber, OperatorContext @operator, CancellationToken cancellationToken);
+        Guid submissionId, int? issueNumber, OperatorContext @operator, string reason, CancellationToken cancellationToken);
 
     // #7586 layer 4 — passes the message on to the space it is about; allowed only by the sender's tick.
-    Task<FeedbackResult> HandOverAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken);
+    Task<FeedbackResult> HandOverAsync(Guid submissionId, OperatorContext @operator, string reason, CancellationToken cancellationToken);
 
     // #7586 layer 3 — answers the sender through the channel they chose; the error code says why nothing was sent.
     Task<FeedbackResult> ReplyAsync(
-        Guid submissionId, string? text, OperatorContext @operator, CancellationToken cancellationToken);
+        Guid submissionId, string? text, OperatorContext @operator, string reason, CancellationToken cancellationToken);
 }
 
 public sealed record FeedbackResult(bool Success, string? ErrorCode)
@@ -51,14 +51,14 @@ public sealed class FeedbackAdminClient : IFeedbackAdminClient
             .ConfigureAwait(false);
     }
 
-    public async Task<FeedbackResult> StartAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken)
+    public async Task<FeedbackResult> StartAsync(Guid submissionId, OperatorContext @operator, string reason, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<StartFeedbackSubmissionHandler>();
         try
         {
             await handler
-                .HandleAsync(new StartFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId), @operator), cancellationToken)
+                .HandleAsync(new StartFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId), @operator, reason), cancellationToken)
                 .ConfigureAwait(false);
             return FeedbackResult.Ok();
         }
@@ -71,7 +71,7 @@ public sealed class FeedbackAdminClient : IFeedbackAdminClient
     }
 
     public async Task<FeedbackResult> ResolveAsync(
-        Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken)
+        Guid submissionId, OperatorContext @operator, string reason, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ResolveFeedbackSubmissionHandler>();
@@ -79,7 +79,7 @@ public sealed class FeedbackAdminClient : IFeedbackAdminClient
         {
             await handler
                 .HandleAsync(
-                    new ResolveFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId), @operator),
+                    new ResolveFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId), @operator, reason),
                     cancellationToken)
                 .ConfigureAwait(false);
             return FeedbackResult.Ok();
@@ -90,14 +90,14 @@ public sealed class FeedbackAdminClient : IFeedbackAdminClient
         }
     }
 
-    public async Task<FeedbackResult> HandOverAsync(Guid submissionId, OperatorContext @operator, CancellationToken cancellationToken)
+    public async Task<FeedbackResult> HandOverAsync(Guid submissionId, OperatorContext @operator, string reason, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<HandOverFeedbackSubmissionHandler>();
         try
         {
             await handler
-                .HandleAsync(new HandOverFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId), @operator), cancellationToken)
+                .HandleAsync(new HandOverFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId), @operator, reason), cancellationToken)
                 .ConfigureAwait(false);
             return FeedbackResult.Ok();
         }
@@ -108,14 +108,14 @@ public sealed class FeedbackAdminClient : IFeedbackAdminClient
     }
 
     public async Task<FeedbackResult> ReplyAsync(
-        Guid submissionId, string? text, OperatorContext @operator, CancellationToken cancellationToken)
+        Guid submissionId, string? text, OperatorContext @operator, string reason, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ReplyToFeedbackSubmissionHandler>();
         try
         {
             await handler
-                .HandleAsync(new ReplyToFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId), text, @operator), cancellationToken)
+                .HandleAsync(new ReplyToFeedbackSubmissionCommand(new FeedbackSubmissionId(submissionId), text, @operator, reason), cancellationToken)
                 .ConfigureAwait(false);
             return FeedbackResult.Ok();
         }
@@ -126,7 +126,7 @@ public sealed class FeedbackAdminClient : IFeedbackAdminClient
     }
 
     public async Task<FeedbackResult> LinkIssueAsync(
-        Guid submissionId, int? issueNumber, OperatorContext @operator, CancellationToken cancellationToken)
+        Guid submissionId, int? issueNumber, OperatorContext @operator, string reason, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<LinkFeedbackSubmissionIssueHandler>();
@@ -134,7 +134,7 @@ public sealed class FeedbackAdminClient : IFeedbackAdminClient
         {
             await handler
                 .HandleAsync(
-                    new LinkFeedbackSubmissionIssueCommand(new FeedbackSubmissionId(submissionId), issueNumber, @operator),
+                    new LinkFeedbackSubmissionIssueCommand(new FeedbackSubmissionId(submissionId), issueNumber, @operator, reason),
                     cancellationToken)
                 .ConfigureAwait(false);
             return FeedbackResult.Ok();

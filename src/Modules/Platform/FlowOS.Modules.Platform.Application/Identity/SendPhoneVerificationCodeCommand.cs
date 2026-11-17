@@ -94,6 +94,18 @@ public sealed class SendPhoneVerificationCodeHandler
         AccountPhoneKey phone, PhoneOtpPurpose purpose, CancellationToken cancellationToken)
     {
         var now = _clock.GetUtcNow();
+
+        // #7496/DEC-282 item 4 — the resend interval is the SERVER's, per number and purpose, and it sits here because
+        // every channel (SMS, Telegram, the page, the widget, the JSON door) mints its code through this method; a
+        // counter in one page would leave the others free to resend at will. A purpose with no interval skips the read.
+        if (PhoneOtpPolicy.ResendIntervalFor(purpose) > TimeSpan.Zero)
+        {
+            var latest = await _repository.FindLatestAsync(phone, purpose, cancellationToken).ConfigureAwait(false);
+            var wait = latest?.SecondsUntilResend(now) ?? 0;
+            if (wait > 0)
+                throw PhoneOtpRefusedException.ResendTooSoon(wait);
+        }
+
         var otp = PhoneVerificationCode.Issue(phone, purpose, PhoneVerificationCode.GenerateCode(), now);
 
         await _repository.AddAsync(otp, cancellationToken).ConfigureAwait(false);

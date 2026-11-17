@@ -201,7 +201,7 @@ public sealed class CultureSetCrossSiteEndpointTests
         foreach (var allowed in new[] { sameOrigin, typed, noHeader })
         {
             Assert.True(SetsTheCultureCookie(allowed));
-            Assert.Equal("/pricing", allowed.Headers.Location?.OriginalString);
+            Assert.Equal("/en/pricing", allowed.Headers.Location?.OriginalString);
         }
     }
 }

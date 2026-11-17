@@ -117,6 +117,15 @@ deliberately withheld while Meta App Review was outstanding for the messaging pe
 - Respect tenant-level channel availability.
 - Respect quiet-hours policy: the recipient's own window, else the sending tenant's default, else the
   platform floor (`PlatformQuietHoursDefault`, 22:00-07:00 UTC — DEC-005) when neither is configured.
+- **What the window holds, and what passes through it (DEC-267, #7457).** Only `Critical` bypasses the window; the
+  category plays no part, so a `Transactional`/`Normal` receipt (e.g. `booking.confirmed`) is held like any other
+  Normal type — pinned by `QuietHoursPassThroughTests`. A person may let kinds **through** their own window
+  (`PlatformQuietHours.PassThrough`, flags, default none): `ClassStart`, `ClassChange` (replacement, cancellation,
+  move, changed terms), `DeadlineReply` (an invitation, hall offer or request awaiting an answer) and `Message`.
+  The key→kind table is `QuietHoursPassThroughMap`; a key in no kind is always held. It changes only the moment of
+  delivery — never the category, the opt-out right or `Mandatory`. The enum is persisted by number: append-only.
+  Not built here: reminding a deadline that falls inside the window before it starts (needs a deadline producer),
+  and the settings screen (#7460).
 
 ## Example Triggers
 
@@ -132,3 +141,17 @@ deliberately withheld while Meta App Review was outstanding for the messaging pe
 - **Letter shell** (`EmailLetterComposer`): a table of details, one button, the footer with the reason and the requisites from `PricingCatalogueOptions.Merchant`; the sender name «{Простір} через FlowOS» at `no-reply@flowos.ua`; «Це не я» in the new-sign-in letter after DEC-295.
 - **Telegram.** Up to two inline buttons; a destructive action is confirmed as a second step in the bot with a check that the `telegram_id` is bound to the account of the booking; new callbacks «Взяти місце» and «Маршрут».
 - **Text.** One reminder of non-payment (`payment.client_checkout_abandoned`; the `_final` key is removed); uk and en for every key; the language is the person's.
+
+### The message catalogue — one source (#7621, DEC-336 items 1–2)
+
+A letter is **one row in three places that must agree, and a test keeps them agreeing** (`MessageCatalogueTests`, `NotificationPreferenceMandatoryTests`):
+
+| Part | Where | Held by |
+|---|---|---|
+| key + whether it is **mandatory** (`Transactional`) or not (`Operational`) | `NotificationTaxonomy` (Notifications.Domain) — the only place a key is classified | every `Email.<key>.Subject` letter is registered, or the build fails |
+| text, **uk and en** | `Email.<key>.Subject` / `.Body` (and `.Body.Templated`) in `SharedResource.resx` / `.uk.resx` | the two files carry the same `Email.*` keys, none empty |
+| the letter's mood (how it looks) | `EmailLetterMoodMap` | every registered key with a letter has a mood |
+
+A key that is not registered falls to the `Operational` default, which a person may switch off — so an unregistered billing or privacy letter would be a mute switch on something mandatory. Hence the join above. A **mandatory key has no switch**: `SetNotificationPreference` refuses to disable it on any channel (tested for every mandatory key, not a sample), the delivery path ignores a stored preference for it, and the settings page renders no menu for a `Transactional` row.
+
+**Classified mandatory by DEC-336:** the data letters (`privacy.*`) and the Pro subscription's notices to its owner (`platform.subscription.*`, all ten — #4631 had four of them `Operational` and six unclassified; the owner's ruling supersedes it). **Not decided here:** the channels column of the catalogue (a key's channels live in its handler today) and e-mail off-by-default for the optional keys (their own task).

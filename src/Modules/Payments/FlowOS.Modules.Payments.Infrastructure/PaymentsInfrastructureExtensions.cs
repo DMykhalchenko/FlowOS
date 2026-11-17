@@ -97,6 +97,10 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<IRefundProviderRegistry>(sp =>
             new RefundProviderRegistry(sp.GetServices<IRefundProvider>()));
         services.AddScoped<SettleRefundHandler>();
+        services.AddScoped<RefundByChosenWayHandler>();
+        services.AddScoped<SetCashAcceptedHandler>();
+        services.AddScoped<SetRefundDestinationHandler>();
+        services.AddScoped<GetTenantPaymentSettingsQueryHandler>();
         // Ruling #6 — resolves an ambiguous provider outcome that SettleRefundHandler deliberately left
         // Pending, the same "handler + its only caller registered together" shape as ExpireStalePaymentsHandler.
         services.AddScoped<ReconcileStuckRefundsHandler>();

@@ -23,6 +23,7 @@ public static class DomainErrorFields
         public const string Amenities = "amenities";
         public const string Nearby = "nearby";
         public const string PowerOutageQueue = "power_outage_queue";
+        public const string UnderName = "under_name";
         public const string Amount = "amount";
         public const string Body = "body";
         public const string CancellationWindow = "cancellation_window";
@@ -74,6 +75,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.LeaderAdd.StudentNotInList] = Names.General,
         [DomainErrorCodes.LeaderAdd.NameRequired] = Names.Name,
         [DomainErrorCodes.LeaderAdd.PhoneInvalid] = Names.Phone,
+        // DEC-295 item 1 (#7538) — a refusal of the state (the last way in stays), not of a field.
+        [DomainErrorCodes.SignIn.LastWay] = Names.General,
         [DomainErrorCodes.LeaderAdd.PhoneAmbiguous] = Names.Phone,
         [DomainErrorCodes.LeaderAdd.RateLimited] = Names.General,
         [DomainErrorCodes.LeaderAdd.NothingChosen] = Names.General,
@@ -117,6 +120,9 @@ public static class DomainErrorFields
         [DomainErrorCodes.Place.NearbyMetresInvalid] = Names.Nearby,
         [DomainErrorCodes.Place.NearbyPlaceInvalid] = Names.Nearby,
         [DomainErrorCodes.Place.PowerOutageQueueInvalid] = Names.PowerOutageQueue,
+        [DomainErrorCodes.Place.UnderNameLimit] = Names.UnderName,
+        [DomainErrorCodes.Place.UnderNameDuplicate] = Names.UnderName,
+        [DomainErrorCodes.Place.UnderNameKeyUnknown] = Names.UnderName,
         [DomainErrorCodes.Place.OwnAmenityGroupUnknown] = Names.Amenities,
 
         // Conversations
@@ -193,6 +199,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Schedule.ImportDisciplineUnknown] = Names.General,
         [DomainErrorCodes.Schedule.ImportPriceUnparseable] = Names.General,
         [DomainErrorCodes.Schedule.ImportRowNotCreated] = Names.General,
+        [DomainErrorCodes.Schedule.ImportLeaderUnknown] = Names.Instructor,
+        [DomainErrorCodes.Schedule.ImportRowIsHeader] = Names.General,
         [DomainErrorCodes.Schedule.IcsNotACalendar] = Names.General,
         [DomainErrorCodes.Schedule.IcsEventUnreadable] = Names.General,
         [DomainErrorCodes.Schedule.IcsAllDayEvent] = Names.General,
@@ -236,6 +244,9 @@ public static class DomainErrorFields
 
         // Booking
         [DomainErrorCodes.Booking.ClassIsFull] = Names.General,
+        [DomainErrorCodes.Booking.ConsentVersionInvalid] = Names.General,
+        [DomainErrorCodes.Booking.ConsentChannelInvalid] = Names.General,
+        [DomainErrorCodes.Booking.ConsentAlreadyRecorded] = Names.General,
         [DomainErrorCodes.Booking.DuplicateActiveBooking] = Names.General,
         [DomainErrorCodes.Booking.InvalidTransition] = Names.General,
         [DomainErrorCodes.Booking.CancellationWindowExpired] = Names.General,
@@ -263,6 +274,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Crm.ClientPhoneInvalid] = Names.Phone,
         [DomainErrorCodes.Crm.ClientBlocked] = Names.General,
         [DomainErrorCodes.Crm.ClientNotFound] = Names.General,
+        [DomainErrorCodes.Crm.MarketingConsentVersionInvalid] = Names.General,
+        [DomainErrorCodes.Crm.MarketingConsentChannelInvalid] = Names.General,
         [DomainErrorCodes.Crm.ClientDuplicate] = Names.Email,
         [DomainErrorCodes.Crm.ImportPhoneExists] = Names.General,
         [DomainErrorCodes.Crm.ImportEmailExists] = Names.General,
@@ -280,6 +293,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Notification.NotFound] = Names.General,
         [DomainErrorCodes.Notification.InvalidRecipientRef] = Names.General,
         [DomainErrorCodes.Notification.StudioLessRequiresActorRecipient] = Names.General,
+        [DomainErrorCodes.Notification.PushNotAllowed] = Names.General,
         [DomainErrorCodes.Notification.RecipientHasNoAddress] = Names.General,
         [DomainErrorCodes.PushSubscription.EndpointInvalid] = Names.General,
 
@@ -293,6 +307,7 @@ public static class DomainErrorFields
         // Notifications form draws field errors), and a wrong logical name would put the text under the wrong input.
         [DomainErrorCodes.Notification.PreferenceUpdateDenied] = Names.General,
         [DomainErrorCodes.Notification.QuietHoursEmptyWindow] = Names.General,
+        [DomainErrorCodes.Notification.QuietHoursUnknownPassThrough] = Names.General,
         [DomainErrorCodes.Notification.QuietHoursInvalidTimeZone] = Names.General,
         [DomainErrorCodes.Notification.TenantIdNotApplicableForStudioLessRequest] = Names.General,
         [DomainErrorCodes.Notification.EmailMailboxRejected] = Names.General,
@@ -333,6 +348,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Payment.AmountExceedsOutstanding] = Names.Amount,
         [DomainErrorCodes.Payment.OrderAlreadyRecorded] = Names.General,
         [DomainErrorCodes.Payment.CheckoutStillOpen] = Names.General,
+        [DomainErrorCodes.Payment.CashNotAccepted] = Names.General,
         [DomainErrorCodes.Payment.TerminalIntegratorNotConfigured] = Names.General,
         [DomainErrorCodes.Payment.PosProviderNotConnected] = Names.General,
         [DomainErrorCodes.Payment.MonobankTerminalCredentialInvalid] = Names.General,
@@ -381,6 +397,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Membership.ExtensionNotLater] = Names.Validity,
         [DomainErrorCodes.Membership.NotFound] = Names.General,
         [DomainErrorCodes.Membership.DoesNotCoverIndividualSession] = Names.General,
+        [DomainErrorCodes.Membership.DoesNotCoverClass] = Names.General,
+        [DomainErrorCodes.Membership.PlanScopeInvalid] = Names.General,
         [DomainErrorCodes.Membership.PlanNotFound] = Names.General,
         [DomainErrorCodes.Membership.PlanNameInvalid] = Names.Name,
         [DomainErrorCodes.Membership.PlanVisitsInvalid] = Names.Visits,

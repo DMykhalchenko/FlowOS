@@ -1,29 +1,214 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/admin/shop/products"
-@inject NavigationManager Nav
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Modules.Shop.Domain.Aggregates
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Components
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Settings
+@using FlowOS.Web.Shop
+@inject IShopAdminClient Shop
+@inject IShopOrderCheckoutClient Payments
+@inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
+@inject ShellSpaceNameState SpaceName
+@inject TimeProvider Clock
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<ProductListPage> Logger
 
-@* /admin/shop/products is no longer a screen (#2512, epic #2473 — the /admin/* exception is retired).
-   The catalogue is a FEED CELL: «Товари» in the Стрічка ring. This route survives only as a redirect.
+@* «Магазин» (owner 04.11, boards Shop / ShopIssue / DeskShop): ONE working page — the new orders to hand over above the goods — not a settings
+   category and not the feed cell «Замовлення». Phone screen of #10600; the 1440 right panel and the sheet of an UNPAID «Видати» («Отримати N ₴ і видати»,
+   settle then issue) are #10601, which needs #7514 — so a row that still owes money shows its status line and no key yet, never a key that does nothing.
+   A PAID order is handed over at once (D30-S2): the row leaves the list when IssueOrderAsync answers. Pro-gated like the category it replaces. *@
 
-   The product FORMS are untouched (/admin/shop/products/new, /{id}/edit) — a create/edit surface is a
-   form and is not folded (page-canon §6).
+<PageTitle>@Localizer["Shop.Page.Title"] — FlowOS</PageTitle>
 
-   This cell's items have NO TIME AT ALL — a product carries no timestamp anywhere — which is the first
-   time the row law met that case. Rows therefore render no clock (IFeedItem.HasTime = false); printing
-   "03:39" on a T-shirt because the drum expected an instant would be a fabrication.
+<section class="shp flow-list-page" aria-labelledby="shp-title">
+    @if (_space is { } space)
+    {
+        <a class="shp-chip" href="@SettingsPlaces.Href(SettingsPlace.Space)" data-testid="shop-space">
+            <span class="shp-chip-mark" aria-hidden="true">@ShellSpaceNameState.Monogram(space.Name)</span>@space.Name
+        </a>
+    }
+    <h1 id="shp-title" class="shp-title">@Localizer["Shop.Page.Title"]</h1>
 
-   What the retired screen could do, and where it went:
-     · the list        → the drum. With no time to order by, ATTENTION orders it: out-of-stock and
-                         withdrawn products sit above «зараз» (what the operator has yet to deal with),
-                         healthy stock below, alphabetical within each half.
-     · pagination      → gone. There is no clock to window by, so the catalogue itself bounds the cell:
-                         it loads the whole set, and the feed's search filters it — honest precisely
-                         because the whole set IS loaded.
-     · the Inspector   → gone. Its ONLY action was «Edit», which is now the row's own next-move: the row
-                         navigates straight to the edit form.
-     · «New product»   → a group-level trigger on the cell → /admin/shop/products/new. *@
+    @if (_loading)
+    {
+        <div class="shp-sk" aria-busy="true"></div>
+    }
+    else if (_tenant is null || _error is not null)
+    {
+        <FlowErrorState Title="@(_error ?? Localizer["Shop.Page.LoadError"].Value)" OnRetry="LoadAsync" />
+    }
+    else if (!_isPro)
+    {
+        <div class="shp-locked">
+            <AssistRow Variant="Settings" Icon="lock" Title="@Localizer["Shop.Page.Locked"]" Href="/admin/settings/billing/plans" Detail="@Localizer["Shop.Page.LockedAction"]" />
+        </div>
+    }
+    else
+    {
+        <div class="shp-sec"><span>@Localizer["Shop.Page.NewOrders"]</span><span>@_orders.Count</span></div>
+        @if (_orders.Count == 0)
+        {
+            <p class="shp-empty">@Localizer["Shop.Page.NoOrders"]</p>
+        }
+        @for (var i = 0; i < _orders.Count; i++)
+        {
+            var row = _orders[i];
+            var number = i + 1;
+            <div class="shp-order" data-testid="shop-order">
+                <span class="shp-num" aria-hidden="true">@number</span>
+                <span class="shp-order-body">
+                    <span class="shp-order-line">
+                        <span class="shp-buyer">@row.Buyer</span>
+                        <span class="shp-what">@row.What</span>
+                    </span>
+                    <span class="shp-pay @(row.Paid ? "shp-pay--paid" : "")">@row.PayLine</span>
+                </span>
+                @if (row.Paid)
+                {
+                    <button type="button" class="shp-issue" aria-label="@Localizer["Shop.Page.IssueFor", number]" disabled="@(_issuing == row.OrderId)"
+                            @onclick="() => IssueAsync(row.OrderId)">@Localizer["Shop.Page.Issue"]</button>
+                }
+            </div>
+        }
+        @if (_issueError is not null)
+        {
+            <p class="shp-error" role="alert">@_issueError</p>
+        }
+
+        <div class="shp-sec"><span>@Localizer["Shop.Page.Products"]</span><a class="shp-add" href="/admin/shop/products/new">@Localizer["Shop.Page.Add"]</a></div>
+        @if (_products.Count == 0)
+        {
+            <p class="shp-empty">@Localizer["Shop.Page.NoProducts"]</p>
+        }
+        @foreach (var p in _products)
+        {
+            <a class="shp-product" href="@($"/admin/shop/products/{p.Id}/edit")" data-testid="shop-product">
+                <span class="shp-thumb" aria-hidden="true">
+                    @if (p.ImageRef is { Length: > 0 } imageRef)
+                    {
+                        <img src="/media/@imageRef" alt="" />
+                    }
+                </span>
+                <span class="shp-product-body">
+                    <span class="shp-product-name">@p.Name</span>
+                    @if (p.IsLowStock)
+                    {
+                        <span class="shp-low">@Localizer["Shop.Page.LowLeft", p.StockCount]</span>
+                    }
+                </span>
+                <span class="shp-price">@PublicPriceDisplay.Format(p.PriceKopecks)</span>
+            </a>
+        }
+    }
+</section>
 
 @code {
-    protected override void OnInitialized() =>
-        Nav.NavigateTo("/settings?active=shop", replace: true);
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private sealed record OrderRow(Guid OrderId, string Buyer, string What, bool Paid, string PayLine);
+
+    private TenantId? _tenant;
+    private SpaceMark? _space;
+    private bool _loading = true;
+    private bool _isPro;
+    private string? _error;
+    private string? _issueError;
+    private Guid? _issuing;
+    private List<OrderRow> _orders = [];
+    private IReadOnlyList<ProductDto> _products = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is { } stateTask)
+        {
+            var state = await stateTask;
+            _tenant = TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            if (_tenant is not { } tenant) return;
+
+            _space = await SpaceName.GetAsync(tenant, async t => (await StudioSettings.GetAsync(t, CancellationToken.None)) is { } settings ? new SpaceMark(settings.Name, settings.LogoRef) : null);
+            _isPro = await Shop.IsProAsync(tenant, CancellationToken.None);
+            if (!_isPro) return;
+
+            var now = Clock.GetUtcNow();
+            var orders = await Shop.GetOrdersInWindowAsync(tenant, now - ShopOrderCheckoutClient.LookBack, now, CancellationToken.None);
+            var open = orders.Where(o => o.Status is nameof(OrderStatus.Confirmed) or nameof(OrderStatus.Pending)).ToList();
+            var paid = await Payments.GetPaidOrderIdsAsync(tenant, [.. open.Select(o => o.OrderId)], CancellationToken.None);
+            _orders = [.. open
+                .OrderBy(o => o.PlacedAt)
+                .Select(o => Row(o, paid: paid.Contains(o.OrderId)))];
+            _products = Order(await Shop.GetAllProductsAsync(tenant, CancellationToken.None));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading the shop page failed for tenant {TenantId}", _tenant);
+            _error = Localizer["Shop.Page.LoadError"];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task IssueAsync(Guid orderId)
+    {
+        if (_tenant is not { } tenant || _issuing is not null) return;
+
+        _issuing = orderId;
+        _issueError = null;
+        try
+        {
+            await Shop.IssueOrderAsync(tenant, orderId, CancellationToken.None);
+            _orders = [.. _orders.Where(r => r.OrderId != orderId)];
+        }
+        catch (InvalidOperationException ex) when (ex.Message is "shop.order_already_issued" or "shop.order_not_issuable")
+        {
+            // Issued elsewhere or cancelled meanwhile: the row is stale, not the studio's mistake.
+            _orders = [.. _orders.Where(r => r.OrderId != orderId)];
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Handing over order {OrderId} failed for tenant {TenantId}", orderId, tenant);
+            _issueError = Localizer["Shop.Page.IssueFailed"];
+        }
+        finally
+        {
+            _issuing = null;
+        }
+    }
+
+    private OrderRow Row(TenantOrderView o, bool paid)
+    {
+        var total = PublicPriceDisplay.Format(o.TotalKopecks);
+        var what = o.LineItems.Count switch
+        {
+            0 => string.Empty,
+            1 => o.LineItems[0].Quantity > 1 ? $"{o.LineItems[0].ProductName} ×{o.LineItems[0].Quantity}" : o.LineItems[0].ProductName,
+            var n => $"{o.LineItems[0].ProductName} +{n - 1}",
+        };
+        return new OrderRow(
+            o.OrderId,
+            string.IsNullOrWhiteSpace(o.ClientDisplayName) ? "—" : o.ClientDisplayName,
+            what,
+            paid,
+            paid ? Localizer["Shop.Page.Paid", total].Value : Localizer["Shop.Page.PayOnIssue", total].Value);
+    }
+
+    // The board lists goods as the studio keeps them; what runs low is not reordered, only marked.
+    private static IReadOnlyList<ProductDto> Order(IReadOnlyList<ProductDto> products) =>
+        [.. products.OrderByDescending(p => p.IsLowStock).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
 }

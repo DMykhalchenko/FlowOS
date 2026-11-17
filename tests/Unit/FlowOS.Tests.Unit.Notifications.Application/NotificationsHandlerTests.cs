@@ -592,6 +592,42 @@ public sealed class NotificationsHandlerTests
         Assert.Equal(new DateTimeOffset(2026, 1, 15, 7, 0, 0, TimeSpan.Zero), stored.DeferUntilUtc);
     }
 
+    // DEC-336 K-C3 / #10565 — quiet hours hold a PUSH back too: the deferral is channel-agnostic (only the digest hold is
+    // Email-only), so a WebPush notification requested inside the window is created and held to the window's end.
+    [Fact]
+    public async Task RequestNotification_WebPush_InsideQuietHours_IsDeferredToWindowEnd()
+    {
+        var repo = new FakeNotificationRepository();
+        var actor = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 1, 15, 2, 0, 0, TimeSpan.Zero);
+
+        await Handler(repo, clock: new FakeTimeProvider(now)).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.WebPush, "collaboration.invited", $"actor:{actor}", "collab:1"),
+            CancellationToken.None);
+
+        var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
+        Assert.Equal(NotificationChannel.WebPush, stored.Channel);
+        Assert.Equal(new DateTimeOffset(2026, 1, 15, 7, 0, 0, TimeSpan.Zero), stored.DeferUntilUtc);
+    }
+
+    // The control: the same push at noon, outside the window, is not held — so the test above fails for the quiet hours and not for the channel.
+    [Fact]
+    public async Task RequestNotification_WebPush_OutsideQuietHours_IsNotDeferred()
+    {
+        var repo = new FakeNotificationRepository();
+        var actor = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
+
+        await Handler(repo, clock: new FakeTimeProvider(now)).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.WebPush, "collaboration.invited", $"actor:{actor}", "collab:1"),
+            CancellationToken.None);
+
+        var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
+        Assert.Null(stored.DeferUntilUtc);
+    }
+
     // #6507 — a personal quiet-hours row (even a disabled one) still wins over the platform floor: row
     // existence, not window, is what decides inheritance (same rule as the tenant case above).
     [Fact]
@@ -610,6 +646,44 @@ public sealed class NotificationsHandlerTests
 
         var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
         Assert.Null(stored.DeferUntilUtc);
+    }
+
+    // DEC-267 — a kind the person lets through is delivered inside their window; another kind is still held,
+    // and a Mandatory (Transactional) type is untouched by the setting either way.
+    [Theory]
+    [InlineData("collaboration.invited", QuietHoursPassThrough.DeadlineReply, false)]
+    [InlineData("collaboration.invited", QuietHoursPassThrough.ClassStart, true)]
+    [InlineData("booking.leader_replaced", QuietHoursPassThrough.ClassChange, false)]
+    [InlineData("booking.leader_replaced", QuietHoursPassThrough.Message, true)]
+    [InlineData("booking.confirmed", QuietHoursPassThrough.All, true)]
+    public async Task RequestNotification_PassThrough_DeliversOnlyTheChosenKindInsideTheWindow(
+        string key, QuietHoursPassThrough chosen, bool held)
+    {
+        var repo = new FakeNotificationRepository();
+        var actor = Guid.NewGuid();
+        var (start, end) = WindowAroundNow();
+        var row = PlatformQuietHours.Create(new PlatformActorId(actor), isEnabled: true, start, end, "UTC");
+        row.SetPassThrough(chosen);
+
+        await Handler(repo, quietHours: new FakeQuietHoursRepository(row)).HandleAsync(
+            new RequestNotificationCommand(Tenant, NotificationChannel.Email, key, $"actor:{actor}", "x:1"),
+            CancellationToken.None);
+
+        var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
+        Assert.Equal(held, stored.DeferUntilUtc is not null);
+    }
+
+    [Fact]
+    public async Task SetQuietHoursExceptions_SavesTheSet_AndSeedsAWindowForAPersonWithNone()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var repo = new FakeQuietHoursRepository();
+
+        var dto = await new SetQuietHoursExceptionsHandler(repo).HandleAsync(
+            new SetQuietHoursExceptionsCommand(actor, QuietHoursPassThrough.Message, "UTC"), CancellationToken.None);
+
+        Assert.Equal(QuietHoursPassThrough.Message, dto.PassThrough);
+        Assert.Equal(QuietHoursPassThrough.Message, (await repo.FindAsync(actor, CancellationToken.None))!.PassThrough);
     }
 
     // A window from an hour ago to an hour from now, in UTC — certain to contain "now".

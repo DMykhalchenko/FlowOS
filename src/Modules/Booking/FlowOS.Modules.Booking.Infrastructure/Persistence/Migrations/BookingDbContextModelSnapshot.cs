@@ -235,6 +235,10 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("confirmed_at_utc");
 
+                    b.Property<string>("Consent")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("consent");
+
                     b.Property<DateTimeOffset?>("InviteExpiresAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("invite_expires_at_utc");

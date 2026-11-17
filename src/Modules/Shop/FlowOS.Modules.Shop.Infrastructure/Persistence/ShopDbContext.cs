@@ -32,6 +32,8 @@ public sealed class ShopDbContext : DbContext
             b.Property(p => p.PriceKopecks).HasColumnName("price_kopecks");
             b.Property(p => p.StockCount).HasColumnName("stock_count");
             b.Property(p => p.IsAvailable).HasColumnName("is_available");
+            b.Property(p => p.LowStockThreshold).HasColumnName("low_stock_threshold");
+            b.Ignore(p => p.IsLowStock);
             b.Property(p => p.Image)
                 .HasConversion(
                     image => image.HasValue ? image.Value.Key : null,
@@ -53,6 +55,7 @@ public sealed class ShopDbContext : DbContext
             b.Property(o => o.TotalKopecks).HasColumnName("total_kopecks");
             b.Property(o => o.PlacedAt).HasColumnName("placed_at");
             b.Property(o => o.CancelledAt).HasColumnName("cancelled_at");
+            b.Property(o => o.IssuedAt).HasColumnName("issued_at");
             b.Ignore(o => o.DomainEvents);
             b.HasIndex(nameof(Order.TenantId)).HasDatabaseName("ix_orders_tenant_id");
 

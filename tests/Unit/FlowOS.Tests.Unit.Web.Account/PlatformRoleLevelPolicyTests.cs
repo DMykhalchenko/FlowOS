@@ -59,4 +59,34 @@ public class PlatformRoleLevelPolicyTests
         Assert.False((await service.AuthorizeAsync(SignedInAs(FlowOSRoles.Host), resource: null, policy)).Succeeded);
         Assert.False((await service.AuthorizeAsync(SignedInAs(FlowOSRoles.BillingAdmin), resource: null, policy)).Succeeded);
     }
+
+    // DEC-319 (#7580): «Юрист» is a right over ANY grade — a Support person who holds it reaches privacy requests and documents, one who does not, does not.
+    [Theory]
+    [InlineData(new[] { FlowOSRoles.SupportAdmin, FlowOSRoles.PlatformLegal }, true)]
+    [InlineData(new[] { FlowOSRoles.PlatformOperator, FlowOSRoles.PlatformLegal }, true)]
+    [InlineData(new[] { FlowOSRoles.PlatformLegal }, true)]
+    [InlineData(new[] { FlowOSRoles.PlatformAdmin }, true)]
+    [InlineData(new[] { FlowOSRoles.PlatformOwner }, true)]
+    [InlineData(new[] { FlowOSRoles.SupportAdmin }, false)]
+    [InlineData(new[] { FlowOSRoles.PlatformOperator }, false)]
+    [InlineData(new[] { FlowOSRoles.Host }, false)]
+    public async Task TheLegalPolicy_AdmitsTheRightOverAnyGrade_AndAdminAbove_ButNotAGradeAlone(string[] roles, bool expected)
+    {
+        var result = await AuthorizationService().AuthorizeAsync(SignedInAs(roles), resource: null, AuthorizationPolicies.PlatformLegal);
+
+        Assert.Equal(expected, result.Succeeded);
+    }
+
+    [Fact]
+    public async Task TheRightAlone_OpensNoOtherPlatformPolicy()
+    {
+        var service = AuthorizationService();
+
+        foreach (var policy in new[]
+        {
+            AuthorizationPolicies.PlatformSupport, AuthorizationPolicies.PlatformOperator,
+            AuthorizationPolicies.PlatformAdmin, AuthorizationPolicies.PlatformOwner,
+        })
+            Assert.False((await service.AuthorizeAsync(SignedInAs(FlowOSRoles.PlatformLegal), resource: null, policy)).Succeeded);
+    }
 }

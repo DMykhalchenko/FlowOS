@@ -37,7 +37,6 @@ IntegrationsDbContext.TenantCalendarSyncRecord	unclassified - raises no events, 
 IntegrationsDbContext.TenantFeedToken	unclassified - no token, no mechanism named yet
 IntegrationsDbContext.TenantIntegration	unclassified - no token, no mechanism named yet
 LearningPathsDbContext.Enrollment	unclassified - no token, no mechanism named yet
-LearningPathsDbContext.LearningPath	unclassified - no token, no mechanism named yet
 LeasingDbContext.HallRentalRequest	held by the hall-window lock (ADR-0029 rows 7-8)
 LeasingDbContext.HostLease	unclassified - no token, no mechanism named yet
 LeasingDbContext.RentCharge	unclassified - no token, no mechanism named yet

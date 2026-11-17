@@ -74,7 +74,7 @@ public sealed class ClassCatalogueLinksTests : FlowOSTestContext
     }
 
     private IClassCatalogueLinks Links(IReadOnlyList<ClassCataloguePlaced> classes, params (string? City, string? Group, ClassCataloguePageState State, int Classes)[] pages) =>
-        new ClassCatalogueLinks(new Client(classes), new Resolver(pages), Cities, Catalogue, Services.GetRequiredService<IStringLocalizer<PublicResource>>());
+        new ClassCatalogueLinks(new Client(classes), new Resolver(pages), Cities, Catalogue, Services.GetRequiredService<IStringLocalizer<PublicResource>>(), Services.GetRequiredService<FlowOS.Web.Guides.IGuideCatalogue>());
 
     private static readonly (string?, string?, ClassCataloguePageState, int) KyivYoga = ("kyiv", "yoga", ClassCataloguePageState.Indexable, 20);
 

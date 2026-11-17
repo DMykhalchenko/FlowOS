@@ -39,6 +39,28 @@ public sealed class AccountControlHandlerTests
         return (new AccountControlHandler(store, audit.Trail(), notifier, hiding, new FixedClock(new DateTimeOffset(2026, 11, 10, 12, 0, 0, TimeSpan.Zero))), store, audit, notifier, hiding);
     }
 
+    // DEC-306 / D34-A2 — the entry says what the account was and what it became: locked, unlocked, marked and cleared as internal.
+    [Fact]
+    public async Task EveryStateChange_RecordsItsBeforeAndAfter()
+    {
+        var user = NewUser();
+        var (handler, _, audit, _) = Build(user);
+
+        await handler.LockAsync(Lock(user.Id), CancellationToken.None);
+        await handler.UnlockAsync(new UnlockAccountCommand(TestOperator.Context, user.Id, Reason), CancellationToken.None);
+        await handler.MarkInternalAsync(new MarkAccountInternalCommand(TestOperator.Context, user.Id, Reason), CancellationToken.None);
+        await handler.ClearInternalAsync(new ClearAccountInternalCommand(TestOperator.Context, user.Id, Reason), CancellationToken.None);
+
+        Assert.Equal(
+            [
+                (OperatorAuditFields.UserLocked, "false", "true"),
+                (OperatorAuditFields.UserLocked, "true", "false"),
+                (OperatorAuditFields.UserInternal, "false", "true"),
+                (OperatorAuditFields.UserInternal, "true", "false"),
+            ],
+            audit.Entries.Select(e => Assert.Single(e.Changes)).Select(c => (c.Field, c.Before, c.After)));
+    }
+
     // #10012 / DEC-139 — the operator's lock is the AccountLock source of the hiding layer: the same unit of work hides the person everywhere, with one event.
     [Fact]
     public async Task Lock_AlsoLocksTheHidingRow_AtLevelEverywhere_InTheSameCommit()

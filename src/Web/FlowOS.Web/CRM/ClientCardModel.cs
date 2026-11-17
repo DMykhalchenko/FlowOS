@@ -33,7 +33,9 @@ public sealed record ClientCardModel(
     IReadOnlyList<BookingDto> RecentActivity,
     // #6738 — the media ref of the client's face, resolved only when they have a linked account and a photo; null
     // keeps the letter circle.
-    string? AvatarRef = null)
+    string? AvatarRef = null,
+    // DEC-282 item 5 (D28-K9) — the phone was typed on the path «без облікового запису» and nothing proved it; the host's source block says so.
+    bool IsPhoneUnconfirmed = false)
 {
     /// <summary>
     /// #3802 — the membership a booking would actually draw from next, or null when the client holds none

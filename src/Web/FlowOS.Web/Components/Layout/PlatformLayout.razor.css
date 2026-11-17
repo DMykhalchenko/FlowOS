@@ -9,6 +9,47 @@
     min-width: 0;
 }
 
+/* The page inside is a list page (#9462) that keeps its head and scrolls its rows, so the frame gives it the whole height of the content area at EVERY width (#10571): the frame, its detail, the body and the page are a chain of boxes with a definite height, and the page's own scroller (.flow-list-scroll) is the only one.
+   It sat inside `min-width: 768px` and a phone had no height to hand down: the page was as tall as its head and its list, and the scroller shrank to its 180 px minimum. A page that is not a list scrolls as a whole, as before. */
+.plf:has(.flow-list-page) ::deep .fmd {
+    height: 100%;
+}
+
+.plf:has(.flow-list-page) ::deep .fmd > .fmd-detail {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    /* The dock's reserve is the page's own scroller's (.flow-list-scroll), not the detail's. */
+    padding-bottom: 0;
+    margin-bottom: 0;
+}
+
+.plf:has(.flow-list-page) ::deep .fmd-detail-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.plf:has(.flow-list-page) .plf-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.plf-body ::deep .flow-list-page {
+    flex: 1 1 auto;
+    height: auto;
+}
+
+/* In the narrow column the detail takes the height the frame has; in the row below `flex: 1 1 0` is its width. */
+@media (max-width: 767.98px) {
+    .plf:has(.flow-list-page) ::deep .fmd > .fmd-detail {
+        flex: 1 1 auto;
+    }
+}
+
 @media (min-width: 768px) {
     .plf ::deep .fmd {
         flex-direction: row;
@@ -24,10 +65,9 @@
         flex: 1 1 0;
     }
 
-    /* The page inside is a list page (#9462) that keeps its head and scrolls its rows, so the frame gives it the whole height of the content area: the columns stretch, the tree scrolls by itself when the window is shorter than it, and the page's own scroller is the only other one. A page that is not a list scrolls as a whole, as before. */
+    /* The columns stretch, and the tree scrolls by itself when the window is shorter than it. */
     .plf:has(.flow-list-page) ::deep .fmd {
         align-items: stretch;
-        height: 100%;
     }
 
     .plf:has(.flow-list-page) ::deep .fmd.fmd-detail-open > .fmd-master {
@@ -35,32 +75,24 @@
         overflow-x: hidden;
         overflow-y: auto;
     }
+}
 
-    .plf:has(.flow-list-page) ::deep .fmd > .fmd-detail {
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
-        /* The dock's reserve is the page's own scroller's (.flow-list-scroll), not the detail's. */
-        padding-bottom: 0;
-        margin-bottom: 0;
+/* With the rail on (D46-N5) FlowMasterDetail's open detail is a side PANEL: fixed, 520 px, 16 px from the window's edges, with the list's row padded to make room (MainLayout.razor.css, #8475). Here the detail is not a panel — it is the PAGE beside the tree, and the board draws it with no plate of its own (PlatformPrivacy: the tree, the list and the card stand on the page ground; the card is the only plate). Left as a panel it took 520 px from the right with 24 px of padding, left the page 496 px wide and the list's row 40 px (#10572).
+   The page is a block in the flow again: the tree is the first column, the page takes the rest, and the page brings its own 24 px sides (the board's list stands 24 px after the tree). The doubled classes outrank the shell's own pair of rules. */
+@media (min-width: 1024px) {
+    .flow-shell--rail .plf ::deep .fmd.fmd-detail-open {
+        padding-right: 0;
     }
 
-    .plf:has(.flow-list-page) ::deep .fmd-detail-body {
-        flex: 1 1 auto;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .plf:has(.flow-list-page) .plf-body {
-        flex: 1 1 auto;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .plf-body ::deep .flow-list-page {
-        flex: 1 1 auto;
-        height: auto;
+    .flow-shell--rail .plf ::deep .fmd.fmd-detail-open.fmd-detail-open > .fmd-detail {
+        position: relative;
+        inset: auto;
+        z-index: auto;
+        width: auto;
+        margin: 0;
+        padding-left: 0;
+        background: none;
+        box-shadow: none;
+        border-radius: 0;
     }
 }

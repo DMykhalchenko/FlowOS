@@ -357,7 +357,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         cut.Find(".pub-hero-fav").Click();
 
         Assert.Equal("slug", Assert.Single(intent.Invocations["mark"]).Arguments[0]);
-        Assert.Equal("Sign in to add to favourites", cut.Find(".ws-title").TextContent);
+        Assert.Equal("Sign in to add to favorites", cut.Find(".ws-title").TextContent);
         Assert.Equal(_client.Profile!.DisplayName, cut.Find(".ws-person-name").TextContent);
         Assert.Equal("/p/slug?follow=1", cut.Find(".ws-row[data-passkey=sign-in]").GetAttribute("data-return-url"));
         Assert.Empty(_follow.Sets);

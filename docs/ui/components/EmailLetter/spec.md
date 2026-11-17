@@ -195,7 +195,7 @@ entries: 20 Subject + 20 Body + 10 `.Body.Templated`) plus the same 2 in `Public
 |---|---|---|---|
 | **1 КЛЮЧ** | `Email.PasswordReset` | `PublicResource` | carries its own absolute URL `{0}` |
 | | `Email.ConfirmEmail` | `PublicResource` | carries its own absolute URL `{0}` |
-| **2 ЗВЕРШЕНО** | `booking.confirmed` | Shared | no facts in the template today |
+| **2 ЗВЕРШЕНО** | `booking.confirmed` | Shared | facts: `{ClassName}`, `{When}`, `{Where}` — the table of details (DEC-337, #7625); no CTA by rule |
 | | `payment.host_received` | Shared | facts: `{Price}`, `{Name}` |
 | | `privacy.export_completed` | Shared | no facts |
 | | `privacy.deletion_completed` | Shared | no facts |
@@ -203,7 +203,7 @@ entries: 20 Subject + 20 Body + 10 `.Body.Templated`) plus the same 2 in `Public
 | | `booking.host_cancelled` | Shared | facts: `{Name}`, `{ClassName}` |
 | | `booking.host_seat_released` | Shared | facts: `{Name}`, `{ClassName}` |
 | | `attendance.host_registered_participant` | Shared | facts: `{Name}`, `{ClassName}` — #6126, the roster analogue of the two booking-host keys above |
-| | `booking.participant_cancelled` | Shared | no facts; route resolves **from the notification** — #6553, the participant's own half of `BookingCancelled`, addressed to a Client or a venue-less booking's PlatformActor subject (DEC-119) rather than to the studio |
+| | `booking.participant_cancelled` | Shared | facts: `{ClassName}`, `{When}`, `{Where}` (#7625); route resolves **from the notification** — #6553, the participant's own half of `BookingCancelled`, addressed to a Client or a venue-less booking's PlatformActor subject (DEC-119) rather than to the studio |
 | | `platform.conversion_lead_captured` | Shared | facts: `{Name}`, `{Email}`, `{City}`, `{Discipline}`, `{SubmittedAt}` — but **no fact block**, see mood 3 |
 | **4 ВІКНО** | `telegram.waitlist.promoted` | Shared | deadline is a parameter (`{DeadlineAt}`) since #4143; carries the fact block |
 | | `attendance.class.closed` | Shared | no deadline expressed today |
@@ -367,6 +367,16 @@ solid cell backgrounds are the one thing email renders reliably.
 | **Numeric value** | `--num` `'Golos Text', system-ui, sans-serif` + **`font-variant-numeric: tabular-nums`** | Prices (`{Price}`) and timestamps (`{SubmittedAt}`) align on the decimal down the column. Falls back to the system numeric face when the webfont does not load, which is most of the time — `tabular-nums` is honoured by system-ui in every modern client and is the half that actually matters. |
 | Deadline value (ВІКНО only) | `--ouchre-ink` `#7e4e23` / `#d19a60` | The single sanctioned accent outside the eyebrow |
 
+**The table of details (D42-E1, DEC-337, #7625).** The block is also the letter's *what, when, where* — a
+participant's letter opens with it. Rows come from the notification's own parameters, in this order: `{ClassName}`
+(what), `{When}`, `{Where}`; the sum (`{Price}`, a Numeric row) and a payment number follow where a key carries
+them. A row whose parameter is absent is left out, not printed empty. It is wired for `booking.confirmed`,
+`booking.participant_cancelled`, `booking.reminder.upcoming` and the three class-moved keys — every key whose
+`.Body.Templated` already states those facts in a sentence, which is the test for a fact block. The payer's own
+«Оплату отримано» letter (the one the board `MailReceipt` draws, with the sum and the payment number, and the
+sentence that it is not a fiscal receipt — D42-E3, D30-K9) has no key on `main` yet; it arrives with D50-S1 and
+needs only its parameters and its resx to get this block.
+
 Rows are label-left / value-right on ≥ 480px and stack label-over-value below it. The five-row
 `platform.conversion_lead_captured` block is the width stress case; the two-row `payment.host_received`
 block is the common one.
@@ -494,6 +504,27 @@ here.
 - The letter must be fully comprehensible with images disabled: the wordmark is the only image, and the
   `alt` carries the brand name.
 
+## The footer, the Subject and the sender (D42-E1, E2, K-E1, K-E2 — DEC-337, #7625)
+
+- **Footer, two blocks.** First *why this letter arrived* (the sender's identity, the reason, the preference link
+  where the category allows one). Then *who is behind it*: the operator's legal name with its registration number
+  (`ЄДРПОУ …`), the address, and the privacy-policy link — read from `PricingCatalogueOptions.Merchant`, the same
+  `Pricing:Merchant` that `/contacts` and `/pricing` read, so a requisite is edited in one place (DEC-327). A value
+  that is not configured leaves its line out — never a placeholder. Every letter carries the block, the auth mails
+  and the digest included.
+- **Subject = the heading + the subject of the matter.** The message's `Subject` header is «{heading} · {class},
+  {when}» (`EmailLetterSubject`); the letter's own headline stays the heading alone. The class is not said twice
+  when the template's own subject already names it, and a line break in a typed class name is flattened so the
+  header stays acceptable to `MailMessage`.
+- **Sender.** The display name is «{Простір} через FlowOS» for a letter of a space's own matter (the
+  `booking.`, `class.`, `attendance.`, `payment.` and `telegram.waitlist.` families — `SpaceSender`), «{викладач}
+  через FlowOS» for a class with no space (DEC-366), and the platform's own name for security, documents and data.
+  The address stays `no-reply@flowos.ua` and `Email:ReplyToAddress` has **no default** — a fabricated Reply-To would
+  be the same broken promise one header lower.
+- **Eyebrow.** The board's eyebrow «Простір Дихання · оплата» is not applied: the eyebrow here is the mood's word
+  (ratified #5892), which a forced-inversion client cannot change and so carries the mood where colour cannot. The
+  name of the space reaches the reader through the From name and the table.
+
 ## Composition
 
 - **Composed by:** the Notifications module, server-side, at dispatch. Consumers: `EmailNotificationDispatchWorker`
@@ -532,7 +563,9 @@ records what is true and names the work; it does not quietly repair the code it 
 4. ~~**`telegram.waitlist.promoted`'s two-hour deadline is hard-coded prose**, not a parameter.~~ **Filed as
    #4143 and fixed** — `WaitlistPromoted` now carries `PromotionExpiresAtUtc`, the notification handler
    formats it as `{DeadlineAt}`, and the ВІКНО fact block renders it in the accent ink.
-5. **No booking or class mail carries a date, a time or a place.** A booking confirmation names neither
+5. ~~**No booking or class mail carries a date, a time or a place.**~~ **Closed by the table of details (#7625).**
+   The templates produce `{When}` / `{Where}` today (`booking.confirmed` and five more) and the fact block
+   now draws them. The original finding: a booking confirmation names neither
    when nor where the class is — which is, for a booking product, the most surprising thing in this
    inventory. (The one timestamp anywhere in the catalogue is `platform.conversion_lead_captured`'s
    `{SubmittedAt}`, which is when a *lead* was submitted, not when anything happens.) Out of scope for

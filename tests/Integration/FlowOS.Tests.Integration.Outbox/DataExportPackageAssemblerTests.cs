@@ -35,7 +35,10 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
         .UseNpgsql(_db.ConnectionString).Options);
 
     private DataExportPackageAssembler Assembler(OutboxDbContext log, IAccountProfileSource? account = null) =>
-        new(log, new ExportTrustHistoryHandler(new NoTrustLedger()), Conversations(), ClientNotes(), account ?? new NoAccount(), TimeProvider.System);
+        new(log, new ExportTrustHistoryHandler(new NoTrustLedger()), Conversations(), ClientNotes(), MarketingConsents(), account ?? new NoAccount(), TimeProvider.System);
+
+    private ExportMarketingConsentsHandler MarketingConsents() => new(new ClientRepository(
+        new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>().UseNpgsql(_db.ConnectionString).Options)));
 
     // #7465 — the export reads each space's private note about the person, straight from CRM.
     private ExportClientNotesHandler ClientNotes() => new(new ClientRepository(
@@ -292,6 +295,35 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
         var entries = Read(await Assembler(log).AssembleAsync(subject, CancellationToken.None));
 
         Assert.DoesNotContain("crm.client_notes.json", entries.Keys);
+    }
+
+    // DEC-281 item 2 — «Новини простору»: the archive says when, which wording and through which door the person agreed, per space; a space that holds none, and a stranger's, are absent; erasure leaves nothing.
+    [Fact]
+    public async Task Archive_CarriesTheMarketingConsentOfEverySpaceHoldingOne_AndClearedOnErase()
+    {
+        await using var log = Log();
+        var subject = PlatformActorId.New();
+        var given = new DateTimeOffset(2026, 11, 16, 9, 0, 0, TimeSpan.Zero);
+        var consenting = Client.CreateLinked(new TenantId(Guid.NewGuid()), subject, "nina@example.com");
+        consenting.GiveMarketingConsent(2, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel.Widget, given);
+        var silent = Client.CreateLinked(new TenantId(Guid.NewGuid()), subject, "nina@example.com");
+        var erased = Client.CreateLinked(new TenantId(Guid.NewGuid()), subject, "nina@example.com");
+        erased.GiveMarketingConsent(1, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel.PublicPage, given);
+        erased.Erase(given);
+
+        await using (var crm = new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>().UseNpgsql(_db.ConnectionString).Options))
+        {
+            crm.Clients.AddRange(consenting, silent, erased);
+            await crm.SaveChangesAsync();
+        }
+
+        var entries = Read(await Assembler(log).AssembleAsync(subject, CancellationToken.None));
+
+        var rows = JsonDocument.Parse(entries["crm.marketing_consents.json"]).RootElement.EnumerateArray().ToList();
+        var row = Assert.Single(rows);
+        Assert.Equal(consenting.TenantId.Value, row.GetProperty("space_id").GetGuid());
+        Assert.Equal((2, "Widget"), (row.GetProperty("version").GetInt32(), row.GetProperty("channel").GetString()));
+        Assert.Contains("\"crm.marketing_consents\"", entries["manifest.json"], StringComparison.Ordinal);
     }
 
     private static Dictionary<string, string> Read(byte[] archive)

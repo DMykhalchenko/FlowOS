@@ -578,13 +578,13 @@
     --scroll-track:       transparent;
 
     /* 竹 take — bamboo green — primary action */
-    --take:      #5e7a3f;
-    --take-hi:   #6e8c4a;
-    --take-lo:   rgba(94,122,63,.13);
+    --take:      #58733a;
+    --take-hi:   #4f6a33;
+    --take-lo:   rgba(88,115,58,.13);
     /* The action pill (Inbox, Actual, ActualMovedPending): boards draw a stronger fill and line than --take-lo / --take (#10149). */
     --take-pill-bg:   rgba(110,140,74,.24);
     --take-pill-line: rgba(88,115,58,.6);
-    --take-glow: rgba(94,122,63,.22);
+    --take-glow: rgba(88,115,58,.22);
     /* Text-safe take: --take itself is only 3.6:1 on --paper (fails WCAG AA 4.5:1 for normal text,
        #3393) — this is --take darkened for use as TEXT/link colour on a paper-family background.
        Do not use for button fills/borders/underlines, where plain --take is correct.
@@ -650,7 +650,7 @@
        N studio columns in the practitioner week-view); never reuse semantic
        (--take/--ouchre/--ai/--rose) or element (wood/fire/earth/metal/water) tokens
        for this purpose. */
-    --series-1: #5e7a3f;
+    --series-1: #58733a;
     --series-2: #b87333;
     --series-3: #4682a0;
     --series-4: #965096;
@@ -761,7 +761,7 @@
     /* component-canon §3a (#6688) — a public surface's clear-glass secondary key. */
     --key-glass:       rgba(255,255,255,.25);
     --key-glass-hover: rgba(255,255,255,.40);
-    --take-rgb:   94,122,63;
+    --take-rgb:   88,115,58;
     --paper-rgb:  232,221,200;
 
     /* Dock geometry (#3315) — ONE source for what the shell paints over the bottom of every page, so a
@@ -890,6 +890,9 @@
    other :root-only tokens because motion does not change with the theme, so a themed subtree (.account-shell) has
    nothing to re-declare. No spring and no overshoot: a curve that leaves 0…1 is a defect, not a style. */
 :root {
+    /* #7504 — set by circuit-reconnect.js while the connection band shows: where the header ends and where the band ends. */
+    --flow-band-top: 0px;
+    --flow-band-bottom: 0px;
     /* A person's avatar in the conversation list and in a chat header (boards InboxChats / ChatTeacher / DeskChatTeam, #9733): one of five fills picked by the conversation id
        (ConversationAvatarTone), a space's monogram on its own pale one. They are identity colours, the same in both themes, so the initials carry a fixed dark ink. */
     --avatar-tone-0: #9fb7b0;

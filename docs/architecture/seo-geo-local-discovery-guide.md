@@ -14,6 +14,8 @@ This document describes the technical implementation of SEO, structured data (JS
 
 ## 1. Technical SEO Foundation
 
+**Languages (DEC-412):** Ukrainian at the root, English under `/en/` where the page's main text exists in English, `hreflang` + `x-default` on every page and in the sitemap; Russian only as `alternateName` of places. Mechanism: `localization.md` § *Public surfaces: language in the URL*.
+
 **Status:** Implemented (#739)
 
 ### Meta tags and Open Graph
@@ -44,6 +46,12 @@ These are rendered in `<HeadContent>` blocks inside the Blazor page components.
 All JSON-LD is produced by `src/Web/FlowOS.Web/SEO/JsonLdSchemas.cs`. Methods are purely functional (no state, no side-effects) and return serialized JSON strings for injection into `<script type="application/ld+json">` tags.
 
 ### Schema types in use
+
+**DEC-413 (2026-11-16) amends this table:** `Event` only on a single event's own page; space offers via `makesOffer`; `amenityFeature`; space ↔ teacher `@id` links; `inLanguage`; district `containedInPlace` city with `alternateName`; `Article.datePublished`. Read DEC-413 before changing `JsonLdSchemas.cs`.
+
+**Built so far (layer 1 of DEC-413, #10476):** lists (`EventList`, the catalogue, a teacher's page) are an `ItemList` of named `ListItem`s leading to the space's `/s/{slug}/classes` — no `Event` objects, no `/book/` address; the memberships and the first-class offer are `makesOffer` on the business `@id` (`MembershipOffers(businessId, …)`); a guide's `Article` carries `datePublished` (front matter key `first_published`, nothing invented when absent) and `publisher` → `/#organization`; `inLanguage` is the request's UI culture on `WebSite`, `Article` and `ProfilePage`; `Organization.sameAs` is `PublicSocialLinksOptions.Configured` (the footer's source) and `contactPoint` comes from `PlatformContactFacts` (the source `/contacts` renders from).
+
+**Layer 2 of DEC-413 (items 4, 5, 7):** `SportsActivityLocation` carries `amenityFeature` (`LocationFeatureSpecification`, `value: true`) for what the space stated — the generator (with its hours), the shelter (with its minutes), showers, mats and props, step-free access — read from the same conditions the page's «Умови» draws (`AmenityFeatureFact`; an own free-text entry is never read into markup); `employee` lists the teachers the page shows publicly by `/p/{slug}#person` (`JsonLdSchemas.PersonId`, the id the teacher's own page gives); the district is an `AdministrativeArea` with `containedInPlace` → `City`, both with the other names from the place-name table. The teacher's side (`knowsAbout`, `affiliation`, `image`, `sameAs`) was already there.
 
 | Schema type | Where emitted | Key fields |
 |---|---|---|

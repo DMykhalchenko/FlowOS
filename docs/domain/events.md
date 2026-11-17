@@ -339,7 +339,7 @@ the latter.
 - Classification: Domain Event
 - Description: The TIME, PLACE or PRICE of a published class changed in one edit (#8129, owner 2026-10-20) — the three terms a booked person agreed to. Raised ONCE per edit by `ScheduleSlot.ConcludeEdit`, which the update handler calls after `UpdateTimeRange` / `UpdateDetails`; `Changed` is a `[Flags]` `ClassTermsChange` (Time = 1, Place = 2, Price = 4, append-only), and the event carries the previous and the new value of each. It exists because `ScheduleUpdated` cannot say what changed: it is a full snapshot, fires up to twice per edit (and from `MoveOnline`), carries no price or hall id, and its subscribers (Google Calendar, the studio announcement) share one outbox try with any new one — the same reason `ClassMovedOnline` is its own event.
 - Producer Context: Scheduling
-- Consumer Contexts: Notifications (Web `ClassTermsChangedNotificationHandler`, #8129 slice 3 — not built yet: every person holding a CONFIRMED booking made BEFORE the change is told once per channel, in-app and e-mail, e-mail mandatory)
+- Consumer Contexts: Notifications (Web `ClassTermsChangedNotificationHandler`, #8129 slice 3–4, behind `Release.Notifications.ClassTermsChanged` — on at staging, off in production until the owner has read the letter: every person holding a CONFIRMED booking made BEFORE the change is told once per channel, in-app and e-mail, e-mail mandatory)
 - Required Data: TenantId, SlotId, ChangeId, ChangedAtUtc, Changed, PreviousStartUtc/PreviousEndUtc, StartUtc/EndUtc, PreviousHallId/HallId, PreviousPriceKopecks/PriceKopecks
 - Tenant Requirements: TenantId nullable like every class event (DEC-109): a venue-less class has no tenant, and its bookings are read cross-tenant by slot id in the consumer.
 - `ChangeId` is minted in the aggregate and travels in the payload, so a replayed outbox message keeps it; the consumer's dedup key is `{bookingId}:{changeId}`. It carries **no link** (INV-SCH-012) and names no person.
@@ -1101,6 +1101,15 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: cancellation idempotent per order
 
+### OrderIssued
+- Classification: Domain Event
+- Description: The goods of a confirmed order were handed to the buyer («Видати», D30-K6, DEC-287). `OrderStatus.Issued = 4`, appended at the end of the persisted enum.
+- Producer Context: Shop (`Order.Issue`)
+- Consumer Contexts: none yet (the Payments settle-then-issue step is #7514)
+- Required Data: TenantId, OrderId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: issuing once — a second `Issue` is refused (`shop.order_already_issued`), a cancelled order is not issuable (`shop.order_not_issuable`)
+
 ### OrderFulfilled
 - Classification: Integration Event
 - Description: Order fulfillment completed.
@@ -1165,6 +1174,15 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Required Data: TenantId (null for a platform-actor subject), Subject (Kind, Id), GrantId, RuleId, BadgeName, GrantedAtUtc
 - Tenant Requirements: TenantId present iff the subject is a Client (DEC-154); a platform actor has no tenant (DEC-011)
 - Idempotency Considerations: dedupe by (tenant, subject kind, subject id, source), where the source names the fact and the rule (`<fact>@<ruleId>`); describes itself in a platform actor's data export (DEC-137)
+
+### RuleFreeClassGranted
+- Classification: Domain Event
+- Description: A free class was given to a studio's client because the studio's reward rule fired (#7400, DEC-248 item 6). Raised by `RewardGrant.GrantFreeClassFromRule`; `Visits` is the rule's value.
+- Producer Context: Gamification
+- Consumer Contexts: Memberships (Web `FreeClassMembershipOnRewardRuleGrantedHandler` — makes one membership of `Visits` visits, 90 days, covering individual sessions; consumed and restored by the existing booking path)
+- Required Data: TenantId, Subject (Kind = Client, Id), GrantId, RuleId, Visits, OccurredAt
+- Tenant Requirements: TenantId always present — a free class is a studio's, and a teacher without a studio gets none (DEC-248 item 6)
+- Idempotency Considerations: the grant is deduped by (tenant, subject, source); the membership by the grant id (stored in `source_booking_id`, unique per tenant), so a redelivery makes no second one
 
 ### RewardRuleCreated / RewardRuleUpdated / RewardRuleDeactivated
 - Classification: Domain Event

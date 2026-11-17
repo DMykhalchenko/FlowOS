@@ -6,6 +6,7 @@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Memberships.Domain.ValueObjects
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Memberships
 @using FlowOS.Web.Settings
@@ -86,11 +87,23 @@
                                Type="number"
                                @bind-Value="_model.PriceText" />
 
-                <FlowSegmented Label="@Localizer["CreateMembershipPlan.CoversIndividual"]"
-                               Items="@CoversIndividualLabels"
-                               ActiveIndex="@(_coversIndividualSessions ? 1 : 0)"
-                               ActiveIndexChanged="OnCoversIndividualChanged"
-                               Filled="true" />
+                <div class="cmp-scope" role="group" aria-labelledby="cmp-scope-title">
+                    <div class="cmp-scope__head">
+                        <span id="cmp-scope-title" class="cmp-scope__title">@Localizer["CreateMembershipPlan.Scope"]</span>
+                        <span class="cmp-scope__hint">@Localizer["CreateMembershipPlan.ScopeHint"]</span>
+                    </div>
+                    @foreach (var area in ScopeAreas)
+                    {
+                        var captured = area.Flag;
+                        <div class="cmp-scope__row">
+                            <span class="cmp-scope__label">@Localizer[area.LabelKey]</span>
+                            <FlowSwitch Checked="_scope.HasFlag(captured)"
+                                        name="@("plan-scope-" + area.Slug)"
+                                        aria-label="@Localizer[area.LabelKey]"
+                                        OnToggle="() => ToggleScope(captured)" />
+                        </div>
+                    }
+                </div>
 
                 <FlowSegmented Label="@Localizer["CreateMembershipPlan.Status"]"
                                Items="@StatusLabels"
@@ -118,7 +131,19 @@
     private TenantId? _tenantId;
     private bool _isUnlimited;
     private bool _isActive = true;
-    private bool _coversIndividualSessions;
+    // D19-M1 (#10464): the whole PlanScope is edited here, one switch per area; Offsite is stored and shown, not applied until #7346.
+    private PlanScope _scope = PlanScopes.Default;
+
+    private sealed record ScopeArea(PlanScope Flag, string Slug, string LabelKey);
+
+    private static readonly ScopeArea[] ScopeAreas =
+    [
+        new(PlanScope.Group, "group", "CreateMembershipPlan.ScopeGroup"),
+        new(PlanScope.Individual, "individual", "CreateMembershipPlan.ScopeIndividual"),
+        new(PlanScope.Online, "online", "CreateMembershipPlan.ScopeOnline"),
+        new(PlanScope.EventsAndWorkshops, "events", "CreateMembershipPlan.ScopeEvents"),
+        new(PlanScope.Offsite, "offsite", "CreateMembershipPlan.ScopeOffsite")
+    ];
     // Loaded-from-server status, so Save only calls SetPlanActiveAsync when it actually changed.
     private bool _loadedIsActive = true;
 
@@ -127,7 +152,6 @@
     private ServerFieldErrors _serverErrors = default!;
 
     private string[] TypeLabels => [Localizer["CreateMembershipPlan.TypeByCount"], Localizer["CreateMembershipPlan.TypeUnlimited"]];
-    private string[] CoversIndividualLabels => [Localizer["CreateMembershipPlan.CoversIndividualNo"], Localizer["CreateMembershipPlan.CoversIndividualYes"]];
     // D52-M2 (#9665, layer 4): the live card at the right of the form from 1024 px — the plan as it will be offered, on every field.
     private RenderFragment? SummaryCard => _forbidden ? null : SummaryContent;
 
@@ -138,7 +162,7 @@
         new(Localizer["CreateMembershipPlan.CardVisits"], _isUnlimited ? Localizer["CreateMembershipPlan.TypeUnlimited"].Value : _model.VisitsText),
         new(Localizer["CreateMembershipPlan.CardTerm"], string.IsNullOrWhiteSpace(_model.ValidityDaysText) ? null : string.Format(CultureInfo.CurrentCulture, Localizer["CreateMembershipPlan.CardTermDays"].Value, _model.ValidityDaysText)),
         new(Localizer["CreateMembershipPlan.CardPrice"], decimal.TryParse(_model.PriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var price) && price > 0 ? $"{price.ToString("0.##", CultureInfo.CurrentCulture)} ₴" : null),
-        new(Localizer["CreateMembershipPlan.CardFor"], _coversIndividualSessions ? Localizer["CreateMembershipPlan.CardForAll"].Value : Localizer["CreateMembershipPlan.CardForGroup"].Value)
+        new(Localizer["CreateMembershipPlan.CardFor"], string.Join(", ", ScopeAreas.Where(a => _scope.HasFlag(a.Flag)).Select(a => Localizer[a.LabelKey].Value)))
     ];
 
     private string[] StatusLabels => [Localizer["CreateMembershipPlan.StatusActive"], Localizer["CreateMembershipPlan.StatusWithdrawn"]];
@@ -148,7 +172,7 @@
     private string SaveLabel => IsEdit ? Localizer["EditMembershipPlan.Save"] : Localizer["CreateMembershipPlan.CreatePlan"];
 
     private void OnTypeChanged(int index) => _isUnlimited = index == 1;
-    private void OnCoversIndividualChanged(int index) => _coversIndividualSessions = index == 1;
+    private void ToggleScope(PlanScope area) => _scope ^= area;
     private void OnStatusChanged(int index) => _isActive = index == 0;
 
     private string MessageClass => _isSuccess
@@ -205,7 +229,7 @@
         _model.VisitsText = plan.VisitCount.ToString(CultureInfo.InvariantCulture);
         _model.ValidityDaysText = plan.ValidityDays.ToString(CultureInfo.InvariantCulture);
         _model.PriceText = Money.FromKopecks(plan.PriceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
-        _coversIndividualSessions = plan.CoversIndividualSessions;
+        _scope = plan.Scope;
         _isActive = plan.IsActive;
         _loadedIsActive = plan.IsActive;
     }
@@ -239,6 +263,12 @@
             return;
         }
 
+        if ((_scope & PlanScopes.Applied) == 0)
+        {
+            Reject(DomainErrorCodes.Membership.PlanScopeInvalid);
+            return;
+        }
+
         var priceKopecks = Money.FromUah(priceUah).Kopecks;
 
         _isLoading = true;
@@ -250,13 +280,13 @@
             if (IsEdit)
             {
                 await MembershipClient.UpdatePlanAsync(
-                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _coversIndividualSessions);
+                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope);
                 planId = PlanId;
             }
             else
             {
                 var created = await MembershipClient.CreatePlanAsync(
-                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _coversIndividualSessions);
+                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope);
                 planId = created.Id;
             }
 

@@ -108,6 +108,7 @@ defeat provenance.
 | `architecture/domain/trust-ledger-blueprint.md` | TRC-TRUST-LEDGER-001 | M6 Довіра trust ledger foundation |
 | `architecture/domain/practitioner-client-relationship-blueprint.md` | TRC-TEACHER-STUDENT-REL-001 | M7 teacher↔student relationship & student feed |
 | `architecture/domain/act-and-presence-blueprint.md` | TRC-ACT-PRESENCE-001 | M7 act/occurrence proof-of-participation + nature-matched edges |
+| `architecture/domain/confidential-classes-privacy-review.md` | TRC-PRIVACY-CONFIDENTIAL-001 | Privacy review of confidential classes and the audience «Для кого» (DEC-354, #7672) — findings, which surfaces may show a count, proposed rules |
 
 ## Domain
 

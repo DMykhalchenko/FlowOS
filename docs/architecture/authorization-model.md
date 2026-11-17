@@ -98,7 +98,7 @@ are replaced by the facet model above and have no authorization significance.
 #### The owner and the administrators of a space (DEC-257, #7435)
 
 Inside the Host facet a space has two kinds of person: its **owner** and its **administrators**. The `Host` role is still the claim that a person works in a studio, and it stays behind every
-`StudioStaff` gate — an administrator holds it, so they can do everything a studio does. What they cannot do is the owner's three areas:
+`StudioStaff` gate — an administrator holds it, so they can do everything a studio does. (DEC-279 D27-A2, #7482: the groups `/clients`, `/bookings`, `/bookings/waitlist`, `/orders` and the space lens of `PeopleClient` all hold it — the Blazor client asks `ISpaceStaffGuard`: the role AND the space in the person's own `tenant_id` claim; an account with the claim and no role is refused.) What they cannot do is the owner's three areas:
 
 | Owner-only area | Where it is enforced (server, not a hidden button) |
 |---|---|

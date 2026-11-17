@@ -143,4 +143,43 @@ public sealed class BookingWalkInTests
 
         Assert.Throws<InvalidOperationException>(() => booking.CancelBecauseWalkInAdmissionFailed(Now));
     }
+
+    [Fact]
+    public void CancelBecauseWalkInLeftUnmarked_HoursAfterTheConfirmation_CancelsWithTheAdmissionReason()
+    {
+        var booking = WalkIn();
+        booking.Confirm(1, false, Now);
+        booking.ClearDomainEvents();
+
+        booking.CancelBecauseWalkInLeftUnmarked(Now.AddHours(3));
+
+        Assert.Equal(BookingStatus.Cancelled, booking.Status);
+        Assert.Equal(BookingCancellationReasons.WalkInAdmissionFailed, Assert.Single(booking.DomainEvents.OfType<BookingCancelled>()).ReasonCode);
+    }
+
+    [Fact]
+    public void CancelBecauseWalkInLeftUnmarked_IsIdempotent()
+    {
+        var booking = WalkIn();
+        booking.Confirm(1, false, Now);
+        booking.CancelBecauseWalkInLeftUnmarked(Now.AddHours(1));
+        booking.ClearDomainEvents();
+
+        booking.CancelBecauseWalkInLeftUnmarked(Now.AddHours(2));
+
+        Assert.Empty(booking.DomainEvents.OfType<BookingCancelled>());
+    }
+
+    [Fact]
+    public void CancelBecauseWalkInLeftUnmarked_OnAnOrdinaryBooking_IsRefused()
+    {
+        var booking = BookingAggregate.Create(
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+            slotStartUtc: Now.AddHours(1), nowUtc: Now);
+        booking.Confirm(1, false, Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => booking.CancelBecauseWalkInLeftUnmarked(Now));
+
+        Assert.Equal("booking.walk_in_rollback_not_allowed", ex.Message);
+    }
 }

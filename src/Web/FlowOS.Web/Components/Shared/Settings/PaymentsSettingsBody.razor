@@ -80,6 +80,12 @@ else
    plan's defining capability, so pricing it would charge for the free plan itself. One group per
    provider, its own name as the heading — there is one decision per provider here, unlike the online
    rail below. *@
+@if (Tenant is not null)
+{
+    @* DEC-260 D23-K7 / K8 — the studio's «Готівка» switch and «Куди повертаємо»; a practitioner has no studio-wide setting to make here. *@
+    <PaymentsCashAndRefundGroup TenantId="Tenant.Value.Value" />
+}
+
 @foreach (var provider in _providers.Where(p => !p.IsOnline()))
 {
     var row = _rows[provider];

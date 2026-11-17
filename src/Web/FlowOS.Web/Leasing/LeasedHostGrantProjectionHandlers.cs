@@ -38,6 +38,7 @@ public sealed class LeasedHostGrantOnLeaseActivatedHandler : IOutboxEventHandler
 
         var hallId = payload.HallId is { } raw ? new HallId(raw) : (HallId?)null;
         var now = _clock.GetUtcNow();
+        var forRentalWindow = payload.ForRentalWindow ?? WasRentalWindow(payload.EffectiveFromUtc, payload.EffectiveToUtc);
 
         // The outbox delivers at least once, so a redelivery must leave ONE row saying the same thing
         // rather than a second grant for the same lease.
@@ -57,7 +58,8 @@ public sealed class LeasedHostGrantOnLeaseActivatedHandler : IOutboxEventHandler
                     payload.RateKopecks,
                     payload.EffectiveFromUtc,
                     payload.EffectiveToUtc,
-                    now),
+                    now,
+                    forRentalWindow),
                 cancellationToken).ConfigureAwait(false);
             if (created)
                 return;
@@ -73,10 +75,17 @@ public sealed class LeasedHostGrantOnLeaseActivatedHandler : IOutboxEventHandler
         if (existing.EndedAtUtc is not null)
             return;
 
-        existing.Refresh(hallId, payload.RateKopecks, payload.EffectiveFromUtc, payload.EffectiveToUtc, now);
+        existing.Refresh(hallId, payload.RateKopecks, payload.EffectiveFromUtc, payload.EffectiveToUtc, now, forRentalWindow);
 
         await _grants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    // #7918 — a message written before the marker existed carries none. A rental window never crosses midnight (DEC-362 B-2), so it is
+    // at most one local day, 25 hours on the day the clocks go back; anything longer was a standing grant. A shorter standing grant read as a
+    // rental only keeps its hours marked, the side that cannot double-book.
+    private static readonly TimeSpan LongestRentalWindow = TimeSpan.FromHours(25);
+
+    private static bool WasRentalWindow(DateTimeOffset fromUtc, DateTimeOffset toUtc) => toUtc - fromUtc <= LongestRentalWindow;
 
     private sealed record HostLeaseActivatedPayload(
         GuidValue HostLeaseId,
@@ -86,6 +95,7 @@ public sealed class LeasedHostGrantOnLeaseActivatedHandler : IOutboxEventHandler
         DateTimeOffset EffectiveFromUtc,
         DateTimeOffset EffectiveToUtc,
         long RateKopecks,
+        bool? ForRentalWindow,
         DateTimeOffset OccurredAt);
 
     private sealed record GuidValue(Guid Value);

@@ -214,6 +214,24 @@
   <data name="Common.ResumeFailed" xml:space="preserve">
     <value>Не вдалося відновити сеанс після згортання вкладки. Оновіть сторінку, щоб продовжити.</value>
   </data>
+  <data name="Common.ConnBandLead" xml:space="preserve">
+    <value>Немає звʼязку.</value>
+  </data>
+  <data name="Common.ConnBandRest" xml:space="preserve">
+    <value>Перепідключаємось — дії поки недоступні.</value>
+  </data>
+  <data name="Common.ConnOfflineLead" xml:space="preserve">
+    <value>Немає інтернету.</value>
+  </data>
+  <data name="Common.ConnOfflineRest" xml:space="preserve">
+    <value>Дії недоступні, доки звʼязок не повернеться.</value>
+  </data>
+  <data name="Common.RefreshFailed" xml:space="preserve">
+    <value>Сторінку не вдалося оновити.</value>
+  </data>
+  <data name="Common.Refresh" xml:space="preserve">
+    <value>Оновити</value>
+  </data>
   <data name="Common.ReloadPage" xml:space="preserve">
     <value>Оновити сторінку</value>
   </data>
@@ -1883,6 +1901,12 @@ Email: {Email}
   <data name="Email.Fact.Window" xml:space="preserve">
     <value>Період</value>
   </data>
+  <data name="Email.Fact.When" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="Email.Fact.Where" xml:space="preserve">
+    <value>Де</value>
+  </data>
   <data name="Email.Fact.DeadlineAt" xml:space="preserve">
     <value>Місце за вами до</value>
   </data>
@@ -1894,6 +1918,12 @@ Email: {Email}
   </data>
   <data name="Email.Footer.Preferences" xml:space="preserve">
     <value>Налаштування сповіщень</value>
+  </data>
+  <data name="Email.Footer.Privacy" xml:space="preserve">
+    <value>Політика приватності</value>
+  </data>
+  <data name="Email.Footer.RegistrationPrefix" xml:space="preserve">
+    <value>ЄДРПОУ</value>
   </data>
   <data name="Email.Postscript.Refusal" xml:space="preserve">
     <value>З вами зв’яжеться людина, яка пояснить причину й підкаже, що можна зробити далі.</value>
@@ -4247,6 +4277,9 @@ Email: {Email}
   <data name="Sms.practitioner.instructor_invited" xml:space="preserve">
     <value>{0}, вас запрошено до FlowOS як ведучого. Прийняти запрошення: {1}</value>
   </data>
+  <data name="Sms.platform.accounts_merged" xml:space="preserve">
+    <value>FlowOS: ваші два облікові записи обʼєднано в один. Входьте з цим номером, як і раніше. Якщо це були не ви — одразу напишіть у підтримку.</value>
+  </data>
   <data name="MyStudentCard.Write" xml:space="preserve">
     <value>Написати</value>
   </data>
@@ -4862,6 +4895,21 @@ Email: {Email}
   <data name="Wizard.Where.MeetOwn" xml:space="preserve">
     <value>Своє посилання</value>
   </data>
+  <data name="Wizard.Where.ProviderZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="Wizard.Where.ProviderMeet" xml:space="preserve">
+    <value>Google Meet</value>
+  </data>
+  <data name="Wizard.Where.ProviderTeams" xml:space="preserve">
+    <value>Microsoft Teams</value>
+  </data>
+  <data name="Wizard.Where.ProviderYouTube" xml:space="preserve">
+    <value>YouTube</value>
+  </data>
+  <data name="Wizard.Where.ProviderOther" xml:space="preserve">
+    <value>Інше посилання</value>
+  </data>
   <data name="Wizard.Where.MeetGoogle" xml:space="preserve">
     <value>Google Meet</value>
   </data>
@@ -5029,5 +5077,80 @@ Email: {Email}
   </data>
   <data name="Actual.Actions.AlarmUnended" xml:space="preserve">
     <value>Відбій не надійшов</value>
+  </data>
+  <data name="Actual.Actions.AlarmSince" xml:space="preserve">
+    <value>{0} · тривога з {1}</value>
+  </data>
+  <data name="Nav.SpaceSections" xml:space="preserve">
+    <value>Розділи простору</value>
+  </data>
+  <data name="PaymentsSettings.CashHeading" xml:space="preserve">
+    <value>На місці</value>
+  </data>
+  <data name="PaymentsSettings.Cash" xml:space="preserve">
+    <value>Готівка</value>
+  </data>
+  <data name="PaymentsSettings.CashOffSub" xml:space="preserve">
+    <value>на місці її не пропонуємо</value>
+  </data>
+  <data name="PaymentsSettings.RefundHeading" xml:space="preserve">
+    <value>Повернення</value>
+  </data>
+  <data name="PaymentsSettings.RefundWay" xml:space="preserve">
+    <value>Куди повертаємо</value>
+  </data>
+  <data name="PaymentsSettings.RefundSameWay" xml:space="preserve">
+    <value>Тим самим способом</value>
+  </data>
+  <data name="PaymentsSettings.RefundSameWayShort" xml:space="preserve">
+    <value>тим самим способом</value>
+  </data>
+  <data name="PaymentsSettings.RefundSameWaySub" xml:space="preserve">
+    <value>на картку, з якої платили</value>
+  </data>
+  <data name="PaymentsSettings.RefundCash" xml:space="preserve">
+    <value>Готівкою</value>
+  </data>
+  <data name="PaymentsSettings.RefundCashSub" xml:space="preserve">
+    <value>віддаєте на місці й відмічаєте</value>
+  </data>
+  <data name="PaymentsSettings.RefundCashOffSub" xml:space="preserve">
+    <value>готівку вимкнено в «Оплата»</value>
+  </data>
+  <data name="PaymentsSettings.RefundPartNote" xml:space="preserve">
+    <value>Часткове повернення завжди йде тим самим способом.</value>
+  </data>
+  <data name="Actual.Actions.WalkInUnmarked" xml:space="preserve">
+    <value>без відмітки</value>
+  </data>
+  <data name="WalkInUnmarked.Title" xml:space="preserve">
+    <value>Без відмітки</value>
+  </data>
+  <data name="WalkInUnmarked.Unnamed" xml:space="preserve">
+    <value>Без імені</value>
+  </data>
+  <data name="WalkInUnmarked.Sub" xml:space="preserve">
+    <value>без запису, відмітки немає</value>
+  </data>
+  <data name="WalkInUnmarked.When" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="WalkInUnmarked.What" xml:space="preserve">
+    <value>Що</value>
+  </data>
+  <data name="WalkInUnmarked.BookedAt" xml:space="preserve">
+    <value>Запис зроблено</value>
+  </data>
+  <data name="WalkInUnmarked.Mark" xml:space="preserve">
+    <value>Відмітка</value>
+  </data>
+  <data name="WalkInUnmarked.MarkNone" xml:space="preserve">
+    <value>немає</value>
+  </data>
+  <data name="WalkInUnmarked.Cancel" xml:space="preserve">
+    <value>Скасувати запис</value>
+  </data>
+  <data name="WalkInUnmarked.Failed" xml:space="preserve">
+    <value>Не вдалося. Спробуйте ще раз.</value>
   </data>
 </root>

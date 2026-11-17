@@ -9,17 +9,25 @@
     <a class="cml" href="@_link.Path">@_link.Label</a>
 }
 
+@* #10476 (boards SpaceSched, DeskSpacePublic): the guide of the space's district, under the catalogue line — a space's page is where a guide about its district is most likely to be read, and it was an orphan. *@
+@if (_guide is not null)
+{
+    <a class="cml cml--guide" href="@_guide.Path">@_guide.Label</a>
+}
+
 @code {
     [Parameter] public string? SpaceSlug { get; set; }
 
     [Parameter] public string? TeacherSlug { get; set; }
 
     private ClassCatalogueLink? _link;
+    private ClassCatalogueLink? _guide;
 
     protected override async Task OnParametersSetAsync()
     {
         _link = SpaceSlug is not null
             ? await Links.ForSpaceAsync(SpaceSlug, CancellationToken.None)
             : TeacherSlug is not null ? await Links.ForTeacherAsync(TeacherSlug, CancellationToken.None) : null;
+        _guide = SpaceSlug is not null ? await Links.GuideForSpaceAsync(SpaceSlug, CancellationToken.None) : null;
     }
 }

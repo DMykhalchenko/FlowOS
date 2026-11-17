@@ -5,79 +5,71 @@
 @using FlowOS.Web.Account
 @using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.DataProtection
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.Extensions.Options
+@using System.Security.Claims
 @inject IDataProtectionProvider DataProtection
-@inject IStringLocalizer<SharedResource> Shared
+@inject IOptions<DataProtectionTokenProviderOptions> TokenOptions
 @inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>@Localizer["VerifyEmail.PageTitle"] — FlowOS</PageTitle>
+<PageTitle>@Localizer[Success || Failed ? "VerifyEmail.PageTitle" : "CheckMail.Title"] — FlowOS</PageTitle>
 
-<div class="verify-form @(Success ? "verify-form--confirmed" : null)">
-    <h1 class="verify-title">@Localizer[Success ? "VerifyEmail.SuccessTitle" : "VerifyEmail.Title"]</h1>
+@if (Failed && !Success)
+{
+    @* Board LinkExpired (#7530). The e-mail token cannot tell «expired» from «used», so the reason is the combined
+       one. The one action is the resend (signed in) or the sign-in that leads to it — the reasoning is the
+       comment further down this file, kept with the old markup's resend rules (#5015). *@
+    <ExpiredLink Lead="@Localizer["VerifyEmail.ExpiredLead"]" What="@Localizer["VerifyEmail.ExpiredWhat"]" Reason="@LinkReason">
+        <Action>
+            <form id="rcf" method="post" action="/account/resend-confirmation" hidden></form>
+            <AuthorizeView>
+                <Authorized>
+                    <AuthSubmit Form="rcf" Label="@Localizer["ExpiredLink.SendNew"]" />
+                </Authorized>
+                <NotAuthorized>
+                    <AuthSubmit Href="/account/sign-in" Label="@Localizer["VerifyEmail.SignInToResend"]" />
+                </NotAuthorized>
+            </AuthorizeView>
+        </Action>
+    </ExpiredLink>
+}
+else if (!Success)
+{
+    @* Board VerifyEmailSent (DEC-294 item 2, #7537): «Перевірте пошту» — the same screen as the password reset. The
+       address is the signed-in account's own, else the one the sealed MailCheckClock names, else the sentence has none.
+       The resend is the authenticated endpoint (#5015) asked to answer with this screen, which is why an anonymous
+       visitor is sent to sign in by it: an anonymous resend would need an address as input and be an
+       account-enumeration oracle (spec: «Why the resend endpoint is authenticated»). *@
+    <CheckMail Lead="@Localizer[SentTo is null ? "CheckMail.Lead.Confirm.NoAddress" : "CheckMail.Lead.Confirm"].Value"
+               Address="@SentTo"
+               Term="@Localizer["CheckMail.Term", MailCheckTerm.Text(TokenOptions.Value.TokenLifespan, Localizer)].Value"
+               ResendAction="/account/resend-confirmation"
+               ChangeHref="/me/settings?active=security"
+               SecondsLeft="@ResendSeconds">
+        <input type="hidden" name="back" value="@AccountEndpoints.MailCheckBack" />
+    </CheckMail>
+    <div class="auth-util">
+        <AuthLangTheme />
+    </div>
+}
+else
+{
+<div class="verify-form verify-form--confirmed">
+    <h1 class="verify-title">@Localizer["VerifyEmail.SuccessTitle"]</h1>
 
-    @if (Success)
-    {
-        @* Boards VerifyEmail / DeskVerifyEmail (#8450): the sentence names the address the confirm endpoint
-           sealed. Without a readable one — a link opened after its quarter of an hour, an edited query — the
-           sentence is the same claim without the address, never a raw query value. *@
-        <p class="verify-lead" role="status">@(ConfirmedAddress is { } address ? Localizer["VerifyEmail.SuccessBound", address] : Localizer["VerifyEmail.SuccessBoundNoAddress"])</p>
-    }
-    else if (Failed)
-    {
-        <div class="verify-error" role="alert">@Localizer["VerifyEmail.Failed"]</div>
-    }
-    else
-    {
-        <p class="verify-hint">@Localizer["VerifyEmail.Hint"]</p>
-    }
-
-    @* The form lives OUTSIDE the dock and the key inside it references this id — the pattern every other
-       auth page already uses (`form="af"` on SignInPage, `form="fpf"` on ForgotPasswordPage). A <form>
-       element nested in the dock would become a flex item of its own and break the key's spacing and its
-       `.adk + .adk` divider. *@
-    @if (Failed)
-    {
-        <form id="rcf" method="post" action="/account/resend-confirmation" hidden></form>
-    }
+    @* Boards VerifyEmail / DeskVerifyEmail (#8450): the sentence names the address the confirm endpoint
+       sealed. Without a readable one — a link opened after its quarter of an hour, an edited query — the
+       sentence is the same claim without the address, never a raw query value. *@
+    <p class="verify-lead" role="status">@(ConfirmedAddress is { } address ? Localizer["VerifyEmail.SuccessBound", address] : Localizer["VerifyEmail.SuccessBoundNoAddress"])</p>
 
     <div class="auth-util">
         <AuthLangTheme />
     </div>
 
-    @* The confirm key is the in-flow pill of the boards (AuthSubmit, DEC-158); the resend, when the link failed, is the
-       plain text link under it, as in LinkExpired. *@
-    @if (Success)
-    {
-        <AuthSubmit Href="@(_signedIn ? "/" : "/account/sign-in")" Label="@Localizer["VerifyEmail.Continue"]" />
-    }
-    else
-    {
-        <AuthSubmit Href="/account/sign-in" Label="@Shared["Common.BackToSignIn"]" />
-    }
-
-    @if (Failed)
-    {
-        @* #5015 — this key used to point at /account/forgot-password: a password reset, to fix an address.
-           The mismatch was flagged in this page's own spec from the day it was written, and it worked only
-           by accident (the reset letter goes to the same unverified address).
-
-           The replacement is not one action, because the two people who reach this state are not in the
-           same position. Whoever registered is still SIGNED IN in this browser — HandleRegister signs them
-           in the moment the account exists — so their resend needs no address and no input, which is
-           exactly what lets /account/resend-confirmation stay authenticated instead of becoming an
-           account-enumeration oracle. Someone arriving anonymously (another device, a cleared session) is
-           sent to sign in first, where the same action waits for them in Security settings. *@
-        <p class="auth-back">
-            <AuthorizeView>
-                <Authorized>
-                    <button type="submit" form="rcf" class="flow-btn-link">@Localizer["VerifyEmail.ResendLink"]</button>
-                </Authorized>
-                <NotAuthorized>
-                    <a href="/account/sign-in">@Localizer["VerifyEmail.SignInToResend"]</a>
-                </NotAuthorized>
-            </AuthorizeView>
-        </p>
-    }
+    @* The confirm key is the in-flow pill of the boards (AuthSubmit, DEC-158). *@
+    <AuthSubmit Href="@(_signedIn ? "/" : "/account/sign-in")" Label="@Localizer["VerifyEmail.Continue"]" />
 </div>
+}
 
 @code {
     [SupplyParameterFromQuery]
@@ -86,16 +78,48 @@
     [SupplyParameterFromQuery]
     public bool Failed { get; set; }
 
+    [SupplyParameterFromQuery]
+    public string? Reason { get; set; }
+
+    private string LinkReason => Reason switch
+    {
+        "expired" => Localizer["ExpiredLink.ReasonExpired"],
+        "used"    => Localizer["ExpiredLink.ReasonUsed"],
+        _         => Localizer["ExpiredLink.IdentityReason"]
+    };
+
     [SupplyParameterFromQuery(Name = VerifiedEmailAddress.QueryKey)]
     public string? SealedAddress { get; set; }
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
+    // The request, for the cookie that names the address and keeps the 60 s of the resend (MailCheckClock). Null in an
+    // interactive circuit, which is why the two values read from it are persisted across the prerender → circuit
+    // re-initialisation (see ForgotPasswordPage): the second pass would otherwise wipe them.
+    [CascadingParameter]
+    private HttpContext? Http { get; set; }
+
     private bool _signedIn;
+
+    [PersistentState]
+    public string? SentTo { get; set; }
+
+    [PersistentState]
+    public int ResendSeconds { get; set; }
 
     private string? ConfirmedAddress => VerifiedEmailAddress.Open(DataProtection, SealedAddress);
 
-    protected override async Task OnInitializedAsync() =>
-        _signedIn = AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true;
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        _signedIn = user?.Identity?.IsAuthenticated == true;
+
+        if (Success || Failed || Http is null)
+            return;
+
+        SentTo = (_signedIn ? user!.FindFirst(ClaimTypes.Email)?.Value : null)
+            ?? MailCheckClock.Read(Http, DataProtection)?.Address;
+        ResendSeconds = MailCheckClock.SecondsLeft(Http, DataProtection);
+    }
 }

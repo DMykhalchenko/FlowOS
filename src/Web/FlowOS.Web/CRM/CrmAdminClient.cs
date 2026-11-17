@@ -148,7 +148,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
                     tenantId,
                     new MembershipClientId(clientId),
                     DateOnly.FromDateTime(sp.GetRequiredService<StudioTime>().Today),
-                    ForIndividualSession: false),
+                    PlanScope.None),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -274,7 +274,8 @@ public sealed class CrmAdminClient : ICrmAdminClient
             lastSeen,
             usableMemberships,
             recentPage.Items,
-            avatarRef);
+            avatarRef,
+            client.IsPhoneUnconfirmed);
     }
 
     public async Task<ClientDto> CreateClientAsync(

@@ -183,6 +183,63 @@ public sealed class PlatformRolesAdminClientTests : IAsyncLifetime, IAsyncDispos
         Assert.Contains(await AuditEntries(), e => e.Action == OperatorAuditActions.RolesOpen);
     }
 
+    // DEC-319 (#7580): nobody gives a role — or the right «Юрист» — to himself; proven in the handler, whatever the page offers.
+    [Theory]
+    [InlineData(FlowOSRoles.PlatformLegal)]
+    [InlineData(FlowOSRoles.PlatformOwner)]
+    [InlineData(FlowOSRoles.PlatformAdmin)]
+    [InlineData(FlowOSRoles.SupportAdmin)]
+    public async Task ASelfGrant_IsRefused_AndNothingIsWritten(string role)
+    {
+        var owner = await UserWithAsync(FlowOSRoles.PlatformOwner);
+        var rolesBefore = await RolesOf(owner);
+
+        var result = await Client().GrantAsync(owner.ToString(), owner, role, "to myself", CancellationToken.None);
+
+        Assert.Equal(PlatformRolesAdminClient.ErrorSelfGrant, result.Error);
+        Assert.Equal(rolesBefore, await RolesOf(owner));
+        Assert.Empty(await AuditEntries());
+    }
+
+    [Fact]
+    public async Task AnOwner_GrantsTheRightLegalOverAGrade_BothAreHeld_AndTheGrantIsAuditedWithItsReason()
+    {
+        var owner = await UserWithAsync(FlowOSRoles.PlatformOwner);
+        var support = await UserWithAsync(FlowOSRoles.SupportAdmin);
+
+        var result = await Client().GrantAsync(owner.ToString(), support, FlowOSRoles.PlatformLegal, " the lawyer on duty ", CancellationToken.None);
+
+        Assert.True(result.Ok, result.Error);
+        Assert.Equivalent(new[] { FlowOSRoles.SupportAdmin, FlowOSRoles.PlatformLegal }, await RolesOf(support));
+        var entry = Assert.Single(await AuditEntries());
+        Assert.Equal(OperatorAuditActions.RolesGrant, entry.Action);
+        Assert.Equal($"{FlowOSRoles.PlatformLegal}: the lawyer on duty", entry.Reason);
+    }
+
+    [Fact]
+    public async Task TheRightLegal_IsGivenByAnOwnerOnly_AndTakenBackWithAReason()
+    {
+        var owner = await UserWithAsync(FlowOSRoles.PlatformOwner);
+        var admin = await UserWithAsync(FlowOSRoles.PlatformAdmin);
+        var target = await UserWithAsync(FlowOSRoles.SupportAdmin);
+
+        var byAdmin = await Client().GrantAsync(admin.ToString(), target, FlowOSRoles.PlatformLegal, "why", CancellationToken.None);
+        await Client().GrantAsync(owner.ToString(), target, FlowOSRoles.PlatformLegal, "on duty", CancellationToken.None);
+        var twice = await Client().GrantAsync(owner.ToString(), target, FlowOSRoles.PlatformLegal, "again", CancellationToken.None);
+        var noReason = await Client().RevokeAsync(owner.ToString(), target, FlowOSRoles.PlatformLegal, " ", CancellationToken.None);
+        var revoked = await Client().RevokeAsync(owner.ToString(), target, FlowOSRoles.PlatformLegal, "shift over", CancellationToken.None);
+
+        Assert.Equal(PlatformRolesAdminClient.ErrorNotAuthorized, byAdmin.Error);
+        Assert.Equal(PlatformRolesAdminClient.ErrorAlreadyHolds, twice.Error);
+        Assert.Equal(PlatformRolesAdminClient.ErrorReasonRequired, noReason.Error);
+        Assert.True(revoked.Ok, revoked.Error);
+        Assert.Equal([FlowOSRoles.SupportAdmin], await RolesOf(target));
+        // The refused attempts wrote nothing: one grant and one revoke, each with its reason.
+        var entries = await AuditEntries();
+        Assert.Equivalent(new[] { OperatorAuditActions.RolesGrant, OperatorAuditActions.RolesRevoke }, entries.Select(e => e.Action));
+        Assert.Contains(entries, e => e.Reason == $"{FlowOSRoles.PlatformLegal}: shift over");
+    }
+
     private IPlatformRolesAdminClient Client() =>
         _factory.Services.CreateScope().ServiceProvider.GetRequiredService<IPlatformRolesAdminClient>();
 

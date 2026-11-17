@@ -69,15 +69,14 @@ public sealed class ActionRowTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ALoneBackKey_StandsInCellOne_AndAnyOtherLoneKeyInCellThree()
+    public void ALoneKey_StandsInTheMiddleCell_WhetherItIsBackOrTheMainKey()
     {
         var back = Render<ActionRow>(p => p.Add(r => r.Keys, [RoleKey("Назад", DockRoles.Back)]));
         var main = Render<ActionRow>(p => p.Add(r => r.Keys, [Key("Відновити", DockKeyKind.Primary)]));
 
         Assert.Contains("ar--one", back.Find(".ar").ClassName);
-        Assert.Contains("ar--back", back.Find(".ar").ClassName);
         Assert.Contains("ar--one", main.Find(".ar").ClassName);
-        Assert.DoesNotContain("ar--back", main.Find(".ar").ClassName);
+        Assert.DoesNotContain("ar--back", back.Find(".ar").ClassName);
     }
 
     [Fact]

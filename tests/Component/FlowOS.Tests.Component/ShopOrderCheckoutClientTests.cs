@@ -20,6 +20,7 @@ public sealed class ShopOrderCheckoutClientTests
 {
     private static readonly TenantId Tenant = TenantId.New();
     private static readonly Guid Client = Guid.NewGuid();
+    private static readonly DateTimeOffset Stamp = new(2026, 11, 17, 9, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public async Task OnlyShopOrders_AreReturned_OtherSubjectRefsAreFilteredOut()
@@ -87,6 +88,64 @@ public sealed class ShopOrderCheckoutClientTests
         var result = await GetOutstandingOrdersAsync([]);
 
         Assert.Empty(result);
+    }
+
+    // #10600 review — «paid» is found, never inferred from the absence of a debt.
+    [Fact]
+    public async Task APaidShopOrder_IsInThePaidSet()
+    {
+        var shopOrderId = Guid.NewGuid();
+        var order = Order.Create(
+            Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(Client), ShopOrderPaymentOrderId.For(shopOrderId), 15000, "Килимок", Stamp);
+        var paid = Payment.Create(Tenant, order.Id, PaymentClientId.ForCrmClient(Client), "manual:1", 15000, order.Description, SettlementKind.Cash);
+        paid.Accept("cash", Stamp);
+
+        var result = await GetPaidAsync([order], [paid], [shopOrderId]);
+
+        Assert.Contains(shopOrderId, result);
+    }
+
+    [Fact]
+    public async Task AnOwingShopOrder_IsNotInThePaidSet()
+    {
+        var shopOrderId = Guid.NewGuid();
+        var order = Order.Create(
+            Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(Client), ShopOrderPaymentOrderId.For(shopOrderId), 15000, "Килимок", Stamp);
+
+        var result = await GetPaidAsync([order], [], [shopOrderId]);
+
+        Assert.DoesNotContain(shopOrderId, result);
+    }
+
+    // The control: an order with NO Payments order (not provisioned yet) owes nothing in the outstanding list, and must still not read as paid.
+    [Fact]
+    public async Task AShopOrderWithNoPaymentsOrder_IsNotInThePaidSet()
+    {
+        var shopOrderId = Guid.NewGuid();
+
+        var result = await GetPaidAsync([], [], [shopOrderId]);
+
+        Assert.DoesNotContain(shopOrderId, result);
+    }
+
+    private static async Task<IReadOnlySet<Guid>> GetPaidAsync(IReadOnlyList<Order> orders, IReadOnlyList<Payment> settlements, IReadOnlyCollection<Guid> shopOrderIds)
+    {
+        var orderRepo = Substitute.For<IOrderRepository>();
+        orderRepo.GetByTenantInWindowAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(orders);
+        orderRepo.FindBySubjectRefAsync(Tenant, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => orders.FirstOrDefault(o => o.SubjectRefs.Contains(call.ArgAt<string>(1))));
+        var paymentRepo = Substitute.For<IPaymentRepository>();
+        paymentRepo.GetByOrderAsync(Arg.Any<OrderId>(), Tenant, Arg.Any<CancellationToken>()).Returns(settlements);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(orderRepo);
+        services.AddSingleton(paymentRepo);
+        services.AddScoped<GetOutstandingOrdersInWindowQueryHandler>();
+        services.AddScoped<FlowOS.Modules.Payments.Application.Orders.OrderProvisioner>();
+        await using var provider = services.BuildServiceProvider();
+
+        var sut = new ShopOrderCheckoutClient(provider.GetRequiredService<IServiceScopeFactory>(), TimeProvider.System);
+        return await sut.GetPaidOrderIdsAsync(Tenant, shopOrderIds, CancellationToken.None);
     }
 
     private static async Task<IReadOnlyList<CheckoutableShopOrderDto>> GetOutstandingOrdersAsync(

@@ -1,0 +1,88 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Перевірте пошту» — ONE screen for the password-reset letter and the e-mail-confirmation letter (DEC-294 item 2,
+   #7537; boards CheckMail and VerifyEmailSent, which are the same screen with different words): where the letter was
+   sent → the term of the link → hints → one outline key, «Надіслати ще раз · через 0:42», that the SERVER opens after 60 s
+   (MailCheckClock; the countdown only makes the wait visible, sign-in-resend.js) → one quiet link. Not a card: the page's
+   own layout frames it, as ExpiredLink does. *@
+@inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> Localizer
+
+<div class="chm-form">
+    <span class="chm-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 7l10 6 10-6" /></svg>
+    </span>
+    <h1 class="chm-title">@Localizer["CheckMail.Title"]</h1>
+
+    @* The sentence is a format string with the address in the middle, bold. An address that did not open renders the
+       «no address» sentence — never a raw query value (#5201, MailCheckClock). *@
+    <p class="chm-lead" role="status">@LeadBefore@if (Address is not null){<b>@Address</b>}@LeadAfter @Term</p>
+
+    <ol class="chm-hints">
+        <li><span class="chm-num" aria-hidden="true">1</span><span>@Localizer["CheckMail.Hint.Spam"]</span></li>
+        <li><span class="chm-num" aria-hidden="true">2</span><span>@Localizer["CheckMail.Hint.WrongAddress.Before"]<a href="@ChangeHref">@Localizer["CheckMail.Hint.WrongAddress.Link"]</a></span></li>
+        @if (PhoneHint)
+        {
+            <li><span class="chm-num" aria-hidden="true">3</span><span>@Localizer["CheckMail.Hint.Phone"]</span></li>
+        }
+    </ol>
+
+    @* Its own form, so it can never become another form's submit key. The server refuses a post that comes before
+       the 60 s are up and answers it like a send (the screen again, the countdown still running), so a script gains
+       nothing by ignoring `disabled`. *@
+    <form method="post" action="@ResendAction" class="chm-resend" id="auth-resend" data-remaining="@SecondsLeft">
+        @ChildContent
+        <button type="submit" class="chm-resend-key" disabled="@(SecondsLeft > 0)">
+            @Localizer["CheckMail.Resend"]
+            @if (SecondsLeft > 0)
+            {
+                <span data-resend-wait>@Localizer["CheckMail.ResendIn", Clock(SecondsLeft)]</span>
+            }
+        </button>
+    </form>
+
+    @if (SecondaryHref is not null && SecondaryLabel is not null)
+    {
+        <a href="@SecondaryHref" class="chm-link">@SecondaryLabel</a>
+    }
+</div>
+
+@code {
+    private const string Placeholder = "{0}";
+
+    /// The sentence with `{0}` where the address goes (CheckMail.Lead.Reset / CheckMail.Lead.Confirm).
+    [Parameter, EditorRequired] public string Lead { get; set; } = string.Empty;
+
+    /// The address the request carried, or null when none can be shown.
+    [Parameter] public string? Address { get; set; }
+
+    /// «Воно діє 1 добу.» — read from the Identity token options by the caller, never typed here.
+    [Parameter, EditorRequired] public string Term { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string ResendAction { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string ChangeHref { get; set; } = string.Empty;
+
+    /// The server's remaining seconds before the resend opens; 0 when it is open.
+    [Parameter] public int SecondsLeft { get; set; }
+
+    /// Hint 3 of the reset letter: a person with a phone needs no password at all.
+    [Parameter] public bool PhoneHint { get; set; }
+
+    [Parameter] public string? SecondaryHref { get; set; }
+
+    [Parameter] public string? SecondaryLabel { get; set; }
+
+    /// Hidden fields the resend post carries (the confirmation resend names its way back).
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string LeadBefore => Address is null ? string.Empty : Split().Before;
+
+    private string LeadAfter => Address is null ? Lead.Replace(Placeholder, string.Empty).Trim() : Split().After;
+
+    private (string Before, string After) Split()
+    {
+        var at = Lead.IndexOf(Placeholder, StringComparison.Ordinal);
+        return at < 0 ? (Lead, string.Empty) : (Lead[..at], Lead[(at + Placeholder.Length)..]);
+    }
+
+    private static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
+}

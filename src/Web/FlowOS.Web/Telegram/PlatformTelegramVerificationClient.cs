@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Security.Cryptography;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Domain.Entities;
+using FlowOS.Web.Account;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 
 namespace FlowOS.Web.Telegram;
@@ -90,11 +93,11 @@ internal sealed class PlatformTelegramVerificationClient : IPlatformTelegramVeri
         return await bindings.HasActiveBindingAsync(actorId, cancellationToken).ConfigureAwait(false);
     }
 
-    // #5876 — no aggregate-level refusal exists to honour: PlatformTelegramBinding.Revoke is unconditional
-    // and idempotent (RevokedAtUtc ??= now), by design, the same way DisconnectAsync's tenant-scoped twin
-    // (TelegramConnectClient) needs none either. No last-credential guard either: unlike RemoveLoginAsync
-    // (Google/Facebook), this binding is not an Identity login provider — losing it degrades the phone-door
-    // sign-in's Telegram leg to its existing SMS fallback (DEC-122 (channel order reversed by DEC-152) ruling 6), it does not remove a way in.
+    // #5876 — PlatformTelegramBinding.Revoke is unconditional and idempotent (RevokedAtUtc ??= now), by design, the same way
+    // DisconnectAsync's tenant-scoped twin (TelegramConnectClient) needs none either. The guard is the person's, not the binding's:
+    // DEC-295 item 1 (#7538) — Telegram is one of the ways to sign in and any way but the last can be removed, so this refuses
+    // `sign_in.last_way` when the binding is the only one the account has. A person with a confirmed number (the account key)
+    // or any other way beside it is never refused.
     public async Task<bool> DisconnectAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -103,6 +106,14 @@ internal sealed class PlatformTelegramVerificationClient : IPlatformTelegramVeri
         var active = await bindings.ListActiveByActorAsync(actorId, cancellationToken).ConfigureAwait(false);
         if (active.Count == 0)
             return false;
+
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false);
+        if (user is not null)
+        {
+            var ways = await SignInWaysReader.ReadAsync(userManager, user, bindings, cancellationToken).ConfigureAwait(false);
+            ways.EnsureCanRemove(SignInWay.Telegram);
+        }
 
         var now = _clock.GetUtcNow();
         foreach (var binding in active)

@@ -93,6 +93,18 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // seo-analytics-attribution.md). Null when the visitor arrived with no campaign context.
     public AttributionInfo? Attribution { get; private set; }
 
+    // DEC-281 — the platform terms and policy this booking was made under; null for a booking made at a door that records none (a staff booking, a Telegram booking).
+    public ConsentRecord? Consent { get; private set; }
+
+    // Recorded once, at creation: a later call would rewrite what the person agreed to.
+    public void RecordConsent(ConsentRecord consent)
+    {
+        if (Consent is not null)
+            throw new InvalidOperationException("booking.consent_already_recorded");
+
+        Consent = consent;
+    }
+
     // #3106 — the membership this booking was made against, or null for pay-per-class.
     //
     // A RECORDED FACT, not a decision: the composition resolves which membership applies (owner ruling
@@ -837,6 +849,28 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         }
 
         if (Source != BookingSource.WalkIn || Status != BookingStatus.Confirmed || ConfirmedAtUtc is not { } confirmedAt || nowUtc - confirmedAt > WalkInRollbackWindow)
+        {
+            throw new InvalidOperationException("booking.walk_in_rollback_not_allowed");
+        }
+
+        Status = BookingStatus.Cancelled;
+        CancelledAtUtc = nowUtc;
+        CancellationReasonCode = BookingCancellationReasons.WalkInAdmissionFailed;
+        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.WalkInAdmissionFailed));
+    }
+
+    // #7921 / DEC-362 — a walk-in booking nobody marked present, which the host chose to cancel from «Walk-in без відмітки». That item exists only ten minutes after the booking, so
+    // the five-minute window of CancelBecauseWalkInAdmissionFailed is closed by then — by design: that rollback is automatic and must not undo a booking whose money may be
+    // involved, while this one is the host's own decision. The reason and the event are the same ones: the admission did not complete, and the person is told nothing.
+    // Only a walk-in that still stands; idempotent, like every cancel here.
+    public void CancelBecauseWalkInLeftUnmarked(DateTimeOffset nowUtc)
+    {
+        if (Status == BookingStatus.Cancelled)
+        {
+            return;
+        }
+
+        if (Source != BookingSource.WalkIn || Status != BookingStatus.Confirmed)
         {
             throw new InvalidOperationException("booking.walk_in_rollback_not_allowed");
         }

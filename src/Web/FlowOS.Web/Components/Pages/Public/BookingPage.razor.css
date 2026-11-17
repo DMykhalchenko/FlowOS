@@ -155,8 +155,8 @@
     }
 
     .bk-slot-card--confirmed {
-        border-color: var(--take-line, rgba(94,122,63,.3));
-        background: var(--take-lo, rgba(94,122,63,.06));
+        border-color: var(--take-line, rgba(88,115,58,.3));
+        background: var(--take-lo, rgba(88,115,58,.06));
     }
 
     .bk-slot-title {
@@ -342,7 +342,7 @@
         padding: 2px 9px;
         border-radius: 999px;
         color: var(--take-ink, #4b6132);
-        box-shadow: inset 0 0 0 1px var(--take, #5e7a3f);
+        box-shadow: inset 0 0 0 1px var(--take, #58733a);
     }
 
     /* Lit primary key — content-sized + centered (not full-width), tone + line, no solid fill
@@ -352,7 +352,7 @@
         min-width: 200px;
         padding: 13px 32px;
         border-radius: 100px;
-        border: 1.5px solid var(--take, #5e7a3f);
+        border: 1.5px solid var(--take, #58733a);
         background: transparent;
         color: var(--take-ink, #4b6132);
         font-family: var(--sans);
@@ -366,8 +366,8 @@
 
     @media (hover: hover) {
         .bk-confirm-btn:hover:not(:disabled) {
-            background: var(--take-lo, rgba(94,122,63,.10));
-            box-shadow: 0 0 12px var(--take-glow, rgba(94,122,63,.22));
+            background: var(--take-lo, rgba(88,115,58,.10));
+            box-shadow: 0 0 12px var(--take-glow, rgba(88,115,58,.22));
         }
     }
     .bk-confirm-btn:disabled { cursor: default; color: var(--sumi-3); }
@@ -380,6 +380,38 @@
         font-family: var(--sans);
         font-size: 13px;
         color: var(--sumi-2, #574f43);
+    }
+
+    /* DEC-282 (D28-T1, board SpaceBookTaken) — the lost last seat: a plate in the rose of a refusal, the way forward under it. */
+    .bk-taken {
+        margin-top: 14px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        border: 1px solid var(--rose);
+        background: var(--rose-lo);
+    }
+
+    .bk-taken-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--rose-ink);
+    }
+
+    .bk-taken-text {
+        margin-top: 4px;
+        font-size: 14px;
+        line-height: 1.35;
+        color: var(--sumi-2);
+    }
+
+    .bk-taken-other {
+        display: flex;
+        align-items: center;
+        min-height: 48px;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--take-ink);
+        text-decoration: none;
     }
 
     .bk-error-title {
@@ -402,8 +434,8 @@
         width: 56px;
         height: 56px;
         border-radius: 50%;
-        background: var(--take-lo, rgba(94,122,63,.12));
-        border: 1.5px solid var(--take-line, rgba(94,122,63,.3));
+        background: var(--take-lo, rgba(88,115,58,.12));
+        border: 1.5px solid var(--take-line, rgba(88,115,58,.3));
         display: flex;
         align-items: center;
         justify-content: center;
@@ -480,7 +512,7 @@
 
     .bk-guest-register input[type="checkbox"] {
         margin-top: 2px;
-        accent-color: var(--take, #5e7a3f);
+        accent-color: var(--take, #58733a);
     }
 
     /* #6378 — centred, matching every sibling auth-facet hint under a primary button
@@ -534,6 +566,22 @@
 .bk-consent-line a {
     color: inherit;
     text-decoration: underline;
+}
+
+/* DEC-282 item 5 (board SpaceBookCode) — «Не приходить? Записатися без облікового запису» under the code step: a quiet caption with the link, never a second primary key. */
+.bk-nocode {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--sumi-3);
+    text-align: center;
+}
+
+.bk-nocode-note {
+    max-width: 30ch;
 }
 
 /* #7408 — the reconcile note on Ready after a lapsed «безкоштовно» (?priceChanged): present and legible,
@@ -767,6 +815,12 @@
 
 .bk-sheet .bk-confirm-btn--dark-ink:disabled {
     color: var(--accent-ink-dark);
+}
+
+/* The default key too (DEC-282 item 3: a locked code leaves nothing to confirm): the same grey fill, never opacity. */
+.bk-sheet .bk-confirm-btn:disabled:not(.bk-confirm-btn--accent) {
+    filter: grayscale(.5);
+    cursor: default;
 }
 
 .bk-confirm-text {

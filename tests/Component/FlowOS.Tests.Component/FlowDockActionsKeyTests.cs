@@ -30,14 +30,14 @@ public sealed class FlowDockActionsKeyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void WithoutRegisteredActions_TheDockStillHasFourSlots_TheFourthInvisible()
+    public void WithoutRegisteredActions_TheDockIsARowOfThree_TheFourthSlotTakesNoCell()
     {
         var cut = Render<FlowDock>();
 
         Assert.Equal(4, cut.FindAll(".dk-key").Count);
         Assert.Single(cut.FindAll(".dk-wrap--idle"));
         Assert.True(cut.Find(".dk-key--actions").HasAttribute("disabled"));
-        Assert.Contains("dock--four", cut.Find(".dock").GetAttribute("class") ?? string.Empty);
+        Assert.DoesNotContain("dock--four", cut.Find(".dock").GetAttribute("class") ?? string.Empty);
     }
 
     [Fact]

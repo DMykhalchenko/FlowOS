@@ -90,15 +90,39 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     // #6178 — CreateBookingHandler runs its whole decision inside the slot capacity lock; an unconfigured
     // substitute would skip that work and hand back a null booking instead of running it.
-    private static IBookingRepository PassThroughBookingRepository()
+    private IBookingRepository PassThroughBookingRepository()
     {
         var bookings = Substitute.For<IBookingRepository>();
+        // DEC-282 — a class whose seats are all taken: the confirmed count the capacity check and the queue's «at capacity» both read.
+        if (_confirmedSeats is { } seats)
+            bookings.CountConfirmedForSlotAsync(Arg.Any<TenantId>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(), Arg.Any<CancellationToken>()).Returns(seats);
         bookings.ExecuteUnderSlotCapacityLockAsync(
                 Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(),
                 Arg.Any<Func<CancellationToken, Task<BookingDto>>>(),
                 Arg.Any<CancellationToken>())
             .Returns(ci => ci.Arg<Func<CancellationToken, Task<BookingDto>>>()(ci.Arg<CancellationToken>()));
+        // The queue join runs under the same lock and returns its own DTO.
+        bookings.ExecuteUnderSlotCapacityLockAsync(
+                Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(),
+                Arg.Any<Func<CancellationToken, Task<WaitlistDto>>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(ci => ci.Arg<Func<CancellationToken, Task<WaitlistDto>>>()(ci.Arg<CancellationToken>()));
         return bookings;
+    }
+
+    private int? _confirmedSeats;
+    private int _queuedAhead;
+    private IWaitlistRepository? _waitlistRepository;
+
+    private IWaitlistRepository WaitlistRepository()
+    {
+        if (_waitlistRepository is not null)
+            return _waitlistRepository;
+
+        _waitlistRepository = Substitute.For<IWaitlistRepository>();
+        _waitlistRepository.CountQueuedForSlotAsync(Arg.Any<TenantId>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(), Arg.Any<CancellationToken>())
+            .Returns(_ => _queuedAhead);
+        return _waitlistRepository;
     }
 
     // #3794 — the only services a component's @inject properties strictly need registered are the ones
@@ -168,6 +192,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         // "Send code" or submit the OTP step, but @inject resolves every property at component creation
         // regardless of which BookState renders, so every render needs these registered.
         Services.AddScoped(sp => new ResolveOrCreateUnlinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
+        Services.AddScoped(sp => new FlowOS.Modules.CRM.Application.Commands.GiveMarketingConsentHandler(sp.GetRequiredService<IClientRepository>(), TimeProvider.System));
         Services.AddScoped(_ => new SendPhoneVerificationCodeHandler(Substitute.For<IPhoneVerificationCodeRepository>(), _sms));
         Services.AddScoped(_ => new VerifyPhoneVerificationCodeHandler(
             phoneCodes ?? Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<IAccountPhoneConfirmation>()));
@@ -192,6 +217,8 @@ public sealed class BookingPageTests : FlowOSTestContext
         });
 
         Services.AddScoped(_ => new CreateBookingHandler(PassThroughBookingRepository()));
+        Services.AddScoped(_ => WaitlistRepository());
+        Services.AddScoped(_ => new JoinWaitlistHandler(WaitlistRepository(), PassThroughBookingRepository()));
         Services.AddScoped(_ => new GenerateLiqPayCheckoutHandler(
             Substitute.For<IPaymentRepository>(),
             new OrderProvisioner(Substitute.For<IOrderRepository>()),
@@ -452,8 +479,8 @@ public sealed class BookingPageTests : FlowOSTestContext
     {
         _plans =
         [
-            new(Guid.NewGuid(), "Groups only", 8, false, 30, 100_000, IsActive: true, CoversIndividualSessions: false),
-            new(Guid.NewGuid(), "With one-to-one", 8, false, 30, 190_000, IsActive: true, CoversIndividualSessions: true),
+            new(Guid.NewGuid(), "Groups only", 8, false, 30, 100_000, IsActive: true, Scope: PlanScope.Group),
+            new(Guid.NewGuid(), "With one-to-one", 8, false, 30, 190_000, IsActive: true, Scope: PlanScope.Group | PlanScope.Individual),
         ];
         var (cut, _) = RenderGuestForm(Policy(TrialPricingMode.Discounted, 30_000), eventType: "Individual");
 
@@ -465,7 +492,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     [Fact]
     public void GuestForm_IndividualSession_WhenOnlyGroupPlansExist_OffersNoMembershipWay()
     {
-        _plans = [new(Guid.NewGuid(), "Groups only", 8, false, 30, 100_000, IsActive: true, CoversIndividualSessions: false)];
+        _plans = [new(Guid.NewGuid(), "Groups only", 8, false, 30, 100_000, IsActive: true, Scope: PlanScope.Group)];
         var (cut, _) = RenderGuestForm(Policy(TrialPricingMode.Discounted, 30_000), eventType: "Individual");
 
         Assert.Empty(cut.FindAll("[data-testid=membership-from]"));
@@ -706,6 +733,48 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input[name=Code]"));
     }
 
+    // DEC-282 item 3 (D28-C1; board SpaceBookCode) — a wrong code spent one try, not the code: the door's redirect lands back on the CODE step, saying how many tries are left.
+    [Theory]
+    [InlineData(2, "Code doesn't match · 2 attempts left")]
+    [InlineData(1, "Code doesn't match · 1 attempt left")]
+    public void DoorWrongCode_RestoresTheCodeStep_WithTheTriesThatAreLeft(int left, string line)
+    {
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(),
+            $"/s/demo-studio/book/{SlotId}?guestPhone=%2B380671237005&guestName=&guestError=auth.phone_otp_incorrect&guestAttemptsLeft={left}");
+
+        cut.WaitForAssertion(() => Assert.Contains(line, cut.Find(".bk-error-box").TextContent, StringComparison.Ordinal));
+        Assert.Single(cut.FindAll("input[name=Code]"));
+        Assert.False(cut.Find("button[type=submit]").HasAttribute("disabled"));
+        Assert.Single(cut.FindAll(".pcr-btn"));
+    }
+
+    // D28-C1 — the third wrong code locks it: nothing to confirm until a new one is asked for.
+    [Fact]
+    public void DoorWrongCode_WithNoTriesLeft_LocksTheConfirm_AndLeavesTheResendToAskForANewCode()
+    {
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(),
+            $"/s/demo-studio/book/{SlotId}?guestPhone=%2B380671237005&guestName=&guestError=auth.phone_otp_incorrect&guestAttemptsLeft=0");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name=Code]")));
+        Assert.Contains("Too many attempts", cut.Find(".bk-error-box").TextContent, StringComparison.Ordinal);
+        Assert.True(cut.Find("button[type=submit]").HasAttribute("disabled"));
+        Assert.False(cut.Find(".pcr-btn").HasAttribute("disabled"));
+    }
+
+    // A query value is anybody's: a count the server could not have said is not shown as «ще 99 спроб».
+    [Fact]
+    public void DoorWrongCode_WithACountTheServerCouldNotHaveSaid_FallsBackToThePlainLine()
+    {
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(),
+            $"/s/demo-studio/book/{SlotId}?guestPhone=%2B380671237005&guestName=&guestError=auth.phone_otp_incorrect&guestAttemptsLeft=99");
+
+        cut.WaitForAssertion(() => Assert.Contains("That code is incorrect.", cut.Find(".bk-error-box").TextContent, StringComparison.Ordinal));
+        Assert.DoesNotContain("attempts left", cut.Find(".bk-error-box").TextContent, StringComparison.Ordinal);
+    }
+
     // DEC-365 (#7378) — the register door proved the code and sent the claim letter: the fresh circuit its redirect lands on says so, once, with the MASKED
     // address, as a status and not an error, and rebuilds the phone step (the code is spent).
     [Fact]
@@ -797,6 +866,94 @@ public sealed class BookingPageTests : FlowOSTestContext
         return (cut, nav);
     }
 
+    // DEC-282 item 5 (D28-C3, D28-K9; board SpaceBookCode) — «Записатися без облікового запису» on the code step is a booking with NO code: the Client is
+    // created flagged unconfirmed and never looked up by the typed number.
+    private async Task<(IRenderedComponent<BookingPage> Cut, IClientRepository Clients)> RenderCodeStepAsync(PublicSlotLookup lookup, bool accountSwitchOff, IPaymentProviderConnectionsClient? payments = null)
+    {
+        var clients = Substitute.For<IClientRepository>();
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var (cut, _) = RenderWithLookup(lookup, AnonymousUser(), clientRepository: clients, tenantStatus: tenantStatus, payments: payments);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        if (accountSwitchOff)
+            await cut.Find(".bk-guest-register button[role=switch]").ClickAsync(new());
+        await SubmitPhoneAsync(cut, "+380671237601", "Ada Lovelace");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=code], input[name=Code]")));
+        return (cut, clients);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CodeStep_OfAStudiosClass_OffersBookingWithoutAnAccount_WhicheverWayTheSwitchIsSet(bool accountSwitchOff)
+    {
+        _trialPolicy = null;
+        var (cut, _) = await RenderCodeStepAsync(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), accountSwitchOff);
+
+        var link = Assert.Single(cut.FindAll(".bk-nocode button"));
+        Assert.Equal("Book without an account", link.TextContent);
+    }
+
+    [Fact]
+    public async Task CodeStep_OfAPractitionersClass_OffersNoWayWithoutACode()
+    {
+        _trialPolicy = null;
+        var practitioners = BookableDetail() with { Owner = SlotOwner.Practitioner(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid())) };
+
+        var (cut, _) = await RenderCodeStepAsync(new PublicSlotLookup(practitioners, AlreadyStarted: false), accountSwitchOff: false);
+
+        Assert.Empty(cut.FindAll(".bk-nocode"));
+    }
+
+    [Fact]
+    public async Task BookingWithoutACode_CreatesAFlaggedClientWithoutLookingTheNumberUp_AndConfirmsTheBooking()
+    {
+        _trialPolicy = null;
+        var (cut, clients) = await RenderCodeStepAsync(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), accountSwitchOff: true);
+
+        await cut.Find(".bk-nocode button").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        await clients.Received(1).AddAsync(
+            Arg.Is<Client>(c => c.IsPhoneUnconfirmed && c.Phone == "+380671237601" && c.LinkedActorId == null), Arg.Any<CancellationToken>());
+        await clients.DidNotReceiveWithAnyArgs().FindByPhoneAsync(default, default!, default);
+    }
+
+    [Fact]
+    public async Task BookingWithACode_StillCreatesAConfirmedClient()
+    {
+        _trialPolicy = null;
+        var phone = AccountPhoneKey.TryCreate("+380671237601", out var key) ? key : throw new InvalidOperationException();
+        var codes = Substitute.For<IPhoneVerificationCodeRepository>();
+        codes.FindLatestAsync(phone, PhoneOtpPurpose.UnauthenticatedBooking, Arg.Any<CancellationToken>())
+            .Returns(PhoneVerificationCode.Issue(phone, PhoneOtpPurpose.UnauthenticatedBooking, "123456", TimeProvider.System.GetUtcNow()));
+        var clients = Substitute.For<IClientRepository>();
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(), clientRepository: clients, tenantStatus: tenantStatus, phoneCodes: codes);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        await cut.Find(".bk-guest-register button[role=switch]").ClickAsync(new());
+        await SubmitPhoneAsync(cut, "+380671237601", "Ada Lovelace");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=code]")));
+        cut.Find("input[name=code]").Change("123456");
+
+        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
+        await clients.Received(1).AddAsync(Arg.Is<Client>(c => !c.IsPhoneUnconfirmed), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(false, false, false, true)]
+    [InlineData(true, false, false, false)]
+    [InlineData(false, true, false, false)]
+    [InlineData(false, false, true, false)]
+    public void TheWayWithoutACode_IsOfferedOnlyWhereNothingRequiresProof(bool practitioner, bool card, bool gate, bool expected) =>
+        Assert.Equal(expected, FlowOS.Web.Booking.PublicBookingWithoutCode.IsOffered(practitioner, card, gate));
+
     private static async Task SubmitPhoneAsync(IRenderedComponent<BookingPage> cut, string phone, string? name = null)
     {
         if (name is not null) cut.Find("input[name=fullname]").Change(name);
@@ -846,6 +1003,39 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Hatha Yoga", cut.Markup, StringComparison.Ordinal));
         Assert.DoesNotContain("Online", cut.Find(".fef").TextContent, StringComparison.Ordinal);
+    }
+
+    // DEC-276 / DEC-281 (#7494, boards SpaceBookPractitioner / DeskSpaceBookPractitioner) — on a class a PRACTITIONER owns the account switch is not offered (the consent line stays).
+    [Fact]
+    public void GuestSheet_OfAPractitionersClass_OffersNoAccountSwitch()
+    {
+        var practitioners = BookableDetail() with { Owner = SlotOwner.Practitioner(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid())) };
+
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(practitioners, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet input[name=phone]")));
+        Assert.Empty(cut.FindAll(".bk-guest-register"));
+        Assert.Empty(cut.FindAll(".bk-guest-news"));
+        Assert.Single(cut.FindAll(".bk-sheet .bk-consent-line"));
+    }
+
+    // The control: a studio's own class still offers it, on by default (D28-B1).
+    [Fact]
+    public void GuestSheet_OfAStudiosClass_StillOffersTheAccountSwitch_OnByDefault()
+    {
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-guest-register button[role=switch][aria-checked=true]")));
+    }
+
+    // DEC-281 item 2 (board SpaceBook, row «Новини простору») — its own switch, OFF by default, under the account switch of a studio's class.
+    [Fact]
+    public void GuestSheet_OfAStudiosClass_OffersTheNewsSwitch_OffByDefault()
+    {
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-guest-news button[role=switch][aria-checked=false]")));
+        Assert.Contains("Space news", cut.Find(".bk-guest-news").TextContent, StringComparison.Ordinal);
     }
 
     // #9212 — the booking sheet (SpaceBook / SpaceBookSignedIn) carries the class's description under the time row.
@@ -917,20 +1107,17 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bk-slot-desc"));
     }
 
-    // #5661 — the begin_booking marker must settle onto the shell once the page is interactive
-    // (protects the OnAfterRender/_interactive gate that keeps it out of the prerendered HTML — see
-    // docs/architecture/seo-analytics-attribution.md's Known emission defect note). bUnit's TestRenderer
-    // runs the whole lifecycle including OnAfterRender, so WaitForAssertion settles on the marker the
-    // same way a live browser settles after blazor.web.js's reconnect.
+    // DEC-331 (K2, #7607): the booking carries no GTM event marker — not begin_booking, not complete_booking. The funnel is counted by the server.
     [Fact]
-    public void SignInRequired_SettlesWithTheBeginBookingMarker()
+    public void SignInRequired_CarriesNoGtmEventMarker()
     {
         var detail = new PublicSlotDetail(
             SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             10, 5, "Demo Studio", Tenant, SlotOwner.Studio(Tenant), FullPriceKopecks, Discipline);
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
 
-        cut.WaitForAssertion(() => Assert.Equal("begin_booking", cut.Find(".bk-sheet-page").GetAttribute("data-track-event")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-sheet-page")));
+        Assert.Empty(cut.FindAll("[data-track-event]"));
     }
 
     // #5450 — who teaches. The name is a LINK exactly when the teacher has an Active public profile
@@ -1378,6 +1565,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         // regardless of state, so a signed-in Ready render needs them registered too even though it
         // never reaches the guest form.
         Services.AddScoped(sp => new ResolveOrCreateUnlinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
+        Services.AddScoped(sp => new FlowOS.Modules.CRM.Application.Commands.GiveMarketingConsentHandler(sp.GetRequiredService<IClientRepository>(), TimeProvider.System));
         Services.AddScoped(_ => new SendPhoneVerificationCodeHandler(
             Substitute.For<IPhoneVerificationCodeRepository>(), Substitute.For<ISmsSender>()));
         Services.AddScoped(_ => new VerifyPhoneVerificationCodeHandler(
@@ -1389,6 +1577,8 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         // Invoked only by a test that clicks Confirm (#3881); the price/badge tests below never do.
         Services.AddScoped(_ => new CreateBookingHandler(PassThroughBookingRepository()));
+        Services.AddScoped(_ => WaitlistRepository());
+        Services.AddScoped(_ => new JoinWaitlistHandler(WaitlistRepository(), PassThroughBookingRepository()));
         Services.AddScoped(_ => new GenerateLiqPayCheckoutHandler(
             Substitute.For<IPaymentRepository>(),
             new OrderProvisioner(Substitute.For<IOrderRepository>()),
@@ -1418,7 +1608,7 @@ public sealed class BookingPageTests : FlowOSTestContext
             var membership = Membership.Create(
                 Tenant, new MembershipClientId(linkedClient.Id.Value), "Monthly", visits: 8,
                 DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddMonths(1),
-                coversIndividualSessions: membershipCoversIndividual);
+                scope: membershipCoversIndividual ? PlanScope.Group | PlanScope.Individual : PlanScope.Group);
             memberships.GetByClientAsync(
                     Tenant, new MembershipClientId(linkedClient.Id.Value), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
                 .Returns([membership]);
@@ -1846,7 +2036,8 @@ public sealed class BookingPageTests : FlowOSTestContext
         var cut = RenderReady(trialPolicy: null, hasMembership: true, individualSession: true);
 
         var muted = cut.Find(".bk-pay-way--muted");
-        Assert.Contains("doesn’t apply to this class", muted.TextContent, StringComparison.Ordinal);
+        // #10467 (D19-M3): the line names the area of the class — a one-to-one session here.
+        Assert.Contains("doesn’t apply to one-to-one sessions", muted.TextContent, StringComparison.Ordinal);
         Assert.Equal("true", muted.GetAttribute("aria-disabled"));
         Assert.NotEmpty(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)"));
     }
@@ -2239,17 +2430,77 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bk-confirm-btn"));
     }
 
-    // #7268 — the phone-code door signed the visitor in and its booking was refused: the page they land on
-    // states the reason instead of offering the form as if nothing had happened.
+    // #7268 — the phone-code door signed the visitor in and its booking was refused: the page they land on states the reason instead of offering the form as if nothing had happened.
     [Fact]
     public void LandedFromTheDoorWithARefusal_ShowsTheReasonAboveTheForm()
     {
         var (cut, _) = RenderWithLookup(
-            PricedLookup(), StudentUser(), startUri: $"/s/demo-studio/book/{SlotId}?guestError=booking.class_is_full",
+            PricedLookup(), StudentUser(), startUri: $"/s/demo-studio/book/{SlotId}?guestError=tenant.booking_not_open",
             payments: new DisconnectedOptionalPayments());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-error-box")));
         Assert.NotEmpty(cut.FindAll(".bk-confirm-btn"));
+    }
+
+    // DEC-282 (D28-T1, T2; board SpaceBookTaken) — the account path: the door signed the person in and the last seat was gone. Not an error box: the plate, the way to other classes, and the key «Стати в чергу · ви N-а».
+    [Fact]
+    public async Task LandedFromTheDoorWithTheLastSeatGone_ShowsThePlate_AndTheQueueKeyWithThePosition_AndJoinsTheQueue()
+    {
+        _queuedAhead = 2;
+        var eventDetail = Substitute.For<IEventDetailClient>();
+        eventDetail.JoinWaitlistAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(RegisterOutcome.Waitlisted);
+        var (cut, _) = RenderWithLookup(
+            PricedLookup(), StudentUser(), startUri: $"/s/demo-studio/book/{SlotId}?guestError=booking.class_is_full",
+            eventDetail: eventDetail, payments: new DisconnectedOptionalPayments());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-taken")));
+        Assert.Empty(cut.FindAll(".bk-error-box"));
+        Assert.Equal("/s/demo-studio/classes", cut.Find(".bk-taken-other").GetAttribute("href"));
+        Assert.Contains("#3", cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
+
+        await cut.Find(".bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.Contains("#3", cut.Find(".bk-pay-status").TextContent, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".bk-confirm-btn"));
+        await eventDetail.Received(1).JoinWaitlistAsync(SlotId, Arg.Any<PlatformActorId>(), "student@example.com", Arg.Any<CancellationToken>());
+    }
+
+    // DEC-282 (D28-T1, T2) — the no-account path: the code is spent and the unlinked client made when the last seat goes. The plate, the name and the phone kept (nothing to type again), the queue key with the position;
+    // the key joins the queue AS that client, and a second press does not queue twice.
+    [Fact]
+    public async Task GuestWithoutAnAccount_WhenTheLastSeatGoesAfterTheCode_KeepsTheNameAndPhone_AndJoinsTheQueueAsTheSameClient()
+    {
+        var phone = AccountPhoneKey.TryCreate("+380671237888", out var key) ? key : throw new InvalidOperationException();
+        var codes = Substitute.For<IPhoneVerificationCodeRepository>();
+        codes.FindLatestAsync(phone, PhoneOtpPurpose.UnauthenticatedBooking, Arg.Any<CancellationToken>())
+            .Returns(PhoneVerificationCode.Issue(phone, PhoneOtpPurpose.UnauthenticatedBooking, "123456", TimeProvider.System.GetUtcNow()));
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+        _confirmedSeats = 10;
+        _queuedAhead = 1;
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser(), tenantStatus: tenantStatus, phoneCodes: codes);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        await cut.Find(".flow-switch").ClickAsync(new());
+
+        await SubmitPhoneAsync(cut, "+380671237888", "Ada Lovelace");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=code]")));
+        cut.Find("input[name=code]").Change("123456");
+        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-taken")));
+        Assert.Empty(cut.FindAll(".bk-error-box"));
+        Assert.Equal("Ada Lovelace", cut.Find("input[name=fullname]").GetAttribute("value"));
+        Assert.Contains("380671237888", cut.Find("input[name=phone]").GetAttribute("value")!.Replace(" ", string.Empty), StringComparison.Ordinal);
+        Assert.NotNull(cut.Find("input[name=phone]").GetAttribute("readonly"));
+        Assert.Contains("#2", cut.Find(".bk-confirm-btn").TextContent, StringComparison.Ordinal);
+
+        await cut.Find(".bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.Contains("#2", cut.Find(".bk-pay-status").TextContent, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".bk-confirm-btn"));
+        await WaitlistRepository().Received(1).AddAsync(Arg.Is<FlowOS.Modules.Booking.Domain.Entities.WaitlistEntry>(e => e.SubjectKind == FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client), Arg.Any<CancellationToken>());
     }
 
     private static PublicSlotLookup PricedLookup() => new(new PublicSlotDetail(

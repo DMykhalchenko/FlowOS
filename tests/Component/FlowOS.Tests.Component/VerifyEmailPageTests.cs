@@ -48,23 +48,40 @@ public sealed class VerifyEmailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Failed_KeepsItsOwnTitleAndTheBackToSignInKey()
+    public void Failed_IsTheExpiredLinkScreenWithOneAction()
     {
         AnonymousVisitor();
 
         var cut = RenderAt("/account/verify-email?failed=true");
 
-        Assert.Single(cut.FindAll(".verify-error"));
+        // Board LinkExpired (#7530): the failed link is the shared expired screen — the combined reason an e-mail token can
+        // tell, and ONE action (the resend, or the sign-in that leads to it).
+        Assert.Empty(cut.FindAll(".verify-error"));
+        Assert.Contains("expired or already used", cut.Find(".expl-why").TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain("Email confirmed", cut.Markup);
-        Assert.Equal("/account/sign-in", cut.Find("a.auth-submit").GetAttribute("href"));
+        Assert.Single(cut.FindAll(".auth-submit"));
+    }
+
+    [Theory]
+    [InlineData("expired", "it has expired")]
+    [InlineData("used", "it was already used")]
+    public void Failed_WithADiagnosedReason_NamesIt(string reason, string text)
+    {
+        AnonymousVisitor();
+
+        var cut = RenderAt($"/account/verify-email?failed=true&reason={reason}");
+
+        Assert.Equal(text, cut.Find(".expl-why").TextContent.Trim());
     }
 
     [Fact]
-    public void Waiting_ShowsTheHint_NotTheConfirmedSentence()
+    public void Waiting_IsTheOneCheckMailScreen_NotTheConfirmedSentence()
     {
         var cut = RenderAt("/account/verify-email");
 
-        Assert.Single(cut.FindAll("p.verify-hint"));
+        Assert.Single(cut.FindAll(".chm-form"));
+        Assert.Equal("/account/resend-confirmation", cut.Find("#auth-resend").GetAttribute("action"));
+        Assert.Equal("check-mail", cut.Find("#auth-resend input[name=back]").GetAttribute("value"));
         Assert.DoesNotContain("linked to your account", cut.Markup);
     }
 

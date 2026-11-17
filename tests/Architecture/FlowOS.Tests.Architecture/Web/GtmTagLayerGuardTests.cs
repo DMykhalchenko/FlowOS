@@ -79,17 +79,39 @@ public sealed class GtmTagLayerGuardTests
 
     [Theory]
     // The taxonomy is emitted at the three surfaces the task names.
-    // #5661 — BookingPage's two markers moved behind `_interactive` (rendered only once
-    // OnAfterRender(firstRender: true) has run, never during prerender — the double-fire fix) so the
-    // literal `data-track-event="complete_booking"` no longer appears verbatim; assert the conditional
-    // pattern itself instead.
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor", "data-track-event=\"@(_interactive ? \"complete_booking\" : null)\"")]
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor", "data-track-event=\"@(_interactive ? \"begin_booking\" : null)\"")]
+    // DEC-331 (K2, #7607): the app events left the GTM layer — only the marketing conversions are emitted here.
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor", "data-track-event=\"generate_lead\"")]
     [InlineData("src/Web/FlowOS.Web/Account/AccountEndpoints.cs", "fos_evt=signup_complete")]
     public void ConversionEvent_IsEmittedAtSurface(string file, string marker)
     {
         Assert.Contains(marker, Read(file));
+    }
+
+    // DEC-331 (K2, #7607): view_storefront, begin_booking and complete_booking are not tag events on /s, /p, the booking, the shop or the classes —
+    // the product funnel is counted by the server (EventRollup). The one app event that stays is workspace_tile_open, the owner's documented exception
+    // (#6275, seo-analytics-attribution.md), reaching GA4 only as route_kind=app. generate_lead of /bring-flowos stays too (a marketing page).
+    [Theory]
+    [InlineData("view_storefront")]
+    [InlineData("begin_booking")]
+    [InlineData("complete_booking")]
+    public void TheAppEvents_AreNotEmittedByAnySurface(string name)
+    {
+        var offenders = Directory.EnumerateFiles(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web"), "*.razor", SearchOption.AllDirectories)
+            .Select(f => (File: f, Text: File.ReadAllText(f)))
+            .Where(x => x.Text.Contains($"data-track-event=\"{name}\"", StringComparison.Ordinal)
+                || x.Text.Contains($"\"{name}\" : null", StringComparison.Ordinal))
+            .Select(x => Path.GetRelativePath(RepoRoot, x.File))
+            .ToList();
+
+        Assert.Empty(offenders);
+    }
+
+    // The control: the guard reads the markers that DO stay, so the empty answer above is not a scan that matched nothing.
+    [Fact]
+    public void TheMarketingConversionAndTheWorkspaceTileException_StayEmitted()
+    {
+        Assert.Contains("data-track-event=\"generate_lead\"", Read("src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor"));
+        Assert.Contains("data-track-click=\"workspace_tile_open\"", Read("src/Web/FlowOS.Web/Components/Shared/LauncherSheet.razor"));
     }
 
     private static string FindRepoRoot()

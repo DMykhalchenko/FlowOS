@@ -162,9 +162,9 @@ public sealed class WaitlistPromotionEligibilityTests
         Tenant, new MembershipClientId(Client), "Lapsed", visits: 10,
         validFrom: new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero), validUntil: new DateTimeOffset(2020, 2, 1, 0, 0, 0, TimeSpan.Zero));
 
-    private static Membership Active() => Membership.Create(
+    private static Membership Active(PlanScope scope = PlanScopes.Default) => Membership.Create(
         Tenant, new MembershipClientId(Client), "Demo", visits: 10,
-        validFrom: DateTimeOffset.UtcNow.AddDays(-1), validUntil: DateTimeOffset.UtcNow.AddDays(30));
+        validFrom: DateTimeOffset.UtcNow.AddDays(-1), validUntil: DateTimeOffset.UtcNow.AddDays(30), scope: scope);
 
     private static MembershipValidationAdapter AdapterOver(List<Membership> memberships, ISlotFormatLookup? slotFormat = null)
     {
@@ -237,7 +237,7 @@ public sealed class WaitlistPromotionEligibilityTests
         var covering = Membership.Create(
             Tenant, new MembershipClientId(Client), "Covers", visits: 10,
             validFrom: DateTimeOffset.UtcNow.AddDays(-1), validUntil: DateTimeOffset.UtcNow.AddDays(30),
-            coversIndividualSessions: true);
+            scope: PlanScope.Group | PlanScope.Individual);
         var adapter = AdapterOver([covering], FixedSlotFormat.Individual);
 
         Assert.True(await adapter.ValidateForBookingAsync(Tenant, covering.Id.Value, Slot, CancellationToken.None));
@@ -250,5 +250,27 @@ public sealed class WaitlistPromotionEligibilityTests
         var adapter = AdapterOver([groupOnly], FixedSlotFormat.Group);
 
         Assert.True(await adapter.ValidateForBookingAsync(Tenant, groupOnly.Id.Value, Slot, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AGroupOnlyMembership_IsRefusedForAnEventsClass_WithTheClassError()
+    {
+        var groupOnly = Active();
+        var adapter = AdapterOver([groupOnly], new FixedSlotFormat(PlanScope.EventsAndWorkshops));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => adapter.ValidateForBookingAsync(Tenant, groupOnly.Id.Value, Slot, CancellationToken.None));
+        Assert.Equal("membership.does_not_cover_class", ex.Message);
+    }
+
+    [Fact]
+    public async Task AGroupMembership_StillBooksAnOnlineGroupClass_AndAnOnlineOnlyOneDoesToo()
+    {
+        var online = new FixedSlotFormat(PlanScope.Group | PlanScope.Online);
+        var groupOnly = Active();
+        var onlineOnly = Active(PlanScope.Online);
+
+        Assert.True(await AdapterOver([groupOnly], online).ValidateForBookingAsync(Tenant, groupOnly.Id.Value, Slot, CancellationToken.None));
+        Assert.True(await AdapterOver([onlineOnly], online).ValidateForBookingAsync(Tenant, onlineOnly.Id.Value, Slot, CancellationToken.None));
     }
 }

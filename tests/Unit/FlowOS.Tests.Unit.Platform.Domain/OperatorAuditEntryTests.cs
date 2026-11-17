@@ -30,6 +30,61 @@ public sealed class OperatorAuditEntryTests
         Assert.Null(entry.SearchTerm);
     }
 
+    // DEC-306 / D34-A2 — «було → стало».
+    [Fact]
+    public void RecordChange_KeepsTheBeforeAndAfterOfEachField()
+    {
+        var studio = Guid.NewGuid();
+
+        var entry = OperatorAuditEntry.RecordChange(
+            Operator, OperatorAuditActions.TenantsActivate, OperatorAuditSubjectKind.Studio, studio, studio, "paid on the 15th", null, Now,
+            changes: [new(OperatorAuditFields.TenantStatus, "Suspended", "Active")]);
+
+        var change = Assert.Single(entry.Changes);
+        Assert.Equal((OperatorAuditFields.TenantStatus, "Suspended", "Active"), (change.Field, change.Before, change.After));
+    }
+
+    [Fact]
+    public void RecordChange_WithoutChanges_HasNone()
+    {
+        var entry = OperatorAuditEntry.RecordChange(
+            Operator, OperatorAuditActions.TenantsSuspend, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, "x", null, Now);
+
+        Assert.Empty(entry.Changes);
+    }
+
+    // The registry of fields is what keeps a student's data out of the trail: a name it does not hold is refused, not stored.
+    [Theory]
+    [InlineData("student.phone")]
+    [InlineData("client.name")]
+    [InlineData("")]
+    public void RecordChange_RefusesAFieldTheRegistryDoesNotName(string field)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => OperatorAuditEntry.RecordChange(
+            Operator, OperatorAuditActions.TenantsSuspend, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, "x", null, Now,
+            changes: [new(field, "a", "b")]));
+
+        Assert.Equal("platform.audit_field_unknown", ex.Message);
+    }
+
+    [Fact]
+    public void RecordChange_ShortensAValueAndTreatsBlankAsNone()
+    {
+        var entry = OperatorAuditEntry.RecordChange(
+            Operator, OperatorAuditActions.UsersLock, OperatorAuditSubjectKind.User, Guid.NewGuid(), null, "x", null, Now,
+            changes: [new(OperatorAuditFields.UserLocked, "  ", new string('x', 500))]);
+
+        var change = Assert.Single(entry.Changes);
+        Assert.Null(change.Before);
+        Assert.Equal(OperatorAuditFieldChange.MaxValueLength, change.After!.Length);
+    }
+
+    [Fact]
+    public void EveryFieldOfTheRegistry_IsAKeyTheTrailCanLabel()
+    {
+        Assert.All(OperatorAuditFields.All, field => Assert.Matches(@"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$", field));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("  ")]
@@ -40,21 +95,30 @@ public sealed class OperatorAuditEntryTests
     public void RecordChange_RefusesAnActionThatIsNotADotNamespacedKey(string action)
     {
         var ex = Assert.Throws<InvalidOperationException>(() => OperatorAuditEntry.RecordChange(
-            Operator, action, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, null, null, Now));
+            Operator, action, OperatorAuditSubjectKind.Studio, Guid.NewGuid(), null, "x", null, Now));
 
         Assert.Equal("platform.audit_action_invalid", ex.Message);
     }
 
     [Fact]
-    public void RecordChange_TrimsTheReasonAndTreatsBlankAsNone()
+    public void RecordChange_TrimsTheReason()
     {
-        var blank = OperatorAuditEntry.RecordChange(
-            Operator, OperatorAuditActions.LegalPublish, OperatorAuditSubjectKind.LegalDocument, Guid.NewGuid(), null, "   ", null, Now);
         var padded = OperatorAuditEntry.RecordChange(
             Operator, OperatorAuditActions.LegalPublish, OperatorAuditSubjectKind.LegalDocument, Guid.NewGuid(), null, "  typo fix ", null, Now);
 
-        Assert.Null(blank.Reason);
         Assert.Equal("typo fix", padded.Reason);
+    }
+
+    // DEC-306: a changing entry with no reason is refused, whatever the caller's own checks were.
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void RecordChange_WithoutAReason_IsRefused(string reason)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => OperatorAuditEntry.RecordChange(
+            Operator, OperatorAuditActions.LegalPublish, OperatorAuditSubjectKind.LegalDocument, Guid.NewGuid(), null, reason, null, Now));
+
+        Assert.Equal("platform.audit_reason_required", ex.Message);
     }
 
     [Fact]

@@ -18,7 +18,7 @@ public enum ConversionLeadStep
 /// An operator records the next step taken for an applicant. «Звʼязалися» and «не зараз» are
 /// <see cref="ResolveConversionLeadCommand"/>; the actor is the operator's own <see cref="OperatorContext.Actor"/>.
 /// </summary>
-public sealed record AdvanceConversionLeadCommand(ConversionLeadId LeadId, ConversionLeadStep Step, OperatorContext Operator);
+public sealed record AdvanceConversionLeadCommand(ConversionLeadId LeadId, ConversionLeadStep Step, OperatorContext Operator, string Reason);
 
 public sealed class AdvanceConversionLeadHandler
 {
@@ -33,6 +33,9 @@ public sealed class AdvanceConversionLeadHandler
 
     public async Task HandleAsync(AdvanceConversionLeadCommand command, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        // DEC-306: the reason is asked for before anything changes.
+        var reason = OperatorAuditReason.Require(command.Reason);
+
         var lead = await _repository.FindByIdAsync(command.LeadId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("conversion.lead_not_found");
 
@@ -56,7 +59,7 @@ public sealed class AdvanceConversionLeadHandler
         }
 
         _audit.StageChange(
-            command.Operator, action, OperatorAuditSubjectKind.ConversionLead, command.LeadId.Value, subjectStudioId: null, reason: null);
+            command.Operator, action, OperatorAuditSubjectKind.ConversionLead, command.LeadId.Value, subjectStudioId: null, reason: reason);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

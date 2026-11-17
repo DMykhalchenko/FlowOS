@@ -4,6 +4,7 @@ using FlowOS.Modules.ContentHub.Application.Commands;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+using FlowOS.Modules.ContentHub.Domain.Events;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.ContentHub.Application;
@@ -149,7 +150,7 @@ public class LegalDocumentAuthoringHandlersTests
         var repository = new InMemoryLegalDocumentRepository(current, next);
 
         var result = await new PublishLegalDocumentHandler(repository)
-            .HandleAsync(new PublishLegalDocumentCommand(next.Id, Operator), CancellationToken.None);
+            .HandleAsync(new PublishLegalDocumentCommand(next.Id, Operator, "a reason for the audit"), CancellationToken.None);
 
         Assert.Equal(LegalDocumentStatus.Published, result.Status);
         Assert.Equal(LegalDocumentStatus.Superseded, current.Status);
@@ -169,6 +170,36 @@ public class LegalDocumentAuthoringHandlersTests
         Assert.Single(second, x => x.Status == LegalDocumentStatus.Published);
     }
 
+    // DEC-306 (#7560): the reason is asked for before anything changes — a blank one leaves the draft a draft and saves nothing.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Publish_WithoutAReason_IsRefused_LeavesTheDraft_AndSavesNothing(string? reason)
+    {
+        var draft = Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now));
+        var repository = new InMemoryLegalDocumentRepository(draft);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new PublishLegalDocumentHandler(repository)
+            .HandleAsync(new PublishLegalDocumentCommand(draft.Id, Operator, reason!), CancellationToken.None));
+
+        Assert.Equal("legal.reason_required", ex.Message);
+        Assert.Equal(LegalDocumentStatus.Draft, draft.Status);
+        Assert.Equal(0, repository.SaveCount);
+    }
+
+    [Fact]
+    public async Task Publish_PutsTheTrimmedReasonOnTheEvent()
+    {
+        var draft = Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now));
+        var repository = new InMemoryLegalDocumentRepository(draft);
+
+        await new PublishLegalDocumentHandler(repository)
+            .HandleAsync(new PublishLegalDocumentCommand(draft.Id, Operator, "  Updated the receipt retention  "), CancellationToken.None);
+
+        Assert.Equal("Updated the receipt retention", Assert.Single(draft.DomainEvents.OfType<LegalDocumentPublished>()).Reason);
+    }
+
     [Fact]
     public async Task Publish_TheFirstEverVersion_HasNothingToSupersede()
     {
@@ -176,7 +207,7 @@ public class LegalDocumentAuthoringHandlersTests
         var repository = new InMemoryLegalDocumentRepository(first);
 
         var result = await new PublishLegalDocumentHandler(repository)
-            .HandleAsync(new PublishLegalDocumentCommand(first.Id, Operator), CancellationToken.None);
+            .HandleAsync(new PublishLegalDocumentCommand(first.Id, Operator, "a reason for the audit"), CancellationToken.None);
 
         Assert.Equal(LegalDocumentStatus.Published, result.Status);
         Assert.Equal(1, repository.SaveCount);
@@ -193,7 +224,7 @@ public class LegalDocumentAuthoringHandlersTests
         var repository = new InMemoryLegalDocumentRepository(terms, privacy);
 
         await new PublishLegalDocumentHandler(repository)
-            .HandleAsync(new PublishLegalDocumentCommand(privacy.Id, Operator), CancellationToken.None);
+            .HandleAsync(new PublishLegalDocumentCommand(privacy.Id, Operator, "a reason for the audit"), CancellationToken.None);
 
         Assert.Equal(LegalDocumentStatus.Published, terms.Status);
     }
@@ -207,7 +238,7 @@ public class LegalDocumentAuthoringHandlersTests
         var handler = new PublishLegalDocumentHandler(repository);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            handler.HandleAsync(new PublishLegalDocumentCommand(empty.Id, Operator), CancellationToken.None));
+            handler.HandleAsync(new PublishLegalDocumentCommand(empty.Id, Operator, "a reason for the audit"), CancellationToken.None));
 
         Assert.Equal("legal.translation_required", error.Message);
         // The supersede WAS saved before the publish threw — that is the ordering the index forces. What
@@ -225,7 +256,7 @@ public class LegalDocumentAuthoringHandlersTests
         var handler = new PublishLegalDocumentHandler(repository);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            handler.HandleAsync(new PublishLegalDocumentCommand(current.Id, Operator), CancellationToken.None));
+            handler.HandleAsync(new PublishLegalDocumentCommand(current.Id, Operator, "a reason for the audit"), CancellationToken.None));
 
         Assert.Equal("legal.invalid_status_transition", error.Message);
         Assert.Equal(LegalDocumentStatus.Published, current.Status);
@@ -239,7 +270,7 @@ public class LegalDocumentAuthoringHandlersTests
         var handler = new PublishLegalDocumentHandler(repository);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new PublishLegalDocumentCommand(draft.Id, Operator, DateTimeOffset.UtcNow.AddDays(30)), CancellationToken.None));
+            new PublishLegalDocumentCommand(draft.Id, Operator, "a reason for the audit", DateTimeOffset.UtcNow.AddDays(30)), CancellationToken.None));
 
         Assert.Equal("legal.effective_date_in_future", error.Message);
     }
@@ -252,7 +283,7 @@ public class LegalDocumentAuthoringHandlersTests
         var backdated = DateTimeOffset.UtcNow.AddDays(-10);
 
         var result = await new PublishLegalDocumentHandler(repository)
-            .HandleAsync(new PublishLegalDocumentCommand(draft.Id, Operator, backdated), CancellationToken.None);
+            .HandleAsync(new PublishLegalDocumentCommand(draft.Id, Operator, "a reason for the audit", backdated), CancellationToken.None);
 
         Assert.Equal(backdated, result.EffectiveFrom);
     }

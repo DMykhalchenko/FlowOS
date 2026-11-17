@@ -257,7 +257,6 @@
         ReasonLabel="@(action == ActionKind.Cancel ? Localizer["SubscriptionDetail.Sheet.ReasonLabel.Cancel"].Value : Localizer["SubscriptionDetail.Sheet.ReasonLabel"].Value)"
         PrimaryLabel="@Localizer["SubscriptionDetail.Sheet.Primary." + action]"
         ShowDaysField="@(action == ActionKind.ExtendTrial)"
-        ShowReasonField="@(action != ActionKind.ConfirmSettlement)"
         Danger="@(action == ActionKind.Cancel)"
         Busy="_actionBusy"
         Error="@_actionError"
@@ -541,7 +540,7 @@
                 }
 
                 var invoiceResult = await Subscriptions.ConfirmInvoiceSettlementAsync(
-                    kind, SubjectId, invoice.Id, _operatorDisplayName, _operatorContext, CancellationToken.None);
+                    kind, SubjectId, invoice.Id, _operatorDisplayName, input.Reason, _operatorContext, CancellationToken.None);
                 (success, errorCode) = (invoiceResult.Success, invoiceResult.ErrorCode);
             }
             else

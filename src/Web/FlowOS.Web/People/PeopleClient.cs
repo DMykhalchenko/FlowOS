@@ -9,6 +9,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Compliance.Application.Commands;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Identity;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -83,7 +84,13 @@ public sealed class PeopleClient : IPeopleClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
 
-    public PeopleClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+    private readonly ISpaceStaffGuard _staff;
+
+    public PeopleClient(IServiceScopeFactory scopeFactory, ISpaceStaffGuard staff)
+    {
+        _scopeFactory = scopeFactory;
+        _staff = staff;
+    }
 
     public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken)
         => GetPageAsync(teacherId, query, LoadComposedAsync, cancellationToken);
@@ -172,6 +179,10 @@ public sealed class PeopleClient : IPeopleClient
 
     public async Task<PeoplePageDto> GetSpacePeopleAsync(TenantId tenantId, PeopleQuery query, CancellationToken cancellationToken)
     {
+        // DEC-279 D27-A2 — a space's lists are for the people who work in it; a person without the role reads an empty list, not an error to probe.
+        if (!await _staff.IsStaffOfAsync(tenantId, cancellationToken).ConfigureAwait(false))
+            return new PeoplePageDto([], 0, new PeopleCountsDto(0, 0, 0, 0, 0));
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
         var search = sp.GetRequiredService<SearchClientsQueryHandler>();
@@ -309,6 +320,9 @@ public sealed class PeopleClient : IPeopleClient
 
     public async Task ExecuteSpaceActionAsync(TenantId tenantId, Guid clientId, PersonAction action, CancellationToken cancellationToken)
     {
+        if (!await _staff.IsStaffOfAsync(tenantId, cancellationToken).ConfigureAwait(false))
+            throw new UnauthorizedAccessException("people.staff_required");
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 

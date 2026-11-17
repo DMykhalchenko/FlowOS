@@ -286,6 +286,7 @@ builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoTeacherStudentsScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoStudioClientsScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoHelpArticlesScenario>();
+builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoHostShopScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoSyntheticPhonesScenario>();
 // #7289 — the dataset the v3.1 mockup wave is drawn on; selected only by FLOWOS_SEED_PROFILE=mockups.
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.MockupsScenario>();
@@ -394,6 +395,9 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthorization(FlowOSAuthorizationPolicies.Configure);
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, FlowOS.Web.Security.SpaceOwnerAuthorizationHandler>();
 builder.Services.AddScoped<FlowOS.Web.Security.ISpaceOwnerGuard, FlowOS.Web.Security.SpaceOwnerGuard>();
+builder.Services.AddScoped<FlowOS.Web.Security.ISpaceStaffGuard, FlowOS.Web.Security.SpaceStaffGuard>();
+// DEC-281 — the platform terms and policy a guest agrees to by booking.
+builder.Services.AddScoped<FlowOS.Web.Booking.IPlatformConsentResolver, FlowOS.Web.Booking.PlatformConsentResolver>();
 builder.Services.AddScoped<FlowOS.Web.Access.ISpaceAccessClient, FlowOS.Web.Access.SpaceAccessClient>();
 builder.Services.AddScoped<ISuspendedSpaceClient, SuspendedSpaceClient>();
 builder.Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();
@@ -429,6 +433,7 @@ builder.Services.Configure<Microsoft.AspNetCore.Identity.SecurityStampValidatorO
     options => options.ValidationInterval = TimeSpan.Zero);
 builder.Services.AddRadzenComponents();
 builder.Services.AddScoped<IWaitlistClient, WaitlistClient>();
+builder.Services.AddScoped<FlowOS.Web.Drafts.IDraftStore, FlowOS.Web.Drafts.DraftStore>();
 builder.Services.AddScoped<IOnlineJoinClient, OnlineJoinClient>();
 // #7675 — the student's note for the leader of the class: written by the student, read by the leader only.
 builder.Services.AddScoped<FlowOS.Web.Booking.IBookingStudentNoteClient, FlowOS.Web.Booking.BookingStudentNoteClient>();
@@ -564,6 +569,7 @@ builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.IConductorPhoneAddClient, FlowOS.Web.Attendance.ConductorPhoneAddClient>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient, FlowOS.Web.Attendance.WalkInPaymentClient>();
 builder.Services.AddScoped<FlowOS.Web.Attendance.IWalkInAdmissionClient, FlowOS.Web.Attendance.WalkInAdmissionClient>();
+builder.Services.AddScoped<FlowOS.Web.Attendance.IWalkInUnmarkedClient, FlowOS.Web.Attendance.WalkInUnmarkedClient>();
 // #6443 — resolves an admin-picked class occurrence to a ClassPaymentSubject for /admin/payments/checkout.
 builder.Services.AddScoped<FlowOS.Web.Payments.IClassCheckoutClient, FlowOS.Web.Payments.ClassCheckoutClient>();
 // #6488 — lists an admin-picked client's own placed-but-unsettled Shop orders for /admin/payments/checkout.
@@ -698,6 +704,7 @@ builder.Services.AddScoped<FlowOS.Web.Integrations.ISpaceAlarmSourceClient, Flow
 // #10258 (G4) — the space's Google Business Profile: preview, import into the space page, booking link. Scope-isolated per operation (ADR-0014).
 builder.Services.AddScoped<IGoogleBusinessImportClient, GoogleBusinessImportClient>();
 builder.Services.AddScoped<IPaymentProviderConnectionsClient, PaymentProviderConnectionsClient>();
+builder.Services.AddScoped<ITenantPaymentSettingsClient, TenantPaymentSettingsClient>();
 builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestClient, FlowOS.Web.Privacy.PrivacyRequestClient>();
 // #3860 — the PlatformAdmin operator queue; separate from the self-service client above because every
 // read on it names other people.
@@ -744,7 +751,7 @@ builder.Services.AddSingleton<FlowOS.Web.WhatsNew.IChangelogSource>(
 builder.Services.AddHostedService<FlowOS.Web.WhatsNew.ReleasePublicationWorker>();
 // #9893 (D52-H3) — the help centre: articles embedded from docs/help/articles, pictures + marker rectangles from the capture run's manifest in wwwroot.
 builder.Services.AddSingleton<FlowOS.Web.Help.IHelpCatalogue>(new FlowOS.Web.Help.EmbeddedHelpCatalogue(typeof(Program).Assembly));
-builder.Services.AddSingleton<FlowOS.Web.Guides.IGuideCatalogue>(new FlowOS.Web.Guides.EmbeddedGuideCatalogue(typeof(Program).Assembly));
+builder.Services.AddSingleton<FlowOS.Web.Guides.IGuideCatalogue>(sp => new FlowOS.Web.Guides.EmbeddedGuideCatalogue(typeof(Program).Assembly, sp.GetService<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>()));
 builder.Services.AddScoped<FlowOS.Web.Help.HelpSheetState>();
 builder.Services.AddSingleton<FlowOS.Web.Help.IHelpShotCatalogue>(sp =>
     new FlowOS.Web.Help.WebRootHelpShotCatalogue(sp.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider));
@@ -875,6 +882,10 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.ClassPlaceItemSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.ClassPlaceItemService>(
     "notifications-class-place-item", FlowOS.Web.Notifications.ActionItems.ClassPlaceItemService.SweepInterval);
+// #7921 / DEC-362 — «Walk-in без відмітки»: a walk-in booking left without a mark ten minutes after it was made, asked of the host by the clock. Dark behind Release.Attendance.WalkInUnmarkedItem.
+builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.WalkInUnmarkedItemSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.WalkInUnmarkedItemService>(
+    "notifications-walk-in-unmarked-item", FlowOS.Web.Notifications.ActionItems.WalkInUnmarkedItemService.SweepInterval);
 // D52-B1 / #10300 — «Скасувати, якщо мало записів»: the clock that checks a class at its moment, behind Release.Scheduling.MinBookingsCancel.
 builder.Services.AddScoped<FlowOS.Web.Scheduling.MinBookingsCancelSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.MinBookingsCancelService>(
@@ -952,6 +963,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.TrialClassPo
 // the money silently kept. Second subscriber to BookingCancelled, alongside the waitlist promotion.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefundOwedOnBookingCancellationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.OneClassMembershipOnBookingCancellationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Memberships.FreeClassMembershipOnRewardRuleGrantedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentReminderRequestedHandler>();
 // #3871 — the studio side of BookingCancelled: until this, a seat was seen to be taken and never seen to
 // come back.
@@ -1160,6 +1172,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.DataExportReq
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.AccountDeletionRequestedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCompletedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestRejectedNotificationHandler>();
+// DEC-326 (#7594) — a person withdrew their own request: one entry in the operator trail, the person as its actor.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PrivacyRequestCancelledAuditHandler>();
 // #5971 / ADR-0022 — legal publish and practitioner suspend live in modules whose DbContext is not the
 // Platform one, so their operator audit entry is written from the event they commit, not in their transaction.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Audit.LegalDocumentPublishedAuditHandler>();
@@ -1192,6 +1206,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.CompletePriva
 // same PrivacyRequestCompleted event above, filtered to AccountDeletion.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PractitionerIntegrationGdprErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationRecommendationErasureHandler>();
+// DEC-303 (#7556) — the person's own account: passkeys, tokens, then the tombstone.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PlatformAccountErasureHandler>();
+builder.Services.AddScoped<FlowOS.Web.Privacy.ErasePersonClientsHandler>();
 // Zoom Z1 (#10373) — a person Zoom connection and meeting requests go with their account.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Integrations.ZoomGdprErasureHandler>();
 // DEC-377 / #8294 — the person · occurrence read model, Scheduling's side (slice 1).
@@ -1221,6 +1238,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.WaitlistPr
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Scheduling.ClientInvitationAcceptedOccurrenceRelationHandler>();
 // #7675 — the student's booking note goes with the client (ClientDataErased) and with the account (AccountDeletion).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStudentNoteClientErasureHandler>();
+// #7481 — the teacher's one-time copy of the client's first name goes with the client (INV-REL-004).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.TeacherClientProfileErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStudentNoteAccountErasureHandler>();
 // #7845 — a deleted account takes its messages: the texts are redacted and the threads become read-only (D24-Q7, D38-D1).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Conversations.ConversationsAccountErasureHandler>();
@@ -1286,6 +1305,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Telegram.PlatformAcco
 // #6090 — the Practitioner module's own step of the same merge: move the retired account's
 // PractitionerProfile onto the survivor, or refuse as a conflict if both hold one (DEC-137 §4/§5).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PlatformAccountsMergedPractitionerProfileHandler>();
+// DEC-315 item 3 (#7579) — the one SMS to the surviving account's phone after a merge.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.PlatformAccountsMergedSurvivorSmsHandler>();
 // #6091 — the CRM module's own step of the same merge: re-point every linked_actor_id row from
 // the retired account onto the survivor, per tenant (DEC-137 §4/§6).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.CRM.PlatformAccountsMergedClientLinkHandler>();
@@ -1823,6 +1844,11 @@ if (applyMigrations)
 // scheme reflect the browser's https rather than the tunnel's plain http hop.
 app.UseForwardedHeaders();
 
+// DEC-412 — `/en/…` is the application under a path base. The prefix has to move before routing chooses the endpoint, and an explicit UseRouting is what
+// stops the host from adding its own ahead of this middleware; everything after it sees the endpoint as before.
+app.UseMiddleware<FlowOS.Web.Localization.PublicLanguageMiddleware>();
+app.UseRouting();
+
 // #9987 (a DAST finding, #9892) — every deployed environment is served over https and reached only through the tunnel (web is published on
 // 127.0.0.1 alone), yet measured on staging the app answers a request that says X-Forwarded-Proto: https with an antiforgery cookie that is NOT
 // Secure, i.e. it still believes the request is plain http, while the same build honours the header on a developer machine. Until that is
@@ -2003,6 +2029,7 @@ app.MapBookingEndpoints();
 app.MapPublicBookingEndpoints();
 app.MapPublicBookingPhoneOtpEndpoints();
 app.MapPublicBookingGuestRegisterEndpoints();
+app.MapMarketingConsentWithdrawalEndpoints();
 app.MapPublicVenuelessGuestRegisterEndpoints();
 app.MapVenuelessBookingEndpoints();
 app.MapClientEndpoints();

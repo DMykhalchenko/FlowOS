@@ -43,6 +43,10 @@ public sealed class HallOccupancyReadTests : IClassFixture<OutboxFixture>
                 neighbour, "Чуже", new TimeRange(midnight.AddHours(9), midnight.AddHours(10)), 8, "yoga", neighbourHall.Id));
             db.LeasedHostGrants.Add(LeasedHostGrant.Project(
                 Guid.NewGuid(), studio, PlatformActorId.New(), hall.Id, 0, midnight.AddHours(14), midnight.AddHours(16), DateTimeOffset.UtcNow));
+            // #7918 — a standing grant over the whole fortnight takes no hour, and the false must survive the column.
+            db.LeasedHostGrants.Add(LeasedHostGrant.Project(
+                Guid.NewGuid(), studio, PlatformActorId.New(), hall.Id, 0, midnight.AddDays(-5), midnight.AddDays(20), midnight,
+                forRentalWindow: false));
             db.LeasedHostGrants.Add(LeasedHostGrant.Project(
                 Guid.NewGuid(), neighbour, PlatformActorId.New(), neighbourHall.Id, 0, midnight.AddHours(11), midnight.AddHours(12), DateTimeOffset.UtcNow));
             await db.SaveChangesAsync();

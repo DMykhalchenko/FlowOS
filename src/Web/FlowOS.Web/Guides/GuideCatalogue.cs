@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Reflection;
+using FlowOS.BuildingBlocks.Domain.Catalogue;
 
 namespace FlowOS.Web.Guides;
 
@@ -23,7 +24,7 @@ public sealed class EmbeddedGuideCatalogue : IGuideCatalogue
     private readonly IReadOnlyList<Guide> _all;
     private readonly IReadOnlyDictionary<string, Guide> _bySlug;
 
-    public EmbeddedGuideCatalogue(Assembly assembly)
+    public EmbeddedGuideCatalogue(Assembly assembly, ICityReference? cities = null)
     {
         var guides = new List<Guide>();
         var failed = new List<string>();
@@ -37,7 +38,7 @@ public sealed class EmbeddedGuideCatalogue : IGuideCatalogue
             {
                 using var stream = assembly.GetManifestResourceStream(name)!;
                 using var reader = new StreamReader(stream);
-                var guide = GuideParser.Parse(file[..^".md".Length], reader.ReadToEnd());
+                var guide = GuideParser.Parse(file[..^".md".Length], reader.ReadToEnd(), cities is null ? null : PlaceName(cities));
                 if (guide.Published)
                     guides.Add(guide);
             }
@@ -51,6 +52,21 @@ public sealed class EmbeddedGuideCatalogue : IGuideCatalogue
         _bySlug = _all.ToDictionary(g => g.Slug, StringComparer.Ordinal);
         Failed = failed;
     }
+
+    // DEC-412 item 6: the name of a place with its other name once in parentheses, from the one table of the city list.
+    private static Func<string, string, string?> PlaceName(ICityReference cities) => (kind, path) =>
+    {
+        var parts = path.Split('/');
+        if (!cities.TryGetBySlug(parts[0], out var city))
+            return null;
+
+        return kind switch
+        {
+            "city" when parts.Length == 1 => city.WithRussianInParentheses(),
+            "district" when parts.Length == 2 && city.TryGetDistrict(parts[1], out var district) => district.WithRussianInParentheses(),
+            _ => null,
+        };
+    };
 
     public IReadOnlyList<Guide> All => _all;
 

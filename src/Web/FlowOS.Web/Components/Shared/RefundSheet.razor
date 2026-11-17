@@ -8,6 +8,7 @@
 @using FlowOS.Web.Practitioner
 @using FlowOS.Modules.Payments.Application.Queries
 @inject IHostPaymentClient PaymentClient
+@inject FlowOS.Web.Components.ShellNotices Notices
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<RefundSheet> Logger
@@ -45,6 +46,8 @@
     private bool _busy;
     private string? _notice;
 
+    [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? AuthenticationStateTask { get; set; }
+
     [Parameter, EditorRequired] public PaymentDto Payment { get; set; } = default!;
 
     [Parameter, EditorRequired] public Guid TenantId { get; set; }
@@ -68,12 +71,19 @@
 
         try
         {
-            var result = await PaymentClient.SettleRefundAsync(TenantId, Payment.Id, amountKopecks: null, SettleReason, CancellationToken.None);
+            var actor = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+            var result = await PaymentClient.SettleRefundAsync(TenantId, Payment.Id, amountKopecks: null, SettleReason, actor ?? TenantId.ToString(), CancellationToken.None);
             _busy = false;
 
             switch (result)
             {
                 case HostSettleRefundResult.Confirmed:
+                    await OnSettled.InvokeAsync();
+                    return;
+                case HostSettleRefundResult.ConfirmedInCash:
+                case HostSettleRefundResult.ConfirmedSameWayCashOff:
+                case HostSettleRefundResult.ConfirmedSameWayPartial:
+                    Notices.ShowToast(AdminLocalizer[RefundToastKey(result), AdminMoneyDisplay.Format(Payment.AmountKopecks)].Value);
                     await OnSettled.InvokeAsync();
                     return;
                 case HostSettleRefundResult.Rejected:
@@ -96,4 +106,12 @@
             _notice = Shared["Common.UnexpectedError"];
         }
     }
+
+    // Boards PaymentsRefundCash / PaymentsRefundSameWay / PaymentsRefundSameWayPart — the toast names the way the money went and why, when it was not the chosen one.
+    private static string RefundToastKey(HostSettleRefundResult result) => result switch
+    {
+        HostSettleRefundResult.ConfirmedInCash => "Payments.RefundDoneCash",
+        HostSettleRefundResult.ConfirmedSameWayCashOff => "Payments.RefundDoneSameWayCashOff",
+        _ => "Payments.RefundDoneSameWayPart",
+    };
 }

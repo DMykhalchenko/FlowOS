@@ -76,6 +76,10 @@ public sealed class RequestNotificationHandler
         if (!RecipientRef.TryParse(command.RecipientRef, out var parsedRecipient))
             throw new InvalidOperationException(DomainErrorCodes.Notification.InvalidRecipientRef);
 
+        // DEC-265 (D22-R5) — «Як пройшло?» is never pushed. Refused here, where every request enters, so no handler can route around the dispatcher.
+        if (command.Channel is NotificationChannel.WebPush && ChannelRouting.IsNeverPushed(command.TemplateKey))
+            throw new InvalidOperationException(DomainErrorCodes.Notification.PushNotAllowed);
+
         // DEC-366 — refused before any tenant-scoped lookup is reached: a client ref names a studio's CRM row and cannot be read without the studio.
         if (command.TenantId is null && !parsedRecipient.IsActor)
             throw new InvalidOperationException(DomainErrorCodes.Notification.StudioLessRequiresActorRecipient);
@@ -256,9 +260,11 @@ public sealed class RequestNotificationHandler
         // above, so an urgent notification consults none of this.
         var quietHours = await _quietHours.FindAsync(actorId, cancellationToken).ConfigureAwait(false);
         QuietHoursWindow? window;
+        var passThrough = QuietHoursPassThrough.None;
         if (quietHours is not null)
         {
             window = quietHours.ActiveWindow;
+            passThrough = quietHours.PassThrough;
         }
         else
         {
@@ -267,6 +273,6 @@ public sealed class RequestNotificationHandler
                 : null;
             window = tenantDefaults?.DefaultQuietHoursWindow ?? PlatformQuietHoursDefault.Window;
         }
-        return (QuietHoursPolicy.DeferUntil(window, classification.Priority, nowUtc), false);
+        return (QuietHoursPolicy.DeferUntil(window, classification.Priority, nowUtc, passThrough, command.TemplateKey), false);
     }
 }

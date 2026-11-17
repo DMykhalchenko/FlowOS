@@ -95,4 +95,14 @@ public sealed class FlowIconTests : FlowOSTestContext
         Assert.NotEqual(firstId, secondId);
         Assert.StartsWith("fi-m-", firstId);
     }
+
+    // #10560 (boards AlarmManual / AlarmManualOn): the dock key of an announced alarm is a siren, not the warning triangle.
+    [Fact]
+    public void Siren_DrawsTheLampAndItsRays_NotTheTriangle()
+    {
+        var cut = Render<FlowIcon>(p => p.Add(x => x.Name, "siren"));
+
+        Assert.Equal(2, cut.FindAll("svg path").Count);
+        Assert.Contains("M12 3v2", cut.Markup);
+    }
 }

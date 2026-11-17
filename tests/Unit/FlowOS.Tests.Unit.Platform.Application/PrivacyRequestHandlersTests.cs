@@ -96,19 +96,37 @@ public class PrivacyRequestHandlersTests
     // ── #3860 — the operator queue and the human resolution it records ──────────────────────────
 
     [Fact]
-    public async Task Resolve_Completed_MovesTheRequestToItsTerminalState()
+    public async Task Resolve_Completed_MovesAnExportToItsTerminalState()
+    {
+        var repository = new FakePrivacyRequestRepository();
+        var actorId = PlatformActorId.New();
+        await new RequestDataExportHandler(repository).HandleAsync(new RequestDataExportCommand(actorId), CancellationToken.None);
+        var request = Assert.Single(await repository.GetAllByActorAsync(actorId, CancellationToken.None));
+
+        await new ResolvePrivacyRequestHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository())).HandleAsync(
+            new ResolvePrivacyRequestCommand(request.Id, Completed: true, "danylo@example.com", "sent", ArtifactReference: "archive-key", Operator: null),
+            CancellationToken.None);
+
+        Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
+        Assert.Equal("danylo@example.com", request.ResolvedBy);
+    }
+
+    // DEC-303 (#7556): a deletion is not closed by a note — only by executing it after every step.
+    [Fact]
+    public async Task Resolve_Completed_OnADeletion_IsRefused_AndLeavesItOpen()
     {
         var repository = new FakePrivacyRequestRepository();
         var actorId = PlatformActorId.New();
         await new RequestAccountDeletionHandler(repository).HandleAsync(new RequestAccountDeletionCommand(actorId), CancellationToken.None);
         var request = Assert.Single(await repository.GetAllByActorAsync(actorId, CancellationToken.None));
 
-        await new ResolvePrivacyRequestHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository())).HandleAsync(
-            new ResolvePrivacyRequestCommand(request.Id, Completed: true, "danylo@example.com", "erased", ArtifactReference: null, Operator: null),
-            CancellationToken.None);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ResolvePrivacyRequestHandler(repository, new OperatorAuditTrail(new RecordingOperatorAuditRepository())).HandleAsync(
+                new ResolvePrivacyRequestCommand(request.Id, Completed: true, "danylo@example.com", "erased", ArtifactReference: null, Operator: null),
+                CancellationToken.None));
 
-        Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
-        Assert.Equal("danylo@example.com", request.ResolvedBy);
+        Assert.Equal("privacy.steps_incomplete", ex.Message);
+        Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
     }
 
     [Fact]
@@ -166,10 +184,10 @@ public class PrivacyRequestHandlersTests
         var repository = new FakePrivacyRequestRepository();
 
         var recent = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, now.AddDays(-40));
-        recent.Complete("danylo@example.com", null, now.AddDays(-3));
+        recent.CompleteForTest("danylo@example.com", null, now.AddDays(-3));
 
         var stale = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, now.AddDays(-200));
-        stale.Complete("danylo@example.com", null, now.AddDays(-90));
+        stale.CompleteForTest("danylo@example.com", null, now.AddDays(-90));
 
         await repository.AddAsync(recent, CancellationToken.None);
         await repository.AddAsync(stale, CancellationToken.None);
@@ -191,7 +209,7 @@ public class PrivacyRequestHandlersTests
 
         // Resolved yesterday but requested long before the pending one — recency must not float it up.
         var resolved = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, now.AddDays(-60));
-        resolved.Complete("danylo@example.com", null, now.AddDays(-1));
+        resolved.CompleteForTest("danylo@example.com", null, now.AddDays(-1));
         var pending = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, now.AddHours(-2));
 
         await repository.AddAsync(resolved, CancellationToken.None);

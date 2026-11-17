@@ -5,13 +5,14 @@ using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 
 namespace FlowOS.Modules.ContentHub.Application.Commands;
 
+/// <param name="Reason">DEC-306 (#7560): why the operator publishes — required, and asked for before anything changes.</param>
 /// <param name="EffectiveFrom">
 /// When the version takes legal effect. Null means now. A future date is refused by the aggregate, not
 /// here — the rule has one owner (<c>legal.effective_date_in_future</c>), and a backdated one is
 /// legitimate: a document may have taken effect before anyone got round to entering it.
 /// </param>
 public sealed record PublishLegalDocumentCommand(
-    LegalDocumentId Id, OperatorContext Operator, DateTimeOffset? EffectiveFrom = null);
+    LegalDocumentId Id, OperatorContext Operator, string Reason, DateTimeOffset? EffectiveFrom = null);
 
 public sealed class PublishLegalDocumentHandler
 {
@@ -42,6 +43,10 @@ public sealed class PublishLegalDocumentHandler
     /// </remarks>
     public async Task<LegalDocumentVersionDto> HandleAsync(PublishLegalDocumentCommand command, CancellationToken ct)
     {
+        var reason = command.Reason?.Trim();
+        if (string.IsNullOrEmpty(reason))
+            throw new InvalidOperationException("legal.reason_required");
+
         var document = await _repository.FindByIdAsync(command.Id, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("legal.not_found");
 
@@ -60,7 +65,7 @@ public sealed class PublishLegalDocumentHandler
                 await _repository.SaveChangesAsync(inner).ConfigureAwait(false);
             }
 
-            document.Publish(command.EffectiveFrom ?? now, now, command.Operator.Actor);
+            document.Publish(command.EffectiveFrom ?? now, now, command.Operator.Actor, reason.Length > 500 ? reason[..500] : reason);
             await _repository.SaveChangesAsync(inner).ConfigureAwait(false);
         }, ct).ConfigureAwait(false);
 

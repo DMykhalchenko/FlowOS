@@ -25,11 +25,22 @@
 @inject StudioTime StudioTime
 @inject ILogger<SignInPage> Logger
 @inject IJSRuntime JS
+@inject Microsoft.AspNetCore.DataProtection.IDataProtectionProvider DataProtection
 @implements IAsyncDisposable
 @inject FlowOS.Web.Platform.SupportContactResolver SupportContact
 
 <PageTitle>@PageTitle — FlowOS</PageTitle>
 
+@if (string.Equals(Error, "telegram_link_expired", StringComparison.Ordinal))
+{
+    @* Board LinkExpired (#7530): the Telegram sign-in link past its quarter of an hour (TelegramLinkCode.Lifetime) —
+       the one sign-in link whose source tells the reason exactly. One action: start the door again. *@
+    <ExpiredLink Lead="@Localizer["SignIn.ExpiredLead"]" What="@Localizer["SignIn.ExpiredWhat"]" Reason="@Localizer["Invite.Gone.Expired"]">
+        <Action><AuthSubmit Href="/account/sign-in" Label="@Localizer["SignIn.ExpiredAction"]" /></Action>
+    </ExpiredLink>
+}
+else
+{
 <div class="auth-view@(_sheetOpen ? " auth-view--sheet" : null)">
     @if (!string.IsNullOrWhiteSpace(ErrorMessage))
     {
@@ -156,6 +167,21 @@
         }
     </form>
 
+    @* D32-A5 (board SignInCodeSms) — «Надіслати ще раз», open after 60 s. The wait is read from the sealed
+       cookie, so a reload shows the time that is really left; sign-in-resend.js only ticks it down and
+       opens the key. Its own form, outside #af, so it can never become the code form's submit button. *@
+    @if (_codePhase)
+    {
+        <form method="post" action="/account/sign-in/phone/resend" class="auth-resend" id="auth-resend" data-remaining="@_resendSeconds">
+            <button type="submit" class="auth-resend-key" disabled="@(_resendSeconds > 0)">@Localizer["SignIn.Resend"]</button>
+            @if (_resendSeconds > 0)
+            {
+                <span class="auth-resend-wait" data-resend-wait>@Localizer["SignIn.ResendIn", ResendClock(_resendSeconds)]</span>
+            }
+        </form>
+        <p class="auth-hint">@Localizer["SignIn.CodeNotArriving"]</p>
+    }
+
     @* DEC-156 (#6882) — the ways in, in the open. They used to sit behind a grid key labelled «Інші способи»,
        which read as settings, so people did not find them (DEC-121 put them there). Flat rows, lines not
        boxes, the same .auth-prov shape the sheet used. Rendered on the number step only: a code is in
@@ -255,6 +281,7 @@
         </div>
     }
 </div>
+}
 
 @code {
     // DEC-121 — there is no AuthMode: the door has one mode, and step two decides whether an attempt was a
@@ -350,6 +377,10 @@
     private string? _effectiveReturnUrl;
 
     private bool _sheetOpen;
+
+    private int _resendSeconds;
+
+    private static string ResendClock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
     private bool _googleConfigured;
     private bool _facebookConfigured;
     private string? _email;
@@ -412,6 +443,9 @@
     {
         _email = PrefilledEmail;
         _phoneNumber = PrefilledPhoneNumber;
+
+        if (_codePhase && Http is not null)
+            _resendSeconds = AccountEndpoints.DoorResendSecondsLeft(Http, DataProtection);
 
         if (Error == "locked_operator" && Http is not null)
             _lockReason = FlowOS.Web.Account.OperatorLockNoticeCookie.TakeReason(Http);

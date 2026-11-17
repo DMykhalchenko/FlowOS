@@ -83,13 +83,7 @@ public sealed class SubscriptionOperatorActionHandler
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private static string RequireReason(string? reason)
-    {
-        var trimmed = reason?.Trim();
-        if (trimmed is null || trimmed.Length < SubscriptionOperatorActionRules.MinReasonLength)
-            throw new InvalidOperationException("platform.subscription.reason_required");
-        return trimmed;
-    }
+    private static string RequireReason(string? reason) => SubscriptionOperatorActionRules.RequireReason(reason);
 
     private async Task<Subscription> FindAsync(SubscriptionSubject subject, CancellationToken cancellationToken) =>
         await _subscriptions.FindBySubjectAsync(subject, cancellationToken).ConfigureAwait(false)

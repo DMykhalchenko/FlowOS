@@ -1,5 +1,7 @@
 # Verify email (`/account/verify-email`) — page spec
 
+> **#7530 (board `LinkExpired`, DEC-292 item 6):** a e-mail confirmation link that no longer works is the shared screen `ExpiredLink` — «Посилання застаріло», what it was, why («строк або вже використано» — an Identity token cannot tell expired from used, until #7531), ONE action. The same screen serves the Telegram sign-in link on `/account/sign-in?error=telegram_link_expired` (reason «строк дії минув») and mirrors the invitation's gone state on `/invite/{token}`.
+
 > **D33 (DEC-294, owner 2026-10-13):** «Перевірте пошту» is one screen with the password reset; an expired or used link goes to «Посилання застаріло» (DEC-292).
 
 | field | value |
@@ -29,7 +31,7 @@ Three mutually exclusive states, driven entirely by query flags — no fetch, no
 |---|---|
 | `?Success=true` | **Boards VerifyEmail / DeskVerifyEmail (owner 2026-10-24, #8450):** title «Пошту підтверджено», the sentence «`<address>` тепер привʼязана до вашого акаунта.» (16/1.45 on the phone, 14/1.45 from 768px) and the primary key «Продовжити» — to `/` when signed in, to `/account/sign-in` otherwise. |
 | `?Failed=true` | Failure message + a recovery action that **depends on whether the visitor is signed in** (FlowOS#5015, see below) + a "back to sign-in" footer link. |
-| *(neither)* | Hint copy only ("check your email") — this is the state shown immediately after registration, before the user has clicked the link. |
+| *(neither)* | **The one «Перевірте пошту» screen (DEC-294 item 2, #7537; board `VerifyEmailSent`; the same `CheckMail` component as the password reset):** where the letter went (the signed-in account's own address, else the sealed `flowos_mail_check` cookie's, else the sentence has none), the term of the link (from the Identity token options), two hints (spam · wrong address → Security settings), the outline key «Надіслати ще раз · через 0:42» and no other key. The resend posts `/account/resend-confirmation` with `back=check-mail`, which answers with this screen again; the 60 s are the server's (it refuses an earlier post like a send). An anonymous visitor's resend leads to sign-in, as below. |
 
 ## The address in the confirmed sentence (#8450)
 

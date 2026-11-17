@@ -62,6 +62,7 @@ public sealed class PlatformRolesAdminClient : IPlatformRolesAdminClient
     public const string ErrorAlreadyHolds = "roles.already_holds_a_role";
     public const string ErrorDoesNotHold = "roles.does_not_hold_role";
     public const string ErrorLastOwner = "roles.last_owner";
+    public const string ErrorSelfGrant = "roles.self_grant";
 
     public const int LookupCap = 5;
 
@@ -101,7 +102,7 @@ public sealed class PlatformRolesAdminClient : IPlatformRolesAdminClient
             }
 
             var byAccount = new Dictionary<Guid, (FlowOSUser User, List<string> Roles)>();
-            foreach (var role in PlatformRoleHierarchy.Ranked)
+            foreach (var role in PlatformRoleHierarchy.Grantable)
             {
                 foreach (var holder in await users.GetUsersInRoleAsync(role).ConfigureAwait(false))
                 {
@@ -180,8 +181,11 @@ public sealed class PlatformRolesAdminClient : IPlatformRolesAdminClient
             return RolesResult<bool>.Fail(ErrorNoOperator);
         if (string.IsNullOrWhiteSpace(reason))
             return RolesResult<bool>.Fail(ErrorReasonRequired);
-        if (!PlatformRoleHierarchy.IsRanked(role))
+        if (!PlatformRoleHierarchy.IsGrantable(role))
             return RolesResult<bool>.Fail(ErrorUnknownRole);
+        // DEC-319 (#7580): nobody gives a role, or the right «Юрист», to himself — proven here, in the one door that grants, not on the page.
+        if (grant && actorId == accountId)
+            return RolesResult<bool>.Fail(ErrorSelfGrant);
 
         try
         {
@@ -202,7 +206,8 @@ public sealed class PlatformRolesAdminClient : IPlatformRolesAdminClient
             {
                 // DEC-138 §1: a person holds exactly one role. Changing someone's role is a revoke and a grant,
                 // each audited with its own reason, rather than a third verb the audit trail has no key for.
-                if (held.Any(PlatformRoleHierarchy.IsRanked))
+                // The right «Юрист» is beside a grade, so only a grade is held «exactly one»; the right is held or it is not.
+                if (role == FlowOSRoles.PlatformLegal ? held.Contains(role) : held.Any(PlatformRoleHierarchy.IsRanked))
                     return RolesResult<bool>.Fail(ErrorAlreadyHolds);
             }
             else

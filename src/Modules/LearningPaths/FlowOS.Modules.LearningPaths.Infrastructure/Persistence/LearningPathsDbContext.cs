@@ -45,6 +45,16 @@ public sealed class LearningPathsDbContext : DbContext
             b.Property(p => p.CreatedAt).HasColumnName("created_at");
             b.Property(p => p.UpdatedAt).HasColumnName("updated_at");
             b.Property(p => p.PublishedAt).HasColumnName("published_at");
+            // D20-L1 (DEC-246) — stored by name, so the enum's order is not a storage order. A plan from before the form existed reads as Steps.
+            b.Property(p => p.Form).HasColumnName("form").HasConversion<string>().HasMaxLength(32).HasDefaultValue(PathForm.Steps);
+            b.Property<List<string>>("_levels").HasColumnName("levels").HasDefaultValueSql("ARRAY[]::text[]");
+            b.Ignore(p => p.Levels);
+            b.Property(p => p.HoursGoalMinutes).HasColumnName("hours_goal_minutes");
+            b.Property(p => p.FirstEnrolledAt).HasColumnName("first_enrolled_at");
+            b.Ignore(p => p.IsFormLocked);
+            // ADR-0029 — «the form is fixed from the first enrolment» is a rule about two writers (a form change, a first enrolment), so the plan
+            // row carries the version that makes the second of them reload and answer against the first.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
             b.Ignore(p => p.DomainEvents);
 
             b.OwnsMany(p => p.Steps, s =>
@@ -107,6 +117,10 @@ public sealed class LearningPathsDbContext : DbContext
             b.Property(e => e.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32);
             b.Property(e => e.EnrolledAt).HasColumnName("enrolled_at");
             b.Property(e => e.CompletedAt).HasColumnName("completed_at");
+            b.Property(e => e.Form).HasColumnName("form").HasConversion<string>().HasMaxLength(32).HasDefaultValue(PathForm.Steps);
+            b.Property(e => e.LevelCount).HasColumnName("level_count").HasDefaultValue(0);
+            b.Property(e => e.LevelIndex).HasColumnName("level_index");
+            b.Ignore(e => e.HoursMinutes);
             b.Ignore(e => e.DomainEvents);
 
             b.OwnsMany(e => e.Progress, p =>
@@ -124,6 +138,21 @@ public sealed class LearningPathsDbContext : DbContext
             });
 
             b.Navigation(e => e.Progress).UsePropertyAccessMode(PropertyAccessMode.Field).HasField("_progress");
+
+            // D20-L1 (DEC-246) — one row per attended class: the key is the idempotency of the hours, and the total is a sum, not a counter two
+            // writers would overwrite (ADR-0029: a constraint, not a lock).
+            b.OwnsMany(e => e.Hours, h =>
+            {
+                h.ToTable("enrollment_hours", "learning_paths");
+                h.WithOwner().HasForeignKey("enrollment_id");
+                // Never generated: a row added to an already-loaded enrolment with a key set is otherwise read as an existing one and written as an UPDATE.
+                h.Property(x => x.OccurrenceId).HasColumnName("occurrence_id").ValueGeneratedNever();
+                h.HasKey("enrollment_id", nameof(HoursEntry.OccurrenceId));
+                h.Property(x => x.Minutes).HasColumnName("minutes");
+                h.Property(x => x.RecordedAt).HasColumnName("recorded_at");
+            });
+
+            b.Navigation(e => e.Hours).UsePropertyAccessMode(PropertyAccessMode.Field).HasField("_hours").AutoInclude();
 
             b.HasIndex(e => new { e.SubjectKind, e.SubjectId })
              .HasDatabaseName("ix_enrollments_subject");

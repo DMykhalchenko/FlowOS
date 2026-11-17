@@ -17,11 +17,23 @@ public sealed record GetMyPrivacyRequestsQuery(PlatformActorId ActorId);
 /// not. The grounds for a refusal reach the person out of band, which is what the copy promises.
 /// </remarks>
 public sealed record PrivacyRequestDto(
-    Guid Id, string RequestType, string Status, DateTimeOffset RequestedAtUtc, DateTimeOffset? ResolvedAtUtc)
+    Guid Id, string RequestType, string Status, DateTimeOffset RequestedAtUtc, DateTimeOffset? ResolvedAtUtc,
+    IReadOnlyList<PrivacyRequestStepView>? Steps = null)
 {
     public static PrivacyRequestDto From(PrivacyRequest r) =>
-        new(r.Id.Value, r.RequestType.ToString(), r.Status.ToString(), r.RequestedAtUtc, r.ResolvedAtUtc);
+        new(r.Id.Value, r.RequestType.ToString(), r.Status.ToString(), r.RequestedAtUtc, r.ResolvedAtUtc,
+            [.. r.Steps.Select(s => new PrivacyRequestStepView(s.Kind.ToString(), s.AtUtc, s.Done, s.Total))]);
+
+    // DEC-326 (D38-D2): the person sees the STEPS of their own request — what was done, when, and the N of M of the spaces — and never
+    // who did it: the operator's name is the audit's, not the requester's.
+    public bool SpacesNotified => Steps?.Any(s => s.Kind == nameof(PrivacyRequestStepKind.SpacesNotified)) == true;
+
+    // «Скасувати запит» — only an open deletion, and only until the first space is told.
+    public bool CanCancel => RequestType == nameof(PrivacyRequestType.AccountDeletion)
+        && Status == nameof(PrivacyRequestStatus.Requested) && !SpacesNotified;
 }
+
+public sealed record PrivacyRequestStepView(string Kind, DateTimeOffset AtUtc, int Done, int Total);
 
 public sealed class GetMyPrivacyRequestsQueryHandler
 {

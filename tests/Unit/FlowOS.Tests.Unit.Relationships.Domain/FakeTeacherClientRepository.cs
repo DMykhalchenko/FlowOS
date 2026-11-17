@@ -29,6 +29,9 @@ internal sealed class FakeTeacherClientRepository : ITeacherClientRepository
     public Task<TeacherClientProfile?> FindProfileAsync(PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken ct)
         => Task.FromResult(_profiles.FirstOrDefault(p => p.TeacherId == teacherId && p.ClientActorId == clientActorId));
 
+    public Task<IReadOnlyList<TeacherClientProfile>> FindProfilesByClientActorAsync(PlatformActorId clientActorId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<TeacherClientProfile>>(_profiles.Where(p => p.ClientActorId == clientActorId).ToList());
+
     public Task AddProfileAsync(TeacherClientProfile profile, CancellationToken ct)
     {
         _profiles.Add(profile);

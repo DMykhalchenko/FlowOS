@@ -52,6 +52,7 @@ public class SeedingTests
     [InlineData("demo", "demo-teacher-students")]
     [InlineData("demo", "demo-studio-clients")]
     [InlineData("demo", "demo-help-articles")]
+    [InlineData("demo", "demo-host-shop")]
     [InlineData("demo", "verification-stand")]
     [InlineData("demo", "verification-stand-memberships")]
     [InlineData("demo", "verification-stand-extras")]
@@ -67,6 +68,7 @@ public class SeedingTests
     [InlineData("dev-rich", "demo-teacher-students")]
     [InlineData("dev-rich", "demo-studio-clients")]
     [InlineData("dev-rich", "demo-help-articles")]
+    [InlineData("dev-rich", "demo-host-shop")]
     public void SeedProfile_DemoProfiles_IncludePractitionerPlatformScenarios(string profile, string scenario)
         => Assert.Contains(scenario, SeedProfile.ScenariosFor(profile));
 
@@ -94,6 +96,7 @@ public class SeedingTests
     [InlineData("demo-teacher-students")]
     [InlineData("demo-studio-clients")]
     [InlineData("demo-help-articles")]
+    [InlineData("demo-host-shop")]
     [InlineData("verification-stand")]
     [InlineData("verification-stand-memberships")]
     [InlineData("verification-stand-extras")]

@@ -367,10 +367,11 @@ Queries:
 - MarkNotificationSent
 - MarkNotificationFailed
 - RetryNotification
+- HideNotificationByRecipient(NotificationId, RecipientRefs, HiddenAt) — #7336 (D15-W6), «Сховати»: sets `HiddenAtUtc` on the recipient's own row (and marks it read), idempotent (a second call hides nothing and answers false), recipient-scoped (an id that is not the person's touches nothing); the record is never deleted or altered otherwise
 
 ### Queries
 - GetNotificationById
-- GetNotificationsByRecipient
+- GetNotificationsByRecipient — excludes hidden rows
 - GetFailedNotifications
 
 ### Typical errors
@@ -934,6 +935,15 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - State Transition: `ScheduleSlot: (new) -> Draft`; later `Draft -> BookingOpen` through `OpenBookingForSlot`, which now takes the hall's capacity and name from the hall repository for a slot born as a draft.
 - Events Produced: none. `ScheduleCreated` follows at `OpenBookingForSlot`, once. `Format` / `MeetingLink` are optional: an online draft is born online (no hall; the link may come later and is required at open). `OpenBookingForSlot` runs, for a draft, the Pro gate on an online class, the discipline taxonomy and the hall / instructor overlap checks of the create path (#7860).
 - Error Codes: `schedule.slot_title_required`, `schedule.slot_title_too_long`, `schedule.slot_owner_required`, `schedule.hall_requires_tenant`, `schedule.hall_not_found`, `schedule.slot_invalid_time_range` (a half-given range counts), `schedule.capacity_invalid`, `schedule.price_negative`. See INV-SCH-014.
+
+### ConfirmScheduleImportAsDrafts
+- Owning Context: Scheduling
+- Aggregate: ScheduleSlot (through `CreateScheduleSlotDraft`)
+- Purpose: the result of a schedule import is N drafts, never classes in the schedule (DEC-251, D21-I1, #7430). Each ready row is one `CreateScheduleSlotDraftCommand`; rows are created independently, so a row refused (a hall deleted since the parse) or a storage failure on one row is reported against that row and the rest are still created.
+- State Transition: `ScheduleSlot: (new) -> Draft`, one per row
+- Events Produced: none (see `CreateScheduleSlotDraft`)
+- Error Codes: the row's own — `schedule.hall_not_found`, … — or `schedule.import.row_not_created` for a failure the domain did not name.
+- The batch: `ScheduleImportBatch` (Application; a session value, not an aggregate) gives every parsed row a status `Ok | Error(reason, field) | Skipped` (D21-I2/I3). The import stops at the first row in `Error` (`NextToResolve`); the host corrects it (`ParseScheduleImportHandler.ParseRowAsync` re-parses the corrected line, `Correct`), resolves an unknown leader to an instructor (`ResolveLeader`; the name as written travels in `ScheduleImportRowIssue.UnknownLeaderName`, `schedule.import.leader_unknown`, DEC-254) or skips it (`Skip`). A skipped row is kept with its reason; corrected later it re-enters the batch as `Ok`; still wrong, it stays skipped with the new reason. A first line that looks like column titles is a skipped row with `schedule.import.row_is_header`, not a vanished one. `IsReadyToConfirm` is true when no row is in `Error`; a row refused when the drafts are created goes back to `Error` (`Apply`). The old `ConfirmScheduleImport` (slots directly) stays until the sheet #7433 replaces it.
 
 ### CreateScheduleSlot
 - Owning Context: Scheduling

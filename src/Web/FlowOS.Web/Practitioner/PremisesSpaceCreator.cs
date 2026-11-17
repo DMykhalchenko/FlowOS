@@ -39,7 +39,8 @@ public sealed record PremisesSpaceRequest(
     IReadOnlyList<OwnAmenityDto> OwnAmenities,
     IReadOnlyList<PlaceNearbyItemDto> Nearby,
     RentalTermsForm Terms,
-    string? PowerOutageQueue = null);
+    string? PowerOutageQueue = null,
+    IReadOnlyList<string>? UnderNameKeys = null);
 
 public interface IPremisesSpaceCreator
 {
@@ -88,7 +89,8 @@ public sealed class PremisesSpaceCreator : IPremisesSpaceCreator
                     Amenities: request.Amenities,
                     OwnAmenities: request.OwnAmenities,
                     Nearby: request.Nearby,
-                    PowerOutageQueue: request.PowerOutageQueue),
+                    PowerOutageQueue: request.PowerOutageQueue,
+                    UnderNameKeys: request.UnderNameKeys),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

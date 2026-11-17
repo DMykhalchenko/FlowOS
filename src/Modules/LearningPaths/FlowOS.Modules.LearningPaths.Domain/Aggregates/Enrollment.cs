@@ -14,6 +14,10 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
     private readonly List<StepProgress> _progress = [];
+    private readonly List<HoursEntry> _hours = [];
+
+    /// <summary>The most minutes one class can add: a day. A larger figure is a mistake upstream, and the cap keeps the sum far from overflow.</summary>
+    public const int MaxMinutesPerClass = 24 * 60;
 
     public EnrollmentId Id { get; private set; }
     public TenantId? TenantId { get; private set; }
@@ -36,6 +40,20 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
     public DateTimeOffset EnrolledAt { get; private set; }
     public DateTimeOffset? CompletedAt { get; private set; }
 
+    // D20-L1 (DEC-246): a snapshot of the plan's form. The form is fixed from the first enrolment on, so the snapshot cannot go stale — and an
+    // enrolment answers «which form am I counted in» without joining back to the plan, as it already does for the plan's owner.
+    public PathForm Form { get; private set; }
+
+    /// <summary>How many levels the plan has (0 unless the form is Levels).</summary>
+    public int LevelCount { get; private set; }
+
+    /// <summary>Zero-based index of the current level on a Levels plan: the first level at enrolment, raised by the teacher; null for the other forms.</summary>
+    public int? LevelIndex { get; private set; }
+
+    /// <summary>Minutes accumulated on an Hours plan: the sum of the classes recorded in <see cref="Hours"/>.</summary>
+    public int HoursMinutes => _hours.Sum(h => h.Minutes);
+
+    public IReadOnlyList<HoursEntry> Hours => _hours.AsReadOnly();
     public IReadOnlyList<StepProgress> Progress => _progress.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -55,6 +73,9 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
         SubjectId = subject.Id;
         Status = EnrollmentStatus.Active;
         EnrolledAt = now;
+        Form = path.Form;
+        LevelCount = path.Levels.Count;
+        LevelIndex = path.Form == PathForm.Levels ? 0 : null;
     }
 
     public static Enrollment Enrol(LearningPath path, EnrollmentSubject subject, DateTimeOffset now)
@@ -69,6 +90,7 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("enrollment.cannot_enrol_in_own_plan");
 
         var enrollment = new Enrollment(EnrollmentId.New(), path, subject, now);
+        path.NoteEnrolment(now);
         foreach (var step in path.Steps)
             enrollment._progress.Add(new StepProgress(step.Id, step.IsRequired));
 
@@ -111,6 +133,47 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
 
         if (_progress.Where(p => p.IsRequired).All(p => p.IsComplete))
             Transition_Complete(now);
+    }
+
+    /// <summary>D20-L1 (DEC-246): the teacher raises the student's level on a Levels plan. Levels are ordered and only go up: the target must be above the
+    /// current one and one the plan has, so the first level is the floor.</summary>
+    public void RaiseLevel(int toLevelIndex)
+    {
+        if (Status != EnrollmentStatus.Active)
+            throw new InvalidOperationException("enrollment.not_active");
+
+        if (LevelIndex is not { } current)
+            throw new InvalidOperationException("enrollment.path_form_not_levels");
+
+        if (toLevelIndex < 0 || toLevelIndex >= LevelCount)
+            throw new InvalidOperationException("enrollment.level_out_of_range");
+
+        if (toLevelIndex <= current)
+            throw new InvalidOperationException("enrollment.level_not_higher");
+
+        LevelIndex = toLevelIndex;
+    }
+
+    /// <summary>D20-L1/L2 (DEC-246): adds the minutes of one attended class to an Hours plan. Idempotent per class — a class already recorded here adds
+    /// nothing and returns false, so a redelivered «class sealed» never counts twice.</summary>
+    public bool RecordHours(Guid occurrenceId, int minutes, DateTimeOffset now)
+    {
+        // A Completed enrolment still counts: it completes when its steps are done, and the hours bar is a different measure that keeps filling. Only a
+        // withdrawn one stops.
+        if (Status == EnrollmentStatus.Withdrawn)
+            throw new InvalidOperationException("enrollment.not_active");
+
+        if (Form != PathForm.Hours)
+            throw new InvalidOperationException("enrollment.path_form_not_hours");
+
+        if (minutes is <= 0 or > MaxMinutesPerClass)
+            throw new InvalidOperationException("enrollment.hours_minutes_out_of_range");
+
+        if (_hours.Any(h => h.OccurrenceId == occurrenceId))
+            return false;
+
+        _hours.Add(new HoursEntry(occurrenceId, minutes, now));
+        return true;
     }
 
     public void Withdraw(DateTimeOffset now)

@@ -40,7 +40,8 @@ public sealed class PrivacyRequestRepository : IPrivacyRequestRepository
         // and the difference is the point. The resolved tail below is re-sorted newest-first in memory:
         // there its only job is answering "did I already do this one?".
         var requests = await _db.PrivacyRequests
-            .Where(r => r.Status == PrivacyRequestStatus.Requested || r.ResolvedAtUtc >= resolvedSince)
+            // A request the person withdrew (Cancelled, DEC-326) is in neither half: it was never resolved by anyone and leaves the queue.
+            .Where(r => r.Status == PrivacyRequestStatus.Requested || (r.Status != PrivacyRequestStatus.Cancelled && r.ResolvedAtUtc >= resolvedSince))
             .OrderByDescending(r => r.Status == PrivacyRequestStatus.Requested)
             .ThenBy(r => r.RequestedAtUtc)
             .Take(limit)
@@ -71,7 +72,8 @@ public sealed class PrivacyRequestRepository : IPrivacyRequestRepository
             r.ResolvedBy,
             r.ResolvedAtUtc,
             r.ResolutionNote,
-            r.ArtifactReference))];
+            r.ArtifactReference,
+            [.. r.Steps.Select(x => new PrivacyRequestStepItem(x.Kind.ToString(), x.Actor, x.AtUtc, x.Done, x.Total))]))];
     }
 
     // #3915 — the sweep's selection. `AdministratorsAlertedAtUtc == null` is not a special case bolted on

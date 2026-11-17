@@ -89,6 +89,50 @@ public sealed class WidgetBookingClientTests : IDisposable
         Assert.Null(await FindUserAsync(phone));
     }
 
+    // DEC-281 / DEC-298 — consent by the act of booking at the widget: the platform terms and policy in force, the time, the door.
+    [Fact]
+    public async Task ABookingAtTheWidget_StoresThePlatformTermsAndPolicyInForce()
+    {
+        var inForce = await PublishedPlatformLegalDocuments.EnsureAsync(_factory.Services);
+        var studio = await SeedStudioAsync();
+        var phone = NewPhone();
+        await Client.SubmitPhoneAsync(phone, "198.51.100.1", CancellationToken.None);
+        await Client.SendCodeAsync(phone, "Olha Koval", CancellationToken.None);
+        var verified = await Client.VerifyAsync(phone, CodeSentTo(phone), CancellationToken.None);
+
+        var result = await Client.BookAsync(studio.Slug, studio.SlotId, verified.Proof!, "Olha Koval", null, CancellationToken.None);
+
+        Assert.True(result.Booked, result.Refusal);
+        var consent = (await ConsentOfTheOnlyBookingAsync(studio))!;
+        Assert.Equal((inForce.Terms, inForce.Policy, FlowOS.Modules.Booking.Domain.ValueObjects.ConsentChannel.Widget), (consent.TermsVersion, consent.PolicyVersion, consent.Channel));
+        Assert.NotEqual(default, consent.AtUtc);
+    }
+
+    // DEC-413 item 4 — the facts both public pages build the business markup from are read from the space's stated premises in a real host: the handler resolves, only the kinds the markup names come back, and a space that
+    // stated nothing carries no amenity.
+    [Fact]
+    public async Task TheBusinessFacts_CarryOnlyTheAmenitiesTheSpaceStated_ReadThroughTheHost()
+    {
+        var studio = await SeedStudioAsync();
+        using var scope = _factory.Services.CreateScope();
+        var services = scope.ServiceProvider;
+        var tenant = await services.GetRequiredService<ITenantRepository>().FindAsync(studio.Id, CancellationToken.None);
+
+        var before = await FlowOS.Web.SEO.StudioBusinessFacts.ReadAsync(services, tenant!, CancellationToken.None);
+        Assert.True(before.Amenities is null or { Count: 0 });
+
+        await services.GetRequiredService<FlowOS.Modules.Platform.Application.Places.SetPlaceAmenitiesHandler>().HandleAsync(
+            new FlowOS.Modules.Platform.Application.Places.SetPlaceAmenitiesCommand(
+                studio.Id,
+                [new("power.generator", 6, null, null, null, null, null, null), new("comfort.towels", null, null, null, null, null, null, null)],
+                [], "test"),
+            CancellationToken.None);
+
+        var after = await FlowOS.Web.SEO.StudioBusinessFacts.ReadAsync(services, tenant!, CancellationToken.None);
+        var feature = Assert.Single(after.Amenities!);
+        Assert.Contains("6", feature.Detail);
+    }
+
     // Owner ruling 2026-10-10: a known phone books as its account, on the code alone.
     [Fact]
     public async Task ANumberKeyedToOneAccount_IsBookedAsThatAccountsLinkedClient_WithNoNameAsked()
@@ -247,6 +291,14 @@ public sealed class WidgetBookingClientTests : IDisposable
         var match = Regex.Match(message.Text, @"\d{4,8}");
         Assert.True(match.Success, $"No code found in the message body: {message.Text}");
         return match.Value;
+    }
+
+    private async Task<FlowOS.Modules.Booking.Domain.ValueObjects.ConsentRecord?> ConsentOfTheOnlyBookingAsync(Studio studio)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var slotId = new SlotId(studio.SlotId);
+        return (await scope.ServiceProvider.GetRequiredService<BookingDbContext>()
+            .Bookings.AsNoTracking().SingleAsync(b => b.SlotId == slotId)).Consent;
     }
 
     private async Task<FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo?> AttributionOfTheOnlyBookingAsync(Studio studio)

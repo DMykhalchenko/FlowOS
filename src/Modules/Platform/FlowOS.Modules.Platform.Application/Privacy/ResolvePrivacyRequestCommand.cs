@@ -37,8 +37,16 @@ public sealed class ResolvePrivacyRequestHandler
 
     public async Task HandleAsync(ResolvePrivacyRequestCommand command, CancellationToken cancellationToken)
     {
+        // DEC-306: an operator's resolution carries a reason — asked for before anything changes. The system closing a delivered export has no operator
+        // and no reason to give.
+        string? auditReason = command.Operator is null ? null : OperatorAuditReason.Require(command.Note);
+
         var request = await _repository.FindByIdAsync(command.RequestId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("privacy.request_not_found");
+
+        // DEC-303: a deletion is not closed by a note — it is executed, after every step (AdvancePrivacyRequestStepHandler). A refusal still is.
+        if (command.Completed && request.RequestType == PrivacyRequestType.AccountDeletion)
+            throw new InvalidOperationException("privacy.steps_incomplete");
 
         if (command.Completed)
             request.Complete(command.ResolvedBy, command.Note, DateTimeOffset.UtcNow, command.ArtifactReference);
@@ -48,7 +56,7 @@ public sealed class ResolvePrivacyRequestHandler
         // Operator has NO default: a caller must write `Operator: null` to resolve without one, so leaving it
         // out by accident does not compile (ADR-0022). Null is the system resolver (a delivered data-export closes its own request) — there is
         // no operator to attribute it to, and inventing one would be a false entry. Every human path passes one.
-        if (command.Operator is { } @operator)
+        if (command.Operator is { } @operator && auditReason is not null)
         {
             _audit.StageChange(
                 @operator,
@@ -56,7 +64,7 @@ public sealed class ResolvePrivacyRequestHandler
                 OperatorAuditSubjectKind.PrivacyRequest,
                 command.RequestId.Value,
                 subjectStudioId: null,
-                command.Note);
+                auditReason);
         }
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

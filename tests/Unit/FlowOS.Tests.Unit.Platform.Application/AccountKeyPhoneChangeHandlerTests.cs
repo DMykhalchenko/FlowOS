@@ -82,7 +82,7 @@ public class AccountKeyPhoneChangeHandlerTests
 
         for (var attempt = 0; attempt < FlowOS.Modules.Platform.Domain.Identity.PhoneVerificationCode.MaxAttempts; attempt++)
         {
-            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => confirmHandler.HandleAsync(
+            var ex = await Assert.ThrowsAsync<PhoneOtpRefusedException>(() => confirmHandler.HandleAsync(
                 new ChangeAccountKeyPhoneConfirmCommand(ActorId, RawPhone, wrongCode), CancellationToken.None));
             Assert.Equal("auth.phone_otp_incorrect", ex.Message);
         }

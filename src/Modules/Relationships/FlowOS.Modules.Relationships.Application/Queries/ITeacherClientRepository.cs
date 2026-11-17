@@ -29,6 +29,9 @@ public interface ITeacherClientRepository
     Task<TeacherClientProfile?> FindProfileAsync(
         PlatformActorId teacherId, PlatformActorId clientActorId, CancellationToken cancellationToken);
 
+    // #7481 — every teacher's profile of one person, for the scrub that follows the erasure of a studio's client (INV-REL-004).
+    Task<IReadOnlyList<TeacherClientProfile>> FindProfilesByClientActorAsync(PlatformActorId clientActorId, CancellationToken cancellationToken);
+
     Task AddProfileAsync(TeacherClientProfile profile, CancellationToken cancellationToken);
 
     // The derived read (DEC-097) — groups the append-only chain by client, joined with the profile's

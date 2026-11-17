@@ -1,0 +1,2 @@
+# route<TAB>verdict<TAB>reason — verdicts of routes with no board, no exception and no board-index row. Keep this file the ONLY hand-edited input of route-registry.md.
+/me/reflection/{OccurrenceId}	нет	редирект на /me/close/{id} (#3144, владелец 2026-07-21), своего экрана нет; закрывающая форма — доски /me/close

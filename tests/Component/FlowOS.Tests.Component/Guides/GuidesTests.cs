@@ -29,6 +29,9 @@ public sealed class GuidesTests : FlowOSTestContext
         base.Dispose(disposing);
     }
 
+    private static readonly JsonCityReference KyivWithPodil = JsonCityReference.FromJson(
+        """{ "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [], "districts": [ { "slug": "podil", "nameUk": "Поділ", "locativeUk": "на Подолі", "alternateNames": ["Подол"] } ] } ] }""");
+
     private const string Header = "---\ntitle: T\ndescription: D\nupdated: 2026-11-13\nstatus: published\n---\n";
 
     [Fact]
@@ -38,7 +41,7 @@ public sealed class GuidesTests : FlowOSTestContext
         using var stream = assembly.GetManifestResourceStream(EmbeddedGuideCatalogue.ResourcePrefix + "yoga-na-podoli.md")!;
         using var reader = new StreamReader(stream);
 
-        var guide = GuideParser.Parse("yoga-na-podoli", reader.ReadToEnd());
+        var guide = GuideParser.Parse("yoga-na-podoli", reader.ReadToEnd(), (_, _) => "Поділ (Подол)");
 
         Assert.True(guide.Published);
         Assert.Equal(4, guide.Faq.Count);
@@ -46,13 +49,13 @@ public sealed class GuidesTests : FlowOSTestContext
         Assert.Single(guide.Blocks.OfType<GuideTable>());
         var classes = Assert.Single(guide.Blocks.OfType<GuideClassesBlock>());
         Assert.Equal(("kyiv", "yoga", "podil", "syntez", 4), (classes.City, classes.Group, classes.District, classes.Space, classes.Limit));
-        Assert.Empty(new EmbeddedGuideCatalogue(assembly).Failed);
+        Assert.Empty(new EmbeddedGuideCatalogue(assembly, KyivWithPodil).Failed);
     }
 
     [Fact]
     public void ThePublishedGuide_IsServed_ByTheCatalogue()
     {
-        var catalogue = new EmbeddedGuideCatalogue(typeof(Guide).Assembly);
+        var catalogue = new EmbeddedGuideCatalogue(typeof(Guide).Assembly, KyivWithPodil);
 
         Assert.NotNull(catalogue.Find("yoga-na-podoli"));
         Assert.Contains(catalogue.All, g => g.Slug == "yoga-na-podoli");
@@ -153,6 +156,8 @@ public sealed class GuidesTests : FlowOSTestContext
     private sealed class Links(bool exists) : IClassCatalogueLinks
     {
         public Task<ClassCatalogueLink?> ForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) => Task.FromResult<ClassCatalogueLink?>(null);
+
+        public Task<ClassCatalogueLink?> GuideForSpaceAsync(string spaceSlug, CancellationToken cancellationToken) => Task.FromResult<ClassCatalogueLink?>(null);
 
         public Task<ClassCatalogueLink?> ForTeacherAsync(string teacherSlug, CancellationToken cancellationToken) => Task.FromResult<ClassCatalogueLink?>(null);
 

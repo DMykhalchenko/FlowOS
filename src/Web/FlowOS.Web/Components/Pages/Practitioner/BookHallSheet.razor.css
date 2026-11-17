@@ -18,3 +18,5 @@
 /* Board BookHall: the sum is the loud fact of the sheet (16/600), «Підтвердження · вручну» a quiet one (13 in the secondary ink). ShortSheetRow stays as the other sheets draw it; this sheet sets its own two values. */
 .bh-sheet ::deep .shs-row .shs-value { font-size: 16px; font-weight: 600; color: var(--sumi); }
 .bh-sheet ::deep .shs-row:last-of-type .shs-value { font-size: 13px; font-weight: 400; color: var(--sumi-2); }
+.bh-switch-row { display: flex; align-items: center; gap: 10px; min-height: 56px; border-bottom: 1px solid var(--line); }
+.bh-switch-label { flex: 1 1 0; font-size: 16px; }

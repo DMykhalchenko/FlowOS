@@ -28,6 +28,22 @@ public sealed class BookingHandlerTests
         Assert.NotEqual(Guid.Empty, dto.Id);
     }
 
+    // DEC-281 — a consent the caller resolved at its door is stored on the booking; a door that records none stores none.
+    [Fact]
+    public async Task CreateBooking_WithConsent_StoresItOnTheBooking()
+    {
+        var repo = new FakeBookingRepository();
+        var at = new DateTimeOffset(2026, 11, 16, 9, 0, 0, TimeSpan.Zero);
+
+        var dto = await new CreateBookingHandler(repo).HandleAsync(
+            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStatusIsBookingOpen: true, SlotStartUtc: at.AddYears(1),
+                Consent: new ConsentRecord(2, 3, at, ConsentChannel.PublicPage)),
+            CancellationToken.None);
+
+        var stored = await repo.FindAsync(new BookingId(dto.Id), Tenant, CancellationToken.None);
+        Assert.Equal(new ConsentRecord(2, 3, at, ConsentChannel.PublicPage), stored!.Consent);
+    }
+
     [Fact]
     public async Task CreateBooking_EligibleMembership_CreatesBooking()
     {

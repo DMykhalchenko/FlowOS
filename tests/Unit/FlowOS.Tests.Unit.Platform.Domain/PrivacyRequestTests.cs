@@ -46,7 +46,7 @@ public class PrivacyRequestTests
         request.ClearDomainEvents();
         var resolvedAt = DateTimeOffset.UtcNow;
 
-        request.Complete("danylo@example.com", "erased from CRM and Booking", resolvedAt);
+        request.CompleteForTest("danylo@example.com", "erased from CRM and Booking", resolvedAt);
 
         Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
         Assert.Equal("danylo@example.com", request.ResolvedBy);
@@ -64,7 +64,7 @@ public class PrivacyRequestTests
     {
         var request = Requested();
 
-        request.Complete("danylo@example.com", null, DateTimeOffset.UtcNow);
+        request.CompleteForTest("danylo@example.com", null, DateTimeOffset.UtcNow);
 
         Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
         Assert.Null(request.ResolutionNote);
@@ -75,7 +75,7 @@ public class PrivacyRequestTests
     {
         var request = Requested();
 
-        request.Complete("danylo@example.com", "   ", DateTimeOffset.UtcNow);
+        request.CompleteForTest("danylo@example.com", "   ", DateTimeOffset.UtcNow);
 
         Assert.Null(request.ResolutionNote);
     }
@@ -121,7 +121,7 @@ public class PrivacyRequestTests
         var request = Requested();
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => request.Complete(resolver, null, DateTimeOffset.UtcNow));
+            () => request.CompleteForTest(resolver, null, DateTimeOffset.UtcNow));
 
         Assert.Equal("privacy.resolver_required", ex.Message);
         Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
@@ -132,10 +132,10 @@ public class PrivacyRequestTests
     {
         var request = Requested();
         var first = DateTimeOffset.UtcNow.AddDays(-1);
-        request.Complete("danylo@example.com", "done", first);
+        request.CompleteForTest("danylo@example.com", "done", first);
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => request.Complete("someone.else@example.com", "again", DateTimeOffset.UtcNow));
+            () => request.CompleteForTest("someone.else@example.com", "again", DateTimeOffset.UtcNow));
 
         Assert.Equal("privacy.request_already_resolved", ex.Message);
         // The point of refusing: the record of WHO discharged the obligation, and when, survives intact.
@@ -147,7 +147,7 @@ public class PrivacyRequestTests
     public void Reject_RefusesAfterCompletion()
     {
         var request = Requested();
-        request.Complete("danylo@example.com", null, DateTimeOffset.UtcNow);
+        request.CompleteForTest("danylo@example.com", null, DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(
             () => request.Reject("danylo@example.com", "changed my mind", DateTimeOffset.UtcNow));
@@ -170,7 +170,7 @@ public class PrivacyRequestTests
         var request = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => request.Complete("danylo@example.com", null, DateTimeOffset.UtcNow));
+            () => request.CompleteForTest("danylo@example.com", null, DateTimeOffset.UtcNow));
 
         Assert.Equal("privacy.export_artifact_required", ex.Message);
         Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
@@ -185,7 +185,7 @@ public class PrivacyRequestTests
         var request = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(
-            () => request.Complete("danylo@example.com", null, DateTimeOffset.UtcNow, artifactReference));
+            () => request.CompleteForTest("danylo@example.com", null, DateTimeOffset.UtcNow, artifactReference));
 
         Assert.Equal("privacy.export_artifact_required", ex.Message);
     }
@@ -195,7 +195,7 @@ public class PrivacyRequestTests
     {
         var request = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, DateTimeOffset.UtcNow);
 
-        request.Complete("danylo@example.com", "sent", DateTimeOffset.UtcNow, "https://export.example.com/abc123");
+        request.CompleteForTest("danylo@example.com", "sent", DateTimeOffset.UtcNow, "https://export.example.com/abc123");
 
         Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
         Assert.Equal("https://export.example.com/abc123", request.ArtifactReference);
@@ -206,7 +206,7 @@ public class PrivacyRequestTests
     {
         var request = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, DateTimeOffset.UtcNow);
 
-        request.Complete("danylo@example.com", "erased", DateTimeOffset.UtcNow);
+        request.CompleteForTest("danylo@example.com", "erased", DateTimeOffset.UtcNow);
 
         Assert.Null(request.ArtifactReference);
     }
@@ -219,5 +219,161 @@ public class PrivacyRequestTests
         request.ClearDomainEvents();
 
         Assert.Empty(request.DomainEvents);
+    }
+
+    // DEC-303 (#7556): the deletion is irreversible and opens only after every step.
+    private static PrivacyRequest Deletion() =>
+        PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.AccountDeletion, TimeProvider.System.GetUtcNow());
+
+    private static readonly DateTimeOffset At = new(2026, 11, 16, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void ExecuteDeletion_BeforeEveryStep_IsRefused_AndLeavesTheRequestOpen()
+    {
+        var request = Deletion();
+        request.ConfirmIdentity("op@x.test", At);
+        request.RecordFound("op@x.test", At);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => request.ExecuteDeletion("op@x.test", null, At));
+
+        Assert.Equal("privacy.steps_incomplete", ex.Message);
+        Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
+        Assert.DoesNotContain(request.Steps, s => s.Kind == PrivacyRequestStepKind.Executed);
+    }
+
+    [Fact]
+    public void ExecuteDeletion_WhileTheSpacesAreHalfNotified_IsRefused()
+    {
+        var request = Deletion();
+        request.ConfirmIdentity("op@x.test", At);
+        request.RecordFound("op@x.test", At);
+        request.RecordSpacesNotified("op@x.test", 2, 5, At);
+
+        Assert.Equal("privacy.steps_incomplete",
+            Assert.Throws<InvalidOperationException>(() => request.ExecuteDeletion("op@x.test", null, At)).Message);
+    }
+
+    [Theory]
+    [InlineData(5, 5)]
+    [InlineData(0, 0)]
+    public void ExecuteDeletion_AfterEveryStep_CompletesAndRecordsTheExecutor(int notified, int total)
+    {
+        var request = Deletion();
+        request.ConfirmIdentity("a@x.test", At);
+        request.RecordFound("b@x.test", At.AddMinutes(1));
+        request.RecordSpacesNotified("c@x.test", notified, total, At.AddMinutes(2));
+
+        request.ExecuteDeletion("d@x.test", "erased", At.AddMinutes(3));
+
+        Assert.Equal(PrivacyRequestStatus.Completed, request.Status);
+        Assert.Equal(
+            [PrivacyRequestStepKind.Confirmed, PrivacyRequestStepKind.Found, PrivacyRequestStepKind.SpacesNotified, PrivacyRequestStepKind.Executed],
+            request.Steps.Select(s => s.Kind));
+        Assert.Equal("d@x.test", request.Steps[^1].Actor);
+    }
+
+    [Fact]
+    public void ASkippedStep_IsRefused()
+    {
+        var request = Deletion();
+
+        Assert.Equal("privacy.steps_incomplete",
+            Assert.Throws<InvalidOperationException>(() => request.RecordFound("op@x.test", At)).Message);
+        request.ConfirmIdentity("op@x.test", At);
+        Assert.Equal("privacy.steps_incomplete",
+            Assert.Throws<InvalidOperationException>(() => request.RecordSpacesNotified("op@x.test", 1, 1, At)).Message);
+    }
+
+    [Fact]
+    public void TheNotifiedCount_MovesForwardOnly_AndANoteIsNotNeededToRecordIt()
+    {
+        var request = Deletion();
+        request.ConfirmIdentity("op@x.test", At);
+        request.RecordFound("op@x.test", At);
+        request.RecordSpacesNotified("op@x.test", 2, 5, At);
+        request.RecordSpacesNotified("op@x.test", 4, 5, At.AddMinutes(1));
+
+        Assert.Equal("privacy.step_count_regressed",
+            Assert.Throws<InvalidOperationException>(() => request.RecordSpacesNotified("op@x.test", 1, 5, At)).Message);
+        Assert.Equal(4, Assert.Single(request.Steps, s => s.Kind == PrivacyRequestStepKind.SpacesNotified).Done);
+    }
+
+    [Fact]
+    public void StepsBelongToADeletion_NotToAnExport()
+    {
+        var export = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, At);
+
+        Assert.Equal("privacy.steps_only_for_deletion",
+            Assert.Throws<InvalidOperationException>(() => export.ConfirmIdentity("op@x.test", At)).Message);
+    }
+
+    [Fact]
+    public void Complete_OnADeletion_WithoutExecuting_IsRefused()
+    {
+        var request = Deletion();
+
+        Assert.Equal("privacy.steps_incomplete",
+            Assert.Throws<InvalidOperationException>(() => request.Complete("op@x.test", "erased", At)).Message);
+        Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
+    }
+
+    // DEC-326 (#7594): the person withdraws a deletion request, only before the spaces are notified.
+    [Fact]
+    public void Cancel_BeforeTheSpacesAreNotified_MarksItCancelled_RaisesTheEvent_AndLeavesItUnresolved()
+    {
+        var request = Deletion();
+        request.ConfirmIdentity("op@x.test", At);
+        request.ClearDomainEvents();
+
+        request.Cancel(At);
+
+        Assert.Equal(PrivacyRequestStatus.Cancelled, request.Status);
+        Assert.Null(request.ResolvedAtUtc);
+        var evt = Assert.IsType<PrivacyRequestCancelled>(Assert.Single(request.DomainEvents));
+        Assert.Equal(request.Id, evt.RequestId);
+    }
+
+    [Theory]
+    [InlineData(0, 3)]
+    [InlineData(2, 3)]
+    [InlineData(3, 3)]
+    [InlineData(0, 0)]
+    public void Cancel_OnceTheSpacesStepHasStarted_IsRefused_AndLeavesItOpen(int notified, int total)
+    {
+        var request = Deletion();
+        request.ConfirmIdentity("op@x.test", At);
+        request.RecordFound("op@x.test", At);
+        request.RecordSpacesNotified("op@x.test", notified, total, At);
+        request.ClearDomainEvents();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => request.Cancel(At));
+
+        Assert.Equal("privacy.cancel_after_spaces_notified", ex.Message);
+        Assert.Equal(PrivacyRequestStatus.Requested, request.Status);
+        Assert.Empty(request.DomainEvents);
+    }
+
+    [Fact]
+    public void Cancel_OfAnExport_OrAResolvedRequest_IsRefused()
+    {
+        var export = PrivacyRequest.Request(PlatformActorId.New(), PrivacyRequestType.DataExport, At);
+        Assert.Equal("privacy.cancel_only_deletion", Assert.Throws<InvalidOperationException>(() => export.Cancel(At)).Message);
+
+        var cancelled = Deletion();
+        cancelled.Cancel(At);
+        Assert.Equal("privacy.request_already_resolved", Assert.Throws<InvalidOperationException>(() => cancelled.Cancel(At)).Message);
+    }
+
+    [Fact]
+    public void ACancelledDeletion_CannotBeExecutedOrRefusedAfterwards()
+    {
+        var request = Deletion();
+        request.ConfirmIdentity("op@x.test", At);
+        request.RecordFound("op@x.test", At);
+        request.Cancel(At);
+
+        Assert.Throws<InvalidOperationException>(() => request.RecordSpacesNotified("op@x.test", 1, 1, At));
+        Assert.Throws<InvalidOperationException>(() => request.ExecuteDeletion("op@x.test", null, At));
+        Assert.Throws<InvalidOperationException>(() => request.Reject("op@x.test", "no", At));
     }
 }

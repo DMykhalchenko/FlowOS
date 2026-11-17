@@ -101,7 +101,8 @@
     margin-bottom: 4px;
 }
 
-.le-fld-in {
+.le-fld-in,
+.le-reason-in {
     width: 100%;
     border: 0;
     background: transparent;
@@ -128,6 +129,7 @@
 }
 
 .le-fld-in:focus-visible,
+.le-reason-in:focus-visible,
 .le-fld-area:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
@@ -135,6 +137,7 @@
 }
 
 .le-fld-in:disabled,
+.le-reason-in:disabled,
 .le-fld-area:disabled {
     color: var(--sumi-3);
 }
@@ -274,4 +277,12 @@
     .le-fld-area {
         font-size: 16px;
     }
+}
+
+/* DEC-306: the hint under the reason field — the PlatformUsers «Причина» row. */
+.le-fld-hint {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--sumi-2);
 }

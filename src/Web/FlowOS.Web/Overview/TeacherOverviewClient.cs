@@ -133,6 +133,8 @@ public sealed class TeacherOverviewClient : ITeacherOverviewClient
 
     // «Нові учні» of a teacher: the people whose FIRST visit to a class of the teacher's own — personal, in a space they host, or one they own anywhere — fell in the period, and of them those who have come twice. The classes of a
     // foreign studio are left out: who sits in a studio's roster is that studio's data, and the owner ruled that such a class gives the fact and nothing else (D25-K2). History is read once, whole, because «first» needs it.
+    // Cost: one read of every class the teacher ever owned or led, plus its students, per overview. Fine at the sizes seen; if a teacher reaches tens of thousands of classes, cache the per-student first visit
+    // (keyed by teacher, invalidated by OccurrenceSealed) instead of recomputing it here.
     private async Task<OverviewNewStudents> ReadNewStudentsAsync(
         PlatformActorId teacher, IReadOnlyCollection<Guid> spaces, OverviewRange current, OverviewRange previous, DateTimeOffset now, CancellationToken cancellationToken)
     {

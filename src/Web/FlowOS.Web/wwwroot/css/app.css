@@ -798,9 +798,9 @@ a {
 
 @media (hover: hover) {
     .flow-theme-switch:hover {
-        background: var(--take-lo, rgba(94,122,63,.13));
+        background: var(--take-lo, rgba(88,115,58,.13));
         color: var(--take-ink, #4b6132);
-        border-color: var(--take, #5e7a3f);
+        border-color: var(--take, #58733a);
     }
 }
 
@@ -1472,75 +1472,63 @@ a:active > * > .flow-price-key {
     background: var(--rose-lo);
 }
 
-/* ── Blazor circuit reconnect UI (#3897) ──────────────────────────────────────────────────────
-   The framework toggles these exact class names on #components-reconnect-modal by ID — see App.razor
-   for why the buttons inside can't use CSP-blocked inline onclick. Fixed at the TOP of the viewport
-   (not the bottom, where CookieConsent/dock live) so it never competes with FlowDock's Save action
-   while a form is mid-edit — the exact moment this fires. z-index 50: above CookieConsent (40), which
-   is itself above the dock (30) and mobile sheets (31/32) — a lost circuit outranks all of them. */
+/* ── Blazor circuit reconnect band (#7504, DEC-285; boards ConnLost, ConnOffline) ─────────────────────────────────────
+   The framework toggles its own classes on #components-reconnect-modal by ID (see App.razor); circuit-reconnect.js draws the band inside it after a short delay and
+   sets --flow-band-top / --flow-band-bottom (where the header ends and the band ends) and `flow-reconnecting` on <html>. A thin band under the header, no card and no modal:
+   the screen stays readable, MUTED by a veil that also takes every pointer, and the script stops clicks, Enter/Space and submits outside the band (typing in a focused field is not stopped).
+   z-index 50 as before: a lost circuit outranks CookieConsent (40), the dock (30) and the mobile sheets (31/32). */
 #components-reconnect-modal {
-    display: none;
     position: fixed;
-    inset: var(--space-3, 12px) var(--space-3, 12px) auto;
+    inset: var(--flow-band-top, 0) 0 auto;
     z-index: 50;
-    /* An opaque backing, not just the tint below: --rose-lo/--ouchre-lo are a WASH meant to sit on
-       --paper (radzen-theme.css §"the .auth-error wash composited over them") — every other user of
-       those tokens already has --paper underneath from its surrounding page chrome. This modal floats
-       over arbitrary content instead (nav bars, hero text, form fields), so without its own opaque
-       --paper layer first, that content shows straight through the 13% wash — confirmed live, the
-       public nav read right through the "connection lost" banner until this was added. */
-    background: var(--paper);
-    border-radius: 10px;
-    box-shadow: var(--shadow-lg);
-    padding: var(--space-2, 8px);
 }
 
-#components-reconnect-modal p {
-    margin: 0 0 var(--space-2, 8px);
+.flow-conn-band {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3, 12px);
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 8px 0 16px;
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--line-row);
+    font-size: 13px;
+    color: var(--sumi);
 }
 
-#components-reconnect-modal .components-reconnect-failed-text,
-#components-reconnect-modal .components-reconnect-rejected-text,
-#components-reconnect-modal .components-reconnect-resume-failed-text {
-    display: none;
+.flow-conn-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--rose);
 }
 
-#components-reconnect-modal.components-reconnect-show .components-reconnect-show-text {
-    display: flex;
+.flow-conn-text {
+    flex: 1 1 0;
+    min-width: 0;
 }
 
-#components-reconnect-modal.components-reconnect-show,
-#components-reconnect-modal.components-reconnect-failed,
-#components-reconnect-modal.components-reconnect-rejected,
-#components-reconnect-modal.components-reconnect-resume-failed {
-    display: block;
+.flow-conn-text > b {
+    font-weight: 700;
 }
 
-/* Deliberately NOT display:block here (#6475): `components-reconnect-paused` falls through to the
-   base `display:none` above. See App.razor's comment on the modal for why — nobody is there to
-   read a banner while the tab is frozen, and the whole point of pauseCircuit()/resumeCircuit() is
-   that the round trip is silent. */
-
-#components-reconnect-modal.components-reconnect-failed .components-reconnect-show-text,
-#components-reconnect-modal.components-reconnect-rejected .components-reconnect-show-text,
-#components-reconnect-modal.components-reconnect-resume-failed .components-reconnect-show-text {
-    display: none;
+.flow-conn-text > span {
+    color: var(--sumi-2);
 }
 
-#components-reconnect-modal.components-reconnect-failed .components-reconnect-failed-text {
-    display: flex;
+.flow-conn-band .flow-btn-link {
+    min-height: 40px;
+    padding: 0 8px;
+    flex-shrink: 0;
 }
 
-#components-reconnect-modal.components-reconnect-rejected .components-reconnect-rejected-text {
-    display: flex;
-}
-
-#components-reconnect-modal.components-reconnect-resume-failed .components-reconnect-resume-failed-text {
-    display: flex;
+html.flow-reconnecting::after {
+    content: "";
+    position: fixed;
+    inset: var(--flow-band-bottom, 0) 0 0;
+    z-index: 49;
+    background: var(--paper);
+    opacity: 0.45;
 }
 
 /* ── Tier / trust badge ── */
@@ -1609,13 +1597,13 @@ a:active > * > .flow-price-key {
 .flow-button-primary {
     background: transparent;
     color: var(--take-ink, #4b6132);
-    text-shadow: 0 0 8px var(--take-glow, rgba(94,122,63,.30));
+    text-shadow: 0 0 8px var(--take-glow, rgba(88,115,58,.30));
 }
 
 @media (hover: hover) {
     .flow-button-primary:hover:not(:disabled) {
-        background: var(--take-lo, rgba(94,122,63,.13));
-        text-shadow: 0 0 12px var(--take-glow, rgba(94,122,63,.40));
+        background: var(--take-lo, rgba(88,115,58,.13));
+        text-shadow: 0 0 12px var(--take-glow, rgba(88,115,58,.40));
         box-shadow: none;
     }
 }
@@ -1633,9 +1621,9 @@ a:active > * > .flow-price-key {
 
 @media (hover: hover) {
     .flow-button-secondary:hover:not(:disabled) {
-        background: var(--take-lo, rgba(94,122,63,.13));
+        background: var(--take-lo, rgba(88,115,58,.13));
         color: var(--take-ink, #4b6132);
-        border-color: var(--take, #5e7a3f);
+        border-color: var(--take, #58733a);
     }
 }
 
@@ -1648,7 +1636,7 @@ a:active > * > .flow-price-key {
 
 @media (hover: hover) {
     .flow-button-ghost:hover:not(:disabled) {
-        background: var(--take-lo, rgba(94,122,63,.13));
+        background: var(--take-lo, rgba(88,115,58,.13));
         color: var(--take-ink, #4b6132);
     }
 }
@@ -1692,8 +1680,8 @@ a:active > * > .flow-price-key {
 }
 
 .flow-input:focus {
-    border-bottom-color: var(--take, #5e7a3f);
-    box-shadow: 0 1px 0 0 var(--take, #5e7a3f);   /* doubles the hairline to a 2px take line — a quiet grow, no ring/box */
+    border-bottom-color: var(--take, #58733a);
+    box-shadow: 0 1px 0 0 var(--take, #58733a);   /* doubles the hairline to a 2px take line — a quiet grow, no ring/box */
     outline: none;
 }
 
@@ -2219,13 +2207,13 @@ a:active > * > .flow-price-key {
 
 .flow-data-grid tbody tr.rz-state-highlight,
 .flow-data-grid tbody tr[aria-selected="true"] {
-    background: var(--take-lo, rgba(94,122,63,.13));
-    box-shadow: inset 3px 0 0 var(--take, #5e7a3f);
+    background: var(--take-lo, rgba(88,115,58,.13));
+    box-shadow: inset 3px 0 0 var(--take, #58733a);
 }
 
 /* ── CRM / entity status badges ── */
 .flow-status-badge-active {
-    background: var(--take-lo, rgba(94,122,63,.13));
+    background: var(--take-lo, rgba(88,115,58,.13));
     color: var(--take-ink, #4b6132);
 }
 

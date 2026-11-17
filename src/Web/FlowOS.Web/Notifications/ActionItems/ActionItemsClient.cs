@@ -17,6 +17,7 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Payments;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
 
 namespace FlowOS.Web.Notifications.ActionItems;
@@ -25,8 +26,9 @@ namespace FlowOS.Web.Notifications.ActionItems;
 // subject's state (INV of #7349), so the name is read here, at display time.
 // `Pill` — what the row's tinted pill says when it is not the item type's short verb: the student's own unpaid booking says the sum («350 ₴», board ActualStudent), a #8215 projection.
 // `RequestId` — the hosting request a «Підтвердити заняття» row is about (D21-K1, #7431 S6d): that row opens the studio's sheet, not a class.
+// Note — the quiet second text of a row on a wide screen: the space of a «Відбій не надійшов» (board DeskActualAlarmUnended, #10559).
 // PayerName — «Ірина Ш.» and OwedKopecks — what is still owed, only on an unpaid booking (PaymentAwaiting): the host's row names WHO has not paid, its sheet says how much (bug #9021).
-public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null)
+public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null, DateTimeOffset? BookedAtUtc = null, string? Note = null)
 {
     // A row opens a sheet when there is something to open: a class, a hosting request, or an invitation to administer a space (its sheet reads the item's own tenant). Anything else says
     // its verb and is not a control (#7311 slice 2).
@@ -116,16 +118,23 @@ public sealed class ActionItemsClient : IActionItemsClient
                 .GetStartsAsync([.. unpaid.Where(i => slotOf.ContainsKey(i.Id)).Select(i => new ScheduleSlotId(slotOf[i.Id])).Distinct()], cancellationToken)
                 .ConfigureAwait(false)).ToDictionary(p => p.Key, p => p.Value);
         var payerOf = await ResolvePayersAsync(sp, unpaid, cancellationToken).ConfigureAwait(false);
+        foreach (var (itemId, walkIn) in await ResolveWalkInsAsync(sp, items, cancellationToken).ConfigureAwait(false))
+            payerOf[itemId] = walkIn;
         var inviterOf = await ResolveInvitersAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var spaceAccessOf = await ResolveSpaceInvitationTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var leaderNeededOf = await ResolveLeaderNeededTitlesAsync(sp, items, slotOf, cancellationToken).ConfigureAwait(false);
+        var spaceNameOf = await ResolveAlarmSpaceNamesAsync(sp, items, cancellationToken).ConfigureAwait(false);
 
         // «Марія Б.» is what the row of an invitation names (board ActualStudentInvite) — who invites, not the class (the sheet names the class).
         return [.. items.Select(item =>
         {
             var row = RowOf(item, slotOf, titles, hallNameOf, requestTitleOf, starts, payerOf);
             if (item.Type == ActionItemType.AlarmUnended)
-                return row with { Title = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()["Actual.Actions.AlarmUnended"].Value };
+                return row with
+                {
+                    Title = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()["Actual.Actions.AlarmUnended"].Value,
+                    Note = spaceNameOf.GetValueOrDefault(item.Id),
+                };
 
             if (spaceAccessOf.TryGetValue(item.Id, out var spaceTitle))
                 return row with { Title = spaceTitle };
@@ -317,10 +326,44 @@ public sealed class ActionItemsClient : IActionItemsClient
         return result;
     }
 
-    private sealed record Payer(string? Name, long? OwedKopecks);
+    private sealed record Payer(string? Name, long? OwedKopecks, DateTimeOffset? BookedAtUtc = null);
 
     // The payer of each unpaid booking, as the studio's own client card names them, and what is still owed on its order: the order of the booking says who owes (a CRM client; a
     // payer that is only an account has no card here and is left unnamed, never guessed). Sequential — the scope shares one DbContext.
+    // «Walk-in без відмітки» (#7921) — who the walk-in is and when the booking was made: the booking says the client and the time, the studio's card says the name. A client that cannot
+    // be read keeps no name; the row still stands (the sheet says «Без імені»).
+    private static async Task<Dictionary<Guid, Payer>> ResolveWalkInsAsync(
+        IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, Payer>();
+        var walkIns = items.Where(i => i is { Type: ActionItemType.WalkInUnmarked, SubjectKind: ActionItemSubjectKind.Booking, TenantId: not null }).ToList();
+        if (walkIns.Count == 0)
+            return result;
+
+        var bookings = (await sp.GetRequiredService<IBookingRepository>()
+            .GetByIdsAsync([.. walkIns.Select(i => new BookingId(i.SubjectId)).Distinct()], cancellationToken).ConfigureAwait(false))
+            .ToDictionary(b => b.Id.Value);
+        var clients = sp.GetRequiredService<GetClientQueryHandler>();
+        foreach (var item in walkIns)
+        {
+            if (!bookings.TryGetValue(item.SubjectId, out var booking))
+                continue;
+
+            string? name = null;
+            if (booking.Subject.Kind == BookingSubjectKind.Client)
+            {
+                var client = await clients.HandleAsync(
+                    new GetClientQuery(new TenantId(item.TenantId!.Value), new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(booking.Subject.Id)), cancellationToken).ConfigureAwait(false);
+                if (client is { IsErased: false })
+                    name = ShortName(client.FirstName, client.LastName);
+            }
+
+            result[item.Id] = new Payer(name, null, booking.ConfirmedAtUtc);
+        }
+
+        return result;
+    }
+
     private static async Task<Dictionary<Guid, Payer>> ResolvePayersAsync(
         IServiceProvider sp, IReadOnlyList<ActionItemDto> unpaid, CancellationToken cancellationToken)
     {
@@ -415,6 +458,25 @@ public sealed class ActionItemsClient : IActionItemsClient
         return result;
     }
 
+    // #10559 (board DeskActualAlarmUnended): the space an unended alarm is about — with several spaces the row has to say which one.
+    private static async Task<Dictionary<Guid, string>> ResolveAlarmSpaceNamesAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, string>();
+        var unended = items.Where(i => i is { Type: ActionItemType.AlarmUnended, TenantId: not null }).ToList();
+        if (unended.Count == 0)
+            return result;
+
+        var tenants = sp.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>();
+        foreach (var item in unended)
+        {
+            var tenant = await tenants.FindAsync(new TenantId(item.TenantId!.Value), cancellationToken).ConfigureAwait(false);
+            if (tenant is not null)
+                result[item.Id] = tenant.Name;
+        }
+
+        return result;
+    }
+
     // «Ірина Ш.»: the name and the first letter of the surname.
     internal static string? ShortName(string? first, string? last)
     {
@@ -432,6 +494,7 @@ public sealed class ActionItemsClient : IActionItemsClient
                 ? new ActionItemRow(
                     // The time at the start of an unpaid booking's row is the time of the CLASS; the deadline is in the caption.
                     item.Type == ActionItemType.PaymentAwaiting && starts.TryGetValue(new ScheduleSlotId(slotId), out var start) ? item with { ClassStartsAtUtc = start } : item,
-                    title, slotId, PayerName: payerOf.GetValueOrDefault(item.Id)?.Name, OwedKopecks: payerOf.GetValueOrDefault(item.Id)?.OwedKopecks)
+                    title, slotId, PayerName: payerOf.GetValueOrDefault(item.Id)?.Name, OwedKopecks: payerOf.GetValueOrDefault(item.Id)?.OwedKopecks,
+                    BookedAtUtc: payerOf.GetValueOrDefault(item.Id)?.BookedAtUtc)
                 : new ActionItemRow(item, hallNameOf.GetValueOrDefault(item.Id), null);
 }

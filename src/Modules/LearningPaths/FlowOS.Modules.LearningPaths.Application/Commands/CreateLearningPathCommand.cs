@@ -5,7 +5,7 @@ using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 
 namespace FlowOS.Modules.LearningPaths.Application.Commands;
 
-public sealed record CreateLearningPathCommand(PlanOwner Owner, string Slug, string Title);
+public sealed record CreateLearningPathCommand(PlanOwner Owner, string Slug, string Title, PathFormSpec? Form = null);
 
 public sealed class CreateLearningPathHandler
 {
@@ -18,7 +18,7 @@ public sealed class CreateLearningPathHandler
         if (await _repository.SlugExistsAsync(command.Owner, slug, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException("learning_path.slug_taken");
 
-        var path = LearningPath.Create(command.Owner, slug, command.Title, DateTimeOffset.UtcNow);
+        var path = LearningPath.Create(command.Owner, slug, command.Title, DateTimeOffset.UtcNow, command.Form);
         await _repository.AddAsync(path, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return LearningPathDetailDto.From(path);

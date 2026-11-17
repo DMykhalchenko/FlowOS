@@ -292,7 +292,7 @@
     <value>Скидання пароля</value>
   </data>
   <data name="ResetPassword.Title" xml:space="preserve">
-    <value>Скидання пароля</value>
+    <value>Новий пароль</value>
   </data>
   <data name="ResetPassword.Done" xml:space="preserve">
     <value>Пароль оновлено.</value>
@@ -933,6 +933,12 @@
   <data name="Booking.Guest.AccountHint" xml:space="preserve">
     <value>бачити свої записи й отримувати повідомлення · код у SMS</value>
   </data>
+  <data name="Booking.Guest.News" xml:space="preserve">
+    <value>Новини простору</value>
+  </data>
+  <data name="Booking.Guest.NewsHint" xml:space="preserve">
+    <value>нові заняття й зміни розкладу</value>
+  </data>
   <data name="Booking.Sheet.Book" xml:space="preserve">
     <value>Записатися</value>
   </data>
@@ -968,6 +974,18 @@
   </data>
   <data name="Booking.Way.MembershipNotCovering" xml:space="preserve">
     <value>не діє на це заняття</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering.Individual" xml:space="preserve">
+    <value>не діє на індивідуальні заняття</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering.Events" xml:space="preserve">
+    <value>не діє на майстер-класи й події</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering.Online" xml:space="preserve">
+    <value>не діє на онлайн-заняття</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering.Group" xml:space="preserve">
+    <value>не діє на групові заняття</value>
   </data>
   <data name="Booking.Way.MembershipNone" xml:space="preserve">
     <value>немає активного абонемента</value>
@@ -1029,6 +1047,30 @@
   <data name="Booking.PayRefused.PayAtStudio" xml:space="preserve">
     <value>Вас записано. Онлайн-оплату відкрити не вдалося — оплатіть у просторі.</value>
   </data>
+  <data name="Booking.Taken.Title" xml:space="preserve">
+    <value>Останнє місце щойно зайняли</value>
+  </data>
+  <data name="Booking.Taken.TextGuest" xml:space="preserve">
+    <value>Поки ви заповнювали, хтось записався раніше. Ваші імʼя й телефон збережено — можна стати в чергу: звільниться місце, ми напишемо.</value>
+  </data>
+  <data name="Booking.Taken.TextSignedIn" xml:space="preserve">
+    <value>Поки ви підтверджували, хтось записався раніше. Можна стати в чергу: звільниться місце, ми напишемо.</value>
+  </data>
+  <data name="Booking.Taken.Other" xml:space="preserve">
+    <value>Інші заняття сьогодні</value>
+  </data>
+  <data name="Booking.Taken.Queue" xml:space="preserve">
+    <value>Стати в чергу · ви {0}-а</value>
+  </data>
+  <data name="Booking.Taken.QueueNoNumber" xml:space="preserve">
+    <value>Стати в чергу</value>
+  </data>
+  <data name="Booking.Taken.Queued" xml:space="preserve">
+    <value>Ви в черзі · {0}-а. Звільниться місце — ми напишемо.</value>
+  </data>
+  <data name="Booking.Taken.QueueFailed" xml:space="preserve">
+    <value>Не вдалося стати в чергу. Спробуйте ще раз.</value>
+  </data>
   <data name="Booking.Error.ClassFull" xml:space="preserve">
     <value>Це заняття вже заповнене.</value>
   </data>
@@ -1082,6 +1124,15 @@
   </data>
   <data name="Booking.Guest.Confirm" xml:space="preserve">
     <value>Підтвердити</value>
+  </data>
+  <data name="Booking.Guest.NoCodeLead" xml:space="preserve">
+    <value>Не приходить?</value>
+  </data>
+  <data name="Booking.Guest.NoCode" xml:space="preserve">
+    <value>Записатися без облікового запису</value>
+  </data>
+  <data name="Booking.Guest.NoCodeNote" xml:space="preserve">
+    <value>Простір отримає імʼя й телефон, повідомлень у FlowOS не буде.</value>
   </data>
   <data name="Booking.Guest.ChangeNumber" xml:space="preserve">
     <value>Ввести інший номер</value>
@@ -1316,13 +1367,13 @@
     <value>Скопійовано</value>
   </data>
   <data name="PractitionerPublic.ActionFollow" xml:space="preserve">
-    <value>Стежити</value>
+    <value>В обране</value>
   </data>
   <data name="PractitionerPublic.ActionFollowing" xml:space="preserve">
-    <value>Стежу</value>
+    <value>В обраному</value>
   </data>
   <data name="PractitionerPublic.FollowFailed" xml:space="preserve">
-    <value>Не вдалося змінити підписку. Спробуйте ще раз.</value>
+    <value>Не вдалося змінити обране. Спробуйте ще раз.</value>
   </data>
   <data name="PractitionerPublic.PrimaryCta" xml:space="preserve">
     <value>Записатися: {0}</value>
@@ -1775,7 +1826,7 @@
     <value>Поки що ніхто не просив вас про заняття.</value>
   </data>
   <data name="Feed.ViewFavoritesFollows" xml:space="preserve">
-    <value>Підписки</value>
+    <value>Обрані</value>
   </data>
   <data name="Feed.ViewFavoritesInterest" xml:space="preserve">
     <value>Запити на заняття</value>
@@ -1854,6 +1905,9 @@
   </data>
   <data name="OrderStatus.Cancelled" xml:space="preserve">
     <value>Скасовано</value>
+  </data>
+  <data name="OrderStatus.Issued" xml:space="preserve">
+    <value>Видано</value>
   </data>
   <data name="Feed.GroupMemberships" xml:space="preserve">
     <value>Абонементи</value>
@@ -2237,7 +2291,7 @@
     <value>За цей період ніхто не приєднався.</value>
   </data>
   <data name="Clients.Erased" xml:space="preserve">
-    <value>Дані видалено</value>
+    <value>Видалений обліковий запис</value>
   </data>
   <data name="ClientStatus.Active" xml:space="preserve">
     <value>Активний</value>
@@ -2333,10 +2387,10 @@
     <value>Змінити дисципліни →</value>
   </data>
   <data name="Feed.Practitioner.Follow" xml:space="preserve">
-    <value>Підписатися</value>
+    <value>В обране</value>
   </data>
   <data name="Feed.Practitioner.Unfollow" xml:space="preserve">
-    <value>Відписатися</value>
+    <value>В обраному</value>
   </data>
   <data name="Feed.Practitioner.MakeStudent" xml:space="preserve">
     <value>Зробити учнем</value>
@@ -2784,7 +2838,7 @@
     <value>Викладач</value>
   </data>
   <data name="Calendar.ProposeNoFollowed" xml:space="preserve">
-    <value>Спершу підпишіться на викладача — тоді зможете запропонувати йому час.</value>
+    <value>Спершу додайте викладача в обране — тоді зможете запропонувати йому час.</value>
   </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
     <value>Сторінка недоступна</value>
@@ -4334,7 +4388,7 @@
     <value>Імʼя, телефон, e-mail, фото</value>
   </data>
   <data name="DataDeletion.Delete.Links" xml:space="preserve">
-    <value>Звʼязки з викладачами, підписки, згоди</value>
+    <value>Звʼязки з викладачами, обране, згоди</value>
   </data>
   <data name="DataDeletion.Delete.Messages" xml:space="preserve">
     <value>Повідомлення</value>
@@ -4371,6 +4425,48 @@
   </data>
   <data name="DataDeletion.Key.Delete" xml:space="preserve">
     <value>Надіслати запит на видалення</value>
+  </data>
+  <data name="DataDeletion.Req.Eyebrow" xml:space="preserve">
+    <value>Запит на видалення · {0}</value>
+  </data>
+  <data name="DataDeletion.Req.Title" xml:space="preserve">
+    <value>Виконуємо ваш запит</value>
+  </data>
+  <data name="DataDeletion.Req.Due" xml:space="preserve">
+    <value>Не пізніше {0}. Напишемо, коли буде готово.</value>
+  </data>
+  <data name="DataDeletion.Req.StepReceived" xml:space="preserve">
+    <value>Запит отримано</value>
+  </data>
+  <data name="DataDeletion.Req.StepConfirmed" xml:space="preserve">
+    <value>Особу підтверджено</value>
+  </data>
+  <data name="DataDeletion.Req.StepSpaces" xml:space="preserve">
+    <value>Простори повідомлено</value>
+  </data>
+  <data name="DataDeletion.Req.StepSpacesCount" xml:space="preserve">
+    <value>Простори повідомлено — {0} з {1}</value>
+  </data>
+  <data name="DataDeletion.Req.StepDeleted" xml:space="preserve">
+    <value>Видалено</value>
+  </data>
+  <data name="DataDeletion.Req.StepDeletedNote" xml:space="preserve">
+    <value>після цього вхід за цим номером створить новий обліковий запис</value>
+  </data>
+  <data name="DataDeletion.Req.CancelNote" xml:space="preserve">
+    <value>Поки простори не повідомлено, запит можна скасувати. Записи на майбутні заняття скасуються після видалення — гроші повертає простір за його правилами.</value>
+  </data>
+  <data name="DataDeletion.Req.NoCancelNote" xml:space="preserve">
+    <value>Простори вже повідомлено, тож запит більше не можна скасувати тут. Записи на майбутні заняття скасуються після видалення — гроші повертає простір за його правилами.</value>
+  </data>
+  <data name="DataDeletion.Req.Cancel" xml:space="preserve">
+    <value>Скасувати запит</value>
+  </data>
+  <data name="DataDeletion.Req.Cancelled" xml:space="preserve">
+    <value>Запит скасовано. Нічого не видалено.</value>
+  </data>
+  <data name="DataDeletion.Req.ErrSpacesNotified" xml:space="preserve">
+    <value>Простори щойно повідомлено, тож запит більше не можна скасувати.</value>
   </data>
   <data name="DataDeletion.Key.Copy" xml:space="preserve">
     <value>Забрати копію даних</value>
@@ -4890,6 +4986,9 @@
   </data>
   <data name="Home.FooterGroupCommunity" xml:space="preserve">
     <value>Спільнота</value>
+  </data>
+  <data name="Home.FooterGuides" xml:space="preserve">
+    <value>Гіди</value>
   </data>
   <data name="Home.FooterGroupLegal" xml:space="preserve">
     <value>Правова інформація</value>
@@ -5809,7 +5908,7 @@
     <value>Джерело</value>
   </data>
   <data name="Filter.SourceHelp" xml:space="preserve">
-    <value>Можна обрати кілька. «Обрані» — публічні заняття тих, за ким ви стежите.</value>
+    <value>Можна обрати кілька. «Обрані» — публічні заняття тих, кого ви додали в обране.</value>
   </data>
   <data name="Calendar.SourceMine" xml:space="preserve">
     <value>Мої події</value>
@@ -6763,6 +6862,9 @@
     <value>Онлайн і на вулиці</value>
   </data>
   <data name="Home.TeacherBlock4Text" xml:space="preserve">
+    <value>Посилання Google Meet створюється саме, або вставте своє. У гібридному занятті учень обирає: у залі чи онлайн. Для занять просто неба вкажіть адресу або точку на мапі.</value>
+  </data>
+  <data name="Home.TeacherBlock4TextBefore" xml:space="preserve">
     <value>Онлайн-заняття працюють з будь-яким посиланням на відео. Для занять просто неба вкажіть адресу або точку на мапі.</value>
   </data>
   <data name="Home.TeacherBlock5Title" xml:space="preserve">
@@ -6823,6 +6925,9 @@
     <value>Сторінка й віджет</value>
   </data>
   <data name="Home.SpaceBlock6Text" xml:space="preserve">
+    <value>Простір отримує власну сторінку в каталозі міста й району, яку знаходить Google, а запис можна вбудувати у ваш сайт.</value>
+  </data>
+  <data name="Home.SpaceBlock6TextBefore" xml:space="preserve">
     <value>Простір отримує власну сторінку, а запис можна вбудувати у ваш сайт.</value>
   </data>
   <data name="Home.SpaceMockTitle" xml:space="preserve">
@@ -6910,13 +7015,13 @@
     <value>Абонемент</value>
   </data>
   <data name="Home.StudentBlock3Text" xml:space="preserve">
-    <value>Ви завжди знаєте, скільки занять лишилось і до якого дня діє абонемент. Перед заняттям приходить нагадування.</value>
+    <value>Ви завжди знаєте, скільки занять лишилось і до якого дня діє абонемент. Перед заняттям приходить нагадування, а якщо заняття скасували, абонемент чи гроші повертаються самі.</value>
   </data>
   <data name="Home.StudentBlock4Title" xml:space="preserve">
     <value>Ваші викладачі</value>
   </data>
   <data name="Home.StudentBlock4Text" xml:space="preserve">
-    <value>Стежте за викладачами, і їхні заняття в усіх просторах та онлайн з'являться у вашому календарі. Після заняття можна відповісти на «Як пройшло?», а викладач може дати план навчання.</value>
+    <value>Стежте за викладачами, і їхні заняття в усіх просторах та онлайн з'являться у вашому календарі. Після заняття можна відповісти на «Як пройшло?», а викладач може дати план навчання. На сторінці викладача видно, скільки занять він уже провів.</value>
   </data>
   <data name="Home.StudentBlock5Title" xml:space="preserve">
     <value>Приватність</value>
@@ -7024,12 +7129,18 @@
     <value>Оренда залів</value>
   </data>
   <data name="Home.Tool4Text" xml:space="preserve">
+    <value>зали в оренду, правила й бронювання від пів години</value>
+  </data>
+  <data name="Home.Tool4TextBefore" xml:space="preserve">
     <value>зали в оренду й правила; запити — незабаром</value>
   </data>
   <data name="Home.Tool5Name" xml:space="preserve">
     <value>Онлайн</value>
   </data>
   <data name="Home.Tool5Text" xml:space="preserve">
+    <value>Google Meet створюється саме; у гібриді — у залі чи онлайн</value>
+  </data>
+  <data name="Home.Tool5TextBefore" xml:space="preserve">
     <value>будь-яке посилання, гібрид, «Приєднатися» за 15 хв</value>
   </data>
   <data name="Home.Tool6Name" xml:space="preserve">
@@ -7048,7 +7159,7 @@
     <value>Нагадування</value>
   </data>
   <data name="Home.Tool8Text" xml:space="preserve">
-    <value>push, Telegram, e-mail; тихі години — ви вирішуєте</value>
+    <value>push, Telegram, SMS; тихі години — ви вирішуєте</value>
   </data>
   <data name="Home.Tool9Name" xml:space="preserve">
     <value>Тривога й умови</value>
@@ -7060,19 +7171,22 @@
     <value>Сторінка й віджет</value>
   </data>
   <data name="Home.Tool10Text" xml:space="preserve">
+    <value>/s і /p у каталозі міста й району; запис на вашому сайті</value>
+  </data>
+  <data name="Home.Tool10TextBefore" xml:space="preserve">
     <value>/s простору, /p викладача, запис на вашому сайті</value>
   </data>
   <data name="Home.Tool11Name" xml:space="preserve">
     <value>Плани навчання</value>
   </data>
   <data name="Home.Tool11Text" xml:space="preserve">
-    <value>кроки для учня, «Як пройшло?» після заняття</value>
+    <value>кроки, серія тижнів і значки за відвідування</value>
   </data>
   <data name="Home.Tool12Name" xml:space="preserve">
     <value>Імпорт розкладу</value>
   </data>
   <data name="Home.Tool12Text" xml:space="preserve">
-    <value>з таблиці — з перевіркою кожного рядка</value>
+    <value>з таблиці чи Google Календаря — з перевіркою кожного рядка</value>
   </data>
   <data name="Home.Tool13Name" xml:space="preserve">
     <value>Магазин</value>
@@ -7102,13 +7216,25 @@
     <value>Доступи</value>
   </data>
   <data name="Home.Tool17Text" xml:space="preserve">
-    <value>адміністратори з окремими правами</value>
+    <value>власник і адміністратори з окремими правами</value>
   </data>
   <data name="Home.Tool18Name" xml:space="preserve">
     <value>Імпорт учнів</value>
   </data>
   <data name="Home.Tool18Text" xml:space="preserve">
-    <value>з таблиці, зі збігом за телефоном</value>
+    <value>з таблиці чи Google Контактів, зі збігом за телефоном</value>
+  </data>
+  <data name="Home.Tool19Name" xml:space="preserve">
+    <value>Автоскасування</value>
+  </data>
+  <data name="Home.Tool19Text" xml:space="preserve">
+    <value>мало записів — заняття скасується в обраний час, оплата повернеться</value>
+  </data>
+  <data name="Home.Tool20Name" xml:space="preserve">
+    <value>Підключення</value>
+  </data>
+  <data name="Home.Tool20Text" xml:space="preserve">
+    <value>Google Календар і Бізнес-профіль, Instagram і Facebook, Telegram</value>
   </data>
   <data name="Conversion.Req.Eyebrow" xml:space="preserve">
     <value>Привести FlowOS</value>
@@ -7538,6 +7664,18 @@
   </data>
   <data name="BookingLink.NotFound.Text" xml:space="preserve">
     <value>Посилання не діє. Перевірте, що воно скопійоване повністю.</value>
+  </data>
+  <data name="BookingLink.ExpiredLead" xml:space="preserve">
+    <value>Особисте посилання на ваш запис більше не відкривається.</value>
+  </data>
+  <data name="BookingLink.ExpiredWhat" xml:space="preserve">
+    <value>Посилання на запис</value>
+  </data>
+  <data name="BookingLink.ExpiredReason" xml:space="preserve">
+    <value>строк посилання минув, це 30 днів після заняття</value>
+  </data>
+  <data name="BookingLink.ExpiredAction" xml:space="preserve">
+    <value>До FlowOS</value>
   </data>
   <data name="Detail.TakeSeat.Aria" xml:space="preserve">
     <value>Місце для вас</value>
@@ -8324,6 +8462,12 @@
   <data name="Catalogue.AllDirections" xml:space="preserve">
     <value>Усі</value>
   </data>
+  <data name="Catalogue.Guides" xml:space="preserve">
+    <value>Гіди:</value>
+  </data>
+  <data name="Catalogue.Guide" xml:space="preserve">
+    <value>Гід:</value>
+  </data>
   <data name="Catalogue.Day.today" xml:space="preserve">
     <value>Сьогодні</value>
   </data>
@@ -8341,6 +8485,9 @@
   </data>
   <data name="Catalogue.MoreLine" xml:space="preserve">
     <value>Ще {0} ›</value>
+  </data>
+  <data name="Catalogue.SpaceGuideLine" xml:space="preserve">
+    <value>У гіді: {0} ›</value>
   </data>
   <data name="Catalogue.HelpLine" xml:space="preserve">
     <value>Подивитися заняття в каталозі ›</value>
@@ -8656,5 +8803,164 @@
   </data>
   <data name="TrustReflection.CreditedStep" xml:space="preserve">
     <value>крок {0} з {1}</value>
+  </data>
+  <data name="Detail.PayMethod.CashOff" xml:space="preserve">
+    <value>простір не приймає готівку</value>
+  </data>
+  <data name="Detail.PayWay.OnSiteNoCash" xml:space="preserve">
+    <value>тут не беруть готівку</value>
+  </data>
+  <data name="Booking.Guest.Code.AttemptsOne" xml:space="preserve">
+    <value>Код не підходить · ще {0} спроба</value>
+  </data>
+  <data name="Booking.Guest.Code.AttemptsFew" xml:space="preserve">
+    <value>Код не підходить · ще {0} спроби</value>
+  </data>
+  <data name="Booking.Guest.Code.AttemptsMany" xml:space="preserve">
+    <value>Код не підходить · ще {0} спроб</value>
+  </data>
+  <data name="Booking.Guest.Code.Resend" xml:space="preserve">
+    <value>Надіслати ще раз</value>
+  </data>
+  <data name="Booking.Guest.Code.ResendIn" xml:space="preserve">
+    <value>через {0}</value>
+  </data>
+  <data name="Booking.Guest.Code.ResendReady" xml:space="preserve">
+    <value>Можна надіслати код ще раз</value>
+  </data>
+  <data name="SignIn.Resend" xml:space="preserve">
+    <value>Надіслати ще раз</value>
+  </data>
+  <data name="SignIn.ResendIn" xml:space="preserve">
+    <value>через {0}</value>
+  </data>
+  <data name="SignIn.CodeNotArriving" xml:space="preserve">
+    <value>Не приходить? Перевірте, чи правильний номер.</value>
+  </data>
+  <data name="ExpiredLink.What" xml:space="preserve">
+    <value>Що це було</value>
+  </data>
+  <data name="ExpiredLink.IdentityReason" xml:space="preserve">
+    <value>строк або вже використано</value>
+  </data>
+  <data name="ExpiredLink.ReasonExpired" xml:space="preserve">
+    <value>строк дії посилання минув</value>
+  </data>
+  <data name="ExpiredLink.ReasonUsed" xml:space="preserve">
+    <value>посилання вже використано</value>
+  </data>
+  <data name="ExpiredLink.Note" xml:space="preserve">
+    <value>Так само — для будь-якого старого посилання.</value>
+  </data>
+  <data name="ExpiredLink.SendNew" xml:space="preserve">
+    <value>Надіслати нове</value>
+  </data>
+  <data name="ResetPassword.ExpiredLead" xml:space="preserve">
+    <value>Посилання для нового пароля вже не діє.</value>
+  </data>
+  <data name="ResetPassword.ExpiredWhat" xml:space="preserve">
+    <value>Новий пароль</value>
+  </data>
+  <data name="VerifyEmail.ExpiredLead" xml:space="preserve">
+    <value>Посилання для підтвердження пошти вже не діє.</value>
+  </data>
+  <data name="VerifyEmail.ExpiredWhat" xml:space="preserve">
+    <value>Підтвердження пошти</value>
+  </data>
+  <data name="SignIn.ExpiredLead" xml:space="preserve">
+    <value>Посилання для входу через Telegram вже не діє.</value>
+  </data>
+  <data name="SignIn.ExpiredWhat" xml:space="preserve">
+    <value>Вхід через Telegram</value>
+  </data>
+  <data name="SignIn.ExpiredAction" xml:space="preserve">
+    <value>Увійти знову</value>
+  </data>
+  <data name="PasswordRules.Label" xml:space="preserve">
+    <value>Правила пароля</value>
+  </data>
+  <data name="PasswordRules.Met" xml:space="preserve">
+    <value>виконано</value>
+  </data>
+  <data name="PasswordRules.Unmet" xml:space="preserve">
+    <value>ще ні</value>
+  </data>
+  <data name="PasswordRules.Length" xml:space="preserve">
+    <value>Від {0} символів</value>
+  </data>
+  <data name="PasswordRules.CaseBoth" xml:space="preserve">
+    <value>Велика й мала літери</value>
+  </data>
+  <data name="PasswordRules.CaseUpper" xml:space="preserve">
+    <value>Велика літера</value>
+  </data>
+  <data name="PasswordRules.CaseLower" xml:space="preserve">
+    <value>Мала літера</value>
+  </data>
+  <data name="PasswordRules.KindBoth" xml:space="preserve">
+    <value>Цифра й символ</value>
+  </data>
+  <data name="PasswordRules.KindDigit" xml:space="preserve">
+    <value>Цифра</value>
+  </data>
+  <data name="PasswordRules.KindSymbol" xml:space="preserve">
+    <value>Символ</value>
+  </data>
+  <data name="ResetPassword.For" xml:space="preserve">
+    <value>Для {0}.</value>
+  </data>
+  <data name="ResetPassword.Hint" xml:space="preserve">
+    <value>Після зміни вийдемо з усіх інших пристроїв — на цьому лишитесь.</value>
+  </data>
+  <data name="ResetPassword.Key" xml:space="preserve">
+    <value>Зберегти й увійти</value>
+  </data>
+  <data name="CheckMail.Title" xml:space="preserve">
+    <value>Перевірте пошту</value>
+  </data>
+  <data name="CheckMail.Lead.Reset" xml:space="preserve">
+    <value>Надіслали посилання для нового пароля на {0}.</value>
+  </data>
+  <data name="CheckMail.Lead.Reset.NoAddress" xml:space="preserve">
+    <value>Надіслали посилання для нового пароля.</value>
+  </data>
+  <data name="CheckMail.Lead.Confirm" xml:space="preserve">
+    <value>Ми надіслали лист на {0}. Відкрийте його й натисніть посилання, щоб підтвердити адресу.</value>
+  </data>
+  <data name="CheckMail.Lead.Confirm.NoAddress" xml:space="preserve">
+    <value>Ми надіслали лист. Відкрийте його й натисніть посилання, щоб підтвердити адресу.</value>
+  </data>
+  <data name="CheckMail.Term" xml:space="preserve">
+    <value>Воно діє {0}.</value>
+  </data>
+  <data name="CheckMail.Term.Day" xml:space="preserve">
+    <value>1 добу</value>
+  </data>
+  <data name="CheckMail.Term.Hour" xml:space="preserve">
+    <value>1 годину</value>
+  </data>
+  <data name="CheckMail.Term.Minutes" xml:space="preserve">
+    <value>{0} хв</value>
+  </data>
+  <data name="CheckMail.Hint.Spam" xml:space="preserve">
+    <value>Немає листа — загляньте в «Спам» і «Промоакції»</value>
+  </data>
+  <data name="CheckMail.Hint.WrongAddress.Before" xml:space="preserve">
+    <value>Пошта не та — </value>
+  </data>
+  <data name="CheckMail.Hint.WrongAddress.Link" xml:space="preserve">
+    <value>змінити</value>
+  </data>
+  <data name="CheckMail.Hint.Phone" xml:space="preserve">
+    <value>Можна увійти телефоном — пароль не потрібен</value>
+  </data>
+  <data name="CheckMail.Resend" xml:space="preserve">
+    <value>Надіслати ще раз</value>
+  </data>
+  <data name="CheckMail.ResendIn" xml:space="preserve">
+    <value>· через {0}</value>
+  </data>
+  <data name="CheckMail.SignInByPhone" xml:space="preserve">
+    <value>Увійти телефоном</value>
   </data>
 </root>

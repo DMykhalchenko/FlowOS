@@ -37,4 +37,14 @@ public sealed class AlarmNearLineTests : FlowOSTestContext
         Assert.NotEqual("alert", cut.Find("[data-testid=alarm-near-line]").GetAttribute("role"));
         Assert.Contains("Києва", cut.Markup);
     }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void TheLine_OverTheSchedule_CarriesTheScheduleInset_TheOneUnderActualDoesNot(bool schedule, bool inset)
+    {
+        var cut = Render<AlarmNearLine>(p => p.Add(c => c.Region, "Києва").Add(c => c.Schedule, schedule));
+
+        Assert.Equal(inset, cut.Find("[data-testid=alarm-near-line]").ClassList.Contains("aln--schedule"));
+    }
 }

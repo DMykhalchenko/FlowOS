@@ -67,7 +67,7 @@ DEC-123 point 2 names `EstablishTeacherEdgeCommand` as the teacher-initiated, na
 establisher for a relationship formed outside any booking (referral, an offline walk-in, a
 cross-studio contact). This sheet is where it lives: `ViewerIsTeacher` (set by `FeedPage` from
 `ActiveFacetState.Active == AppFacet.Teacher` — the active facet, never "does this account hold
-the Teacher role anywhere") gates a third dock key alongside Стежити/Не стежити, offered only when
+the Teacher role anywhere") gates a third dock key alongside «В обране»/«В обраному», offered only when
 the row is not the viewer's own (`TeacherStudentEdge.Open()` refuses `teacher == student`, EDGE-001
 — excluded from the key rather than left to reach the refusal). `GetStudentsForTeacherHandler`
 backs the idempotency read (`LoadStudentStateAsync`): already-a-student renders a disabled «Учень»
@@ -91,7 +91,7 @@ starts a request. This is that surface, and it lives here rather than as a new p
 `PractitionerDetail` is already the sheet that answers *"who is this, and what can I do about them"* —
 the same reasoning that put «Зробити учнем» here rather than on a new page (#4953).
 
-**A SECONDARY key beside «Стежити», offered in the same non-studio branch** (`else if (_actor is not
+**A SECONDARY key beside «В обране», offered in the same non-studio branch** (`else if (_actor is not
 null)`, spec's own dock-branching structure) **whenever the row is not the viewer's own** —
 `SessionInterestRequest.Request` refuses `student == practitioner`
 (`relationships.self_request_forbidden`), so self is excluded from the key rather than left to reach
@@ -298,7 +298,7 @@ they actually teach — found nothing, on a profile that already carries all of 
 this section is the same content, reusing its wording and visual pattern (not its fetch — the family's
 "no fetch" law, below, still holds), for the signed-in student's in-feed sheet.
 
-Order, **every block divided from the next** (#6891 — *Dividers*, below): hero → **practice block** (the bio, or its placeholder) → **key group** («Переглянути» · «Стежити», #6839 — *The key group*, below) → «Студії» (where they teach). Keys and «Студії» are absent entirely (no empty heading) when their data is; the practice block is not — see below. **#6839 removed three blocks from this sheet**: the full-discipline paragraph (the hero's one line replaces it), the social links and the gallery — all three stay on the public `/p/{slug}` page, which has its own page and is untouched. The bounded classes list (next section) stays last, unchanged in position.
+Order, **every block divided from the next** (#6891 — *Dividers*, below): hero → **practice block** (the bio, or its placeholder) → **key group** («Переглянути» · «В обране», #6839 — *The key group*, below) → «Студії» (where they teach). Keys and «Студії» are absent entirely (no empty heading) when their data is; the practice block is not — see below. **#6839 removed three blocks from this sheet**: the full-discipline paragraph (the hero's one line replaces it), the social links and the gallery — all three stay on the public `/p/{slug}` page, which has its own page and is untouched. The bounded classes list (next section) stays last, unchanged in position.
 
 | element | source | rule |
 |---|---|---|
@@ -331,7 +331,7 @@ The hero is a **single non-wrapping row**: avatar, then `.prd-hero-id` (`flex: 1
 
 The dock key formerly labelled «Запросити на заняття» (`Feed.Practitioner.RequestSession`) is now **«Запросити»** (en «Invite»): the body step already says what is requested, and a dock key is a short verb. Behaviour of the key (the in-body day/time/note step, «Надіслати») is unchanged. The studio-host invite key is a different key on a different viewer.
 
-**«Стежити» leaves the dock (owner ruling, #6659) — and, since #6839, the hero too: it is a key of *The key group*, below the bio. What follows in this paragraph is the #6659 reasoning, kept for the dock half.** The follow toggle was a **small inline button on the hero's meta line**, right after «Переглянути» — same 13px / 600, take-ink, 44px `::after` hit area; once following it reads «Відписатися»'s word in `--sumi-2` with a minus (`remove`, #6887) and `aria-pressed="true"`. Shown to the non-studio viewer only (same branch that used to add the dock key). The dock keeps «Назад», «Запросити» and, for a teacher, «Зробити учнем». **This is a deliberate, named exception to the family's "actions on the dock" law** (DetailSheet/spec.md): following is a light, reversible toggle on the person, not a next move, and the dock was too crowded with three keys. The family spec's row for this sheet is updated accordingly.
+**«В обране» leaves the dock (owner ruling, #6659) — and, since #6839, the hero too: it is a key of *The key group*, below the bio. What follows in this paragraph is the #6659 reasoning, kept for the dock half.** The follow toggle was a **small inline button on the hero's meta line**, right after «Переглянути» — same 13px / 600, take-ink, 44px `::after` hit area; once following it reads «Відписатися»'s word in `--sumi-2` with a minus (`remove`, #6887) and `aria-pressed="true"`. Shown to the non-studio viewer only (same branch that used to add the dock key). The dock keeps «Назад», «Запросити» and, for a teacher, «Зробити учнем». **This is a deliberate, named exception to the family's "actions on the dock" law** (DetailSheet/spec.md): following is a light, reversible toggle on the person, not a next move, and the dock was too crowded with three keys. The family spec's row for this sheet is updated accordingly.
 
 ## Sheet grammar (#6726)
 
@@ -344,7 +344,7 @@ Owner ruling 2026-10-08: ONE group of keys below the bio, in this order — **«
 - **N keys on a `FlowPlate` with `data-key-row`**, the pub-ak language (glyph over caption, equal width, a hairline between), max 420px, centred. The shared key-row script folds the keys that do not fit behind a «…» toggle (`FlowKeyRowToggle`, [`FlowKeyRow`](../FlowKeyRow/spec.md)); the **bell is `data-key-pinned`**, so it never folds. The toggle sits between the networks and the bell.
 - **No socials:** page + bell (the two-key plate of #6839, unchanged). **A single key** (no slug, no networks, or a studio viewer with no networks) is §3's solo action, never a plate of one.
 - **Gating unchanged.** «Переглянути» needs a `Slug`; the bell is withheld from a studio viewer; networks are the practitioner's public ones and show for every viewer.
-- Heading history (#6839's own text, superseded): the two keys «Переглянути» · «Стежити» on a 300px plate.
+- Heading history (#6839's own text, superseded): the two keys «Переглянути» · «В обране» on a 300px plate.
 
 ## Dividers — every block is divided from the next (#6891)
 

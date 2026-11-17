@@ -292,7 +292,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Reset password</value>
   </data>
   <data name="ResetPassword.Title" xml:space="preserve">
-    <value>Reset password</value>
+    <value>New password</value>
   </data>
   <data name="ResetPassword.Done" xml:space="preserve">
     <value>Password updated.</value>
@@ -933,6 +933,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Guest.AccountHint" xml:space="preserve">
     <value>see your bookings and get notifications · code by SMS</value>
   </data>
+  <data name="Booking.Guest.News" xml:space="preserve">
+    <value>Space news</value>
+  </data>
+  <data name="Booking.Guest.NewsHint" xml:space="preserve">
+    <value>news of new classes and schedule changes</value>
+  </data>
   <data name="Booking.Sheet.Book" xml:space="preserve">
     <value>Book</value>
   </data>
@@ -968,6 +974,18 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Booking.Way.MembershipNotCovering" xml:space="preserve">
     <value>doesn’t apply to this class</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering.Individual" xml:space="preserve">
+    <value>doesn’t apply to one-to-one sessions</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering.Events" xml:space="preserve">
+    <value>doesn’t apply to workshops and events</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering.Online" xml:space="preserve">
+    <value>doesn’t apply to online classes</value>
+  </data>
+  <data name="Booking.Way.MembershipNotCovering.Group" xml:space="preserve">
+    <value>doesn’t apply to group classes</value>
   </data>
   <data name="Booking.Way.MembershipNone" xml:space="preserve">
     <value>no active membership</value>
@@ -1029,6 +1047,30 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.PayRefused.PayAtStudio" xml:space="preserve">
     <value>Your spot is booked. Online payment could not be opened, so pay at the studio.</value>
   </data>
+  <data name="Booking.Taken.Title" xml:space="preserve">
+    <value>The last seat was just taken</value>
+  </data>
+  <data name="Booking.Taken.TextGuest" xml:space="preserve">
+    <value>Someone booked while you were filling in the form. Your name and phone are kept — you can join the queue: when a seat frees up, we will write.</value>
+  </data>
+  <data name="Booking.Taken.TextSignedIn" xml:space="preserve">
+    <value>Someone booked while you were confirming. You can join the queue: when a seat frees up, we will write.</value>
+  </data>
+  <data name="Booking.Taken.Other" xml:space="preserve">
+    <value>Other classes today</value>
+  </data>
+  <data name="Booking.Taken.Queue" xml:space="preserve">
+    <value>Join the queue · you are #{0}</value>
+  </data>
+  <data name="Booking.Taken.QueueNoNumber" xml:space="preserve">
+    <value>Join the queue</value>
+  </data>
+  <data name="Booking.Taken.Queued" xml:space="preserve">
+    <value>You are in the queue · #{0}. When a seat frees up, we will write.</value>
+  </data>
+  <data name="Booking.Taken.QueueFailed" xml:space="preserve">
+    <value>Could not join the queue. Try again.</value>
+  </data>
   <data name="Booking.Error.ClassFull" xml:space="preserve">
     <value>This class is now full.</value>
   </data>
@@ -1082,6 +1124,15 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Booking.Guest.Confirm" xml:space="preserve">
     <value>Confirm</value>
+  </data>
+  <data name="Booking.Guest.NoCodeLead" xml:space="preserve">
+    <value>Not arriving?</value>
+  </data>
+  <data name="Booking.Guest.NoCode" xml:space="preserve">
+    <value>Book without an account</value>
+  </data>
+  <data name="Booking.Guest.NoCodeNote" xml:space="preserve">
+    <value>The space gets your name and phone; FlowOS sends you no messages.</value>
   </data>
   <data name="Booking.Guest.ChangeNumber" xml:space="preserve">
     <value>Use a different number</value>
@@ -1316,13 +1367,13 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Copied</value>
   </data>
   <data name="PractitionerPublic.ActionFollow" xml:space="preserve">
-    <value>Follow</value>
+    <value>Add to favorites</value>
   </data>
   <data name="PractitionerPublic.ActionFollowing" xml:space="preserve">
-    <value>Following</value>
+    <value>In favorites</value>
   </data>
   <data name="PractitionerPublic.FollowFailed" xml:space="preserve">
-    <value>Could not change the subscription. Please try again.</value>
+    <value>Could not change your favorites. Please try again.</value>
   </data>
   <data name="PractitionerPublic.PrimaryCta" xml:space="preserve">
     <value>Book: {0}</value>
@@ -1772,7 +1823,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>No one has asked you for a session yet.</value>
   </data>
   <data name="Feed.ViewFavoritesFollows" xml:space="preserve">
-    <value>Following</value>
+    <value>Added</value>
   </data>
   <data name="Feed.ViewFavoritesInterest" xml:space="preserve">
     <value>Interest</value>
@@ -1851,6 +1902,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="OrderStatus.Cancelled" xml:space="preserve">
     <value>Cancelled</value>
+  </data>
+  <data name="OrderStatus.Issued" xml:space="preserve">
+    <value>Issued</value>
   </data>
   <data name="Feed.GroupMemberships" xml:space="preserve">
     <value>Memberships</value>
@@ -2234,7 +2288,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Nobody joined in this period.</value>
   </data>
   <data name="Clients.Erased" xml:space="preserve">
-    <value>Data erased</value>
+    <value>Deleted account</value>
   </data>
   <data name="ClientStatus.Active" xml:space="preserve">
     <value>Active</value>
@@ -2330,10 +2384,10 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Change disciplines →</value>
   </data>
   <data name="Feed.Practitioner.Follow" xml:space="preserve">
-    <value>Follow</value>
+    <value>Add to favorites</value>
   </data>
   <data name="Feed.Practitioner.Unfollow" xml:space="preserve">
-    <value>Following</value>
+    <value>In favorites</value>
   </data>
   <data name="Feed.Practitioner.MakeStudent" xml:space="preserve">
     <value>Add as student</value>
@@ -2781,7 +2835,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Practitioner</value>
   </data>
   <data name="Calendar.ProposeNoFollowed" xml:space="preserve">
-    <value>Follow a practitioner first, then you can propose a time to them.</value>
+    <value>Add a practitioner to your favorites first, then you can propose a time to them.</value>
   </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
     <value>Studio Unavailable</value>
@@ -4331,7 +4385,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Name, phone, e-mail, photo</value>
   </data>
   <data name="DataDeletion.Delete.Links" xml:space="preserve">
-    <value>Links with teachers, subscriptions, consents</value>
+    <value>Links with teachers, favorites, consents</value>
   </data>
   <data name="DataDeletion.Delete.Messages" xml:space="preserve">
     <value>Messages</value>
@@ -4368,6 +4422,48 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="DataDeletion.Key.Delete" xml:space="preserve">
     <value>Send the deletion request</value>
+  </data>
+  <data name="DataDeletion.Req.Eyebrow" xml:space="preserve">
+    <value>Deletion request · {0}</value>
+  </data>
+  <data name="DataDeletion.Req.Title" xml:space="preserve">
+    <value>We are working on your request</value>
+  </data>
+  <data name="DataDeletion.Req.Due" xml:space="preserve">
+    <value>By {0} at the latest. We will write when it is done.</value>
+  </data>
+  <data name="DataDeletion.Req.StepReceived" xml:space="preserve">
+    <value>Request received</value>
+  </data>
+  <data name="DataDeletion.Req.StepConfirmed" xml:space="preserve">
+    <value>Identity confirmed</value>
+  </data>
+  <data name="DataDeletion.Req.StepSpaces" xml:space="preserve">
+    <value>Spaces notified</value>
+  </data>
+  <data name="DataDeletion.Req.StepSpacesCount" xml:space="preserve">
+    <value>Spaces notified — {0} of {1}</value>
+  </data>
+  <data name="DataDeletion.Req.StepDeleted" xml:space="preserve">
+    <value>Deleted</value>
+  </data>
+  <data name="DataDeletion.Req.StepDeletedNote" xml:space="preserve">
+    <value>after that, signing in with this number creates a new account</value>
+  </data>
+  <data name="DataDeletion.Req.CancelNote" xml:space="preserve">
+    <value>Until the spaces are notified, the request can be cancelled. Bookings for future classes are cancelled after the deletion — the space returns the money by its own rules.</value>
+  </data>
+  <data name="DataDeletion.Req.NoCancelNote" xml:space="preserve">
+    <value>The spaces have been notified, so the request can no longer be cancelled here. Bookings for future classes are cancelled after the deletion — the space returns the money by its own rules.</value>
+  </data>
+  <data name="DataDeletion.Req.Cancel" xml:space="preserve">
+    <value>Cancel the request</value>
+  </data>
+  <data name="DataDeletion.Req.Cancelled" xml:space="preserve">
+    <value>The request is cancelled. Nothing was deleted.</value>
+  </data>
+  <data name="DataDeletion.Req.ErrSpacesNotified" xml:space="preserve">
+    <value>The spaces have just been notified, so the request can no longer be cancelled.</value>
   </data>
   <data name="DataDeletion.Key.Copy" xml:space="preserve">
     <value>Get a copy of my data</value>
@@ -4887,6 +4983,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Home.FooterGroupCommunity" xml:space="preserve">
     <value>Community</value>
+  </data>
+  <data name="Home.FooterGuides" xml:space="preserve">
+    <value>Guides</value>
   </data>
   <data name="Home.FooterGroupLegal" xml:space="preserve">
     <value>Legal</value>
@@ -5806,16 +5905,16 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Source</value>
   </data>
   <data name="Filter.SourceHelp" xml:space="preserve">
-    <value>You can pick several. “Followed” means the public classes of those you follow.</value>
+    <value>You can pick several. “Favorites” means the public classes of those you added to favorites.</value>
   </data>
   <data name="Calendar.SourceMine" xml:space="preserve">
     <value>My events</value>
   </data>
   <data name="Calendar.SourceTeachers" xml:space="preserve">
-    <value>Followed teachers</value>
+    <value>Favorite teachers</value>
   </data>
   <data name="Calendar.SourceSpaces" xml:space="preserve">
-    <value>Followed spaces</value>
+    <value>Favorite spaces</value>
   </data>
   <data name="Filter.Category.Status" xml:space="preserve">
     <value>Status</value>
@@ -6553,10 +6652,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>next — {0}</value>
   </data>
   <data name="PractitionerPublic.HeroFavorite" xml:space="preserve">
-    <value>Save</value>
+    <value>Add to favorites</value>
   </data>
   <data name="PractitionerPublic.HeroFavorited" xml:space="preserve">
-    <value>Saved</value>
+    <value>In favorites</value>
   </data>
   <data name="PractitionerPublic.HeroEditGalleryAria" xml:space="preserve">
     <value>Edit gallery</value>
@@ -6760,6 +6859,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Online and outdoors</value>
   </data>
   <data name="Home.TeacherBlock4Text" xml:space="preserve">
+    <value>A Google Meet link is made for you, or paste your own. In a hybrid class the student chooses: in the hall or online. For open-air classes give an address or a point on the map.</value>
+  </data>
+  <data name="Home.TeacherBlock4TextBefore" xml:space="preserve">
     <value>Online classes work with any video link. For open-air classes give an address or a point on the map.</value>
   </data>
   <data name="Home.TeacherBlock5Title" xml:space="preserve">
@@ -6820,6 +6922,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Page and widget</value>
   </data>
   <data name="Home.SpaceBlock6Text" xml:space="preserve">
+    <value>A space gets its own page in the catalogue of its city and district, which Google finds, and booking can be embedded in your site.</value>
+  </data>
+  <data name="Home.SpaceBlock6TextBefore" xml:space="preserve">
     <value>The space gets its own page, and booking can be embedded into your site.</value>
   </data>
   <data name="Home.SpaceMockTitle" xml:space="preserve">
@@ -6907,13 +7012,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Membership</value>
   </data>
   <data name="Home.StudentBlock3Text" xml:space="preserve">
-    <value>You always know how many classes are left and until which day the membership is valid. A reminder comes before the class.</value>
+    <value>You always know how many classes are left and until which day the membership is valid. A reminder comes before the class, and if a class is cancelled, the membership or the money comes back by itself.</value>
   </data>
   <data name="Home.StudentBlock4Title" xml:space="preserve">
     <value>Your teachers</value>
   </data>
   <data name="Home.StudentBlock4Text" xml:space="preserve">
-    <value>Follow teachers, and their classes in all spaces and online appear in your calendar. After a class you can answer «How did it go?», and the teacher can give a learning plan.</value>
+    <value>Follow teachers, and their classes in all spaces and online appear in your calendar. After a class you can answer «How did it go?», and the teacher can give a learning plan. The teacher's page shows how many classes they have already held.</value>
   </data>
   <data name="Home.StudentBlock5Title" xml:space="preserve">
     <value>Privacy</value>
@@ -7021,12 +7126,18 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Hall rental</value>
   </data>
   <data name="Home.Tool4Text" xml:space="preserve">
+    <value>halls for rent, rules, and booking from half an hour</value>
+  </data>
+  <data name="Home.Tool4TextBefore" xml:space="preserve">
     <value>halls for rent and their rules; requests — soon</value>
   </data>
   <data name="Home.Tool5Name" xml:space="preserve">
     <value>Online</value>
   </data>
   <data name="Home.Tool5Text" xml:space="preserve">
+    <value>a Google Meet link is made for you; in a hybrid class — in the hall or online</value>
+  </data>
+  <data name="Home.Tool5TextBefore" xml:space="preserve">
     <value>any link, hybrid, «Join» 15 minutes before</value>
   </data>
   <data name="Home.Tool6Name" xml:space="preserve">
@@ -7045,7 +7156,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Reminders</value>
   </data>
   <data name="Home.Tool8Text" xml:space="preserve">
-    <value>push, Telegram, e-mail; quiet hours — you decide</value>
+    <value>push, Telegram, SMS; quiet hours — you decide</value>
   </data>
   <data name="Home.Tool9Name" xml:space="preserve">
     <value>Alarm and conditions</value>
@@ -7057,19 +7168,22 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Page and widget</value>
   </data>
   <data name="Home.Tool10Text" xml:space="preserve">
+    <value>the /s and /p in the city and district catalogue; booking on your own site</value>
+  </data>
+  <data name="Home.Tool10TextBefore" xml:space="preserve">
     <value>the space's /s, the teacher's /p, booking on your own site</value>
   </data>
   <data name="Home.Tool11Name" xml:space="preserve">
     <value>Learning plans</value>
   </data>
   <data name="Home.Tool11Text" xml:space="preserve">
-    <value>steps for a student, «How did it go?» after a class</value>
+    <value>steps, a streak of weeks and badges for attendance</value>
   </data>
   <data name="Home.Tool12Name" xml:space="preserve">
     <value>Schedule import</value>
   </data>
   <data name="Home.Tool12Text" xml:space="preserve">
-    <value>from a table — every row checked</value>
+    <value>from a table or Google Calendar — every row checked</value>
   </data>
   <data name="Home.Tool13Name" xml:space="preserve">
     <value>Shop</value>
@@ -7099,13 +7213,25 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Access</value>
   </data>
   <data name="Home.Tool17Text" xml:space="preserve">
-    <value>administrators with separate rights</value>
+    <value>the owner and administrators with separate rights</value>
   </data>
   <data name="Home.Tool18Name" xml:space="preserve">
     <value>Student import</value>
   </data>
   <data name="Home.Tool18Text" xml:space="preserve">
-    <value>from a table, matched by phone</value>
+    <value>from a table or Google Contacts, matched by phone</value>
+  </data>
+  <data name="Home.Tool19Name" xml:space="preserve">
+    <value>Auto-cancel</value>
+  </data>
+  <data name="Home.Tool19Text" xml:space="preserve">
+    <value>too few bookings — the class is cancelled at the time you choose, and payment is returned</value>
+  </data>
+  <data name="Home.Tool20Name" xml:space="preserve">
+    <value>Connections</value>
+  </data>
+  <data name="Home.Tool20Text" xml:space="preserve">
+    <value>Google Calendar and Business Profile, Instagram and Facebook, Telegram</value>
   </data>
   <data name="Conversion.Req.Eyebrow" xml:space="preserve">
     <value>Bring FlowOS</value>
@@ -7369,7 +7495,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Sign in</value>
   </data>
   <data name="PractitionerPublic.FollowSheetTitle" xml:space="preserve">
-    <value>Sign in to add to favourites</value>
+    <value>Sign in to add to favorites</value>
   </data>
   <data name="Detail.WhoCame.Title" xml:space="preserve">
     <value>Who came</value>
@@ -7535,6 +7661,18 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="BookingLink.NotFound.Text" xml:space="preserve">
     <value>This link does not work. Check that it was copied in full.</value>
+  </data>
+  <data name="BookingLink.ExpiredLead" xml:space="preserve">
+    <value>The personal link to your booking no longer opens.</value>
+  </data>
+  <data name="BookingLink.ExpiredWhat" xml:space="preserve">
+    <value>Link to a booking</value>
+  </data>
+  <data name="BookingLink.ExpiredReason" xml:space="preserve">
+    <value>the term of the link ended, 30 days after the class</value>
+  </data>
+  <data name="BookingLink.ExpiredAction" xml:space="preserve">
+    <value>To FlowOS</value>
   </data>
   <data name="Detail.TakeSeat.Aria" xml:space="preserve">
     <value>A seat for you</value>
@@ -8321,6 +8459,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Catalogue.AllDirections" xml:space="preserve">
     <value>All</value>
   </data>
+  <data name="Catalogue.Guides" xml:space="preserve">
+    <value>Guides:</value>
+  </data>
+  <data name="Catalogue.Guide" xml:space="preserve">
+    <value>Guide:</value>
+  </data>
   <data name="Catalogue.Day.today" xml:space="preserve">
     <value>Today</value>
   </data>
@@ -8338,6 +8482,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Catalogue.MoreLine" xml:space="preserve">
     <value>More {0} ›</value>
+  </data>
+  <data name="Catalogue.SpaceGuideLine" xml:space="preserve">
+    <value>In the guide: {0} ›</value>
   </data>
   <data name="Catalogue.HelpLine" xml:space="preserve">
     <value>See classes in the catalogue ›</value>
@@ -8653,5 +8800,164 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="TrustReflection.CreditedStep" xml:space="preserve">
     <value>step {0} of {1}</value>
+  </data>
+  <data name="Detail.PayMethod.CashOff" xml:space="preserve">
+    <value>this space does not take cash</value>
+  </data>
+  <data name="Detail.PayWay.OnSiteNoCash" xml:space="preserve">
+    <value>no cash here</value>
+  </data>
+  <data name="Booking.Guest.Code.AttemptsOne" xml:space="preserve">
+    <value>Code doesn't match · {0} attempt left</value>
+  </data>
+  <data name="Booking.Guest.Code.AttemptsFew" xml:space="preserve">
+    <value>Code doesn't match · {0} attempts left</value>
+  </data>
+  <data name="Booking.Guest.Code.AttemptsMany" xml:space="preserve">
+    <value>Code doesn't match · {0} attempts left</value>
+  </data>
+  <data name="Booking.Guest.Code.Resend" xml:space="preserve">
+    <value>Send again</value>
+  </data>
+  <data name="Booking.Guest.Code.ResendIn" xml:space="preserve">
+    <value>in {0}</value>
+  </data>
+  <data name="Booking.Guest.Code.ResendReady" xml:space="preserve">
+    <value>You can send the code again</value>
+  </data>
+  <data name="SignIn.Resend" xml:space="preserve">
+    <value>Send again</value>
+  </data>
+  <data name="SignIn.ResendIn" xml:space="preserve">
+    <value>in {0}</value>
+  </data>
+  <data name="SignIn.CodeNotArriving" xml:space="preserve">
+    <value>Not arriving? Check that the number is right.</value>
+  </data>
+  <data name="ExpiredLink.What" xml:space="preserve">
+    <value>What it was</value>
+  </data>
+  <data name="ExpiredLink.IdentityReason" xml:space="preserve">
+    <value>expired or already used</value>
+  </data>
+  <data name="ExpiredLink.ReasonExpired" xml:space="preserve">
+    <value>it has expired</value>
+  </data>
+  <data name="ExpiredLink.ReasonUsed" xml:space="preserve">
+    <value>it was already used</value>
+  </data>
+  <data name="ExpiredLink.Note" xml:space="preserve">
+    <value>The same goes for any old link.</value>
+  </data>
+  <data name="ExpiredLink.SendNew" xml:space="preserve">
+    <value>Send a new one</value>
+  </data>
+  <data name="ResetPassword.ExpiredLead" xml:space="preserve">
+    <value>This new-password link no longer works.</value>
+  </data>
+  <data name="ResetPassword.ExpiredWhat" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="VerifyEmail.ExpiredLead" xml:space="preserve">
+    <value>This e-mail confirmation link no longer works.</value>
+  </data>
+  <data name="VerifyEmail.ExpiredWhat" xml:space="preserve">
+    <value>E-mail confirmation</value>
+  </data>
+  <data name="SignIn.ExpiredLead" xml:space="preserve">
+    <value>This Telegram sign-in link no longer works.</value>
+  </data>
+  <data name="SignIn.ExpiredWhat" xml:space="preserve">
+    <value>Sign-in through Telegram</value>
+  </data>
+  <data name="SignIn.ExpiredAction" xml:space="preserve">
+    <value>Sign in again</value>
+  </data>
+  <data name="PasswordRules.Label" xml:space="preserve">
+    <value>Password rules</value>
+  </data>
+  <data name="PasswordRules.Met" xml:space="preserve">
+    <value>done</value>
+  </data>
+  <data name="PasswordRules.Unmet" xml:space="preserve">
+    <value>not yet</value>
+  </data>
+  <data name="PasswordRules.Length" xml:space="preserve">
+    <value>At least {0} characters</value>
+  </data>
+  <data name="PasswordRules.CaseBoth" xml:space="preserve">
+    <value>An upper and a lower case letter</value>
+  </data>
+  <data name="PasswordRules.CaseUpper" xml:space="preserve">
+    <value>An upper case letter</value>
+  </data>
+  <data name="PasswordRules.CaseLower" xml:space="preserve">
+    <value>A lower case letter</value>
+  </data>
+  <data name="PasswordRules.KindBoth" xml:space="preserve">
+    <value>A digit and a symbol</value>
+  </data>
+  <data name="PasswordRules.KindDigit" xml:space="preserve">
+    <value>A digit</value>
+  </data>
+  <data name="PasswordRules.KindSymbol" xml:space="preserve">
+    <value>A symbol</value>
+  </data>
+  <data name="ResetPassword.For" xml:space="preserve">
+    <value>For {0}.</value>
+  </data>
+  <data name="ResetPassword.Hint" xml:space="preserve">
+    <value>After the change we sign you out of all other devices — you stay on this one.</value>
+  </data>
+  <data name="ResetPassword.Key" xml:space="preserve">
+    <value>Save and sign in</value>
+  </data>
+  <data name="CheckMail.Title" xml:space="preserve">
+    <value>Check your mail</value>
+  </data>
+  <data name="CheckMail.Lead.Reset" xml:space="preserve">
+    <value>We sent a link for a new password to {0}.</value>
+  </data>
+  <data name="CheckMail.Lead.Reset.NoAddress" xml:space="preserve">
+    <value>We sent a link for a new password.</value>
+  </data>
+  <data name="CheckMail.Lead.Confirm" xml:space="preserve">
+    <value>We sent a letter to {0}. Open it and click the link to confirm the address.</value>
+  </data>
+  <data name="CheckMail.Lead.Confirm.NoAddress" xml:space="preserve">
+    <value>We sent a letter. Open it and click the link to confirm the address.</value>
+  </data>
+  <data name="CheckMail.Term" xml:space="preserve">
+    <value>It works for {0}.</value>
+  </data>
+  <data name="CheckMail.Term.Day" xml:space="preserve">
+    <value>1 day</value>
+  </data>
+  <data name="CheckMail.Term.Hour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="CheckMail.Term.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="CheckMail.Hint.Spam" xml:space="preserve">
+    <value>No letter? Look in Spam and Promotions</value>
+  </data>
+  <data name="CheckMail.Hint.WrongAddress.Before" xml:space="preserve">
+    <value>Wrong address — </value>
+  </data>
+  <data name="CheckMail.Hint.WrongAddress.Link" xml:space="preserve">
+    <value>change it</value>
+  </data>
+  <data name="CheckMail.Hint.Phone" xml:space="preserve">
+    <value>You can sign in by phone — no password needed</value>
+  </data>
+  <data name="CheckMail.Resend" xml:space="preserve">
+    <value>Send again</value>
+  </data>
+  <data name="CheckMail.ResendIn" xml:space="preserve">
+    <value>· in {0}</value>
+  </data>
+  <data name="CheckMail.SignInByPhone" xml:space="preserve">
+    <value>Sign in by phone</value>
   </data>
 </root>

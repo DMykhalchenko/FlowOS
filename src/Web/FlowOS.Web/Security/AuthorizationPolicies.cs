@@ -36,6 +36,12 @@ public static class AuthorizationPolicies
     /// </remarks>
     public const string PlatformAdmin = "platform.admin";
 
+    /// <summary>
+    /// DEC-319 (#7580): the privacy requests and the legal documents — an Owner, an Admin, or a holder of the right «Юрист» at ANY grade
+    /// (a Support person with the right reaches them; a Support person without it does not).
+    /// </summary>
+    public const string PlatformLegal = "platform.legal";
+
     // DEC-138: the graded operator roles. A policy names the LOWEST role that may act and admits every role
     // at or above it, so each is built from PlatformRoleHierarchy.AtOrAbove and cannot drift from the ranking.
     // PlatformAdmin above is the Admin level and is unchanged; these are the three levels around it.

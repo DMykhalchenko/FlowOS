@@ -40,6 +40,10 @@
    checkbox-ON branch below uses. Booking-module-scoped handlers (own DbContext from Identity's), so
    directly injected on the circuit like CreateBookingHandler above, not resolved per-scope. *@
 @inject ResolveOrCreateUnlinkedClientHandler ResolveUnlinkedClient
+@inject FlowOS.Modules.CRM.Application.Commands.GiveMarketingConsentHandler GiveMarketingConsent
+@* DEC-282 (D28-T1, T2; board SpaceBookTaken) — the lost last seat: the queue position is read here, and a guest with no account joins the queue as the unlinked client the booking just made. *@
+@inject FlowOS.Modules.Booking.Application.Queries.IWaitlistRepository Waitlist
+@inject FlowOS.Modules.Booking.Application.Commands.JoinWaitlistHandler JoinGuestWaitlist
 @* #6214's own verification commands — Platform-module-scoped, same direct-inject precedent as above. *@
 @inject SendPhoneVerificationCodeHandler SendGuestOtp
 @inject VerifyPhoneVerificationCodeHandler VerifyGuestOtp
@@ -60,6 +64,7 @@
 @inject FlowOS.Web.Booking.PublicBookingCircuitClientIp CircuitClientIp
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject FlowOS.Web.Booking.IBookingPersonalLinkClient PersonalLink
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 
 @* #7319 3b-2 — embedded over `/p`, the page above owns the title and the head. *@
 @if (ReturnHref is null)
@@ -137,7 +142,7 @@ else if (_state == BookState.SignInRequired)
         @* #7319 3d (boards SpaceBook, DeskSpaceBook): the sheet stands over the space's own page — dimmed on a phone, narrowed beside the panel from 1024. *@
         <StudioPublicHomePage Slug="@Slug" Embedded="true" PanelOpen="true" />
     }
-    <div class="bk-sheet-page" data-track-event="@(_interactive ? "begin_booking" : null)">
+    <div class="bk-sheet-page">
         <a class="bk-sheet-scrim bk-sheet-scrim--over" href="@ScrimHref" aria-label="@Localizer["Detail.Close"]">
         </a>
 
@@ -155,6 +160,18 @@ else if (_state == BookState.SignInRequired)
             </div>
             @DescriptionBlock
 
+            @if (_guestTaken)
+            {
+                @* DEC-282 (D28-T1, T2; board SpaceBookTaken) — the last seat went while the form was open: the plate, the name and the phone kept (nothing to type again), the queue key. *@
+                @TakenPlate(signedIn: false)
+                <div class="bk-guest-pair">
+                    <FlowLineField LabelUp="true" Label="@Localizer["Booking.Guest.Name"]" Name="fullname" Type="text" @bind-Value="_guestFullName" AdditionalAttributes="@ReadOnlyField" />
+                    <FlowLineField LabelUp="true" Label="@Localizer["Booking.Guest.Phone"]" Name="phone" Type="tel" @bind-Value="_guestPhone" AdditionalAttributes="@ReadOnlyField" />
+                </div>
+                @QueueKey(signedIn: false)
+            }
+            else
+            {
             @if (_guestErrorKey is not null)
             {
                 <div class="bk-error-box @(_guestErrorKey == "phone_claim_sent" ? "bk-error-box--info" : null)" role="@(_guestErrorKey == "phone_claim_sent" ? "status" : "alert")">
@@ -243,13 +260,25 @@ else if (_state == BookState.SignInRequired)
                         @Localizer["Booking.Guest.HaveAccount"] <span class="bk-guest-signin-cta">@Localizer["Booking.Guest.SignInShort"] ›</span>
                     </button>
 
-                    <div class="bk-guest-register">
-                        <span class="bk-guest-register-tx">
-                            <span class="bk-guest-register-name">@Localizer["Booking.Guest.Account"]</span>
-                            <span class="bk-guest-register-hint">@Localizer["Booking.Guest.AccountHint"]</span>
-                        </span>
-                        <FlowSwitch Checked="_guestRegister" aria-label="@Localizer["Booking.Guest.Account"]" OnToggle="() => _guestRegister = !_guestRegister" />
-                    </div>
+                    @* DEC-276 / DEC-281 (boards SpaceBookPractitioner, DeskSpaceBookPractitioner, #7494): a class a PRACTITIONER owns has no account-less path, so the switch is not offered and the account is on. *@
+                    @if (!OwnedByPractitioner)
+                    {
+                        @* DEC-281 item 2 (board SpaceBook, row «Новини простору»): its own consent, off by default; it sits on the studio's Client, so a practitioner's class (no Client, #7542) does not offer it. *@
+                        <div class="bk-guest-register">
+                            <span class="bk-guest-register-tx">
+                                <span class="bk-guest-register-name">@Localizer["Booking.Guest.Account"]</span>
+                                <span class="bk-guest-register-hint">@Localizer["Booking.Guest.AccountHint"]</span>
+                            </span>
+                            <FlowSwitch Checked="_guestRegister" aria-label="@Localizer["Booking.Guest.Account"]" OnToggle="() => _guestRegister = !_guestRegister" />
+                        </div>
+                        <div class="bk-guest-register bk-guest-news">
+                            <span class="bk-guest-register-tx">
+                                <span class="bk-guest-register-name">@Localizer["Booking.Guest.News"]</span>
+                                <span class="bk-guest-register-hint">@Localizer["Booking.Guest.NewsHint"]</span>
+                            </span>
+                            <FlowSwitch Checked="_guestNews" aria-label="@Localizer["Booking.Guest.News"]" OnToggle="() => _guestNews = !_guestNews" />
+                        </div>
+                    }
 
                     <button class="@ConfirmClass" disabled="@_guestSending" @onclick="SubmitGuestPhoneAsync">
                         <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
@@ -277,6 +306,7 @@ else if (_state == BookState.SignInRequired)
                        SignIn) exactly like FullName above: the [FromForm] binder 400s a MISSING field, so omitting
                        it broke every SignIn POST (CI on #8042). It binds as a string (see BookingGuestRegisterRequest),
                        so an empty value is accepted and read as null → the door's auto-resolve. *@
+                    <input type="hidden" name="MarketingNews" value="@(_guestNews && !OwnedByPractitioner ? "true" : string.Empty)" />
                     <input type="hidden" name="PaymentWay"
                            value="@(_guestStanding == FlowOS.Web.Booking.PublicBookingPhoneStanding.SignIn ? string.Empty : _payWay.ToString())" />
 
@@ -285,8 +315,18 @@ else if (_state == BookState.SignInRequired)
                                    Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
                                    @bind-Value="_guestCode" />
 
-                    <button type="submit" class="@ConfirmClass"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" /><span class="bk-confirm-text">@Localizer["Booking.Guest.Confirm"]</span></button>
+                    <button type="submit" class="@ConfirmClass" disabled="@GuestCodeLocked"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" /><span class="bk-confirm-text">@Localizer["Booking.Guest.Confirm"]</span></button>
+                    <PhoneCodeResend AvailableAt="@_resendAvailableAt" Disabled="@_guestSending" OnResend="ResendGuestCodeAsync" />
                     <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                    @* DEC-282 item 5 (board SpaceBookCode) — a booking with NO code: the space gets the name and the phone, FlowOS sends nothing. *@
+                    @if (CanBookWithoutCode)
+                    {
+                        <div class="bk-nocode">
+                            <span class="bk-nocode-lead">@Localizer["Booking.Guest.NoCodeLead"]</span>
+                            <button type="button" class="bk-back-link" disabled="@_guestSending" @onclick="BookGuestWithoutCodeAsync">@Localizer["Booking.Guest.NoCode"]</button>
+                            <span class="bk-nocode-note">@Localizer["Booking.Guest.NoCodeNote"]</span>
+                        </div>
+                    }
                     @GuestConsentLine
                 </form>
             }
@@ -299,13 +339,24 @@ else if (_state == BookState.SignInRequired)
                                    Autocomplete="one-time-code" inputmode="numeric" MaxLength="6" Required="true"
                                    @bind-Value="_guestCode" />
 
-                    <button class="@ConfirmClass" disabled="@_guestSending" @onclick="VerifyAndBookGuestAsync">
+                    <button class="@ConfirmClass" disabled="@(_guestSending || GuestCodeLocked)" @onclick="VerifyAndBookGuestAsync">
                         <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
                         <span class="bk-confirm-text">@(_guestSending ? (GuestPaysByCard ? Localizer["Booking.Guest.GoingToPay", PublicPriceDisplay.Format(GuestChargeKopecks!.Value)] : Localizer["Booking.Submitting"]) : Localizer["Booking.Guest.Confirm"])</span>
                     </button>
+                    <PhoneCodeResend AvailableAt="@_resendAvailableAt" Disabled="@_guestSending" OnResend="ResendGuestCodeAsync" />
                     <button type="button" class="bk-back-link" @onclick="BackToGuestPhone">@Localizer["Booking.Guest.ChangeNumber"]</button>
+                    @* DEC-282 item 5 (board SpaceBookCode) — a booking with NO code: the space gets the name and the phone, FlowOS sends nothing. *@
+                    @if (CanBookWithoutCode)
+                    {
+                        <div class="bk-nocode">
+                            <span class="bk-nocode-lead">@Localizer["Booking.Guest.NoCodeLead"]</span>
+                            <button type="button" class="bk-back-link" disabled="@_guestSending" @onclick="BookGuestWithoutCodeAsync">@Localizer["Booking.Guest.NoCode"]</button>
+                            <span class="bk-nocode-note">@Localizer["Booking.Guest.NoCodeNote"]</span>
+                        </div>
+                    }
                     @GuestConsentLine
                 </div>
+            }
             }
         </section>
 
@@ -325,7 +376,7 @@ else if (_state == BookState.GuestConfirmed)
        canon spec's own Discrepancies note for why online prepay is out of THIS task's scope for a guest
        who never got a cookie to resume a checkout with. *@
     <div class="bk-shell @(ReturnHref is null ? "" : "bk-over-page")">
-        <div class="bk-success-box" data-track-event="@(_interactive ? "complete_booking" : null)" data-track-pay="none">
+        <div class="bk-success-box">
             <div class="bk-success-icon" aria-hidden="true">✓</div>
             <h1 class="bk-success-title">@Localizer["Booking.Confirmed"]</h1>
             <div class="bk-slot-card bk-slot-card--confirmed">
@@ -359,7 +410,7 @@ else if (_state == BookState.GuestConfirmed)
 else if (_state == BookState.Success)
 {
     <div class="bk-shell">
-        <div class="bk-success-box" data-track-event="@(_interactive ? "complete_booking" : null)" data-track-pay="direct">
+        <div class="bk-success-box">
             <div class="bk-success-icon" aria-hidden="true">✓</div>
             <h1 class="bk-success-title">@Localizer["Booking.Confirmed"]</h1>
             <div class="bk-slot-card bk-slot-card--confirmed">
@@ -384,7 +435,7 @@ else if (_state == BookState.AlreadyBooked)
 {
     @* #7268 — the visitor already holds this seat. Until this state they were shown the ordinary form, and
        its Confirm key answered `booking.duplicate_active_booking` — the page asked a question whose answer
-       it already had. Not a conversion: nothing was booked on this visit, so no complete_booking marker. *@
+       it already had. Not a conversion: nothing was booked on this visit. *@
     <div class="bk-shell">
         <div class="bk-success-box">
             <div class="bk-success-icon" aria-hidden="true">✓</div>
@@ -413,7 +464,7 @@ else if (_state == BookState.Cancelled)
        money was paid and comes back (the free window); the guest's «Створити обліковий запис» line is not drawn for a
        signed-in student. *@
     <div class="bk-shell">
-        <div class="bk-success-box" data-track-pay="none">
+        <div class="bk-success-box">
             <h1 class="bk-success-title bk-cancelled-title">@Localizer["Booking.Cancelled.Title"]</h1>
             <p class="bk-cancelled-what">@Slot!.Title, @CancelledWhen.</p>
             <div class="bk-cancelled-rows">
@@ -457,7 +508,7 @@ else if (_state == BookState.Returned)
        settling callback is server-to-server and races the student's own redirect home. Claiming
        "paid" here because the browser came back would be a guess dressed as a receipt. *@
     <div class="bk-shell">
-        <div class="bk-success-box" data-track-event="@(_interactive ? "complete_booking" : null)" data-track-pay="online_return">
+        <div class="bk-success-box">
             <div class="bk-success-icon" aria-hidden="true">✓</div>
             <h1 class="bk-success-title">@Localizer["Booking.Confirmed"]</h1>
             <div class="bk-slot-card bk-slot-card--confirmed">
@@ -526,7 +577,7 @@ else
         @* #7319 3d (boards SpaceBook, DeskSpaceBook): the sheet stands over the space's own page — dimmed on a phone, narrowed beside the panel from 1024. *@
         <StudioPublicHomePage Slug="@Slug" Embedded="true" PanelOpen="true" />
     }
-    <div class="bk-sheet-page" data-track-event="@(_interactive ? "begin_booking" : null)">
+    <div class="bk-sheet-page">
         <a class="bk-sheet-scrim bk-sheet-scrim--over" href="@ScrimHref" aria-label="@Localizer["Detail.Close"]">
         </a>
 
@@ -660,7 +711,7 @@ else
                                 <span class="flow-radio-mark" aria-hidden="true"></span>
                                 <span class="bk-pay-way-text">
                                     <span class="bk-pay-way-name">@Localizer["Booking.Way.Membership"]</span>
-                                    <span class="bk-pay-way-why">@Localizer[_membershipNotCovering ? "Booking.Way.MembershipNotCovering" : "Booking.Way.MembershipNone"]</span>
+                                    <span class="bk-pay-way-why">@Localizer[_membershipNotCovering ? FlowOS.Web.Booking.PlanScopePhrase.ResourceKey(_notCoveringArea) : "Booking.Way.MembershipNone"]</span>
                                 </span>
                                 <span class="bk-pay-way-amount">—</span>
                             </button>
@@ -668,17 +719,25 @@ else
                     </div>
                 }
 
-                @if (_errorKey is not null)
+                @if (_errorKey == SlotFullKey)
                 {
-                    <div class="bk-error-box" role="alert">
-                        <p>@ErrorMessage</p>
-                    </div>
+                    @TakenPlate(signedIn: true)
+                    @QueueKey(signedIn: true)
                 }
+                else
+                {
+                    @if (_errorKey is not null)
+                    {
+                        <div class="bk-error-box" role="alert">
+                            <p>@ErrorMessage</p>
+                        </div>
+                    }
 
-                <button class="@ConfirmClass" disabled="@(_isSubmitting || !CanConfirm)" @onclick="ConfirmAsync">
+                    <button class="@ConfirmClass" disabled="@(_isSubmitting || !CanConfirm)" @onclick="ConfirmAsync">
                         <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
                         <span class="bk-confirm-text">@(_isSubmitting ? Localizer["Booking.Submitting"] : ConfirmLabel)</span>
                     </button>
+                }
             </div>
         </section>
     </div>
@@ -716,6 +775,10 @@ else
 
     [SupplyParameterFromQuery(Name = "guestError")]
     public string? GuestErrorQuery { get; set; }
+
+    // DEC-282 item 3 — the tries a wrong code left, carried back by the register door that verified it.
+    [SupplyParameterFromQuery(Name = "guestAttemptsLeft")]
+    public string? GuestAttemptsLeftQuery { get; set; }
 
     // DEC-365 (#7378) — the masked email a claim letter went to, carried back by the register door. Shown only when it has the exact shape the door
     // writes: a query value is anybody's, and «we sent a letter to …» with free text in it is a phishing line.
@@ -998,6 +1061,139 @@ else
     private string? _guestFullName;
     private string? _guestEmail;
     private bool _guestRegister = true;
+
+    // DEC-282 (D28-T1, T2) — the lost last seat. `booking.class_is_full` is NOT a failure of the visitor's input: the name and the phone stay, and the way forward is the queue.
+    private const string SlotFullKey = "booking.class_is_full";
+    private static readonly Dictionary<string, object> ReadOnlyField = new() { ["readonly"] = "readonly" };
+    private bool _guestTaken;
+    private FlowOS.Modules.CRM.Domain.ValueObjects.ClientId? _guestClient;
+    // DEC-282 item 5 — whether the phone the client above was made with was proved by a code; the queue is joined with the same fact, never a claimed one.
+    private bool _guestPhoneConfirmed = true;
+    private int? _queueAhead;
+    private bool _queueJoined;
+    private int _queueJoinedAt;
+    private bool _queueJoining;
+    private string? _queueError;
+
+    // DEC-281 item 2 — «Новини простору», off by default.
+    private bool _guestNews;
+
+    // The switch only ever turns the account OFF; a practitioner's class never offers it, so _guestRegister stays at its default, true.
+    private RenderFragment TakenPlate(bool signedIn) => @<text>
+        <div class="bk-taken" role="alert">
+            <div class="bk-taken-title">@Localizer["Booking.Taken.Title"]</div>
+            <div class="bk-taken-text">@Localizer[signedIn ? "Booking.Taken.TextSignedIn" : "Booking.Taken.TextGuest"]</div>
+        </div>
+        <a class="bk-taken-other" href="/s/@Slug/classes">@Localizer["Booking.Taken.Other"] ›</a>
+    </text>;
+
+    // The main key: «Стати в чергу · ви N-а»; once joined it is a plain line, not a key to press twice.
+    private RenderFragment QueueKey(bool signedIn) => @<text>
+        @if (_queueJoined)
+        {
+            <p class="bk-pay-status" role="status">@string.Format(Localizer["Booking.Taken.Queued"].Value, _queueJoinedAt)</p>
+        }
+        else
+        {
+            @if (_queueError is not null)
+            {
+                <div class="bk-error-box" role="alert"><p>@Localizer[_queueError]</p></div>
+            }
+            <button class="@ConfirmClass" disabled="@_queueJoining" @onclick="() => JoinQueueAsync(signedIn)">
+                <AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" />
+                <span class="bk-confirm-text">@(_queueAhead is { } ahead ? string.Format(Localizer["Booking.Taken.Queue"].Value, ahead + 1) : Localizer["Booking.Taken.QueueNoNumber"].Value)</span>
+            </button>
+        }
+    </text>;
+
+    private async Task LoadQueueAheadAsync()
+    {
+        if (Slot is null)
+            return;
+        try
+        {
+            _queueAhead = await Waitlist.CountQueuedForSlotAsync(Slot.TenantId, new SlotId(SlotId), CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A failed read shows the key without a number rather than a made-up one.
+            _queueAhead = null;
+        }
+    }
+
+    private async Task JoinQueueAsync(bool signedIn)
+    {
+        if (_queueJoining || _queueJoined || Slot is null)
+            return;
+
+        _queueJoining = true;
+        _queueError = null;
+        try
+        {
+            var joined = signedIn ? await JoinSignedInQueueAsync() : await JoinGuestQueueAsync();
+            if (joined)
+            {
+                _queueJoinedAt = (_queueAhead ?? 0) + 1;
+                _queueJoined = true;
+            }
+            else
+            {
+                _queueError = "Booking.Taken.QueueFailed";
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Joining the queue of slot {SlotId} failed", SlotId);
+            _queueError = "Booking.Taken.QueueFailed";
+        }
+        finally
+        {
+            _queueJoining = false;
+        }
+    }
+
+    private async Task<bool> JoinSignedInQueueAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return false;
+
+        var auth = await AuthenticationStateTask;
+        var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (actorRaw is null || !Guid.TryParse(actorRaw, out var actorGuid))
+            return false;
+
+        var email = auth.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? string.Empty;
+        return await EventDetail.JoinWaitlistAsync(SlotId, new PlatformActorId(actorGuid), email, CancellationToken.None) == RegisterOutcome.Waitlisted;
+    }
+
+    // The code was spent making the unlinked Client; the queue is joined AS that client, so nothing is asked twice.
+    private async Task<bool> JoinGuestQueueAsync()
+    {
+        if (_guestClient is not { } client || Slot is null)
+            return false;
+
+        try
+        {
+            await JoinGuestWaitlist.HandleAsync(
+                new JoinWaitlistCommand(
+                    Slot.TenantId, BookingSubject.OfClient(new ClientId(client.Value)), new SlotId(SlotId), Slot.Capacity, Slot.StartUtc,
+                    SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false,
+                    BookerEmailNotConfirmed: _guestPhoneConfirmed, BookerHasVerifiedPhone: _guestPhoneConfirmed),
+                CancellationToken.None);
+            return true;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "booking.duplicate_waitlist_entry")
+        {
+            return true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            LogRefusal(ex.Message, bookingId: null, RefusalSurface.ErrorBox);
+            return false;
+        }
+    }
+
+    private bool OwnedByPractitioner => Slot?.Owner.Kind == FlowOS.Modules.Scheduling.Domain.ValueObjects.SlotOwnerKind.Practitioner;
     private GuestStep _guestStep = GuestStep.Phone;
     private FlowLineField? _guestField;
     private GuestStep? _guestFocusedStep;
@@ -1005,6 +1201,12 @@ else
     private string? _guestCode;
     private bool _guestSending;
     private string? _guestErrorKey;
+
+    // DEC-282 items 3–4 (D28-C1/C2) — what the server said about the code step: the tries a wrong code left, and the moment
+    // the next send is allowed. The server is the authority for both; the page only shows them.
+    private int? _guestAttemptsLeft;
+    private DateTimeOffset? _resendAvailableAt;
+    private bool GuestCodeLocked => _guestAttemptsLeft == 0 || _guestErrorKey == FlowOS.Web.Booking.PhoneCodeCopy.AttemptsExceededKey;
 
     // #7408 — the payment WAY the guest picked on Phase 1b (DEC-240/281). Default is the honest full price
     // («Разово»); the visitor opts into a trial or a membership. Shown only on the account-creating flow
@@ -1060,6 +1262,8 @@ else
         _guestStanding = null;
         _guestCode = null;
         _guestErrorKey = null;
+        _guestAttemptsLeft = null;
+        _resendAvailableAt = null;
     }
 
     // #3881 — a checkout refusal that lands AFTER the seat is reserved. It is not the error box's business:
@@ -1093,18 +1297,10 @@ else
     private bool _hasMembership;
     // #6815 — holds a membership that excludes this individual session; stated, never offered.
     private bool _membershipNotCovering;
+    private FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope _notCoveringArea;
 
-    // #5661 — see docs/architecture/seo-analytics-attribution.md's Known emission defect note. Gates
-    // every data-track-event marker this page renders from OnParametersSetAsync (page load) rather
-    // than from a click handler: begin_booking, the Returned state's complete_booking (reached only by
-    // a return-from-checkout redirect, never a click), and the Success state's complete_booking when
-    // TryResumeOwedPaymentAsync resolves it on load (an already-held seat with a payment refusal, e.g.
-    // a demo tenant's LiqPay credential) rather than from ConfirmAsync's own click. Set true only once
-    // the interactive circuit's own first render has happened (OnAfterRender never runs during
-    // prerender), so none of these are ever present in the prerendered HTML, and blazor.web.js's
-    // reconnect swap can no longer make gtm-loader.js's per-element dedup see two elements for the
-    // same visit. ConfirmAsync's own Success/PayRedirect transitions are unaffected — by the time a
-    // visitor can click Confirm, _interactive is already true.
+    // True once the interactive circuit's own first render has happened (OnAfterRender never runs during prerender). The guest field is focused
+    // only then. DEC-331: the booking carries no GTM event marker — the funnel is counted by the server (EventRollup).
     private bool _interactive;
 
     // The viewer's confirmed booking for this slot, as the last owed-payment check found it (#7268).
@@ -1318,6 +1514,8 @@ else
         "auth.phone_otp_already_used" => Localizer["Booking.Guest.Error.OtpAlreadyUsed"],
         "auth.phone_otp_expired" => Localizer["Booking.Guest.Error.OtpExpired"],
         "auth.phone_otp_attempts_exceeded" => Localizer["Booking.Guest.Error.OtpAttemptsExceeded"],
+        "auth.phone_otp_incorrect" when _guestAttemptsLeft == 0 => Localizer["Booking.Guest.Error.OtpAttemptsExceeded"],
+        "auth.phone_otp_incorrect" when _guestAttemptsLeft is > 0 and var left => FlowOS.Web.Booking.PhoneCodeCopy.AttemptsLeftText(Localizer, left),
         "auth.phone_otp_incorrect" => Localizer["Booking.Guest.Error.OtpIncorrect"],
         "create_failed" => Localizer["Booking.Guest.Error.CreateFailed"],
         "phone_held_by_another_sign_in" => Localizer["Booking.Guest.Error.PhoneHeldElsewhere"],
@@ -1430,6 +1628,9 @@ else
                 _guestEmail = GuestEmailQuery;
                 _guestRegister = true; // only the door (sign-in or registration) ever redirects back here
                 _guestErrorKey = string.IsNullOrWhiteSpace(GuestErrorQuery) ? null : GuestErrorQuery;
+                _guestAttemptsLeft = _guestErrorKey == FlowOS.Web.Booking.PhoneCodeCopy.IncorrectKey
+                    ? FlowOS.Web.Booking.PhoneCodeCopy.ParseAttemptsLeft(GuestAttemptsLeftQuery)
+                    : null;
 
                 // #6230 — a standing refusal from the door spent no code, so there is nothing to type into
                 // Phase 2: the visitor lands back on the phone step, with the refusal and its sign-in link.
@@ -1549,6 +1750,8 @@ else
         // studio that stopped taking bookings): it lands here with the reason, which the form then states.
         if (!string.IsNullOrWhiteSpace(GuestErrorQuery))
             _errorKey ??= GuestErrorQuery;
+        if (_errorKey == SlotFullKey)
+            await LoadQueueAheadAsync();
 
         // #4022 — resolved before Ready renders, so the pay-step this viewer is about to see already
         // reflects a membership rather than showing the slot's full price and a pay-method question that
@@ -1729,8 +1932,15 @@ else
         var membershipId = await UsableMembership.FindForAsync(Slot.TenantId, client.Id.Value, SlotId, CancellationToken.None);
         // #6815 — resolved from the same lookup in the same pass, so the note and the (absent) coverage line
         // cannot both show; the pay step below it is the ordinary one either way.
-        _membershipNotCovering = membershipId is null
-            && await UsableMembership.HoldsNonCoveringMembershipAsync(Slot.TenantId, client.Id.Value, SlotId, CancellationToken.None);
+        _membershipNotCovering = false;
+        _notCoveringArea = FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope.None;
+        if (membershipId is null)
+        {
+            // #10467 — the line names the area of the class the plan does not cover; None keeps the generic phrase.
+            _notCoveringArea = await UsableMembership.NonCoveringAreaAsync(Slot.TenantId, client.Id.Value, SlotId, CancellationToken.None);
+            _membershipNotCovering = _notCoveringArea != FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope.None
+                || await UsableMembership.HoldsNonCoveringMembershipAsync(Slot.TenantId, client.Id.Value, SlotId, CancellationToken.None);
+        }
         return membershipId is not null;
     }
 
@@ -1999,6 +2209,8 @@ else
             {
                 LogRefusal(ex.Message, bookingId, RefusalSurface.ErrorBox);
                 _errorKey = ex.Message;
+                if (ex.Message == SlotFullKey)
+                    await LoadQueueAheadAsync();
             }
         }
         finally
@@ -2099,6 +2311,15 @@ else
                 sp.GetRequiredService<IPlatformTelegramBotSender>(),
                 CancellationToken.None);
             _guestStep = GuestStep.Code;
+            _guestCode = null;
+            _guestErrorKey = null;
+            _guestAttemptsLeft = null;
+            _resendAvailableAt = FlowOS.Web.Booking.PhoneCodeCopy.AvailableAfter(Time);
+        }
+        catch (PhoneOtpRefusedException ex) when (ex.Message == PhoneOtpRefusedException.ResendTooSoonKey)
+        {
+            // D28-C2 — a resend before the interval is not an error to read, it is the seconds left: the control counts them.
+            _resendAvailableAt = FlowOS.Web.Booking.PhoneCodeCopy.AvailableAfter(Time, ex.RetryAfterSeconds);
         }
         catch (InvalidOperationException ex)
         {
@@ -2117,6 +2338,23 @@ else
             // path that stays on the page and logs, instead of an uncaught one that didn't.
             _guestErrorKey = "guest_unexpected_error";
             Logger.LogError(ex, "Guest OTP send failed on slot {SlotId} with an unexplained exception", SlotId);
+        }
+    }
+
+    // D28-C2 — «Надіслати ще раз»: the same send as the first one; the server refuses it before the interval with the seconds left,
+    // which SendCodeToGuestPhoneAsync turns into the countdown rather than an error.
+    private async Task ResendGuestCodeAsync()
+    {
+        if (_guestSending || !AccountPhoneKey.TryCreate(_guestPhone ?? string.Empty, out var phoneKey)) return;
+
+        _guestSending = true;
+        try
+        {
+            await SendCodeToGuestPhoneAsync(phoneKey);
+        }
+        finally
+        {
+            _guestSending = false;
         }
     }
 
@@ -2150,10 +2388,64 @@ else
             catch (InvalidOperationException ex)
             {
                 _guestErrorKey = ex.Message;
+                _guestAttemptsLeft = (ex as PhoneOtpRefusedException)?.AttemptsLeft;
                 LogRefusal(ex.Message, bookingId: null, RefusalSurface.ErrorBox);
                 return;
             }
 
+            await BookGuestAsync(confirmedPhone.Value, phoneConfirmed: true);
+        }
+        finally
+        {
+            _guestSending = false;
+        }
+    }
+
+    // DEC-282 item 5 (D28-C3, D28-K9; board SpaceBookCode, «Записатися без облікового запису») — the path WITHOUT a code: the number was
+    // typed and nothing proved it, so the Client is created flagged unconfirmed (the space sees «телефон не підтверджено») and never
+    // matches an existing client by this number. Offered only where `CanBookWithoutCode` says so; refused here as well, because a
+    // link that is not rendered is not a refusal.
+    private async Task BookGuestWithoutCodeAsync()
+    {
+        if (Slot is null || _guestSending) return;
+        _guestErrorKey = null;
+
+        if (!CanBookWithoutCode)
+        {
+            _guestErrorKey = FlowOS.Web.Booking.PublicBookingWithoutCode.UnavailableKey;
+            LogRefusal(_guestErrorKey, bookingId: null, RefusalSurface.ErrorBox);
+            return;
+        }
+
+        if (!AccountPhoneKey.TryCreate(_guestPhone ?? string.Empty, out var typedPhone))
+        {
+            _guestErrorKey = "account.phone_key_invalid";
+            return;
+        }
+
+        _guestSending = true;
+        try
+        {
+            await BookGuestAsync(typedPhone.Value, phoneConfirmed: false);
+        }
+        finally
+        {
+            _guestSending = false;
+        }
+    }
+
+    // Not offered on a class a practitioner owns (DEC-276/DEC-281: an account is required there), where the space takes only a card
+    // (DEC-396: the card is paid after the code) or where the host switched on the verified-phone gate for bookings (#4788).
+    private bool CanBookWithoutCode => Slot is not null && FlowOS.Web.Booking.PublicBookingWithoutCode.IsOffered(
+        OwnedByPractitioner, GuestPaysByCard, FlowOS.Web.Booking.PublicBookingWithoutCode.PhoneGateEnabled(Configuration));
+
+    // The booking itself, after the phone is either proven (a code) or deliberately not.
+    private async Task BookGuestAsync(string phone, bool phoneConfirmed)
+    {
+        if (Slot is null) return;
+
+        try
+        {
             if (!FlowOS.Web.Booking.PublicBookingGuestName.TrySplit(_guestFullName, out var firstName, out var lastName))
             {
                 // Unreachable through the form (SendGuestCodeAsync already validated this before the code
@@ -2176,8 +2468,15 @@ else
                 // than inventing a new consent policy. Found live on prod (flowos-ops#2085
                 // follow-up): every checkbox-OFF booking attempt by a genuinely new guest failed
                 // with `crm.gdpr_consent_required`, shown as the unexplained generic error.
-                new ResolveOrCreateUnlinkedClientCommand(Slot.TenantId, firstName, lastName, confirmedPhone.Value, email, GdprConsentGiven: true),
+                new ResolveOrCreateUnlinkedClientCommand(Slot.TenantId, firstName, lastName, phone, email, GdprConsentGiven: true, PhoneConfirmed: phoneConfirmed),
                 CancellationToken.None);
+            _guestClient = crmClientId;
+            _guestPhoneConfirmed = phoneConfirmed;
+
+            // DEC-281 item 2 — «Новини простору», only when the guest switched it on.
+            if (_guestNews && !OwnedByPractitioner)
+                await GiveMarketingConsent.HandleAsync(new GiveMarketingConsentCommand(
+                    Slot.TenantId, crmClientId, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentWording.CurrentVersion, FlowOS.Modules.CRM.Domain.ValueObjects.MarketingConsentChannel.PublicPage), CancellationToken.None);
 
             var suspended = (await TenantStatus.GetStatusAsync(Slot.TenantId, CancellationToken.None))
                 == FlowOS.Modules.Platform.Domain.Tenants.TenantStatus.Suspended;
@@ -2213,8 +2512,8 @@ else
                 // Same #5317 escape the registration door uses: an email given here (if any) was never
                 // confirmed by anything, and the verified phone is what carries this booking past #4787's
                 // gate regardless.
-                BookerEmailNotConfirmed: true,
-                BookerHasVerifiedPhone: true), CancellationToken.None);
+                BookerEmailNotConfirmed: phoneConfirmed,
+                BookerHasVerifiedPhone: phoneConfirmed), CancellationToken.None);
 
             _guestLinkToken = await IssueGuestLinkAsync(guestBooking.Id);
 
@@ -2245,6 +2544,14 @@ else
 
             _state = BookState.GuestConfirmed;
         }
+        catch (InvalidOperationException ex) when (ex.Message == SlotFullKey && _guestClient is not null)
+        {
+            // D28-T1 — not an error box: the plate, the name and the phone kept, and the queue key. The code is spent, and the client it made is what joins.
+            LogRefusal(ex.Message, bookingId: null, RefusalSurface.ErrorBox);
+            _guestErrorKey = null;
+            _guestTaken = true;
+            await LoadQueueAheadAsync();
+        }
         catch (InvalidOperationException ex)
         {
             _guestErrorKey = ex.Message;
@@ -2260,10 +2567,6 @@ else
             // a fresh code and the visitor has no way to know that from a blank page.
             _guestErrorKey = "guest_unexpected_error";
             Logger.LogError(ex, "Guest booking failed on slot {SlotId} with an unexplained exception", SlotId);
-        }
-        finally
-        {
-            _guestSending = false;
         }
     }
 

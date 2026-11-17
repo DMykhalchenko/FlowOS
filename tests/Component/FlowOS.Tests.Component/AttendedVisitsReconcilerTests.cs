@@ -59,7 +59,7 @@ public sealed class AttendedVisitsReconcilerTests
         var reconcile = new ReconcileAttendedVisitsHandler(
             _visits,
             new DefaultRewardRuleSource(),
-            new RuleRewardGiver(new AwardPointsHandler(Substitute.For<IPointTransactionRepository>()), new GrantRuleBadgeHandler(Substitute.For<IRewardGrantRepository>())),
+            new RuleRewardGiver(new AwardPointsHandler(Substitute.For<IPointTransactionRepository>()), new GrantRuleBadgeHandler(Substitute.For<IRewardGrantRepository>()), new GrantRuleFreeClassHandler(Substitute.For<IRewardGrantRepository>())),
             new UnlockAchievementHandler(achievements),
             TimeProvider.System,
             UtcWeeks());
@@ -203,7 +203,7 @@ public sealed class AttendedVisitsReconcilerTests
             new GetSealedStudentPresenceQueryHandler(_occurrences), _slots, _clients,
             new ReconcileAttendedVisitsHandler(
                 _visits, new DefaultRewardRuleSource(),
-                new RuleRewardGiver(new AwardPointsHandler(Substitute.For<IPointTransactionRepository>()), new GrantRuleBadgeHandler(Substitute.For<IRewardGrantRepository>())),
+                new RuleRewardGiver(new AwardPointsHandler(Substitute.For<IPointTransactionRepository>()), new GrantRuleBadgeHandler(Substitute.For<IRewardGrantRepository>()), new GrantRuleFreeClassHandler(Substitute.For<IRewardGrantRepository>())),
                 new UnlockAchievementHandler(achievements), TimeProvider.System, UtcWeeks()),
             NullLogger<AttendedVisitsReconciler>.Instance);
 

@@ -285,20 +285,23 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Reactivate_AsksForNoReason_AndCanBeConfirmedAtOnce()
+    public void Reactivate_NeedsAReason_BeforeItCanBeConfirmed_AndSendsItTrimmed()
     {
         var cut = OpenDetail(TenantStatus.Suspended);
         _client.Change = StudiosResult<TenantStatusChangeResult>.Success(new(TenantStatus.Active, Changed: true));
 
         cut.FindAll("button.sd-act").First(b => b.TextContent.Trim() == "Reactivate").Click();
 
-        Assert.Empty(cut.FindAll("#ss-reason"));
-        Assert.False(cut.Find("button.ss-primary").HasAttribute("disabled"));
+        Assert.NotEmpty(cut.FindAll("#ss-reason"));
+        Assert.True(cut.Find("button.ss-primary").HasAttribute("disabled"));
+        cut.Find("#ss-reason").Input("too short");
+        Assert.True(cut.Find("button.ss-primary").HasAttribute("disabled"));
+        cut.Find("#ss-reason").Input("  Paid by transfer, checked  ");
         cut.Find("button.ss-primary").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("Studio reactivated.", cut.Markup, StringComparison.Ordinal));
         Assert.Equal(StudioStatusAction.Activate, _client.LastAction);
-        Assert.Null(_client.LastReason);
+        Assert.Equal("Paid by transfer, checked", _client.LastReason);
     }
 
     [Fact]
@@ -400,6 +403,7 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         _client.Change = StudiosResult<TenantStatusChangeResult>.Fail("tenant.already_deactivated");
 
         cut.FindAll("button.sd-act").First(b => b.TextContent.Trim() == "Reactivate").Click();
+        cut.Find("#ss-reason").Input("Repeated charge complaint");
         cut.Find("button.ss-primary").Click();
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("button.sd-act")));
@@ -695,11 +699,15 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     {
         public bool Allowed { get; set; } = true;
 
+        public Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask) => IsPlatformAdminAsync(authenticationStateTask);
+
         public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask) => Task.FromResult(Allowed);
     }
 
     private sealed class Gate(bool allowed) : IPlatformAdminGate
     {
+        public Task<bool> IsPlatformLegalAsync(Task<AuthenticationState>? authenticationStateTask) => IsPlatformAdminAsync(authenticationStateTask);
+
         public Task<bool> IsPlatformAdminAsync(Task<AuthenticationState>? authenticationStateTask) => Task.FromResult(allowed);
     }
 

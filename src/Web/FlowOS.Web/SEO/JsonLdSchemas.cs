@@ -57,7 +57,8 @@ internal static class JsonLdSchemas
         string? hasMap,
         StudioBusinessFacts? facts,
         string? absoluteImageUrl,
-        string addressCountry = "UA")
+        string addressCountry = "UA",
+        IReadOnlyList<string>? employeeIds = null)
     {
         var obj = new JsonObject
         {
@@ -91,8 +92,37 @@ internal static class JsonLdSchemas
         }
 
         // #10213: the neighbourhood the owner picked from the city's list — what «йога на Подолі» is matched against. PostalAddress has no district property, so it is the area served.
+        // DEC-413 item 7: an AdministrativeArea inside its City, both with the other names from the place-name table of DEC-412 («Поділ» → «Подол», «Podil»; «Київ» → «Киев», «Kyiv»).
         if (facts?.District is { } district)
-            obj["areaServed"] = new JsonObject { ["@type"] = "Place", ["name"] = district.NameUk };
+        {
+            var area = new JsonObject { ["@type"] = "AdministrativeArea", ["name"] = district.NameUk };
+            if (district.AlternateNames is { Count: > 0 } others)
+                area["alternateName"] = AlternateNameArray(others);
+            if (facts.City is { } city)
+            {
+                var cityNode = new JsonObject { ["@type"] = "City", ["name"] = city.NameUk };
+                if (city.AlternateNames is { Count: > 0 } cityOthers)
+                    cityNode["alternateName"] = AlternateNameArray(cityOthers);
+                area["containedInPlace"] = cityNode;
+            }
+
+            obj["areaServed"] = area;
+        }
+
+        // DEC-413 item 4: only what the space stated; value true is the claim, the detail the owner's own number.
+        if (facts is { Amenities.Count: > 0 })
+        {
+            obj["amenityFeature"] = new JsonArray(facts.Amenities.Select(a =>
+            {
+                var feature = new JsonObject { ["@type"] = "LocationFeatureSpecification", ["name"] = a.Name, ["value"] = true };
+                if (a.Detail is { Length: > 0 } detail) feature["description"] = detail;
+                return (JsonNode?)feature;
+            }).ToArray());
+        }
+
+        // DEC-413 item 5: the teachers the space shows publicly, by the @id their own page gives them (/p/{slug}#person) — one id per entity, reused on every page.
+        if (employeeIds is { Count: > 0 })
+            obj["employee"] = new JsonArray(employeeIds.Select(id => (JsonNode?)new JsonObject { ["@id"] = id }).ToArray());
 
         if (telephone is not null) obj["telephone"] = telephone;
 
@@ -106,6 +136,12 @@ internal static class JsonLdSchemas
     }
 
     /// <summary>The business entity's address: the studio's page with a fragment, the same on every page that describes it.</summary>
+    /// <summary>DEC-413 item 6 / DEC-412 — the language of the page the markup is on: the request's UI culture («uk» or «en»).</summary>
+    internal static string PageLanguage() => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+
+    /// <summary>The entity a teacher's own page gives them (DEC-413 item 5): their canonical address with <c>#person</c>, reused by every page that names them.</summary>
+    internal static string PersonId(string origin, string slug) => $"{origin}/p/{slug}#person";
+
     internal static string BusinessId(string origin, string slug) => $"{origin}/s/{slug}#business";
 
     private static readonly string[] TrackingPrefixes = ["utm_"];
@@ -178,6 +214,7 @@ internal static class JsonLdSchemas
         {
             ["@context"] = "https://schema.org",
             ["@type"] = "ProfilePage",
+            ["inLanguage"] = PageLanguage(),
             ["mainEntity"] = person,
         }.ToJsonString(Indented);
     }
@@ -253,14 +290,15 @@ internal static class JsonLdSchemas
         slots.Where(s => s.Status == PublicClassStatus.Open && s.StartUtc >= nowUtc && s.StartUtc <= nowUtc + EventWindow);
 
     /// <summary>
-    /// <c>ItemList</c> of <c>Event</c> for the classes a studio offers in the next 14 days (cap 30), or null when there is none (#9977, baseline §5). Each event: the start and end with the studio's own offset, the attendance mode from the
+    /// DEC-413 item 1 — an <c>ItemList</c> of <c>ListItem</c> for the classes a studio offers in the next 14 days (cap 30), or null when there is none. A list carries NO <c>Event</c> objects: Google's event experience
+    /// reads a page that focuses on ONE event, and a class's own address (<c>/s/{slug}/book/{id}</c>) is closed by <c>robots.txt</c>. Each item names the class and links to the space's public classes page, never to a closed address.
+    /// The event itself (<see cref="ClassEvent"/>, used by <see cref="Event"/>) keeps what it always said (#9977). Each event: the start and end with the studio's own offset, the attendance mode from the
     /// class's format, a <c>location</c> (a <c>Place</c> with the address for a class in a room, a <c>VirtualLocation</c> whose url is the BOOKING page for an online one — never the meeting link, which never reaches this type — and both for a
     /// hybrid one), an <c>Offer</c> with the price, <c>UAH</c> and availability from the free places, the organiser by the business's <c>@id</c>, a <c>performer</c> only when the teacher may be named in markup, the image and the description.
     /// A property with no data is omitted, never emitted empty.
     /// </summary>
     internal static string? EventList(IReadOnlyList<PublicClassSlot> slots, EventListContext context)
     {
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(context.TimeZoneId);
         var upcoming = UpcomingInWindow(slots, context.NowUtc)
             .OrderBy(s => s.StartUtc)
             .Take(MaxEvents)
@@ -275,7 +313,8 @@ internal static class JsonLdSchemas
             {
                 ["@type"] = "ListItem",
                 ["position"] = i + 1,
-                ["item"] = ClassEvent(ClassEventFacts.From(upcoming[i]), context, zone),
+                ["name"] = upcoming[i].Title,
+                ["url"] = ClassesPageUrl(context),
             });
         }
 
@@ -305,7 +344,8 @@ internal static class JsonLdSchemas
             {
                 ["@type"] = "ListItem",
                 ["position"] = i + 1,
-                ["item"] = ClassEvent(taken[i].Facts, taken[i].Context, TimeZoneInfo.FindSystemTimeZoneById(taken[i].Context.TimeZoneId)),
+                ["name"] = taken[i].Facts.Title,
+                ["url"] = ClassesPageUrl(taken[i].Context),
             });
         }
 
@@ -338,6 +378,12 @@ internal static class JsonLdSchemas
     /// <summary>
     /// ONE class as an <c>Event</c> on its own booking page (#9977): the same properties and the same rules as an item of <see cref="EventList"/> — the page used to say «offline» for every class, name no place, no offer and no performer.
     /// </summary>
+    internal static JsonObject EventObject(ClassEventFacts facts, EventListContext context) =>
+        ClassEvent(facts, context, TimeZoneInfo.FindSystemTimeZoneById(context.TimeZoneId));
+
+    /// <summary>The space's public, crawlable classes page: where an item of a list leads (DEC-413 item 1).</summary>
+    internal static string ClassesPageUrl(EventListContext context) => $"{context.Origin}/s/{context.Slug}/classes";
+
     internal static string Event(PublicSlotDetail detail, EventListContext context)
     {
         var obj = ClassEvent(ClassEventFacts.From(detail), context, TimeZoneInfo.FindSystemTimeZoneById(context.TimeZoneId));
@@ -477,7 +523,12 @@ internal static class JsonLdSchemas
     internal const string PlatformAlternateName = "Flow OS";
 
     /// <summary>The platform itself on the landing (#9977): its name and the spelling people type, the origin, a square logo. No <c>sameAs</c> — the platform has no public account of its own on record, and a property with no data is omitted.</summary>
-    internal static string Organization(string origin, string logoUrl)
+    /// <summary>What <c>/contacts</c> shows of the platform (DEC-413 item 8): any of these may be absent.</summary>
+    internal sealed record OrganizationContact(string? Email, string? Telephone, string? Url);
+
+    internal static string OrganizationId(string origin) => origin + "/#organization";
+
+    internal static string Organization(string origin, string logoUrl, IReadOnlyList<string>? sameAs = null, OrganizationContact? contact = null)
     {
         var obj = new JsonObject
         {
@@ -489,6 +540,19 @@ internal static class JsonLdSchemas
             ["url"] = origin + "/",
             ["logo"] = logoUrl,
         };
+
+        // DEC-413 item 8 — only what the footer and /contacts already show; an unset channel is simply absent.
+        if (sameAs is { Count: > 0 })
+            obj["sameAs"] = new JsonArray(sameAs.Select(u => JsonValue.Create(u)).ToArray<JsonNode?>());
+        if (contact is not null && (contact.Email is { Length: > 0 } || contact.Telephone is { Length: > 0 } || contact.Url is { Length: > 0 }))
+        {
+            var point = new JsonObject { ["@type"] = "ContactPoint", ["contactType"] = "customer support" };
+            if (contact.Email is { Length: > 0 }) point["email"] = contact.Email;
+            if (contact.Telephone is { Length: > 0 }) point["telephone"] = contact.Telephone;
+            if (contact.Url is { Length: > 0 }) point["url"] = contact.Url;
+            obj["contactPoint"] = point;
+        }
+
         return obj.ToJsonString(Indented);
     }
 
@@ -500,6 +564,7 @@ internal static class JsonLdSchemas
             ["@context"] = "https://schema.org",
             ["@type"] = "WebSite",
             ["@id"] = origin + "/#website",
+            ["inLanguage"] = PageLanguage(),
             ["name"] = PlatformName,
             ["alternateName"] = PlatformAlternateName,
             ["url"] = origin + "/",
@@ -520,7 +585,9 @@ internal static class JsonLdSchemas
         DateTimeOffset? DateModified,
         string? AuthorName,
         string? AuthorUrl,
-        bool AuthorIsPerson);
+        bool AuthorIsPerson,
+        // DEC-413 item 3 — the FlowOS Organization's @id when the page is the platform's own (a guide): its publisher.
+        string? PublisherId = null);
 
     /// <summary><c>Article</c> for a content page: headline cut to schema.org's 110 characters, both dates in UTC when the page has them, the author only when it has a name. Nothing is invented for a missing date.</summary>
     internal static string Article(ArticleFacts facts)
@@ -533,8 +600,10 @@ internal static class JsonLdSchemas
             ["headline"] = facts.Headline.Length <= MaxHeadlineLength ? facts.Headline : facts.Headline[..(MaxHeadlineLength - 1)].TrimEnd() + "…",
             ["url"] = facts.Url,
             ["image"] = facts.ImageUrl,
+            ["inLanguage"] = PageLanguage(),
         };
 
+        if (facts.PublisherId is { Length: > 0 } publisherId) obj["publisher"] = new JsonObject { ["@id"] = publisherId };
         if (!string.IsNullOrWhiteSpace(facts.Description)) obj["description"] = facts.Description;
         if (facts.DatePublished is { } published) obj["datePublished"] = UtcIso(published);
         if (facts.DateModified is { } modified) obj["dateModified"] = UtcIso(modified);
@@ -574,13 +643,24 @@ internal static class JsonLdSchemas
         moment.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 
     internal static string BreadcrumbList(IReadOnlyList<(string Name, string Url)> items)
+        => BreadcrumbList([.. items.Select(i => (i.Name, i.Url, (IReadOnlyList<string>?)null))]);
+
+    // DEC-412 item 6: a breadcrumb that names a place (a city, a district) carries the place's other names as `alternateName` — the only way a Russian
+    // spelling reaches the markup. `name` stays Ukrainian.
+    internal static string BreadcrumbList(IReadOnlyList<(string Name, string Url, IReadOnlyList<string>? AlternateNames)> items)
     {
-        var elements = items.Select((item, i) => (JsonNode?)new JsonObject
+        var elements = items.Select((item, i) =>
         {
-            ["@type"] = "ListItem",
-            ["position"] = i + 1,
-            ["name"] = item.Name,
-            ["item"] = item.Url,
+            var element = new JsonObject
+            {
+                ["@type"] = "ListItem",
+                ["position"] = i + 1,
+                ["name"] = item.Name,
+            };
+            if (item.AlternateNames is { Count: > 0 } others)
+                element["alternateName"] = AlternateNameArray(others);
+            element["item"] = item.Url;
+            return (JsonNode?)element;
         }).ToArray();
 
         var obj = new JsonObject
@@ -591,6 +671,8 @@ internal static class JsonLdSchemas
         };
         return obj.ToJsonString(Indented);
     }
+
+    internal static JsonArray AlternateNameArray(IReadOnlyList<string> names) => new(names.Select(n => JsonValue.Create(n)).ToArray<JsonNode?>());
 
     // schema.org writes a price as a bare number in the machine's format, with the currency in its own
     // field — deliberately NOT PublicPriceDisplay's «888 ₴», which is the human form. One source (the
@@ -639,47 +721,28 @@ internal static class JsonLdSchemas
     // ServiceList's repeated class titles, a plan catalog is authored and each row is already its own
     // distinct offering, so there is nothing to group.
     /// <summary>The first class as an <c>Offer</c> on its own (#9977): the page that SHOWS it («Перше заняття — 300 ₴», only when the trial policy is on) names it in markup.</summary>
-    internal static string FirstClassOffer(string name, long kopecks) => MembershipOffers([], (name, kopecks));
+    internal static string FirstClassOffer(string businessId, string name, long kopecks) => MembershipOffers(businessId, [], (name, kopecks));
 
-    internal static string MembershipOffers(IReadOnlyList<MembershipPlanDto> plans, (string Name, long Kopecks)? firstClass = null)
+    /// <summary>
+    /// DEC-413 item 2 — the space's memberships ARE its offers: <c>makesOffer</c> on the <c>SportsActivityLocation</c> by its <c>@id</c>, not a free-standing <c>ItemList</c> that belongs to nothing. The node carries
+    /// only the <c>@id</c> and the offers; the business's own markup on the page says the rest, and a crawler merges the two by the <c>@id</c>.
+    /// </summary>
+    internal static string MembershipOffers(string businessId, IReadOnlyList<MembershipPlanDto> plans, (string Name, long Kopecks)? firstClass = null)
     {
-        var elements = plans.Select((plan, i) => (JsonNode?)new JsonObject
-        {
-            ["@type"] = "ListItem",
-            ["position"] = i + 1,
-            ["item"] = new JsonObject
-            {
-                ["@type"] = "Offer",
-                ["name"] = plan.Name,
-                ["price"] = Price(plan.PriceKopecks),
-                ["priceCurrency"] = Currency,
-            },
-        }).ToList();
+        var offers = new JsonArray();
+        foreach (var plan in plans)
+            offers.Add(new JsonObject { ["@type"] = "Offer", ["name"] = plan.Name, ["price"] = Price(plan.PriceKopecks), ["priceCurrency"] = Currency });
 
-        // #9977 — the first class, named as the page names it («Перше заняття — 300 ₴»), as one more Offer of the same list: it is the fact a newcomer searches for, and it is already public. Free is a price of 0.
+        // #9977 — the first class, named as the page names it («Перше заняття — 300 ₴»), as one more Offer: it is the fact a newcomer searches for, and it is already public. Free is a price of 0.
         if (firstClass is { } first)
-        {
-            elements.Add(new JsonObject
-            {
-                ["@type"] = "ListItem",
-                ["position"] = elements.Count + 1,
-                ["item"] = new JsonObject
-                {
-                    ["@type"] = "Offer",
-                    ["name"] = first.Name,
-                    ["price"] = Price(first.Kopecks),
-                    ["priceCurrency"] = Currency,
-                },
-            });
-        }
+            offers.Add(new JsonObject { ["@type"] = "Offer", ["name"] = first.Name, ["price"] = Price(first.Kopecks), ["priceCurrency"] = Currency });
 
-        var obj = new JsonObject
+        return new JsonObject
         {
             ["@context"] = "https://schema.org",
-            ["@type"] = "ItemList",
-            ["itemListElement"] = new JsonArray(elements.ToArray()),
-        };
-        return obj.ToJsonString(Indented);
+            ["@id"] = businessId,
+            ["makesOffer"] = offers,
+        }.ToJsonString(Indented);
     }
 
     private static JsonObject Offers(IReadOnlyList<long> kopecks)
