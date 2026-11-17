@@ -367,10 +367,11 @@ Queries:
 - MarkNotificationSent
 - MarkNotificationFailed
 - RetryNotification
+- HideNotificationByRecipient(NotificationId, RecipientRefs, HiddenAt) — #7336 (D15-W6), «Сховати»: sets `HiddenAtUtc` on the recipient's own row (and marks it read), idempotent (a second call hides nothing and answers false), recipient-scoped (an id that is not the person's touches nothing); the record is never deleted or altered otherwise
 
 ### Queries
 - GetNotificationById
-- GetNotificationsByRecipient
+- GetNotificationsByRecipient — excludes hidden rows
 - GetFailedNotifications
 
 ### Typical errors
