@@ -4,8 +4,8 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 8px 0 0;
-    padding: 8px 4px;
+    margin: 10px 16px 18px;
+    padding: 8px 0;
     border-bottom: 1px solid var(--line);
 }
 
@@ -22,4 +22,14 @@
     min-width: 0;
     font-size: 13.5px;
     color: var(--sumi-2);
+}
+
+/* MainAlarmNear: the hairline on the content column, the dot and the text 4 px inside it. */
+.aln--schedule {
+    margin: 8px 16px 0;
+    padding: 8px 4px;
+}
+
+.aln--schedule .aln-dot {
+    margin-left: 4px;
 }
