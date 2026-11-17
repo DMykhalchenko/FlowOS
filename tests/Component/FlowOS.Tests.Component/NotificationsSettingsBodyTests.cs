@@ -1389,33 +1389,73 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.DoesNotContain("A seat freed up for you", cut.Markup);
     }
 
-    [Fact]
-    // #7455 — the iOS "add to home screen" hint renders only when the client reports an iPhone/iPad not yet
-    // standalone; «Як?» expands the steps. Default (Loose JS → false) is covered by every other test not showing it.
-    public void IosHomeScreenHint_ShowsWhenTheClientReportsIt_AndHowExpandsTheSteps()
+    // #10677 layer 2 (boards NotifSettingsPushOn / NotifSettingsPushDenied, PushHowTo) — «Push на цьому пристрої» says what THIS device says, and replaces the plain iOS hint of #7455.
+    [Theory]
+    [InlineData("granted", "on ✓")]
+    [InlineData("default", "off")]
+    [InlineData("denied", "off in the phone’s settings")]
+    [InlineData("ios-tab", "on iPhone")]
+    public void ThePushRow_SaysWhatTheDeviceSays(string state, string hint)
     {
-        JSInterop.Setup<bool>("flowosNeedsIosHomeScreenHint").SetResult(true);
+        JSInterop.Setup<string>("flowosPushState").SetResult(state);
 
         var cut = RenderFor(teacher: false, isClient: true);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ns-ios-hint")));
-        Assert.Contains("home screen", cut.Find(".ns-ios-hint").TextContent);
-        Assert.Empty(cut.FindAll(".ns-ios-hint-steps"));
-
-        cut.Find(".ns-ios-hint-how").Click();
-
-        Assert.Single(cut.FindAll(".ns-ios-hint-steps"));
+        cut.WaitForAssertion(() => Assert.Equal(state, cut.Find("[data-testid=push-device-row]").GetAttribute("data-push-state")));
+        Assert.Contains(hint, cut.Find("[data-testid=push-device-row]").TextContent);
     }
 
     [Fact]
-    public void IosHomeScreenHint_IsAbsentWhenTheClientDoesNotReportIt()
+    public void ThePushRow_IsNotDrawn_WhenTheBrowserCannotDoPush()
     {
-        JSInterop.Setup<bool>("flowosNeedsIosHomeScreenHint").SetResult(false);
+        JSInterop.Setup<string>("flowosPushState").SetResult("unsupported");
 
         var cut = RenderFor(teacher: false, isClient: true);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ns-list")));
-        Assert.Empty(cut.FindAll(".ns-ios-hint"));
+        Assert.Empty(cut.FindAll("[data-testid=push-device-row]"));
+    }
+
+    [Fact]
+    public void WhenNotDecided_TheKey_IsTheGestureThatAsksForThePermission()
+    {
+        JSInterop.Setup<string>("flowosPushState").SetResult("default");
+        JSInterop.Setup<string>("flowosRequestPushPermission").SetResult("granted");
+
+        var cut = RenderFor(teacher: false, isClient: true);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=push-device-enable]")));
+
+        cut.Find("[data-testid=push-device-enable]").Click();
+
+        JSInterop.VerifyInvoke("flowosRequestPushPermission", calledTimes: 1);
+    }
+
+    [Theory]
+    [InlineData("denied")]
+    [InlineData("ios-tab")]
+    public void WhenThePhoneHasItOffOrItIsASafariTab_HowOpensTheSheet_AndNothingAsksForThePermission(string state)
+    {
+        JSInterop.Setup<string>("flowosPushState").SetResult(state);
+
+        var cut = RenderFor(teacher: false, isClient: true);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=push-device-how]")));
+        Assert.Empty(cut.FindAll(".ph-sheet, .ph-title"));
+
+        cut.Find("[data-testid=push-device-how]").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("How to turn on notifications", cut.Markup));
+        Assert.Empty(JSInterop.Invocations.Where(i => i.Identifier == "flowosRequestPushPermission"));
+    }
+
+    [Fact]
+    public void WhenGranted_NothingIsAsked_AndNoKeyIsDrawn()
+    {
+        JSInterop.Setup<string>("flowosPushState").SetResult("granted");
+
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        cut.WaitForAssertion(() => Assert.Equal("granted", cut.Find("[data-testid=push-device-row]").GetAttribute("data-push-state")));
+        Assert.Empty(cut.FindAll("[data-testid=push-device-enable], [data-testid=push-device-how]"));
     }
 
     // #9400 (board NotifSettingsTeam, DEC-397 item 6) — how the team chats of the person's spaces notify them: «без звуку · лише згадки · усі», one choice for the person, drawn only for a person who is in a team chat.

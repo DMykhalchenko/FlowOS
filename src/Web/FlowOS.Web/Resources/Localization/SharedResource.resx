@@ -5186,4 +5186,58 @@ Submitted: {SubmittedAt}</value>
   <data name="WalkInUnmarked.Failed" xml:space="preserve">
     <value>Could not do that. Try again.</value>
   </data>
+  <data name="Push.Device.Title" xml:space="preserve">
+    <value>Push on this device</value>
+  </data>
+  <data name="Push.Device.Off" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="Push.Device.On" xml:space="preserve">
+    <value>on ✓</value>
+  </data>
+  <data name="Push.Device.Enable" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="Push.Device.Denied" xml:space="preserve">
+    <value>off in the phone’s settings</value>
+  </data>
+  <data name="Push.Device.HowEnable" xml:space="preserve">
+    <value>How to turn on?</value>
+  </data>
+  <data name="Push.Device.Ios" xml:space="preserve">
+    <value>on iPhone</value>
+  </data>
+  <data name="Push.Device.IosHow" xml:space="preserve">
+    <value>How?</value>
+  </data>
+  <data name="Push.HowTo.Title" xml:space="preserve">
+    <value>How to turn on notifications</value>
+  </data>
+  <data name="Push.HowTo.Sub" xml:space="preserve">
+    <value>The phone gives the permission; FlowOS cannot change it.</value>
+  </data>
+  <data name="Push.HowTo.Android" xml:space="preserve">
+    <value>Android</value>
+  </data>
+  <data name="Push.HowTo.AndroidStep1" xml:space="preserve">
+    <value>Phone settings → Apps → FlowOS</value>
+  </data>
+  <data name="Push.HowTo.AndroidStep2" xml:space="preserve">
+    <value>Notifications → turn on</value>
+  </data>
+  <data name="Push.HowTo.Iphone" xml:space="preserve">
+    <value>iPhone</value>
+  </data>
+  <data name="Push.HowTo.IphoneStep1" xml:space="preserve">
+    <value>In Safari: «Share» → «Add to Home Screen»</value>
+  </data>
+  <data name="Push.HowTo.IphoneStep2" xml:space="preserve">
+    <value>Open FlowOS from the Home Screen</value>
+  </data>
+  <data name="Push.HowTo.IphoneStep3" xml:space="preserve">
+    <value>«Settings → Notifications» → «Turn on»</value>
+  </data>
+  <data name="Push.HowTo.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
 </root>

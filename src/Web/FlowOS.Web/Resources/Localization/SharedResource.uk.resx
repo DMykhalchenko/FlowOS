@@ -5159,4 +5159,58 @@ Email: {Email}
   <data name="WalkInUnmarked.Failed" xml:space="preserve">
     <value>Не вдалося. Спробуйте ще раз.</value>
   </data>
+  <data name="Push.Device.Title" xml:space="preserve">
+    <value>Push на цьому пристрої</value>
+  </data>
+  <data name="Push.Device.Off" xml:space="preserve">
+    <value>вимкнено</value>
+  </data>
+  <data name="Push.Device.On" xml:space="preserve">
+    <value>увімкнено ✓</value>
+  </data>
+  <data name="Push.Device.Enable" xml:space="preserve">
+    <value>Увімкнути</value>
+  </data>
+  <data name="Push.Device.Denied" xml:space="preserve">
+    <value>вимкнено в налаштуваннях телефону</value>
+  </data>
+  <data name="Push.Device.HowEnable" xml:space="preserve">
+    <value>Як увімкнути?</value>
+  </data>
+  <data name="Push.Device.Ios" xml:space="preserve">
+    <value>на iPhone</value>
+  </data>
+  <data name="Push.Device.IosHow" xml:space="preserve">
+    <value>Як?</value>
+  </data>
+  <data name="Push.HowTo.Title" xml:space="preserve">
+    <value>Як увімкнути сповіщення</value>
+  </data>
+  <data name="Push.HowTo.Sub" xml:space="preserve">
+    <value>Дозвіл дає телефон, FlowOS сам його не змінить.</value>
+  </data>
+  <data name="Push.HowTo.Android" xml:space="preserve">
+    <value>Android</value>
+  </data>
+  <data name="Push.HowTo.AndroidStep1" xml:space="preserve">
+    <value>Налаштування телефону → Програми → FlowOS</value>
+  </data>
+  <data name="Push.HowTo.AndroidStep2" xml:space="preserve">
+    <value>Сповіщення → увімкнути</value>
+  </data>
+  <data name="Push.HowTo.Iphone" xml:space="preserve">
+    <value>iPhone</value>
+  </data>
+  <data name="Push.HowTo.IphoneStep1" xml:space="preserve">
+    <value>У Safari: «Поділитися» → «На екран „Додому“»</value>
+  </data>
+  <data name="Push.HowTo.IphoneStep2" xml:space="preserve">
+    <value>Відкрийте FlowOS з екрана «Додому»</value>
+  </data>
+  <data name="Push.HowTo.IphoneStep3" xml:space="preserve">
+    <value>«Налаштування → Сповіщення» → «Увімкнути»</value>
+  </data>
+  <data name="Push.HowTo.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
 </root>

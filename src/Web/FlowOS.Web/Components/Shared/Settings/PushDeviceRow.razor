@@ -1,0 +1,86 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* PushDeviceRow — «Push на цьому пристрої» in «Налаштування → Сповіщення» (boards NotifSettingsPushOn, NotifSettingsPushDenied, #10677 layer 2). One row, by what THIS device says (flowosPushState):
+   · default — «вимкнено» and a key «Увімкнути»: the tap is the gesture that asks for the permission, then the subscription is ensured;
+   · granted — «увімкнено ✓», nothing to ask;
+   · denied — «вимкнено в налаштуваннях телефону» and «Як увімкнути?» → the sheet PushHowTo (a page cannot ask again);
+   · an iPhone in a Safari tab — «на iPhone» and «Як?» → the same sheet (push is the app from the home screen only, and only on a gesture);
+   · unsupported — nothing is drawn: a row that promises what the browser cannot keep is not drawn. *@
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (_state is not null and not "unsupported")
+{
+    <div class="pdr" data-testid="push-device-row" data-push-state="@_state">
+        <div class="pdr-text">
+            <span class="pdr-title">@Shared["Push.Device.Title"]</span>
+            <span class="@("pdr-hint" + (_state == "denied" ? " pdr-hint--off" : string.Empty))">@Hint</span>
+        </div>
+        @if (_state == "default")
+        {
+            <button type="button" class="pdr-act pdr-act--pill" data-testid="push-device-enable" @onclick="EnableAsync" disabled="@_busy">@Shared["Push.Device.Enable"]</button>
+        }
+        else if (_state is "denied" or "ios-tab")
+        {
+            <button type="button" class="pdr-act" data-testid="push-device-how" @onclick="() => _howOpen = true">@(_state == "denied" ? Shared["Push.Device.HowEnable"] : Shared["Push.Device.IosHow"])</button>
+        }
+    </div>
+
+    @if (_howOpen)
+    {
+        <PushHowToSheet OnClose="() => _howOpen = false" />
+    }
+}
+
+@code {
+    private string? _state;
+    private bool _busy;
+    private bool _howOpen;
+
+    private string Hint => _state switch
+    {
+        "granted" => Shared["Push.Device.On"].Value,
+        "denied" => Shared["Push.Device.Denied"].Value,
+        "ios-tab" => Shared["Push.Device.Ios"].Value,
+        _ => Shared["Push.Device.Off"].Value,
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            _state = await JS.InvokeAsync<string>("flowosPushState");
+        }
+        catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException)
+        {
+            _state = "unsupported";
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task EnableAsync()
+    {
+        _busy = true;
+        try
+        {
+            // The tap is the user gesture the browser needs; the script also ensures the subscription once it is granted.
+            await JS.InvokeAsync<string>("flowosRequestPushPermission");
+        }
+        catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException)
+        {
+            // The permission is optional wiring — never worth taking the circuit down over.
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await RefreshAsync();
+    }
+}
