@@ -660,10 +660,9 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail());
 
         // Both triggers are the head keys (D52-K4/K9), not rows: «Записати» opens a sheet
-        // (button, aria-haspopup=dialog) and «Новий чек» navigates (anchor with the checkout href).
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.fha-cell")));
-        Assert.Single(cut.FindAll("a.fha-cell"));
-        Assert.Equal("/admin/payments/checkout", cut.Find("a.fha-cell").GetAttribute("href"));
+        // (button, aria-haspopup=dialog) and «Новий чек» opens the sheet «Посилання на оплату» (#10670) — a button too, no longer an anchor to the old page.
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("button.fha-cell").Count));
+        Assert.Empty(cut.FindAll("a.fha-cell"));
     }
 
     // #5175 — «Нова оплата» rendered unconditionally: a studio with no online rail at all (the default
@@ -707,8 +706,9 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient(), new ConnectedOnlineRail(provider));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.fha-cell")));
-        Assert.Equal("/admin/payments/checkout", cut.Find("a.fha-cell").GetAttribute("href"));
+        // #10670 — it opens the sheet «Посилання на оплату»; it is a button, no longer an anchor to the old page /admin/payments/checkout.
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("button.fha-cell").Count));
+        Assert.Empty(cut.FindAll("a.fha-cell"));
     }
 
     [Fact]

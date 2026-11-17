@@ -5213,4 +5213,88 @@ Email: {Email}
   <data name="Push.HowTo.Done" xml:space="preserve">
     <value>Готово</value>
   </data>
+  <data name="PayLink.Title" xml:space="preserve">
+    <value>Посилання на оплату</value>
+  </data>
+  <data name="PayLink.For" xml:space="preserve">
+    <value>За що</value>
+  </data>
+  <data name="PayLink.TabClass" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="PayLink.TabProduct" xml:space="preserve">
+    <value>Товар</value>
+  </data>
+  <data name="PayLink.TabFree" xml:space="preserve">
+    <value>Без прив’язки</value>
+  </data>
+  <data name="PayLink.NoClasses" xml:space="preserve">
+    <value>Немає занять, за які можна створити посилання.</value>
+  </data>
+  <data name="PayLink.NoProducts" xml:space="preserve">
+    <value>У магазині немає товарів із ціною.</value>
+  </data>
+  <data name="PayLink.OtherClasses" xml:space="preserve">
+    <value>Інші заняття</value>
+  </data>
+  <data name="PayLink.ForWhat" xml:space="preserve">
+    <value>За що</value>
+  </data>
+  <data name="PayLink.Whom" xml:space="preserve">
+    <value>Кому</value>
+  </data>
+  <data name="PayLink.PickClient" xml:space="preserve">
+    <value>Обрати учня</value>
+  </data>
+  <data name="PayLink.WhomHint" xml:space="preserve">
+    <value>хто платить</value>
+  </data>
+  <data name="PayLink.Amount" xml:space="preserve">
+    <value>Сума</value>
+  </data>
+  <data name="PayLink.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="PayLink.Create" xml:space="preserve">
+    <value>Створити</value>
+  </data>
+  <data name="PayLink.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="PayLink.QrLabel" xml:space="preserve">
+    <value>QR-код посилання на оплату</value>
+  </data>
+  <data name="PayLink.Waiting" xml:space="preserve">
+    <value>Чекаємо оплату…</value>
+  </data>
+  <data name="PayLink.Share" xml:space="preserve">
+    <value>Поділитися посиланням</value>
+  </data>
+  <data name="PayLink.Paid" xml:space="preserve">
+    <value>Оплачено</value>
+  </data>
+  <data name="PayLink.ClassFree" xml:space="preserve">
+    <value>Це заняття безкоштовне — оплата не потрібна.</value>
+  </data>
+  <data name="PayLink.ClassCovered" xml:space="preserve">
+    <value>Абонемент учня вже покриває це заняття — оплата не потрібна.</value>
+  </data>
+  <data name="PayLink.Err.NotConductor" xml:space="preserve">
+    <value>Додати відвідувача на це заняття може лише той, хто його проводить.</value>
+  </data>
+  <data name="PayLink.Err.Sealed" xml:space="preserve">
+    <value>Це заняття вже завершено, і його список закрито. Оберіть інше заняття або «Без прив’язки».</value>
+  </data>
+  <data name="PayLink.Err.NeverConducted" xml:space="preserve">
+    <value>Це заняття вже минуло, а його проведення так і не відкрили — прив’язати оплату нема до чого. Оберіть інше заняття або «Без прив’язки».</value>
+  </data>
+  <data name="PayLink.Err.NoActor" xml:space="preserve">
+    <value>Цього учня не можна додати на заняття, що вже почалося, — оберіть заняття до початку або «Без прив’язки».</value>
+  </data>
+  <data name="PayLink.Err.OrderPending" xml:space="preserve">
+    <value>Замовлення ще формується — спробуйте ще раз за кілька секунд.</value>
+  </data>
+  <data name="PayLink.Err.Amount" xml:space="preserve">
+    <value>Вкажіть суму більшу за нуль.</value>
+  </data>
 </root>

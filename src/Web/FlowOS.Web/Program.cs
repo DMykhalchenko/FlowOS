@@ -574,6 +574,8 @@ builder.Services.AddScoped<FlowOS.Web.Attendance.IWalkInUnmarkedClient, FlowOS.W
 builder.Services.AddScoped<FlowOS.Web.Payments.IClassCheckoutClient, FlowOS.Web.Payments.ClassCheckoutClient>();
 // #6488 — lists an admin-picked client's own placed-but-unsettled Shop orders for /admin/payments/checkout.
 builder.Services.AddScoped<FlowOS.Web.Payments.IShopOrderCheckoutClient, FlowOS.Web.Payments.ShopOrderCheckoutClient>();
+// #10670 — «Посилання на оплату»: the one place a payment link is made (the sheet; the old page «Нова оплата» is removed in the next layer).
+builder.Services.AddScoped<FlowOS.Web.Payments.IPayLinkClient, FlowOS.Web.Payments.PayLinkClient>();
 builder.Services.AddSingleton<FlowOS.Web.Attendance.ConductorPhoneAddRateLimiter>();
 // #3110 — projects a sealed class's outcome into the feed (viewer's own mark / host's count). Scope-
 // isolated (ADR-0014): it opens fresh child scopes, so it never shares the circuit's DbContext.

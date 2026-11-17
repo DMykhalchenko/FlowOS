@@ -882,7 +882,7 @@ else
                         Held(host, hostCounts, FeedGroupPolicy.MembershipsId),
                         Held(host, hostCounts, FeedGroupPolicy.MembershipPlansId),
                         Held(host, hostCounts, FeedGroupPolicy.OrdersId),
-                        new(Shared["Menu.D.Checkout"].Value, "/admin/payments/checkout"))),
+                        new(Shared["Menu.D.Checkout"].Value, "/me/feed?group=payments&paylink=true"))),
                     new(Shared["Menu.D.GroupContent"].Value, Of(
                         new(Shared["Rail.Shop"].Value, "/admin/shop/products"),   // «Магазин» is its own page, not a settings category (owner 04.11)
                         new(Shared["Menu.PagesTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.SpacePages)),
