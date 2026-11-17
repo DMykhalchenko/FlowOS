@@ -53,6 +53,24 @@ public sealed class GetPlaceConditionsHandlerTests
         Assert.Equal(0, result.Total);
     }
 
+    // D19-S3, #10444 — the line under the name travels with the conditions, in the order the host chose, and is empty when none is chosen.
+    [Fact]
+    public async Task TheLineUnderTheName_IsReadInTheOrderTheHostChose_AndIsEmptyWhenNoneIsChosen()
+    {
+        var repo = new FakePlaceCharacteristicsRepository();
+        var catalogue = JsonCatalogueReader.FromJson(Document);
+        await new SetPlaceAmenitiesHandler(repo, catalogue).HandleAsync(
+            new SetPlaceAmenitiesCommand(TenantId, [Plain("comfort.shower"), Plain("power.generator")], [], "owner"), CancellationToken.None);
+        var handler = new GetPlaceConditionsHandler(repo, catalogue);
+
+        Assert.Empty((await Read(handler)).UnderNameKeys!);
+
+        await new SetPlaceUnderNameLineHandler(repo, TimeProvider.System).HandleAsync(
+            new SetPlaceUnderNameLineCommand(TenantId, ["power.generator", "comfort.shower"], "owner"), CancellationToken.None);
+
+        Assert.Equal(["power.generator", "comfort.shower"], (await Read(handler)).UnderNameKeys);
+    }
+
     [Fact]
     public async Task Groups_FollowTheCataloguesOrder_NamesFollowTheCulture()
     {

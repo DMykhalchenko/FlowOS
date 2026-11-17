@@ -116,6 +116,7 @@ else
                     Sections="HeroSections"
                     Eyebrow="HeroEyebrow"
                     Meta="@FactsSentence"
+                    Held="@UnderNameLine"
                     BookHref="@(RentalAccent ? HallsSheetHref : SchedSheetHref)"
                     BookTitle="@HeroBookTitle"
                     BookWhen="@HeroBookWhen"
@@ -140,6 +141,7 @@ else
                      MarkInitials="@StudioInitials"
                      Eyebrow="HeroEyebrow"
                      Subtitle="@FactsSentence"
+                     Held="@UnderNameLine"
                      ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
                      ShareIcon="@(_justCopied ? "check" : "share")"
                      OnShare="ShareAsync"
@@ -622,6 +624,9 @@ else
         var host = uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host;
         return (host + uri.AbsolutePath).TrimEnd('/');
     }
+
+    // D19-S3, #10444 — the line the host chose to show under the name; null (nothing chosen) draws nothing.
+    private string? UnderNameLine => _home is null ? null : StudioUnderNameLine.Compose(_home, Conditions);
 
     private string AddressLine =>
         FlowOS.Web.Geo.SpaceAddress.Line(_home?.StreetAddress, _home?.AddressLocality, _home?.AddressNote) ?? string.Empty;

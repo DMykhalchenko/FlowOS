@@ -28,10 +28,12 @@ public sealed record OwnAmenityDto(string Text, string? Group)
 public sealed record PlaceAmenitiesDto(
     TenantId TenantId,
     IReadOnlyList<PlaceAmenityDto> Amenities,
-    IReadOnlyList<OwnAmenityDto> OwnAmenities)
+    IReadOnlyList<OwnAmenityDto> OwnAmenities,
+    IReadOnlyList<string>? UnderNameKeys = null)
 {
     public static PlaceAmenitiesDto From(PlaceCharacteristics c) => new(
         c.TenantId,
         c.Amenities.Select(PlaceAmenityDto.From).ToList(),
-        c.OwnAmenities.Select(OwnAmenityDto.From).ToList());
+        c.OwnAmenities.Select(OwnAmenityDto.From).ToList(),
+        c.UnderNameKeys.ToList());
 }

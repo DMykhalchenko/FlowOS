@@ -37,10 +37,13 @@ public sealed record PlaceConditionGroupDto(
 /// <param name="Badges">The system amenities only (an own one has no key to rank), flattened and ordered for a
 /// short strip: <c>Pinned</c> ascending first (the owner's top-8), then catalogue group order, then entry order.
 /// A surface that has room for N takes the first N; <c>Total</c> is how many there are.</param>
+/// <param name="UnderNameKeys">The keys of the line under the name of the space (D19-S3), in the order the host chose;
+/// an amenity's key, or <c>nearby.</c> and a kind. Empty when none is chosen.</param>
 public sealed record PlaceConditionsDto(
     IReadOnlyList<PlaceConditionGroupDto> Groups,
     IReadOnlyList<PlaceConditionItemDto> Badges,
-    int Total);
+    int Total,
+    IReadOnlyList<string>? UnderNameKeys = null);
 
 public sealed class GetPlaceConditionsHandler
 {
@@ -59,7 +62,7 @@ public sealed class GetPlaceConditionsHandler
     {
         var characteristics = await _repository.FindAsync(query.TenantId, cancellationToken).ConfigureAwait(false);
         if (characteristics is null || (characteristics.Amenities.Count == 0 && characteristics.OwnAmenities.Count == 0))
-            return new PlaceConditionsDto([], [], 0);
+            return new PlaceConditionsDto([], [], 0, characteristics?.UnderNameKeys.ToList() ?? []);
 
         var uk = string.Equals(query.Culture, "uk", StringComparison.OrdinalIgnoreCase);
         string Name(string nameUk, string nameEn) => uk ? nameUk : nameEn;
@@ -125,6 +128,6 @@ public sealed class GetPlaceConditionsHandler
             .Select(b => b.Item)
             .ToList();
 
-        return new PlaceConditionsDto(groups, ordered, ordered.Count);
+        return new PlaceConditionsDto(groups, ordered, ordered.Count, characteristics.UnderNameKeys.ToList());
     }
 }
