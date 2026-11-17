@@ -292,7 +292,7 @@
     <value>Скидання пароля</value>
   </data>
   <data name="ResetPassword.Title" xml:space="preserve">
-    <value>Скидання пароля</value>
+    <value>Новий пароль</value>
   </data>
   <data name="ResetPassword.Done" xml:space="preserve">
     <value>Пароль оновлено.</value>

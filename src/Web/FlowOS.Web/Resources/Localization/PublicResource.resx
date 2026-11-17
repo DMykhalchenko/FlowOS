@@ -292,7 +292,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Reset password</value>
   </data>
   <data name="ResetPassword.Title" xml:space="preserve">
-    <value>Reset password</value>
+    <value>New password</value>
   </data>
   <data name="ResetPassword.Done" xml:space="preserve">
     <value>Password updated.</value>
