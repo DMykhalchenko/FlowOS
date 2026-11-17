@@ -1054,4 +1054,81 @@ public sealed class SubscriptionTests
             () => sub.SetSignerIdentity(new SigningIdentity("Name", (SignerRole)999, null), Now));
         Assert.Equal("platform.subscription.signer_role_required", ex.Message);
     }
+
+    // DEC-415 (#10646) — the operator grant: Active, comped, renewed without a charge; refused only when already Active AND comped.
+    [Fact]
+    public void StartGranted_IsActiveAndComped_WithAPeriodEnd_AndNoChargeArmedBeforeIt()
+    {
+        var sub = Subscription.StartGranted(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, "Partner studio, agreed", null);
+
+        Assert.Equal(SubscriptionStatus.Active, sub.Status);
+        Assert.True(sub.Discount is { IsFullComp: true });
+        Assert.Equal(Now.AddMonths(1), sub.CurrentPeriodEndsAt);
+        Assert.Equal(sub.CurrentPeriodEndsAt, sub.NextChargeAt);
+        Assert.True(sub.GrantsPro(Now));
+        Assert.Contains(sub.DomainEvents, e => e is SubscriptionActivated);
+    }
+
+    [Fact]
+    public void GrantByOperator_OnACancelledRow_ReactivatesIt()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now.AddMonths(1));
+        sub.Cancel(Now.AddDays(5));
+        Assert.False(sub.GrantsPro(Now.AddDays(6)));
+
+        sub.GrantByOperator(Now.AddDays(6), "Support: wrongly cancelled", 2);
+
+        Assert.Equal(SubscriptionStatus.Active, sub.Status);
+        Assert.Null(sub.CancelledAt);
+        Assert.Equal(2, sub.Discount!.Value.RemainingPeriods);
+        Assert.True(sub.GrantsPro(Now.AddDays(6)));
+    }
+
+    [Fact]
+    public void GrantByOperator_OnAnActiveCompedRow_IsRefused()
+    {
+        var sub = Subscription.StartGranted(AStudio(), SubscriptionPlan.Pro, BillingPeriod.Month, Now, "Partner studio, agreed", null);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.GrantByOperator(Now, "Again, by mistake", null));
+
+        Assert.Equal("platform.subscription.already_granted", ex.Message);
+    }
+
+    [Fact]
+    public void GrantByOperator_OnAnActivePayingRow_AddsTheComp_AndKeepsThePaidPeriod()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now.AddMonths(1));
+        var periodEnd = sub.CurrentPeriodEndsAt;
+
+        sub.GrantByOperator(Now, "Partner from now on", null);
+
+        Assert.True(sub.Discount is { IsFullComp: true });
+        Assert.Equal(periodEnd, sub.CurrentPeriodEndsAt);
+        Assert.Single(sub.DomainEvents, e => e is SubscriptionActivated);
+    }
+
+    [Fact]
+    public void GrantByOperator_WithoutAReason_IsRefused_BeforeAnythingMoves()
+    {
+        var sub = WithCard();
+        sub.ExpireTrial(Now.AddDays(20));
+
+        Assert.Throws<InvalidOperationException>(() => sub.GrantByOperator(Now.AddDays(21), " ", null));
+
+        Assert.Equal(SubscriptionStatus.Suspended, sub.Status);
+    }
+
+    [Fact]
+    public void SuspendByOperator_FromTrialing_Suspends_AndRefusesASuspendedRow()
+    {
+        var sub = WithCard();
+
+        sub.SuspendByOperator(Now);
+
+        Assert.Equal(SubscriptionStatus.Suspended, sub.Status);
+        Assert.Null(sub.NextChargeAt);
+        Assert.Throws<InvalidOperationException>(() => sub.SuspendByOperator(Now));
+    }
 }

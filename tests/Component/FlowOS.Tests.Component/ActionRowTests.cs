@@ -59,6 +59,17 @@ public sealed class ActionRowTests : FlowOSTestContext
         Assert.DoesNotContain("ar--two", row.ClassName);
     }
 
+    // D52-K20: no keys, no row — never an empty toolbar holding three cells.
+    [Fact]
+    public void NoKeys_DrawNoRow_AndAPageBackKeyAloneDrawsNone()
+    {
+        var empty = Render<ActionRow>(p => p.Add(r => r.Keys, []));
+        var onlyPageBack = Render<ActionRow>(p => p.Add(r => r.Keys, [RoleKey("Назад", DockRoles.PageBack)]));
+
+        Assert.Empty(empty.FindAll(".ar"));
+        Assert.Empty(onlyPageBack.FindAll(".ar"));
+    }
+
     [Fact]
     public void TwoKeys_StandInCellsOneAndThree()
     {

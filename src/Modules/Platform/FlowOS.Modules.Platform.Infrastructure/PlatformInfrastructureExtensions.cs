@@ -440,6 +440,7 @@ public static class PlatformInfrastructureExtensions
         // request. Subject notification is a new SubscriptionSubjectNotificationHandler consumer (Web host,
         // #4631's own pattern) reacting to the events these methods already raise — no notifier port here.
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.SubscriptionOperatorActionHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Billing.OperatorProHandler>();
 
         // #5356 — closes the verification gap #5354 deliberately left open on DocumentSigningRequest:
         // ISignatureVerificationService dispatches by provider to whichever IQualifiedSignatureVerifier is

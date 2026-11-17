@@ -73,6 +73,10 @@ public static class OperatorAuditActions
     public const string SubscriptionsDunningRestart = "platform.subscriptions.dunning_restart";
     public const string SubscriptionsCancel = "platform.subscriptions.cancel";
 
+    // DEC-415 (#10646) — the operator grants and suspends Pro.
+    public const string SubscriptionsProGrant = "platform.subscriptions.pro_grant";
+    public const string SubscriptionsProSuspend = "platform.subscriptions.pro_suspend";
+
     public const string LegalPublish = "platform.legal.publish";
 
     public const string RolesGrant = "platform.roles.grant";

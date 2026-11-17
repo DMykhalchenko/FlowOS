@@ -8,6 +8,8 @@
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
+@if (Keys.Any(Shown))
+{
 <div class="ar ar--@Variant @RowClass" role="toolbar" aria-label="@Label" @ref="_root">
     @foreach (var key in Keys.Where(Shown))
     {
@@ -36,6 +38,7 @@
         </div>
     }
 </div>
+}
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<DockKey> Keys { get; set; } = [];

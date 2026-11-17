@@ -12268,3 +12268,19 @@ broken one (#4788).
   5. **Changing an address later** keeps the old one answering (as `Tenant` already does for a space) — unchanged here.
 - Impacted Docs: `docs/ui/component-canon.md` (a pointer under the field rules), the two page specs above (pointer to this entry).
 - Next Action: one task — the shared derivation + guard, then the forms that break 2–3, first `PremisesStepTwo` against `NewSpace2`.
+
+## DEC-415
+- Title: The operator grants and suspends Pro for a teacher or a studio — one reasoned, audited action each (owner 17.11)
+- Status: **ACCEPTED — owner 2026-11-17 («в платформе нужно реализовать простой механизм выдачи/приостановки Pro для преподавателей и студий»).** Details ratified by the owner's approving review of the PR that adds this entry; the boards come before the UI layer.
+- Owner: Danylo
+- Related: DEC-140 (operator actions on the subscription; Reactivate / Suspend were left as a proposal and got no key), DEC-306 (a mandatory reason on every changing action), ADR-0020 (no-acquirer settlement), #4537 (comp = 100% discount), #10646
+- Context: measured 2026-11-17 on `main`. The subscription detail offers extend trial, retry a charge, stop/restart dunning, cancel, issue an invoice and confirm settlement; the ledger can comp (100% discount) a subject that already has a row. A subject with NO row, or a Suspended / Cancelled one, can get Pro only by paying; staging cannot be given Pro for a demo or a test without a payment session. `Subscription.Suspend` exists in the domain with no caller; `Subscription.Activate` is called only from the payment capture.
+- Decision:
+  1. **Two actions, platform operator (Admin) only:** «Видати Pro» and «Призупинити Pro». Support (read) sees no key. Each takes a **mandatory reason**, written to the Audit (DEC-306), and is refused with a typed error otherwise.
+  2. **«Видати Pro»** works on a studio or a teacher (`SubscriptionSubject`): no row → a row is created on the Pro plan; Trialing / PastDue / Suspended / Cancelled → the row is brought to Active. In every case it carries a **full comp** (100% discount with the reason) so the billing scheduler renews it without charging (`RecordCompedRenewal`), and an optional **number of periods** (months) the comp lasts — none means open-ended until suspended (the existing comp counts periods, not dates). Granting what is already Active **and** comped is refused (`platform.subscription.already_granted`); granting an Active paying one only adds the comp.
+  3. **«Призупинити Pro»** works on Trialing / Active / PastDue: the row goes Suspended (`GrantsPro` false), data and the comp record are kept, the same page can grant again. Suspending a Suspended / Cancelled row is refused.
+  4. **One door stays one door:** the entitlement is still `GrantsPro`; these actions only move the row through the transitions the domain already has plus one new operator transition into Active. No second source of «has Pro».
+  5. **Not now:** per-feature grants, a grant with a price, bulk grants, self-service by the owner of a studio.
+- Impacted Docs: `docs/ui/pages/platform/subscriptions/spec.md` (operator actions), `docs/domain/commands-and-queries.md`, `docs/domain/aggregates.md` (Subscription), board-index when the boards land.
+- Next Action: #10646 as a stack — layer 1 this entry and the spec; layer 2 domain + application + tests + migration if any; layer 3 boards (owner approves) then the keys and sheets behind a default-off flag; verify on staging by granting Pro to `demo-collab`.
+
