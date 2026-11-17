@@ -736,18 +736,18 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     // Board MenuPlacesStudent: the learning place's glyphs are the boards' own small ones (a heart, a compass), «Мої оплати» is a pill with the hryvnia glyph, «Усе про навчання» one with dots —
     // the huge filled heart of the first build (the workspace glyph scaled to its tile) is gone.
     [Fact]
-    public void MenuBoard_Learning_DrawsTheBoardsGlyphsAtTheirSize_AndNamesThePaymentsPill()
+    public void MenuBoard_Learning_DrawsTheBoardsGlyphsAtTheirSize_AndHasNoMyPaymentsTile()
     {
         MenuBoardOn();
         var cut = Render(Student());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile")));
         var glyphs = cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile svg");
-        Assert.InRange(glyphs.Count, 1, MenuTileRules.TilesPerPlace);                                          // D52-N14: at most six tiles, each with its glyph
+        Assert.InRange(glyphs.Count, 1, MenuTileRules.TilesPerPlace);                                          // D52-N18: at most four tiles, each with its glyph
         Assert.All(glyphs, g => Assert.Equal("24", g.GetAttribute("width")));
         var shared = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
-        // «Мої оплати» is a tile now, not a pill; the pills are «Усе про навчання» and «Налаштування».
-        Assert.Contains(cut.FindAll("section[aria-labelledby='dp-h-learning'] a.dp-tile"), a => a.TextContent.Trim() == shared["Menu.D.MyPayments"].Value);
+        // D52-N18 (owner 17.11): «Мої оплати» is not a tile — the student's «Оплати» is the history cell; saved payment methods are a row in settings. The pills are «Усе про навчання» and «Налаштування».
+        Assert.DoesNotContain(cut.FindAll("section[aria-labelledby='dp-h-learning'] a.dp-tile"), a => a.TextContent.Trim() == shared["Menu.D.MyPayments"].Value);
         Assert.DoesNotContain(cut.FindAll("section[aria-labelledby='dp-h-learning'] a.dp-pill"), a => a.TextContent.Trim() == shared["Menu.D.MyPayments"].Value);
         Assert.Contains(cut.FindAll("section[aria-labelledby='dp-h-learning'] a.dp-pill"), a => a.GetAttribute("href") == "/settings?place=learn");
     }
