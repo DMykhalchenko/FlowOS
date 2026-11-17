@@ -8255,7 +8255,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     [Theory]
     [InlineData(PersonOccurrenceRoles.Teaching)]
-    [InlineData(PersonOccurrenceRoles.OwnSpace)]
     [InlineData(PersonOccurrenceRoles.Teaching | PersonOccurrenceRoles.OwnSpace | PersonOccurrenceRoles.Attending)]
     public void ARelationThatIsNotLeadsAndOwnsTheSpaceAlone_KeepsTheOldBody(PersonOccurrenceRoles roles)
     {
@@ -8441,7 +8440,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AHostOfTheSpaceWithNoBooking_KeepsTheOldBody_AndTheRosterIsNotAsked()
+    // #10651 (DEC-377 gap, board EventOwner): the host of the space who neither leads the class nor is booked on it is shown the owner view too — the old body is no longer what she gets.
+    public void AHostOfTheSpaceWithNoBooking_SeesTheOwnerView_WithNoOwnBookingBand_AndNotTheOldBody()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -8450,10 +8450,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsHost(id, tenantId);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
-        Assert.Empty(cut.FindAll(".eov"));
-        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked
-        Assert.Equal(0, roster.Calls);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".ev-hero, .ev-where"));
+        Assert.Empty(cut.FindAll(".eov-own"));
+        Assert.Equal(1, access.Calls);
+        Assert.Equal(1, roster.Calls);
     }
 
     [Fact]

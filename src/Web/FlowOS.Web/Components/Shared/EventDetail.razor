@@ -2729,8 +2729,9 @@ else if (payOptions.Length == 1)
 
             // EventOwnerLeads / EventOwnerBooked: asked only of a host whose Host facet is ACTIVE (the same gate the roster of the old body keeps, #3111) who either leads this class or owns the
             // space it is held in and holds a booking on it. The roster client answers LeaderAndSpace / Space for exactly that viewer and null for anyone else, so a refusal leaves the old body.
-            var ownerBooked = ownsSpaceNotLeading && bookingId is not null;
-            if ((leadsOwnClass || ownerBooked) && _canEdit && model!.TenantId is { } rosterTenant)
+            // #10651 (DEC-377 gap): the owner of the space who neither leads the class nor is booked on it is shown the same space view (board EventOwner, YouLead off, no own booking on top) —
+            // the old body is no longer what a host of the space gets for ANY relation to a class held in it.
+            if ((leadsOwnClass || ownsSpaceNotLeading) && _canEdit && model!.TenantId is { } rosterTenant)
             {
                 var roster = await RosterClient.GetAsync(rosterTenant, SlotId, _actor!.Value, CancellationToken.None);
                 if (gen != _gen) return; // a newer load superseded this one
