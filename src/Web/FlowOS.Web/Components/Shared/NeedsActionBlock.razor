@@ -76,10 +76,14 @@
         else
         {
             <span class="na-what">
-                <span class="na-when">@When(row.Item)</span>
+                @* #10558 (board ActualAlarmUnended): an item with no time or deadline has no «when» span — an empty one still took its gap, and the title, alone in the row, wraps whole instead of being cut. *@
+                @if (When(row.Item) is { Length: > 0 } when)
+                {
+                    <span class="na-when">@when</span>
+                }
                 @if (!string.IsNullOrEmpty(row.Title))
                 {
-                    <span class="na-name">@row.Title</span>
+                    <span class="@(string.IsNullOrEmpty(When(row.Item)) ? "na-name na-name--whole" : "na-name")">@row.Title</span>
                 }
             </span>
         }

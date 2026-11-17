@@ -142,6 +142,13 @@
     color: var(--sumi);
 }
 
+.na-name--whole {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
 .na-pill {
     flex-shrink: 0;
     display: flex;

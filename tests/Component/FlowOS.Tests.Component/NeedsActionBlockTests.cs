@@ -287,4 +287,14 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
 
         Assert.Same(row, pressed);
     }
+
+    // #10558 (board ActualAlarmUnended): an item with no time and no deadline has no «when» span, and its title wraps whole.
+    [Fact]
+    public void AnItemWithoutATime_HasNoWhenSpan_AndItsTitleIsNotCut()
+    {
+        var cut = RenderBlock([Row(ActionItemType.AlarmUnended, "Відбій не надійшов")]);
+
+        Assert.Empty(cut.FindAll(".na-when"));
+        Assert.Contains("na-name--whole", cut.Find(".na-name").ClassName);
+    }
 }
