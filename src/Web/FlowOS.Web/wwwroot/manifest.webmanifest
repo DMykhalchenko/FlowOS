@@ -1,16 +1,32 @@
 {
+  "id": "/",
   "name": "FlowOS",
   "short_name": "FlowOS",
+  "description": "Розклад, запис, оплата, оренда залів і звʼязок з учнями — в одному місці. FlowOS не бере відсотка з вашого доходу.",
+  "lang": "uk",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#e8ddc8",
   "theme_color": "#e8ddc8",
+  "categories": ["business", "productivity", "lifestyle"],
+  "launch_handler": { "client_mode": "navigate-existing" },
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Актуальне", "short_name": "Актуальне", "url": "/me/feed", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Календар", "short_name": "Календар", "url": "/calendar", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Створити заняття", "short_name": "Створити", "url": "/admin/schedule/new", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "pwa/screenshot-actual.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Актуальне" },
+    { "src": "pwa/screenshot-calendar.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Календар" },
+    { "src": "pwa/screenshot-class.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Деталь заняття" }
   ]
 }
