@@ -3144,7 +3144,14 @@ public static class AccountEndpoints
 }
 
 internal sealed record LoginRequest(string? Email, string? Password, string? ReturnUrl);
-internal sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword, string? ConfirmPassword);
+// Properties, not constructor parameters: the form binder refuses a positional record when a parameter's field is not posted, even with a default (#10594).
+// DEC-158 (#6913): the confirmation field is optional — the forms no longer post it.
+internal sealed record ChangePasswordRequest
+{
+    public string? CurrentPassword { get; init; }
+    public string? NewPassword { get; init; }
+    public string? ConfirmPassword { get; init; }
+}
 
 internal sealed record ChangeEmailRequest(string? Email);
 internal sealed record ChangePhoneNumberRequest(string? NewPhoneNumber);
@@ -3174,7 +3181,13 @@ internal sealed class CompleteProfileRequest
 }
 internal sealed record ForgotPasswordPhoneRequest(string? PhoneNumber);
 internal sealed record ForgotPasswordPhoneConfirmRequest(string? PhoneNumber, string? Code);
-internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
+internal sealed record ResetPasswordRequest
+{
+    public string? Email { get; init; }
+    public string? Token { get; init; }
+    public string? Password { get; init; }
+    public string? ConfirmPassword { get; init; }
+}
 internal sealed record CompleteFacebookSignupRequest(string? Email, string? ReturnUrl);
 internal sealed record CompletePhoneSignupRequest(string? PhoneNumber, string? Email, string? ReturnUrl);
 internal sealed record CompletePhoneSignupConfirmRequest(string? PhoneNumber, string? Code, string? Email, string? ReturnUrl);
