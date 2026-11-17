@@ -1891,6 +1891,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="OrderStatus.Cancelled" xml:space="preserve">
     <value>Cancelled</value>
   </data>
+  <data name="OrderStatus.Issued" xml:space="preserve">
+    <value>Issued</value>
+  </data>
   <data name="Feed.GroupMemberships" xml:space="preserve">
     <value>Memberships</value>
   </data>

@@ -19,6 +19,12 @@ public sealed class Product : ITenantOwned, IHasDomainEvents
     public int StockCount { get; private set; }
     public bool IsAvailable { get; private set; }
 
+    /// <summary>The stock level at or below which the product reads as «running low»; null — the studio set none.</summary>
+    public int? LowStockThreshold { get; private set; }
+
+    // Low is not out: a product with nothing left is «закінчився», a different state the operator acts on differently.
+    public bool IsLowStock => LowStockThreshold is { } threshold && StockCount > 0 && StockCount <= threshold;
+
     /// <summary>
     /// Optional product image, held inline as an opaque <see cref="MediaRef"/> (ADR-0011). The
     /// asset's scope is inherited from this tenant-owned aggregate — the upload tags the owning
@@ -69,6 +75,12 @@ public sealed class Product : ITenantOwned, IHasDomainEvents
         PriceKopecks = priceKopecks;
         StockCount = stock;
         IsAvailable = isAvailable;
+    }
+
+    public void SetLowStockThreshold(int? threshold)
+    {
+        if (threshold is < 0) throw new InvalidOperationException("shop.product_low_threshold_invalid");
+        LowStockThreshold = threshold;
     }
 
     public void ReserveStock(int qty)

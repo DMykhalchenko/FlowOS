@@ -625,6 +625,7 @@ Scope: **no marker** — a conversation has a person on one side and a person or
   - OrderCreated
   - OrderPaid
   - OrderCancelled
+  - OrderIssued (Shop, #7334: a confirmed order is handed over once; `Product.LowStockThreshold` flags «running low» on the read, `IsLowStock`)
   - OrderFulfilled
 
 ### Aggregate: GiftCertificate
