@@ -380,6 +380,15 @@ A GitHub MCP server (`mcp__github__*`) is **optional and host-dependent**, along
 
 Figma (`mcp__claude_ai_Figma__*`) is project-relevant for design-linked UI work (invoke `/figma-use` before `use_figma`). **Gmail and Google Calendar became project-relevant on 2026-08-29** — the owner connected them for the marketing and business-administration roles, so a deadline belongs in the calendar as an event rather than only as a chat message, and correspondence about filings and channels is read rather than guessed at. Google Analytics / GTM / Meta (`mcp__analytics-mcp__*`, `mcp__gtm__*`, `mcp__meta-devtools__*`) are the marketing role's measurement instruments. Drive and Notion remain unused. **Reading is ordinary; sending is not** — an email, a calendar invite or an ad reaches other people and cannot be recalled, so it needs the owner's word each time, exactly like a production promotion. MCP mutations follow the same safety rules as CLI mutations.
 
+## GitHub credentials — one account per agent
+
+Spec, identity table and token roles: [`docs/process/github-identities-and-tokens.md`](docs/process/github-identities-and-tokens.md) (#10696, epic #10695; tooling in flowos-ops#2782).
+
+- An agent host's `gh` keyring holds **only that agent's own account** — never the owner's personal account or another agent's.
+- **Never export `GH_TOKEN` / `GITHUB_TOKEN` / `GITHUB_PERSONAL_ACCESS_TOKEN` into a shell profile or session environment** — it overrides `gh auth` and silently blocks a switch of identity (release, review). Pass a token per command only.
+- A missing right is requested from the owner (what scope, for which operation), never worked around with a broader token; tokens live in `~/.flowos/tokens/<role>.pat`, mode 600.
+- Git author is the agent's own name and email, so a commit says who made it.
+
 ## Evidence — the claim reaches further than the command did
 
 > **A claim is settled by a SECOND MEASUREMENT, never by a more careful phrasing.** Vary the one thing in dispute — the commit, the host, the culture, the minute — and read the number again.
