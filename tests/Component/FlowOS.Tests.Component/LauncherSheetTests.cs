@@ -509,6 +509,10 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
     // ── Release.Shell.MenuBoard (owner 2026-10-22, board Menu): the sections by what the person HAS ──────────────────────────────────────────────────────────────────────────────────────────────────
 
+    private void MenuBoardAndOwnPagesOn() =>
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages));
+
     private void MenuBoardOn() =>
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
             new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard));
@@ -632,6 +636,39 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal("/me/feed?group=payments", hrefs[1]);                                         // «Оплати» is the first of the priority list
         Assert.DoesNotContain("/admin/schedule/new", hrefs);                                       // D52-N14: no «Створити заняття» tile
         Assert.InRange(hrefs.Length - 1, 1, MenuTileRules.TilesPerPlace);
+    }
+
+    // D52-N17 (#10622, behind Release.Menu.OwnPages) — «Мої викладачі», «Плани навчання» of a space lead to the pages of their own; with the flag off they stay settings categories (the tests above).
+    [Fact]
+    public void MenuBoard_OwnPagesOn_TheLearnersTeachersRowLeadsToItsPage()
+    {
+        MenuBoardAndOwnPagesOn();
+        GivenSpaceNamed("Простір Дихання");
+        var cut = Render(TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Teacher));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-row .dp-pl")));
+        cut.FindAll(".dp-row .dp-pl").First().Click();
+        cut.Find("section[aria-labelledby='dp-h-learning'] button.dp-pill").Click();
+
+        Assert.Equal("/me/teachers", cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").First().GetAttribute("href"));
+    }
+
+    [Fact]
+    public void MenuBoard_OwnPagesOn_ASpacesPlansLeadToItsPage_ButItsPagesStayACategory()
+    {
+        MenuBoardAndOwnPagesOn();
+        GivenSpaceNamed("Простір Дихання");
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        ViewAs(AppFacet.Host);
+        var cut = Render(parameters);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile")));
+        cut.Find("section[aria-labelledby='dp-h-spaces'] button.dp-pill").Click();
+
+        var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray();
+        Assert.Contains("/admin/learning-paths", hrefs);
+        Assert.DoesNotContain("/settings?active=space-learning-paths", hrefs);
+        Assert.Contains("/settings?active=space-pages", hrefs);                                          // rows 1, 2, 7 wait for the owner's boards
     }
 
     // The space's tiles (board MenuPlacesSpace); «Усе про простір» is its second level: Розклад / Люди / Гроші / Вміст (board MenuPlacesSpaceAll), then «Налаштування простору».
