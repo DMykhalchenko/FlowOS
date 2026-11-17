@@ -329,6 +329,10 @@ else
     // the map the Стрічка ring reads, so the two surfaces cannot count differently (#6138, #6257).
     private sealed record Tile(string IconId, string Label, string Href, int? Count = null);
 
+    // D52-N17 (#10622, behind Release.Menu.OwnPages): the three entries that left the settings tree lead to their own pages; every other id stays a settings category.
+    private string? OwnPageHref(string id) =>
+        ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages) ? FlowOS.Web.Settings.SettingsDeepLinks.OwnPageFor(id) : null;
+
     private bool MenuBoard => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard);
 
     // «Усе про …» (boards MenuPlacesSpaceAll…, D52-N13): the groups of one place — rows of a plain list, a count only on an action (D52-N7) — and the way into that place's settings (the page `/settings?place=…`, D52-N9 / D52-N12). A row exists only for a page
@@ -441,7 +445,7 @@ else
         var facts = _menu.Facts;
         bool Has(string href) => all is not null && all.Groups.Any(g => g.Rows.Any(r => r.Href == href));
         static string Group(string id) => $"/me/feed?group={id}";
-        static string Setting(string id) => $"{FacetRoutes.Settings}?active={id}";
+        string Setting(string id) => OwnPageHref(id) ?? $"{FacetRoutes.Settings}?active={id}";
         string? Count(int? n) => n is > 0 ? n.Value.ToString(System.Globalization.CultureInfo.CurrentCulture) : null;
 
         switch (place)
@@ -830,7 +834,7 @@ else
     private async Task<MenuModel> BuildMenuAsync(IReadOnlyList<FeedGroup> groups, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, bool ownsSpace, string? practitionerSlug, bool canFindHall, int rentalRequests, StepTimings timings)
     {
         static string Group(string id) => $"/me/feed?group={id}";
-        static string Setting(string id) => $"{FacetRoutes.Settings}?active={id}";
+        string Setting(string id) => OwnPageHref(id) ?? $"{FacetRoutes.Settings}?active={id}";
         static IReadOnlyList<MenuRow> Of(params MenuRow?[] rows) => [.. rows.OfType<MenuRow>()];
 
         // A row of a feed cell: held cells only, named as the feed names them; `counted` only for the two actions the boards count.
