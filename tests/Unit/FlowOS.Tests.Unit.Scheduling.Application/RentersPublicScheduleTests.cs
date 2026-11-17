@@ -15,7 +15,8 @@ public sealed class RentersPublicScheduleTests
 {
     private const string Room = "https://zoom.us/j/123456789?room=main";
     private static readonly TenantId Landlord = TenantId.New();
-    private static readonly DateTimeOffset Now = new(2026, 11, 15, 8, 0, 0, TimeSpan.Zero);
+    // Far ahead on purpose: ScheduleSlot.Create refuses a start in the real past, so a date near "today" goes red the day the calendar catches up with it.
+    private static readonly DateTimeOffset Now = new(2099, 1, 5, 8, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Start = Now.AddDays(2);
 
     private static ScheduleSlot Rented(TenantId tenant, string title, SlotOwner? owner = null, bool byInvitation = false)
