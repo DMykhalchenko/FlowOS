@@ -745,6 +745,9 @@ public static class DomainErrorCodes
         public const string ReasonCodeRequired = "studio_collaboration.reason_code_required";
         public const string PorukaAlreadyGranted = "studio_collaboration.poruka_already_granted";
 
+        // #7438 / DEC-258 item 5 — ending is refused while the teacher still leads future classes of the space; they are handed to another leader first (DEC-255).
+        public const string EndHasFutureClasses = "studio_collaboration.end_has_future_classes";
+
         // #5505 — the caller is neither the practitioner the collaboration is about nor the studio that
         // holds it. Reachable from the HTTP surface, so it is user-facing and localized like the rest.
         public const string NotAParty = "studio_collaboration.not_a_party";

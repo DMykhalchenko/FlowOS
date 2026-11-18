@@ -209,6 +209,10 @@ public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
         AddDomainEvent(new CollaborationEnded(Id, TenantId, PractitionerActorId, reasonCode, role, DateTimeOffset.UtcNow));
     }
 
+    /// <summary>Refuses a caller who is neither the practitioner nor the studio (<c>studio_collaboration.not_a_party</c>) — for a reader outside the aggregate that must
+    /// not act, or answer anything about the collaboration, before the transition's own party check (#7438).</summary>
+    public void RequireParty(CollaborationParty party) => ResolveParty(party);
+
     // Practitioner is tested first so a person who is BOTH (a practitioner hosting their own studio) acts
     // as the practitioner — the identity the collaboration is about.
     private CollaborationPartyRole ResolveParty(CollaborationParty party)
