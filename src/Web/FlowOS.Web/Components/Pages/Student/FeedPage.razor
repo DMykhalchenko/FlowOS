@@ -293,9 +293,16 @@
                charges are billed under, rather than left as a link on a page this sub-view already
                supersedes — see docs/ui/pages/practitioner/rent-charges/spec.md. *@
             @* D52-K9: the cell's next moves are page actions — round keys in the head and rows of «Дії» (EmptyAssistActions) — so the empty state is one neutral phrase and no button. *@
-            <div class="fd-empty">
-                <p class="fd-empty-msg">@EmptyAssistMessage</p>
-            </div>
+            @if (_firstLaunch)
+            {
+                <FirstLaunchBlock />
+            }
+            else
+            {
+                <div class="fd-empty">
+                    <p class="fd-empty-msg">@EmptyAssistMessage</p>
+                </div>
+            }
         }
         else
         {
@@ -1986,6 +1993,9 @@
     // must route by THIS instead, or a creator with no upcoming classes gets the student «find practitioners».
     private FeedRole _actualFacet = FeedRole.Student;
 
+    // #7363 — set by LoadActiveAsync: the empty «Актуальне» shows the first-launch block, not the plain empty phrase.
+    private bool _firstLaunch;
+
     // #6645 — the teacher's own /p/{slug}, read only for an empty «Учні» (the one cell that offers it).
     // Null when the actor has no profile: the cell then falls back to the plain empty message.
     private string? _ownProfileSlug;
@@ -3439,6 +3449,12 @@
                 _membershipKinds = await ReadMembershipKindsAsync();
                 _membershipCounts = await ReadMembershipCountsAsync();
             }
+            if (generation != _loadGeneration)
+                return;
+            // #7363 (D16-E2) — the first launch: «Актуальне» of a student with nothing in it AND nothing in the whole of
+            //   the past or the year ahead. A narrowed period or a quiet week is not a first launch, so the wide read decides.
+            _firstLaunch = _active.Id == FeedGroupPolicy.ActualId && _shownFacet == AppFacet.Student && items.Count == 0
+                && (await _active.Loader(now.AddYears(-10), now.AddYears(1))).Count == 0;
             if (generation != _loadGeneration)
                 return;
             // #6833 — Актуальне is nearest-first (owner ruling): what is running or pending a reflection, then

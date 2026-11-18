@@ -880,6 +880,46 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a.asr"));
     }
 
+    // #7363 (D16-E2) — a student whose «Актуальне» is empty over the whole of the past and the year ahead sees the
+    // first-launch block; one with any class in it does not.
+    [Fact]
+    public void StudentActual_EmptyEverywhere_ShowsTheFirstLaunchBlock()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new WindowCapturingFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        ViewAs(AppFacet.Student);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.True(cut.FindAll("[data-testid=first-launch]").Count > 0, cut.Markup));
+        Assert.Empty(cut.FindAll(".fd-empty"));
+    }
+
+    [Fact]
+    public void StudentActual_WithAClass_DoesNotShowTheFirstLaunchBlock()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new ActualWithPastFeedStore(FeedRole.Student));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        ViewAs(AppFacet.Student);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd")));
+        Assert.Empty(cut.FindAll("[data-testid=first-launch]"));
+    }
+
     // #3334 — the client/student Актуальне reads as a flat LIVING STREAM: the drum carries .fd--stream
     // (retiring the «зараз» foreshortening) and its finished rows drop the past-mark and age out unmarked.
     [Fact]
@@ -1491,8 +1531,9 @@ public sealed class FeedPageTests : FlowOSTestContext
                 new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
                     (from, to) =>
                     {
-                        CapturedFrom = from;
-                        CapturedTo = to;
+                        // The first read is the page's window; a later, wider one is the first-launch check (#7363).
+                        CapturedFrom ??= from;
+                        CapturedTo ??= to;
                         return Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
                     }),
             ]);
