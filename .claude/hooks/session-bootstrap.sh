@@ -184,6 +184,14 @@ if [ -n "$me" ]; then
   if [ "${mine:-0}" -gt 0 ]; then
     emit "  ⚠ ${mine} issue(s) with a review assigned to YOU as '${me}' — 'flowos review list' (the row is the ISSUE; its PR is a different number). Someone is blocked on each; a requested review is not background work."
   fi
+  # WIP gate (docs/process/wip-limit.md): `issue start` refuses at MaxWipPerAgent (3) in_progress issues held.
+  # Say it at 2 of 3, while avoiding it is still free; silent below that. Rows of `issue list` are boxed table
+  # lines starting with the issue number; a wrapped title leaves a row with no number, which is not counted.
+  held="$(timeout 8 flowos issue list --status in_progress 2>/dev/null | grep -E '^[^0-9]*[0-9]+ ' | grep -iF "$me" | sed -E 's/^[^0-9]*([0-9]+) .*/#\1/' | tr '\n' ' ')"
+  held_n="$(printf '%s' "$held" | wc -w | tr -d ' ')"
+  if [ "${held_n:-0}" -ge 2 ]; then
+    emit "  ⚠ WIP: you hold ${held_n}/3 in_progress issues (${held% }) — at 3 'flowos issue start' is refused. Finish one (PR open), park one you wait on ('flowos issue block <N> --reason …') or release one you will not touch ('flowos issue release <N>') before taking more. A listed issue that is already closed is cache lag: 'flowos sync' first. docs/process/wip-limit.md"
+  fi
 fi
 
 # 3d. Live PRODUCTION incidents, and who holds them.

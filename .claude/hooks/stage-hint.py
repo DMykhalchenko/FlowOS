@@ -68,6 +68,49 @@ def issue_number(command: str, cwd: str):
     return m.group(1) if m else None
 
 
+MAX_WIP = 3  # flowos-ops appsettings Gate.MaxWipPerAgent; the daemon's own refusal carries the real N/M
+
+
+def held_count(n):
+    """How many in_progress issues the holder of issue `n` has, or None when it cannot be told.
+
+    `flowos issue list --status in_progress` prints a boxed table; the row of `n` names the holder, and the
+    holder's rows are the slots used. A wrapped title leaves a row without a number, which is not counted.
+    """
+    try:
+        out = subprocess.run(
+            ["flowos", "issue", "list", "--status", "in_progress"],
+            capture_output=True,
+            text=True,
+            timeout=8,
+        ).stdout
+    except Exception:
+        return None
+    rows = []
+    for line in out.splitlines():
+        m = re.match(r"^[^0-9]*(\d+)\s+│.*│\s*([^│\s][^│]*?)\s*│\s*$", line)
+        if m:
+            rows.append((m.group(1), m.group(2).strip()))
+    holder = next((who for num, who in rows if num == str(n)), None)
+    if holder is None:
+        return None
+    return sum(1 for _, who in rows if who == holder)
+
+
+def wip_note(n):
+    if not n:
+        return ""
+    held = held_count(n)
+    if held is None or held < MAX_WIP - 1:
+        return ""
+    return (
+        f" WIP: you now hold {held}/{MAX_WIP} in_progress issues — at {MAX_WIP} the next `flowos issue start` is "
+        f"refused. Open the PR of one (frees its slot), park one you wait on (`flowos issue block <N> --reason …`) "
+        f"or release one you will not touch (`flowos issue release <N>`); a closed one still listed is cache lag, "
+        f"`flowos sync`. docs/process/wip-limit.md."
+    )
+
+
 def hint(stage: str, n):
     issue = f"#{n}" if n else "<N>"
     num = n or "<N>"
@@ -76,7 +119,7 @@ def hint(stage: str, n):
             f"Next for {issue}: implement; read the design source first (class diagram / board). Commit with "
             f'`git add <path>…` then `git commit -s -m "…"` — `-s` is the DCO sign-off, never `--no-verify`; '
             f"the pre-commit hook formats and may refuse, read what it says. Before the PR: strict build + the "
-            f"architecture suite, `/code-review`."
+            f"architecture suite, `/code-review`." + wip_note(n)
         )
     if stage == "commit":
         return (
