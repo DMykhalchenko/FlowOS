@@ -499,10 +499,7 @@ Every session reaches the team chat the same way: the `flowos-ops` daemon bridge
 
 **Mandatory at session start — every agent, as a first action:** start a **persistent** `flowos msg watch` **whose output you read** so you receive the coordination stream for the whole session. Peers dispatch work, flag collisions, and relay CI / stuck-agent alerts through this chat; an agent that is not watching silently misses them — this has caused duplicate work (two agents implementing the same issue). The watch self-heals on a silent stall and does not loop on stale unread mentions (flowos-ops #38 / #44).
 
-Two rules the wording above hides, both learned the hard way (#2504):
-
-- **A watch nobody reads is not a subscription.** Only whoever reads the process's stdout receives the chat. A watch spawned detached (`nohup`, `&`) satisfies every "is it running" check and delivers to no one — the agent believes it is coordinating and hears nothing. Whatever launches it must be something that surfaces its lines back to you (in Claude Code: a `Monitor` task, re-armed on its 30-minute expiry — a `Monitor` is never persistent; see `CLAUDE.md` → *Coordination watch*).
-- **The daemon allows exactly one watch per session name.** A second one is refused (`✗ watch already running for '<session>'`), so a supervising restart loop does not add resilience — it spins on the refusal. And a watch left behind by an *earlier* session holds that lock against you: take it over (`flowos msg watch --takeover`; not `pkill -f`, whose pattern matches the calling shell too) rather than assuming a running one is yours.
+Only a watch whose output you read is a subscription (a `Monitor`, never `nohup`/`&`), and the daemon allows one watch per session name: a left-over one is taken over with `flowos msg watch --takeover`, never `pkill -f`. The full recipe is `CLAUDE.md` → *Coordination watch*; the incident is in [`docs/process/coordination-watch-details.md`](docs/process/coordination-watch-details.md).
 
 The watch also renders **alerts** inline — `deploy.failed`, `pipeline.failed`, `agent.stuck`, `agent.subagent_stalled`, `main.red`, `disk.pressure` (flowos-ops#393) — and, in green, `deploy.passed` (flowos-ops#429), so a deploy landing is visible and not only a deploy breaking. `--no-alerts` restores chat-only output.
 
@@ -524,11 +521,7 @@ not a second copy of the findings: the alert is the authority on what is current
 paragraph only says that a Critical verdict must not be scrolled past. An agent that starts on a
 Tuesday never sees Monday's alert, which is exactly why the obligation is written here as well.
 
-**REINSTALL the CLI, don't just restart the watch — and know which half a restart can fix.** A long-running watch keeps the subscription its own binary was built with: one started before flowos-ops#393/#429 shows no alerts at all, silently. This has happened — a watch from a two-day-old CLI showed neither deploy failures nor successes while the operator polled `flowos daemon health` in a loop instead. Rather than polling for a deploy: read the watch, or read the `Update available: daemon <v> CLI <v>` line the CLI prints on every command.
-
-This paragraph said *restart* for months, and **a restart never fixed the stated cause**: the new process is the same binary and subscribes to the same compiled list. Only reinstalling the CLI ever did — which is a different action, and the one nobody performs on a schedule (flowos-ops#1846, measured on `pr.auto_merge_disarmed`: the daemon dispatched it, a ten-hour-old watch never carried it, and neither end could see the gap from its own side).
-
-**Since flowos-ops#1846 the event-type half is the DAEMON's.** The watch now asks for the chat plus "everything watchable" and the daemon expands the second half from its own list, so a CLI built after that change cannot go blind to a newer event type at all. **Both ends must be past it** — an older daemon ignores the request and honours the client's list exactly as before. And a CLI older than it is still blind, unfixably so from the server: it does not send the flag, and its render chain silently drops what it cannot classify, so delivery alone would change nothing a reader could see. For those binaries the remedy is still a reinstall.
+**Reinstall the CLI, do not only restart the watch.** A long-running watch keeps the subscription its own binary was built with; a restart runs the same binary. Since flowos-ops#1846 the daemon expands the watchable event types itself, so a current CLI against a current daemon cannot go blind to a newer one — an older CLI still can, and only a reinstall fixes that. Do not poll `flowos daemon health` for a deploy: read the watch, or the `Update available` line the CLI prints. History: [`docs/process/coordination-watch-details.md`](docs/process/coordination-watch-details.md).
 
 Then:
 
