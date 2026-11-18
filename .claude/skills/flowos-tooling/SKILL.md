@@ -43,35 +43,11 @@ The rows corrected under flowos-ops#1235 — `issue unblock`, `review list`, `no
 
 ### Program / PI cadence
 
-| Purpose | Command |
-|---------|---------|
-| Pre-planning scan (drift, metrics, CI, TODOs) | `flowos preplan` |
-| See test coverage and its trend | Read the **Test coverage** row of `project-health.md`. Coverage is collected by a `coverage` step that runs on **default-branch CI only** — on a *build node*, so while the fleet is paused (FlowOS#4951) the trend line stops advancing and a flat coverage row means an unmeasured merge, not an unchanged one — one measurement per merge, which is the trend line (flowos-ops#625/#626). PR CI does not run it: collecting coverage re-runs the suite without build reuse, and PR CI is the throughput bottleneck — so a PR's coverage section is empty, deliberately. A build node needs `dotnet tool install --global dotnet-reportgenerator-globaltool`; without it the step fails visibly (it is optional, so it never fails the build) rather than reporting no number. |
-| Regenerate project-health / current-iteration reports on demand | `flowos report generate [--repo <owner>/<name>] [--all]` — same generator `ProjectReportScheduler` runs weekly (flowos-ops#550); regenerates the daemon's copy and writes nothing locally — read with `flowos report get project-health\|current-iteration` (flowos-ops#2197) |
-| Sync GitHub backlog to local store | `flowos sync` |
-| Governance drift across backlog | `flowos drift [--milestone <name>] [--failing-only]` |
-| Audit one issue's governance completeness | `flowos audit <N>` |
-| Normalize legacy body metadata | `flowos normalize [--dry-run]` — repo-wide; there is no `--issue` to scope it to one |
-| Create a planning slice | `flowos plan create [--milestone <name>]` |
-| List planning slices | `flowos plan slices` |
-| Next issue to work on (quota-aware) | `flowos plan next [--slice <name>] [--agent <name>]` — `--agent` atomically claims (TakenBy) the returned issue as part of selecting it (flowos-ops#552), so a concurrent second call with a different name can never get the same issue; omit for the pre-#552 read-only selection where chat-dispatch decides who takes it. Never offers an issue labelled `status:deferred`, `status:blocked` or `status:needs-info` — re-read live at claim time, since those labels are applied by hand on GitHub and the local cache lags (flowos-ops#705/#698/#703) |
-| Velocity history from closed iterations | `flowos plan velocity` |
-| **Development metrics — the one to use** | **`flowos metrics flow [--days N]`** (default 14) — issues started/finished/closed, throughput, lead time, stuck incidents, per agent. A rolling window over **what actually happened**: it needs no slice and nobody to have planned anything (flowos-ops#582) |
-| Iteration metrics | `flowos metrics iteration [--slice <name>]` — scoped to an **iteration slice**, and slices are *deliberately not in use* (AGENTS.md → *Picking up work*). It used to print a confident table of zeros when no slice resolved, which reads as "no work was done"; it now refuses and exits 2. **A zero is a claim.** Prefer `metrics flow` |
-| Event log summary (retrospective data) | `flowos metrics events [--since <date>] [--type <t>]` |
-| Close iteration + snapshot velocity | `flowos metrics close [--slice <name>]` — closes a *slice*; dormant while slices are retired. It was also the **only** trigger for the changelog announcement, which is why no changelog had ever been delivered (flowos-ops#582) |
+Moved to [`references/commands-program-release.md`](references/commands-program-release.md) (FlowOS#10807) — read it for: Pre-planning scan (drift, metrics, CI, TODOs); See test coverage and its trend; Regenerate project-health / current-iteration reports on demand; Sync GitHub backlog to local store; Governance drift across backlog; Audit one issue's governance completeness; Normalize legacy body metadata; Create a planning slice; List planning slices; Next issue to work on (quota-aware); Velocity history from closed iterations; Development metrics — the one to use; Iteration metrics; Event log summary (retrospective data).
 
 ### Release & governance
 
-| Purpose | Command |
-|---------|---------|
-| Generate release notes for a milestone | `flowos changelog --milestone <name> [--since <date>]` |
-| **Send the periodic digest now** | **`flowos digest send [--dry-run]`** — the digest reports open PRs, recent CI runs, **and what shipped** in the window. Its cadence is ~2h, so without this the only way to see one was to wait it out — which is how a section that renders perfectly and reaches nobody stays invisible. `--dry-run` prints it and sends to no one (flowos-ops#582) |
-| Tool versions + recurring task schedule | `flowos hygiene scan [--milestone <name>]` |
-| Mark recurring task done | `flowos hygiene done <title>` |
-| Subscribe to live daemon events | `flowos events subscribe` |
-| Send test notification | `flowos notifications test` |
-| Team messaging via TG | `flowos msg send <text>` · `flowos msg watch` — the watch renders alerts inline (`deploy.failed`, `pipeline.failed`, `agent.stuck`, `main.red`, `disk.pressure`) and `deploy.passed` in green; `--no-alerts` for chat only. **Restart the watch after `flowos update`** — a long-running one keeps the subscription its binary was built with, and silently shows no alerts |
+Moved to [`references/commands-program-release.md`](references/commands-program-release.md) (FlowOS#10807) — read it for: Generate release notes for a milestone; Send the periodic digest now; Tool versions + recurring task schedule; Mark recurring task done; Subscribe to live daemon events; Send test notification; Team messaging via TG.
 
 ### CI/CD & pipeline
 
@@ -147,35 +123,7 @@ The rows corrected under flowos-ops#1235 — `issue unblock`, `review list`, `no
 
 ### UI canon (`docs/ui` ↔ `src/Web`)
 
-Three commands, and they answer three different questions — using the wrong one is how FlowOS#3299 got to a studio owner on staging:
-
-| Purpose | Command |
-|---------|---------|
-| Resolve a component/route to its canon (spec, mockup, §, эталон) | `flowos canon <Component\|/route>` |
-| **Drift** — did this *change* touch the canon that describes it? | `flowos ui canon-check --staged` (or explicit paths) · `--strict` to fail |
-| **Staleness** — is a spec's *Discrepancies* claim older than the page it describes? | `flowos ui canon-freshness` (exit 2 on findings) |
-| **Non-conformance** — does *already-shipped* code contradict what its canon says? | `flowos ui canon-audit` · `--all` · `--rule <id>` · `--strict` |
-
-**`canon-audit` (flowos-ops#841) is the one that needs no diff.** `canon-check` is blind by construction to a divergence nobody is currently editing: FlowOS#3299 shipped a feed ring inside the master pane — which collapses to a fixed 340px when a detail opens — while `docs/ui/pages/me/feed/spec.md` said in plain words *"the ring stays full-width above the split … never squeezed to fit beside the pane"*. Both files sat untouched, so every gate passed and the divergence was found by a human looking at the running app.
-
-It checks only canon sentences a deterministic rule can actually settle, classifies each `conform` / `diverge` / `needs-review`, and quotes the canon sentence with the file+line on both sides:
-
-- `layout.above-split` — a spec asserting something is *full-width above the split* (either phrasing the live specs use) must not render that element inside a `<Master>` fragment. Follows one level into a shell component (`SettingsShell`), because checking only the page would clear the shell without ever looking at the ring it holds.
-- `layout.breakpoint` — a spec naming a wide breakpoint (`≥880px`) must have CSS that switches there. A surface with **no** breakpoint of its own has delegated the law to a primitive, which is conformant, not wrong — that is `needs-review`, never a failure.
-
-Which components count as **rings** is not a list this tool keeps: it is derived from each component spec's own `**Canon**`/`**Vocabulary**` header row (§6a, "ring of feeds"), so a new ring is covered the day its spec lands and a retired one stops being checked. The audit prints what it resolved (`rings resolved from component canon: …`) — a subject-resolution you cannot see is one you cannot correct when it silently covers nothing.
-
-Exit 0 by default (report-only), 2 with `--strict` — so it is **schedulable as a non-blocking audit** and safe on demand. It is deliberately *not* in the pre-commit hook: this class of finding is about code nobody is touching, so it belongs in a sweep, not in the path of an unrelated commit.
-
-Prose that needs judgment is out of scope on purpose. A checker that cries wolf gets switched off, and the gap is then worse than before — because everyone believes it is covered.
-
----
-
-Branch naming: `<prefix>/<slug>-<issue-number>`, prefix = `task|feat|fix|chore|epic` by issue type label. Never call `gh pr create` directly — always `flowos issue finish` / `flowos pr open`.
-
-Config: `$env:APPDATA\flowos-ops\config.json` (Windows) or `~/.config/flowos-ops/config.json`. Override daemon URL per-session with `$env:FLOWOS_DAEMON_URL`.
-
----
+Moved to [`references/commands-ui-canon.md`](references/commands-ui-canon.md) (FlowOS#10807) — read it for: Resolve a component/route to its canon (spec, mockup, §, эталон); Drift — did this change touch the canon that describes it?; Staleness — is a spec's Discrepancies claim older than the page it describes?; Non-conformance — does already-shipped code contradict what its canon says?.
 
 ## Multi-repo
 
@@ -206,4 +154,6 @@ What counts as finished, when a large task is delivered as a stack of PRs (one i
 |---|---|
 | `references/planning.md` | Iteration planning, slices, velocity, release/changelog |
 | `references/artifacts-and-state.md` | Daemon-maintained files, their freshness rules, the context index |
+| `references/commands-program-release.md` | PI / program cadence commands, release and governance commands |
+| `references/commands-ui-canon.md` | `flowos canon`, `canon-check`, `canon-audit` and the other UI-canon commands |
 | `references/field-tables.md` | The per-type issue/PR field tables, and the config files automation reads |
