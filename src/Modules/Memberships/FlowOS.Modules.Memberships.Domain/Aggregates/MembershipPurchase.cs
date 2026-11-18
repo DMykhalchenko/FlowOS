@@ -49,6 +49,9 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
     // DEC-418 (#10847) — the plan's pause allowance, snapshotted at request time like every other term.
     public int? PauseDaysAllowed { get; private set; }
 
+    // DEC-419 (#10848) — the plan's first-visit start, snapshotted at request time.
+    public int? FirstVisitStartWithinDays { get; private set; }
+
     /// <inheritdoc cref="MembershipPlan.CoversIndividualSessions"/>
     public bool CoversIndividualSessions => Scope.HasFlag(PlanScope.Individual);
 
@@ -94,6 +97,7 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
             PriceKopecks = plan.PriceKopecks,
             Scope = plan.Scope,
             PauseDaysAllowed = plan.PauseDaysAllowed,
+            FirstVisitStartWithinDays = plan.FirstVisitStartWithinDays,
             Status = MembershipPurchaseStatus.Requested,
             RequestedAt = now,
         };
@@ -167,6 +171,21 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
     /// </summary>
     public (DateTimeOffset ValidFrom, DateTimeOffset ValidUntil) ValidityWindowFrom(DateOnly firstDay) =>
         MembershipValidity.WindowFrom(firstDay, ValidityDays);
+
+    /// <summary>
+    /// DEC-419 (#10848) — the window a membership issued on <paramref name="purchaseDay"/> carries and, for a first-visit plan,
+    /// the latest day its term may start. A first-visit membership is issued with the WIDEST window it could end with (the term
+    /// counted from the last possible start day), so it is usable from the purchase day; the first consumed visit then pulls the
+    /// end in (<see cref="Membership.TryConsumeVisit"/>). With no visit by the latest day, the stored window already is the
+    /// final one — no job has to fix it.
+    /// </summary>
+    public (DateTimeOffset ValidFrom, DateTimeOffset ValidUntil, DateOnly? StartLatestOn) TermWindowFrom(DateOnly purchaseDay)
+    {
+        var (validFrom, validUntil) = ValidityWindowFrom(purchaseDay);
+        return FirstVisitStartWithinDays is { } within
+            ? (validFrom, validUntil.AddDays(within), purchaseDay.AddDays(within))
+            : (validFrom, validUntil, null);
+    }
 
     /// <inheritdoc cref="MembershipPlan.InitialVisits"/>
     public int InitialVisits => IsUnlimited ? 0 : VisitCount;

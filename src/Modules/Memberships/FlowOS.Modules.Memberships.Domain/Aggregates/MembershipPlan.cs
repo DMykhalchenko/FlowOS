@@ -45,6 +45,9 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     /// <summary>DEC-418 (#10847) — a plan's pause allowance is zero to this many days (a pause is a break inside a term of at most a year).</summary>
     public const int PauseDaysMax = 365;
 
+    /// <summary>DEC-419 (#10848) — the latest a first-visit term may start is one to this many days after the purchase day.</summary>
+    public const int FirstVisitStartDaysMax = 60;
+
     public MembershipPlanId Id { get; private set; }
     public TenantId TenantId { get; private set; }
     public string Name { get; private set; } = string.Empty;
@@ -100,6 +103,13 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     /// </summary>
     public int? PauseDaysAllowed { get; private set; }
 
+    /// <summary>
+    /// DEC-419 (#10848) — when the term starts. null = from the day of purchase (every plan stored before this). N = from the
+    /// first visit, but no later than N days after the purchase day: the term is fixed at the first consumed visit, or on day N
+    /// if there is none. Copied onto the purchase and the membership like every term.
+    /// </summary>
+    public int? FirstVisitStartWithinDays { get; private set; }
+
     /// <summary>The Individual bit of <see cref="Scope"/> — what the flag this replaced (#7409) meant.</summary>
     public bool CoversIndividualSessions => Scope.HasFlag(PlanScope.Individual);
 
@@ -139,19 +149,22 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         int validityDays,
         long priceKopecks,
         PlanScope scope = PlanScopes.Default,
-        int? pauseDaysAllowed = null)
+        int? pauseDaysAllowed = null,
+        int? firstVisitStartWithinDays = null)
     {
         EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
         EnsurePause(pauseDaysAllowed);
+        EnsureFirstVisitStart(firstVisitStartWithinDays);
 
         var plan = new MembershipPlan(
             MembershipPlanId.New(), tenantId, name.Trim(), isUnlimited ? 0 : visitCount,
             isUnlimited, validityDays, priceKopecks, PlanScopes.Ensure(scope));
         plan.PauseDaysAllowed = pauseDaysAllowed;
+        plan.FirstVisitStartWithinDays = firstVisitStartWithinDays;
         plan._events.Add(new MembershipPlanCreated(
             tenantId, plan.Id, plan.Name, plan.VisitCount, plan.IsUnlimited,
             plan.ValidityDays, plan.PriceKopecks, DateTimeOffset.UtcNow, plan.CoversIndividualSessions, plan.Scope,
-            plan.PauseDaysAllowed));
+            plan.PauseDaysAllowed, plan.FirstVisitStartWithinDays));
         return plan;
     }
 
@@ -188,7 +201,7 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
 
         _events.Add(new MembershipPlanUpdated(
             TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, DateTimeOffset.UtcNow,
-            CoversIndividualSessions, Scope, PauseDaysAllowed));
+            CoversIndividualSessions, Scope, PauseDaysAllowed, FirstVisitStartWithinDays));
     }
 
     /// <summary>
@@ -205,7 +218,26 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         PauseDaysAllowed = days;
         _events.Add(new MembershipPlanUpdated(
             TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, now,
-            CoversIndividualSessions, Scope, PauseDaysAllowed));
+            CoversIndividualSessions, Scope, PauseDaysAllowed, FirstVisitStartWithinDays));
+    }
+
+    /// <summary>DEC-419 (#10848) — sets or clears the first-visit start. Its own method for the reason <see cref="SetPauseAllowance"/> is.</summary>
+    public void SetFirstVisitStart(int? withinDays, DateTimeOffset now)
+    {
+        EnsureFirstVisitStart(withinDays);
+        if (withinDays == FirstVisitStartWithinDays)
+            return;
+
+        FirstVisitStartWithinDays = withinDays;
+        _events.Add(new MembershipPlanUpdated(
+            TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, now,
+            CoversIndividualSessions, Scope, PauseDaysAllowed, FirstVisitStartWithinDays));
+    }
+
+    private static void EnsureFirstVisitStart(int? withinDays)
+    {
+        if (withinDays is < 1 or > FirstVisitStartDaysMax)
+            throw new InvalidOperationException("membership.plan_first_visit_start_invalid");
     }
 
     private static void EnsurePause(int? days)

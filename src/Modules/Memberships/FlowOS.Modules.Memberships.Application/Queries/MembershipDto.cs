@@ -29,7 +29,9 @@ public sealed record MembershipDto(
     int? ConsumedVisits = null,
     // DEC-418 (#10847) — the pause allowance copied from the plan and the days of it already given to the term; null allowance = no rule.
     int? PauseDaysAllowed = null,
-    int PauseDaysUsed = 0)
+    int PauseDaysUsed = 0,
+    // DEC-419 (#10848) — non-null while a first-visit term is still open: the latest day it may start.
+    DateOnly? TermStartLatestOn = null)
 {
     public bool CoversIndividualSessions => Scope.HasFlag(PlanScope.Individual);
 
@@ -37,7 +39,7 @@ public sealed record MembershipDto(
         m.Id.Value, m.ClientId.Value, m.PlanName,
         m.RemainingVisits, m.Status.ToString(),
         m.ValidFrom, m.ValidUntil, m.IsUnlimited, m.Scope,
-        PauseDaysAllowed: m.PauseDaysAllowed, PauseDaysUsed: m.PauseDaysUsed);
+        PauseDaysAllowed: m.PauseDaysAllowed, PauseDaysUsed: m.PauseDaysUsed, TermStartLatestOn: m.TermStartLatestOn);
 
     public static MembershipDto From(Membership m, DateOnly studioToday) =>
         From(m) with { IsValidToday = m.IsValidOn(studioToday), HasLapsed = m.HasLapsedOn(studioToday), IsExpiring = m.IsExpiringOn(studioToday) };

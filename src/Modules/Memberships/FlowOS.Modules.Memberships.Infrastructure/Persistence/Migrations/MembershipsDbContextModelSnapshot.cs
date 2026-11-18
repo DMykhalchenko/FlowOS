@@ -264,6 +264,10 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<DateOnly?>("TermStartLatestOn")
+                        .HasColumnType("date")
+                        .HasColumnName("term_start_latest_on");
+
                     b.Property<DateTimeOffset>("ValidFrom")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("valid_from");
@@ -336,6 +340,10 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int?>("FirstVisitStartWithinDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("first_visit_start_within_days");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -406,6 +414,10 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("completed_at");
+
+                    b.Property<int?>("FirstVisitStartWithinDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("first_visit_start_within_days");
 
                     b.Property<bool>("IsUnlimited")
                         .HasColumnType("boolean")
