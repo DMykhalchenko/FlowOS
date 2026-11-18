@@ -9952,4 +9952,7 @@
   <data name="Shop.Panel.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="EditMembership.LoadError" xml:space="preserve">
+    <value>Could not load the membership</value>
+  </data>
 </root>

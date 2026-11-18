@@ -9952,4 +9952,7 @@
   <data name="Shop.Panel.Cancel" xml:space="preserve">
     <value>Скасувати</value>
   </data>
+  <data name="EditMembership.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити абонемент</value>
+  </data>
 </root>
