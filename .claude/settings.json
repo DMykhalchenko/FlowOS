@@ -405,5 +405,9 @@
         "repo": "cloudflare/skills"
       }
     }
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
   }
 }
