@@ -19,6 +19,7 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         new(new PlatformActorId(Guid.NewGuid()), "Olena Koval", null, PersonRelation.Client, false, false, channelOpen,
             Now.AddDays(-200), Now.AddDays(-1), acts, [PersonAction.Hide], Source: PersonSource.InPerson, ContactShared: true);
 
+    private int _failingReads;
     private FakePeople _people = default!;
     private FakeInvites _invites = default!;
 
@@ -26,11 +27,27 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
     {
         Services.AddSingleton<TimeProvider>(new FixedClock(Now));
         Services.AddScoped<ITeacherInvitationClient>(_ => _invites = new FakeInvites(classes ?? [], invited ?? []));
-        Services.AddScoped<IPeopleClient>(_ => _people = new FakePeople(students, phone, next, note, choices ?? []) { LastPayment = paid });
+        Services.AddScoped<IPeopleClient>(_ => _people = new FakePeople(students, phone, next, note, choices ?? []) { LastPayment = paid, FailingReads = _failingReads });
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<TeacherStudentCardPage>(c => c.Add(p => p.PersonId, personId)));
+    }
+
+    // #10732 (audit class К5) — a failed read is an error with a retry, never a bare paragraph; the retry shows the card once the read works.
+    [Fact]
+    public void WhenTheReadFails_ShowsAnErrorWithARetry_ThenTheRetryShowsTheCard()
+    {
+        _failingReads = 1;
+        var student = Row(channelOpen: true);
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert] button")));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-name]"));
+
+        cut.Find("[role=alert] button").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Olena Koval", cut.Find("[data-testid=my-student-card-name]").TextContent));
     }
 
     [Fact]
@@ -383,8 +400,11 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
 
     private sealed class FakePeople(IReadOnlyList<PersonRowDto> students, string? phone, StudentNextClass? next, string? note, IReadOnlyList<PlanChoice> choices) : IPeopleClient
     {
+        // #10732 — the first N reads fail, so the error state and its retry can be tested.
+        public int FailingReads { get; set; }
+
         public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken) =>
-            Task.FromResult(new PeoplePageDto(students, students.Count, new PeopleCountsDto(students.Count, 0, 0, 0, 0)));
+            FailingReads > 0 && FailingReads-- > 0 ? throw new InvalidOperationException("read failed") : Task.FromResult(new PeoplePageDto(students, students.Count, new PeopleCountsDto(students.Count, 0, 0, 0, 0)));
 
         public Task<StudentNextClass?> GetTeacherStudentNextClassAsync(PlatformActorId teacherId, PlatformActorId studentId, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(next);
 

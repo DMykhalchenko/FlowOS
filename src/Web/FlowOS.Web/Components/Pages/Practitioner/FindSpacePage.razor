@@ -25,6 +25,7 @@
 @inject ShellNotices Notices
 @inject TimeProvider Time
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<FindSpacePage> Logger
 
 <PageTitle>@Localizer["FindSpace.PageTitle"] — FlowOS</PageTitle>
 
@@ -51,7 +52,8 @@
     }
     else if (_error is not null)
     {
-        <p class="fsp-error" role="alert">@_error</p>
+        @* #10732 (audit class К5) — an error with a retry, not a bare paragraph. *@
+        <FlowErrorState Title="@_error" OnRetry="ReloadAsync" />
     }
     else if (_noDisciplinesConfigured && _results.Count == 0)
     {
@@ -214,10 +216,28 @@ else
         }
 
         _actorId = actorId;
+        await LoadAsync(actorId.Value);
+    }
 
+    private async Task ReloadAsync()
+    {
+        if (_actorId is not { } actorId)
+            return;
+
+        _loading = true;
+        _error = null;
+        _noDisciplinesConfigured = false;
+        _results = [];
+        _ownRequests.Clear();
+        _invitedBy.Clear();
+        await LoadAsync(actorId);
+    }
+
+    private async Task LoadAsync(PlatformActorId actorId)
+    {
         try
         {
-            var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+            var profile = await PractitionerClient.GetOwnProfileAsync(actorId, CancellationToken.None);
             IReadOnlyList<SpaceSearchResultDto> spaces = [];
             if (profile is null || profile.Disciplines.Count == 0)
             {
@@ -239,12 +259,12 @@ else
                 ? spaces.Where(s => s.TenantId != ownTenant).ToList()
                 : spaces;
 
-            await PinRecommendedStudioAsync(actorId.Value);
+            await PinRecommendedStudioAsync(actorId);
 
             // #5609 — seeds the "sent" state from what is actually on the aggregate rather than
             // in-memory-only page state, so it survives a reload: only THIS practitioner's own, still
             // Invited requests count — a studio-sent invitation is not something this tile withdraws.
-            var own = await CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
+            var own = await CollaborationClient.GetOwnCollaborationsAsync(actorId, CancellationToken.None);
             foreach (var collaboration in own.Where(c => c.Status == nameof(CollaborationStatus.Invited)))
             {
                 if (collaboration.InitiatedBy == CollaborationPartyRole.Practitioner)
@@ -253,8 +273,11 @@ else
                     _invitedBy.Add(collaboration.TenantId);
             }
         }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            if (ex is not InvalidOperationException)
+                Logger.LogError(ex, "Searching spaces for practitioner {ActorId} failed", actorId.Value);
+
             _error = Localizer["FindSpace.SearchFailed"];
         }
 

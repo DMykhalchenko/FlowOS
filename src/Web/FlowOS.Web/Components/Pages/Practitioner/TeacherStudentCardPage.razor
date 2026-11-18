@@ -26,11 +26,12 @@
 
     @if (_state == LoadState.Failed)
     {
-        <p class="flow-inline-message flow-inline-message-error" role="alert">@Shared["Common.UnexpectedError"]</p>
+        @* #10732 (audit class К5) — an error with a retry, and the canon skeleton while the card loads. *@
+        <FlowErrorState Title="@Shared["Common.UnexpectedError"]" OnRetry="ReloadAsync" />
     }
     else if (_state == LoadState.Loading)
     {
-        <p class="tc-quiet" role="status">@Shared["Common.Loading"]</p>
+        <FlowSkeleton Lines="4" />
     }
     else if (_row is not { } row)
     {
@@ -173,7 +174,15 @@
     private IReadOnlyList<OpenInvitationView> _invitations = [];
     private int _dockToken;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task ReloadAsync()
+    {
+        _state = LoadState.Loading;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
     {
         try
         {

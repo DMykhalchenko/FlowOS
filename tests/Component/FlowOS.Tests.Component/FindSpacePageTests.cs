@@ -53,8 +53,34 @@ public sealed class FindSpacePageTests : FlowOSTestContext
 
         var cut = RenderPage();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fsp-error")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fer")));
         Assert.DoesNotContain("space.search_unavailable", cut.Markup);
+    }
+
+    // #10732 (audit class К5) — a failed search is an error with a retry, not a bare paragraph; any exception counts, not only a domain one; the retry shows the spaces once the read works.
+    [Fact]
+    public void SearchFailure_HasARetry_ThenTheRetryShowsTheSpaces()
+    {
+        Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient
+        {
+            Profile = new PractitionerProfileDto(
+                Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
+                [new DisciplineDto("Yoga", "Movement", "wood")], [], null, null, new DateTimeOffset(2026, 11, 18, 0, 0, 0, TimeSpan.Zero)),
+        });
+        Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient
+        {
+            Results = [new SpaceSearchResultDto(Guid.NewGuid(), "Sakura Studio", "sakura", ["Yoga"])],
+            FailingReads = 1,
+        });
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fer button")));
+        Assert.DoesNotContain("Sakura Studio", cut.Markup);
+
+        cut.Find(".fer button").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Sakura Studio", cut.Markup));
     }
 
     [Fact]
@@ -623,13 +649,24 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         public IReadOnlyList<SpaceSearchResultDto> Results { get; set; } = [];
         public Exception? Throws { get; set; }
 
+        // #10732 — the first N searches fail with a plain exception, so the error state and its retry can be tested.
+        public int FailingReads { get; set; }
+
         public Task<IReadOnlyList<PractitionerSearchResultReadModel>> SearchPractitionersAsync(
             IReadOnlyList<string>? elements, IReadOnlyList<string>? disciplines, string? locality, string? nameContains, int pageSize, CancellationToken ct)
             => throw new NotSupportedException();
 
         public Task<IReadOnlyList<SpaceSearchResultDto>> SearchSpacesAsync(
             IReadOnlyList<string>? disciplineNames, CancellationToken ct)
-            => Throws is not null ? throw Throws : Task.FromResult(Results);
+        {
+            if (FailingReads > 0)
+            {
+                FailingReads--;
+                throw new TimeoutException("search failed");
+            }
+
+            return Throws is not null ? throw Throws : Task.FromResult(Results);
+        }
 
         public Task<int> CountPractitionersAsync(string? locality, CancellationToken ct)
             => throw new NotSupportedException();
