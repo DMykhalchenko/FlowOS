@@ -331,6 +331,28 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         });
     }
 
+    // #10732 (audit class К5) — a failed read of the membership is an error with a retry, never the form with default dates; the retry fills the form once the read works.
+    [Fact]
+    public void Edit_WhenTheReadFails_ShowsAnErrorWithARetry_AndNoForm_ThenTheRetryFillsTheForm()
+    {
+        var tenantId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _membershipClient.MembershipForEdit = new MembershipEditDto(
+            id, "10-class pass", 8, false,
+            DateTimeOffset.Parse("2026-06-06T09:00:00Z"), DateTimeOffset.Parse("2026-07-06T09:00:00Z"), "Active");
+        _membershipClient.FailingReads = 1;
+
+        var cut = RenderEditMembershipPage(tenantId, id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
+        Assert.Empty(cut.FindAll("input[name=membership-plan-name]"));
+
+        cut.Find("[role=alert] button").Click();
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("10-class pass", cut.Find("input[name=membership-plan-name]").GetAttribute("value")));
+    }
+
     [Fact]
     public async Task Edit_DeleteKey_Confirm_Calls_SuspendMembership()
     {
@@ -401,8 +423,17 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         public int LastUpdateVisits { get; private set; }
         public bool LastUpdateIsUnlimited { get; private set; }
 
+        // #10732 — the first N reads fail, so the error state and its retry can be tested.
+        public int FailingReads { get; set; }
+
         public Task<MembershipEditDto?> GetMembershipForEditAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken)
         {
+            if (FailingReads > 0)
+            {
+                FailingReads--;
+                throw new InvalidOperationException("read failed");
+            }
+
             LastTenantId = tenantId.Value;
             return Task.FromResult(MembershipForEdit);
         }

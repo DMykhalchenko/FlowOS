@@ -9937,4 +9937,7 @@
   <data name="EditMembershipPlan.LoadError" xml:space="preserve">
     <value>Не вдалося завантажити вид абонемента</value>
   </data>
+  <data name="EditMembership.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити абонемент</value>
+  </data>
 </root>

@@ -29,7 +29,7 @@
                  ParentHref="/admin/memberships"
                  OnSave="SaveAsync"
                  SaveLabel="@SaveLabel"
-                 CanSave="@(CanSave && !_isSaving)"
+                 CanSave="@(CanSave && !_isSaving && !_editLoading && !_loadFailed)"
                  OnDelete="@(IsEdit ? RequestSuspend : null!)"
                  DeleteLabel="@(IsEdit ? Localizer["EditMembership.Suspend"].Value : null)"
                  Summary="@SummaryCard">
@@ -47,6 +47,18 @@
         {
             <p class="@MessageClass" role="status">@_message</p>
         }
+
+        @* #10732 (audit class К5) — an edit shows a skeleton while the membership loads and an error with a retry when the read fails, never the form with default dates. *@
+        @if (_editLoading)
+        {
+            <FlowSkeleton Lines="4" />
+        }
+        else if (_loadFailed)
+        {
+            <FlowErrorState Title="@Localizer["EditMembership.LoadError"]" OnRetry="RetryLoadAsync" />
+        }
+        else
+        {
 
         @* Suspend confirmation (#1414) — the dock danger key «Призупинити» opens this two-step confirm
            rather than suspending on first press. *@
@@ -113,6 +125,7 @@
                 </div>
             </div>
         </FlowForm>
+        }
     }
 </FlowCreatePanel>
 
@@ -125,6 +138,8 @@
     [Parameter] public Guid MembershipId { get; set; }
     private bool IsEdit => MembershipId != Guid.Empty;
     private bool _editLoaded;
+    private bool _editLoading;
+    private bool _loadFailed;
     private bool _suspendConfirmOpen;
 
     private ClientDto? _selectedClient;
@@ -186,11 +201,27 @@
 
     private bool CanSave => IsEdit ? FieldsValid : (_selectedClient is not null && FieldsValid);
 
-    protected override void OnInitialized() => SetDefaultDates();
+    protected override void OnInitialized()
+    {
+        SetDefaultDates();
+        _editLoading = IsEdit;
+    }
 
     [SupplyParameterFromQuery(Name = "clientId")] public Guid? ClientId { get; set; }
 
     protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            await ResolveAndLoadAsync();
+        }
+        finally
+        {
+            _editLoading = false;
+        }
+    }
+
+    private async Task ResolveAndLoadAsync()
     {
         _tenantId = await ResolveTenantAsync();
         State = _tenantId is null ? CreateMembershipState.Forbidden : CreateMembershipState.Ready;
@@ -204,7 +235,17 @@
         // Arriving from a client's detail (?clientId=…, #2067): pre-select that client — no re-search prompt.
         if (_tenantId is not null && !IsEdit && ClientId is { } clientId && _selectedClient is null)
         {
-            var client = await CrmClient.GetClientAsync(_tenantId.Value, clientId, CancellationToken.None);
+            ClientDto? client = null;
+            try
+            {
+                client = await CrmClient.GetClientAsync(_tenantId.Value, clientId, CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The pre-selection is a convenience: a failed read leaves the picker empty and the person picks the client.
+                Logger.LogError(ex, "Pre-selecting client {ClientId} for a new membership failed for tenant {TenantId}", clientId, _tenantId);
+            }
+
             if (client is not null)
                 await SelectClient(client);
         }
@@ -215,7 +256,19 @@
     private async Task LoadForEditAsync(TenantId tenantId)
     {
         _editLoaded = true;
-        var membership = await MembershipClient.GetMembershipForEditAsync(tenantId, MembershipId, CancellationToken.None);
+        _loadFailed = false;
+        FlowOS.Modules.Memberships.Application.Queries.MembershipEditDto? membership;
+        try
+        {
+            membership = await MembershipClient.GetMembershipForEditAsync(tenantId, MembershipId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Loading membership {MembershipId} for edit failed for tenant {TenantId}", MembershipId, tenantId);
+            _loadFailed = true;
+            return;
+        }
+
         if (membership is null)
         {
             _isSuccess = false;
@@ -228,6 +281,22 @@
         _visitsText = membership.IsUnlimited ? string.Empty : membership.RemainingVisits.ToString(CultureInfo.InvariantCulture);
         _validFromText = membership.ValidFrom.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
         _validUntilText = membership.ValidUntil.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    }
+
+    private async Task RetryLoadAsync()
+    {
+        if (_tenantId is not { } tenantId)
+            return;
+
+        _editLoading = true;
+        try
+        {
+            await LoadForEditAsync(tenantId);
+        }
+        finally
+        {
+            _editLoading = false;
+        }
     }
 
     // Default the validity window to today → +30 days (studio-local, stored as UTC).
