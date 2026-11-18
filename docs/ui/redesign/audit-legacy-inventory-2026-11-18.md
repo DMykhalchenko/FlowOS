@@ -163,3 +163,17 @@ Components (15): DisciplineGate (L266), TerminalChargeSheet (L325), FlowSwitch (
 | UNSURE | строки «Потребує дії» поверх панели ленты; HelpSheet поверх всего; панель календаря и HostingRequestAuthorSheet | FeedPage.razor:184-231; MainLayout.razor:129; CalendarPage.razor:37,69 | отдельные флаги открытия |
 
 Вывод: правка движка (`FlowSheet` панель по умолчанию на ≥1024 с подшагами внутри панели) закрывает большую часть строк одним слоем; дальше — перенос оставшихся окон-инструментов (обрезка, карта, выбор времени) в подшаги панели.
+
+## 6. Плани навчання — Learning plans: legacy pages and a model that will change (owner 18.11, 19:12)
+
+Added at the owner's request. **Verdict for the whole group: HOLD — no code behind the boards of #10437 in #10828.** After disciplines (D49) the owner reviews the plan pages whole, function and look; the model is being reworked (the plan's discipline, the form «кроки · рівні · години» DEC-246, the students in the detail), so coding to #10437 now would be rewritten twice. Order: the owner's decision, new boards (the owner draws), then ONE layer of code.
+
+| Surface | Route / entry | What is drawn now (legacy, from the owner's screenshots) | Boards | Verdict |
+|---|---|---|---|---|
+| List of plans | `/settings?active=learning-paths` (`LearningPathsSettingsBody`, inside `SettingsPage`); `/admin/learning-paths` (`LearningPathsPage`); `/practitioner/learning-paths` (`TeacherLearningPathsPage`) | rows in frames; the detail of a plan at the BOTTOM of the page with the list of students | `LearningPlansCreated`, `DeskLearningPlansCreated`, `LearningNoPlans` (#10437), not applied | HOLD |
+| New plan | `/admin/learning-paths/new`, `/admin/learning-paths/{id}` (`CreateLearningPathPage`); `/practitioner/learning-paths/new`, `/practitioner/learning-paths/{id}` (`PractitionerLearningPathPage`) | a separate page with templates («Привітальна серія», «Прогрес навичок: 3 кроки», … from `AdminResource.uk.resx`) and the key «+ Додати крок» (`LearningPathEditor`) | `LearningPlanEdit`, `LearningPlanStep`, `DeskLearningPlanStep` (#10437), not applied | HOLD — the form changes to «кроки · рівні · години» (DEC-246) |
+| Detail with students | `LearningPathDetail` (see §3), `EnrollmentPlanRow`, `EnrolSheet`, `EnrollmentDetail` | the detail sheet shows enrolled people; the board of the same click draws «Кроки», «+ Додати крок», dock «Готово» | `LearningPlanEdit`; no board for the students in the detail | HOLD — students move into the detail |
+| Student side | `/me/feed` «Навчання» cell | not examined here | `Learning`, `LearningBadges*`, `LearningError` | out of this group |
+
+Not changed by this section: the other rows of this inventory, the layers of #10828, or any code. The boards of #10437 stay as the record of what was ratified before D49.
+
