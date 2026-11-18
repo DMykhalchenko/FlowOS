@@ -15,4 +15,6 @@ public sealed record MembershipPlanCreated(
     DateTimeOffset OccurredAt,
     bool CoversIndividualSessions = false,
     // #7409 — appended, never reordered (the outbox writes the payload); the bool above is its Individual bit.
-    PlanScope Scope = PlanScope.Group);
+    PlanScope Scope = PlanScope.Group,
+    // DEC-418 (#10847) — appended: the plan's pause allowance in days (null = no rule, 0 = no pause).
+    int? PauseDaysAllowed = null);

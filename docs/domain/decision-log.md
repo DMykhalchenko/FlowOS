@@ -12318,3 +12318,20 @@ broken one (#4788).
 - Out of scope: a teacher's subscription to the platform; changing a studio's packages.
 - Impacted Docs: `docs/domain/aggregates.md` (TeacherMembershipPlan, TeacherMembership), `docs/domain/invariants.md` (INV-MEM-015), `/practitioner/students` spec (last layer).
 - Next Action: #9266 layer 2 — persistence (tables, migration, repositories); layer 3 — application (create plan, sell, redeem on the teacher's own class, payment to the payee); layer 4 — «Мої учні».
+
+## DEC-418
+- Title: A plan has a pause allowance, and a pause that ends moves the term by the days paused («Синтез Йога» sheet, #10847)
+- Status: **PROPOSED** — the first question to the owner is answered by the studio's own sheet («на цей час термін його дії продовжується»); the second (who may pause) is taken as admin-only, as today, until the owner says otherwise. Ratification: the owner's review of the PR that carries this entry.
+- Owner: Danylo
+- Related: #10847, #10458, INV-MEM-002, DEC-417 (a teacher's package must get the same rule), #7601 (`Extend`), #8676 (`Resume`)
+- Context: a studio sells plans with a pause allowance per plan (7 / 10 / 14 / 28 days) and says a pause extends the term. Before this, `MembershipPlan` had no pause field and `Membership.Resume` moved only the status, so the window ran through the pause and the studio extended by hand.
+- Decision:
+  1. **`MembershipPlan.PauseDaysAllowed` (`int?`).** `null` = no rule — every plan stored before this and any plan nobody set: a pause is unlimited and does not move the term, exactly as before, so no existing membership changes behaviour. `0` = the plan sells no pause. `1…365` = the allowance in calendar days. Set at creation and through `SetPauseAllowance` — its own method, so an edit form that does not know the field cannot wipe it.
+  2. **Copied, never read live** — plan → `MembershipPurchase` → `Membership` at issue time, like every term. A later edit changes the next buyer, never what someone holds.
+  3. **`Membership.PauseDaysUsed` and `PausedSince`.** `Suspend` on a membership with a rule is refused when nothing is left of the allowance (`membership.pause_not_allowed`) and remembers the day the pause began.
+  4. **`Resume` pays the pause back to the term:** `ValidUntil` moves later by the calendar days actually paused, **capped at what is left of the allowance** — a pause longer than that gives back only the allowance, and is not refused, because refusing a resume would leave a person frozen. A same-day pause grants nothing. The move raises the existing `MembershipExtended`; `MembershipResumed` carries the days granted.
+  5. **Days are UTC calendar days**, the same boundary the term already uses (#3066).
+  6. **Who may pause:** the studio (admin), as today; no student self-service in this change.
+  7. **Not in this change:** the form field and the «Пауза N з M днів» line on the membership (needs a board — layer 2 of #10847); the teacher's package (`TeacherMembershipPlan`, DEC-417) gets the same rule by the same method in a later change.
+- Impacted Docs: `docs/domain/aggregates.md` (MembershipPlan, Membership), `docs/domain/invariants.md` (INV-MEM-002, INV-MEM-016).
+- Next Action: #10847 layer 2 — the board for the plan form and the membership line, then the UI.

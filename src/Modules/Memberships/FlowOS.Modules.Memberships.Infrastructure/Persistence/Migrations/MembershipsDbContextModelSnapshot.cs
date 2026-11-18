@@ -218,6 +218,20 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("is_unlimited");
 
+                    b.Property<int?>("PauseDaysAllowed")
+                        .HasColumnType("integer")
+                        .HasColumnName("pause_days_allowed");
+
+                    b.Property<int>("PauseDaysUsed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("pause_days_used");
+
+                    b.Property<DateOnly?>("PausedSince")
+                        .HasColumnType("date")
+                        .HasColumnName("paused_since");
+
                     b.Property<string>("PlanName")
                         .IsRequired()
                         .HasMaxLength(128)
@@ -336,6 +350,10 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("name");
 
+                    b.Property<int?>("PauseDaysAllowed")
+                        .HasColumnType("integer")
+                        .HasColumnName("pause_days_allowed");
+
                     b.Property<long>("PriceKopecks")
                         .HasColumnType("bigint")
                         .HasColumnName("price_kopecks");
@@ -396,6 +414,10 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("MembershipId")
                         .HasColumnType("uuid")
                         .HasColumnName("membership_id");
+
+                    b.Property<int?>("PauseDaysAllowed")
+                        .HasColumnType("integer")
+                        .HasColumnName("pause_days_allowed");
 
                     b.Property<Guid>("PlanId")
                         .HasColumnType("uuid")
