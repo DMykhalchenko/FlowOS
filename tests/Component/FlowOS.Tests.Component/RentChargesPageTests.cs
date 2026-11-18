@@ -90,6 +90,22 @@ public sealed class RentChargesPageTests : FlowOSTestContext
         Assert.Equal("SY", cut.Find(".rc-disc").TextContent);
     }
 
+    // #10732 (audit class К5) — a failed read ends the loading state with an error and a retry, never «Loading» for ever; the retry shows the charges once the read works.
+    [Fact]
+    public void WhenTheReadFails_ShowsAnErrorWithARetry_ThenTheRetryShowsTheCharges()
+    {
+        var client = new FakeRentChargeClient([Dto(landlordName: "Sakura Yoga Studio", status: "Due")]) { FailingReads = 1 };
+
+        var cut = RenderPage(client);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert] button")));
+        Assert.DoesNotContain("Sakura Yoga Studio", cut.Markup);
+
+        cut.Find("[role=alert] button").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Sakura Yoga Studio", cut.Markup));
+    }
+
     [Fact]
     public void NoRentCharges_ShowsEmptyState_WithNoActionOffered()
     {
@@ -136,8 +152,19 @@ public sealed class RentChargesPageTests : FlowOSTestContext
             TenantId landlordTenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        // #10732 — the first N reads fail, so the error state and its retry can be tested.
+        public int FailingReads { get; set; }
+
         public Task<IReadOnlyList<RentChargeDto>> GetForPractitionerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-            => Task.FromResult(forPractitioner);
+        {
+            if (FailingReads > 0)
+            {
+                FailingReads--;
+                throw new InvalidOperationException("read failed");
+            }
+
+            return Task.FromResult(forPractitioner);
+        }
 
         public Task<RentChargeDto> SettleAsync(TenantId landlordTenantId, RentChargeId id, CancellationToken cancellationToken)
             => throw new NotSupportedException();

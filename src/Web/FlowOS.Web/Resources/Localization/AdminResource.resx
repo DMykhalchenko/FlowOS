@@ -2401,6 +2401,9 @@
   <data name="Collaborations.BackToContacts" xml:space="preserve">
     <value>Contacts</value>
   </data>
+  <data name="Collaborations.LoadError" xml:space="preserve">
+    <value>Could not load the collaborations</value>
+  </data>
   <data name="Collaborations.Loading" xml:space="preserve">
     <value>Loading…</value>
   </data>
@@ -2706,6 +2709,9 @@
   </data>
   <data name="RentCharges.Title" xml:space="preserve">
     <value>Settlements</value>
+  </data>
+  <data name="RentCharges.LoadError" xml:space="preserve">
+    <value>Could not load the rent charges</value>
   </data>
   <data name="RentCharges.Loading" xml:space="preserve">
     <value>Loading…</value>
