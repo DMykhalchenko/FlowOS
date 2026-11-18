@@ -91,6 +91,47 @@ public sealed class CreateBookingPageTests : FlowOSTestContext
         });
     }
 
+    // #10732 (audit class К5) — a failed lookup of the ?clientId= client is an error with a retry, not the ordinary picker standing in for it; the retry locks the client once the read works.
+    [Fact]
+    public void ClientIdQueryParam_WhenTheReadFails_ShowsAnErrorWithARetry_ThenTheRetryLocksTheClient()
+    {
+        var client = SeedClient(Guid.NewGuid(), "Олена", "Коваль");
+        _crmClient.Seed(client);
+        _crmClient.FailingReads = 1;
+
+        var cut = RenderPage($"?clientId={client.Id}");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert] button")));
+        Assert.Empty(cut.FindComponents<FlowOS.Web.Components.Shared.FlowClientPicker>());
+
+        cut.Find("[role=alert] button").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Олена Коваль", cut.Markup));
+    }
+
+    // #10732 — a failed availability read is said and retried, never «checking…» for ever.
+    [Fact]
+    public async Task SlotAvailability_WhenTheReadFails_SaysSo_ThenTheRetryShowsTheCount()
+    {
+        var slot = SeedSlot();
+        _scheduleClient.Slots.Add(slot);
+        _bookingClient.FailingAvailabilityReads = 1;
+        _bookingClient.Availability = new ClassAvailabilityDto(slot.Id, slot.StartUtc, slot.EndUtc, 12, 3, true, true);
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<FlowOS.Web.Components.Shared.FlowSlotPicker>()));
+        var picker = cut.FindComponent<FlowOS.Web.Components.Shared.FlowSlotPicker>();
+        await cut.InvokeAsync(() => picker.Instance.SelectedChanged.InvokeAsync(slot));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert] button")));
+        Assert.DoesNotContain("flow-muted", cut.Find(".cb-avail").InnerHtml);
+
+        cut.Find("[role=alert] button").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role=alert] button")));
+        Assert.Contains("flow-status-badge-confirmed", cut.Find(".cb-avail").InnerHtml);
+    }
+
     [Fact]
     public void NoClientIdQueryParam_RendersTheOrdinaryPicker_Unchanged()
     {
@@ -132,8 +173,17 @@ public sealed class CreateBookingPageTests : FlowOSTestContext
             TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
             => Task.FromResult(new PagedResult<ClientDto>([.. _clients.Values], _clients.Count, page, pageSize));
 
+        // #10732 — the first N reads fail, so the error state and its retry can be tested.
+        public int FailingReads { get; set; }
+
         public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
         {
+            if (FailingReads > 0)
+            {
+                FailingReads--;
+                throw new InvalidOperationException("read failed");
+            }
+
             _clients.TryGetValue(clientId, out var client);
             return Task.FromResult(client);
         }
@@ -246,8 +296,20 @@ public sealed class CreateBookingPageTests : FlowOSTestContext
                 Guid.NewGuid(), FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.Client, clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
         }
 
+        // #10732 — the first N availability reads fail, so the error state and its retry can be tested.
+        public int FailingAvailabilityReads { get; set; }
+        public ClassAvailabilityDto? Availability { get; set; }
+
         public Task<ClassAvailabilityDto?> GetSlotAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
-            => Task.FromResult<ClassAvailabilityDto?>(null);
+        {
+            if (FailingAvailabilityReads > 0)
+            {
+                FailingAvailabilityReads--;
+                throw new InvalidOperationException("read failed");
+            }
+
+            return Task.FromResult(Availability);
+        }
         public Task<IReadOnlyList<BookingDto>> GetSlotBookingsAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }

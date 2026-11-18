@@ -460,6 +460,12 @@
   <data name="CreateBooking.Availability" xml:space="preserve">
     <value>Availability</value>
   </data>
+  <data name="CreateBooking.ClientLoadError" xml:space="preserve">
+    <value>Could not load the client</value>
+  </data>
+  <data name="CreateBooking.AvailabilityError" xml:space="preserve">
+    <value>Could not read the free places</value>
+  </data>
   <data name="CreateBooking.CheckingAvailability" xml:space="preserve">
     <value>Checking availability…</value>
   </data>
