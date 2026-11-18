@@ -4,12 +4,10 @@ using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
-using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
-using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
@@ -43,23 +41,17 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
     private readonly BookingHostRecipientResolver _recipients;
     private readonly HostChannelReachability _reachability;
     private readonly RequestNotificationHandler _requestNotification;
-    private readonly IClientRepository _clients;
-    private readonly IScheduleSlotRepository _slots;
     private readonly ILogger<BookingHostNotifiedNotificationHandler> _logger;
 
     public BookingHostNotifiedNotificationHandler(
         BookingHostRecipientResolver recipients,
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
-        IClientRepository clients,
-        IScheduleSlotRepository slots,
         ILogger<BookingHostNotifiedNotificationHandler> logger)
     {
         _recipients = recipients;
         _reachability = reachability;
         _requestNotification = requestNotification;
-        _clients = clients;
-        _slots = slots;
         _logger = logger;
     }
 
@@ -114,11 +106,11 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
             .FilterAsync(Channels, tenantId, resolved.Value.ActorId, cancellationToken)
             .ConfigureAwait(false);
 
-        // #3890 — the client and class name, resolved from data already available to this handler (the
-        // client the booking is for, the slot BookingHostRecipientResolver already joined through). Either
-        // read can come back null (an erased client, a slot that was deleted since); a missing Name/ClassName
-        // makes the resolvers degrade to the static text rather than leaking a raw placeholder.
-        var parameters = await BuildParametersAsync(tenantId, payload.ClientId.Value, payload.SlotId.Value, target, cancellationToken).ConfigureAwait(false);
+        // #10570 / D50-S1 / DEC-354 — the per-booking message carries NO student name and NO class title: the
+        // leader is told only that someone booked, and the app's counter and list carry who. The templates
+        // degrade to their static text when Name/ClassName are absent. Stopgap until the D50-S3 counter
+        // replaces this push entirely; the sequencing is recorded on the issue.
+        var parameters = new Dictionary<string, string> { [NotificationParameterKeys.TargetRoute] = target };
 
         // Same idempotency/rejection shape as BookingConfirmedNotificationHandler: delivery is at-least-once,
         // a replay collides with the row the first attempt wrote (unique on tenant/recipient/correlation/
@@ -150,19 +142,6 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
                     channel, message.Id, ex.Message);
             }
         }
-    }
-
-    private async Task<IReadOnlyDictionary<string, string>> BuildParametersAsync(
-        TenantId tenantId, Guid clientId, Guid slotId, string target, CancellationToken cancellationToken)
-    {
-        var client = await _clients
-            .FindAsync(new ClientId(clientId), tenantId, cancellationToken)
-            .ConfigureAwait(false);
-        var slot = await _slots
-            .FindAsync(new ScheduleSlotId(slotId), tenantId, cancellationToken)
-            .ConfigureAwait(false);
-
-        return BuildParameters(client, slot, target);
     }
 
     internal static IReadOnlyDictionary<string, string> BuildParameters(Client? client, ScheduleSlot? slot, string target)
