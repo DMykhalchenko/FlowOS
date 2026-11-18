@@ -6916,6 +6916,9 @@
   <data name="PlatformIntegrations.Heading" xml:space="preserve">
     <value>Інтеграції та фонові процеси</value>
   </data>
+  <data name="PlatformOperability.StudioNameUnavailable" xml:space="preserve">
+    <value>Назва недоступна · {0}…</value>
+  </data>
   <data name="PlatformIntegrations.Sub" xml:space="preserve">
     <value>між просторами</value>
   </data>

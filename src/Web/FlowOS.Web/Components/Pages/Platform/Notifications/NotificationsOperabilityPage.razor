@@ -106,7 +106,7 @@
                 <p class="nf-fresh">@WindowLine()</p>
                 foreach (var studio in groups.GroupBy(g => g.StudioName ?? g.TenantId.ToString()))
                 {
-                    <h3 class="nf-sub-group">@studio.Key</h3>
+                    <h3 class="nf-sub-group">@StudioHeading(studio.First())</h3>
                     <ul class="nf-rows" role="list">
                         @foreach (var row in studio)
                         {
@@ -152,6 +152,10 @@
         <span class="nf-unknown-text"><i class="nf-dot unk" aria-hidden="true"></i>@Localizer["PlatformNotifications.Unknown"]</span>
         <button type="button" class="nf-retry" @onclick="retry">@Localizer["PlatformNotifications.Retry"]</button>
     </div>;
+
+    // The studio name is a decoration that can fail to resolve: the heading then says so in words and keeps the first hex characters of the tenant id, which the operator triages by (spec, studio sub-heading).
+    private string StudioHeading(NotificationFailureView row) => row.StudioName
+        ?? string.Format(CultureInfo.CurrentCulture, Localizer["PlatformOperability.StudioNameUnavailable"].Value, row.TenantId.ToString("N")[..4]);
 
     private string WindowLine()
     {

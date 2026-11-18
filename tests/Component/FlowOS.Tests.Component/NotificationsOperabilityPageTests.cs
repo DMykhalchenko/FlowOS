@@ -67,6 +67,22 @@ public sealed class NotificationsOperabilityPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AStudioWhoseNameDidNotResolve_IsNamedAsSuchWithAShortId_NeverTheWholeGuid()
+    {
+        var tenantId = Guid.Parse("3f2a9c10-7b44-4e0d-9a51-0c6d2e8b1f77");
+        _client.Failures = OperabilitySection<IReadOnlyList<NotificationFailureView>>.Ok(
+        [
+            new NotificationFailureView(tenantId, null, NotificationChannel.Telegram, "chat_not_found", 4, new DateTimeOffset(2026, 11, 18, 9, 0, 0, TimeSpan.Zero)),
+        ]);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("Studio name unavailable · 3f2a…", cut.Find(".nf-sub-group").TextContent.Trim()));
+        Assert.DoesNotContain("3f2a9c10", cut.Markup);
+        Assert.Contains("chat_not_found", cut.Markup);
+    }
+
+    [Fact]
     public void AFailedSection_ShowsUnknownAndRetry_NeverAZeroOrEmpty()
     {
         _client.Failures = OperabilitySection<IReadOnlyList<NotificationFailureView>>.Unknown();
