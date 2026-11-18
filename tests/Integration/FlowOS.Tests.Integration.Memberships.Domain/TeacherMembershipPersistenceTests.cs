@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Modules.Memberships.Infrastructure.PlatformAdmin;
+using FlowOS.Modules.Memberships.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Memberships.Domain;
+
+// #9266 (DEC-417) — a teacher's package is stored apart from a studio's, and the account-merge probe sees it for both the
+// teacher and the student. In-memory: these prove the mapping round-trips and the probe's predicates, not the unique index
+// (UseInMemoryDatabase enforces none — see ConsumedVisitPersistenceTests).
+public sealed class TeacherMembershipPersistenceTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 11, 18, 10, 0, 0, TimeSpan.Zero);
+    private static readonly DateOnly Today = new(2026, 11, 18);
+
+    private static MembershipsDbContext NewContext(string name) =>
+        new(new DbContextOptionsBuilder<MembershipsDbContext>().UseInMemoryDatabase(name).Options);
+
+    [Fact]
+    public async Task PlanAndMembership_RoundTripWithTheirOwnerAndConsumedVisit()
+    {
+        var name = Guid.NewGuid().ToString();
+        var teacher = PlatformActorId.New();
+        var student = PlatformActorId.New();
+        var attendance = Guid.NewGuid();
+        Guid membershipId;
+        await using (var db = NewContext(name))
+        {
+            var plan = TeacherMembershipPlan.Create(teacher, "Пакет 4", 4, false, 30, 80000, Now);
+            var membership = plan.Sell(student, Today, Now);
+            membership.TryRedeemVisit(attendance, teacher, Today, Now);
+            membershipId = membership.Id.Value;
+            db.AddRange(plan, membership);
+            await db.SaveChangesAsync();
+        }
+
+        await using var read = NewContext(name);
+        var plans = await read.TeacherMembershipPlans.ToListAsync();
+        var held = await read.TeacherMemberships.SingleAsync();
+        Assert.Equal(teacher, Assert.Single(plans).ActorId);
+        Assert.Equal(membershipId, held.Id.Value);
+        Assert.Equal(student, held.StudentId);
+        Assert.Equal(3, held.RemainingVisits);
+        Assert.Equal(attendance, Assert.Single(held.ConsumedVisits).AttendanceId);
+    }
+
+    [Fact]
+    public async Task Probe_SeesTheTeacherAndTheStudent_NotAStranger()
+    {
+        var name = Guid.NewGuid().ToString();
+        var teacher = PlatformActorId.New();
+        var student = PlatformActorId.New();
+        await using var db = NewContext(name);
+        var plan = TeacherMembershipPlan.Create(teacher, "Пакет", 4, false, 30, 80000, Now);
+        db.AddRange(plan, plan.Sell(student, Today, Now));
+        await db.SaveChangesAsync();
+        var probe = new TeacherMembershipsEmptinessProbe(db);
+
+        Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(teacher, default));
+        Assert.Equal(ProbeAnswer.NonZero, await probe.ProbeAsync(student, default));
+        Assert.Equal(ProbeAnswer.Zero, await probe.ProbeAsync(PlatformActorId.New(), default));
+    }
+
+    [Fact]
+    public async Task Probe_IsNotAnsweredByAStudiosMembershipSharingTheActorsGuid()
+    {
+        var name = Guid.NewGuid().ToString();
+        var actor = PlatformActorId.New();
+        await using var db = NewContext(name);
+        db.Add(Membership.Create(new TenantId(actor.Value), new MembershipClientId(actor.Value), "plan", 8,
+            Now.AddDays(-1), Now.AddDays(30)));
+        await db.SaveChangesAsync();
+
+        Assert.Equal(ProbeAnswer.Zero, await new TeacherMembershipsEmptinessProbe(db).ProbeAsync(actor, default));
+    }
+}

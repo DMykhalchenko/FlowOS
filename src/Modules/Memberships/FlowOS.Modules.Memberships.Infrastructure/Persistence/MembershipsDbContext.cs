@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
@@ -13,6 +14,8 @@ public sealed class MembershipsDbContext : DbContext
 
     public DbSet<Membership> Memberships => Set<Membership>();
     public DbSet<MembershipPlan> MembershipPlans => Set<MembershipPlan>();
+    public DbSet<TeacherMembershipPlan> TeacherMembershipPlans => Set<TeacherMembershipPlan>();
+    public DbSet<TeacherMembership> TeacherMemberships => Set<TeacherMembership>();
     public DbSet<MembershipPurchase> MembershipPurchases => Set<MembershipPurchase>();
     public DbSet<MembershipExtensionPayment> MembershipExtensionPayments => Set<MembershipExtensionPayment>();
 
@@ -141,6 +144,75 @@ public sealed class MembershipsDbContext : DbContext
             // active flag belongs in the index, not just the predicate — mirrors ix_rewards_tenant_active.
             b.HasIndex(nameof(MembershipPlan.TenantId), nameof(MembershipPlan.IsActive))
              .HasDatabaseName("ix_membership_plans_tenant_active");
+        });
+
+        // DEC-417 (#9266) — a TEACHER's package: its own tables, owned by the teacher's platform actor, with no tenant_id column at
+        // all (IPlatformOwned, DEC-011). Nothing here shares a table or an index with a studio's plan or membership, which is what
+        // keeps the two owners' data from ever being read through one another (DEC-276 G1).
+        builder.Entity<TeacherMembershipPlan>(b =>
+        {
+            b.ToTable("teacher_membership_plans", "memberships");
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Id)
+             .HasConversion(id => id.Value, raw => new MembershipPlanId(raw))
+             .HasColumnName("id");
+            b.Property(p => p.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(p => p.Name).HasColumnName("name").HasMaxLength(128);
+            b.Property(p => p.VisitCount).HasColumnName("visit_count");
+            b.Property(p => p.IsUnlimited).HasColumnName("is_unlimited");
+            b.Property(p => p.ValidityDays).HasColumnName("validity_days");
+            b.Property(p => p.PriceKopecks).HasColumnName("price_kopecks");
+            b.Property(p => p.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default);
+            b.Property(p => p.IsActive).HasColumnName("is_active");
+            b.Ignore(p => p.DomainEvents);
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.HasIndex(nameof(TeacherMembershipPlan.ActorId), nameof(TeacherMembershipPlan.IsActive))
+             .HasDatabaseName("ix_teacher_membership_plans_actor_active");
+        });
+
+        builder.Entity<TeacherMembership>(b =>
+        {
+            b.ToTable("teacher_memberships", "memberships");
+            b.HasKey(m => m.Id);
+            b.Property(m => m.Id)
+             .HasConversion(id => id.Value, raw => new MembershipId(raw))
+             .HasColumnName("id");
+            b.Property(m => m.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(m => m.StudentId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("student_id");
+            b.Property(m => m.PlanName).HasColumnName("plan_name").HasMaxLength(Membership.PlanNameMaxLength);
+            b.Property(m => m.RemainingVisits).HasColumnName("remaining_visits");
+            b.Property(m => m.IsUnlimited).HasColumnName("is_unlimited").HasDefaultValue(false);
+            b.Property(m => m.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default);
+            b.Property(m => m.Status).HasColumnName("status");
+            b.Property(m => m.ValidFrom).HasColumnName("valid_from");
+            b.Property(m => m.ValidUntil).HasColumnName("valid_until");
+            b.Ignore(m => m.DomainEvents);
+
+            // The same two guarantees Membership has (ADR-0029, #3093): xmin optimistic concurrency, so two consumptions of
+            // different attendances cannot both take the last visit; and one visit per attendance, enforced by the database.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+            b.OwnsMany(m => m.ConsumedVisits, c =>
+            {
+                c.ToTable("teacher_membership_consumed_visits", "memberships");
+                c.WithOwner().HasForeignKey("teacher_membership_id");
+                c.Property(v => v.AttendanceId).HasColumnName("attendance_id");
+                c.Property(v => v.Id).HasColumnName("id").ValueGeneratedOnAdd();
+                c.HasKey(v => v.Id);
+                c.HasIndex(v => v.AttendanceId)
+                 .IsUnique()
+                 .HasDatabaseName("ux_teacher_membership_consumed_visits_attendance");
+            });
+            b.Navigation(m => m.ConsumedVisits).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+            b.HasIndex(nameof(TeacherMembership.ActorId), nameof(TeacherMembership.StudentId))
+             .HasDatabaseName("ix_teacher_memberships_actor_student");
+            b.HasIndex(nameof(TeacherMembership.StudentId)).HasDatabaseName("ix_teacher_memberships_student");
         });
 
         // #3733 — the purchase attempt. Deliberately NO foreign key to membership_plans: the plan's terms

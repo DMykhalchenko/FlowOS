@@ -448,6 +448,127 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.ToTable("membership_purchases", "memberships");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembership", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<bool>("IsUnlimited")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_unlimited");
+
+                    b.Property<string>("PlanName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("plan_name");
+
+                    b.Property<int>("RemainingVisits")
+                        .HasColumnType("integer")
+                        .HasColumnName("remaining_visits");
+
+                    b.Property<int>("Scope")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("scope");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTimeOffset>("ValidFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_from");
+
+                    b.Property<DateTimeOffset>("ValidUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_until");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_teacher_memberships_student");
+
+                    b.HasIndex("ActorId", "StudentId")
+                        .HasDatabaseName("ix_teacher_memberships_actor_student");
+
+                    b.ToTable("teacher_memberships", "memberships");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembershipPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsUnlimited")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_unlimited");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("name");
+
+                    b.Property<long>("PriceKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("price_kopecks");
+
+                    b.Property<int>("Scope")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("scope");
+
+                    b.Property<int>("ValidityDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("validity_days");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("VisitCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("visit_count");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId", "IsActive")
+                        .HasDatabaseName("ix_teacher_membership_plans_actor_active");
+
+                    b.ToTable("teacher_membership_plans", "memberships");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Memberships.Domain.Aggregates.Membership", b =>
                 {
                     b.OwnsMany("FlowOS.Modules.Memberships.Domain.ValueObjects.ConsumedVisit", "ConsumedVisits", b1 =>
@@ -476,6 +597,39 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
 
                             b1.WithOwner()
                                 .HasForeignKey("membership_id");
+                        });
+
+                    b.Navigation("ConsumedVisits");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembership", b =>
+                {
+                    b.OwnsMany("FlowOS.Modules.Memberships.Domain.ValueObjects.ConsumedVisit", "ConsumedVisits", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<Guid>("AttendanceId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("attendance_id");
+
+                            b1.Property<Guid>("teacher_membership_id")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("AttendanceId")
+                                .IsUnique()
+                                .HasDatabaseName("ux_teacher_membership_consumed_visits_attendance");
+
+                            b1.HasIndex("teacher_membership_id");
+
+                            b1.ToTable("teacher_membership_consumed_visits", "memberships");
+
+                            b1.WithOwner()
+                                .HasForeignKey("teacher_membership_id");
                         });
 
                     b.Navigation("ConsumedVisits");
