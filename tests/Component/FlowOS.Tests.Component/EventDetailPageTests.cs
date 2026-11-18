@@ -8461,6 +8461,73 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
     }
 
+    // #10770 — a step is its own sheet behind its own board: for the owner whose view is the owner view, no step draws the head, the class card or the price of the old body.
+    [Fact]
+    public void AStepOfTheOwnerView_DrawsNeitherTheHeadNorTheCardNorThePrice_ButTheContextLine()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+
+        var cut = RenderAsHost(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-add")));
+        Assert.Empty(cut.FindAll(".ev-hero"));   // the control: the owner view alone, no old body, before the step too
+
+        cut.Find(".eov-add").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".ev-hero"));
+        Assert.Empty(cut.FindAll(".ev-where"));
+        Assert.Empty(cut.FindAll(".ev-price-head"));
+        Assert.Contains("Вечірня віньяса", cut.Find("[data-testid=ev-step-context]").TextContent);
+    }
+
+    [Fact]
+    public async Task TheBroadcastStepOfTheOwnerView_DrawsOnlyItsOwnSheet_NoHeadNoCardNoPrice()
+    {
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => new FakeSendToBooked(withAccount: 2, withoutAccount: 1));
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        var cut = RenderAsHost(id, tenantId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Broadcast").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wtb-to-count")));
+        Assert.Empty(cut.FindAll(".ev-hero"));
+        Assert.Empty(cut.FindAll(".ev-where"));
+        Assert.Empty(cut.FindAll(".ev-price-head"));
+        Assert.Empty(cut.FindAll("[data-testid=ev-step-context]"));   // the broadcast sheet draws its own class line
+    }
+
+    // The role without a new view keeps the body: a class the owner view does not claim (the flag off) draws the old body in a step as before.
+    [Fact]
+    public void ARoleWithNoNewView_KeepsTheOldBodyInAStep()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        UseOwnerLeadsDetail(flagOn: false, LeadsOwnClass, OwnerLeadsRoster());
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => new FakeSendToBooked(withAccount: 1, withoutAccount: 0));
+
+        var cut = RenderAsHost(id, tenantId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
+        cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Broadcast").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wtb-to-count")));
+        Assert.NotEmpty(cut.FindAll(".ev-hero"));
+        Assert.Empty(cut.FindAll("[data-testid=ev-step-context]"));
+    }
+
     // ── DEC-255 D21-S1 (#7432, #10377, board EventOwner) — the host's «Замінити» in the leader row, only where ScheduleSlot.ReplaceLeader would accept it ──────────
 
     [Fact]

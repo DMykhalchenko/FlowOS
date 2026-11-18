@@ -232,7 +232,7 @@
                 }
             </header>
         }
-        else
+        else if (!StepSheetShown)
         {
         <header class="ev-hero">
             @if (_what is not null)
@@ -416,7 +416,7 @@
         var payOptions = _step == Step.None && CanBookNow ? PayTimings : [];
         var selectedTiming = SelectedPayTiming;
         var showStatus = _myBookingId is not null && _step != Step.Pay && (!BookedHeadShown || (_paymentState is { Mark: not BookingPaymentMark.None } && !UnpaidBannerShown));
-        @if ((_model.PriceKopecks is { } && !BookedHeadShown) || showStatus || payOptions.Length > 0 || ShowCancelTerms || JoinOpensLineShown || JoinLinkRevealed || BookedFactsShown)
+        @if (!StepSheetShown && ((_model.PriceKopecks is { } && !BookedHeadShown) || showStatus || payOptions.Length > 0 || ShowCancelTerms || JoinOpensLineShown || JoinLinkRevealed || BookedFactsShown))
         {
             @if (!BookedHeadShown)
             {
@@ -664,7 +664,7 @@
         @* #3812 — the booking-gate line. Withheld once (RefreshDock), the sheet must say why, same law
            as #3081 below: reuses the storefront's own Schedule.SpaceAndBookingOpenAt message (#3745/
            #3763) so the two surfaces cannot state two different dates for the same tenant. *@
-        @if (!_model.IsBookingOpen && _model.BookingOpensAtUtc is { } opensAtUtc)
+        @if (!StepSheetShown && !_model.IsBookingOpen && _model.BookingOpensAtUtc is { } opensAtUtc)
         {
             <div class="ev-banner ev-banner--own" role="status">
                 <FlowIcon Name="schedule" Size="15" />
@@ -688,7 +688,7 @@
            enforcement is out of scope (#4431) — this reports, it does not block or cancel anything.
            #4776 — names the overlapping busy block's own time window instead of a bare "conflicts"; never
            its title, since PractitionerCalendarBusyBlock carries no content field to leak. *@
-        @if (_calendarConflict is { } conflict)
+        @if (!StepSheetShown && _calendarConflict is { } conflict)
         {
             <div class="ev-banner ev-banner--warn" role="status">
                 <FlowIcon Name="warning-triangle" Size="15" />
@@ -703,6 +703,11 @@
         @if (_notice is not null && _step != Step.Pay)
         {
             <p class="ev-notice" role="status">@_notice</p>
+        }
+
+        @if (StepContextLineShown)
+        {
+            <p class="ev-step-context" data-testid="ev-step-context">@StepContextLine</p>
         }
 
         @* #9045 — the student's cancel asks nothing: the boards (DeskBooked, BookedSheet, EventStudent,
@@ -1697,28 +1702,42 @@
     // the flag is off. In the second combination the viewer's own booking is cancelled from the band under the title, so the dock keeps the host's three keys.
     private FlowOS.Web.Booking.ClassRosterView? _ownerRoster;
     private bool _ownerYouLead;
-    private bool OwnerViewShown => _ownerRoster is not null && _step == Step.None;
+    private bool OwnerRole => _ownerRoster is not null;
+    private bool OwnerViewShown => OwnerRole && _step == Step.None;
 
     // #10175 (D52-E11) — the viewer has the host's dock on this class (Edit, Message, …): the move of her own booking stays a row of the body, the board of that dock draws no fourth key.
     // The leader's form of the owner view (board EventTeacher) keeps the leader's own dock — the host's keys are the host's (#10655).
     private bool _ownerLeaderOnly;
     private bool HostDockShown => (OwnerViewShown && !_ownerLeaderOnly) || _canEdit;
 
-    private bool FollowerViewShown => _followerView && _myBookingId is null && !_joinedQueue && _step == Step.None;
+    private bool FollowerRole => _followerView && _myBookingId is null && !_joinedQueue;
+    private bool FollowerViewShown => FollowerRole && _step == Step.None;
 
     // #8254 — the not-booked student's sheet (board Detail). Only a person who could be a plain student of this class sees it: not the host or the leader, not a follower (their own view), not
     // one who already holds a booking or a place in the queue, and only for a class that is open, not a draft, not cancelled and not begun.
     private bool _studentView;
-    private bool StudentViewShown =>
+    private bool StudentRole =>
         _studentView && _model is { TenantId: not null, Status: not ("Draft" or "Cancelled") } m && !m.IsIndividual
-        && !FollowerViewShown && !OwnerViewShown && !_canEdit && !_ownsThisClass
-        && _myBookingId is null && !_joinedQueue && _myQueueEntry is null && _step == Step.None && !TimeStateShown;
+        && !FollowerRole && !OwnerRole && !_canEdit && !_ownsThisClass
+        && _myBookingId is null && !_joinedQueue && _myQueueEntry is null && !TimeStateShown;
+    private bool StudentViewShown => StudentRole && _step == Step.None;
 
     // #10655 (board EventQueue) — the sheet of a student who waits for this class: not the host or the leader, not a follower, holding no booking, in a class that is open and has not begun.
-    private bool QueueViewShown =>
+    private bool QueueRole =>
         _studentView && _myQueueEntry is not null && _model is { TenantId: not null, Status: not ("Draft" or "Cancelled") }
-        && !FollowerViewShown && !OwnerViewShown && !_canEdit && !_ownsThisClass
-        && _myBookingId is null && _step == Step.None && !TimeStateShown;
+        && !FollowerRole && !OwnerRole && !_canEdit && !_ownsThisClass
+        && _myBookingId is null && !TimeStateShown;
+    private bool QueueViewShown => QueueRole && _step == Step.None;
+
+    // #10770 — a step is its own sheet behind its own board, never the legacy body with the step pasted in: for a person whose role HAS a new view the head, the class card, the price and the banners of the old
+    // body are not drawn in a step (the owner, 2026-11-18). A role with no new view (a booked student: the old body IS her sheet) keeps the body; so does a draft or a flag-off class, which no view claims.
+    private bool StepSheetShown => _step != Step.None && (OwnerRole || FollowerRole || StudentRole || QueueRole);
+
+    // The compact line a step sheet opens with when the step's own body draws no class context (board Attend: «‹ Мобільність · 12:00 · Камерний зал»). «Розсилка», the seat offer and the pay step draw their own.
+    private bool StepContextLineShown => StepSheetShown && _step is not (Step.WriteToBooked or Step.TakeSeat or Step.Pay);
+
+    private string StepContextLine => _model is null ? string.Empty
+        : string.Join(" · ", new[] { _model.Title, StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm"), _model.HallName }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
     private bool _queuePushAllowed;
     private bool _queueTelegramConnected;
