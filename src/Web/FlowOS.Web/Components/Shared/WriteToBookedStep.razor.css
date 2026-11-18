@@ -34,3 +34,5 @@
 }
 .wtb-tpl:disabled { cursor: default; color: var(--sumi-3); }
 .wtb-tpl:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.wtb-title { margin: 0; font-family: var(--display); font-size: 1.625rem; font-weight: 600; line-height: 1.1; color: var(--sumi); }
+.wtb-about { margin: 4px 0 var(--space-3, 0.75rem); color: var(--sumi-2); font-size: 14px; }

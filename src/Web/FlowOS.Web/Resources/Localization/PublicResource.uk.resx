@@ -5734,6 +5734,9 @@
   <data name="Detail.WriteToBooked.Aria" xml:space="preserve">
     <value>Повідомлення записаним</value>
   </data>
+  <data name="Detail.WriteToBooked.Title" xml:space="preserve">
+    <value>Написати записаним</value>
+  </data>
   <data name="Detail.WriteToBooked.To" xml:space="preserve">
     <value>Кому</value>
   </data>
