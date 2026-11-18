@@ -212,6 +212,14 @@ else
   emit "  • context guide: missing — run 'flowos sync' / 'flowos context rebuild'"
 fi
 
+# Derived class diagrams go stale as soon as a domain file moves; measured 2026-11-18, 16 of 20 locally
+# generated module diagrams were stale and nothing regenerated them (2 s for all, local files only).
+# Refresh in the background so the session start does not wait; it only touches diagrams already
+# generated, and a failure prints nothing.
+if command -v flowos >/dev/null 2>&1; then
+  ( cd "${CLAUDE_PROJECT_DIR:-.}" && timeout 60 flowos diagram check --fix >/dev/null 2>&1 & ) >/dev/null 2>&1
+fi
+
 # #4347 — was "--context --diagrams --diff --related --pr-comments". AGENTS.md retired that
 # incantation (--context/--related are default-on, --diagrams is compatibility-only, per
 # `flowos issue get --help`) precisely because this line is the FIRST thing every agent reads at
