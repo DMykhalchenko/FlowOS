@@ -45,12 +45,10 @@ public sealed class GamificationIsFreeEndpointTests(GamificationGatingWebFactory
 
     private static readonly Guid Tenant = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
 
-    // A door from EACH endpoint file — /achievements (AchievementEndpoints) and /gamification/*
-    // (GamificationPointsEndpoints). The POST mutations carry an admin policy that a simple test principal
+    // A door from the endpoint file — /gamification/* (GamificationPointsEndpoints). The POST mutations carry an admin policy that a simple test principal
     // is challenged at, which would not exercise entitlement either way, so they are not listed.
     public static TheoryData<string, string> Routes => new()
     {
-        { "GET", "/achievements?clientId=00000000-0000-0000-0000-000000000001&page=1&pageSize=20" },
         { "GET", "/gamification/points?clientId=00000000-0000-0000-0000-000000000001" },
         { "GET", "/gamification/rewards" },
     };
@@ -90,34 +88,6 @@ public sealed class GamificationIsFreeEndpointTests(GamificationGatingWebFactory
         var response = await client.SendAsync(Request(HttpMethod.Get, "/gamification/rewards"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
-
-    // The «Досягнення» ring cell is hidden for EVERY studio until the gamification model of #6274 lands
-    // (#6945), whatever its entitlement — so lifting the Pro gate must not make it appear early.
-    [Fact]
-    public async Task NonProStudio_HasNoAchievementsCellInTheRing_UntilTheModelOf6274()
-    {
-        _factory.Entitlement.IsPro = false;
-        using var scope = _factory.Services.CreateScope();
-        var store = scope.ServiceProvider.GetRequiredService<IActiveFeedStore>();
-
-        var groups = await store.GetGroupsAsync(
-            new PlatformActorId(Guid.NewGuid()), new TenantId(Tenant), [FlowOSRoles.Host]);
-
-        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.AchievementsId);
-    }
-
-    [Fact]
-    public async Task ProStudio_HasNoAchievementsCell_HiddenUntilTheGamificationModelOf6274()
-    {
-        _factory.Entitlement.IsPro = true;
-        using var scope = _factory.Services.CreateScope();
-        var store = scope.ServiceProvider.GetRequiredService<IActiveFeedStore>();
-
-        var groups = await store.GetGroupsAsync(
-            new PlatformActorId(Guid.NewGuid()), new TenantId(Tenant), [FlowOSRoles.Host]);
-
-        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.AchievementsId);
     }
 
     private HttpClient Client() =>

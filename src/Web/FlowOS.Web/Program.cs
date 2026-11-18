@@ -664,7 +664,6 @@ builder.Services.AddScoped<FlowOS.Web.Booking.IStudioPublicLinkClient, FlowOS.We
 // ADR-0024 §3 — the one resolver SecurityHeadersMiddleware asks before it lets a studio's site frame the widget.
 builder.Services.AddSingleton<FlowOS.Web.Embed.IEmbedFrameAncestors, FlowOS.Web.Embed.EmbedFrameAncestors>();
 builder.Services.AddScoped<IPublicShopClient, PublicShopClient>();
-builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
 builder.Services.AddScoped<IPublicCalendarFeedClient, PublicCalendarFeedClient>();
 builder.Services.AddScoped<IPractitionerGoogleCalendarClient, PractitionerGoogleCalendarClient>();
@@ -1452,7 +1451,6 @@ builder.Services.AddScoped<FlowOS.Web.Feed.NewStudentsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.SpacesFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.PaymentsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.TeacherPaymentsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.AchievementsFeedSource>();
 // «Сторінки»/«Шляхи» feed sources removed with their cells (#6954): the catalogues read their clients
 // directly from ContentPagesSettingsBody / LearningPathsSettingsBody in the settings tree now.
 builder.Services.AddScoped<FlowOS.Web.Feed.EnrollmentsFeedSource>();
@@ -2046,7 +2044,6 @@ app.MapPaymentEndpoints();
 app.MapPlatformBillingEndpoints();
 // Gamification (achievements + points/leaderboard/rewards) is free for every studio (#6960): it was a Pro
 // capability under #3182 until the owner lifted the gate. Each endpoint carries its own authorization.
-app.MapAchievementEndpoints();
 app.MapGamificationPointsEndpoints();
 app.MapShopEndpoints();
 app.MapGdprEndpoints();

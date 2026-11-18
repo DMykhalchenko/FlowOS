@@ -280,7 +280,6 @@ src/Web/FlowOS.Web/Telegram/TelegramJwtService.cs	1
 src/Web/FlowOS.Web/Telegram/TelegramScheduleAdapter.cs	1
 tests/Architecture/FlowOS.Tests.Architecture/ServerLocalTimeGuardTests.cs	1
 tests/Component/FlowOS.Tests.Component/AccountPageTests.cs	1
-tests/Component/FlowOS.Tests.Component/AchievementsFeedSourceTests.cs	1
 tests/Component/FlowOS.Tests.Component/ActionItemChangedOnActionItemChangedHandlerTests.cs	3
 tests/Component/FlowOS.Tests.Component/ActionItemExpiryWorkerTests.cs	2
 tests/Component/FlowOS.Tests.Component/AddEventParticipantOnVenuelessBookingConfirmedHandlerTests.cs	5
@@ -351,7 +350,6 @@ tests/Component/FlowOS.Tests.Component/FeedDayMarkerTests.cs	4
 tests/Component/FlowOS.Tests.Component/FeedDisplayPolicyTests.cs	2
 tests/Component/FlowOS.Tests.Component/FeedEyebrowPolicyTests.cs	2
 tests/Component/FlowOS.Tests.Component/FeedFilterDisciplineTests.cs	2
-tests/Component/FlowOS.Tests.Component/FeedPageAchievementsTests.cs	4
 tests/Component/FlowOS.Tests.Component/FeedPageBookingsCreateKeyTests.cs	2
 tests/Component/FlowOS.Tests.Component/FeedPageClassesFoldTests.cs	2
 tests/Component/FlowOS.Tests.Component/FeedPageClientsTests.cs	1

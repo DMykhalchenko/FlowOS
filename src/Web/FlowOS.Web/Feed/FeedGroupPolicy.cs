@@ -29,7 +29,6 @@ public static class FeedGroupPolicy
     // Hidden as a cell (#6945, epic #6941) until the gamification model of #6274 lands: Resolve no longer
     // emits it and it is in no rank list, but the id stays as an alias key so a stale `?group=achievements`
     // deep link falls back to the ring's default instead of failing. Accrual for Pro tenants is untouched.
-    public const string AchievementsId = "achievements";
     // Retired as a cell by #6954 — the «Сторінки» catalogue moved to the settings tree. Kept only as an
     // alias key so a stale `?group=content` deep link falls back to the ring default instead of failing.
     public const string ContentId = "content";

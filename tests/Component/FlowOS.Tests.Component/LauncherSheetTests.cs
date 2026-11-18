@@ -266,7 +266,6 @@ public sealed class LauncherSheetTests : FlowOSTestContext
             [FeedGroupPolicy.ScheduleId, FeedGroupPolicy.BookingsId,
              FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioRelationsId],
             row[..4]);
-        Assert.DoesNotContain(FeedGroupPolicy.AchievementsId, row);
     }
     [Fact]
     public void Student_Tiles_AreOneSequence_InTheOwnersOrder()

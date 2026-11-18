@@ -1645,12 +1645,6 @@
   <data name="Feed.GroupPayments" xml:space="preserve">
     <value>Оплати</value>
   </data>
-  <data name="Feed.GroupAchievements" xml:space="preserve">
-    <value>Досягнення</value>
-  </data>
-  <data name="Feed.AchievementsEmpty" xml:space="preserve">
-    <value>За цей період досягнень ще немає.</value>
-  </data>
   <data name="Achievement.FirstBooking" xml:space="preserve">
     <value>Перший запис</value>
   </data>

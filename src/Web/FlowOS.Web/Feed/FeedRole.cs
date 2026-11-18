@@ -11,7 +11,6 @@ public enum FeedRole
     Favorites,
     Spaces,
     Payments,
-    Achievements,
     Products,
     Waitlist,
     Orders,

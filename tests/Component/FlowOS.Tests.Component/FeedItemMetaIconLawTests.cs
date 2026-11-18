@@ -33,7 +33,6 @@ public sealed class FeedItemMetaIconLawTests : FlowOSTestContext
             ["ScheduleSlotFeedItem"] = "no detail line (Location is null)",
             ["ClientFeedItem"] = "no detail line (Location is null)",
             ["MembershipFeedItem"] = "no detail line (Location is null)",
-            ["AchievementFeedItem"] = "no detail line (Location is null)",
             ["TrustReflectionFeedItem"] = "no detail line (Location is null)",
             ["NewStudentFeedItem"] = "no detail line (Location is null)",
             ["PaymentFeedItem"] = "#6846: the detail is the owning studio, the place the money belongs to — empty in a single-studio list",
