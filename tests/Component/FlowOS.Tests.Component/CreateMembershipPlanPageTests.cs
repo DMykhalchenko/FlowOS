@@ -251,6 +251,24 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         });
     }
 
+    // #10732 (audit class К5) — a failed read of the plan is an error with a retry, never the empty form; the retry fills the form once the read works.
+    [Fact]
+    public void Edit_WhenTheReadFails_ShowsAnErrorWithARetry_AndNoEmptyForm_ThenTheRetryFillsTheForm()
+    {
+        var id = Guid.NewGuid();
+        _client.Plans = [new MembershipPlanDto(id, "8 visits a month", 8, false, 30, 120000, true)];
+        _client.FailingReads = 1;
+
+        var cut = RenderEditPage(Guid.NewGuid(), id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
+        Assert.Empty(cut.FindAll("input[name=plan-name]"));
+
+        cut.Find("[role=alert] button").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("8 visits a month", cut.Find("input[name=plan-name]").GetAttribute("value")));
+    }
+
     [Fact]
     public void Edit_PreFills_FieldsFromLoadedPlan()
     {
@@ -418,8 +436,19 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         public bool SetActiveCalled { get; private set; }
         public bool LastSetActiveValue { get; private set; }
 
+        // #10732 — the first N reads fail, so the error state and its retry can be tested.
+        public int FailingReads { get; set; }
+
         public Task<IReadOnlyList<MembershipPlanDto>> GetPlansAsync(TenantId tenantId, bool activeOnly, CancellationToken ct)
-            => Task.FromResult(Plans);
+        {
+            if (FailingReads > 0)
+            {
+                FailingReads--;
+                throw new InvalidOperationException("read failed");
+            }
+
+            return Task.FromResult(Plans);
+        }
 
         public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default)
         {
