@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.Memberships.Infrastructure.Persistence;
+
+public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
+{
+    private readonly MembershipsDbContext _db;
+
+    public TeacherMembershipRepository(MembershipsDbContext db) => _db = db;
+
+    public Task<TeacherMembershipPlan?> FindPlanAsync(MembershipPlanId id, PlatformActorId teacherId, CancellationToken cancellationToken)
+        => _db.TeacherMembershipPlans.FirstOrDefaultAsync(p => p.Id == id && p.ActorId == teacherId, cancellationToken);
+
+    // AsNoTracking and an Id tiebreaker for the reasons MembershipPlanRepository gives: a pure DTO feed on a circuit-long scope,
+    // and a price alone is not a total order.
+    public async Task<IReadOnlyList<TeacherMembershipPlan>> GetPlansAsync(PlatformActorId teacherId, CancellationToken cancellationToken)
+        => await _db.TeacherMembershipPlans
+            .AsNoTracking()
+            .Where(p => p.ActorId == teacherId)
+            .OrderBy(p => p.PriceKopecks).ThenBy(p => p.Id)
+            .ToListAsync(cancellationToken);
+
+    public Task<TeacherMembership?> FindAsync(MembershipId id, PlatformActorId teacherId, CancellationToken cancellationToken)
+        => _db.TeacherMemberships.FirstOrDefaultAsync(m => m.Id == id && m.ActorId == teacherId, cancellationToken);
+
+    public async Task<IReadOnlyList<TeacherMembership>> GetSoldToAsync(
+        PlatformActorId teacherId, IReadOnlyCollection<PlatformActorId> studentIds, CancellationToken cancellationToken)
+        => await _db.TeacherMemberships
+            .AsNoTracking()
+            .Where(m => m.ActorId == teacherId && studentIds.Contains(m.StudentId))
+            .OrderBy(m => m.ValidUntil).ThenBy(m => m.Id)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<TeacherMembership>> GetHeldByAsync(PlatformActorId studentId, CancellationToken cancellationToken)
+        => await _db.TeacherMemberships
+            .AsNoTracking()
+            .Where(m => m.StudentId == studentId)
+            .OrderBy(m => m.ValidUntil).ThenBy(m => m.Id)
+            .ToListAsync(cancellationToken);
+
+    public Task AddPlanAsync(TeacherMembershipPlan plan, CancellationToken cancellationToken)
+    {
+        _db.TeacherMembershipPlans.Add(plan);
+        return Task.CompletedTask;
+    }
+
+    public Task AddAsync(TeacherMembership membership, CancellationToken cancellationToken)
+    {
+        _db.TeacherMemberships.Add(membership);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
+}
