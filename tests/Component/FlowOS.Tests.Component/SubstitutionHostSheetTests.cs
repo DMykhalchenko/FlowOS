@@ -75,6 +75,14 @@ public sealed class SubstitutionHostSheetTests : FlowOSTestContext
         Assert.Equal("Back", back.Label);
         Assert.NotEqual(DockRoles.Exit, back.Role);
 
+        // The panel's foot draws these very keys as round keys (D52-D1: «Назад · Запросити»): each is an ar-key with its ar-circle.
+        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+        Assert.Equal(["Back", "Ask"], keys.Select(k => k.Label));
+        var foot = Render<ActionRow>(p => p.Add(r => r.Keys, keys).Add(r => r.Variant, "foot"));
+        var round = foot.FindAll("button.ar-key");
+        Assert.Equal(keys.Select(k => k.Label), round.Select(k => k.GetAttribute("aria-label")));
+        Assert.All(round, k => Assert.NotNull(k.QuerySelector(".ar-circle")));
+
         // The negative control: the sheet form keeps the Exit key, as before.
         var sheet = RenderSheet(View());
         sheet.WaitForAssertion(() => Assert.Equal(3, sheet.FindAll(".shs-leader").Count));
