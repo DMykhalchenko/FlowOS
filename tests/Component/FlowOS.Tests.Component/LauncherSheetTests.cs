@@ -39,6 +39,41 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.NotEmpty(TileHrefs(cut));
     }
 
+    // #10763 — the sheet is mounted warm on every page load: a read that throws must not escape (bUnit fails the render on an unhandled exception, as the circuit would end).
+    // A failed read of the sheet's own groups is the canon error state with a retry in the sheet; the retry draws the tiles once the read works.
+    [Fact]
+    public void AFailedRead_ShowsAnErrorWithARetryInTheSheet_AndDoesNotEscape_ThenTheRetryDrawsTheTiles()
+    {
+        _failingGroupReads = 1;
+
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fer .fer-retry")));
+        Assert.Empty(TileHrefs(cut));
+
+        cut.Find(".fer .fer-retry").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(TileHrefs(cut)));
+        Assert.Empty(cut.FindAll(".fer"));
+    }
+
+    // #10763 — the facts (today's class, plans, rent) are the optional half of the menu: a failed read of them leaves the places drawn, with no error state.
+    [Fact]
+    public void AFailedReadOfTheFacts_LeavesThePlacesDrawn_WithoutAnErrorState()
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        var reader = NSubstitute.Substitute.For<FlowOS.Web.Feed.IMenuFactsReader>();
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(reader.ReadAsync(default, default, default, default),
+            _ => Task.FromException<FlowOS.Web.Feed.MenuFacts>(new InvalidOperationException("read failed")));
+        Services.AddSingleton(reader);
+
+        var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена")));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".dp-tile")));
+        Assert.Empty(cut.FindAll(".fer"));
+    }
+
     [Fact]
     public void Student_RendersFeedTiles_WithoutThePublicPractitionersLink()
     {
@@ -865,9 +900,11 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     private static bool IsAccountTile(string? href) =>
         href is "/me/account" or "/practitioner/profile" or LauncherAccountTiles.FeedbackHref or LauncherAccountTiles.FindHallHref;
 
+    private int _failingGroupReads;
+
     private Action<ComponentParameterCollectionBuilder<CascadingValue<Task<AuthenticationState>>>> Student()
     {
-        Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore());
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyBackedFeedStore { FailingGroupReads = _failingGroupReads });
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -932,6 +969,9 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     // Pro-entitlement/EF machinery real store needs — exactly what this page's own logic reads.
     private sealed class PolicyBackedFeedStore(IReadOnlyDictionary<string, int?>? counts = null) : IActiveFeedStore
     {
+        // #10763 — the first N reads of the groups fail, so the error state of the sheet and its retry can be tested.
+        public int FailingGroupReads { get; set; }
+
         private static readonly Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> Empty =
             (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
 
@@ -943,6 +983,12 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
         {
+            if (FailingGroupReads > 0)
+            {
+                FailingGroupReads--;
+                throw new InvalidOperationException("read failed");
+            }
+
             IReadOnlyList<FeedGroup> groups = [.. FeedGroupPolicy.Resolve(roles)
                 .Select(d => new FeedGroup(d.Id, d.LabelKey, d.AllowsCreate, d.Role, Empty))];
             return Task.FromResult(groups);

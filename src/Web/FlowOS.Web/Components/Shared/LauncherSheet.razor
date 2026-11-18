@@ -57,6 +57,7 @@ else if (MenuBoard)
         <span class="ls-grab" aria-hidden="true"></span>
         <div class="@("dp" + (PersonRequested ? " dp--me" : string.Empty))">
             <div class="dp-search"><MenuSearch /></div>
+            @LoadError
             <div class="dp-body">
                 <div class="dp-places">
                     @* D52-N13 (boards MenuPlaces*, DeskMenuPlaces*): the row of places over ONE place's content. It follows what the person holds and switches only this content — never the rail or a right (DEC-395). *@
@@ -247,6 +248,7 @@ else
          tabindex="-1" @ref="_sheet" @onkeydown="OnKeyDown">
     <span class="ls-grab" aria-hidden="true"></span>
     <div class="ws-shell">
+        @LoadError
         @* Icons only (owner, 2026-09-27: «В шторке только иконки», «Без ближайших занятий»): the
            Student upcoming widget the page carried (#5605/#6351) did not move into the sheet. *@
         @if (_tiles.Count > 0)
@@ -690,9 +692,37 @@ else
         }
     }
 
+    // #10763 — the menu is a convenience, not the page: this component is mounted warm on EVERY page load (FlowDock), so a read that throws must never escape —
+    // an unhandled exception here ends the whole circuit and leaves the page under it drawn but dead. A failed load is logged and drawn as the canon error state
+    // with a retry in the sheet; the page keeps working.
+    private bool _loadFailed;
+
+    private RenderFragment? LoadError => _loadFailed
+        ? @<FlowErrorState Title="@Shared["Menu.LoadError"]" OnRetry="LoadGuardedAsync" />
+        : null;
+
+    private async Task LoadGuardedAsync()
+    {
+        var task = LoadAsync();
+        // LoadAsync takes its generation before its first await, so this is this run's own number: a stale run's verdict must not overwrite a newer run's.
+        var generation = _loadGeneration;
+        try
+        {
+            await task;
+            if (generation == _loadGeneration)
+                _loadFailed = false;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Loading the launcher sheet failed");
+            if (generation == _loadGeneration)
+                _loadFailed = true;
+        }
+    }
+
     protected override async Task OnParametersSetAsync()
     {
-        await LoadAsync();
+        await LoadGuardedAsync();
         if (Warm && !_warmReported)
         {
             _warmReported = true;
@@ -772,7 +802,7 @@ else
         // The space card is the person's own space (#8521): it reaches them whichever hat they wear, so it asks membership (HoldsAsync), not the active facet.
         var ownsSpace = menuBoard && tenantId is not null && await FacetRoles.HoldsAsync(user, AppFacet.Host);
         timings.Lap("holds");
-        var facts = menuBoard ? await FactsReader.ReadAsync(actorId, ownsSpace ? tenantId : null, profile?.Slug is not null, CancellationToken.None) : MenuFacts.Empty;
+        var facts = menuBoard ? await ReadFactsAsync(actorId, ownsSpace ? tenantId : null, profile?.Slug is not null) : MenuFacts.Empty;
         timings.Lap("facts");
         var menu = menuBoard ? await BuildMenuAsync(groups, counts, actorId, tenantId, roles, ownsSpace, profile?.Slug, canFindHall, facts.RentalRequests, timings) : MenuModel.Empty;
         if (menuBoard)
@@ -831,6 +861,21 @@ else
     }
 
     // The second level of each place from what the person HAS (coverage table, `docs/ui/redesign/menu-places-coverage.md`): a row only for a page the person holds, a count only on an action (D52-N7).
+    // #10763 — the facts are the optional half of the menu (today's class, the next one, plans, rent): the places themselves do not need them, so a failed read
+    // is logged and the menu is drawn without them, not as a failed menu. Their absence reads as «nothing to say», never as an error the person must act on.
+    private async Task<MenuFacts> ReadFactsAsync(PlatformActorId actorId, TenantId? spaceTenant, bool teaches)
+    {
+        try
+        {
+            return await FactsReader.ReadAsync(actorId, spaceTenant, teaches, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Reading the menu facts failed");
+            return MenuFacts.Empty;
+        }
+    }
+
     private async Task<MenuModel> BuildMenuAsync(IReadOnlyList<FeedGroup> groups, IReadOnlyDictionary<string, int?> counts, PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, bool ownsSpace, string? practitionerSlug, bool canFindHall, int rentalRequests, StepTimings timings)
     {
         static string Group(string id) => $"/me/feed?group={id}";
