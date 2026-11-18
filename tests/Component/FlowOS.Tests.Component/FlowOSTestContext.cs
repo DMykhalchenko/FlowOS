@@ -488,6 +488,8 @@ public abstract class FlowOSTestContext : BunitContext
         NSubstitute.SubstituteExtensions.Returns(spaceAlarm.GetAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Tenancy.TenantId>(), NSubstitute.Arg.Any<CancellationToken>()),
             Task.FromResult(new FlowOS.Web.Scheduling.SpaceAlarmFacts(null, null, "вул. Сагайдачного, 12")));
         Services.AddSingleton(spaceAlarm);
+        // #10828 — EventDetail asks it for «Пауза» / «Відновити» of the host's class (moved from SlotDetail).
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Scheduling.IScheduleAdminClient>());
         // #10378 — the yellow line of an alarm nearby: no space has one by default.
         var alarmNear = NSubstitute.Substitute.For<FlowOS.Web.Scheduling.ISpaceAlarmNearClient>();
         NSubstitute.SubstituteExtensions.Returns(alarmNear.ReadAsync(NSubstitute.Arg.Any<IReadOnlyCollection<Guid>>(), NSubstitute.Arg.Any<CancellationToken>()),

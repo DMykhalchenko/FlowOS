@@ -59,6 +59,9 @@
 @implements IAsyncDisposable
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IServiceProvider Services
+@inject IScheduleAdminClient ScheduleAdmin
+@inject FlowOS.Web.Scheduling.ISpaceAlarmClient SpaceAlarm
+@inject IStringLocalizer<FlowOS.Web.Localization.SharedResource> SharedWords
 
 <div class="@(ShortSheetOpen ? "ev-shell ev-shell--short" : "ev-shell")">
     @if (_state == ViewState.Loading)
@@ -131,7 +134,9 @@
                              CanAdd="@CanAddParticipant"
                              Busy="@_busy"
                              Notice="@_notice"
-                             OnAdd="@OpenAddParticipantFromDock" />
+                             OnAdd="@OpenAddParticipantFromDock"
+                             EyebrowOverride="@OwnerStateEyebrow"
+                             Banner="@OwnerStateBanner" />
         @if (LeaderCannotComeRowShown)
         {
             @LeaderCannotComeRow
@@ -797,6 +802,54 @@
                                value="@_hostCancelReason" @oninput="@(e => { _hostCancelReason = e.Value?.ToString() ?? string.Empty; })" />
                     </RequiredStep>
                 </FlowConfirmStep>
+            </div>
+        }
+
+        @* #10828 (SlotPause, PauseSheet; moved here from SlotDetail) — «Пауза» is a STEP of this sheet, not a sheet over it (D41-V3): the dock becomes «Назад · Призупинити». No reason is asked (DEC-182).
+           The chips are the next four ten-minute marks; «Інший час» is the time field; the last block is the row the way the schedule will show it. *@
+        @if (_step == Step.Pause)
+        {
+            <div @ref="_stepRef" class="ev-pause">
+                <div>
+                    <h2 class="ev-pause-title">@Localizer["Slot.PauseTitle"]</h2>
+                    <p class="ev-pause-lead">@Localizer["Slot.PauseLead", string.IsNullOrEmpty(_model.HallName) ? _model.Title : _model.Title + " · " + _model.HallName]</p>
+                </div>
+                <div>
+                    <div class="ev-pause-label" id="ev-pause-at">@Localizer["Slot.PauseResumeAt"]</div>
+                    <div class="ev-chips" role="radiogroup" aria-labelledby="ev-pause-at">
+                        @foreach (var option in _pauseOptions)
+                        {
+                            var selected = !_pauseUseCustom && option == _pauseChoice;
+                            <button type="button" role="radio" class="ev-chip" aria-checked="@(selected ? "true" : "false")"
+                                    disabled="@_busy" @onclick="() => ChoosePauseOption(option)">@(selected ? "✓ " : "")@WallTime(option)</button>
+                        }
+                    </div>
+                    <FlowTimeField Label="@Localizer["Slot.PauseOtherTime"]" Name="ev-pause-custom" MinuteStep="5" Disabled="@_busy"
+                                   Value="@_pauseCustomTime" ValueChanged="ChoosePauseCustomTime" />
+                </div>
+                @if (PauseResumeAt is { } resumeAt)
+                {
+                    <div>
+                        <div class="ev-pause-label">@Localizer["Slot.PausePreview"]</div>
+                        <div class="ev-pause-row">
+                            <span>
+                                <span class="ev-pause-row-time">@WallTime(_model.StartUtc)</span>
+                                <span class="ev-pause-row-sub">@PauseDurationText</span>
+                            </span>
+                            <span class="ev-pause-row-main">
+                                <span class="ev-pause-row-title">@_model.Title</span>
+                                <span class="ev-pause-row-state">@Localizer["Slot.PauseRowState", WallTime(resumeAt)]@(string.IsNullOrEmpty(_model.HallName) ? "" : " · " + _model.HallName)</span>
+                            </span>
+                            <span class="ev-pause-row-end">
+                                <span class="ev-pause-row-badge">@Localizer["Slot.PauseRowBadge"]</span>
+                                @if (_pauseBooked is { } booked)
+                                {
+                                    <span class="ev-pause-row-sub">@Localizer["Slot.PauseBooked", booked]</span>
+                                }
+                            </span>
+                        </div>
+                    </div>
+                }
             </div>
         }
 
@@ -2227,7 +2280,7 @@ else if (payOptions.Length == 1)
 
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, CancelClass, TakeSeat, LeaderAdd, CancelFree, FindReplacement }
+    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, CancelClass, TakeSeat, LeaderAdd, CancelFree, FindReplacement, Pause }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -2512,6 +2565,9 @@ else if (payOptions.Length == 1)
             case EventDetailIntent.CancelClass:
                 await OpenCancelClass();
                 return;
+            case EventDetailIntent.Resume:
+                await ResumeAsync();
+                return;
             case EventDetailIntent.AddStudent:
                 await OpenAddParticipantFromDock();
                 return;
@@ -2744,7 +2800,16 @@ else if (payOptions.Length == 1)
 
             _followerView = followerView;
             _canReplaceLeader = LeaderReplaceable(accessResult, model, CancelClockUtc);
-            _studentView = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarStudentDetail);
+            // #10828 (board SlotAlarm) — the shelter route of the alarm banner reads the space's address, once, only while the class is held by an alarm.
+            _alarmAddress = null;
+            if (model is { Status: nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Alarm), TenantId: { } alarmTenant })
+            {
+                var alarmAddress = (await SpaceAlarm.GetAsync(new TenantId(alarmTenant), CancellationToken.None)).Address;
+                if (gen != _gen) return;
+                _alarmAddress = alarmAddress;
+            }
+
+            _studentView =ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarStudentDetail);
             _followedIsTeacher = followedIsTeacher;
             _ownerRoster = null;
             _model = model;
@@ -2877,6 +2942,16 @@ else if (payOptions.Length == 1)
         if (_step != Step.None)
         {
             keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, BackFromStep)) };
+            // #10828 (PauseSheet) — «Назад · Призупинити»; «Призупинити» waits for a promised time that is still ahead (the domain refuses one that is not).
+            if (_step == Step.Pause)
+            {
+                keys.Add(new DockKey(Localizer["Slot.PauseConfirm"].Value, "pause", EventCallback.Factory.Create(this, PauseAsync), DockKeyKind.Primary,
+                    Enabled: !_busy && PauseResumeAt is { } at && at > CancelClockUtc));
+                _dockToken = Dock.Enter(new DockContext(
+                    OnSave: EventCallback.Empty, SaveLabel: string.Empty,
+                    OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+                return;
+            }
             if (_step == Step.Conduct)
             {
                 // #2488 — sealing is the roster step's confirm, on the DOCK like every other step's. It is
@@ -3127,6 +3202,17 @@ else if (payOptions.Length == 1)
             if ((_canEdit || _ownerLeaderOnly) && _model.Status != "Cancelled" && !IsDraftClass)
             {
                 keys.Add(new DockKey(Localizer["Detail.Broadcast"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
+            }
+
+            // #10828 (boards EventOwnerStarted, SlotPause, SlotPaused; owner D52-E14) — a class that is running is «Розсилка · Пауза · Відмітити», a paused one has «Відновити» where «Пауза» was. The domain
+            // pauses only an open class that has not ended; nothing resumes a class an alarm holds by hand, so neither key is offered there.
+            if (_canEdit && CanPauseHostedClass)
+            {
+                keys.Add(new DockKey(Localizer["Slot.Pause"].Value, "pause", EventCallback.Factory.Create(this, OpenPause), Enabled: !_busy));
+            }
+            else if (_canEdit && CanResumeHostedClass)
+            {
+                keys.Add(new DockKey(Localizer["Slot.Resume"].Value, "play", EventCallback.Factory.Create(this, ResumeAsync), DockKeyKind.Primary, Enabled: !_busy));
             }
 
             // #3353 — «Змінити» on the dock (component-canon §6b's contextual-key pattern). Same ownership gate (_canEdit) and the same time gate (#3297 —
@@ -3514,6 +3600,223 @@ else if (payOptions.Length == 1)
         _model is { TenantId: not null } && _myBookingId is not null && _step == Step.None && _model.StartUtc > DateTimeOffset.UtcNow;
 
     private string _hostCancelReason = string.Empty;
+
+    // ── #10828 (PauseSheet, SlotPause, SlotPaused) — «Пауза» / «Відновити» of the host's class; moved here from SlotDetail, which folds into this sheet (D52-E14) ──
+    private const int PauseOptionCount = 4;
+    private const int PauseOptionStepMinutes = 10;
+    private const int PauseOptionMarginMinutes = 5;
+
+    private IReadOnlyList<DateTimeOffset> _pauseOptions = [];
+    private DateTimeOffset _pauseChoice;
+    private bool _pauseUseCustom;
+    private string? _pauseCustomTime;
+    private int? _pauseBooked;
+    private string? _alarmAddress;
+
+    private string WallTime(DateTimeOffset moment) => StudioTime.ToDisplay(moment).ToString("HH:mm");
+
+    private string PauseDurationText
+    {
+        get
+        {
+            var minutes = Math.Max(0, (int)Math.Round((_model!.EndUtc - _model.StartUtc).TotalMinutes));
+            return minutes < 60
+                ? Localizer["Detail.DurationMin", minutes].Value
+                : Localizer["Detail.DurationHours", (minutes / 60.0).ToString("0.##", System.Globalization.CultureInfo.CurrentUICulture), minutes].Value;
+        }
+    }
+
+    private bool HostedClassRunning => _model is { } m && m.StartUtc <= CancelClockUtc && m.EndUtc > CancelClockUtc;
+
+    private bool CanPauseHostedClass => _model is { TenantId: not null } m && m.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen) && HostedClassRunning;
+
+    private bool CanResumeHostedClass => _model is { TenantId: not null } m && m.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Paused) && m.EndUtc > CancelClockUtc;
+
+    private DateTimeOffset? PauseResumeAt
+    {
+        get
+        {
+            if (!_pauseUseCustom)
+                return _pauseChoice == default ? null : _pauseChoice;
+
+            return TimeSpan.TryParseExact(_pauseCustomTime, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out var time)
+                ? StudioTime.FromWallClock(StudioTime.ToDisplay(CancelClockUtc).Date + time)
+                : null;
+        }
+    }
+
+    // The next four ten-minute marks of the studio's clock that are at least five minutes away: «12:30 · 12:40 · 12:50 · 13:00» on the board at about 12:20.
+    private IReadOnlyList<DateTimeOffset> BuildPauseOptions()
+    {
+        var local = StudioTime.ToDisplay(CancelClockUtc.AddMinutes(PauseOptionMarginMinutes));
+        var wall = new DateTime(local.Year, local.Month, local.Day, local.Hour, local.Minute, 0);
+        if (local.Second > 0 || local.Millisecond > 0)
+            wall = wall.AddMinutes(1);
+        wall = wall.AddMinutes((PauseOptionStepMinutes - wall.Minute % PauseOptionStepMinutes) % PauseOptionStepMinutes);
+
+        return [.. Enumerable.Range(0, PauseOptionCount).Select(i => StudioTime.FromWallClock(wall.AddMinutes(i * PauseOptionStepMinutes)))];
+    }
+
+    private async Task OpenPause()
+    {
+        if (_busy || !CanPauseHostedClass || _model?.TenantId is not { } tenantId) return;
+
+        _pauseOptions = BuildPauseOptions();
+        _pauseChoice = _pauseOptions[1];
+        _pauseUseCustom = false;
+        _pauseCustomTime = null;
+        _pauseBooked = null;
+        EnterStep(Step.Pause);
+
+        // How many people the pause concerns. An unknown count is left out of the preview rather than shown as nobody.
+        try
+        {
+            var availability = await ScheduleAdmin.GetAvailabilityAsync(new TenantId(tenantId), SlotId, CancellationToken.None);
+            if (_step == Step.Pause)
+            {
+                _pauseBooked = availability?.BookedCount;
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read the booked count of slot {SlotId} for the pause step", SlotId);
+        }
+    }
+
+    private void ChoosePauseOption(DateTimeOffset option)
+    {
+        _pauseChoice = option;
+        _pauseUseCustom = false;
+        _pauseCustomTime = null;
+        _notice = null;
+        RefreshDock();
+    }
+
+    private void ChoosePauseCustomTime(string? time)
+    {
+        _pauseCustomTime = time;
+        _pauseUseCustom = !string.IsNullOrEmpty(time);
+        _notice = null;
+        RefreshDock();
+    }
+
+    private async Task PauseAsync()
+    {
+        if (_busy || _step != Step.Pause || PauseResumeAt is not { } resumeAt || _model?.TenantId is not { } tenantId) return;
+
+        if (await TryHostActAsync(() => ScheduleAdmin.PauseSlotAsync(new TenantId(tenantId), SlotId, resumeAt, CancellationToken.None), "Pausing"))
+        {
+            _step = Step.None;
+            Notices.Announce(Localizer["Slot.PauseDone"].Value);
+            await LoadAsync();
+            await OnBookingChanged.InvokeAsync();
+        }
+    }
+
+    private async Task ResumeAsync()
+    {
+        if (_busy || !CanResumeHostedClass || _model?.TenantId is not { } tenantId) return;
+
+        if (await TryHostActAsync(() => ScheduleAdmin.ResumeSlotAsync(new TenantId(tenantId), SlotId, CancellationToken.None), "Resuming"))
+        {
+            Notices.Announce(Localizer["Slot.ResumeDone"].Value);
+            await LoadAsync();
+            await OnBookingChanged.InvokeAsync();
+        }
+    }
+
+    // true = done. A refusal of the domain is said on the sheet in words; anything else is logged and said as an unexpected error.
+    private async Task<bool> TryHostActAsync(Func<Task> act, string what)
+    {
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await act();
+            _busy = false;
+            RefreshDock();
+            return true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "{What} slot {SlotId} failed", what, SlotId);
+            _notice = SharedWords["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+        return false;
+    }
+
+    // Boards EventOwnerStarted / SlotPaused / SlotAlarm / SlotMovedPending: «Простір · іде зараз», «… · пауза», «… · тривога», «Простір · перенесено»; null leaves the owner view's own eyebrow.
+    private string? OwnerStateEyebrow
+    {
+        get
+        {
+            if (_model is not { } m)
+                return null;
+
+            return m.Status switch
+            {
+                nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Paused) when HostedClassRunning
+                    => $"{Localizer["EventOwner.Now"]} · {Localizer["ClassRow.StatePaused"]}",
+                nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Alarm) when HostedClassRunning
+                    => $"{Localizer["EventOwner.Now"]} · {Localizer["ClassRow.StateAlarm"]}",
+                nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.MovedPending) => Localizer["EventOwner.Moved"].Value,
+                nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen) when HostedClassRunning => Localizer["EventOwner.Now"].Value,
+                _ => null,
+            };
+        }
+    }
+
+    // The state of the class as one band between the time and the strip: a pause says when it goes on, a moved class waits for its time, an alarm has the shelter route.
+    private RenderFragment? OwnerStateBanner => HasOwnerStateBanner ? OwnerStateBannerContent : null;
+
+    private bool HasOwnerStateBanner => _model is { } m && (
+        (m.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Paused) && m.ResumeAtUtc is not null)
+        || m.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.MovedPending)
+        || (m.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Alarm) && m.EndUtc > CancelClockUtc));
+
+    private RenderFragment OwnerStateBannerContent => __builder =>
+    {
+        if (_model is not { } m)
+        {
+            return;
+        }
+
+        if (m.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Paused) && m.ResumeAtUtc is { } resume)
+        {
+            <div class="ev-state-band" role="status">@Localizer["ClassRow.AlertPaused", WallTime(resume)]</div>
+        }
+        else if (m.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.MovedPending))
+        {
+            <div class="ev-state-band" role="status">
+                <span>@Localizer["Slot.MovedBanner"]</span>
+                <span class="ev-state-band-hint">@Localizer["Slot.MovedHint"]</span>
+            </div>
+        }
+        else if (m.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Alarm))
+        {
+            <SpaceAlarmBanner Title="@AlarmBannerTitle" Sub="@Localizer["Slot.AlarmSub"].Value" RouteUrl="@AlarmBannerRoute" RouteLabel="@SharedWords["Space.Alarm.Route"]" />
+        }
+    };
+
+    private string AlarmBannerTitle => string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Slot.AlarmTitle"].Value,
+        StudioTime.ToDisplay(_model?.AlarmSinceUtc ?? _model?.StartUtc ?? CancelClockUtc).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture));
+
+    // A search for a shelter near the space's address (DEC-359) — read once, with the detail.
+    private string? AlarmBannerRoute => string.IsNullOrWhiteSpace(_alarmAddress)
+        ? null
+        : FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(string.Format(System.Globalization.CultureInfo.CurrentCulture, SharedWords["Actual.Alarm.ShelterQuery"].Value, _alarmAddress));
 
     // #10302 — the paid bookings the step lists, and the choice per booking (outcome ordinal: 0 refund, 1 one-class membership, 2 move). A booking not in the map has no choice, which refunds.
     private IReadOnlyList<PaidBookingForCancel> _paidBookings = [];

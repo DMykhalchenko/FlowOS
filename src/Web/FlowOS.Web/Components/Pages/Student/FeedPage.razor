@@ -184,7 +184,7 @@
         <RefundSheet Payment="refundItem.Payment" TenantId="@(_tenantId?.Value ?? Guid.Empty)" OnSettled="@(() => RefundSheetSettled(refundItem))" OnClose="CloseRefundSheet" />
     }
 
-    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _extendingMembership is not null || _payingExtension is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null || _addStudentOpen || _importOpen)">
+    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _extendingMembership is not null || _payingExtension is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null || _addStudentOpen || _importOpen)">
         <Master>
     @* #7362 (board MainAlarm, D16-A2) — while a class of the space is in an alarm, the host's «Розклад» opens with the terracotta banner: when it began, what the space does, «Маршрут». *@
     @if (SpaceAlarmSince is { } alarmSince)
@@ -1000,7 +1000,7 @@
                    class is invisible in the app entirely. It exists, it has a time, and it is on nobody's
                    screen. Here it is.
                    A class is an event, so the ordinary time axis places it and STATUS only marks it. Tap a
-                   row → SlotDetail: «Відкрити запис» (Draft only) and «Скасувати» (danger, reason first)
+                   row → EventDetail (the one class sheet, D52-E14): «Відкрити запис» (Draft only) and «Скасувати» (danger, reason first)
                    are dock keys there. *@
                 <div class="fd-ct">
                     @* Board Main («Розклад студії»): ONE action row opens the cell. The import of a schedule is not a second row here (D52-R6): it is the line «Або імпортуйте з таблиці ›» at the bottom of the wizard's first step. *@
@@ -1598,13 +1598,6 @@
                                OnOpenClass="OpenClassFromDetail"
                                ShowClientCard="@IsOwnStudioBooking(bookingItem)"
                                OnOpenClient="@(() => OpenClientFromBooking(bookingItem))" />
-            }
-            else if (_selectedSlotItem is { } slotItem)
-            {
-                <SlotDetail Slot="slotItem.Slot" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
-                            StatusLabel="@slotItem.StatusLabel" Intent="_selectedSlotIntent"
-                            OnAddParticipant="@(() => OpenClassFromDetail(slotItem.Slot.Id, EventDetailIntent.AddStudent))"
-                            OnChanged="SlotChanged" OnClose="ClearSelection" />
             }
             else if (_payingExtension is { } paying)
             {
@@ -4540,38 +4533,21 @@
         await LoadActiveAsync();
     }
 
-    // #2532 — Заняття rows open SlotDetail; «Відкрити запис»/«Скасувати» are dock keys there.
-    private SlotFeedItem? _selectedSlotItem;
+    // D52-E14 (#10828) — a «Розклад» row opens the one class sheet (EventDetail), like the class row of every other cell: SlotDetail is folded into it.
+    private void OpenSlot(SlotFeedItem item) => OpenClassFromDetail(item.Slot.Id);
 
-    private void OpenSlot(SlotFeedItem item) => OpenSlot(item, SlotDetailIntent.None);
-
-    private void OpenSlot(SlotFeedItem item, SlotDetailIntent intent)
-    {
-        _selectedSlotItem = item;
-        _selectedSlotIntent = intent;
-    }
-
-    // #8762 — the action a swipe key of «Розклад» asked the slot sheet for; cleared with the selection.
-    private SlotDetailIntent _selectedSlotIntent;
-
-    // D15-W4 (boards Swipe, #8762): a draft swipes to «Опублікувати», a paused class that has not ended to «Продовжити» — each opens the slot sheet and runs the action of the dock key of
+    // D15-W4 (boards Swipe, #8762): a draft swipes to «Опублікувати», a paused class that has not ended to «Продовжити» — each opens the class sheet and runs the action of the dock key of
     // the same name. «Відмітити», «Черга» and «Записати учня» are not here: this sheet has no such key to run.
     private IReadOnlyList<FlowSwipeKey> SlotSwipeKeys(SlotFeedItem item)
     {
         var status = item.Slot.Status;
         if (status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Draft))
-            return [new FlowSwipeKey(Shared["Swipe.Publish"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => OpenSlot(item, SlotDetailIntent.Publish)))];
+            return [new FlowSwipeKey(Shared["Swipe.Publish"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => OpenClassFromDetail(item.Slot.Id, EventDetailIntent.Publish)))];
 
         if (status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Paused) && item.Slot.EndUtc > Clock.GetUtcNow())
-            return [new FlowSwipeKey(Shared["Swipe.Resume"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => OpenSlot(item, SlotDetailIntent.Resume)))];
+            return [new FlowSwipeKey(Shared["Swipe.Resume"], FlowSwipeTone.Positive, EventCallback.Factory.Create(this, () => OpenClassFromDetail(item.Slot.Id, EventDetailIntent.Resume)))];
 
         return [];
-    }
-
-    private async Task SlotChanged()
-    {
-        _selectedSlotItem = null;
-        await LoadActiveAsync();
     }
 
     // #2529 — Абонементи rows open MembershipDetail; «Призупинити»/«Редагувати» are dock keys there.
@@ -4738,7 +4714,7 @@
         EnrollmentFeedItem e => _selectedEnrollment == e,
         BookingFeedItem b => _selectedBooking == b,
         ClientFeedItem c => _selectedClient == c,
-        SlotFeedItem s => _selectedSlotItem == s,
+        SlotFeedItem s => _selectedSlot == s.Slot.Id,
         MembershipFeedItem m => _selectedMembership == m || _extendingMembership == m,
         OrderFeedItem o => _selectedOrder == o,
         WaitlistRowView w => _selectedWaitlist == w,
@@ -4748,10 +4724,8 @@
 
     private void ClearSelection()
     {
-        _selectedSlotIntent = SlotDetailIntent.None;
         _selectedIntent = EventDetailIntent.None;
         _selectedBooking = null;
-        _selectedSlotItem = null;
         _selectedMembership = null;
         _extendingMembership = null;
         _payingExtension = null;

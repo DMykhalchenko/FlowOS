@@ -42,6 +42,35 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
             .Add(c => c.CanAdd, canAdd)
             .Add(c => c.OnAdd, EventCallback.Empty));
 
+    // #10828 (boards SlotPaused, SlotAlarm, SlotMovedPending, EventOwnerStarted): a class that is running, paused, held by an alarm or moved says so in the eyebrow, after the space, and in one band under the time.
+    [Fact]
+    public void AStateEyebrowReplacesTheWhyAndWhenOne_AndTheBandStandsBetweenTheTimeAndTheStrip()
+    {
+        var cut = Render<EventOwnerView>(p => p
+            .Add(c => c.Title, "Мобільність")
+            .Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+            .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.HallName, "Камерний зал")
+            .Add(c => c.LeaderName, "Олена Коваль")
+            .Add(c => c.Roster, Roster([Row("Ірина Шевчук", BookingPaymentMark.Paid, paid: 30000)]))
+            .Add(c => c.EyebrowOverride, "now · paused")
+            .Add(c => c.Banner, (RenderFragment)(b => b.AddMarkupContent(0, "<div class=\"ev-state-band\">Paused · resumes at 12:40</div>")))
+            .Add(c => c.OnAdd, EventCallback.Empty));
+
+        Assert.Equal("Простір Дихання · now · paused", cut.Find(".eov-eyebrow").TextContent.Trim());
+        var html = cut.Markup;
+        Assert.True(html.IndexOf("eov-when", StringComparison.Ordinal) < html.IndexOf("ev-state-band", StringComparison.Ordinal));
+        Assert.True(html.IndexOf("ev-state-band", StringComparison.Ordinal) < html.IndexOf("eov-strip", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void WithoutAStateTheEyebrowAndBandAreTheUsualOnes()
+    {
+        var cut = Draw(Roster([Row("Ірина Шевчук", BookingPaymentMark.Paid, paid: 30000)]));
+
+        Assert.DoesNotContain("now ·", cut.Find(".eov-eyebrow").TextContent);
+        Assert.Empty(cut.FindAll(".ev-state-band"));
+    }
+
     private static T InUk<T>(Func<T> body)
     {
         var original = CultureInfo.CurrentUICulture;

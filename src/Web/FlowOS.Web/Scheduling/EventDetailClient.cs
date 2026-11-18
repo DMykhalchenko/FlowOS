@@ -117,7 +117,10 @@ public sealed record EventDetailViewModel(
     string? MeetingProvider = null,
     // #10379 / DEC-409 — the planned outage of the premises' queue that overlaps this class, as information only («за графіком не буде 18:00–22:00»); null = nothing to say
     // (flag off, online, no queue, no data, data older than 24 h, another day). Never a status, a rule or a notification.
-    EventPowerOutage? PowerOutage = null)
+    EventPowerOutage? PowerOutage = null,
+    // #10828 (boards SlotPaused, SlotAlarm): when a Paused class goes on («Пауза · продовжимо о 12:40») and when the alarm that holds the class began («Тривога · з 12:20»); null otherwise.
+    DateTimeOffset? ResumeAtUtc = null,
+    DateTimeOffset? AlarmSinceUtc = null)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 
@@ -579,7 +582,9 @@ public sealed class EventDetailClient : IEventDetailClient
             AddressNote: tenant?.AddressNote,
             HallBooked: await HallBookedAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false),
             MeetingProvider: detail.MeetingProvider,
-            PowerOutage: await PowerOutageAsync(sp, tenant, tenantId, detail, cancellationToken).ConfigureAwait(false));
+            PowerOutage: await PowerOutageAsync(sp, tenant, tenantId, detail, cancellationToken).ConfigureAwait(false),
+            ResumeAtUtc: detail.ResumeAtUtc,
+            AlarmSinceUtc: detail.AlarmSinceUtc);
     }
 
     // Information, never a reason the class sheet fails: any missing piece (flag, queue, region, snapshot) is no line.

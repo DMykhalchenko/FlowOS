@@ -3,6 +3,8 @@ using FlowOS.BuildingBlocks.Domain.Online;
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -530,6 +532,220 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.True(dock.Current!.KeyCount <= 3, "The host's dock has " + dock.Current.KeyCount + " keys: " + string.Join(" · ", dock.Current.Keys!.Select(k => k.Label)));
     }
 
+    // #10828 (boards EventOwnerStarted, SlotPause, SlotPaused; owner D52-E14) — SlotDetail folds into this sheet: a class that is running has «Розсилка · Пауза · Відмітити» on the dock, a paused one «Відновити» where «Пауза» was,
+    // and a held or paused class says so in the owner view's eyebrow and band (EventOwnerViewTests).
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHostOf(Guid id, Guid tenantId, string status, DateTimeOffset? resumeAt = null)
+    {
+        JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        // Running: long begun and not over (the two constants of this file).
+        UseClient(new EventDetailViewModel(id, "Мобільність", StartedClass, Upcoming, "My Studio", tenantId, "Олена", null, 8, 4, status, null, null, ResumeAtUtc: resumeAt));
+
+        ActivateHostFacet();
+        return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+    }
+
+    [Fact]
+    public void HostOfARunningClass_DockOffersPause_AndNotResume()
+    {
+        var cut = RenderHostOf(Guid.NewGuid(), Guid.NewGuid(), "BookingOpen");
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+        var labels = dock.Current!.Keys!.Select(k => k.Label).ToList();
+        Assert.Contains("Pause", labels);
+        Assert.DoesNotContain("Resume", labels);
+        Assert.True(dock.Current.KeyCount <= 3, string.Join(" · ", labels));
+    }
+
+    [Fact]
+    public void HostOfAPausedClass_DockOffersResumeInPlaceOfPause()
+    {
+        var cut = RenderHostOf(Guid.NewGuid(), Guid.NewGuid(), "Paused", Upcoming);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+        var labels = dock.Current!.Keys!.Select(k => k.Label).ToList();
+        Assert.Contains("Resume", labels);
+        Assert.DoesNotContain("Pause", labels);
+    }
+
+    // The step and its calls (SlotDetail's pause tests, moved with the step — #10828). The fake is the context's own substitute; what it was asked is the assertion, never a key's label alone.
+    private IScheduleAdminClient? _scheduleAdmin;
+
+    // Registered at the first call — before anything renders, as the container requires; the context's own substitute is shadowed (the last registration wins).
+    private IScheduleAdminClient ScheduleAdminFake()
+    {
+        if (_scheduleAdmin is null)
+        {
+            _scheduleAdmin = Substitute.For<IScheduleAdminClient>();
+            Services.AddSingleton(_scheduleAdmin);
+        }
+
+        return _scheduleAdmin;
+    }
+
+    private IEnumerable<string> DockLabels() => Services.GetRequiredService<ShellDockState>().Current!.Keys!.Select(k => k.Label);
+
+    private DockKey DockKeyOf(string label) => Services.GetRequiredService<ShellDockState>().Current!.Keys!.Single(k => k.Label == label);
+
+    private async Task<IRenderedComponent<CascadingValue<Task<AuthenticationState>>>> OpenThePauseStepAsync(Guid id, Guid tenantId, int booked = 6)
+    {
+        var api = ScheduleAdminFake();
+        api.GetAvailabilityAsync(Arg.Any<TenantId>(), id, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<ClassAvailabilityDto?>(new ClassAvailabilityDto(id, StartedClass, Upcoming, 8, booked, true, true)));
+        var cut = RenderHostOf(id, tenantId, "BookingOpen");
+        cut.WaitForAssertion(() => Assert.Contains("Pause", DockLabels()));
+        await cut.InvokeAsync(DockKeyOf("Pause").OnClick.InvokeAsync);
+        cut.WaitForAssertion(() => Assert.Contains("Pause the class", DockLabels()));
+        return cut;
+    }
+
+    private static string ChipTime(AngleSharp.Dom.IElement chip) => chip.TextContent.Replace("✓ ", "");
+
+    [Fact]
+    public async Task ThePauseKey_OnlyOpensTheStep_ItsDockIsBackAndPauseTheClass_AndNothingIsPausedYet()
+    {
+        var id = Guid.NewGuid();
+        var cut = await OpenThePauseStepAsync(id, Guid.NewGuid());
+
+        Assert.Equal(["Back", "Pause the class"], DockLabels());
+        Assert.NotEmpty(cut.FindAll(".ev-pause"));
+        await ScheduleAdminFake().DidNotReceiveWithAnyArgs().PauseSlotAsync(default, default, default, default);
+    }
+
+    [Fact]
+    public async Task ThePauseStep_OffersFourTenMinuteChips_TheSecondIsChecked_AndNoReasonIsAsked()
+    {
+        var cut = await OpenThePauseStepAsync(Guid.NewGuid(), Guid.NewGuid());
+
+        var chips = cut.FindAll("button.ev-chip");
+        Assert.Equal(4, chips.Count);
+        Assert.Equal(["false", "true", "false", "false"], chips.Select(c => c.GetAttribute("aria-checked")));
+        var minutes = chips.Select(c => TimeSpan.ParseExact(ChipTime(c), @"hh\:mm", null).TotalMinutes).ToList();
+        Assert.All(minutes, m => Assert.Equal(0, m % 10));
+        Assert.Empty(cut.FindAll(".ev-pause input[type=text]"));
+    }
+
+    [Fact]
+    public async Task Pausing_SendsTheCheckedChipsMoment_AnnouncesIt_AndTheDetailReloads()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var cut = await OpenThePauseStepAsync(id, tenantId);
+        var promised = ChipTime(cut.FindAll("button.ev-chip")[1]);
+        var studio = Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>();
+        ScheduleAdminFake().PauseSlotAsync(Arg.Any<TenantId>(), id, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new ScheduleSlotDto(id, "Мобільність", StartedClass, Upcoming, 8, "Paused")));
+
+        await cut.InvokeAsync(DockKeyOf("Pause the class").OnClick.InvokeAsync);
+
+        await ScheduleAdminFake().Received(1).PauseSlotAsync(
+            Arg.Is<TenantId>(t => t.Value == tenantId), id, Arg.Is<DateTimeOffset>(at => studio.ToDisplay(at).ToString("HH:mm", null) == promised), Arg.Any<CancellationToken>());
+        Assert.Equal("Class paused", Services.GetRequiredService<ShellNotices>().Announcement);
+    }
+
+    [Fact]
+    public async Task ChoosingAnotherChip_ChangesWhatIsPromised()
+    {
+        var id = Guid.NewGuid();
+        var cut = await OpenThePauseStepAsync(id, Guid.NewGuid());
+        var lastTime = ChipTime(cut.FindAll("button.ev-chip")[3]);
+        var studio = Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>();
+
+        await cut.InvokeAsync(() => cut.FindAll("button.ev-chip")[3].Click());
+        cut.WaitForAssertion(() => Assert.Equal("✓ " + lastTime, cut.FindAll("button.ev-chip")[3].TextContent));
+        await cut.InvokeAsync(DockKeyOf("Pause the class").OnClick.InvokeAsync);
+
+        await ScheduleAdminFake().Received(1).PauseSlotAsync(
+            Arg.Any<TenantId>(), id, Arg.Is<DateTimeOffset>(at => studio.ToDisplay(at).ToString("HH:mm", null) == lastTime), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ThePauseStepPreview_ReadsTheWayTheScheduleWill_WithTheBookedCount()
+    {
+        var cut = await OpenThePauseStepAsync(Guid.NewGuid(), Guid.NewGuid(), booked: 6);
+
+        cut.WaitForAssertion(() => Assert.Contains("6 booked", cut.Find(".ev-pause-row").TextContent));
+        var row = cut.Find(".ev-pause-row").TextContent;
+        Assert.Contains("Мобільність", row);
+        Assert.Contains("Pause · we will continue at " + ChipTime(cut.FindAll("button.ev-chip")[1]), row);
+    }
+
+    [Fact]
+    public async Task Back_LeavesThePauseStep_AndPausesNothing()
+    {
+        var cut = await OpenThePauseStepAsync(Guid.NewGuid(), Guid.NewGuid());
+
+        await cut.InvokeAsync(DockKeyOf("Back").OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.Contains("Pause", DockLabels()));
+        Assert.Empty(cut.FindAll(".ev-pause"));
+        await ScheduleAdminFake().DidNotReceiveWithAnyArgs().PauseSlotAsync(default, default, default, default);
+    }
+
+    [Fact]
+    public async Task APauseRefusal_StaysOnThePauseStep_SaysSo_AndAnnouncesNothing()
+    {
+        var id = Guid.NewGuid();
+        var cut = await OpenThePauseStepAsync(id, Guid.NewGuid());
+        ScheduleAdminFake().PauseSlotAsync(Arg.Any<TenantId>(), id, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns<Task<ScheduleSlotDto>>(_ => throw new InvalidOperationException("schedule.slot_already_ended"));
+
+        await cut.InvokeAsync(DockKeyOf("Pause the class").OnClick.InvokeAsync);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-notice")));
+        Assert.NotEmpty(cut.FindAll(".ev-pause"));
+        Assert.Null(Services.GetRequiredService<ShellNotices>().Announcement);
+    }
+
+    [Fact]
+    public async Task ResumeKey_CallsTheClient_AndAnnouncesIt()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        ScheduleAdminFake().ResumeSlotAsync(Arg.Any<TenantId>(), id, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new ScheduleSlotDto(id, "Мобільність", StartedClass, Upcoming, 8, "BookingOpen")));
+        var cut = RenderHostOf(id, tenantId, "Paused", Upcoming);
+        cut.WaitForAssertion(() => Assert.Contains("Resume", DockLabels()));
+
+        await cut.InvokeAsync(DockKeyOf("Resume").OnClick.InvokeAsync);
+
+        await ScheduleAdminFake().Received(1).ResumeSlotAsync(Arg.Is<TenantId>(t => t.Value == tenantId), id, Arg.Any<CancellationToken>());
+        Assert.Equal("Class resumed", Services.GetRequiredService<ShellNotices>().Announcement);
+    }
+
+    // #8762 (D15-W4, board Swipe) — the swipe key «Продовжити» of «Розклад» opens the class sheet and runs the dock key's own action.
+    [Fact]
+    public void TheResumeIntent_OnAPausedClass_ResumesIt()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        ScheduleAdminFake().ResumeSlotAsync(Arg.Any<TenantId>(), id, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new ScheduleSlotDto(id, "Мобільність", StartedClass, Upcoming, 8, "BookingOpen")));
+        UseClient(new EventDetailViewModel(id, "Мобільність", StartedClass, Upcoming, "My Studio", tenantId, "Олена", null, 8, 4, "Paused", null, null, ResumeAtUtc: Upcoming));
+        ActivateHostFacet();
+
+        Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.Intent, EventDetailIntent.Resume)));
+
+        ScheduleAdminFake().Received(1).ResumeSlotAsync(Arg.Any<TenantId>(), id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void HostOfAClassHeldByAnAlarm_HasNeitherPauseNorResume()
+    {
+        var cut = RenderHostOf(Guid.NewGuid(), Guid.NewGuid(), "Alarm");
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
+        var labels = dock.Current!.Keys!.Select(k => k.Label).ToList();
+        Assert.DoesNotContain("Pause", labels);
+        Assert.DoesNotContain("Resume", labels);
+    }
+
     // #8371 — a host booked on a class of her own space that someone else leads: Message · Edit · Cancel (the class) · Cancel booking is four keys, and ShellDockState refuses a fourth
     // (dock.too_many_keys), so the detail did not open at all. The board draws no fourth key; the viewer's own booking is the one she can lose here, so it keeps its place and the class's
     // «Скасувати» yields (it stays reachable from «Змінити»).
@@ -836,6 +1052,23 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // Nobody can book a draft: no booking list, no «+ Додати», nothing to write to.
         Assert.Empty(cut.FindAll("button.ev-signup-add"));
         Assert.Empty(cut.FindAll(".ev-signup-heading"));
+    }
+
+    // #8762 (D15-W4, Swipe) — the swipe key «Відкрити запис» of a draft in «Розклад» opens the one class sheet and does what the dock key of the same name does; it was SlotDetail's job before D52-E14.
+    [Fact]
+    public void PublishIntent_OnTheHostsDraft_OpensItForBooking_UnderTheTenant()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 0, "Draft", null, null));
+        ActivateHostFacet();
+
+        Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.Intent, EventDetailIntent.Publish)));
+
+        var opened = Assert.Single(_fake!.OpenedClasses);
+        Assert.Equal((new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(tenantId), id), opened);
     }
 
     [Fact]

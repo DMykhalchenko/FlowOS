@@ -14,6 +14,11 @@
     <div class="eov-eyebrow">@Eyebrow</div>
     <h2 class="eov-title"><span class="eov-dot" aria-hidden="true"></span>@Title</h2>
     <p class="eov-when">@WhenText</p>
+    @* Boards SlotPaused / SlotMovedPending / SlotAlarm (#10828): the state of the class is one band between the time and the strip. *@
+    @if (Banner is not null)
+    {
+        @Banner
+    }
     @if (PowerOutage is { } power)
     {
         @* #10379 (DEC-409; board SlotPower) — one quiet line under the time: the planned outage inside this class, as information. No status, no rule, no key. *@
@@ -229,6 +234,11 @@
     [Parameter] public bool Busy { get; set; }
     [Parameter] public EventCallback OnAdd { get; set; }
 
+    // #10828 (boards SlotPause, SlotPaused, SlotMovedPending, SlotAlarm): a class that is running, paused, held by an alarm or moved says so in the eyebrow
+    // («Простір · іде зараз · пауза»), which replaces the «why · when» one, and in one band under the time.
+    [Parameter] public string? EyebrowOverride { get; set; }
+    [Parameter] public RenderFragment? Banner { get; set; }
+
     // #10770 (board EventOwnerPast): the attendance of a class that is over; non-null turns the view into the finished one. Null for a class that has not ended, or one whose attendance the read did not give.
     [Parameter] public FlowOS.Web.Profile.PastClassDto? Past { get; set; }
 
@@ -296,6 +306,9 @@
     {
         get
         {
+            if (EyebrowOverride is not null)
+                return string.IsNullOrWhiteSpace(SpaceName) ? EyebrowOverride : $"{SpaceName} · {EyebrowOverride}";
+
             var days = (StudioTime.ToDisplay(StartUtc).Date - StudioTime.Today).Days;
             var away = days switch
             {
