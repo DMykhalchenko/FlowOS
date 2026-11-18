@@ -91,9 +91,9 @@ def hint(stage: str, n):
             f"definition of done is complete). A UI diff also needs `Board:` and `Table:` lines."
         )
     return (
-        f"PR open. Do not poll: CI and review arrive in the chat watch; `flowos pr checks <PR>` once when it "
-        f"does. Merge with `flowos pr merge <PR>` (never `gh pr merge`) once CI is green and the review is in; "
-        f"review a peer's PR with `flowos pr review <PR> --approve|--comment|--request-changes`. Then /clear."
+        "PR open. Do not poll: CI and review arrive in the chat watch; `flowos pr checks <PR>` once when it "
+        "does. Merge with `flowos pr merge <PR>` (never `gh pr merge`) once CI is green and the review is in; "
+        "review a peer's PR with `flowos pr review <PR> --approve|--comment|--request-changes`. Then /clear."
     )
 
 
@@ -102,6 +102,20 @@ def state_path(session_id: str) -> str:
     d = os.path.join(os.environ.get("TMPDIR", "/tmp"), "flowos-stage-hint")
     os.makedirs(d, exist_ok=True)
     return os.path.join(d, f"{safe}.json")
+
+
+def claim(session_id: str, stage: str) -> bool:
+    """True for exactly one caller per (session, stage): O_EXCL on a marker file."""
+    try:
+        fd = os.open(
+            state_path(session_id) + f".{stage}", os.O_CREAT | os.O_EXCL | os.O_WRONLY
+        )
+        os.close(fd)
+        return True
+    except FileExistsError:
+        return False
+    except OSError:
+        return True
 
 
 def _response_text(payload: dict) -> str:
@@ -120,6 +134,12 @@ def handle(payload: dict, state: dict):
     if stage in seen:
         return None
     if "✗" in _response_text(payload) or not _OK[stage].search(_response_text(payload)):
+        return None
+    # Handlers for one command run in parallel (one `if` handler per command, and a compound command
+    # matches several), so a read-then-write of the state file lets two of them both speak — measured live
+    # on the first PR this hook saw. The marker is claimed atomically: whoever creates it speaks.
+    if not claim(payload.get("session_id", ""), stage):
+        seen.append(stage)
         return None
     seen.append(stage)
     state["fired"] = int(state.get("fired", 0)) + 1
