@@ -1,0 +1,35 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #7363 (D16-E2, boards FirstRun / DeskFirstRun) — the first «Актуальне» of a person with no data: «З чого почнемо?» over three paths.
+   The host decides when it shows (nothing booked and no class, ever); this draws the block only. *@
+@using Microsoft.AspNetCore.Components.Authorization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@inject IStringLocalizer<SharedResource> Localizer
+@inject FlowOS.Web.Student.IStudentClient StudentProfiles
+
+<section class="flb" data-testid="first-launch">
+    <h2 class="flb-title">@(FirstName.Length > 0 ? Localizer["Activate.Title", FirstName] : Localizer["Activate.TitleAnon"])</h2>
+    <p class="flb-sub">@Localizer["Activate.Subtitle"]</p>
+    <div class="flb-rows">
+        <AssistRow Icon="search" Title="@Localizer["Activate.Row.Find"]" Href="/discover" />
+        <AssistRow Icon="role-teacher" Title="@Localizer["Facet.Activate.Teacher"]" Href="/activate" />
+        <AssistRow Icon="role-host" Title="@Localizer["Activate.Row.Space"]" Href="/onboarding/host" />
+    </div>
+    <p class="flb-later">@Localizer["Activate.Later"]</p>
+</section>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private string _displayName = string.Empty;
+
+    private string FirstName => _displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is null)
+            return;
+        var user = (await AuthState).User;
+        if (Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id))
+            _displayName = (await StudentProfiles.GetOwnProfileAsync(PlatformActorId.From(id), CancellationToken.None))?.DisplayName ?? string.Empty;
+    }
+}
