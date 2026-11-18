@@ -63,3 +63,4 @@ Each ADR must include:
 | [0027](0027-one-reference-catalogue-of-system-entries.md) | One Reference Catalogue of System Entries — Disciplines and Space Amenities Read Through the Same Contract | Proposed |
 | [0028](0028-public-api-and-install-consent-protocol.md) | Public API and Install/Consent Protocol — Opaque Hashed Tokens, Authorization Code + PKCE, Derived Per-Pair Webhook Secrets, Per-(Tenant,App) Rate Limits | Proposed |
 | [0029](0029-one-concurrency-mechanism-per-kind-of-invariant.md) | One Concurrency Mechanism per Kind of Invariant — Constraint, Advisory Lock, Row Version; No Pessimistic Row Lock | Proposed |
+| [0030](0030-wallet-passes-for-bookings.md) | Wallet Passes for Bookings — Google Wallet First, Then Apple; One Platform Issuer per Platform; the Pass Is Best-Effort, the Reminder Stays the Notification | Proposed |
