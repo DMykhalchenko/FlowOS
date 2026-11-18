@@ -67,7 +67,7 @@
 
 @if (_pushHowOpen)
 {
-    <PushHowToSheet OnClose="() => _pushHowOpen = false" />
+    <PushHowToSheet ParentTitle="@Shared["Actual.Actions.Title"].Value" OnClose="() => _pushHowOpen = false" />
 }
 
 @code {

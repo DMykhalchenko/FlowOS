@@ -6,7 +6,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// <c>FlowSheet</c> is the panel by default; a caller that wants the centred window says <c>Centered="true"</c>, and every such call site is named here with its kind.
 ///
 /// The list is a ratchet, not a licence: a new <c>Centered</c> site that is not on it fails the build (draw it as a panel, or put it here with the reason a window is right), and an entry whose
-/// site no longer says <c>Centered</c> fails too, so the list names what exists. Two kinds are debts and exist to shrink — <see cref="Kind.Tool"/> (layer 3c: the pickers become popovers, help and push panel content; the map is done) — the other two (<see cref="Kind.Confirmation"/>, <see cref="Kind.ShortChoice"/>)
+/// site no longer says <c>Centered</c> fails too, so the list names what exists. Two kinds are debts and exist to shrink — <see cref="Kind.Tool"/> (layer 3c: the time picker becomes a popover and the crop a step — both wait for the owner's boards; the map, the help and the push instruction are done) — the other two (<see cref="Kind.Confirmation"/>, <see cref="Kind.ShortChoice"/>)
 /// are what the rule keeps.
 /// </summary>
 public sealed class FlowSheetPresentationGuardTests
@@ -56,9 +56,6 @@ public sealed class FlowSheetPresentationGuardTests
         ["Components/Shared/CrossFeedResultsSheet.razor"] = (1, Kind.Tool),
         ["Components/Shared/FlowTimeField.razor"] = (1, Kind.Tool),
         ["Components/Shared/FlowUpload.razor"] = (1, Kind.Tool),
-        ["Components/Shared/HelpSheet.razor"] = (1, Kind.Tool),
-        ["Components/Shared/OptionPicker.razor"] = (1, Kind.Tool),
-        ["Components/Shared/PushHowToSheet.razor"] = (1, Kind.Tool),
     };
 
     private static readonly string WebRoot = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");

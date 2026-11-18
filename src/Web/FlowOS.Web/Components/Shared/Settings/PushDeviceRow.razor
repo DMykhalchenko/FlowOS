@@ -27,7 +27,7 @@
 
     @if (_howOpen)
     {
-        <PushHowToSheet OnClose="() => _howOpen = false" />
+        <PushHowToSheet ParentTitle="@Shared["Push.Device.Title"].Value" OnClose="() => _howOpen = false" />
     }
 }
 

@@ -6,24 +6,54 @@
 @using FlowOS.Web.Localization
 @implements IDisposable
 @inject HelpSheetState State
+@inject SheetHostState Sheets
 @inject IHelpCatalogue Catalogue
 @inject IStringLocalizer<PublicResource> Localizer
 
+@* D52-D1 (#10828, board DeskHelpStep): from 1024 px the help is the PANEL's content — over a panel that is already open it takes that panel's place (the panel under it is hidden, FlowSheetPanel.razor.css), with «‹ <that panel's title>»
+   on top and one round key «Назад» in the plate; with no panel open it is the panel over the page. Below 1024 px nothing changed: the bottom sheet, no link, no key. *@
 @if (Article is { } article)
 {
-    <FlowSheet Centered="true" Label="@Localizer["Help.Sheet.Eyebrow"]" OnClose="CloseAsync" CssClass="hsh">
-        <div class="hsh-body">
-            <div class="hsh-head">
-                <span class="hsh-eyebrow">@Localizer["Help.Sheet.Eyebrow"]</span>
-                <a class="hsh-full" href="/help/@article.Slug">@Localizer["Help.Sheet.OpenFull"]</a>
+    <FlowSheet Label="@Localizer["Help.Sheet.Eyebrow"]" OnClose="CloseAsync" CssClass="hsh">
+        <PanelStepChrome ParentTitle="@_parentTitle" UpLinkOnDeskOnly="true" ShowBack="true" RegisterDock="false" OnBack="CloseAsync">
+            <div class="hsh-body">
+                <div class="hsh-head">
+                    <span class="hsh-eyebrow">@Localizer["Help.Sheet.Eyebrow"]</span>
+                    <a class="hsh-full" href="/help/@article.Slug">@Localizer["Help.Sheet.OpenFull"]</a>
+                </div>
+                <HelpArticleView Article="article" Compact="true" />
             </div>
-            <HelpArticleView Article="article" Compact="true" />
-        </div>
+        </PanelStepChrome>
     </FlowSheet>
 }
 
 @code {
     private HelpArticle? Article => State.OpenSlug is { } slug ? Catalogue.Find(slug) : null;
+
+    // The panel the help opens over, found once when it opens: the last sheet on screen that is a panel from 1024 px (not a centred window, not full-screen) and has a name. Null with none — the help is then the panel over the page.
+    private string? _parentTitle;
+    private string? _openedFor;
+
+    protected override void OnParametersSet() => ResolveParent();
+
+    private void ResolveParent()
+    {
+        if (State.OpenSlug is not { } slug)
+        {
+            _openedFor = null;
+            _parentTitle = null;
+            return;
+        }
+
+        if (_openedFor == slug)
+            return;
+
+        _openedFor = slug;
+        _parentTitle = Sheets.Entries
+            .LastOrDefault(e => !string.IsNullOrWhiteSpace(e.Label) && e.CssClass?.Contains("hsh", StringComparison.Ordinal) != true
+                && e.CssClass?.Contains("fsh-sheet--centered", StringComparison.Ordinal) != true && e.CssClass?.Contains("fsh-sheet--full", StringComparison.Ordinal) != true)
+            ?.Label;
+    }
 
     protected override void OnInitialized() => State.Changed += OnChanged;
 
@@ -33,7 +63,11 @@
         return Task.CompletedTask;
     }
 
-    private void OnChanged() => InvokeAsync(StateHasChanged);
+    private void OnChanged() => InvokeAsync(() =>
+    {
+        ResolveParent();
+        StateHasChanged();
+    });
 
     public void Dispose() => State.Changed -= OnChanged;
 }
