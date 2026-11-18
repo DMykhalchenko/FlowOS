@@ -63,6 +63,8 @@ _TAIL_CAP = re.compile(r"\|\s*tail\b(?:\s+(?:-n\s*(\d+)|-(\d+)))?")
 _LIMIT_CAP = re.compile(r"--limit[=\s](\d+)")
 _SEDN_CAP = re.compile(r"sed\s+-n\s+['\"]?1,(\d+)p")
 
+_CHAINED = re.compile(r";|&&|\|\||\n")
+
 _DEFAULT_HEAD_TAIL_N = 10  # GNU head/tail default when no -N/-n N is given
 
 
@@ -190,7 +192,13 @@ def handle(payload: dict) -> dict | None:
 
     messages = []
 
-    if command.strip() and _SET_PRODUCING.match(command):
+    # A chained command (`a; b | head -30`) pairs b's cap with a's set-producing verb and the
+    # combined output's line count means nothing: measured 2026-11-18, `gh label list …; gh pr view … | head -30`.
+    if (
+        command.strip()
+        and _SET_PRODUCING.match(command)
+        and not _CHAINED.search(command)
+    ):
         cap = find_cap(command)
         if cap is not None:
             n, desc = cap

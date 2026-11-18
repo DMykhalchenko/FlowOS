@@ -277,6 +277,18 @@ def test_report_reflects_counts() -> None:
         )
 
 
+def test_chained_command_is_not_judged_by_a_later_cap() -> None:
+    state = {}
+    out = tw.handle(
+        {
+            "tool_input": {"command": "gh label list; gh pr view 1 | head -3"},
+            "tool_response": {"stdout": "a\nb\nc"},
+            "_state": state,
+        }
+    )
+    check("chained command stays silent", out is None)
+
+
 def main() -> int:
     for fn in sorted(k for k in globals() if k.startswith("test_")):
         print(f"\n{fn}")
