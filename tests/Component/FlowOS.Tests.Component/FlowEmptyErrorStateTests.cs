@@ -20,6 +20,18 @@ public sealed class FlowEmptyErrorStateTests : FlowOSTestContext
     }
 
     [Fact]
+    public void EmptyState_WithSign_DrawsTheSignInTheCircleInsteadOfTheIcon()
+    {
+        var cut = Render<FlowEmptyState>(ps => ps
+            .Add(p => p.Message, "Усе прочитано")
+            .Add(p => p.Sign, "✓"));
+
+        Assert.Equal("✓", cut.Find(".fes-icon").TextContent.Trim());
+        Assert.Empty(cut.FindComponents<FlowIcon>());
+        Assert.Empty(cut.FindAll(".fes-action"));
+    }
+
+    [Fact]
     public void EmptyState_RendersTheOneAction_AsAButtonThatFires()
     {
         var clicked = false;

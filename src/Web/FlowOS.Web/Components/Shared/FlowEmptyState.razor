@@ -4,8 +4,16 @@
    strands a lone message over a void (the host «Оплати» blank-void). NOT for inside a feed drum — §6a keeps
    the assist-row law there; the payments cell is the one canon-sanctioned exception (see spec Discrepancies). *@
 <div class="fes @(Compact ? "fes--compact" : null)">
-    <span class="fes-icon s-crest" aria-hidden="true">
-        <FlowIcon Name="@Icon" Size="34" />
+    @* D16-E5 (boards InboxEmpty, SpaceEmpty) — a dashed circle with a sign, then ONE phrase, then at most one action. *@
+    <span class="fes-icon" aria-hidden="true">
+        @if (!string.IsNullOrEmpty(Sign))
+        {
+            @Sign
+        }
+        else
+        {
+            <FlowIcon Name="@Icon" Size="26" />
+        }
     </span>
     <p class="fes-msg">@Message</p>
     @if (!string.IsNullOrEmpty(ActionText))
@@ -23,6 +31,10 @@
 
 @code {
     [Parameter] public string Icon { get; set; } = "info";
+
+    // The circle's sign as text (the boards: «✓» for «Усе прочитано», «+» for an empty list the person can fill).
+    // When null the circle holds the Icon instead.
+    [Parameter] public string? Sign { get; set; }
 
     [Parameter, EditorRequired] public string Message { get; set; } = string.Empty;
 

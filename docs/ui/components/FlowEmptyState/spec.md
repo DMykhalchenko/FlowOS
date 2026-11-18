@@ -20,7 +20,8 @@ An empty state is **not a failure** — it is the honest "nothing here yet, here
 
 | parameter | type | notes |
 |---|---|---|
-| `Icon` | `string` | FlowIcon name for the crest lead icon (empty tier, rendered at 34). Default `info`. |
+| `Icon` | `string` | FlowIcon name drawn inside the dashed circle (26) when no `Sign` is given. Default `info`. |
+| `Sign` | `string?` | The circle's sign as text — «✓» (nothing left to do, no action), «+» (a list the person can fill). D16-E5, boards `InboxEmpty` / `SpaceEmpty`. |
 | `Message` | `string` *(required)* | The one-line honest statement of what is empty. |
 | `ActionText` | `string?` | The one relevant action's label. When null, no action renders (a truly action-less empty — rare; §4 wants an action). |
 | `ActionHref` | `string?` | If set, the action is a link (navigation). |
@@ -29,7 +30,7 @@ An empty state is **not a failure** — it is the honest "nothing here yet, here
 
 ## States
 
-The component IS a state (the empty one). It renders: crest icon → message → at most one action (link or button, take-coloured primary). No second action — §4 «the ONE relevant action».
+The component IS a state (the empty one). It renders: dashed circle with a sign (D16-E5) → message → at most one action (link or button, take-coloured primary). No second action — §4 «the ONE relevant action».
 
 ## Discrepancies
 
