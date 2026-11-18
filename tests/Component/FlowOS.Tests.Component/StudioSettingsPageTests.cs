@@ -899,6 +899,45 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         return sheet.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(GeoCoordinates.Create(lat, lng)));
     }
 
+    // D52-D1 (#10828, board DeskAddressStep): from 1024 px the pin is a STEP of the address panel — «‹ Address» on top, the street field gone while the map is up and back, with what was typed, when the step ends.
+    [Fact]
+    public void AtADesk_TheMapPin_ReplacesThePanelsContent_AndBackBringsTheTypedStreetBack()
+    {
+        var cut = OpenAddressPage();
+        JSInterop.SetupModule($"./js/viewport.js?v={FlowOS.Web.AssetVersion.Current}").Setup<bool>("isAtLeast", 1024).SetResult(true);
+        cut.Find("input[name=street-address]").Change("вул. Тестова, 1");
+
+        cut.Find(".lf-trailing .amp-trigger--icon").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".psc")));
+        Assert.Empty(cut.FindAll("input[name=street-address]"));
+        Assert.Empty(cut.FindAll(".sfs"));
+        Assert.Equal(1, cut.FindAll(".fsh-sheet").Count);
+        Assert.Equal("вул. Тестова, 1", cut.Find(".ams-addr").TextContent.Trim());
+        Assert.NotEmpty(cut.Find("button.psc-up").TextContent.Trim());
+
+        cut.Find("button.psc-up").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=street-address]")));
+        Assert.Empty(cut.FindAll(".psc"));
+        Assert.Equal("вул. Тестова, 1", cut.Find("input[name=street-address]").GetAttribute("value"));
+        // Nothing was written by a step that picked nothing.
+        Assert.Empty(_settingsClient.AddressChanges);
+    }
+
+    // The negative half: below the panel's line the address sheet keeps its fields and the map is the sheet over it.
+    [Fact]
+    public void BelowTheDesk_TheMapPin_OpensTheSheetOverTheAddressSheet()
+    {
+        var cut = OpenAddressPage();
+        JSInterop.SetupModule($"./js/viewport.js?v={FlowOS.Web.AssetVersion.Current}").Setup<bool>("isAtLeast", 1024).SetResult(false);
+
+        cut.Find(".lf-trailing .amp-trigger--icon").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fsh-sheet .psc")));
+        Assert.NotEmpty(cut.FindAll("input[name=street-address]"));
+    }
+
     [Fact]
     public void TheStreetField_OffersTheMapPin_AsATrailingIcon()
     {

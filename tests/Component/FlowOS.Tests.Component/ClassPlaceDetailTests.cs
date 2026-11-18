@@ -101,4 +101,44 @@ public sealed class ClassPlaceDetailTests : FlowOSTestContext
         Assert.Equal(0, _saved);
         await _places.DidNotReceiveWithAnyArgs().SetPlaceAsync(default, default, default, default, default);
     }
+
+    // D52-D1 (#10828, board DeskAddressStep): from 1024 px «Обрати на мапі» replaces this pane's content with the map step — «‹ Class address» on top, the typed address echoed, the dock's keys «Back · Choose».
+    [Fact]
+    public void AtADesk_TheMapPin_IsAStepOfThePane_AndBackBringsTheTypedAddressAndTheDockBack()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule($"./js/viewport.js?v={FlowOS.Web.AssetVersion.Current}").Setup<bool>("isAtLeast", 1024).SetResult(true);
+        var cut = RenderSheet();
+        cut.Find("input[name='class-place-address']").Input("Park Shevchenko");
+
+        cut.Find("button.amp-trigger").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".psc")));
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
+        Assert.Empty(cut.FindAll(".cps-why"));
+        Assert.Contains("Class address", cut.Find("button.psc-up").TextContent);
+        Assert.Equal("Park Shevchenko", cut.Find(".ams-addr").TextContent.Trim());
+        Assert.Equal(["Back", "Choose"], Services.GetRequiredService<ShellDockState>().Current!.Keys!.Select(k => k.Label));
+
+        cut.Find("button.psc-up").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cps-why")));
+        Assert.Empty(cut.FindAll(".psc"));
+        Assert.Equal("Park Shevchenko", cut.Find("input[name='class-place-address']").GetAttribute("value"));
+        Assert.Equal(["Close", "Save"], Services.GetRequiredService<ShellDockState>().Current!.Keys!.Select(k => k.Label));
+    }
+
+    // The negative half: below the panel's line the pane is not swapped — the map is the sheet over it, as before.
+    [Fact]
+    public void BelowTheDesk_TheMapPin_OpensTheSheetOverThePane_NotAStep()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule($"./js/viewport.js?v={FlowOS.Web.AssetVersion.Current}").Setup<bool>("isAtLeast", 1024).SetResult(false);
+        var cut = RenderSheet();
+
+        cut.Find("button.amp-trigger").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fsh-sheet .psc")));
+        Assert.NotEmpty(cut.FindAll(".cps-why"));
+    }
 }

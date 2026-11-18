@@ -1856,6 +1856,12 @@ Email: {Email}
   <data name="AddressMapPicker.Confirm" xml:space="preserve">
     <value>Використати це місце</value>
   </data>
+  <data name="AddressMapPicker.StepTitle" xml:space="preserve">
+    <value>Місце на мапі</value>
+  </data>
+  <data name="AddressMapPicker.Choose" xml:space="preserve">
+    <value>Обрати</value>
+  </data>
   <data name="Email.Mood.Key" xml:space="preserve">
     <value>Доступ</value>
   </data>

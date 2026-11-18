@@ -19,6 +19,7 @@
 @inject ICityReference Cities
 @inject FlowOS.Web.Geo.PhotonGeoSuggestionProvider PhotonReverse
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 @inject IJSRuntime JS
 @inject IConfiguration Configuration
 @inject ILogger<SpaceAddressSheet> Logger
@@ -45,6 +46,16 @@
         </div>
     </SpaceFieldSheet>
 }
+else if (_mapStep)
+{
+    @* D52-D1 (#10828, board DeskAddressStep): from 1024 px «Обрати на мапі» REPLACES the content of this panel — «‹ Адреса» on top, the map, the round keys «Назад · Обрати». The staged fields live in this component, so they are all still here when the step ends. *@
+    <FlowSheet Label="@Shared["AddressMapPicker.StepTitle"].Value" OnClose="CloseMapStep">
+        <PanelStepChrome ParentTitle="@Localizer["StudioSettings.Address"].Value" Title="@Shared["AddressMapPicker.StepTitle"].Value"
+                         ActionLabel="@Shared["AddressMapPicker.Choose"].Value" OnBack="CloseMapStep" OnAction="ChooseMapStepAsync">
+            <AddressMapStep @ref="_mapStepRef" Value="MapPoint" Address="@_street" />
+        </PanelStepChrome>
+    </FlowSheet>
+}
 else
 {
 <SpaceFieldSheet Title="@Localizer["StudioSettings.Address"].Value" OnSave="SaveAsync" OnClose="OnClose" CanSave="CanSave">
@@ -56,7 +67,7 @@ else
                            Value="@_street"
                            OnValueChange="OnStreetChanged">
                 <Trailing>
-                    <AddressMapPicker IconOnly="true" Value="MapPoint" ValueChanged="OnMapPickedAsync" />
+                    <AddressMapPicker IconOnly="true" Value="MapPoint" ValueChanged="OnMapPickedAsync" Address="@_street" ParentTitle="@Localizer["StudioSettings.Address"].Value" OnOpenStep="OpenMapStep" />
                 </Trailing>
             </FlowLineField>
             @* Gated on the provider too, not only on having rows: a disabled provider must be unable to render a menu at all. *@
@@ -152,6 +163,8 @@ else
     private string? _district;
     private string? _pickedDistrict;
     private bool _pickingDistrict;
+    private bool _mapStep;
+    private AddressMapStep? _mapStepRef;
     private double? _latitude;
     private double? _longitude;
     // True while the street came from a suggestion or a map pick rather than from the owner's own keystrokes — only then may a later pick replace it.
@@ -162,6 +175,7 @@ else
     private bool _loaded;
 
     private ElementReference _streetFieldRef;
+    private string? _attachedStreetId;
     private IJSObjectReference? _placesModule;
     private IJSObjectReference? _placesHandle;
     // #3583 — the real re-entrancy latch: set before the import is awaited, so a re-render arriving mid-import cannot start the module a second time.
@@ -231,6 +245,20 @@ else
     }
 
     private void CancelDistrictPick() => _pickingDistrict = false;
+
+    private void OpenMapStep() => _mapStep = true;
+
+    private void CloseMapStep() => _mapStep = false;
+
+    // The pin is read while the step is still on screen and applied through the same path as a pick on the phone's sheet; the street field is not drawn meanwhile, so nothing here reaches for its element.
+    private async Task ChooseMapStepAsync()
+    {
+        var point = _mapStepRef is null ? null : await _mapStepRef.GetPositionAsync();
+        if (point is { } picked)
+            await OnMapPickedAsync(picked);
+
+        _mapStep = false;
+    }
 
     private static string Trimmed(string? value) => value?.Trim() ?? string.Empty;
 
@@ -317,7 +345,8 @@ else
 
     private async Task SetStreetInputValueAsync()
     {
-        if (_placesModule is not null)
+        // While a step of this panel is on screen the street field is not drawn: the text is in _street and the field shows it when it comes back.
+        if (_placesModule is not null && !_mapStep && !_pickingDistrict)
             await _placesModule.InvokeVoidAsync("setInputValue", _streetFieldRef, _street);
     }
 
@@ -363,6 +392,13 @@ else
     {
         // #3583 — _placesModule alone is NOT a latch (it is assigned after the awaited import); _placesStarting closes the window because it is set
         // BEFORE the first await. It is reset on failure, so a genuinely failed import still retries on a later render.
+        // A step of this panel (the district list, the map) takes the street field out of the page and brings a NEW element back, so the suggestions' handle, bound to the old one, is started again on it.
+        if (_placesHandle is not null && _placesModule is not null && !_mapStep && !_pickingDistrict && _streetFieldRef.Id is { } streetId && streetId != _attachedStreetId)
+        {
+            await RestartPlacesAsync();
+            return;
+        }
+
         if (_placesStarting || _placesModule is not null || !AutocompleteEnabled || !_loaded)
             return;
 
@@ -375,6 +411,7 @@ else
             _placesModule = await JS.InvokeAsync<IJSObjectReference>("import", SuggestionModulePath);
             _placesHandle = await _placesModule.InvokeAsync<IJSObjectReference?>(
                 "start", _selfRef, _streetFieldRef, MapsApiKey, PhotonBaseUrl);
+            _attachedStreetId = _streetFieldRef.Id;
         }
         // The type list is deliberately NOT enumerated (#2708): a failed import surfaces as JSException, JSDisconnectedException or other types under a
         // test renderer, and nothing here is worth losing the sheet over.
@@ -382,6 +419,24 @@ else
         {
             _placesModule = null;
             _placesStarting = false;
+        }
+    }
+
+    private async Task RestartPlacesAsync()
+    {
+        try
+        {
+            var previous = _placesHandle!;
+            _placesHandle = null;
+            await previous.InvokeVoidAsync("dispose");
+            await previous.DisposeAsync();
+            _placesHandle = await _placesModule!.InvokeAsync<IJSObjectReference?>(
+                "start", _selfRef, _streetFieldRef, MapsApiKey, PhotonBaseUrl);
+            _attachedStreetId = _streetFieldRef.Id;
+        }
+        catch (Exception)
+        {
+            _placesHandle = null;
         }
     }
 

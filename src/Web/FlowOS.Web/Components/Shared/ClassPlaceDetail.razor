@@ -14,6 +14,18 @@
 @* «Адреса заняття» (INV-SCH-020, #8950; boards ActionClassPlace / DeskActionClassPlace): the detail the item «Додайте адресу заняття» opens — a sheet on the phone, the panel on the right from 768 (FlowMasterDetail). The class (its name and
    its time), one plain sentence why an address is asked for, and one field — the address or a landmark, with the map pin the wizard's address line has. The dock is
    «Закрити · Зберегти»; «Зберегти» waits for an address or a point, and the reason is said in words one line above the dock (D41). «Закрити» leaves the item open. *@
+@if (_mapStep)
+{
+    @* D52-D1 (#10828, board DeskAddressStep): from 1024 px «Обрати на мапі» replaces this pane's content — «‹ Адреса заняття» on top, the map, the round keys «Назад · Обрати». The address typed so far stays in this component. *@
+    <div class="cps" role="region" aria-label="@Shared["AddressMapPicker.StepTitle"]">
+        <PanelStepChrome ParentTitle="@Shared["ClassPlace.Title"].Value" Title="@Shared["AddressMapPicker.StepTitle"].Value"
+                         ActionLabel="@Shared["AddressMapPicker.Choose"].Value" OnBack="CloseMapStep" OnAction="ChooseMapStepAsync">
+            <AddressMapStep @ref="_mapStepRef" Value="_geo" Address="@_address" />
+        </PanelStepChrome>
+    </div>
+}
+else
+{
 <div class="cps" role="region" aria-label="@Shared["ClassPlace.Title"]">
     <h2 class="cps-title">@Shared["ClassPlace.Title"]</h2>
     @if (!string.IsNullOrWhiteSpace(Title))
@@ -29,7 +41,7 @@
     <p class="cps-why">@Shared["ClassPlace.Why"]</p>
     <FlowLineField Label="@Shared["Wizard.Where.Address"].Value" Name="class-place-address" Value="@_address" OnLiveInput="OnAddressInput">
         <Trailing>
-            <AddressMapPicker IconOnly="true" Value="_geo" ValueChanged="OnMapPicked" />
+            <AddressMapPicker IconOnly="true" Value="_geo" ValueChanged="OnMapPicked" Address="@_address" ParentTitle="@Shared["ClassPlace.Title"].Value" OnOpenStep="OpenMapStep" />
         </Trailing>
     </FlowLineField>
     @if (_notice is not null)
@@ -42,6 +54,7 @@
         <p class="cps-reason" role="status">@Shared["ClassPlace.Reason"]</p>
     }
 </div>
+}
 
 @code {
     [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
@@ -65,6 +78,8 @@
     private bool _busy;
     private string? _notice;
     private int _dockToken;
+    private bool _mapStep;
+    private AddressMapStep? _mapStepRef;
 
     // The aggregate wants an address or a point, never neither (INV-SCH-020).
     private bool CanSave => !string.IsNullOrWhiteSpace(_address) || _geo is not null;
@@ -97,6 +112,18 @@
     {
         _geo = point;
         RefreshDock();
+    }
+
+    private void OpenMapStep() => _mapStep = true;
+
+    private void CloseMapStep() => _mapStep = false;
+
+    private async Task ChooseMapStepAsync()
+    {
+        if (_mapStepRef is not null && await _mapStepRef.GetPositionAsync() is { } point)
+            OnMapPicked(point);
+
+        _mapStep = false;
     }
 
     private void RefreshDock()

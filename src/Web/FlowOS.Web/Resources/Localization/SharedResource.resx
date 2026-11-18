@@ -1883,6 +1883,12 @@ Submitted: {SubmittedAt}</value>
   <data name="AddressMapPicker.Confirm" xml:space="preserve">
     <value>Use this location</value>
   </data>
+  <data name="AddressMapPicker.StepTitle" xml:space="preserve">
+    <value>Place on the map</value>
+  </data>
+  <data name="AddressMapPicker.Choose" xml:space="preserve">
+    <value>Choose</value>
+  </data>
   <data name="Email.Mood.Key" xml:space="preserve">
     <value>Key</value>
   </data>

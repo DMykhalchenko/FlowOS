@@ -49,6 +49,9 @@ Two decisions were made explicit before writing code, because both diverge from 
 | `Value` | `GeoCoordinates?` | The coordinate the sheet opens centred on (zoomed in on that point) when present; `null` centres on a Ukraine-wide default (Kyiv) rather than geocoding the caller's address text — that would be a second network round trip for a component whose only job is a pin drag. |
 | `IconOnly` | `bool` | Render the trigger as a bare icon for a caller that seats it on the address line (#6650). Default `false` keeps the text trigger. |
 | `ValueChanged` | `EventCallback<GeoCoordinates>` | Fires once, on confirm only. Cancel/close fires nothing — the caller's own `Value` is left exactly as it was. |
+| `Address` | `string?` | D52-D1 (#10828): the host's address line, echoed read-only above the map as board `DeskAddressStep` draws it. |
+| `ParentTitle` | `string?` | The «‹ …» on top of the step — the title of the panel the field stands in. Absent: no link. |
+| `OnOpenStep` | `EventCallback` | A host that is itself a panel (or pane) takes the step into its own content from 1024 px: it swaps its content for an `AddressMapStep` inside a `PanelStepChrome` (as `SpaceAddressSheet` and `ClassPlaceDetail` do). Without it, or below 1024 px, the picker draws the step in a sheet of its own. |
 
 No `OnCancel` — a caller that needs to know the sheet closed without a pick has nothing to react to;
 its own state is simply unchanged.
@@ -60,7 +63,8 @@ its own state is simply unchanged.
   bare 44px icon button seated at the trailing edge of the address line itself through `FlowLineField`'s `Trailing` slot (the input reserves
   the room, so typed text never runs under it). `CreateVenuelessEventPage` uses the latter; the label survives as the button's
   `title`/`aria-label`.
-- **Opening**: promotes a native `<dialog>` via `window.flowosDialog.show` (same mechanism as every other
+- **A step of the panel, from 1024 px (D52-D1, #10828, board `DeskAddressStep`)**: «Обрати на мапі» is not a window over the panel — «‹ <the panel>» on top, the address line, the map with the pin, and the round keys «Назад · Обрати» in the plate at the panel's foot (`PanelStepChrome`; below 1024 px the same two keys are the shell dock's). The browser is asked once, at the tap (`js/viewport.js`, `DeskViewport`), whether there is a panel; where it cannot be asked the answer is «phone». A host that is a panel swaps its own content for the step; a page with no panel, and every viewport below 1024 px, get the same step in a `FlowSheet` of the picker's own (the bottom sheet on a phone, the panel on a desk — no longer a centred window). The map is `AddressMapStep`; the host reads the pin with `GetPositionAsync()` on «Обрати».
+- **Opening (the sheet form)**: promotes a native `<dialog>` via `window.flowosDialog.show` (same mechanism as every other
   FlowOS dialog, #4529) after first paint (`await Task.Yield()`) so the map container has a real box to
   measure — Leaflet reads the container's size on init and renders a blank grey plate against one that
   has not painted yet.
