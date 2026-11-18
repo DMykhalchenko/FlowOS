@@ -384,7 +384,7 @@
 
 /* The passkey order (WELCOME-PASSKEY): shown only once passkey.js has marked the screen. */
 .auth-welcome .aw-passkey,
-.auth-welcome ::deep [data-aw=passkey] {
+.auth-welcome ::deep [data-aw="passkey"] {
     display: none;
 }
 
@@ -392,12 +392,12 @@
     display: flex;
 }
 
-.auth-welcome[data-has-passkey] ::deep [data-aw=passkey] {
+.auth-welcome[data-has-passkey] ::deep [data-aw="passkey"] {
     display: flex;
 }
 
 .auth-welcome[data-has-passkey] .aw-default,
-.auth-welcome[data-has-passkey] ::deep [data-aw=default] {
+.auth-welcome[data-has-passkey] ::deep [data-aw="default"] {
     display: none;
 }
 
