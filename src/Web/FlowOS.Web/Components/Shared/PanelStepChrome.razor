@@ -6,7 +6,7 @@
 @* D52-D1 (#10828, boards DeskAddressStep / DeskHallEvening — the step shell): what a STEP of a panel is made of, drawn once. «‹ <where it came from>» on top (the green sentence-case link of the
    desk boards), the step's title, its content, and the panel's foot — the round keys «Назад · <action>» in a rounded plate that is the panel's last row. A host puts this INSIDE the panel
    (or pane) it replaces the content of; it opens no sheet of its own. Below 1024 px the same two keys are the shell dock's, so the foot is not drawn and the dock says them (HiddenOnDesktop). *@
-<div class="psc">
+<div class="psc @(UpLinkOnDeskOnly ? "psc--up-desk" : null)">
     @if (!string.IsNullOrEmpty(ParentTitle))
     {
         <button type="button" class="psc-up" name="step-up" @onclick="OnBack">
@@ -14,7 +14,10 @@
             <span>@ParentTitle</span>
         </button>
     }
-    <h2 class="psc-title">@Title</h2>
+    @if (!string.IsNullOrEmpty(Title))
+    {
+        <h2 class="psc-title" id="@TitleId">@Title</h2>
+    }
     @ChildContent
     <div class="psc-foot">
         <ActionRow Keys="_keys" Variant="foot" Label="@Shared["Panel.Actions"]" />
@@ -25,18 +28,31 @@
     /// <summary>Where the step came from — the host's panel title, written after the «‹».</summary>
     [Parameter] public string? ParentTitle { get; set; }
 
-    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    /// <summary>The step's title; absent when the content draws its own (the help article).</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Id for the title, so a sheet can name itself by it (aria-labelledby).</summary>
+    [Parameter] public string? TitleId { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>The foot's main key — «Обрати», «Готово» …</summary>
-    [Parameter, EditorRequired] public string ActionLabel { get; set; } = string.Empty;
+    /// <summary>The foot's main key — «Обрати», «Готово» … Absent: the foot has «Назад» only (the help step).</summary>
+    [Parameter] public string? ActionLabel { get; set; }
+
+    /// <summary>False: no «Назад» key, the foot has the main key alone (the push instruction, board DeskPushHowTo — «‹ …» on top still leads back).</summary>
+    [Parameter] public bool ShowBack { get; set; } = true;
+
+    /// <summary>False: the shell dock is not told the keys. For a sheet that is a phone sheet with no dock keys of its own (the help sheet) or that hides the dock (the push instruction) — the foot is the desk's only.</summary>
+    [Parameter] public bool RegisterDock { get; set; } = true;
+
+    /// <summary>True: «‹ …» is drawn from 1024 px only — below it the surface has no such link (a sheet that is the same on a phone as before).</summary>
+    [Parameter] public bool UpLinkOnDeskOnly { get; set; }
 
     [Parameter] public bool ActionEnabled { get; set; } = true;
 
     [Parameter, EditorRequired] public EventCallback OnBack { get; set; }
 
-    [Parameter, EditorRequired] public EventCallback OnAction { get; set; }
+    [Parameter] public EventCallback OnAction { get; set; }
 
     private IReadOnlyList<DockKey> _keys = [];
     private string _signature = string.Empty;
@@ -44,17 +60,21 @@
 
     protected override void OnParametersSet()
     {
-        _keys =
-        [
-            new(Shared["Common.Back"].Value, "chevron-left", EventCallback.Factory.Create(this, () => OnBack.InvokeAsync())),
-            new(ActionLabel, "check", EventCallback.Factory.Create(this, () => OnAction.InvokeAsync()), DockKeyKind.Primary, Enabled: ActionEnabled),
-        ];
+        var keys = new List<DockKey>();
+        if (ShowBack)
+            keys.Add(new(Shared["Common.Back"].Value, "chevron-left", EventCallback.Factory.Create(this, () => OnBack.InvokeAsync())));
+        if (!string.IsNullOrEmpty(ActionLabel))
+            keys.Add(new(ActionLabel, "check", EventCallback.Factory.Create(this, () => OnAction.InvokeAsync()), DockKeyKind.Primary, Enabled: ActionEnabled));
+        _keys = keys;
     }
 
     // The dock is told only when the label or the main key's state changed — the keys themselves are rebuilt every time, which is cheap and cannot go stale.
     protected override void OnAfterRender(bool firstRender)
     {
-        var signature = $"{ActionLabel}|{ActionEnabled}";
+        if (!RegisterDock)
+            return;
+
+        var signature = $"{ShowBack}|{ActionLabel}|{ActionEnabled}";
         if (_dockToken != 0 && signature == _signature)
             return;
 

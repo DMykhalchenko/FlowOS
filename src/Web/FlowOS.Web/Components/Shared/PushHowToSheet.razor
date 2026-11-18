@@ -3,32 +3,39 @@
    only in the app from the home screen). It only tells; the permission is the phone's. Closing is FlowSheet's — swipe, Esc, the scrim — and the one key is the main one in the middle, with no label (D52-K20, K1). *@
 @inject IStringLocalizer<SharedResource> Shared
 
-<FlowSheet Centered="true" Label="@Shared["Push.HowTo.Title"].Value" LabelledBy="ph-title" OnClose="OnClose" CssClass="ph-sheet" HidesDock="true">
-    <h2 class="ph-title" id="ph-title">@Shared["Push.HowTo.Title"]</h2>
-    <p class="ph-sub">@Shared["Push.HowTo.Sub"]</p>
+@* D52-D1 (#10828, board DeskPushHowTo): from 1024 px the instruction is the PANEL's content — «‹ <where it came from>» on top (the host says), the instruction, one main round key «Готово» in the plate at the foot, no «Назад»
+   (the «‹» leads back). Below 1024 px nothing changed: the bottom sheet with its one main key in the middle, no label (D52-K20). *@
+<FlowSheet Label="@Shared["Push.HowTo.Title"].Value" LabelledBy="ph-title" OnClose="OnClose" CssClass="ph-sheet" HidesDock="true">
+    <PanelStepChrome ParentTitle="@ParentTitle" UpLinkOnDeskOnly="true" Title="@Shared["Push.HowTo.Title"].Value" TitleId="ph-title"
+                     ShowBack="false" RegisterDock="false" ActionLabel="@Shared["Push.HowTo.Done"].Value" OnBack="OnClose" OnAction="OnClose">
+        <p class="ph-sub">@Shared["Push.HowTo.Sub"]</p>
 
-    <section class="ph-block" aria-labelledby="ph-android">
-        <h3 class="ph-h" id="ph-android">@Shared["Push.HowTo.Android"]</h3>
-        <ol class="ph-steps">
-            <li>@Shared["Push.HowTo.AndroidStep1"]</li>
-            <li>@Shared["Push.HowTo.AndroidStep2"]</li>
-        </ol>
-    </section>
+        <section class="ph-block" aria-labelledby="ph-android">
+            <h3 class="ph-h" id="ph-android">@Shared["Push.HowTo.Android"]</h3>
+            <ol class="ph-steps">
+                <li>@Shared["Push.HowTo.AndroidStep1"]</li>
+                <li>@Shared["Push.HowTo.AndroidStep2"]</li>
+            </ol>
+        </section>
 
-    <section class="ph-block" aria-labelledby="ph-iphone">
-        <h3 class="ph-h" id="ph-iphone">@Shared["Push.HowTo.Iphone"]</h3>
-        <ol class="ph-steps">
-            <li>@Shared["Push.HowTo.IphoneStep1"]</li>
-            <li>@Shared["Push.HowTo.IphoneStep2"]</li>
-            <li>@Shared["Push.HowTo.IphoneStep3"]</li>
-        </ol>
-    </section>
+        <section class="ph-block" aria-labelledby="ph-iphone">
+            <h3 class="ph-h" id="ph-iphone">@Shared["Push.HowTo.Iphone"]</h3>
+            <ol class="ph-steps">
+                <li>@Shared["Push.HowTo.IphoneStep1"]</li>
+                <li>@Shared["Push.HowTo.IphoneStep2"]</li>
+                <li>@Shared["Push.HowTo.IphoneStep3"]</li>
+            </ol>
+        </section>
 
-    <button type="button" class="ph-done" aria-label="@Shared["Push.HowTo.Done"]" @onclick="OnClose">
-        <FlowIcon Name="check" Size="22" Decorative="true" />
-    </button>
+        <button type="button" class="ph-done" aria-label="@Shared["Push.HowTo.Done"]" @onclick="OnClose">
+            <FlowIcon Name="check" Size="22" Decorative="true" />
+        </button>
+    </PanelStepChrome>
 </FlowSheet>
 
 @code {
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    /// <summary>Where the instruction came from — the «‹ …» on top from 1024 px: the title of the block or row whose button opened it.</summary>
+    [Parameter] public string? ParentTitle { get; set; }
 }

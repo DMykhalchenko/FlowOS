@@ -28,6 +28,11 @@
     .psc-up:hover { opacity: 0.85; }
 }
 
+/* A surface that is the same on a phone as before draws «‹ …» from 1024 px only. */
+@media (max-width: 1023.98px) {
+    .psc--up-desk .psc-up { display: none; }
+}
+
 /* The keys are round keys at the foot of the panel. Below 1024 px they are the shell dock's, so the foot is not drawn here. */
 .psc-foot { display: none; }
 

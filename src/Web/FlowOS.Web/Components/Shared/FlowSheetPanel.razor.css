@@ -143,6 +143,12 @@
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
     }
+
+    /* D52-D1: a panel never opens a panel. When a second panel opens over one (the help over the hall rules), the one beneath is taken off the screen — hidden, not removed, so what it holds (typed text, the scroll,
+       the step it was on) is still there when the upper one closes. A centred window and the full-viewport overlay are not panels. */
+    .fsh-sheet:not(.fsh-sheet--centered):not(.fsh-sheet--full):has(~ .fsh-sheet:not(.fsh-sheet--centered):not(.fsh-sheet--full)) {
+        visibility: hidden;
+    }
 }
 
 @keyframes fsh-aside-in {

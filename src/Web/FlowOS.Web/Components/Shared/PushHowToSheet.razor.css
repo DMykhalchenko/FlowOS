@@ -1,12 +1,4 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-.ph-title {
-    margin: 0 0 4px;
-    font-family: var(--display);
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: var(--sumi);
-}
-
 .ph-sub {
     margin: 0 0 var(--space-4, 1rem);
     color: var(--sumi-2);
@@ -70,4 +62,9 @@
     background: var(--cta-fill);
     color: var(--cta-ink);
     cursor: pointer;
+}
+
+/* From 1024 px the main key is the panel's foot (PanelStepChrome), so the sheet's own key is not drawn. */
+@media (min-width: 1024px) {
+    .ph-done { display: none; }
 }
