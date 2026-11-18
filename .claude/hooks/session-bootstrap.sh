@@ -113,7 +113,7 @@ elif [ "${FLOWOS_BOOTSTRAP_WATCH:-}" = "1" ]; then
   # nothing reads its output, and it blocks the readable one the agent must start itself.
   emit "  ⚠ msg watch NOT running. FLOWOS_BOOTSTRAP_WATCH=1 is set but no longer honoured — auto-spawning a detached watch made things worse, not better (nobody reads it, and it locks out the agent's own). ${watch_recipe}"
 else
-  emit "  ⚠ msg watch NOT running — you will silently miss peer dispatches and collision flags (AGENTS.md → Team chat (Slack); this has caused duplicate work twice). ${watch_recipe}"
+  emit "  ⛔ FIRST ACTION, before anything else: msg watch is NOT running. Until you start it, flowos issue start / issue finish / plan next / pr open are REFUSED by the watch-gate hook, and you silently miss peer dispatches, collision flags and CI/deploy alerts (AGENTS.md → Team chat (Slack)). ${watch_recipe}"
 fi
 
 # 3. Build node — informational only. The FLEET IS PAUSED (owner ruling 2026-09-02, FlowOS#4951:
