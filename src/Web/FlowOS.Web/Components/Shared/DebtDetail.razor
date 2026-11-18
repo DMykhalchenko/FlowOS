@@ -7,15 +7,18 @@
    Same grammar as its siblings: no per-detail button row, «Назад»/«Записати» live on the always-present
    contextual nav-dock, and the method choice stays in the BODY because it is the record's input, not its
    trigger. Everything shown is already on the loaded row — no fetch. *@
+@using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Scheduling
 @inject IHostPaymentClient PaymentClient
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject StudioTime StudioTime
 @inject ILogger<DebtDetail> Logger
 @implements IDisposable
 
@@ -42,55 +45,73 @@
 else
 {
 <div class="dd-shell">
-    @* FOCUS = what is still OWED, not the order's total — the host is deciding about the remainder. *@
-    <header class="dd-hero">
-        <div class="dd-hero-ctx">@(string.IsNullOrWhiteSpace(Debt.Debt.ClientDisplayName) ? AdminLocalizer["Payments.ClientFallback"].Value : Debt.Debt.ClientDisplayName)</div>
-        <h1 class="dd-hero-title">@AdminMoneyDisplay.Format(Debt.Debt.OutstandingKopecks)</h1>
-        <div class="dd-hero-sub">@PaymentDescriptionFormatter.Localize(Debt.Debt.Description)</div>
+    @* Boards DebtDetail / DeskDebtDetail (D52-D1, layer 4 of #10828; the owner's edit 18.11 added the method): the avatar and the name with the state under it, the amount still OWED with «борг», the class, «Створено», the reminder
+       rule, and «Як отримано» — the method, the input of «Прийняти». FOCUS = what is still owed, not the order's total: the host is deciding about the remainder. *@
+    <header class="dd-head">
+        <span class="dd-av" aria-hidden="true">@Initials</span>
+        <span class="dd-head-tx">
+            <h2 class="dd-name">@PayerName</h2>
+            <span class="dd-head-state" role="status">@(Debt.IsPartiallySettled ? AdminLocalizer["Payments.DebtHeadPartial"] : AdminLocalizer["Payments.DebtHeadUnpaid"])</span>
+        </span>
     </header>
 
-    @if (Debt.IsPartiallySettled || Debt.Debt.StudioName is { Length: > 0 })
-    {
-        <div class="dd-rows">
-            @* #6748 — whose debt this is, only where the list spans studios (a teacher's «Оплати»). *@
-            @if (Debt.Debt.StudioName is { Length: > 0 } owningStudio)
+    <div class="dd-amount">
+        <span class="dd-amount-n">@AdminMoneyDisplay.Format(Debt.Debt.OutstandingKopecks)</span>
+        <span class="dd-amount-w">@AdminLocalizer["Payments.DebtWord"]</span>
+    </div>
+
+    <div class="dd-facts">
+        @* #6748 — whose debt this is, only where the list spans studios (a teacher's «Оплати»). *@
+        @if (Debt.Debt.StudioName is { Length: > 0 } owningStudio)
+        {
+            <div class="dd-fact">
+                <span class="dd-fact-tx">@AdminLocalizer["Payments.StudioLabel"]</span>
+                <span class="dd-fact-rt">@owningStudio</span>
+            </div>
+        }
+        <div class="dd-fact">
+            <span class="dd-fact-tx">@PaymentDescriptionFormatter.Localize(Debt.Debt.Description)</span>
+            @if (Debt.Debt.ClassEndUtc is { } classEnd)
             {
-                <div class="dd-row">
-                    <span class="dd-row-tx">@AdminLocalizer["Payments.StudioLabel"]</span>
-                    <span class="dd-row-rt">@owningStudio</span>
-                </div>
+                <span class="dd-fact-rt">@DateText(classEnd)</span>
             }
-            @* Only when something HAS been settled. A row reading «сплачено 0 ₴» would report an event that
-               never happened — the same fabrication this whole issue is about, one line smaller. *@
-            @if (Debt.IsPartiallySettled)
-            {
-            <div class="dd-row">
-                <span class="dd-row-tx">@AdminLocalizer["Payments.AlreadySettled"]</span>
-                <span class="dd-row-rt">@AdminLocalizer["Payments.SettledOfTotal",
+        </div>
+        @* Only when something HAS been settled. A row reading «сплачено 0 ₴» would report an event that never happened — the same fabrication this whole issue is about, one line smaller. *@
+        @if (Debt.IsPartiallySettled)
+        {
+            <div class="dd-fact">
+                <span class="dd-fact-tx">@AdminLocalizer["Payments.AlreadySettled"]</span>
+                <span class="dd-fact-rt">@AdminLocalizer["Payments.SettledOfTotal",
                     AdminMoneyDisplay.Format(Debt.Debt.SettledKopecks),
                     AdminMoneyDisplay.Format(Debt.Debt.AmountDueKopecks)]</span>
             </div>
-            }
+        }
+        <div class="dd-fact">
+            <span class="dd-fact-tx">@AdminLocalizer["Payments.CreatedOn"]</span>
+            <span class="dd-fact-rt">@DateText(Debt.Debt.CreatedAt)</span>
         </div>
-    }
-
-    @* #6726 — the sheet grammar: what state the debt is in is ONE outlined badge under the last fact, not hero text. *@
-    <div class="dd-badges">
-        <span class="dd-badge dd-badge--wait" role="status">@(Debt.IsPartiallySettled ? AdminLocalizer["State.Debt.PartiallyPaid"] : AdminLocalizer["State.Debt.Unpaid"])</span>
+        @* A lapsed or expired debt stays on the list without «Нагадати», so the rule is not promised there. *@
+        @if (Debt.Debt.Remindable)
+        {
+            <div class="dd-fact">
+                <span class="dd-fact-tx">@AdminLocalizer["Payments.DebtRemindRow"]</span>
+                <span class="dd-fact-rt">@AdminLocalizer["Payments.DebtRemindRule"]</span>
+            </div>
+        }
     </div>
 
-    <div class="dd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.PaymentMethod"]">
-        @foreach (var (id, label, sub) in PaymentMethods)
+    <div class="dd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.ReceivedHow"]">
+        <span class="dd-methods-cap">@AdminLocalizer["Payments.ReceivedHow"]</span>
+        @foreach (var (id, label, _) in PaymentMethods)
         {
             var methodId = id;
             <button type="button" class="dd-opt @(_method == methodId ? "dd-opt--on" : "")"
                     role="radio" aria-checked="@(_method == methodId ? "true" : "false")"
                     @onclick="@(() => SelectMethod(methodId))">
+                <span class="flow-radio-mark" aria-hidden="true"></span>
                 <span class="dd-opt-body">
                     <span class="dd-opt-label">@label</span>
-                    <span class="dd-opt-sub">@sub</span>
                 </span>
-                <span class="flow-radio-mark" aria-hidden="true"></span>
             </button>
         }
     </div>
@@ -125,6 +146,18 @@ else
 
     private bool _confirmingCancel;
     private string? _cancelNotice;
+
+    private string Initials
+    {
+        get
+        {
+            var parts = PayerName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return parts.Length == 0 ? string.Empty : string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+        }
+    }
+
+    // «пн, 2 жовтня» — the studio's own day, in the interface language (the board's rows).
+    private string DateText(DateTimeOffset moment) => StudioTime.ToDisplay(moment).ToString("ddd, d MMMM", CultureInfo.CurrentUICulture);
 
     private string PayerName => string.IsNullOrWhiteSpace(Debt.Debt.ClientDisplayName) ? AdminLocalizer["Payments.ClientFallback"].Value : Debt.Debt.ClientDisplayName!;
 

@@ -42,7 +42,7 @@ public sealed class DebtDetailTests : FlowOSTestContext
         var cut = RenderDetail(new FakeHostPaymentClient());
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        Assert.Empty(cut.FindAll(".dd-row"));
+        Assert.DoesNotContain(cut.FindAll(".dd-fact-tx"), f => f.TextContent.Trim() == AdminText.Get("Payments.AlreadySettled"));
         Assert.Equal(3, cut.FindAll(".dd-opt").Count);
         Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary && !k.Enabled);
     }
@@ -148,8 +148,8 @@ public sealed class DebtDetailTests : FlowOSTestContext
         var cut = RenderDetail(new FakeHostPaymentClient(), item: PartialDebtItem());
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        Assert.Contains("500", cut.Find(".dd-hero-title").TextContent); // the REMAINDER, not the 900 total
-        Assert.Single(cut.FindAll(".dd-row"));
+        Assert.Contains("500", cut.Find(".dd-amount-n").TextContent); // the REMAINDER, not the 900 total
+        Assert.Single(cut.FindAll(".dd-fact-tx"), f => f.TextContent.Trim() == AdminText.Get("Payments.AlreadySettled"));
         Assert.Equal(3, cut.FindAll(".dd-opt").Count);
         Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary && !k.Enabled);
     }
@@ -264,9 +264,9 @@ public sealed class DebtDetailTests : FlowOSTestContext
         var item = WholeDebtItem() with { Debt = WholeDebtItem().Debt with { StudioName = "Сакура" } };
         var cut = RenderDetail(new FakeHostPaymentClient(), item);
 
-        var first = cut.Find(".dd-rows .dd-row");
-        Assert.Equal(AdminText.Get("Payments.StudioLabel"), first.QuerySelector(".dd-row-tx")!.TextContent.Trim());
-        Assert.Equal("Сакура", first.QuerySelector(".dd-row-rt")!.TextContent.Trim());
+        var first = cut.Find(".dd-facts .dd-fact");
+        Assert.Equal(AdminText.Get("Payments.StudioLabel"), first.QuerySelector(".dd-fact-tx")!.TextContent.Trim());
+        Assert.Equal("Сакура", first.QuerySelector(".dd-fact-rt")!.TextContent.Trim());
         Assert.Equal("Сакура", ((FlowOS.Web.Components.Shared.IEventFeedItem)item).Location);
     }
 
@@ -276,7 +276,7 @@ public sealed class DebtDetailTests : FlowOSTestContext
         var item = WholeDebtItem();
         var cut = RenderDetail(new FakeHostPaymentClient(), item);
 
-        Assert.Empty(cut.FindAll(".dd-rows"));
+        Assert.DoesNotContain(cut.FindAll(".dd-fact-tx"), f => f.TextContent.Trim() == AdminText.Get("Payments.StudioLabel"));
         Assert.Null(((FlowOS.Web.Components.Shared.IEventFeedItem)item).Location);
     }
 
@@ -375,24 +375,61 @@ public sealed class DebtDetailTests : FlowOSTestContext
             => throw new NotSupportedException();
     }
 
-    // #6726 — the sheet grammar: the debt's state is ONE outlined badge under the last fact, never hero text.
+    // Boards DebtDetail / DeskDebtDetail (D52-D1, layer 4 of #10828): the head is the avatar, the name and the state under it — not a badge, not hero text.
     [Fact]
-    public void WhollyUnsettled_ShowsTheUnpaidBadge()
+    public void WhollyUnsettled_TheHeadSaysUnpaid_UnderTheName_WithTheInitialsInTheAvatar()
     {
-        var cut = RenderDetail(new FakeHostPaymentClient());
+        var item = WholeDebtItem();
+        var cut = RenderDetail(new FakeHostPaymentClient(), item);
 
-        var badge = Assert.Single(cut.FindAll(".dd-badge"));
-        Assert.Equal(AdminText.Get("State.Debt.Unpaid"), badge.TextContent.Trim());
-        Assert.Contains("dd-badge--wait", badge.ClassList);
+        Assert.Equal(AdminText.Get("Payments.DebtHeadUnpaid"), cut.Find(".dd-head-state").TextContent.Trim());
+        Assert.Equal(item.Debt.ClientDisplayName, cut.Find(".dd-name").TextContent.Trim());
+        Assert.NotEmpty(cut.Find(".dd-av").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".dd-badge"));
+        Assert.Equal(AdminText.Get("Payments.DebtWord"), cut.Find(".dd-amount-w").TextContent.Trim());
     }
 
     [Fact]
-    public void PartiallySettled_ShowsThePartiallyPaidBadge()
+    public void PartiallySettled_TheHeadSaysPartlyPaid()
     {
         var cut = RenderDetail(new FakeHostPaymentClient(), item: PartialDebtItem());
 
-        var badge = Assert.Single(cut.FindAll(".dd-badge"));
-        Assert.Equal(AdminText.Get("State.Debt.PartiallyPaid"), badge.TextContent.Trim());
-        Assert.Contains("dd-badge--wait", badge.ClassList);
+        Assert.Equal(AdminText.Get("Payments.DebtHeadPartial"), cut.Find(".dd-head-state").TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheFacts_AreTheClass_TheCreatedDay_AndTheReminderRule_AsTheBoardDrawsThem()
+    {
+        var item = WholeDebtItem();
+        var cut = RenderDetail(new FakeHostPaymentClient(), item);
+
+        var labels = cut.FindAll(".dd-fact-tx").Select(f => f.TextContent.Trim()).ToArray();
+        Assert.Contains(AdminText.Get("Payments.CreatedOn"), labels);
+        Assert.Contains(AdminText.Get("Payments.DebtRemindRow"), labels);
+        Assert.Equal(AdminText.Get("Payments.DebtRemindRule"),
+            cut.FindAll(".dd-fact").Single(f => f.QuerySelector(".dd-fact-tx")!.TextContent.Trim() == AdminText.Get("Payments.DebtRemindRow")).QuerySelector(".dd-fact-rt")!.TextContent.Trim());
+    }
+
+    // The negative half: a lapsed debt stays on the list WITHOUT «Нагадати», so the sheet does not promise the reminder rule either.
+    [Fact]
+    public void ALapsedDebt_DrawsNoReminderRule()
+    {
+        var item = WholeDebtItem() with { Debt = WholeDebtItem().Debt with { Remindable = false } };
+        var cut = RenderDetail(new FakeHostPaymentClient(), item);
+
+        Assert.DoesNotContain(cut.FindAll(".dd-fact-tx"), f => f.TextContent.Trim() == AdminText.Get("Payments.DebtRemindRow"));
+    }
+
+    // The owner's edit 18.11: the method stays, as «Як отримано» — three radios in the body, the mark before the label, no sub-line — and is the input of «Прийняти».
+    [Fact]
+    public void TheMethod_IsAskedAsHowItWasReceived_ThreeRadiosWithTheMarkFirst_AndNoSubLine()
+    {
+        var cut = RenderDetail(new FakeHostPaymentClient());
+
+        Assert.Equal(AdminText.Get("Payments.ReceivedHow"), cut.Find(".dd-methods-cap").TextContent.Trim());
+        Assert.Equal([AdminText.Get("Payments.MethodCash"), AdminText.Get("Payments.MethodPos"), AdminText.Get("Payments.MethodOnline")],
+            cut.FindAll(".dd-opt .dd-opt-label").Select(l => l.TextContent.Trim()));
+        Assert.Empty(cut.FindAll(".dd-opt-sub"));
+        Assert.All(cut.FindAll(".dd-opt"), o => Assert.Contains("flow-radio-mark", o.FirstElementChild!.ClassList));
     }
 }
