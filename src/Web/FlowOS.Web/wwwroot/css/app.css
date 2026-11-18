@@ -667,14 +667,26 @@ a {
     border-top: 1px solid var(--line, rgba(42, 38, 32, .10));
 }
 .flow-confirm-text {
-    margin: 0 0 10px;
+    margin: 0 0 6px;
     font: 400 13px/1.4 var(--sans);
     color: var(--ouchre-ink);
 }
+/* #10731 / board ConfirmInline — the pair is stand-alone actions: 44px hit area each, label stays 12px.
+   Real height, not an ::after extension, which would overlap the neighbour of a destructive pair. The
+   negative margin keeps the first label on the text column. */
 .flow-confirm-actions {
     display: flex;
-    gap: 20px;
+    gap: 12px;
     align-items: center;
+    margin-left: -10px;
+}
+.flow-confirm-actions .flow-btn-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
 }
 
 /* ── Scheduled badge / Save draft button ── */
