@@ -77,6 +77,23 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     /// </summary>
     public DateTimeOffset PurchasedAt { get; private set; }
 
+    // DEC-418 (#10847) — the pause allowance copied from the plan at issue time. null = no rule (a membership issued before it,
+    // or by an admin by hand): a pause neither has a limit nor moves the term, exactly as before. 0 = the plan sells no pause.
+    public int? PauseDaysAllowed { get; private set; }
+
+    // Calendar days of pause already granted to the term, and the day the current pause began (null when not paused).
+    public int PauseDaysUsed { get; private set; }
+
+    public DateOnly? PausedSince { get; private set; }
+
+    // DEC-419 (#10848) — non-null while the term is still open: the membership was sold on a first-visit plan and no visit has
+    // been consumed yet. The value is the latest day the term may start; the stored window is the widest it could end with.
+    public DateOnly? TermStartLatestOn { get; private set; }
+
+    public bool IsTermOpen => TermStartLatestOn is not null;
+
+    public int? PauseDaysRemaining => PauseDaysAllowed is { } allowed ? Math.Max(0, allowed - PauseDaysUsed) : null;
+
     /// <summary>
     /// #3066 — a membership's boundaries are DATES, not moments. Nothing in the product expresses a
     /// membership expiring at a time of day. Comparing them as instants is what lost the customer the final
@@ -186,9 +203,13 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         bool isUnlimited = false,
         DateTimeOffset? purchasedAt = null,
         PlanScope scope = PlanScopes.Default,
-        Guid? sourceBookingId = null)
+        Guid? sourceBookingId = null,
+        int? pauseDaysAllowed = null,
+        DateOnly? termStartLatestOn = null)
     {
         planName = EnsurePlanName(planName);
+        if (pauseDaysAllowed is < 0 or > MembershipPlan.PauseDaysMax)
+            throw new InvalidOperationException("membership.plan_pause_invalid");
 
         // Unlimited memberships ignore the visit count; count-based ones must have at least one visit.
         if (!isUnlimited && visits <= 0)
@@ -214,6 +235,8 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         var membership = new Membership(
             MembershipId.New(), tenantId, clientId, planName, initialVisits, isUnlimited, validFrom, validUntil,
             purchasedAt ?? DateTimeOffset.UtcNow, PlanScopes.Ensure(scope), sourceBookingId);
+        membership.PauseDaysAllowed = pauseDaysAllowed;
+        membership.TermStartLatestOn = termStartLatestOn;
         membership._events.Add(new MembershipActivated(
             tenantId, membership.Id, clientId, planName, initialVisits, validFrom, validUntil, DateTimeOffset.UtcNow));
         return membership;
@@ -244,6 +267,8 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (validUntil < validFrom)
             throw new InvalidOperationException("membership.invalid_validity_period");
 
+        // An admin who sets the window by hand has decided it: an open first-visit term is closed (DEC-419).
+        TermStartLatestOn = null;
         PlanName = planName;
         IsUnlimited = isUnlimited;
         RemainingVisits = isUnlimited ? 0 : visits;
@@ -251,27 +276,62 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         ValidUntil = validUntil;
     }
 
-    public void Suspend(string reasonCode)
+    // DEC-418 (#10847): a membership with a pause allowance refuses a pause once the allowance is used up or its term is over, and
+    // remembers the STUDIO's day the pause began (#3066 — a day here is the studio's, never UTC) so Resume can extend the term by
+    // the days actually paused. `studioToday` is required exactly then; a membership with no rule ignores it, as before.
+    public void Suspend(string reasonCode, DateOnly? studioToday = null, DateTimeOffset? now = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
 
         if (Status == MembershipStatus.Suspended)
             return;
 
+        if (PauseDaysAllowed is not null)
+        {
+            ArgumentNullException.ThrowIfNull(studioToday);
+            if (HasLapsedOn(studioToday.Value))
+                throw new InvalidOperationException("membership.expired");
+            if (PauseDaysRemaining <= 0)
+                throw new InvalidOperationException("membership.pause_not_allowed");
+
+            PausedSince = studioToday;
+        }
+
         Status = MembershipStatus.Suspended;
-        _events.Add(new MembershipSuspended(TenantId, Id, reasonCode, DateTimeOffset.UtcNow));
+        _events.Add(new MembershipSuspended(TenantId, Id, reasonCode, now ?? DateTimeOffset.UtcNow));
     }
 
     // #8676 — the way back from Suspend (INV-MEM-002 «until unfrozen»). Only the status moves: the window keeps
     // running, the balance and consumed visits are untouched, and a membership resumed after its last valid
     // day is Active by status and unusable by IsValidOn: expiry is read from ValidUntil, never stored.
-    public void Resume(DateTimeOffset now)
+    public void Resume(DateTimeOffset now, DateOnly? studioToday = null)
     {
         if (Status == MembershipStatus.Active)
             return;
 
         Status = MembershipStatus.Active;
-        _events.Add(new MembershipResumed(TenantId, Id, now));
+
+        // DEC-418 (#10847) — the pause is paid back to the term: it moves ValidUntil later by the studio's calendar days actually
+        // paused, capped at what is left of the allowance (a pause longer than that gives back only the allowance). Only a
+        // membership with a rule does this; one without keeps today's behaviour, where the window runs through the pause.
+        var grantedDays = 0;
+        if (PausedSince is { } since && PauseDaysRemaining is { } remaining)
+        {
+            ArgumentNullException.ThrowIfNull(studioToday);
+            var pausedDays = Math.Max(0, studioToday.Value.DayNumber - since.DayNumber);
+            grantedDays = Math.Min(pausedDays, remaining);
+        }
+
+        PausedSince = null;
+        if (grantedDays > 0)
+        {
+            var previous = ValidUntil;
+            ValidUntil = ValidUntil.AddDays(grantedDays);
+            PauseDaysUsed += grantedDays;
+            _events.Add(new MembershipExtended(TenantId, Id, previous, ValidUntil, now));
+        }
+
+        _events.Add(new MembershipResumed(TenantId, Id, now, grantedDays));
     }
 
     // #7601 — «Продовжити»: moves the last valid day LATER. Only the end moves: the start, the balance and the
@@ -323,6 +383,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
 
         _consumedVisits.Add(new ConsumedVisit(attendanceId));
         _events.Add(new VisitConsumed(TenantId, Id, attendanceId, bookingId, RemainingVisits, now));
+        FixTermAt(studioDate, now);
         return true;
     }
 
@@ -332,6 +393,23 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     /// answer (see <c>StudioTime.Today</c>), and a UTC "today" is the wrong day for three hours every
     /// evening in Kyiv.
     /// </summary>
+    // DEC-419 (#10848) — the first consumed visit fixes an open term: it starts on the visit's day, and the end moves in by the
+    // grace days that were not used (latest start − visit day), so any extension or pause already added to the end is kept. A
+    // visit after the latest start day finds the term already fixed by the calendar — the window stays as it is.
+    private void FixTermAt(DateOnly studioDate, DateTimeOffset now)
+    {
+        if (TermStartLatestOn is not { } latest)
+            return;
+
+        TermStartLatestOn = null;
+        if (studioDate > latest)
+            return;
+
+        ValidFrom = NormaliseToDayBoundary(new DateTimeOffset(studioDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
+        ValidUntil = ValidUntil.AddDays(-(latest.DayNumber - studioDate.DayNumber));
+        _events.Add(new MembershipTermFixed(TenantId, Id, ValidFrom, ValidUntil, now));
+    }
+
     public bool IsValidOn(DateOnly studioDate) =>
         Status == MembershipStatus.Active
         && studioDate >= ValidFromDate

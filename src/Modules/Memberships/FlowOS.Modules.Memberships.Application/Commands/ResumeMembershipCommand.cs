@@ -5,7 +5,7 @@ using FlowOS.Modules.Memberships.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Memberships.Application.Commands;
 
-public sealed record ResumeMembershipCommand(TenantId TenantId, MembershipId MembershipId);
+public sealed record ResumeMembershipCommand(TenantId TenantId, MembershipId MembershipId, DateOnly? StudioToday = null);
 
 public sealed class ResumeMembershipHandler
 {
@@ -23,7 +23,7 @@ public sealed class ResumeMembershipHandler
         {
             var membership = await _repository.FindAsync(command.MembershipId, command.TenantId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("membership.not_found");
-            membership.Resume(_clock.GetUtcNow());
+            membership.Resume(_clock.GetUtcNow(), command.StudioToday);
             await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return MembershipDto.From(membership);
         });

@@ -142,7 +142,7 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
         // DAY LABEL, not a moment (#3066/#3077), and converting it would move a one-day pass onto the
         // previous UTC day. Only the question "which day is it" is zone-sensitive.
         var firstDay = DateOnly.FromDateTime(_studioTime.ToDisplay(payload.OccurredAt).Date);
-        var (validFrom, validUntil) = purchase.ValidityWindowFrom(firstDay);
+        var (validFrom, validUntil, termStartLatestOn) = purchase.TermWindowFrom(firstDay);
 
         var membership = Membership.Create(
             tenantId,
@@ -156,7 +156,9 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
             // expire on the same day. The payment's own timestamp, not UtcNow: a redelivered or slowly
             // drained event must not order this purchase after one that was genuinely bought later.
             purchasedAt: payload.OccurredAt,
-            scope: purchase.Scope);
+            scope: purchase.Scope,
+            pauseDaysAllowed: purchase.PauseDaysAllowed,
+            termStartLatestOn: termStartLatestOn);
 
         await _memberships.AddAsync(membership, cancellationToken).ConfigureAwait(false);
         purchase.Complete(membership.Id, DateTimeOffset.UtcNow);

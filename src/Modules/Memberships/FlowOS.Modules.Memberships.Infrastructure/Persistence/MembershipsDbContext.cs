@@ -48,6 +48,14 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(m => m.ValidUntil).HasColumnName("valid_until");
             b.Property(m => m.PurchasedAt).HasColumnName("purchased_at");
             b.Property(m => m.SourceBookingId).HasColumnName("source_booking_id");
+            // DEC-418 (#10847) — the pause allowance copied from the plan (null = no rule), the days given to the term, the pause's first day.
+            b.Property(m => m.PauseDaysAllowed).HasColumnName("pause_days_allowed");
+            b.Property(m => m.PauseDaysUsed).HasColumnName("pause_days_used").HasDefaultValue(0);
+            b.Property(m => m.PausedSince).HasColumnName("paused_since");
+            b.Ignore(m => m.PauseDaysRemaining);
+            // DEC-419 (#10848) — null once the term is fixed (and for every membership that never had an open one).
+            b.Property(m => m.TermStartLatestOn).HasColumnName("term_start_latest_on");
+            b.Ignore(m => m.IsTermOpen);
             // DEC-405 (#10302) — one membership per cancelled-class booking, enforced by the database.
             b.HasIndex(nameof(Membership.TenantId), nameof(Membership.SourceBookingId))
              .IsUnique()
@@ -132,6 +140,8 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(p => p.ValidityDays).HasColumnName("validity_days");
             b.Property(p => p.PriceKopecks).HasColumnName("price_kopecks");
             b.Property(p => p.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default);
+            b.Property(p => p.PauseDaysAllowed).HasColumnName("pause_days_allowed");
+            b.Property(p => p.FirstVisitStartWithinDays).HasColumnName("first_visit_start_within_days");
             b.Ignore(p => p.CoversIndividualSessions);
             b.Property(p => p.IsActive).HasColumnName("is_active");
             b.Ignore(p => p.DomainEvents);
@@ -241,6 +251,8 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(p => p.ValidityDays).HasColumnName("validity_days");
             b.Property(p => p.PriceKopecks).HasColumnName("price_kopecks");
             b.Property(p => p.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default);
+            b.Property(p => p.PauseDaysAllowed).HasColumnName("pause_days_allowed");
+            b.Property(p => p.FirstVisitStartWithinDays).HasColumnName("first_visit_start_within_days");
             b.Ignore(p => p.CoversIndividualSessions);
             b.Property(p => p.Status).HasColumnName("status");
             b.Property(p => p.RequestedAt).HasColumnName("requested_at");

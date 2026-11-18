@@ -12318,3 +12318,36 @@ broken one (#4788).
 - Out of scope: a teacher's subscription to the platform; changing a studio's packages.
 - Impacted Docs: `docs/domain/aggregates.md` (TeacherMembershipPlan, TeacherMembership), `docs/domain/invariants.md` (INV-MEM-015), `/practitioner/students` spec (last layer).
 - Next Action: #9266 layer 2 — persistence (tables, migration, repositories); layer 3 — application (create plan, sell, redeem on the teacher's own class, payment to the payee); layer 4 — «Мої учні».
+
+## DEC-418
+- Title: A plan has a pause allowance, and a pause that ends moves the term by the studio days paused («Синтез Йога» sheet, #10847)
+- Status: **PROPOSED** — the first question to the owner is answered by the studio's own sheet («на цей час термін його дії продовжується»); the second (who may pause) is taken as admin-only, as today, until the owner says otherwise. Ratification: the owner's review of the PR that carries this entry.
+- Owner: Danylo
+- Related: #10847, #10458, INV-MEM-002, DEC-417 (a teacher's package must get the same rule), #7601 (`Extend`), #8676 (`Resume`)
+- Context: a studio sells plans with a pause allowance per plan (7 / 10 / 14 / 28 days) and says a pause extends the term. Before this, `MembershipPlan` had no pause field and `Membership.Resume` moved only the status, so the window ran through the pause and the studio extended by hand.
+- Decision:
+  1. **`MembershipPlan.PauseDaysAllowed` (`int?`).** `null` = no rule — every plan stored before this and any plan nobody set: a pause is unlimited and does not move the term, exactly as before, so no existing membership changes behaviour. `0` = the plan sells no pause. `1…365` = the allowance in calendar days. Set at creation and through `SetPauseAllowance` — its own method, so an edit form that does not know the field cannot wipe it.
+  2. **Copied, never read live** — plan → `MembershipPurchase` → `Membership` at issue time, like every term. A later edit changes the next buyer, never what someone holds.
+  3. **`Membership.PauseDaysUsed` and `PausedSince`.** `Suspend` on a membership with a rule is refused when nothing is left of the allowance (`membership.pause_not_allowed`) and remembers the day the pause began.
+  4. **`Resume` pays the pause back to the term:** `ValidUntil` moves later by the calendar days actually paused, **capped at what is left of the allowance** — a pause longer than that gives back only the allowance, and is not refused, because refusing a resume would leave a person frozen. A same-day pause grants nothing. The move raises the existing `MembershipExtended`; `MembershipResumed` carries the days granted.
+  5. **Days are the studio's calendar days (#3066), never UTC dates:** `Suspend` and `Resume` take the studio's `DateOnly` (the admin client and the endpoint pass `StudioTime.Today`), so a pause across local midnight is not off by one. A membership with a rule and no studio day is a programming error. A pause cannot begin after the term's last valid day (`membership.expired`).
+  6. **Who may pause:** the studio (admin), as today; no student self-service in this change.
+  7. **Not in this change:** the form field and the «Пауза N з M днів» line on the membership (needs a board — layer 2 of #10847); the teacher's package (`TeacherMembershipPlan`, DEC-417) gets the same rule by the same method in a later change.
+- Impacted Docs: `docs/domain/aggregates.md` (MembershipPlan, Membership), `docs/domain/invariants.md` (INV-MEM-002, INV-MEM-016).
+- Next Action: #10847 layer 2 — the board for the plan form and the membership line, then the UI.
+
+## DEC-419
+- Title: A plan can start the term at the first visit, no later than N days after purchase («Синтез Йога» sheet, #10848)
+- Status: **PROPOSED** — the studio's sheet states the rule («термін дії починається з першого відвідування, але не пізніше ніж через 7 днів після придбання»); the edge cases below are the implementation's readings, open to the owner's review of the PR that carries this entry.
+- Owner: Danylo
+- Related: #10848, #10458, DEC-418, #3066 (a day is the studio's day), #3075, INV-MEM-001
+- Context: the window of a membership is counted from the payment day (`MembershipGrantOnSettlementHandler` → `MembershipValidity.WindowFrom`) while the purchase page already says «від першого заняття».
+- Decision:
+  1. **`MembershipPlan.FirstVisitStartWithinDays` (`int?`).** `null` = the term starts on the purchase day (every plan stored before this; unchanged). `1…60` = the term starts at the first visit, no later than that many days after the purchase day. Its own setter (`SetFirstVisitStart`), copied plan → purchase → membership.
+  2. **"First visit" = the first CONSUMED visit** — the Attendance seal draws it (`TryConsumeVisit`), so a cancelled booking or a no-show is not a first visit, and the next real visit is. The day is the studio's day of the class (#3066).
+  3. **The latest start is `purchase day + N`** (the purchase day is day 0), judged in the studio's day. A visit on that day still starts the term that day.
+  4. **No job and no pending state.** A first-visit membership is issued with the WIDEST window it could end with — the term counted from the latest start (`ValidUntil = purchase day + N + term − 1`) — and `TermStartLatestOn` set. It is usable from the purchase day, so every existing validity, expiring and lapsed read works unchanged. The first consumed visit on day D ≤ latest start moves the window: `ValidFrom = D`, `ValidUntil` pulled in by the unused grace days (`latest − D`), so a pause or an extension already added to the end is kept; it raises `MembershipTermFixed`. With no visit by the latest day, the stored window already is the final one. A first visit after the latest day finds the term fixed by the calendar and changes nothing.
+  5. **An admin editing the window by hand closes the open term** — the admin decided it.
+  6. **Not in this change:** the plan form field and the purchase page wording (board first — layer 2 of #10848); the teacher's package (DEC-417) gets the same rule by the same method later.
+- Impacted Docs: `docs/domain/aggregates.md`, `docs/domain/invariants.md` (INV-MEM-017).
+- Next Action: #10848 layer 2 — the board for the plan form field and the purchase text, then the UI.

@@ -935,6 +935,20 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `membership.frozen`
 
+### INV-MEM-016
+- Context: Memberships
+- Aggregate: Membership
+- Rule: A membership issued from a plan with a pause allowance (`PauseDaysAllowed`, DEC-418) may be paused only while some of the allowance is left (`membership.pause_not_allowed`), and resuming it moves its last valid day later by the calendar days actually paused, capped at the allowance that was left; the days given are never more than the allowance, summed over every pause. A membership with no rule (allowance `null`) is unchanged: its pause has no limit and does not move the term. #10847.
+- Severity: High
+- Error Code: membership.pause_not_allowed, membership.plan_pause_invalid
+
+
+### INV-MEM-017
+- Context: Memberships
+- Aggregate: Membership
+- Rule: A membership sold on a first-visit plan (`FirstVisitStartWithinDays` = N, DEC-419) carries the widest window it could end with and the latest day its term may start (`TermStartLatestOn` = purchase day + N). Its first consumed visit on a day not after that latest day starts the term that day and pulls the end in by the unused grace days, keeping any pause or extension already added; a first visit later than the latest day, or no visit at all, leaves the stored window as it is. The term is fixed at most once. A membership with no such rule is unchanged: its term starts on the purchase day. #10848.
+- Severity: High
+- Error Code: membership.plan_first_visit_start_invalid
 ### INV-MEM-003
 - Context: Memberships
 - Aggregate: Membership

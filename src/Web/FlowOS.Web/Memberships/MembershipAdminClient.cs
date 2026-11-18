@@ -106,13 +106,22 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
         => InScopeAsync<UpdateMembershipHandler, MembershipDto>(
             h => h.HandleAsync(new UpdateMembershipCommand(tenantId, new MembershipId(membershipId), planName, visits, isUnlimited, validFrom, validUntil), cancellationToken));
 
-    public Task<MembershipDto> SuspendMembershipAsync(TenantId tenantId, Guid membershipId, string reasonCode, CancellationToken cancellationToken)
-        => InScopeAsync<SuspendMembershipHandler, MembershipDto>(
-            h => h.HandleAsync(new SuspendMembershipCommand(tenantId, new MembershipId(membershipId), reasonCode), cancellationToken));
+    // The studio's day goes in so a membership with a pause allowance (DEC-418) counts the pause in the studio's days (#3066).
+    public async Task<MembershipDto> SuspendMembershipAsync(TenantId tenantId, Guid membershipId, string reasonCode, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        return await sp.GetRequiredService<SuspendMembershipHandler>().HandleAsync(
+            new SuspendMembershipCommand(tenantId, new MembershipId(membershipId), reasonCode, StudioToday(sp)), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<MembershipDto> ResumeMembershipAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken)
-        => InScopeAsync<ResumeMembershipHandler, MembershipDto>(
-            h => h.HandleAsync(new ResumeMembershipCommand(tenantId, new MembershipId(membershipId)), cancellationToken));
+    public async Task<MembershipDto> ResumeMembershipAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        return await sp.GetRequiredService<ResumeMembershipHandler>().HandleAsync(
+            new ResumeMembershipCommand(tenantId, new MembershipId(membershipId), StudioToday(sp)), cancellationToken).ConfigureAwait(false);
+    }
 
     public Task<MembershipDto> ExtendMembershipAsync(TenantId tenantId, Guid membershipId, DateTimeOffset newValidUntil, CancellationToken cancellationToken)
         => InScopeAsync<ExtendMembershipHandler, MembershipDto>(
