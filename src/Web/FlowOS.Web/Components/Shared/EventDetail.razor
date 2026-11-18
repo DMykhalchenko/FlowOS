@@ -85,6 +85,19 @@
     {
         <p class="ev-msg">@Localizer["Detail.EventNotFound"]</p>
     }
+    else if (SubstitutionStepShown)
+    {
+        @* D52-D1 (#10828, owner 18.11; boards Subst, DeskSubst) — the host's «Замінити» is a STEP of this sheet, not a sheet over it: the class's content gives way to «Заміна викладача» with «‹ <class title>» on top,
+           and «Назад» returns to the same class. It supersedes every role's body, because the host who can replace a leader is one person whichever of those bodies she would otherwise see. *@
+        <PageTitle>@_model.Title</PageTitle>
+        <div class="ev-step" @onkeydown="OnSubstitutionKey">
+            <button type="button" class="ev-up" name="substitution-up" @onclick="CloseSubstitution">
+                <FlowIcon Name="chevron-left" Size="16" />
+                <span>@_model.Title</span>
+            </button>
+            <SubstitutionHostSheet Inline="true" Actor="_actor!.Value" StudioTenantId="_model.TenantId!.Value" SlotId="SlotId" OnClose="CloseSubstitution" OnResolved="OnSubstitutionResolved" />
+        </div>
+    }
     else if (FollowerViewShown)
     {
         @* DEC-377 / #8350, behind Release.Calendar.FollowerDetail — a person who only FOLLOWS this class is shown the public view the board EventFollower draws, and nothing the
@@ -141,7 +154,7 @@
         {
             @LeaderCannotComeRow
         }
-        @if (_substitutionOpen && _canReplaceLeader && _actor is { } substitutionActor)
+        @if (_substitutionOpen && !_substitutionStep && _canReplaceLeader && _actor is { } substitutionActor)
         {
             @* DEC-255 D21-S1/S2 (#7432, boards EventOwner, Subst, DeskSubst) — the host's «Замінити» in the leader row opens the same sheet «Заміна викладача» the action «Марія не зможе → Замінити» opens. *@
             <SubstitutionHostSheet Actor="substitutionActor" StudioTenantId="_model!.TenantId!.Value" SlotId="SlotId" OnClose="CloseSubstitution" OnResolved="OnSubstitutionResolved" />
@@ -319,7 +332,7 @@
                 </div>
             }
         </header>
-        @if (_substitutionOpen && _canReplaceLeader && _actor is { } heroSubstitutionActor)
+        @if (_substitutionOpen && !_substitutionStep && _canReplaceLeader && _actor is { } heroSubstitutionActor)
         {
             <SubstitutionHostSheet Actor="heroSubstitutionActor" StudioTenantId="_model!.TenantId!.Value" SlotId="SlotId" OnClose="CloseSubstitution" OnResolved="OnSubstitutionResolved" />
         }
@@ -1756,6 +1769,10 @@
     // the flag is off. In the second combination the viewer's own booking is cancelled from the band under the title, so the dock keeps the host's three keys.
     private FlowOS.Web.Booking.ClassRosterView? _ownerRoster;
     private bool _ownerYouLead;
+    // D52-D1 (#10828): from 1024 px the host's «Замінити» is a step of the class's own sheet — see the branch of the view chain that draws it. Below that the sheet over the class stays, as the phone boards
+    // (Subst) draw it: the browser is asked once, when the entry is pressed.
+    private bool SubstitutionStepShown => _substitutionOpen && _substitutionStep && _canReplaceLeader && _actor is not null && _model is { TenantId: not null };
+
     private bool OwnerRole => _ownerRoster is not null;
     private bool OwnerViewShown => OwnerRole && _step == Step.None;
 
@@ -2203,7 +2220,38 @@ else if (payOptions.Length == 1)
         && model is { TenantId: not null } m && !string.IsNullOrEmpty(m.InstructorDisplayName) && m.StartUtc > nowUtc
         && m.Status is nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen) or nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Paused)
             or nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Alarm);
-    private void OpenSubstitution() => _substitutionOpen = true;
+    private bool _substitutionStep;
+    private IJSObjectReference? _viewportModule;
+
+    private async Task OpenSubstitution()
+    {
+        _substitutionStep = await IsDeskAsync();
+        _substitutionOpen = true;
+    }
+
+    // «Phone or desk» is answered once, by the browser (1024 px, the panel's own line). Where it cannot be asked — no JS, a test host that did not set it up — the answer is «phone»: the sheet, as before.
+    private async Task<bool> IsDeskAsync()
+    {
+        _viewportModule ??= await OptionalJsModule.ImportAsync(JS, "viewport", Logger);
+        if (_viewportModule is null)
+            return false;
+
+        try
+        {
+            return await _viewportModule.InvokeAsync<bool>("isAtLeast", 1024);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or ObjectDisposedException or OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    // Escape inside the step goes back to the class, as the sheet's Escape closed the sheet.
+    private void OnSubstitutionKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            CloseSubstitution();
+    }
     private void CloseSubstitution() => _substitutionOpen = false;
     private async Task OnSubstitutionResolved()
     {
@@ -5839,6 +5887,9 @@ else if (payOptions.Length == 1)
         Dock.Exit(_dockToken);
         _terminalPollCts?.Cancel();
         _terminalPollCts?.Dispose();
+
+        if (_viewportModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _viewportModule.DisposeAsync());
 
         if (_stepScrollModule is null)
             return;

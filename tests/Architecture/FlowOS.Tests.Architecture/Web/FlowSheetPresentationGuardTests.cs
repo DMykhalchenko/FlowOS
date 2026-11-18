@@ -6,8 +6,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// <c>FlowSheet</c> is the panel by default; a caller that wants the centred window says <c>Centered="true"</c>, and every such call site is named here with its kind.
 ///
 /// The list is a ratchet, not a licence: a new <c>Centered</c> site that is not on it fails the build (draw it as a panel, or put it here with the reason a window is right), and an entry whose
-/// site no longer says <c>Centered</c> fails too, so the list names what exists. Two kinds are debts and exist to shrink — <see cref="Kind.Tool"/> (layer 3c: crop, map, time, option picker as steps of
-/// the panel) and <see cref="Kind.Stacked"/> (layer 3b: a sheet that opens a sheet becomes a step of one panel) — the other two (<see cref="Kind.Confirmation"/>, <see cref="Kind.ShortChoice"/>)
+/// site no longer says <c>Centered</c> fails too, so the list names what exists. Two kinds are debts and exist to shrink — <see cref="Kind.Tool"/> (layer 3c: map and the pickers become steps or popovers of the panel they were opened from) — the other two (<see cref="Kind.Confirmation"/>, <see cref="Kind.ShortChoice"/>)
 /// are what the rule keeps.
 /// </summary>
 public sealed class FlowSheetPresentationGuardTests
@@ -22,9 +21,6 @@ public sealed class FlowSheetPresentationGuardTests
 
         /// <summary>A self-contained instrument (crop, map, time, option picker, help). Debt: a step of the panel it was opened from (layer 3c).</summary>
         Tool,
-
-        /// <summary>A sheet that is opened over another sheet or over a panel. Debt: a step that replaces the content of the one panel it was opened from (layer 3b; HallRulesSheet is done, SubstitutionHostSheet is the one left).</summary>
-        Stacked,
     }
 
     private static readonly IReadOnlyDictionary<string, (int Count, Kind Kind)> Allowed = new Dictionary<string, (int, Kind)>(StringComparer.Ordinal)
@@ -64,8 +60,6 @@ public sealed class FlowSheetPresentationGuardTests
         ["Components/Shared/HelpSheet.razor"] = (1, Kind.Tool),
         ["Components/Shared/OptionPicker.razor"] = (1, Kind.Tool),
         ["Components/Shared/PushHowToSheet.razor"] = (1, Kind.Tool),
-
-        ["Components/Shared/SubstitutionHostSheet.razor"] = (1, Kind.Stacked),
     };
 
     private static readonly string WebRoot = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");

@@ -56,6 +56,39 @@ public sealed class SubstitutionHostSheetTests : FlowOSTestContext
 
     private DockKey DockKeyOf(string label) => Services.GetRequiredService<ShellDockState>().Current!.Keys!.Single(k => k.Label == label);
 
+    // D52-D1 (#10828): opened from a class sheet it is a STEP of that panel — no sheet of its own, and «Назад» stays in the panel's foot, so it is a plain key (a foot drops the Exit role).
+    [Fact]
+    public void Inline_IsAStepOfThePanel_NoSheetOfItsOwn_AndBackIsAPlainKey()
+    {
+        _client.GetForHostAsync(Actor, Studio, SlotId, Arg.Any<CancellationToken>()).Returns(Task.FromResult<SubstitutionSheetView?>(View()));
+        var cut = Render<SubstitutionHostSheet>(p => p
+            .Add(x => x.Actor, Actor)
+            .Add(x => x.StudioTenantId, Studio)
+            .Add(x => x.SlotId, SlotId)
+            .Add(x => x.Inline, true)
+            .Add(x => x.OnClose, EventCallback.Factory.Create(this, () => _closed++)));
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".shs-leader").Count));
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
+
+        var back = Services.GetRequiredService<ShellDockState>().Current!.Keys!.First();
+        Assert.Equal("Back", back.Label);
+        Assert.NotEqual(DockRoles.Exit, back.Role);
+
+        // The panel's foot draws these very keys as round keys (D52-D1: «Назад · Запросити»): each is an ar-key with its ar-circle.
+        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+        Assert.Equal(["Back", "Ask"], keys.Select(k => k.Label));
+        var foot = Render<ActionRow>(p => p.Add(r => r.Keys, keys).Add(r => r.Variant, "foot"));
+        var round = foot.FindAll("button.ar-key");
+        Assert.Equal(keys.Select(k => k.Label), round.Select(k => k.GetAttribute("aria-label")));
+        Assert.All(round, k => Assert.NotNull(k.QuerySelector(".ar-circle")));
+
+        // The negative control: the sheet form keeps the Exit key, as before.
+        var sheet = RenderSheet(View());
+        sheet.WaitForAssertion(() => Assert.Equal(3, sheet.FindAll(".shs-leader").Count));
+        Assert.Equal(DockRoles.Exit, Services.GetRequiredService<ShellDockState>().Current!.Keys!.First().Role);
+    }
+
     [Fact]
     public void TheLeaders_AreListedWithTheirState_AndABusyOneIsInactive()
     {

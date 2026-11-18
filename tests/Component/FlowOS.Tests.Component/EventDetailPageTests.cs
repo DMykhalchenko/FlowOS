@@ -8791,9 +8791,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     // ── DEC-255 D21-S1 (#7432, #10377, board EventOwner) — the host's «Замінити» in the leader row, only where ScheduleSlot.ReplaceLeader would accept it ──────────
 
+    // D52-D1 (#10828): from 1024 px the host's «Замінити» is a step of the class sheet, below it the sheet over the class stays; the browser answers once, when the entry is pressed.
+    private void TheWindowIsWide(bool wide) =>
+        JSInterop.SetupModule($"./js/viewport.js?v={FlowOS.Web.AssetVersion.Current}").Setup<bool>("isAtLeast", 1024).SetResult(wide);
+
     [Fact]
     public void TheHostsReplaceEntry_OpensTheSheetOfTheReplacement()
     {
+        TheWindowIsWide(true);
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
@@ -8807,11 +8812,80 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.Find(".eov-replace").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs")));
+        // D52-D1 (#10828): a STEP of this sheet — the class's content is gone while it is open, no sheet of its own is drawn, and «‹ title» goes back to the same class.
+        Assert.Empty(cut.FindAll(".eov"));
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
+        Assert.NotEmpty(cut.FindAll("button[name='substitution-up']"));
+
+        cut.Find("button[name='substitution-up']").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".shs"));
+    }
+
+    // The step registers «Назад» as a plain key (a panel's foot drops the Exit role); the round-key drawing of both keys is asserted with the leaders in SubstitutionHostSheetTests.
+    [Fact]
+    public void TheSubstitutionStep_RegistersBackAsAPlainKeyOfThePanelsFoot()
+    {
+        TheWindowIsWide(true);
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        var cut = RenderAsHost(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-replace")));
+        cut.Find(".eov-replace").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs")));
+
+        var back = Services.GetRequiredService<ShellDockState>().Current!.Keys![0];
+        Assert.Equal("Back", back.Label);
+        Assert.NotEqual(DockRoles.Exit, back.Role);
+    }
+
+    [Fact]
+    public void Escape_InTheSubstitutionStep_GoesBackToTheClass()
+    {
+        TheWindowIsWide(true);
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        var cut = RenderAsHost(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-replace")));
+        cut.Find(".eov-replace").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs")));
+
+        cut.Find(".ev-step").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".shs"));
+    }
+
+    // The negative half, and the guard against the step spreading to a phone: below 1024 px the entry opens the SHEET over the class — the class stays drawn under it, there is no «‹ title», no step.
+    [Fact]
+    public void BelowTheDesk_TheReplaceEntryOpensTheSheetOverTheClass_NotAStep()
+    {
+        TheWindowIsWide(false);
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(OwnerLeadsModel(id, tenantId));
+        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        var cut = RenderAsHost(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-replace")));
+
+        cut.Find(".eov-replace").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs")));
+        Assert.NotEmpty(cut.FindAll(".fsh-sheet"));
+        Assert.NotEmpty(cut.FindAll(".eov"));
+        Assert.Empty(cut.FindAll("button[name='substitution-up']"));
+        Assert.Equal(DockRoles.Exit, Services.GetRequiredService<ShellDockState>().Current!.Keys!.First().Role);
     }
 
     [Fact]
     public void AHostWhoNeitherLeadsNorIsBooked_HasTheReplaceEntryOnTheTeachersRow_AndItOpensTheSheet()
     {
+        TheWindowIsWide(true);
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
@@ -8824,6 +8898,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".eov"));   // the old body, which has no «Веде» row of the owner view
         cut.Find(".ev-person-replace").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs")));
+        Assert.Empty(cut.FindAll(".ev-hero"));       // the body of the class gives way to the step, here too
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
     }
 
     [Fact]
