@@ -2791,6 +2791,24 @@
   <data name="Payments.DebtRemind" xml:space="preserve">
     <value>Нагадати</value>
   </data>
+  <data name="Payments.DebtWord" xml:space="preserve">
+    <value>борг</value>
+  </data>
+  <data name="Payments.DebtHeadUnpaid" xml:space="preserve">
+    <value>не оплачено</value>
+  </data>
+  <data name="Payments.DebtHeadPartial" xml:space="preserve">
+    <value>оплачено частково</value>
+  </data>
+  <data name="Payments.DebtRemindRow" xml:space="preserve">
+    <value>Нагадування</value>
+  </data>
+  <data name="Payments.DebtRemindRule" xml:space="preserve">
+    <value>не частіше за раз на добу</value>
+  </data>
+  <data name="Payments.ReceivedHow" xml:space="preserve">
+    <value>Як отримано</value>
+  </data>
   <data name="Payments.DebtHide" xml:space="preserve">
     <value>Прибрати</value>
   </data>

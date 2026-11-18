@@ -2791,6 +2791,24 @@
   <data name="Payments.DebtRemind" xml:space="preserve">
     <value>Remind</value>
   </data>
+  <data name="Payments.DebtWord" xml:space="preserve">
+    <value>debt</value>
+  </data>
+  <data name="Payments.DebtHeadUnpaid" xml:space="preserve">
+    <value>unpaid</value>
+  </data>
+  <data name="Payments.DebtHeadPartial" xml:space="preserve">
+    <value>partly paid</value>
+  </data>
+  <data name="Payments.DebtRemindRow" xml:space="preserve">
+    <value>Reminders</value>
+  </data>
+  <data name="Payments.DebtRemindRule" xml:space="preserve">
+    <value>at most once a day</value>
+  </data>
+  <data name="Payments.ReceivedHow" xml:space="preserve">
+    <value>Received how</value>
+  </data>
   <data name="Payments.DebtHide" xml:space="preserve">
     <value>Hide</value>
   </data>
