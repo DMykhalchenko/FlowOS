@@ -1,0 +1,97 @@
+using FlowOS.Web.Components.Pages.Account;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #7363 (boards Welcome, WelcomePasskey, SignInMore; owner 18.11) — on a phone the door opens on a choice: «Телефон», «Ключ доступу»,
+// the line for the other ways, UA · EN. «Телефон» leads to ?step=phone, a plain link, so the browser's Back returns to the choice.
+// From 768 px the field and the ways stand in the open (board DeskSignIn): one DOM, CSS decides — so the open ways and the field
+// are asserted to be in the same markup as the choice.
+public sealed class SignInChoiceScreenTests : FlowOSTestContext
+{
+    private void Open(string path)
+    {
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider("Google", "Facebook"));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost" + path);
+    }
+
+    [Fact]
+    public void TheFirstState_IsTheChoice_WithPhoneAKeyAndTheLanguageSwitch()
+    {
+        Open("/account/sign-in?returnUrl=%2Fs%2Fdemo");
+
+        var cut = Render<SignInPage>();
+
+        Assert.NotNull(cut.Find("[data-testid=auth-welcome]"));
+        var phone = cut.Find("[data-testid=welcome-phone]").GetAttribute("href");
+        Assert.Contains("step=phone", phone);
+        Assert.Contains("returnUrl=%2Fs%2Fdemo", phone);
+        Assert.NotEmpty(cut.FindAll(".auth-welcome .aw-default[data-passkey=sign-in]"));
+        Assert.NotEmpty(cut.FindAll("[data-testid=welcome-faceid][data-passkey=sign-in]"));
+        Assert.NotEmpty(cut.FindAll(".auth-welcome-lang"));
+    }
+
+    [Fact]
+    public void TheDesktopDoor_StaysInTheSameMarkup_FieldAndOpenWays()
+    {
+        Open("/account/sign-in");
+
+        var cut = Render<SignInPage>();
+
+        Assert.NotNull(cut.Find("input[name=PhoneNumber]"));
+        Assert.Contains("Continue with Google", cut.Find(".auth-ways").TextContent);
+    }
+
+    [Fact]
+    public void TheNumberStep_HasNoChoice_AndABackLinkToItWithTheReturnAddressKept()
+    {
+        Open("/account/sign-in?step=phone&returnUrl=%2Fs%2Fdemo");
+
+        var cut = Render<SignInPage>();
+
+        Assert.Empty(cut.FindAll("[data-testid=auth-welcome]"));
+        var back = cut.Find("[data-testid=auth-back]").GetAttribute("href");
+        Assert.DoesNotContain("step=", back);
+        Assert.Contains("returnUrl=%2Fs%2Fdemo", back);
+    }
+
+    [Fact]
+    public void ARefusal_IsAnsweredOnTheNumberStep_NotOnTheChoice()
+    {
+        Open("/account/sign-in?error=invalid&phone=%2B380671234567");
+
+        var cut = Render<SignInPage>();
+
+        Assert.Empty(cut.FindAll("[data-testid=auth-welcome]"));
+        Assert.NotEmpty(cut.FindAll("[data-testid=auth-back]"));
+    }
+
+    [Fact]
+    public void TheCodeStep_HasNeitherChoiceNorBack()
+    {
+        Open("/account/sign-in?phase=code");
+
+        var cut = Render<SignInPage>();
+
+        Assert.Empty(cut.FindAll("[data-testid=auth-welcome]"));
+        Assert.Empty(cut.FindAll("[data-testid=auth-back]"));
+    }
+
+    [Fact]
+    public void TheOtherWaysLine_OpensTheSheet_WithoutAPasskeyRow_AndWithGoogleAndEmail()
+    {
+        Open("/account/sign-in");
+        var cut = Render<SignInPage>();
+
+        cut.Find("[data-testid=welcome-more]").Click();
+
+        var sheet = cut.WaitForElement(".ws-sheet");
+        Assert.Empty(sheet.QuerySelectorAll("[data-passkey=sign-in]"));
+        Assert.Contains("Google", sheet.TextContent);
+        Assert.Contains("Facebook", sheet.TextContent);
+        Assert.Contains("E-mail", sheet.TextContent);
+    }
+}

@@ -22,4 +22,6 @@ A row for a way the host has not configured is not drawn (D52-S5 «нет дан
 
 **Parameters:** `Title`, `Subtitle` (the class being booked), `PersonName` + `PersonPhotoSrc` (the person's card for «В обране» — the name is not declined, D52-E5, so the title never carries it), `ReturnUrl`, `OnClose`.
 
+**The door's own sheet (#7363, board `SignInMore`).** The phone's choice screen of `/account/sign-in` opens this component for «Інші способи»: `ShowPasskey=false` (the passkey is a button of the screen), `ShowFacebook=true` (a row where the Facebook scheme is configured, to `/account/facebook-challenge`), `ShowLanguage=false` (UA · EN stand on the screen), `Footnote` (the note under the rows). The defaults keep the public-page sheet as it was.
+
 **Limits.** The passkey row cannot be driven end to end in a headless browser (no authenticator); its trigger and return address are asserted, the ceremony is `passkey.js`'s own. The Telegram completion returning to `ReturnUrl` needs the bot and is verified through the start's cookie (integration test), not through a real confirmation.

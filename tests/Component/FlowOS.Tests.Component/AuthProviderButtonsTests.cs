@@ -91,6 +91,8 @@ public sealed class AuthProviderButtonsTests : FlowOSTestContext
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider("Google"));
 
+        // The number step: the choice screen (board Welcome) carries the passkey as its own button, the step after it does not.
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/account/sign-in?step=phone");
         var cut = Render<SignInPage>();
 
         Assert.Empty(cut.FindAll("[data-passkey='sign-in']"));
