@@ -9976,6 +9976,21 @@
   <data name="Shop.Panel.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Shop.Panel.Product" xml:space="preserve">
+    <value>Product</value>
+  </data>
+  <data name="Shop.Panel.Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Shop.Panel.Availability" xml:space="preserve">
+    <value>Availability</value>
+  </data>
+  <data name="Shop.Panel.Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Shop.Panel.Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
   <data name="EditMembership.LoadError" xml:space="preserve">
     <value>Could not load the membership</value>
   </data>

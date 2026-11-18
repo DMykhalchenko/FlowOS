@@ -95,22 +95,18 @@
         }
         @foreach (var p in _products)
         {
-            <a class="shp-product" href="@($"/admin/shop/products/{p.Id}/edit")" data-testid="shop-product">
-                <span class="shp-thumb" aria-hidden="true">
-                    @if (p.ImageRef is { Length: > 0 } imageRef)
-                    {
-                        <img src="/media/@imageRef" alt="" />
-                    }
-                </span>
-                <span class="shp-product-body">
-                    <span class="shp-product-name">@p.Name</span>
-                    @if (p.IsLowStock)
-                    {
-                        <span class="shp-low">@Localizer["Shop.Page.LowLeft", p.StockCount]</span>
-                    }
-                </span>
-                <span class="shp-price">@PublicPriceDisplay.Format(p.PriceKopecks)</span>
+            var product = p;
+            @* Below 1024 px the row is the link it always was; from 1024 px the same row opens the right panel (board DeskShopProduct, #10601) — two elements and a media query, because a link cannot decide by width. *@
+            <a class="shp-product shp-product--link" href="@($"/admin/shop/products/{p.Id}/edit")" data-testid="shop-product">
+                @ProductRow(p)
             </a>
+            <button type="button" class="shp-product shp-product--open @(_selectedProduct?.Id == p.Id ? "shp-product--on" : string.Empty)" aria-haspopup="dialog" data-testid="shop-product-open" @onclick="() => SelectProduct(product)">
+                @ProductRow(p)
+            </button>
+        }
+        @if (_selectedProduct is { } chosen)
+        {
+            <ShopProductPanel Product="chosen" OnClose="CloseProduct" />
         }
     }
 </section>
@@ -200,6 +196,30 @@
     }
 
     private void CloseSelected() => _selected = null;
+
+    private RenderFragment ProductRow(ProductDto p) => @<text>
+        <span class="shp-thumb" aria-hidden="true">
+            @if (p.ImageRef is { Length: > 0 } imageRef)
+            {
+                <img src="/media/@imageRef" alt="" />
+            }
+        </span>
+        <span class="shp-product-body">
+            <span class="shp-product-name">@p.Name</span>
+            @if (p.IsLowStock)
+            {
+                <span class="shp-low">@Localizer["Shop.Page.LowLeft", p.StockCount]</span>
+            }
+        </span>
+        <span class="shp-price">@PublicPriceDisplay.Format(p.PriceKopecks)</span>
+    </text>;
+
+    private ProductDto? _selectedProduct;
+
+    private void SelectProduct(ProductDto product) => _selectedProduct = product;
+
+    private void CloseProduct() => _selectedProduct = null;
+
 
     // «Видати» in the panel: a paid order is handed over there and then; an unpaid one hands over to the sheet where the money is taken first.
     private async Task PanelIssueAsync()

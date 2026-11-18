@@ -227,3 +227,30 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
+
+/* The product row is a link below 1024px and the opener of the right panel from there (board DeskShopProduct). */
+.shp-product--open {
+    display: none;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-row);
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.shp-product--on {
+    background: color-mix(in srgb, var(--sumi) 7%, transparent);
+}
+
+@media (min-width: 1024px) {
+    .shp-product--link {
+        display: none;
+    }
+
+    .shp-product--open {
+        display: flex;
+    }
+}

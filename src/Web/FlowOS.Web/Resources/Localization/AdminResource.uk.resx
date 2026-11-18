@@ -9976,6 +9976,21 @@
   <data name="Shop.Panel.Cancel" xml:space="preserve">
     <value>Скасувати</value>
   </data>
+  <data name="Shop.Panel.Product" xml:space="preserve">
+    <value>Товар</value>
+  </data>
+  <data name="Shop.Panel.Price" xml:space="preserve">
+    <value>Ціна</value>
+  </data>
+  <data name="Shop.Panel.Availability" xml:space="preserve">
+    <value>Наявність</value>
+  </data>
+  <data name="Shop.Panel.Category" xml:space="preserve">
+    <value>Категорія</value>
+  </data>
+  <data name="Shop.Panel.Edit" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
   <data name="EditMembership.LoadError" xml:space="preserve">
     <value>Не вдалося завантажити абонемент</value>
   </data>
