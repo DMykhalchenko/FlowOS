@@ -949,6 +949,13 @@ This is a source of truth for:
 - Rule: A membership sold on a first-visit plan (`FirstVisitStartWithinDays` = N, DEC-419) carries the widest window it could end with and the latest day its term may start (`TermStartLatestOn` = purchase day + N). Its first consumed visit on a day not after that latest day starts the term that day and pulls the end in by the unused grace days, keeping any pause or extension already added; a first visit later than the latest day, or no visit at all, leaves the stored window as it is. The term is fixed at most once. A membership with no such rule is unchanged: its term starts on the purchase day. #10848.
 - Severity: High
 - Error Code: membership.plan_first_visit_start_invalid
+
+### INV-MEM-018
+- Context: Memberships (enforced by a Web outbox handler across Booking and Memberships)
+- Aggregate: Membership
+- Rule: A cancellation by the participant after the studio's cancellation window (`BookingCancelled` with `WithoutRefund`, DEC-274) of a booking paid from a membership takes exactly one visit from that membership, once per booking (the booking id is the visit's key) — never inside the window, never from an unlimited membership, and never as a failure when the membership is spent, past its term, paused or not yet started (then it takes nothing). DEC-420, #10849.
+- Severity: High
+- Error Code: none (the handler takes a visit or nothing; it never refuses the event)
 ### INV-MEM-003
 - Context: Memberships
 - Aggregate: Membership

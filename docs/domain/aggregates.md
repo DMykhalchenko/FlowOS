@@ -387,6 +387,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - membership cannot be used outside validity window
   - consumed visits cannot exceed allowance
   - suspend/resume transitions follow the table below
+  - a participant's own cancellation after the studio's window takes one visit from the membership the booking was paid from, once per booking, nothing from an unlimited one (INV-MEM-018, DEC-420)
   - a membership sold on a first-visit plan starts its term at the first consumed visit, no later than N days after purchase; issued with the widest window, fixed by the first visit, never by a job (INV-MEM-017, DEC-419)
   - a membership issued from a plan with a pause allowance can be paused only while some of it is left, and a resume moves `ValidUntil` later by the days actually paused, capped at what was left (INV-MEM-016, DEC-418); no allowance = the old behaviour
   - a visit is drawn once per attendance (`AttendanceId` alone is the dedupe key — the aggregate checks it, and the unique index on `attendance_id` backs it across memberships)
