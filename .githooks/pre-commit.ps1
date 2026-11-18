@@ -325,6 +325,39 @@ if ($stagedPyFiles) {
     }
 }
 
+# Shell formatting (#10795). `./dev.ps1 ci` runs `shfmt -l` over every tracked .sh and always blocks, and
+# nothing local formatted a staged .sh before this: a `( cmd & )` that shfmt prints as `(cmd &)` passed every
+# local check and turned `main` red for every open PR (#10793). Same shape as the Python pass above: reformat in
+# place and restage. shfmt reads its indent from .editorconfig. It is found the way dev.ps1 finds it — the
+# repo-local `.flowos-tooling/bin` first (which `./dev.ps1 setup` fills; it is NOT on PATH), then PATH — and a
+# missing shfmt BLOCKS with the install line rather than skipping, for the reason #4879 gave for ruff: a silent
+# skip reproduces the gap. shellcheck stays CI-only (it judges, it does not rewrite).
+$stagedShFiles = git diff --cached --name-only --diff-filter=ACMR | Where-Object { $_ -like "*.sh" }
+if ($stagedShFiles) {
+    Write-Host "FlowOS pre-commit: formatting staged shell files (shfmt)"
+    $shfmtCmd = $null
+    $repoShfmt = Join-Path $repoRoot ".flowos-tooling/bin/shfmt"
+    if (Test-Path -LiteralPath $repoShfmt) { $shfmtCmd = $repoShfmt }
+    else {
+        $found = Get-Command "shfmt" -ErrorAction SilentlyContinue
+        if ($found) { $shfmtCmd = $found.Source }
+    }
+    if (-not $shfmtCmd) {
+        throw "FlowOS pre-commit: shfmt not found — cannot format staged .sh file(s) ($($stagedShFiles -join ', ')). Install with './dev.ps1 setup' (a sudo-free binary into .flowos-tooling/bin; in a git worktree copy that folder from the main checkout). Do not bypass with --no-verify."
+    }
+    $absoluteShPaths = @($stagedShFiles | ForEach-Object { Join-Path $repoRoot $_ })
+    & $shfmtCmd -w @absoluteShPaths
+    if ($LASTEXITCODE -ne 0) {
+        throw "shfmt failed on staged .sh file(s)."
+    }
+    foreach ($file in $stagedShFiles) {
+        & git add -- $file
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to restage formatted file '$file'."
+        }
+    }
+}
+
 $allStagedFiles = & git diff --cached --name-only 2>$null
 $compilableExts = @('.cs', '.razor', '.csproj', '.props', '.targets')
 $hasCompilable = $allStagedFiles | Where-Object { $compilableExts -contains [IO.Path]::GetExtension($_).ToLower() }
