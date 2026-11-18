@@ -151,6 +151,7 @@ public sealed class CreateProductPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
         Assert.Empty(cut.FindAll("input[name=product-name]"));
+        Assert.False(cut.FindComponent<FlowOS.Web.Components.Shared.FlowCreatePanel>().Instance.CanSave);
 
         cut.Find("[role=alert] button").Click();
 
