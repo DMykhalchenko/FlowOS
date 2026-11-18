@@ -100,13 +100,6 @@
                                Type="number"
                                @bind-Value="_model.PriceText" />
 
-                @* D52 board PlanNew / PlanNewUnlim (#10847): «Пауза, днів» — 0 sells no pause, empty keeps the plan without a rule. *@
-                <FlowLineField Label="@Localizer["CreateMembershipPlan.PauseDays"]"
-                               Name="plan-pause-days"
-                               Type="number"
-                               @bind-Value="_model.PauseDaysText" />
-                <p class="cmp-pause-hint">@Localizer["CreateMembershipPlan.PauseHint"]</p>
-
                 <div class="cmp-scope" role="group" aria-labelledby="cmp-scope-title">
                     <div class="cmp-scope__head">
                         <span id="cmp-scope-title" class="cmp-scope__title">@Localizer["CreateMembershipPlan.Scope"]</span>
@@ -129,6 +122,34 @@
                         <span class="cmp-scope__seen-areas">@SeenByAreas</span>
                     </div>
                 </div>
+
+                @* Board PlanNewTerms (#10848, DEC-419): «Початок строку» follows «Діє на», «Пауза» follows it. *@
+                <div class="cmp-start" role="group" aria-labelledby="cmp-start-title">
+                    <div class="cmp-scope__head">
+                        <span id="cmp-start-title" class="cmp-scope__title">@Localizer["CreateMembershipPlan.TermStart"]</span>
+                        <span class="cmp-scope__hint">@Localizer["CreateMembershipPlan.TermStartHint"]</span>
+                    </div>
+                    <FlowSegmented AriaLabel="@Localizer["CreateMembershipPlan.TermStart"]"
+                                   Items="@TermStartLabels"
+                                   ActiveIndex="@(_startsAtFirstVisit ? 1 : 0)"
+                                   ActiveIndexChanged="OnTermStartChanged"
+                                   Filled="true" />
+                    @if (_startsAtFirstVisit)
+                    {
+                        <FlowLineField Label="@Localizer["CreateMembershipPlan.FirstVisitWithin"]"
+                                       Name="plan-first-visit-within"
+                                       Type="number"
+                                       @bind-Value="_model.FirstVisitWithinText" />
+                        <p class="cmp-pause-hint">@string.Format(CultureInfo.CurrentCulture, Localizer["CreateMembershipPlan.FirstVisitHint"].Value, string.IsNullOrWhiteSpace(_model.FirstVisitWithinText) ? "N" : _model.FirstVisitWithinText)</p>
+                    }
+                </div>
+
+                @* D52 board PlanNew / PlanNewUnlim (#10847): «Пауза, днів» — 0 sells no pause, empty keeps the plan without a rule. *@
+                <FlowLineField Label="@Localizer["CreateMembershipPlan.PauseDays"]"
+                               Name="plan-pause-days"
+                               Type="number"
+                               @bind-Value="_model.PauseDaysText" />
+                <p class="cmp-pause-hint">@Localizer["CreateMembershipPlan.PauseHint"]</p>
 
                 @* Owner 2026-11-18 (#8312): a new plan is always on sale — the board PlanNew draws no «Статус». A plan is withdrawn, and put back, by an edit. *@
                 @if (IsEdit)
@@ -180,6 +201,7 @@
     // D21-K5: a plan stored before the 1–100 / 1–365 bounds is judged only on the fields the person changes, so its price can be edited alone.
     private int? _loadedVisitCount;
     private int? _loadedValidityDays;
+    private bool _startsAtFirstVisit;
     private bool _loadedIsActive = true;
 
     private readonly CreateMembershipPlanModel _model = new();
@@ -210,6 +232,8 @@
 
     private void OnTypeChanged(int index) => _isUnlimited = index == 1;
     private void ToggleScope(PlanScope area) => _scope ^= area;
+    private string[] TermStartLabels => [Localizer["CreateMembershipPlan.TermStartPurchase"], Localizer["CreateMembershipPlan.TermStartFirstVisit"]];
+    private void OnTermStartChanged(int index) => _startsAtFirstVisit = index == 1;
     private void OnStatusChanged(int index) => _isActive = index == 0;
 
     private string MessageClass => _isSuccess
@@ -230,7 +254,8 @@
         _serverErrors.Map(DomainErrorFields.Names.Name, _model, nameof(CreateMembershipPlanModel.Name))
             .Map(DomainErrorFields.Names.Validity, _model, nameof(CreateMembershipPlanModel.ValidityDaysText))
             .Map(DomainErrorFields.Names.Price, _model, nameof(CreateMembershipPlanModel.PriceText))
-            .Map(DomainErrorFields.Names.Pause, _model, nameof(CreateMembershipPlanModel.PauseDaysText));
+            .Map(DomainErrorFields.Names.Pause, _model, nameof(CreateMembershipPlanModel.PauseDaysText))
+            .Map(DomainErrorFields.Names.FirstVisitStart, _model, nameof(CreateMembershipPlanModel.FirstVisitWithinText));
         if (_isUnlimited)
             _serverErrors.Unmap(DomainErrorFields.Names.Visits);
         else
@@ -293,6 +318,8 @@
         _model.ValidityDaysText = plan.ValidityDays.ToString(CultureInfo.InvariantCulture);
         _model.PriceText = Money.FromKopecks(plan.PriceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
         _model.PauseDaysText = plan.PauseDaysAllowed?.ToString(CultureInfo.InvariantCulture);
+        _startsAtFirstVisit = plan.FirstVisitStartWithinDays is not null;
+        _model.FirstVisitWithinText = plan.FirstVisitStartWithinDays?.ToString(CultureInfo.InvariantCulture);
         _scope = plan.Scope;
         _isActive = plan.IsActive;
         _loadedIsActive = plan.IsActive;
@@ -357,6 +384,18 @@
             pauseDays = parsedPause;
         }
 
+        int? firstVisitWithin = null;
+        if (_startsAtFirstVisit)
+        {
+            if (!int.TryParse(_model.FirstVisitWithinText, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedWithin) || parsedWithin < 1 || parsedWithin > MembershipPlan.FirstVisitStartDaysMax)
+            {
+                Reject(DomainErrorCodes.Membership.PlanFirstVisitStartInvalid);
+                return;
+            }
+
+            firstVisitWithin = parsedWithin;
+        }
+
         if ((_scope & PlanScopes.Applied) == 0)
         {
             Reject(DomainErrorCodes.Membership.PlanScopeInvalid);
@@ -374,13 +413,13 @@
             if (IsEdit)
             {
                 await MembershipClient.UpdatePlanAsync(
-                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, new PlanPauseAllowanceEdit(pauseDays));
+                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, new PlanPauseAllowanceEdit(pauseDays), new PlanFirstVisitStartEdit(firstVisitWithin));
                 planId = PlanId;
             }
             else
             {
                 var created = await MembershipClient.CreatePlanAsync(
-                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, pauseDays);
+                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, pauseDays, firstVisitWithin);
                 planId = created.Id;
             }
 
@@ -430,5 +469,7 @@
         public string? PriceText { get; set; }
 
         public string? PauseDaysText { get; set; }
+
+        public string? FirstVisitWithinText { get; set; }
     }
 }

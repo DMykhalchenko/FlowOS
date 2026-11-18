@@ -383,6 +383,86 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         });
     }
 
+    // Board PlanNewTerms (#10848, DEC-419): «З першого заняття» opens «Не пізніше, днів після купівлі»; «З дня купівлі» sends no rule.
+    [Fact]
+    public void Create_FromThePurchase_SendsNoFirstVisitWindow()
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+
+        cut.Find("input[name=plan-name]").Change("8 visits a month");
+        cut.Find("input[name=plan-visits]").Change("8");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("1200");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.CreateCalled);
+            Assert.Null(_client.CreatedFirstVisitWithin);
+        });
+        Assert.Empty(cut.FindAll("input[name=plan-first-visit-within]"));
+    }
+
+    [Fact]
+    public void Create_FromTheFirstVisit_SendsTheLatestStart()
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+
+        cut.Find("input[name=plan-name]").Change("8 visits a month");
+        cut.Find("input[name=plan-visits]").Change("8");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("1200");
+        cut.FindAll("[role=group][aria-labelledby=cmp-start-title] button, [role=group][aria-labelledby=cmp-start-title] [role=tab]")[1].Click();
+        cut.Find("input[name=plan-first-visit-within]").Change("7");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.CreateCalled);
+            Assert.Equal(7, _client.CreatedFirstVisitWithin);
+        });
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("0")]
+    [InlineData("61")]
+    public void Create_FromTheFirstVisit_WithoutAValidLatestStart_IsRefusedAndNotSent(string text)
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+
+        cut.Find("input[name=plan-name]").Change("8 visits a month");
+        cut.Find("input[name=plan-visits]").Change("8");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("1200");
+        cut.FindAll("[role=group][aria-labelledby=cmp-start-title] button, [role=group][aria-labelledby=cmp-start-title] [role=tab]")[1].Click();
+        cut.Find("input[name=plan-first-visit-within]").Change(text);
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Contains("between 1 and 60", cut.Markup));
+        Assert.False(_client.CreateCalled);
+    }
+
+    [Fact]
+    public void Edit_LoadsTheStoredFirstVisitWindow_AndSwitchingBackClearsIt()
+    {
+        var id = Guid.NewGuid();
+        _client.Plans = [new MembershipPlanDto(id, "8 visits a month", 8, false, 30, 120000, true, FirstVisitStartWithinDays: 7)];
+
+        var cut = RenderEditPage(Guid.NewGuid(), id);
+        cut.WaitForAssertion(() =>
+            Assert.Equal("7", cut.Find("input[name=plan-first-visit-within]").GetAttribute("value")));
+
+        cut.FindAll("[role=group][aria-labelledby=cmp-start-title] button, [role=group][aria-labelledby=cmp-start-title] [role=tab]")[0].Click();
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.UpdateCalled);
+            Assert.Equal(new PlanFirstVisitStartEdit(null), _client.LastUpdateFirstVisitStart);
+        });
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCreatePage(Guid tenantId)
     {
         var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
@@ -501,6 +581,8 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         public bool LastUpdateCoversIndividual { get; private set; }
 
         public int? CreatedPauseDays { get; private set; }
+        public int? CreatedFirstVisitWithin { get; private set; }
+        public PlanFirstVisitStartEdit? LastUpdateFirstVisitStart { get; private set; }
         public PlanPauseAllowanceEdit? LastUpdatePause { get; private set; }
 
         public bool UpdateCalled { get; private set; }
@@ -525,7 +607,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             return Task.FromResult(Plans);
         }
 
-        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null)
+        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null)
         {
             CreateCalled = true;
             if (CreateThrows is not null)
@@ -534,6 +616,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             CreatedScope = scope;
             CreatedName = name;
             CreatedPauseDays = pauseDaysAllowed;
+            CreatedFirstVisitWithin = firstVisitStartWithinDays;
             CreatedVisitCount = visitCount;
             CreatedIsUnlimited = isUnlimited;
             CreatedValidityDays = validityDays;
@@ -541,13 +624,14 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             return Task.FromResult(new MembershipPlanDto(Guid.NewGuid(), name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
         }
 
-        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default, PlanPauseAllowanceEdit? pauseAllowance = null)
+        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default, PlanPauseAllowanceEdit? pauseAllowance = null, PlanFirstVisitStartEdit? firstVisitStart = null)
         {
             UpdateCalled = true;
             LastUpdateCoversIndividual = scope.HasFlag(PlanScope.Individual);
             LastUpdatePlanId = planId;
             LastUpdateName = name;
             LastUpdatePause = pauseAllowance;
+            LastUpdateFirstVisitStart = firstVisitStart;
             LastUpdateVisitCount = visitCount;
             return Task.FromResult(new MembershipPlanDto(planId, name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
         }
