@@ -229,7 +229,7 @@
         <p class="mp-plan-terms">@TermsLine(plan.VisitCount, plan.IsUnlimited)</p>
         @* «від дня оплати» is not decoration: the validity window is anchored to the day the money lands,
            so saying so is the difference between a term and a surprise. *@
-        <p class="mp-plan-terms">@Localizer["Purchase.Terms.Validity", plan.ValidityDays]</p>
+        <p class="mp-plan-terms">@ValidityTerms(plan.ValidityDays, plan.FirstVisitStartWithinDays)</p>
         <p class="mp-plan-price">@PublicPriceDisplay.Format(plan.PriceKopecks)</p>
     </div>;
 
@@ -246,12 +246,19 @@
         ? plan.Name
         : Localizer["Purchase.Title.Visits", plan.VisitCount];
 
+    // DEC-419 (#10848): a plan that starts the term at the first visit says so — and the latest start — before the money moves.
+    private string ValidityTerms(int validityDays, int? firstVisitWithinDays) => firstVisitWithinDays is { } within
+        ? Localizer["Purchase.Terms.ValidityFirstVisit", validityDays, within]
+        : Localizer["Purchase.Terms.Validity", validityDays];
+
     private string PriceLine(MembershipPlanDto plan)
     {
         var parts = new List<string> { PublicPriceDisplay.Format(plan.PriceKopecks) };
         if (!plan.IsUnlimited && plan.VisitCount > 0 && plan.PriceKopecks % plan.VisitCount == 0)
             parts.Add(Localizer["Purchase.PerVisit", PublicPriceDisplay.Format(plan.PriceKopecks / plan.VisitCount)]);
-        parts.Add(Localizer["Purchase.Validity", plan.ValidityDays]);
+        parts.Add(plan.FirstVisitStartWithinDays is null
+            ? Localizer["Purchase.Validity", plan.ValidityDays]
+            : Localizer["Purchase.ValidityFirstVisit", plan.ValidityDays]);
         return string.Join(" · ", parts);
     }
 
@@ -302,7 +309,7 @@
     private RenderFragment SnapshotCard(MembershipPurchaseDto purchase) => @<div class="mp-plan-card">
         <strong class="mp-plan-name">@purchase.PlanName</strong>
         <p class="mp-plan-terms">@TermsLine(purchase.VisitCount, purchase.IsUnlimited)</p>
-        <p class="mp-plan-terms">@Localizer["Purchase.Terms.Validity", purchase.ValidityDays]</p>
+        <p class="mp-plan-terms">@ValidityTerms(purchase.ValidityDays, purchase.FirstVisitStartWithinDays)</p>
         <p class="mp-plan-price">@PublicPriceDisplay.Format(purchase.PriceKopecks)</p>
     </div>;
 

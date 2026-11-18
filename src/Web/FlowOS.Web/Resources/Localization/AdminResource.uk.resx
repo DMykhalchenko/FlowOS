@@ -10036,4 +10036,22 @@
   <data name="EditMembership.LoadError" xml:space="preserve">
     <value>Не вдалося завантажити абонемент</value>
   </data>
+  <data name="CreateMembershipPlan.TermStart" xml:space="preserve">
+    <value>Початок строку</value>
+  </data>
+  <data name="CreateMembershipPlan.TermStartHint" xml:space="preserve">
+    <value>коли починає діяти</value>
+  </data>
+  <data name="CreateMembershipPlan.TermStartPurchase" xml:space="preserve">
+    <value>З дня купівлі</value>
+  </data>
+  <data name="CreateMembershipPlan.TermStartFirstVisit" xml:space="preserve">
+    <value>З першого заняття</value>
+  </data>
+  <data name="CreateMembershipPlan.FirstVisitWithin" xml:space="preserve">
+    <value>Не пізніше, днів після купівлі</value>
+  </data>
+  <data name="CreateMembershipPlan.FirstVisitHint" xml:space="preserve">
+    <value>Строк почнеться з першого списаного заняття, але не пізніше ніж через {0} днів після купівлі.</value>
+  </data>
 </root>

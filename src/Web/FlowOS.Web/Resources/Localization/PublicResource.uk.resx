@@ -9092,4 +9092,10 @@
   <data name="SignInWays.FacebookHint" xml:space="preserve">
     <value>обліковий запис Facebook</value>
   </data>
+  <data name="Purchase.ValidityFirstVisit" xml:space="preserve">
+    <value>{0} днів від першого заняття</value>
+  </data>
+  <data name="Purchase.Terms.ValidityFirstVisit" xml:space="preserve">
+    <value>Строк дії: {0} дн. від першого заняття, але не пізніше ніж через {1} дн. після купівлі</value>
+  </data>
 </root>
