@@ -1086,3 +1086,6 @@ a.ev-hero-studio:focus-visible,
 .ev-find-fact span { flex: 1; }
 .ev-find-fact strong { font-weight: 700; }
 .ev-find-note { margin: 12px 0 0; font: 400 13px/1.5 var(--sans); color: var(--sumi-3); }
+
+/* #10770 — the line a step sheet opens with when the step draws no class context of its own (board Attend). */
+.ev-step-context { margin: 0 0 var(--space-3, 0.75rem); color: var(--sumi-2); font-size: 13px; }
