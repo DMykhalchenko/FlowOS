@@ -640,6 +640,7 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Components.LauncherMenuCache>();
         // #7752 — MainLayout mounts FlowNotices (the shell's polite region and its one toast).
         Services.AddScoped(sp => new FlowOS.Web.Components.ShellNotices(sp.GetService<TimeProvider>() ?? TimeProvider.System));
+        Services.AddScoped(sp => new FlowOS.Web.Notifications.PushAskPrompt(sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>(), sp.GetService<TimeProvider>() ?? TimeProvider.System));
         Services.AddScoped<FlowOS.Web.Components.SheetHostState>();
 
         // Facet-scoped surfaces (feed, calendar, settings bodies, EventDetail) resolve their roles through

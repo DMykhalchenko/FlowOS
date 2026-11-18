@@ -5339,4 +5339,22 @@ Email: {Email}
   <data name="Wizard.Premises.UnderName.Minutes" xml:space="preserve">
     <value>{0} хв</value>
   </data>
+  <data name="Push.Ask.Title" xml:space="preserve">
+    <value>Сповістити, коли {0} відповість?</value>
+  </data>
+  <data name="Push.Ask.Device" xml:space="preserve">
+    <value>Цей пристрій</value>
+  </data>
+  <data name="Push.Ask.DeviceSub" xml:space="preserve">
+    <value>push, навіть коли FlowOS закрито</value>
+  </data>
+  <data name="Push.Ask.Ios" xml:space="preserve">
+    <value>На iPhone спершу додайте FlowOS на головний екран</value>
+  </data>
+  <data name="Push.Ask.Enable" xml:space="preserve">
+    <value>Сповіщати</value>
+  </data>
+  <data name="Push.Ask.SubstitutionContext" xml:space="preserve">
+    <value>Запит на заміну · {0}</value>
+  </data>
 </root>

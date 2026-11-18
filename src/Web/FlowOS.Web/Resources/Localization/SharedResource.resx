@@ -5366,4 +5366,22 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Premises.UnderName.Minutes" xml:space="preserve">
     <value>{0} min</value>
   </data>
+  <data name="Push.Ask.Title" xml:space="preserve">
+    <value>Notify you when {0} replies?</value>
+  </data>
+  <data name="Push.Ask.Device" xml:space="preserve">
+    <value>This device</value>
+  </data>
+  <data name="Push.Ask.DeviceSub" xml:space="preserve">
+    <value>push, even when FlowOS is closed</value>
+  </data>
+  <data name="Push.Ask.Ios" xml:space="preserve">
+    <value>On iPhone, first add FlowOS to the home screen</value>
+  </data>
+  <data name="Push.Ask.Enable" xml:space="preserve">
+    <value>Notify me</value>
+  </data>
+  <data name="Push.Ask.SubstitutionContext" xml:space="preserve">
+    <value>Substitution request · {0}</value>
+  </data>
 </root>

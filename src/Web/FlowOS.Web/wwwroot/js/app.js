@@ -750,6 +750,17 @@ window.flowosPushTodoHidden = function (hide) {
     } catch { return hide === true; }
 };
 
+// #7460 (D24-P1) — the person's «Не зараз» to «Сповістити, коли … відповість?» is a per-device choice (push is per device), kept with its date in localStorage so the ask is not repeated within 30 days.
+// Called with no argument it answers the epoch-ms of the last refusal (null if none); with `true` it records one now. Storage blocked → «no refusal» (the ask may repeat, nothing breaks).
+window.flowosPushAskDeclinedAt = function (decline) {
+    try {
+        if (decline === true) { localStorage.setItem('flowos.push.ask.declinedAt', String(Date.now())); return Date.now(); }
+        const raw = localStorage.getItem('flowos.push.ask.declinedAt');
+        const at = raw === null ? NaN : Number(raw);
+        return Number.isFinite(at) ? at : null;
+    } catch { return decline === true ? Date.now() : null; }
+};
+
 // #3303 — land the horizontal photo drum (<Gallery>) on its FOCUS tile, the same logic feed-focus.js
 // (#2283) uses for the vertical Стрічка drum and FlowRing uses for the tab ring: a designated cell is
 // centred at rest, its neighbours peeking to either side (component-canon §6a) — never flush-left, never
