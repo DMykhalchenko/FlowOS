@@ -14,11 +14,16 @@ public sealed record UpdateMembershipPlanCommand(
     int ValidityDays,
     long PriceKopecks,
     PlanScope Scope,
-    PlanPauseAllowanceEdit? PauseAllowance = null);
+    PlanPauseAllowanceEdit? PauseAllowance = null,
+    PlanFirstVisitStartEdit? FirstVisitStart = null);
 
 /// <summary>DEC-418 (#10847) — the edit form's say on the pause allowance. Absent (<c>null</c> on the command) means the form does not know the field and the stored allowance stays;
 /// present with <c>Days = null</c> clears it («no rule»), with a number sets it (0 = the plan sells no pause).</summary>
 public sealed record PlanPauseAllowanceEdit(int? Days);
+
+/// <summary>DEC-419 (#10848) — the edit form's say on the term start. Absent means the form does not know the field and the stored mode stays; present with <c>WithinDays = null</c> counts the term from the purchase,
+/// with a number starts it at the first visit, no later than that many days after purchase.</summary>
+public sealed record PlanFirstVisitStartEdit(int? WithinDays);
 
 public sealed class UpdateMembershipPlanHandler
 {
@@ -40,6 +45,8 @@ public sealed class UpdateMembershipPlanHandler
             command.ValidityDays, command.PriceKopecks, command.Scope);
         if (command.PauseAllowance is { } pause)
             plan.SetPauseAllowance(pause.Days, _clock.GetUtcNow());
+        if (command.FirstVisitStart is { } start)
+            plan.SetFirstVisitStart(start.WithinDays, _clock.GetUtcNow());
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return MembershipPlanDto.From(plan);
     }
