@@ -3587,6 +3587,9 @@ Email: {Email}
   <data name="Menu.PlaceCreate" xml:space="preserve">
     <value>Створити</value>
   </data>
+  <data name="Menu.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити меню</value>
+  </data>
   <data name="Menu.Places" xml:space="preserve">
     <value>Місця</value>
   </data>

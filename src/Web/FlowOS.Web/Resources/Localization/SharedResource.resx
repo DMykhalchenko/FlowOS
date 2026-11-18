@@ -3614,6 +3614,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.PlaceCreate" xml:space="preserve">
     <value>Create</value>
   </data>
+  <data name="Menu.LoadError" xml:space="preserve">
+    <value>Could not load the menu</value>
+  </data>
   <data name="Menu.Places" xml:space="preserve">
     <value>Places</value>
   </data>
