@@ -68,7 +68,7 @@
         border: 1px solid var(--line-1, rgba(42,38,32,.18));
         background: var(--paper, #f7f0e3);
         font-family: var(--sans);
-        font-size: 15px;
+        font-size: 1rem;
         color: var(--sumi, #2a2620);
         box-sizing: border-box;
         transition: border-color .12s;

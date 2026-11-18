@@ -108,7 +108,7 @@
     border: 1.5px solid var(--take);
     background: var(--paper-3);
     color: var(--sumi);
-    font: 15px/1.45 var(--sans);
+    font: 1rem/1.45 var(--sans);
     resize: none;
 }
 

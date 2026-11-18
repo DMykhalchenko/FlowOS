@@ -18,7 +18,7 @@
     background: var(--plane-press);
     color: var(--sumi-3);
 }
-.nc-field { flex: 1; min-width: 0; border: 0; -webkit-appearance: none; appearance: none; background: transparent; font: 400 14px var(--sans); color: var(--sumi); }
+.nc-field { flex: 1; min-width: 0; border: 0; -webkit-appearance: none; appearance: none; background: transparent; font: 400 1rem var(--sans); color: var(--sumi); }
 .nc-field::placeholder { color: var(--sumi-3); }
 .nc-field:focus-visible { outline: var(--focus-ring); outline-offset: 4px; border-radius: 8px; }
 
