@@ -217,7 +217,7 @@ fi
 # Refresh in the background so the session start does not wait; it only touches diagrams already
 # generated, and a failure prints nothing.
 if command -v flowos >/dev/null 2>&1; then
-  ( cd "${CLAUDE_PROJECT_DIR:-.}" && timeout 60 flowos diagram check --fix >/dev/null 2>&1 & ) >/dev/null 2>&1
+  (cd "${CLAUDE_PROJECT_DIR:-.}" && timeout 60 flowos diagram check --fix >/dev/null 2>&1 &) >/dev/null 2>&1
 fi
 
 # #4347 — was "--context --diagrams --diff --related --pr-comments". AGENTS.md retired that
