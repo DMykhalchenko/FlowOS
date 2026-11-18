@@ -9,6 +9,9 @@
 @inject IRentalTermsClient Terms
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<HallRulesSheet> Logger
+@inject ShellDockState Dock
+@inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
 
 @* #8392 layer 7/8 — «Правила оренди»: the sheet that edits the studio's ONE row of rules (DEC-381), by the boards HallRules (the sheet), HallEvening (the evening sheet) and
    HallRulesPrice (the price sheet, one dock key); from 1024 px DeskHallRules / DeskHallEvening. D52-D1 (#10828, layer 3b): it is ONE FlowSheet whose content a step REPLACES — «Година»,
@@ -18,7 +21,7 @@
    that opens nothing. Escape, a tap outside and a swipe go one step back, and close the sheet from the rules. A step is a new FlowSheet under the same @key slot — the one that was there
    is removed in the same render — so each sheet keeps the contract of ONE close per open, the focus goes to the new one as it did, and on a phone the step slides up as the stacked sheet did. *@
 
-<FlowSheet @key="_sub" Label="@StepLabel" OnClose="CloseStepOrSheet">
+<FlowSheet @key="_sub" Label="@StepLabel" OnClose="CloseStepOrSheet" OnOpened="OpenedAsync">
     <div class="hrs-sheet">
         @switch (_sub)
         {
@@ -80,16 +83,6 @@
                     <p class="hrs-notice" role="alert">@_notice</p>
                 }
 
-                <FlowPlate Class="hrs-dock">
-                    <button type="button" class="hrs-dk-btn" name="rules-back" @onclick="OnClose">
-                        <FlowIcon Name="chevron-left" Size="17" />
-                        <span>@Localizer["Venues.Rules.Back"]</span>
-                    </button>
-                    <button type="button" class="hrs-dk-btn hrs-dk-btn--save" name="rules-save" disabled="@_busy" @onclick="SaveAsync">
-                        <FlowIcon Name="save" Size="17" />
-                        <span>@(_busy ? "…" : Localizer["Venues.Save"])</span>
-                    </button>
-                </FlowPlate>
                 break;
 
             case Sub.Hour:
@@ -99,12 +92,14 @@
                 </button>
                 <h2 class="hrs-title">@Localizer["Venues.Rules.Hour"]</h2>
                 <p class="hrs-sub">@Localizer["Venues.Rules.ForAll"]</p>
-                <FlowLineField Label="@Localizer["Venues.Rules.PriceLabel"]"
+                <FlowLineField @ref="_priceField" Label="@Localizer["Venues.Rules.PriceLabel"]"
                                Name="rules-hour-price"
                                Type="number"
                                Value="@_priceInput"
                                OnLiveInput="v => _priceInput = v ?? string.Empty"
-                               Required="true" />
+                               Required="true">
+                                   <Trailing><span class="hrs-cur" aria-hidden="true">₴</span></Trailing>
+                               </FlowLineField>
                 @if (!string.IsNullOrEmpty(_priceInput) && !PremisesStepFive.IsValidPrice(_priceInput))
                 {
                     <p class="hrs-notice" role="alert">@Localizer["Venues.Rules.PriceInvalid"]</p>
@@ -114,13 +109,6 @@
                 {
                     <p class="hrs-notice" role="alert">@_notice</p>
                 }
-                <FlowPlate Class="hrs-dock">
-                    <button type="button" class="hrs-dk-btn hrs-dk-btn--save" name="rules-price-save"
-                            disabled="@(_busy || !PremisesStepFive.IsValidPrice(_priceInput))" @onclick="SavePriceAsync">
-                        <FlowIcon Name="save" Size="17" />
-                        <span>@(_busy ? "…" : Localizer["Venues.Save"])</span>
-                    </button>
-                </FlowPlate>
                 break;
 
             case Sub.Evening:
@@ -162,16 +150,6 @@
                 {
                     <p class="hrs-notice" role="alert">@_notice</p>
                 }
-                <FlowPlate Class="hrs-dock">
-                    <button type="button" class="hrs-dk-btn" name="rules-evening-back" @onclick="CloseSub">
-                        <FlowIcon Name="chevron-left" Size="17" />
-                        <span>@Localizer["Venues.Rules.Back"]</span>
-                    </button>
-                    <button type="button" class="hrs-dk-btn hrs-dk-btn--save" name="rules-evening-save" disabled="@(_busy || !EveningValid)" @onclick="SaveEveningAsync">
-                        <FlowIcon Name="save" Size="17" />
-                        <span>@(_busy ? "…" : Localizer["Venues.Save"])</span>
-                    </button>
-                </FlowPlate>
                 break;
 
             case Sub.EveningPrice:
@@ -181,25 +159,26 @@
                 </button>
                 <h2 class="hrs-title">@Localizer["Venues.Rules.PriceLabel"]</h2>
                 <p class="hrs-sub">@Localizer["Venues.Rules.EveningTitle"]</p>
-                <FlowLineField Label="@Localizer["Venues.Rules.PriceLabel"]"
+                <FlowLineField @ref="_priceField" Label="@Localizer["Venues.Rules.PriceLabel"]"
                                Name="rules-evening-price-input"
                                Type="number"
                                Value="@_priceInput"
                                OnLiveInput="v => _priceInput = v ?? string.Empty"
-                               Required="true" />
+                               Required="true">
+                                   <Trailing><span class="hrs-cur" aria-hidden="true">₴</span></Trailing>
+                               </FlowLineField>
                 @if (!string.IsNullOrEmpty(_priceInput) && !PremisesStepFive.IsValidPrice(_priceInput))
                 {
                     <p class="hrs-notice" role="alert">@Localizer["Venues.Rules.PriceInvalid"]</p>
                 }
-                <FlowPlate Class="hrs-dock">
-                    <button type="button" class="hrs-dk-btn hrs-dk-btn--save" name="rules-evening-price-done"
-                            disabled="@(!PremisesStepFive.IsValidPrice(_priceInput))" @onclick="ApplyEveningPrice">
-                        <FlowIcon Name="check" Size="17" />
-                        <span>@Localizer["Venues.Rules.Done"]</span>
-                    </button>
-                </FlowPlate>
                 break;
         }
+
+        @* D52-D1 (owner 18.11, boards DeskHallRules / DeskHallEvening / DeskHallPrice): the keys of the panel are ALWAYS round keys at its foot — never a flat button in the body and never an empty capsule.
+           On a phone the same keys are the shell dock's (DockContext.HiddenOnDesktop), exactly as SpaceFieldSheet does it. *@
+        <div class="hrs-foot">
+            <ActionRow Keys="Keys" Variant="foot" Label="@Shared["Panel.Actions"]" />
+        </div>
     </div>
 </FlowSheet>
 
@@ -216,6 +195,9 @@
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
 
     private Sub _sub;
+    private FlowLineField? _priceField;
+    private int _dockToken;
+    private string _dockSignature = string.Empty;
     private bool _busy;
     private string? _notice;
     private string _priceInput = string.Empty;
@@ -269,6 +251,67 @@
         Sub.EveningPrice => CloseEveningPrice(),
         _ => CloseSub(),
     };
+
+    // The keys of the step on screen: «Назад · Зберегти» on the rules, the hour and the evening, «Назад · Готово» on the price inside the evening (D52-D1, boards DeskHallRules / DeskHallEvening / DeskHallPrice).
+    // Round keys, drawn at the foot of the panel by ActionRow and, below 1024 px, by the shell dock — the same list, once.
+    private IReadOnlyList<DockKey> Keys
+    {
+        get
+        {
+            var back = Localizer["Venues.Rules.Back"].Value;
+            var save = Localizer["Venues.Save"].Value;
+            return _sub switch
+            {
+                Sub.None =>
+                [
+                    new(back, "chevron-left", EventCallback.Factory.Create(this, () => OnClose.InvokeAsync())),
+                    new(save, "check", EventCallback.Factory.Create(this, SaveAsync), DockKeyKind.Primary, Enabled: !_busy),
+                ],
+                Sub.Hour =>
+                [
+                    new(back, "chevron-left", EventCallback.Factory.Create(this, CloseSub)),
+                    new(save, "check", EventCallback.Factory.Create(this, SavePriceAsync), DockKeyKind.Primary, Enabled: !_busy && PremisesStepFive.IsValidPrice(_priceInput)),
+                ],
+                Sub.Evening =>
+                [
+                    new(back, "chevron-left", EventCallback.Factory.Create(this, CloseSub)),
+                    new(save, "check", EventCallback.Factory.Create(this, SaveEveningAsync), DockKeyKind.Primary, Enabled: !_busy && EveningValid),
+                ],
+                _ =>
+                [
+                    new(back, "chevron-left", EventCallback.Factory.Create(this, CloseEveningPrice)),
+                    new(Localizer["Venues.Rules.Done"].Value, "check", EventCallback.Factory.Create(this, ApplyEveningPrice), DockKeyKind.Primary, Enabled: PremisesStepFive.IsValidPrice(_priceInput)),
+                ],
+            };
+        }
+    }
+
+    // The shell dock is told only when the step or whether its main key is enabled has changed — the list itself is rebuilt on every render, which is cheap and cannot go stale.
+    private void SyncDock()
+    {
+        var keys = Keys;
+        var signature = $"{_sub}|{string.Join(',', keys.Select(k => k.Enabled))}";
+        if (_dockToken != 0 && signature == _dockSignature)
+            return;
+
+        _dockSignature = signature;
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys, HiddenOnDesktop: true);
+        if (_dockToken == 0)
+            _dockToken = Dock.Enter(context);
+        else
+            Dock.Replace(_dockToken, context);
+    }
+
+    protected override void OnAfterRender(bool firstRender) => SyncDock();
+
+    // The price steps open with the field focused (board HallRulesPrice: «the price field focused»): the green line under it is the field's focus.
+    private async Task OpenedAsync()
+    {
+        if (_sub is Sub.Hour or Sub.EveningPrice && _priceField is not null)
+            await _priceField.FocusAsync();
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
 
     private bool EveningValid => _eveningTo > _eveningFrom.Hour * 60 + _eveningFrom.Minute;
 
