@@ -122,6 +122,15 @@ def test_summary_ignored_when_command_only_reads_text() -> None:
         tw.check_summary_mismatch(output, 'grep -n "Failed:" x.md') is None,
     )
     check(
+        "an issue body quoting the count is not a runner",
+        tw.check_summary_mismatch(output, "flowos issue get 10776 | sed -n 14,60p")
+        is None,
+    )
+    check(
+        "a chained runner still fires",
+        tw.check_summary_mismatch(output, "cd x && dotnet test") is not None,
+    )
+    check(
         "a runner still fires",
         tw.check_summary_mismatch(output, "dotnet test") is not None,
     )

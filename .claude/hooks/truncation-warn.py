@@ -98,12 +98,20 @@ _FAILED_SUMMARY = re.compile(r"\bFailed:\s*(\d+)", re.IGNORECASE)
 _FAIL_LINE = re.compile(r"\[FAIL\]")
 
 
-# A command that only READS text (grep a doc that quotes "Failed: 35") is not a runner: its output
-# is the file's words, not a count the tool computed. Measured 2026-11-18: `grep -n "Failed:" hooks.md`
-# fired the Yoda warning twice in one session.
-_TEXT_READER = re.compile(
-    r"^\s*(?:cat|grep|egrep|rg|sed|awk|head|tail|nl|less|git\s+(?:grep|show|log|diff))\b"
+# The summary check is about a RUNNER that prints a count it computed. Naming the readers of text
+# (cat, grep, ...) was a denylist, and it missed `flowos issue get N | sed -n`, whose issue body
+# quoted "Failed: 35" and fired the warning (2026-11-18, after #10777). So the check is an allowlist:
+# a sub-command must START with a test runner or a flowos/gh verb that prints one. An empty command
+# (no context) keeps the old behaviour.
+_RUNNER = re.compile(
+    r"^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*(?:timeout\s+\S+\s+)?"
+    r"(?:dotnet\s+(?:test|vstest)\b|(?:\./)?dev\.ps1\b|pwsh\b.*\bdev\.ps1\b"
+    r"|flowos\s+(?:pipeline\s+(?:status|run|logs?)|pr\s+checks|ci)\b|xunit\b|vstest\.console\b)"
 )
+
+
+def _is_runner(command: str) -> bool:
+    return any(_RUNNER.match(part) for part in _CHAINED.split(command))
 
 
 def check_summary_mismatch(output: str, command: str = ""):
@@ -112,7 +120,7 @@ def check_summary_mismatch(output: str, command: str = ""):
     Only fires when the summary is LARGER — that's the truncation-shaped case and the cheapest,
     highest-signal check of the two, because the ground truth is already sitting in the output.
     """
-    if command and _TEXT_READER.match(command):
+    if command and not _is_runner(command):
         return None
     m = _FAILED_SUMMARY.search(output)
     if not m:
