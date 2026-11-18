@@ -319,8 +319,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.Payments when actualFacet == FeedRole.Teacher:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("payments", () => _teacherPayments.GetAsync(actorId.Value, from, to, CancellationToken.None))));
                     break;
-                // «Досягнення» has no case: FeedGroupPolicy.Resolve emits no descriptor for it until the
-                // gamification model of #6274 lands (#6945); AchievementsFeedSource stays registered for then.
+                // «Досягнення» is retired (#6573): the history of what a person has earned is in «Навчання».
                 // «Сторінки» and «Шляхи» have no case: both catalogues moved OUT of the feed into the
                 // settings tree (#6954, epic #6941 — an offering lives in settings, an event stays in the
                 // feed). Викладач → Сторінки/Плани навчання and Простір → Сторінки студії read their

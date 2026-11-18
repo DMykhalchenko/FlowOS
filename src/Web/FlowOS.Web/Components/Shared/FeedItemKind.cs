@@ -26,7 +26,6 @@ public enum FeedItemKind
     Membership,
 
     // A client achievement unlock (досягнення) — a fact already in the past, never a commitment.
-    Achievement,
 
     // A sealed act that still awaits your trust reflection (довіра) — the 24h window after a class you
     // were present at. Not a commitment you took on, but one the act asks back from you (#2601).

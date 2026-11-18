@@ -21,7 +21,7 @@
    now says so. The code had never agreed with DEC-088 for a moment, which is the evidence that settles
    it rather than a preference between two readings:
 
-   - Every gate is plan-agnostic. ShopAdminClient, AchievementsFeedSource, GamificationTriggerService,
+   - Every gate is plan-agnostic. ShopAdminClient, GamificationTriggerService,
      ProEntitlementEndpointFilter and PaymentProviderConnectionsClient all call IsProAsync →
      Subscription.GrantsPro, which reads Status and never Plan. The tier-rank sibling GrantsAtLeast /
      IsAtLeastAsync (#4476) has ZERO call sites, so no plan has ever granted more than another.
