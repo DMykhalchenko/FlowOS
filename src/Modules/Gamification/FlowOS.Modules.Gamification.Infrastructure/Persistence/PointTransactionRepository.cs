@@ -46,21 +46,6 @@ public sealed class PointTransactionRepository : IPointTransactionRepository
             .Where(t => t.SubjectKind == GamificationSubjectKind.PlatformActor && t.SubjectId == actorId.Value)
             .ToListAsync(cancellationToken);
 
-    // The studio's own leaderboard: a tenant filter that is never null, so a teacher's (tenant-less) rows are
-    // not in it, and only client subjects are ranked.
-    public async Task<IReadOnlyList<LeaderboardEntryDto>> GetLeaderboardAsync(TenantId tenantId, int topN, CancellationToken cancellationToken)
-    {
-        var rows = await _db.PointTransactions
-            .Where(t => t.TenantId == tenantId && t.SubjectKind == GamificationSubjectKind.Client)
-            .GroupBy(t => t.SubjectId)
-            .Select(g => new { ClientId = g.Key, Points = g.Sum(x => x.Delta) })
-            .OrderByDescending(x => x.Points)
-            .Take(topN)
-            .ToListAsync(cancellationToken);
-
-        return rows.Select(r => new LeaderboardEntryDto(r.ClientId, r.Points)).ToList();
-    }
-
     public Task AddAsync(PointTransaction transaction, CancellationToken cancellationToken)
     {
         _db.PointTransactions.Add(transaction);

@@ -52,7 +52,6 @@ public sealed class GamificationIsFreeEndpointTests(GamificationGatingWebFactory
     {
         { "GET", "/achievements?clientId=00000000-0000-0000-0000-000000000001&page=1&pageSize=20" },
         { "GET", "/gamification/points?clientId=00000000-0000-0000-0000-000000000001" },
-        { "GET", "/gamification/leaderboard?topN=5" },
         { "GET", "/gamification/rewards" },
     };
 
@@ -67,6 +66,18 @@ public sealed class GamificationIsFreeEndpointTests(GamificationGatingWebFactory
 
         Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.DoesNotContain("platform.pro_required", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    // #7399 / DEC-247 — the leaderboard is withdrawn: nothing answers the route any more.
+    [Fact]
+    public async Task TheLeaderboardRoute_IsGone()
+    {
+        _factory.Entitlement.IsPro = true;
+        using var client = Client();
+
+        var response = await client.SendAsync(Request(HttpMethod.Get, "/gamification/leaderboard?topN=5"));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Fact]

@@ -21,7 +21,6 @@ public interface IPointTransactionRepository
     // Every entry whose subject is this platform actor (Kind = PlatformActor AND Id), for the account merge (DEC-137 §4).
     Task<IReadOnlyList<PointTransaction>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<LeaderboardEntryDto>> GetLeaderboardAsync(TenantId tenantId, int topN, CancellationToken cancellationToken);
 
     Task AddAsync(PointTransaction transaction, CancellationToken cancellationToken);
 

@@ -89,11 +89,6 @@ public sealed class SubjectAndOwnerIsolationTests(SharedPostgresContainer postgr
         Assert.True(await points.ExistsBySourceAsync(null, asActor, "step:1", CancellationToken.None));
         Assert.False(await points.ExistsBySourceAsync(tenant, asActor, "step:1", CancellationToken.None));
 
-        // The studio's leaderboard ranks its own clients only: the teacher's actor row has no tenant.
-        var board = Assert.Single(await points.GetLeaderboardAsync(tenant, 10, CancellationToken.None));
-        Assert.Equal(shared, board.ClientId);
-        Assert.Equal(10, board.Points);
-
         var reloaded = await achievements.FindAsync(null, asActor, AchievementType.FirstBooking, CancellationToken.None);
         Assert.NotNull(reloaded);
         Assert.Null(reloaded.TenantId);

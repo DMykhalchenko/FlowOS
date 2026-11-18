@@ -16,11 +16,6 @@ file sealed class FakePointTransactionRepository : IPointTransactionRepository
         => Task.FromResult(Store.Any(x => x.TenantId == t && x.Subject == s && x.Source == source));
     public Task<int> GetBalanceAsync(TenantId? t, GamificationSubject c, CancellationToken ct)
         => Task.FromResult(Store.Where(x => x.TenantId == t && x.Subject == c).Sum(x => x.Delta));
-    public Task<IReadOnlyList<LeaderboardEntryDto>> GetLeaderboardAsync(TenantId t, int topN, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<LeaderboardEntryDto>>(
-            Store.Where(x => x.TenantId == t && x.SubjectKind == GamificationSubjectKind.Client).GroupBy(x => x.SubjectId)
-                 .Select(g => new LeaderboardEntryDto(g.Key, g.Sum(x => x.Delta)))
-                 .OrderByDescending(e => e.Points).Take(topN).ToList());
     public Task<IReadOnlyList<PointTransaction>> GetBySourcePrefixesAsync(TenantId? t, GamificationSubject s, IReadOnlyList<string> prefixes, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<PointTransaction>>(
             Store.Where(x => x.TenantId == t && x.Subject == s && prefixes.Any(p => x.Source.StartsWith(p, StringComparison.Ordinal))).ToList());
