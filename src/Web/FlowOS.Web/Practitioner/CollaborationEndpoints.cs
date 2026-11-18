@@ -88,9 +88,16 @@ internal static class CollaborationEndpoints
             ICollaborationClient client,
             CancellationToken ct) =>
         {
-            var result = await client.EndAsync(
-                CollaborationId.From(id), request.ReasonCode, CollaborationPartyResolver.From(user), ct);
-            return Results.Ok(result);
+            try
+            {
+                var result = await client.EndAsync(
+                    CollaborationId.From(id), request.ReasonCode, CollaborationPartyResolver.From(user), ct);
+                return Results.Ok(result);
+            }
+            catch (CollaborationEndHasFutureClassesException ex)
+            {
+                return Results.Conflict(new { error = ex.Message, futureClasses = ex.FutureClasses });
+            }
         });
 
         // Порука is the studio's own endorsement and lands in an APPEND-ONLY trust ledger (DEC-020), so a

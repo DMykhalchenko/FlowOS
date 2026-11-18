@@ -12,6 +12,8 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Web.Admin;
 using FlowOS.Web.Practitioner;
 using Microsoft.Extensions.DependencyInjection;
@@ -190,6 +192,96 @@ public sealed class CollaborationClientTests
         Assert.NotNull(await collaborationRepository.FindAsync(CollaborationId.From(collaboration.Id), CancellationToken.None));
     }
 
+    // ── #7438 / DEC-258 item 5: ending is refused while the teacher leads future classes ──
+
+    private static async Task<(StudioCollaboration Collaboration, FakeStudioCollaborationRepository Repository, TenantId Tenant, PlatformActorId Actor)> ActiveAsync(Guid? target = null)
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var tenant = TenantId.New();
+        var repository = new FakeStudioCollaborationRepository();
+        var collaboration = StudioCollaboration.Invite(tenant, actor, new PractitionerProfileId(Guid.NewGuid()), CollaborationParty.Studio(tenant), target);
+        collaboration.Accept(CollaborationParty.Practitioner(actor));
+        await repository.AddAsync(collaboration, CancellationToken.None);
+        return (collaboration, repository, tenant, actor);
+    }
+
+    private static (IStudioInstructorRepository Roster, IScheduleSlotRepository Slots, StudioInstructor Instructor) Linked(TenantId tenant, PlatformActorId actor, int future)
+    {
+        var instructor = StudioInstructor.Create(tenant, "Марія Бондар");
+        instructor.LinkActor(actor);
+        var roster = Substitute.For<IStudioInstructorRepository>();
+        roster.GetByLinkedActorIdsAsync(Arg.Any<IReadOnlyList<PlatformActorId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<StudioInstructor>>([instructor]));
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.CountFutureForInstructorAsync(tenant, instructor.Id, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(future));
+        return (roster, slots, instructor);
+    }
+
+    [Fact]
+    public async Task EndAsync_RefusedWithTheNumberOfFutureClasses_AndTheCollaborationStaysActive()
+    {
+        var (collaboration, repository, tenant, actor) = await ActiveAsync();
+        var (roster, slots, _) = Linked(tenant, actor, future: 3);
+        var client = BuildClient(repository, new FakeTenantRepository(), roster: roster, slots: slots);
+
+        var ex = await Assert.ThrowsAsync<CollaborationEndHasFutureClassesException>(
+            () => client.EndAsync(collaboration.Id, "collaboration_end.by_mutual_agreement", CollaborationParty.Studio(tenant), CancellationToken.None));
+
+        Assert.Equal(3, ex.FutureClasses);
+        Assert.Equal("studio_collaboration.end_has_future_classes", ex.Message);
+        Assert.Equal(CollaborationStatus.Active, collaboration.Status);
+    }
+
+    // The number is the space's schedule, so only a PARTY to the collaboration may read it: a caller who is neither gets the same not_a_party the
+    // aggregate gives, never futureClasses (a cross-tenant read).
+    [Fact]
+    public async Task EndAsync_ByANonParty_IsRefusedAsNotAParty_AndTheCountIsNeverComputed()
+    {
+        var (collaboration, repository, tenant, actor) = await ActiveAsync();
+        var (roster, slots, _) = Linked(tenant, actor, future: 3);
+        var client = BuildClient(repository, new FakeTenantRepository(), roster: roster, slots: slots);
+
+        var stranger = CollaborationParty.Caller(new PlatformActorId(Guid.NewGuid()), TenantId.New());
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => client.EndAsync(collaboration.Id, "collaboration_end.by_mutual_agreement", stranger, CancellationToken.None));
+
+        Assert.IsNotType<CollaborationEndHasFutureClassesException>(ex);
+        Assert.Equal("studio_collaboration.not_a_party", ex.Message);
+        await slots.DidNotReceiveWithAnyArgs().CountFutureForInstructorAsync(default!, default, default, default);
+    }
+
+    [Fact]
+    public async Task EndAsync_SucceedsOnceNoFutureClassIsLeft()
+    {
+        var (collaboration, repository, tenant, actor) = await ActiveAsync();
+        var (roster, slots, _) = Linked(tenant, actor, future: 0);
+        var client = BuildClient(repository, new FakeTenantRepository(), roster: roster, slots: slots);
+
+        var ended = await client.EndAsync(collaboration.Id, "collaboration_end.by_mutual_agreement", CollaborationParty.Studio(tenant), CancellationToken.None);
+
+        Assert.Equal(CollaborationStatus.Ended.ToString(), ended.Status);
+    }
+
+    [Fact]
+    public async Task EndAsync_CountsTheRowTheInvitationTargeted_EvenBeforeAnyActorIsLinked()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Ірина Шевчук");
+        var (collaboration, repository, tenant, _) = await ActiveAsync(target: instructor.Id.Value);
+        var roster = Substitute.For<IStudioInstructorRepository>();
+        roster.GetByLinkedActorIdsAsync(Arg.Any<IReadOnlyList<PlatformActorId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<StudioInstructor>>([]));
+        roster.FindAsync(instructor.Id, collaboration.TenantId, Arg.Any<CancellationToken>()).Returns(Task.FromResult<StudioInstructor?>(instructor));
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.CountFutureForInstructorAsync(collaboration.TenantId, instructor.Id, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(2));
+        var client = BuildClient(repository, new FakeTenantRepository(), roster: roster, slots: slots);
+
+        var ex = await Assert.ThrowsAsync<CollaborationEndHasFutureClassesException>(
+            () => client.EndAsync(collaboration.Id, "collaboration_end.by_mutual_agreement", CollaborationParty.Studio(tenant), CancellationToken.None));
+
+        Assert.Equal(2, ex.FutureClasses);
+    }
+
     // The client resolves its handlers/repository per-operation from a child scope now (ADR-0014,
     // #3457) — so the test hands it a real container rather than the handlers themselves, and thereby
     // exercises the very resolution path production uses.
@@ -197,10 +289,14 @@ public sealed class CollaborationClientTests
         FakeStudioCollaborationRepository repository,
         FakeTenantRepository tenants,
         IPractitionerProfileRepository? profiles = null,
-        INotificationRepository? notifications = null)
+        INotificationRepository? notifications = null,
+        IStudioInstructorRepository? roster = null,
+        IScheduleSlotRepository? slots = null)
     {
         var services = new ServiceCollection();
         services.AddScoped<IStudioCollaborationRepository>(_ => repository);
+        services.AddScoped(_ => roster ?? Substitute.For<IStudioInstructorRepository>());
+        services.AddScoped(_ => slots ?? Substitute.For<IScheduleSlotRepository>());
         var settings = Substitute.For<IStudioSettingsClient>();
         settings.GetDisciplinesWelcomedAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<string>>([]));
