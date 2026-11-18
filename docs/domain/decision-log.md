@@ -12351,3 +12351,21 @@ broken one (#4788).
   6. **Not in this change:** the plan form field and the purchase page wording (board first — layer 2 of #10848); the teacher's package (DEC-417) gets the same rule by the same method later.
 - Impacted Docs: `docs/domain/aggregates.md`, `docs/domain/invariants.md` (INV-MEM-017).
 - Next Action: #10848 layer 2 — the board for the plan form field and the purchase text, then the UI.
+
+## DEC-420
+- Title: A participant's late cancellation takes one visit from the membership the booking was paid from («Синтез Йога» sheet, #10849)
+- Status: **ACCEPTED — owner 2026-11-18** (team chat, answer 3 to the list of questions: «ок» on the defaults — the window is the studio's setting, not a plan field; an unlimited membership gives nothing; the rule is per studio).
+- Supplemented: **Supplements DEC-274 item 2 (#7474):** the participant's own cancellation after the window keeps the payment; this adds what that means for a booking paid from a membership.
+- Owner: Danylo
+- Related: #10849, #10458, DEC-274, DEC-405, INV-MEM-001
+- Context: the studio's sheet says «скасувати запис можна не пізніше ніж за 3 години до початку заняття; у разі пізнішого скасування заняття списується з абонемента». Before this a late cancel kept only the payment: a visit was drawn at the Attendance seal alone, and a cancelled booking has no attendance, so the class was never taken from the membership.
+- Decision:
+  1. **A cancellation with `WithoutRefund` (DEC-274) of a booking that carries a `MembershipId` takes ONE visit from that membership.** It rides the `BookingCancelled` outbox event: `LateCancelVisitOnBookingCancellationHandler` (Web, the composition root) reads the booking's `MembershipId` and calls `ConsumeLateCancelVisitHandler`.
+  2. **The window is the studio's cancellation window** (`Tenant.CancellationWindowHours`, default 4) that `Booking.Cancel` already uses — no new field on the plan. The studio sets it (the Синтез studio: 3 hours; the owner's setting, not code).
+  3. **Once per booking:** the booking id is the visit's dedupe key (`ConsumedVisit.AttendanceId`); a cancelled booking never gets an attendance, so the two keys never meet, and a redelivery takes nothing more.
+  4. **An unlimited membership gives nothing** — no visit is recorded and the rule is that there is no deduction.
+  5. **A membership that cannot give a visit is not a failure:** spent, past its term, paused or not yet started → no deduction and the outbox row is handled; a cancellation must not stay undeliverable because of it.
+  6. **Inside the window nothing is taken** (a plain cancellation); a booking paid in money, and a venue-less booking (no tenant, no studio membership) are unchanged.
+  7. **Not in this change:** a teacher's package (DEC-417) — its late-cancel rule follows by the same event when the sale surface exists; the studio setting «3 години» for Синтез.
+- Impacted Docs: `docs/domain/aggregates.md` (Membership), `docs/domain/invariants.md` (INV-MEM-018).
+- Next Action: none for the rule; the studio's cancellation window is set in the studio's settings.
