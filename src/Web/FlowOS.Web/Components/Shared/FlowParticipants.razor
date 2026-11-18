@@ -57,7 +57,7 @@
 
         @if (ShowSettlement && _openFor == participant.Id)
         {
-            <FlowSheet Label="@Localizer["Participants.Settlement.Title"]" OnClose="CloseSettlementAsync">
+            <FlowSheet Centered="true" Label="@Localizer["Participants.Settlement.Title"]" OnClose="CloseSettlementAsync">
                 <div class="fp-settle-head">
                     <span class="fp-settle-title">@Localizer["Participants.Settlement.Title"]</span>
                     <span class="fp-settle-who">@participant.Name</span>

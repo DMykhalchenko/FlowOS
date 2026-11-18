@@ -7,7 +7,7 @@
    as StudioStatusSheet: a bottom sheet on a phone, a centred dialog ≤ 640px from tablet — one component,
    the CSS breakpoint choosing. Never submits on Enter; the primary is never pre-focused. *@
 
-<FlowSheet CssClass="sas" LabelledBy="sas-title" OnClose="DismissAsync" OnOpened="OpenedAsync">
+<FlowSheet Centered="true" CssClass="sas" LabelledBy="sas-title" OnClose="DismissAsync" OnOpened="OpenedAsync">
     <h2 id="sas-title" class="sas-title">@Title</h2>
     <p class="sas-what">@Body</p>
 

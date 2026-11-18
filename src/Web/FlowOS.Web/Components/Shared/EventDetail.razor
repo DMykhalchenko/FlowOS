@@ -618,7 +618,7 @@
         @if (_saveAs != SaveAsView.Closed && BookedFactsShown)
         {
             @* #9239 (BookedSheetSaveAs, BookedSheetSaveAsCalendar, BookedSheetWallet, DeskBookedSaveAs*) — the dock key «Зберегти як» opens ONE FlowSheet with two options: the calendar list (Google / Apple / Outlook, #7235) and the Wallet pass (D26-K6: no pass yet, it says so). *@
-            <FlowSheet OnClose="CloseSaveAs" Label="@Localizer["Detail.Booked.SaveAs"]" LabelledBy="ev-saveas-title">
+            <FlowSheet Centered="true" OnClose="CloseSaveAs" Label="@Localizer["Detail.Booked.SaveAs"]" LabelledBy="ev-saveas-title">
                 <div class="ev-saveas" data-testid="ev-saveas">
                     <h2 id="ev-saveas-title" class="ev-saveas-title">@Localizer["Detail.Booked.SaveAs"]</h2>
                     @if (_saveAs == SaveAsView.Calendar)

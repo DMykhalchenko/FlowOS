@@ -1,5 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* ShopOrderPanel — the chosen order of «Магазин» (board DeskShop, #10601): from 1024 px the right panel (FlowSheet's fsh-sheet--aside, D52-P7) with the buyer, what was ordered, how it is paid, and the keys in its foot —
+@* ShopOrderPanel — the chosen order of «Магазин» (board DeskShop, #10601): from 1024 px the right panel (FlowSheet's default panel, D52-P7) with the buyer, what was ordered, how it is paid, and the keys in its foot —
    «Написати · Скасувати · Видати» (D52-K1), «Видати» the main one. Below 1024 px it is the same bottom sheet as every other. The keys only report what was pressed; the page does the work (issues a paid order,
    opens ShopIssueSheet for an unpaid one, cancels, opens the conversation). «Написати» is there only for a buyer with an account — a conversation needs a person. *@
 @using FlowOS.Modules.Shop.Application.Queries
@@ -11,7 +11,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> Public
 
-<FlowSheet Label="@Title" LabelledBy="sop-title" OnClose="OnClose" CssClass="fsh-sheet--aside">
+<FlowSheet Label="@Title" LabelledBy="sop-title" OnClose="OnClose">
     @if (_confirming)
     {
         @* D41-F6a / D41-F6b — cancelling an order is irreversible and touches money, so it is a STEP of this panel (FlowConfirmStep), never a key that runs on the first press: the body is replaced, the dock is

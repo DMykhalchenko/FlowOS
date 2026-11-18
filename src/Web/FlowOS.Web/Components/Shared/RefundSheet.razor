@@ -13,7 +13,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<RefundSheet> Logger
 
-<FlowSheet OnClose="OnClose" Label="@AdminLocalizer["Payments.RefundSheet.Title"]" LabelledBy="rs-title">
+<FlowSheet Centered="true" OnClose="OnClose" Label="@AdminLocalizer["Payments.RefundSheet.Title"]" LabelledBy="rs-title">
     <div class="rs-body">
         <h2 id="rs-title" class="rs-title">@AdminLocalizer["Payments.RefundSheet.Title"]</h2>
         <p class="rs-who">@Who</p>

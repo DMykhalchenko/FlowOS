@@ -72,7 +72,7 @@
 .vcs-src-bar rect { fill: var(--take); opacity: .6; }
 .vcs-src-count { text-align: right; font-weight: 700; }
 
-/* From 1024px the sheet is a side panel (FlowSheetPanel's fsh-sheet--aside) that carries the board's own insets, so the body adds none. */
+/* From 1024px the sheet is a side panel (FlowSheet's default panel) that carries the board's own insets, so the body adds none. */
 @media (min-width: 1024px) {
     .vcs { padding: 0; }
 }

@@ -20,7 +20,7 @@
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IStringLocalizer<PublicResource> Localizer
 
-<FlowSheet Label="@Title" LabelledBy="ws-title" OnClose="OnClose" CssClass="ws-sheet" HidesDock="true">
+<FlowSheet Centered="true" Label="@Title" LabelledBy="ws-title" OnClose="OnClose" CssClass="ws-sheet" HidesDock="true">
     <h2 class="ws-title" id="ws-title">@Title</h2>
     @if (!string.IsNullOrWhiteSpace(Subtitle))
     {

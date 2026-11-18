@@ -73,7 +73,7 @@
            tap close it, and it carries no Cancel of its own. It replaced a native modal dialog (#4146), whose
            top layer covers the dock and so could not show the dock key. The shared host draws the panel
            at the shell root, below the dock, whatever stacking context the avatar's `.pf-hero` is in. *@
-        <FlowSheet LabelledBy="@_titleId" OnClose="CancelCropAsync" OnOpened="PaintCropAsync">
+        <FlowSheet Centered="true" LabelledBy="@_titleId" OnClose="CancelCropAsync" OnOpened="PaintCropAsync">
             @* D52-P7 boards UploadCrop* / DeskUploadCrop*: the title and the one line that says what the frame keeps are drawn above the stage. *@
             <h2 class="fu-crop-title" id="@_titleId">@CropText</h2>
             @if (InstructionText is { } instruction)

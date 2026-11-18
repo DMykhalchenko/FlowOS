@@ -40,7 +40,7 @@
 
     @if (_sheetOpen)
     {
-        <FlowSheet Label="@Shared["PaymentsSettings.RefundWay"]" OnClose="() => { _sheetOpen = false; return Task.CompletedTask; }">
+        <FlowSheet Centered="true" Label="@Shared["PaymentsSettings.RefundWay"]" OnClose="() => { _sheetOpen = false; return Task.CompletedTask; }">
             <div class="pcr-sheet" role="radiogroup" aria-label="@Shared["PaymentsSettings.RefundWay"]">
                 <div class="pcr-eyebrow">@Shared["PaymentsSettings.RefundHeading"]</div>
                 <h2 class="pcr-title">@Shared["PaymentsSettings.RefundWay"]</h2>

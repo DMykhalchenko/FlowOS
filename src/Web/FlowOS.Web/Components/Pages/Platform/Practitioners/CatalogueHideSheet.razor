@@ -7,7 +7,7 @@
 @using FlowOS.Modules.Practitioner.Application.PlatformAdmin
 @inject IStringLocalizer<AdminResource> Localizer
 
-<FlowSheet CssClass="chs" LabelledBy="chs-title" OnClose="CancelAsync">
+<FlowSheet Centered="true" CssClass="chs" LabelledBy="chs-title" OnClose="CancelAsync">
     <h2 id="chs-title" class="chs-title">@Localizer[Hide ? "PractDir.Hide.Title" : "PractDir.Restore.Title"]</h2>
     <p class="chs-lead">@Localizer[Hide ? "PractDir.Hide.Lead" : "PractDir.Restore.Lead"]</p>
 

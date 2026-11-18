@@ -119,11 +119,12 @@
     background: var(--paper);
 }
 
-/* D52-P7 / D52-P8, boards DeskSpaceEdit* (the panel of the detail kind, E9): from 1024px a sheet that edits ONE thing of the page behind it is a side panel — 12px from the top, right and bottom, 440px
-   wide — instead of the centred dialog, and the page stays in sight (no blur; a tap outside still closes). Below 1024px it is the same bottom sheet / dialog as every other. The foot keys are the
-   dock's own, so the panel leaves their footprint clear. */
+/* D52-P7 / D52-P8, boards DeskSpaceEdit* (the panel of the detail kind, E9), and D52-D1 (owner 18.11, #10828): from 1024px EVERY sheet is a side panel — 12px from the top, right and bottom, 440px
+   wide — instead of the centred dialog, and the page stays in sight (no blur; a tap outside still closes). The one exception is a confirmation or a short choice, which says so with
+   FlowSheet's `Centered` (.fsh-sheet--centered) and keeps the dialog above; the full-viewport overlay is its own thing. Below 1024px it is the same bottom sheet / dialog as every other. The foot keys
+   are the dock's own, so the panel leaves their footprint clear. */
 @media (min-width: 1024px) {
-    .fsh-sheet--aside {
+    .fsh-sheet:not(.fsh-sheet--centered):not(.fsh-sheet--full) {
         inset: 12px 12px 12px auto;
         margin: 0;
         width: 440px;
@@ -137,7 +138,7 @@
         animation: fsh-aside-in var(--dur-panel) var(--ease-out) backwards;
     }
 
-    .fsh-scrim:has(+ .fsh-sheet--aside) {
+    .fsh-scrim:has(+ .fsh-sheet:not(.fsh-sheet--centered):not(.fsh-sheet--full)) {
         background: transparent;
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
@@ -150,7 +151,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .fsh-sheet--aside {
+    .fsh-sheet:not(.fsh-sheet--centered):not(.fsh-sheet--full) {
         animation: none;
     }
 }

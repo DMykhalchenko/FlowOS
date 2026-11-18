@@ -92,7 +92,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     @* #7317 E3 — «Зберегти» of a class that belongs to a series asks WHICH classes the edit is for. «Лише це» is the default (the safer reading) and so the primary key. *@
     @if (_scopeAsk is { } ask)
     {
-        <FlowSheet OnClose="CancelScopeAsk" Label="@Shared["Wizard.Series.ScopeTitle"].Value">
+        <FlowSheet Centered="true" OnClose="CancelScopeAsk" Label="@Shared["Wizard.Series.ScopeTitle"].Value">
             <div class="flow-confirm">
                 <p class="flow-confirm-text">@Shared["Wizard.Series.ScopeTitle"]</p>
                 <div class="flow-confirm-actions">

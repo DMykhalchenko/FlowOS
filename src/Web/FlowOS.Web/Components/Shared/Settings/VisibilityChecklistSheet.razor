@@ -10,7 +10,7 @@
 @using FlowOS.Web.SEO
 @inject IStringLocalizer<AdminResource> Localizer
 
-<FlowSheet Label="@Localizer["Visibility.Heading"].Value" OnClose="OnClose" CssClass="fsh-sheet--aside">
+<FlowSheet Label="@Localizer["Visibility.Heading"].Value" OnClose="OnClose">
     <div class="vcs" data-testid="visibility-sheet">
         <p class="vcs-eyebrow">@Localizer["Visibility.Heading"]</p>
         <h2 class="vcs-title" data-testid="visibility-progress">@string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["Visibility.Progress"].Value, Checklist.DoneCount, Checklist.Total)</h2>

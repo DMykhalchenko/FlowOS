@@ -5,7 +5,7 @@
 
 @* «Ще» on the card of a teacher's student (boards MyStudentCardMore → MyStudentCardRemove, #9279): the one rare action, «Прибрати зі списку», and — behind it, as a step of the same sheet — its confirmation.
    Nothing here deletes anything: the person leaves the teacher's own list, the history stays (D52-E3). *@
-<FlowSheet HidesDock="true" Label="@Shared["StudentMore.Label"].Value" OnClose="OnClose">
+<FlowSheet Centered="true" HidesDock="true" Label="@Shared["StudentMore.Label"].Value" OnClose="OnClose">
     @if (!_confirming)
     {
         <h2 class="sms-title">@StudentName</h2>
