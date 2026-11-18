@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Tests for stage-hint.py — one hint per lifecycle stage per session, only after the command succeeded."""
+
+import importlib.util
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+HOOK = pathlib.Path(__file__).with_name("stage-hint.py")
+_spec = importlib.util.spec_from_file_location("stage_hint", HOOK)
+sh = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sh)
+
+failures = []
+
+
+def check(name, ok):
+    print(("  ✓ " if ok else "  ✗ ") + name)
+    if not ok:
+        failures.append(name)
+
+
+def payload(cmd, out):
+    return {
+        "tool_input": {"command": cmd},
+        "tool_response": {"stdout": out},
+        "cwd": "/nonexistent",
+    }
+
+
+def text(r):
+    return r["hookSpecificOutput"]["additionalContext"] if r else ""
+
+
+s = {}
+r = sh.handle(payload("flowos issue start 42", "Branch task/x-42 created\n"), s)
+check(
+    "start speaks and names the issue",
+    r is not None and "#42" in text(r) and "-s" in text(r),
+)
+check(
+    "start speaks once",
+    sh.handle(payload("flowos issue start 43", "Branch y created"), s) is None,
+)
+
+s = {}
+r = sh.handle(
+    payload('git commit -s -m "x"', "[task/a-9 1a2b3c4] x\n 1 file changed"), s
+)
+check(
+    "commit hint says push and push-before-PR",
+    r is not None and "git push -u origin HEAD" in text(r) and "stranded" in text(r),
+)
+check(
+    "a failed commit is silent",
+    sh.handle(payload("git commit -m x", "error: nothing to commit"), {}) is None,
+)
+check(
+    "commit speaks once",
+    sh.handle(payload("git commit -m x", "[b 1a2b3c4] y"), s) is None,
+)
+
+r = sh.handle(
+    payload("git push -u origin HEAD", "remote: ...\n * [new branch] HEAD -> b"), {}
+)
+check("push hint says open the PR", r is not None and "flowos pr open" in text(r))
+check(
+    "a rejected push is silent",
+    sh.handle(payload("git push", "! [rejected] ✗ failed"), {}) is None,
+)
+
+r = sh.handle(payload("flowos pr open --issue 5 --title t", "PR #77: https://x"), {})
+check(
+    "pr hint says do not poll and merge via flowos",
+    r is not None and "Do not poll" in text(r) and "flowos pr merge" in text(r),
+)
+check("issue finish is the pr stage", sh.stage_of("flowos issue finish 5") == "pr")
+
+for cmd in (
+    "git status",
+    "flowos issue get 4",
+    'echo "git commit"',
+    "git log --oneline",
+):
+    check(f"not a stage: {cmd}", sh.stage_of(cmd) is None)
+check(
+    "a chained commit is seen",
+    sh.stage_of("git add a && git commit -s -m x") == "commit",
+)
+
+
+def run(inp, tmp):
+    env = dict(os.environ, TMPDIR=tmp)
+    return subprocess.run(
+        [sys.executable, str(HOOK)], input=inp, capture_output=True, text=True, env=env
+    )
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    p = json.dumps(
+        {"session_id": "s1", **payload("flowos issue start 8", "Branch b created")}
+    )
+    r1 = run(p, tmp)
+    check(
+        "subprocess emits JSON additionalContext",
+        "additionalContext" in r1.stdout and r1.returncode == 0,
+    )
+    check("subprocess is silent the second time", run(p, tmp).stdout.strip() == "")
+    check("garbage stdin fails open", run("not json", tmp).returncode == 0)
+    check(
+        "--report counts the stage",
+        "start=1" in run("", tmp).stdout
+        or "start=1"
+        in subprocess.run(
+            [sys.executable, str(HOOK), "--report"],
+            capture_output=True,
+            text=True,
+            env=dict(os.environ, TMPDIR=tmp),
+        ).stdout,
+    )
+
+print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED")
+sys.exit(1 if failures else 0)

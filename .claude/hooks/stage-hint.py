@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""PostToolUse(Bash) — the next step of the task lifecycle, said once, where it is needed.
+
+An agent should not have to open a help page to learn what comes after the command it just ran. After a
+SUCCESSFUL
+
+    flowos issue start  ->  git commit  ->  git push  ->  flowos pr open / issue finish
+
+this prints the next command(s) and the one trap that step is known for, as `additionalContext` (plain
+PostToolUse stdout never reaches the agent, #2545). The first step of the sequence — how to take or create
+a task — is the SessionStart banner (`session-bootstrap.sh`).
+
+Silent by design (the #3028 discipline): each stage speaks at most ONCE per session, so the fifth commit of
+the day is not told how to commit. A stage whose command failed says nothing. Never blocks, fails open.
+State: `$TMPDIR/flowos-stage-hint/<session>.json`. `--report [session]` prints how often each stage fired.
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+STAGES = ("start", "commit", "push", "pr")
+
+_START = re.compile(r"\bflowos\s+issue\s+start\s+(\d+)")
+_COMMIT = re.compile(r"(?:^|[;&|]\s*)git\s+commit\b")
+_PUSH = re.compile(r"(?:^|[;&|]\s*)git\s+push\b")
+_PR = re.compile(r"\bflowos\s+(?:pr\s+open|issue\s+finish)\b")
+
+# A positive marker per stage, not merely the absence of an error (the clear-remind rule).
+_OK = {
+    "start": re.compile(
+        r"[Bb]ranch .* (?:created|switched)|Switched to|already on", re.S
+    ),
+    "commit": re.compile(r"\[[^\]\n]+ [0-9a-f]{7,}\]"),
+    "push": re.compile(r"->|up-to-date|remote:"),
+    "pr": re.compile(r"PR #\d+"),
+}
+
+
+def stage_of(command: str):
+    if _START.search(command):
+        return "start"
+    if _PR.search(command):
+        return "pr"
+    if _COMMIT.search(command):
+        return "commit"
+    if _PUSH.search(command):
+        return "push"
+    return None
+
+
+def issue_number(command: str, cwd: str):
+    m = _START.search(command)
+    if m:
+        return m.group(1)
+    try:
+        branch = subprocess.run(
+            ["git", "-C", cwd or ".", "branch", "--show-current"],
+            capture_output=True,
+            text=True,
+            timeout=3,
+        ).stdout.strip()
+    except Exception:
+        return None
+    m = re.search(r"-(\d+)$", branch)
+    return m.group(1) if m else None
+
+
+def hint(stage: str, n):
+    issue = f"#{n}" if n else "<N>"
+    num = n or "<N>"
+    if stage == "start":
+        return (
+            f"Next for {issue}: implement; read the design source first (class diagram / board). Commit with "
+            f'`git add <path>…` then `git commit -s -m "…"` — `-s` is the DCO sign-off, never `--no-verify`; '
+            f"the pre-commit hook formats and may refuse, read what it says. Before the PR: strict build + the "
+            f"architecture suite, `/code-review`."
+        )
+    if stage == "commit":
+        return (
+            f"Next: `git push -u origin HEAD` — never to main. Push EVERYTHING before the PR opens: auto-merge "
+            f"is armed at open and a commit pushed afterwards can be stranded. Then `flowos issue finish {num}` "
+            f"(pushes + opens the PR) or `flowos pr open --issue {num} --title … --body-file …`."
+        )
+    if stage == "push":
+        return (
+            f"Next: open the PR — `flowos pr open --issue {num} --title … --body-file …` (sections Summary / "
+            f"Related Issues / Scope / Validation / Traceability / Notes; `Closes #N` only if the issue's "
+            f"definition of done is complete). A UI diff also needs `Board:` and `Table:` lines."
+        )
+    return (
+        f"PR open. Do not poll: CI and review arrive in the chat watch; `flowos pr checks <PR>` once when it "
+        f"does. Merge with `flowos pr merge <PR>` (never `gh pr merge`) once CI is green and the review is in; "
+        f"review a peer's PR with `flowos pr review <PR> --approve|--comment|--request-changes`. Then /clear."
+    )
+
+
+def state_path(session_id: str) -> str:
+    safe = re.sub(r"[^A-Za-z0-9_-]", "", session_id or "nosession")[:64] or "nosession"
+    d = os.path.join(os.environ.get("TMPDIR", "/tmp"), "flowos-stage-hint")
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, f"{safe}.json")
+
+
+def _response_text(payload: dict) -> str:
+    r = payload.get("tool_response")
+    if isinstance(r, dict):
+        return " ".join(str(r.get(k) or "") for k in ("stdout", "stderr", "output"))
+    return str(r or "")
+
+
+def handle(payload: dict, state: dict):
+    command = (payload.get("tool_input") or {}).get("command") or ""
+    stage = stage_of(command)
+    if stage is None:
+        return None
+    seen = state.setdefault("seen", [])
+    if stage in seen:
+        return None
+    if "✗" in _response_text(payload) or not _OK[stage].search(_response_text(payload)):
+        return None
+    seen.append(stage)
+    state["fired"] = int(state.get("fired", 0)) + 1
+    text = hint(stage, issue_number(command, payload.get("cwd") or ""))
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PostToolUse",
+            "additionalContext": text,
+        }
+    }
+
+
+def report(session_id=None) -> str:
+    d = os.path.join(os.environ.get("TMPDIR", "/tmp"), "flowos-stage-hint")
+    if not os.path.isdir(d):
+        return "stage-hint: no sessions recorded."
+    counts = {s: 0 for s in STAGES}
+    n = 0
+    for f in os.listdir(d):
+        if session_id and f != f"{session_id}.json":
+            continue
+        try:
+            st = json.load(open(os.path.join(d, f)))
+        except Exception:
+            continue
+        n += 1
+        for s in st.get("seen", []):
+            counts[s] = counts.get(s, 0) + 1
+    return f"stage-hint: {n} session(s); fired per stage: " + ", ".join(
+        f"{k}={v}" for k, v in counts.items()
+    )
+
+
+def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "--report":
+        print(report(argv[1] if len(argv) > 1 else None))
+        return 0
+    try:
+        payload = json.loads(sys.stdin.read())
+        path = state_path(payload.get("session_id", ""))
+        try:
+            state = json.load(open(path))
+        except Exception:
+            state = {}
+        out = handle(payload, state)
+        json.dump(state, open(path, "w"))
+        if out:
+            print(json.dumps(out, ensure_ascii=False))
+    except Exception:
+        return 0
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
