@@ -19,8 +19,18 @@
     padding: var(--space-6) var(--space-4);
 }
 
-/* Empty-tier crest icon — quiet, --sumi-2, the thin-ring optical tier (canon line 150/152). */
+/* D16-E5 — the dashed circle (boards InboxEmpty / SpaceEmpty: 64px, 1.5px dashed, the sign inside in the serif). */
 .fes-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    box-sizing: border-box;
+    border: 1.5px dashed var(--sumi-2);
+    border-radius: 50%;
+    font-family: var(--display);
+    font-size: 26px;
     color: var(--sumi-2);
 }
 
