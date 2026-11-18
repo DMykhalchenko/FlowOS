@@ -115,6 +115,18 @@ def test_summary_no_mismatch_when_equal() -> None:
     check("summary == enumerated -> None", tw.check_summary_mismatch(output) is None)
 
 
+def test_summary_ignored_when_command_only_reads_text() -> None:
+    output = "[FAIL] a\nFailed: 35"
+    check(
+        "grep of a doc is not a runner",
+        tw.check_summary_mismatch(output, 'grep -n "Failed:" x.md') is None,
+    )
+    check(
+        "a runner still fires",
+        tw.check_summary_mismatch(output, "dotnet test") is not None,
+    )
+
+
 def test_summary_no_marker_present() -> None:
     check("no 'Failed:' marker -> None", tw.check_summary_mismatch("all good") is None)
 

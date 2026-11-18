@@ -96,12 +96,22 @@ _FAILED_SUMMARY = re.compile(r"\bFailed:\s*(\d+)", re.IGNORECASE)
 _FAIL_LINE = re.compile(r"\[FAIL\]")
 
 
-def check_summary_mismatch(output: str):
+# A command that only READS text (grep a doc that quotes "Failed: 35") is not a runner: its output
+# is the file's words, not a count the tool computed. Measured 2026-11-18: `grep -n "Failed:" hooks.md`
+# fired the Yoda warning twice in one session.
+_TEXT_READER = re.compile(
+    r"^\s*(?:cat|grep|egrep|rg|sed|awk|head|tail|nl|less|git\s+(?:grep|show|log|diff))\b"
+)
+
+
+def check_summary_mismatch(output: str, command: str = ""):
     """Return (summary_n, enumerated_n) when a summary count exceeds what was printed, else None.
 
     Only fires when the summary is LARGER — that's the truncation-shaped case and the cheapest,
     highest-signal check of the two, because the ground truth is already sitting in the output.
     """
+    if command and _TEXT_READER.match(command):
+        return None
     m = _FAILED_SUMMARY.search(output)
     if not m:
         return None
@@ -194,7 +204,7 @@ def handle(payload: dict) -> dict | None:
                     state["seen_cap"] = list(seen)[-_SEEN_CAP:]
                     messages.append(_CAP_MSG.format(n=n, cap_desc=desc))
 
-    mismatch = check_summary_mismatch(output)
+    mismatch = check_summary_mismatch(output, command)
     if mismatch is not None:
         summary_n, enumerated_n = mismatch
         state["summary_fires"] = int(state.get("summary_fires", 0)) + 1
