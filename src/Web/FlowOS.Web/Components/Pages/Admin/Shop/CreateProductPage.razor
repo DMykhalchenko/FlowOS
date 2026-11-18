@@ -57,6 +57,17 @@
             </div>
         }
 
+        @* #10732 (audit class К5) — an edit shows a skeleton while the product loads and an error with a retry when the read fails; the empty form is never shown in their place. *@
+        @if (_editLoading)
+        {
+            <FlowSkeleton Lines="4" />
+        }
+        else if (_loadFailed)
+        {
+            <FlowErrorState Title="@Localizer["EditProduct.LoadError"]" OnRetry="RetryLoadAsync" />
+        }
+        else
+        {
         <section aria-label="@Localizer["CreateProduct.FormAria"]">
             @* §4a flat line-field form (#2197): boxed FlowField/FlowInput → FlowLineField, which carries
                the EditContext field-validation wiring from #2192, so inline validation survives 1:1. *@
@@ -108,6 +119,7 @@
                                Filled="true" />
             </EditForm>
         </section>
+        }
     }
 </FlowCreatePanel>
 
@@ -120,6 +132,8 @@
     [Parameter] public Guid ProductId { get; set; }
     private bool IsEdit => ProductId != Guid.Empty;
     private bool _editLoaded;
+    private bool _editLoading;
+    private bool _loadFailed;
     private bool _discontinueConfirmOpen;
 
     private string? _message;
@@ -155,9 +169,25 @@
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
 
-    protected override void OnInitialized() => _editContext = new EditContext(_model);
+    protected override void OnInitialized()
+    {
+        _editContext = new EditContext(_model);
+        _editLoading = IsEdit;
+    }
 
     protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            await ResolveAndLoadAsync();
+        }
+        finally
+        {
+            _editLoading = false;
+        }
+    }
+
+    private async Task ResolveAndLoadAsync()
     {
         _tenantId = await ResolveTenantAsync();
         _forbidden = _tenantId is null;
@@ -182,7 +212,19 @@
     private async Task LoadForEditAsync(TenantId tenantId)
     {
         _editLoaded = true;
-        var product = await ShopClient.GetProductForEditAsync(tenantId, ProductId, CancellationToken.None);
+        _loadFailed = false;
+        FlowOS.Modules.Shop.Application.Queries.ProductDto? product;
+        try
+        {
+            product = await ShopClient.GetProductForEditAsync(tenantId, ProductId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Loading product {ProductId} for edit failed for tenant {TenantId}", ProductId, tenantId);
+            _loadFailed = true;
+            return;
+        }
+
         if (product is null)
         {
             _isSuccess = false;
@@ -197,6 +239,22 @@
         _isAvailable = product.IsAvailable;
         // Edit prefill: the existing image is served at /media/{ref}; a newly picked file replaces it.
         _photoPreview = product.ImageRef is not null ? $"/media/{product.ImageRef}" : null;
+    }
+
+    private async Task RetryLoadAsync()
+    {
+        if (_tenantId is not { } tenantId)
+            return;
+
+        _editLoading = true;
+        try
+        {
+            await LoadForEditAsync(tenantId);
+        }
+        finally
+        {
+            _editLoading = false;
+        }
     }
 
     private async Task HandlePhotoFileAsync(InputFileChangeEventArgs e)

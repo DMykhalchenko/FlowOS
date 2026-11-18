@@ -9934,8 +9934,23 @@
   <data name="Shop.Issue.ChargeTimedOut" xml:space="preserve">
     <value>The payment did not arrive in time. Try again or take cash.</value>
   </data>
+  <data name="EditProduct.LoadError" xml:space="preserve">
+    <value>Could not load the product</value>
+  </data>
   <data name="EditMembershipPlan.LoadError" xml:space="preserve">
     <value>Could not load the membership plan</value>
+  </data>
+  <data name="Shop.Panel.Order" xml:space="preserve">
+    <value>Order № {0}</value>
+  </data>
+  <data name="Shop.Panel.What" xml:space="preserve">
+    <value>Product</value>
+  </data>
+  <data name="Shop.Panel.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="Shop.Panel.Cancel" xml:space="preserve">
+    <value>Cancel</value>
   </data>
   <data name="EditMembership.LoadError" xml:space="preserve">
     <value>Could not load the membership</value>

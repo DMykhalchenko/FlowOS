@@ -9934,8 +9934,23 @@
   <data name="Shop.Issue.ChargeTimedOut" xml:space="preserve">
     <value>Оплата не надійшла вчасно. Спробуйте ще раз або візьміть готівку.</value>
   </data>
+  <data name="EditProduct.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити товар</value>
+  </data>
   <data name="EditMembershipPlan.LoadError" xml:space="preserve">
     <value>Не вдалося завантажити вид абонемента</value>
+  </data>
+  <data name="Shop.Panel.Order" xml:space="preserve">
+    <value>Замовлення № {0}</value>
+  </data>
+  <data name="Shop.Panel.What" xml:space="preserve">
+    <value>Товар</value>
+  </data>
+  <data name="Shop.Panel.Write" xml:space="preserve">
+    <value>Написати</value>
+  </data>
+  <data name="Shop.Panel.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
   </data>
   <data name="EditMembership.LoadError" xml:space="preserve">
     <value>Не вдалося завантажити абонемент</value>

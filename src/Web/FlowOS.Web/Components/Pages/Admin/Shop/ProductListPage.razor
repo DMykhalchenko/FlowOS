@@ -13,6 +13,7 @@
 @inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
 @inject ShellSpaceNameState SpaceName
 @inject TimeProvider Clock
+@inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<ProductListPage> Logger
 
@@ -57,19 +58,17 @@
         {
             var row = _orders[i];
             var number = i + 1;
+            var rowId = row.OrderId;
+            var rowNumber = number;
             <div class="shp-order" data-testid="shop-order">
                 <span class="shp-num" aria-hidden="true">@number</span>
-                <span class="shp-order-body">
+                <button type="button" class="shp-order-body" data-testid="shop-order-open" aria-haspopup="dialog" @onclick="() => SelectOrder(rowId, rowNumber)">
                     <span class="shp-order-line">
                         <span class="shp-buyer">@row.Buyer</span>
                         <span class="shp-what">@row.What</span>
                     </span>
                     <span class="shp-pay @(row.Paid ? "shp-pay--paid" : "")">@row.PayLine</span>
-                </span>
-                @{
-                    var rowId = row.OrderId;
-                    var rowNumber = number;
-                }
+                </button>
                 <button type="button" class="shp-issue" aria-label="@Localizer["Shop.Page.IssueFor", number]" disabled="@(_issuing == row.OrderId)" data-testid="@(row.Paid ? "shop-issue" : "shop-issue-unpaid")"
                         @onclick="() => IssueKeyAsync(rowId, rowNumber)">@Localizer["Shop.Page.Issue"]</button>
             </div>
@@ -77,6 +76,11 @@
         @if (_issueError is not null)
         {
             <p class="shp-error" role="alert">@_issueError</p>
+        }
+        @if (_selected is { } picked && _tenant is not null)
+        {
+            <ShopOrderPanel Number="_selectedNumber" Buyer="@picked.Buyer" Lines="picked.Lines" TotalKopecks="picked.TotalKopecks" Paid="picked.Paid" CanWrite="@(picked.ClientActorId is not null)"
+                            Error="@_issueError" Busy="@(_issuing is not null)" OnClose="CloseSelected" OnIssue="PanelIssueAsync" OnCancelOrder="PanelCancelAsync" OnWrite="PanelWrite" />
         }
         @if (_issueSheet is { } sheetRow && _tenant is { } sheetTenant)
         {
@@ -115,7 +119,10 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private sealed record OrderRow(Guid OrderId, string Buyer, string What, bool Paid, string PayLine, IReadOnlyList<OrderLineItemDto> Lines, long TotalKopecks);
+    private sealed record OrderRow(Guid OrderId, string Buyer, string What, bool Paid, string PayLine, IReadOnlyList<OrderLineItemDto> Lines, long TotalKopecks, Guid? ClientActorId);
+
+    private OrderRow? _selected;
+    private int _selectedNumber;
 
     private OrderRow? _issueSheet;
     private int _issueSheetNumber;
@@ -185,6 +192,73 @@
             OpenIssueSheet(orderId, number);
     }
 
+    private void SelectOrder(Guid orderId, int number)
+    {
+        _issueError = null;
+        _selected = _orders.FirstOrDefault(r => r.OrderId == orderId);
+        _selectedNumber = number;
+    }
+
+    private void CloseSelected() => _selected = null;
+
+    // «Видати» in the panel: a paid order is handed over there and then; an unpaid one hands over to the sheet where the money is taken first.
+    private async Task PanelIssueAsync()
+    {
+        if (_selected is not { } row)
+            return;
+
+        if (row.Paid)
+        {
+            await IssueAsync(row.OrderId);
+            if (_orders.All(r => r.OrderId != row.OrderId))
+                _selected = null;
+            return;
+        }
+
+        _selected = null;
+        OpenIssueSheet(row.OrderId, _selectedNumber);
+    }
+
+    private async Task<bool> PanelCancelAsync()
+    {
+        if (_tenant is not { } tenant || _selected is not { } row || _issuing is not null)
+            return false;
+
+        _issuing = row.OrderId;
+        _issueError = null;
+        try
+        {
+            await Shop.CancelOrderAsync(tenant, row.OrderId, CancellationToken.None);
+            _orders = [.. _orders.Where(r => r.OrderId != row.OrderId)];
+            _selected = null;
+            return true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _issueError = FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Cancelling order {OrderId} failed for tenant {TenantId}", row.OrderId, tenant);
+            _issueError = Localizer["Shop.Issue.CancelFailed"];
+        }
+        finally
+        {
+            _issuing = null;
+            // The step that called this is another component's click handler, so Blazor does not re-render this page after it: say so (the same reason DockKey carries an EventCallback, #5650).
+            StateHasChanged();
+        }
+
+        return false;
+    }
+
+    // «Написати»: the conversation with the buyer, as the space (the same address the client card's key opens).
+    private void PanelWrite()
+    {
+        if (_selected?.ClientActorId is { } person && _tenant is { } tenant)
+            Nav.NavigateTo($"/me/messages/c/new?with={person}&as={tenant.Value}");
+    }
+
     private void OpenIssueSheet(Guid orderId, int number)
     {
         _issueSheet = _orders.FirstOrDefault(r => r.OrderId == orderId);
@@ -244,7 +318,8 @@
             paid,
             paid ? Localizer["Shop.Page.Paid", total].Value : Localizer["Shop.Page.PayOnIssue", total].Value,
             o.LineItems,
-            o.TotalKopecks);
+            o.TotalKopecks,
+            o.ClientActorId);
     }
 
     // The board lists goods as the studio keeps them; what runs low is not reordered, only marked.
