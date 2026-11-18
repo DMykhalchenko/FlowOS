@@ -112,7 +112,7 @@ public sealed class HallRulesSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => cut.Find(".ven-rules"));
         cut.Find(".ven-rules").Click();
 
-        cut.Find("button[name='rules-save']").Click();
+        cut.Find("button.ar-key[aria-label='Save']").Click();
 
         var form = SavedForm();
         Assert.Null(form.HallId);
@@ -134,7 +134,7 @@ public sealed class HallRulesSheetTests : FlowOSTestContext
 
         cut.FindAll("button[role='radio']").Single(b => b.TextContent.Trim() == "Automatic").Click();
         cut.Find("button[name='rules-own-schedule']").Click();
-        cut.Find("button[name='rules-save']").Click();
+        cut.Find("button.ar-key[aria-label='Save']").Click();
 
         var form = SavedForm();
         Assert.Equal("Auto", form.Confirmation);
@@ -152,10 +152,10 @@ public sealed class HallRulesSheetTests : FlowOSTestContext
 
         Assert.Equal("300", cut.Find("input[name='rules-hour-price']").GetAttribute("value"));
         cut.Find("input[name='rules-hour-price']").Input("350");
-        cut.Find("button[name='rules-price-save']").Click();
+        cut.Find("button.ar-key[aria-label='Save']").Click();
 
         Assert.Equal(35_000, SavedForm().HourPriceKopecks);
-        Assert.Empty(cut.FindAll("button[name='rules-price-save']"));
+        Assert.Empty(cut.FindAll("input[name='rules-hour-price']"));   // the step closed; the rules' own «Save» stands at the foot again
         Assert.Contains("350 ₴", cut.Find("button[name='rules-hour']").TextContent);
     }
 
@@ -173,7 +173,7 @@ public sealed class HallRulesSheetTests : FlowOSTestContext
 
         cut.Find("input[name='rules-hour-price']").Input(typed);
 
-        Assert.True(cut.Find("button[name='rules-price-save']").HasAttribute("disabled"));
+        Assert.True(cut.Find("button.ar-key[aria-label='Save']").HasAttribute("disabled"));
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public sealed class HallRulesSheetTests : FlowOSTestContext
         cut.WaitForAssertion(() => cut.Find(".ven-rules"));
         cut.Find(".ven-rules").Click();
 
-        cut.Find("button[name='rules-save']").Click();
+        cut.Find("button.ar-key[aria-label='Save']").Click();
 
         Assert.Contains("Could not save the rules", cut.Find(".hrs-notice").TextContent);
         Assert.NotEmpty(cut.FindAll(".hrs-sheet"));
@@ -204,9 +204,147 @@ public sealed class HallRulesSheetTests : FlowOSTestContext
         Assert.Contains("17:00–19:00 = 300 ₴ + 400 ₴.", cut.Markup);
         Assert.Contains("400 ₴ · by day 300 ₴", cut.Find("button[name='rules-evening-price']").TextContent);
         cut.Find("button[name='rules-weekend']").Click();
-        cut.Find("button[name='rules-evening-save']").Click();
+        cut.Find("button.ar-key[aria-label='Save']").Click();
 
         Assert.True(SavedForm().WeekendAllDayEvening);
+    }
+
+    // D52-D1 (#10828, layer 3b) — a step REPLACES the sheet's content: one FlowSheet at every moment, the rules gone from the DOM while a step is open, «‹ the screen above» on top.
+    [Fact]
+    public void AStep_ReplacesTheRules_InTheSameSheet_AndTheBackLinkReturnsToThem()
+    {
+        GivenRow(Row());
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find(".ven-rules"));
+        cut.Find(".ven-rules").Click();
+        Assert.Single(cut.FindAll(".fsh-sheet"));
+
+        cut.Find("button[name='rules-hour']").Click();
+
+        Assert.Single(cut.FindAll(".fsh-sheet"));
+        Assert.Empty(cut.FindAll("button[name='rules-hour']"));
+        Assert.NotEmpty(cut.FindAll("input[name='rules-hour-price']"));
+        Assert.Contains("Rental rules", cut.Find("button[name='rules-up']").TextContent);
+
+        cut.Find("button[name='rules-up']").Click();
+
+        Assert.Single(cut.FindAll(".fsh-sheet"));
+        Assert.NotEmpty(cut.FindAll("button[name='rules-hour']"));
+        Assert.Empty(cut.FindAll("input[name='rules-hour-price']"));
+    }
+
+    [Fact]
+    public void TheEveningPriceStep_ReplacesTheEvening_AndGoesBackToItNotToTheRules()
+    {
+        GivenRow(Row());
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find(".ven-rules"));
+        cut.Find(".ven-rules").Click();
+        cut.Find("button[name='rules-evening']").Click();
+        cut.Find("button[name='rules-evening-price']").Click();
+
+        Assert.Single(cut.FindAll(".fsh-sheet"));
+        Assert.Empty(cut.FindAll("button[name='rules-evening-price']"));
+        Assert.NotEmpty(cut.FindAll("input[name='rules-evening-price-input']"));
+
+        cut.Find("button[name='rules-up']").Click();
+
+        Assert.NotEmpty(cut.FindAll("button[name='rules-evening-price']"));
+        Assert.Empty(cut.FindAll("input[name='rules-evening-price-input']"));
+    }
+
+    // The close the sheet gives — Escape, a tap outside, a swipe — is one step back inside a step and the end of the sheet only from the rules.
+    [Fact]
+    public void Escape_InAStep_GoesBackOneStep_AndOnlyFromTheRulesClosesTheSheet()
+    {
+        GivenRow(Row());
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find(".ven-rules"));
+        cut.Find(".ven-rules").Click();
+        cut.Find("button[name='rules-evening']").Click();
+        cut.Find("button[name='rules-evening-price']").Click();
+
+        cut.Find(".fsh-sheet").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+        Assert.NotEmpty(cut.FindAll("button[name='rules-evening-price']"));
+
+        cut.Find(".fsh-sheet").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+        Assert.NotEmpty(cut.FindAll("button[name='rules-hour']"));
+        Assert.Single(cut.FindAll(".fsh-sheet"));
+
+        cut.Find(".fsh-sheet").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
+    }
+
+    // D52-D1 (owner 18.11): the keys of a panel are ALWAYS round keys at its foot — «Назад · Зберегти» on every step, «Назад · Готово» on the price inside the evening — never a flat button in the body, never an empty band.
+    private static string[] FootKeys(IRenderedComponent<VenuesPage> cut) =>
+        [.. cut.FindAll(".hrs-foot .ar--foot button.ar-key").Select(b => b.GetAttribute("aria-label") ?? string.Empty)];
+
+    [Fact]
+    public void EveryStep_HasRoundKeysAtTheFoot_BackAndSave_AndNoFlatButtonOrBandInTheBody()
+    {
+        GivenRow(Row());
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find(".ven-rules"));
+        cut.Find(".ven-rules").Click();
+
+        Assert.Equal(["Back", "Save"], FootKeys(cut));
+
+        cut.Find("button[name='rules-hour']").Click();
+        Assert.Equal(["Back", "Save"], FootKeys(cut));
+
+        cut.Find("button[name='rules-up']").Click();
+        cut.Find("button[name='rules-evening']").Click();
+        Assert.Equal(["Back", "Save"], FootKeys(cut));
+
+        cut.Find("button[name='rules-evening-price']").Click();
+        Assert.Equal(["Back", "Done"], FootKeys(cut));
+
+        // What the foot is made of: each key is ActionRow's round key — an `ar-key` with its `ar-circle` and its label under it — not a button of this sheet's own.
+        cut.Find("button[name='rules-up']").Click();
+        foreach (var key in cut.FindAll(".hrs-foot .ar--foot button.ar-key"))
+        {
+            Assert.NotNull(key.QuerySelector(".ar-circle"));
+            Assert.NotEmpty(key.QuerySelector(".ar-label")!.TextContent);
+        }
+
+        // The negative half: the bands and flat buttons the owner rejected are not in the DOM at any step.
+        Assert.Empty(cut.FindAll(".hrs-dock, .hrs-dk-btn, .fp"));
+    }
+
+    [Fact]
+    public void TheKeysAreTheShellDocksToo_ForAPhone_AndTheForegroundOnesChangeWithTheStep()
+    {
+        GivenRow(Row());
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find(".ven-rules"));
+        cut.Find(".ven-rules").Click();
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        Assert.Equal(["Back", "Save"], dock.Current!.Keys!.Select(k => k.Label));
+        Assert.True(dock.Current.HiddenOnDesktop);
+
+        cut.Find("button[name='rules-evening']").Click();
+        cut.Find("button[name='rules-evening-price']").Click();
+
+        Assert.Equal(["Back", "Done"], dock.Current!.Keys!.Select(k => k.Label));
+    }
+
+    [Fact]
+    public void ThePriceField_HasTheCurrencySuffix_AndTheBackKeyLeavesTheStepWithoutSaving()
+    {
+        GivenRow(Row());
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => cut.Find(".ven-rules"));
+        cut.Find(".ven-rules").Click();
+        cut.Find("button[name='rules-hour']").Click();
+
+        Assert.Equal("₴", cut.Find(".lf-trailing .hrs-cur").TextContent.Trim());
+
+        cut.Find("input[name='rules-hour-price']").Input("999");
+        cut.Find("button.ar-key[aria-label='Back']").Click();
+
+        Assert.NotEmpty(cut.FindAll("button[name='rules-hour']"));
+        _terms.DidNotReceive().SaveAsync(Arg.Any<TenantId>(), Arg.Any<RentalTermsForm>(), Arg.Any<CancellationToken>());
     }
 
     [Theory]

@@ -23,7 +23,7 @@ public sealed class FlowSheetPresentationGuardTests
         /// <summary>A self-contained instrument (crop, map, time, option picker, help). Debt: a step of the panel it was opened from (layer 3c).</summary>
         Tool,
 
-        /// <summary>A sheet that is opened over another sheet or over a panel. Debt: one panel whose content is replaced by the sub-step (layer 3b).</summary>
+        /// <summary>A sheet that is opened over another sheet or over a panel. Debt: a step that replaces the content of the one panel it was opened from (layer 3b; HallRulesSheet is done, SubstitutionHostSheet is the one left).</summary>
         Stacked,
     }
 
@@ -65,7 +65,6 @@ public sealed class FlowSheetPresentationGuardTests
         ["Components/Shared/OptionPicker.razor"] = (1, Kind.Tool),
         ["Components/Shared/PushHowToSheet.razor"] = (1, Kind.Tool),
 
-        ["Components/Pages/Practitioner/HallRulesSheet.razor"] = (4, Kind.Stacked),
         ["Components/Shared/SubstitutionHostSheet.razor"] = (1, Kind.Stacked),
     };
 
@@ -101,6 +100,10 @@ public sealed class FlowSheetPresentationGuardTests
         // Negative control: a sheet that is the panel (a form) is not counted, and a file with no sheet at all is not either.
         Assert.False(found.ContainsKey("Components/Shared/Settings/SecurityPasswordSheet.razor"));
         Assert.False(found.ContainsKey("Components/Shared/FlowSheet.razor"));
+
+        // D52-D1, layer 3b: the hall rules sheet is a panel with its steps swapped in one sheet, so it is NOT centred — and it does hold a FlowSheet, so its absence from the list is a measurement, not an empty scan.
+        Assert.False(found.ContainsKey("Components/Pages/Practitioner/HallRulesSheet.razor"));
+        Assert.Equal(1, CountTags(File.ReadAllText(Path.Combine(WebRoot, "Components/Pages/Practitioner/HallRulesSheet.razor"))).Total);
         Assert.True(CountTags(File.ReadAllText(Path.Combine(WebRoot, "Components/Shared/Settings/SecurityPasswordSheet.razor"))).Total >= 1);
     }
 
