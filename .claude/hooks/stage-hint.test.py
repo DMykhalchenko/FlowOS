@@ -138,5 +138,61 @@ check(
     sh.claim("c1", "push") is True and sh.claim("c1", "push") is False,
 )
 
+# --- WIP note: a fake `flowos` on PATH prints the boxed table the real one does -----------------
+TABLE = """┌───────┬──────────────────────────────────────┬─────────────┬──────┬──────────┐
+│     # │ Title                                │ Status      │ Type │ Taken by │
+├───────┼──────────────────────────────────────┼─────────────┼──────┼──────────┤
+{rows}└───────┴──────────────────────────────────────┴─────────────┴──────┴──────────┘
+"""
+
+
+def row(num, who, wrapped=True):
+    r = f"│ {num:5d} │ [Task] something that is long enou   │ in_progress │ task │ {who:<8} │\n"
+    if wrapped:
+        r += "│       │ gh to wrap...                        │             │      │          │\n"
+    return r
+
+
+def with_fake_flowos(rows, fn):
+    d = tempfile.mkdtemp()
+    script = pathlib.Path(d, "flowos")
+    script.write_text("#!/bin/sh\ncat <<'EOF'\n" + TABLE.format(rows=rows) + "EOF\n")
+    script.chmod(0o755)
+    old = os.environ["PATH"]
+    os.environ["PATH"] = d + os.pathsep + old
+    try:
+        return fn()
+    finally:
+        os.environ["PATH"] = old
+
+
+three = row(1, "Brushka") + row(2, "Brushka") + row(3, "Brushka") + row(4, "Tesseract")
+check(
+    "3 held by the holder of #2 -> counted as 3",
+    with_fake_flowos(three, lambda: sh.held_count(2)) == 3,
+)
+check(
+    "a peer's single row is 1", with_fake_flowos(three, lambda: sh.held_count(4)) == 1
+)
+check(
+    "an issue not in the list cannot be told",
+    with_fake_flowos(three, lambda: sh.held_count(99)) is None,
+)
+check(
+    "at 3/3 the note says park/release and the doc",
+    all(
+        w in with_fake_flowos(three, lambda: sh.wip_note(1))
+        for w in ("3/3", "block", "release", "wip-limit.md")
+    ),
+)
+two = row(1, "Brushka") + row(2, "Brushka")
+check(
+    "at 2/3 the note is there (the next start fills it)",
+    "2/3" in with_fake_flowos(two, lambda: sh.wip_note(1)),
+)
+one = row(1, "Brushka") + row(4, "Tesseract")
+check("at 1/3 it stays silent", with_fake_flowos(one, lambda: sh.wip_note(1)) == "")
+check("no issue number -> silent", sh.wip_note(None) == "")
+
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED")
 sys.exit(1 if failures else 0)
