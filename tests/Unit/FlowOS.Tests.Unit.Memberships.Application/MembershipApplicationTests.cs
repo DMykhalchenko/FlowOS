@@ -935,6 +935,58 @@ public sealed class MembershipApplicationTests
     }
 
     [Fact]
+    public async Task UpdateMembershipPlan_PauseAllowanceSet_StoresItAndLeavesTheTermsAlone()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var plan = await StoredPlanAsync(plans, Tenant);
+
+        var dto = await new UpdateMembershipPlanHandler(plans).HandleAsync(
+            new UpdateMembershipPlanCommand(Tenant, plan.Id, "8 занять", 8, false, 60, 120_000, PlanScope.Group, new PlanPauseAllowanceEdit(14)), CancellationToken.None);
+
+        Assert.Equal(14, dto.PauseDaysAllowed);
+        Assert.Equal(14, plan.PauseDaysAllowed);
+    }
+
+    [Fact]
+    public async Task UpdateMembershipPlan_FormThatDoesNotKnowThePause_KeepsTheStoredAllowance()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var plan = await StoredPlanAsync(plans, Tenant);
+        plan.SetPauseAllowance(7, Now);
+
+        await new UpdateMembershipPlanHandler(plans).HandleAsync(
+            new UpdateMembershipPlanCommand(Tenant, plan.Id, "8 занять", 8, false, 60, 120_000, PlanScope.Group), CancellationToken.None);
+
+        Assert.Equal(7, plan.PauseDaysAllowed);
+    }
+
+    [Fact]
+    public async Task UpdateMembershipPlan_PauseAllowanceClearedExplicitly_BecomesNoRule()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var plan = await StoredPlanAsync(plans, Tenant);
+        plan.SetPauseAllowance(7, Now);
+
+        await new UpdateMembershipPlanHandler(plans).HandleAsync(
+            new UpdateMembershipPlanCommand(Tenant, plan.Id, "8 занять", 8, false, 60, 120_000, PlanScope.Group, new PlanPauseAllowanceEdit(null)), CancellationToken.None);
+
+        Assert.Null(plan.PauseDaysAllowed);
+    }
+
+    [Fact]
+    public async Task UpdateMembershipPlan_PauseAllowanceOutOfRange_IsRefused()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var plan = await StoredPlanAsync(plans, Tenant);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new UpdateMembershipPlanHandler(plans).HandleAsync(
+                new UpdateMembershipPlanCommand(Tenant, plan.Id, "8 занять", 8, false, 60, 120_000, PlanScope.Group, new PlanPauseAllowanceEdit(366)), CancellationToken.None));
+
+        Assert.Equal("membership.plan_pause_invalid", ex.Message);
+    }
+
+    [Fact]
     public async Task UpdateMembershipPlan_UnknownPlan_NotFound()
     {
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>

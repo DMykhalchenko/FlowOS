@@ -4,6 +4,7 @@
 .cmp-scope__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--sumi); }
 .cmp-scope__title { font-size: 13px; font-weight: 700; color: var(--sumi); }
 .cmp-scope__hint { font-size: 12px; color: var(--sumi-2); }
+.cmp-pause-hint { margin: 6px 0 0; font-size: 12px; color: var(--sumi-2); }
 .cmp-scope__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line-1); }
 .cmp-scope__label { flex: 1 1 0; min-width: 0; font-size: 15px; color: var(--sumi); }
 .cmp-scope__seen { display: flex; align-items: center; gap: 10px; margin-top: 14px; }

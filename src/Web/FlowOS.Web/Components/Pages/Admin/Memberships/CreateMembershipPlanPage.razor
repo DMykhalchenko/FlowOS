@@ -6,6 +6,7 @@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Memberships.Application.Commands
 @using FlowOS.Modules.Memberships.Domain.Aggregates
 @using FlowOS.Modules.Memberships.Domain.ValueObjects
 @using FlowOS.Web.Admin
@@ -98,6 +99,13 @@
                                Name="plan-price"
                                Type="number"
                                @bind-Value="_model.PriceText" />
+
+                @* D52 board PlanNew / PlanNewUnlim (#10847): «Пауза, днів» — 0 sells no pause, empty keeps the plan without a rule. *@
+                <FlowLineField Label="@Localizer["CreateMembershipPlan.PauseDays"]"
+                               Name="plan-pause-days"
+                               Type="number"
+                               @bind-Value="_model.PauseDaysText" />
+                <p class="cmp-pause-hint">@Localizer["CreateMembershipPlan.PauseHint"]</p>
 
                 <div class="cmp-scope" role="group" aria-labelledby="cmp-scope-title">
                     <div class="cmp-scope__head">
@@ -221,7 +229,8 @@
     {
         _serverErrors.Map(DomainErrorFields.Names.Name, _model, nameof(CreateMembershipPlanModel.Name))
             .Map(DomainErrorFields.Names.Validity, _model, nameof(CreateMembershipPlanModel.ValidityDaysText))
-            .Map(DomainErrorFields.Names.Price, _model, nameof(CreateMembershipPlanModel.PriceText));
+            .Map(DomainErrorFields.Names.Price, _model, nameof(CreateMembershipPlanModel.PriceText))
+            .Map(DomainErrorFields.Names.Pause, _model, nameof(CreateMembershipPlanModel.PauseDaysText));
         if (_isUnlimited)
             _serverErrors.Unmap(DomainErrorFields.Names.Visits);
         else
@@ -283,6 +292,7 @@
         _model.VisitsText = plan.VisitCount.ToString(CultureInfo.InvariantCulture);
         _model.ValidityDaysText = plan.ValidityDays.ToString(CultureInfo.InvariantCulture);
         _model.PriceText = Money.FromKopecks(plan.PriceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
+        _model.PauseDaysText = plan.PauseDaysAllowed?.ToString(CultureInfo.InvariantCulture);
         _scope = plan.Scope;
         _isActive = plan.IsActive;
         _loadedIsActive = plan.IsActive;
@@ -335,6 +345,18 @@
             return;
         }
 
+        int? pauseDays = null;
+        if (!string.IsNullOrWhiteSpace(_model.PauseDaysText))
+        {
+            if (!int.TryParse(_model.PauseDaysText, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedPause) || parsedPause > MembershipPlan.PauseDaysMax)
+            {
+                Reject(DomainErrorCodes.Membership.PlanPauseInvalid);
+                return;
+            }
+
+            pauseDays = parsedPause;
+        }
+
         if ((_scope & PlanScopes.Applied) == 0)
         {
             Reject(DomainErrorCodes.Membership.PlanScopeInvalid);
@@ -352,13 +374,13 @@
             if (IsEdit)
             {
                 await MembershipClient.UpdatePlanAsync(
-                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope);
+                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, new PlanPauseAllowanceEdit(pauseDays));
                 planId = PlanId;
             }
             else
             {
                 var created = await MembershipClient.CreatePlanAsync(
-                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope);
+                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, pauseDays);
                 planId = created.Id;
             }
 
@@ -406,5 +428,7 @@
 
         [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.PriceRequired))]
         public string? PriceText { get; set; }
+
+        public string? PauseDaysText { get; set; }
     }
 }

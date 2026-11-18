@@ -907,6 +907,12 @@
   <data name="CreateMembershipPlan.PriceUah" xml:space="preserve">
     <value>Price (UAH)</value>
   </data>
+  <data name="CreateMembershipPlan.PauseDays" xml:space="preserve">
+    <value>Pause, days</value>
+  </data>
+  <data name="CreateMembershipPlan.PauseHint" xml:space="preserve">
+    <value>0 — no pause. A pause extends the term by as many days as it lasted.</value>
+  </data>
   <data name="CreateMembershipPlan.CreatePlan" xml:space="preserve">
     <value>Create plan</value>
   </data>

@@ -2065,6 +2065,12 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Membership.ValidUntil" xml:space="preserve">
     <value>Valid until</value>
   </data>
+  <data name="Membership.Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Membership.PauseDays" xml:space="preserve">
+    <value>Used {0} of {1} days · {2} left</value>
+  </data>
   <data name="MembershipStatus.Active" xml:space="preserve">
     <value>Active</value>
   </data>
