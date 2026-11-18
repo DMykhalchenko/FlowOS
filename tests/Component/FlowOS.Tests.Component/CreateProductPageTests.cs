@@ -138,6 +138,25 @@ public sealed class CreateProductPageTests : FlowOSTestContext
         });
     }
 
+    // #10732 (audit class К5) — a failed read of the product is an error with a retry, never the empty form; the retry fills the form once the read works.
+    [Fact]
+    public void Edit_WhenTheReadFails_ShowsAnErrorWithARetry_AndNoEmptyForm_ThenTheRetryFillsTheForm()
+    {
+        var tenantId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _shopClient.ProductForEdit = new ProductDto(id, "Yoga Mat", "Equipment", 50000, 7, true, null);
+        _shopClient.FailingEditReads = 1;
+
+        var cut = RenderEditProductPage(tenantId, id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
+        Assert.Empty(cut.FindAll("input[name=product-name]"));
+
+        cut.Find("[role=alert] button").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Yoga Mat", cut.Find("input[name=product-name]").GetAttribute("value")));
+    }
+
     [Fact]
     public async Task Edit_DeleteKey_Confirm_Calls_DiscontinueProduct()
     {
@@ -248,8 +267,19 @@ public sealed class CreateProductPageTests : FlowOSTestContext
             return Task.FromResult(new ProductDto(productId, "X", "Y", 100, 1, true, "img-key"));
         }
 
+        // #10732 — the first N reads fail, so a page's error state and its retry can be tested.
+        public int FailingEditReads { get; set; }
+
         public Task<ProductDto?> GetProductForEditAsync(TenantId tenantId, Guid productId, CancellationToken cancellationToken)
-            => Task.FromResult(ProductForEdit);
+        {
+            if (FailingEditReads > 0)
+            {
+                FailingEditReads--;
+                throw new InvalidOperationException("read failed");
+            }
+
+            return Task.FromResult(ProductForEdit);
+        }
 
         public Task<ProductDto> UpdateProductAsync(TenantId tenantId, Guid productId, string name, string category, long priceKopecks, int stock, bool isAvailable, CancellationToken cancellationToken)
         {
