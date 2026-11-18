@@ -7339,6 +7339,9 @@
   <data name="EditVenuelessEvent.FormAria" xml:space="preserve">
     <value>Редагування події з власною адресою</value>
   </data>
+  <data name="EditVenuelessEvent.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити заняття</value>
+  </data>
   <data name="EditVenuelessEvent.NotFound" xml:space="preserve">
     <value>Подію не знайдено.</value>
   </data>

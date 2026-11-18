@@ -1207,6 +1207,9 @@
   <data name="PractitionerPublic.BackToHome" xml:space="preserve">
     <value>Назад на головну</value>
   </data>
+  <data name="ContentPage.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити сторінку</value>
+  </data>
   <data name="ContentPage.Loading" xml:space="preserve">
     <value>Завантаження…</value>
   </data>

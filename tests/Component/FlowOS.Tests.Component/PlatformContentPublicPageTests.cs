@@ -28,6 +28,26 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
         Services.AddSingleton<IPractitionerClient>(_practitionerClient);
     }
 
+    // #10732 (audit class К5) — a failed read is an error with a retry, never «not found»; the retry shows the page once the read works.
+    [Fact]
+    public void WhenTheReadFails_ShowsAnErrorWithARetry_NotNotFound_ThenTheRetryShowsThePage()
+    {
+        _practitionerClient.Profile = MakeProfile("someone");
+        _contentClient.Page = MakePage([new ContentBlockDto(Guid.NewGuid(), 1, "RichText", null, null, "## Our story", null, null, null, null, null, null, null, null, null)]);
+        _contentClient.FailingReads = 1;
+
+        var cut = Render<PlatformContentPublicPage>(p => p
+            .Add(c => c.ActorSlug, "someone")
+            .Add(c => c.PageSlug, "about"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert] button")));
+        Assert.Empty(cut.FindAll(".pub-not-found"));
+
+        cut.Find("[role=alert] button").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("<h2>Our story</h2>", cut.Markup));
+    }
+
     [Fact]
     public void RichTextBlock_RendersMarkdownAsSafeHtml_NotRawSource()
     {
@@ -304,8 +324,19 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
         public PublicContentPageDto? Page { get; set; }
         public IReadOnlyList<PublicContentPageLink> Links { get; set; } = [];
 
+        // #10732 — the first N reads fail, so the error state and its retry can be tested.
+        public int FailingReads { get; set; }
+
         public Task<PublicContentPageDto?> GetPublishedPageAsync(PlatformActorId actorId, string pageSlug, CancellationToken ct)
-            => Task.FromResult(Page);
+        {
+            if (FailingReads > 0)
+            {
+                FailingReads--;
+                throw new InvalidOperationException("read failed");
+            }
+
+            return Task.FromResult(Page);
+        }
 
         public Task<IReadOnlyList<PublicContentPageLink>> ListPublishedPagesAsync(PlatformActorId actorId, CancellationToken ct)
             => Task.FromResult(Links);

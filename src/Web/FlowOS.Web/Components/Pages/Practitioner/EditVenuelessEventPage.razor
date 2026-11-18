@@ -36,6 +36,15 @@
     @* #7347 / DEC-385 (boards EditWhenMoved, EditWhenMovedBusy) — «Обрати новий час» of a class with no studio that was moved after an alarm: this form in its date-and-time mode. *@
     <MovedClassNewTimeForm ActorId="newTimeActor" SlotId="SlotId" OnDone="@(() => Navigation.NavigateTo("/calendar"))" OnBack="@(() => Navigation.NavigateTo("/calendar"))" />
 }
+else if (_loading)
+{
+    @* #10732 (audit class К5) — the canon loading state; before, the page was empty until the slot arrived. *@
+    <FlowSkeleton Lines="4" />
+}
+else if (_loadFailed)
+{
+    <FlowErrorState Title="@Localizer["EditVenuelessEvent.LoadError"]" OnRetry="LoadAsync" />
+}
 else if (_notFound)
 {
     <div class="flow-state-panel">@Localizer["EditVenuelessEvent.NotFound"]</div>
@@ -181,6 +190,8 @@ else if (_model is not null)
     private EventWizardModel? _wizardModel;
     private string? _ownName;
     private bool _notFound;
+    private bool _loading = true;
+    private bool _loadFailed;
     private PlatformActorId? _actorId;
 
     // #7347 — /practitioner/events/{SlotId}/edit?newTime=1: the date-and-time mode that chooses the new time of a class moved after an alarm.
@@ -257,6 +268,28 @@ else if (_model is not null)
     protected override Task OnParametersSetAsync() => LoadAsync();
 
     private async Task LoadAsync()
+    {
+        _loading = true;
+        _loadFailed = false;
+        _notFound = false;
+        try
+        {
+            await ReadAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Loading venue-less slot {SlotId} for edit failed", SlotId);
+            _model = null;
+            _wizardModel = null;
+            _loadFailed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task ReadAsync()
     {
         var actorId = await GetActorIdAsync();
         if (actorId is null)

@@ -45,6 +45,23 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
     private DockKey PrimaryDockKey() =>
         Services.GetRequiredService<ShellDockState>().Current!.Keys!.Single(k => k.Kind == DockKeyKind.Primary);
 
+    // #10732 (audit class К5) — a failed read is an error with a retry, never «not found»; the retry shows the page once the read works.
+    [Fact]
+    public void WhenTheReadFails_ShowsAnErrorWithARetry_NotNotFound_ThenTheRetryFillsThePage()
+    {
+        _client.FailingReads = 1;
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert] button")));
+        Assert.DoesNotContain("does not exist", cut.Markup);
+        Assert.Empty(cut.FindAll(".ch-editor-shell"));
+
+        cut.Find("[role=alert] button").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ch-editor-shell")));
+    }
+
     [Fact]
     public void RendersInEnglish_WhenCultureIsEnglish()
     {
@@ -236,8 +253,19 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
         public Task<PagedResult<ContentPageListItemDto>> GetPagesAsync(PlatformActorId actorId, ContentPageStatus? status, int page, int pageSize, CancellationToken ct)
             => throw new NotSupportedException();
 
+        // #10732 — the first N reads fail, so the error state and its retry can be tested.
+        public int FailingReads { get; set; }
+
         public Task<ContentPageDto?> GetPageAsync(PlatformActorId actorId, Guid id, CancellationToken ct)
-            => Task.FromResult(Page);
+        {
+            if (FailingReads > 0)
+            {
+                FailingReads--;
+                throw new InvalidOperationException("read failed");
+            }
+
+            return Task.FromResult(Page);
+        }
 
         public Task<ContentPageDto> CreatePageAsync(PlatformActorId actorId, string slug, string title, CancellationToken ct)
             => throw new NotSupportedException();

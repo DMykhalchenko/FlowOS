@@ -14,13 +14,17 @@
 @inject IPublicPlatformContentClient ContentClient
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<PlatformContentPublicPage> Logger
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
 @if (_loading)
 {
-    <div class="pub-shell" aria-busy="true">
-        <p class="flow-muted">@Localizer["ContentPage.Loading"]</p>
-    </div>
+    @* #10732 (audit class К5) — the canon loading state, and an error with a retry when a read fails: a failed read is never «not found». *@
+    <div class="pub-shell" aria-busy="true"><FlowSkeleton Lines="4" /></div>
+}
+else if (_loadFailed)
+{
+    <div class="pub-shell"><FlowErrorState Title="@Localizer["ContentPage.LoadError"]" OnRetry="LoadAsync" /></div>
 }
 else if (_page is null)
 {
@@ -83,24 +87,36 @@ else
     private string? _authorSlug;
     private string? _authorName;
     private bool _loading = true;
+    private bool _loadFailed;
 
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
     {
         _loading = true;
+        _loadFailed = false;
         _page = null;
 
-        var profile = await PractitionerClient.GetPublicProfileBySlugAsync(ActorSlug, CancellationToken.None);
-        if (profile is null)
+        try
+        {
+            var profile = await PractitionerClient.GetPublicProfileBySlugAsync(ActorSlug, CancellationToken.None);
+            if (profile is null)
+                return;
+
+            var actorId = new PlatformActorId(profile.ActorId);
+            _authorSlug = ActorSlug;
+            _authorName = profile.DisplayName;
+            _page = await ContentClient.GetPublishedPageAsync(actorId, PageSlug, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Loading the public content page {PageSlug} of {ActorSlug} failed", PageSlug, ActorSlug);
+            _loadFailed = true;
+        }
+        finally
         {
             _loading = false;
-            return;
         }
-
-        var actorId = new PlatformActorId(profile.ActorId);
-        _authorSlug = ActorSlug;
-        _authorName = profile.DisplayName;
-        _page = await ContentClient.GetPublishedPageAsync(actorId, PageSlug, CancellationToken.None);
-        _loading = false;
     }
 
     private string CanonicalUrl => $"{PublicSite.Origin(Nav.BaseUri)}/p/{ActorSlug}/pages/{PageSlug}";

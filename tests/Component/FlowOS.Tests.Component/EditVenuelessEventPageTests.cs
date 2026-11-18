@@ -47,6 +47,23 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
 
     // #9204 (boards EditOverviewDraft, ConfirmDeleteDraft) — a personal draft is deleted from its edit: the row sits under «Дублювати», the confirmation takes the form's place, and a yes deletes under the
     // owning practitioner (no tenant) and returns to the calendar. An opened class offers no such row.
+    // #10732 (audit class К5) — a failed read is an error with a retry, never an empty page; the retry shows the class once the read works.
+    [Fact]
+    public void WhenTheReadFails_ShowsAnErrorWithARetry_ThenTheRetryShowsTheClass()
+    {
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, null, "Hatha", null, "Draft");
+        _scheduleClient.FailingReads = 1;
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert] button")));
+        Assert.Empty(cut.FindAll(".edd"));
+
+        cut.Find("[role=alert] button").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".edd")));
+    }
+
     [Fact]
     public async Task ADraft_OffersDeletion_AsAConfirmationStep_AndDeletesUnderTheOwner()
     {
@@ -283,8 +300,19 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         public PlatformActorId? LastCancelActorId { get; private set; }
         public Guid? LastCancelSlotId { get; private set; }
 
+        // #10732 — the first N reads fail, so the error state and its retry can be tested.
+        public int FailingReads { get; set; }
+
         public Task<SlotEditDto?> GetVenuelessSlotForEditAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
-            => Task.FromResult(SlotForEdit);
+        {
+            if (FailingReads > 0)
+            {
+                FailingReads--;
+                throw new InvalidOperationException("read failed");
+            }
+
+            return Task.FromResult(SlotForEdit);
+        }
 
         public Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null) => throw new NotSupportedException();
 

@@ -7339,6 +7339,9 @@
   <data name="EditVenuelessEvent.FormAria" xml:space="preserve">
     <value>Edit a venue-less event</value>
   </data>
+  <data name="EditVenuelessEvent.LoadError" xml:space="preserve">
+    <value>Could not load the class</value>
+  </data>
   <data name="EditVenuelessEvent.NotFound" xml:space="preserve">
     <value>Event not found.</value>
   </data>

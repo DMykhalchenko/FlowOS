@@ -44,14 +44,6 @@
     line-height: 1.1;
 }
 
-.shp-sk {
-    height: 160px;
-    margin-top: 16px;
-    border-radius: var(--r-md);
-    background: var(--paper-1);
-    border: 1px solid var(--line-1);
-}
-
 .shp-sec {
     display: flex;
     justify-content: space-between;
