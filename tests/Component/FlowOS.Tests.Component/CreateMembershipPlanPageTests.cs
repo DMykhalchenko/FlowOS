@@ -231,24 +231,32 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         });
     }
 
+    // Owner 2026-11-18 (#8312): a new plan is always on sale — the board PlanNew draws no «Статус»; the pair is for an edit.
     [Fact]
-    public void Create_WithdrawnStatus_IssuesSetPlanActive_AfterCreate()
+    public void Create_HasNoStatusPair_AndTheNewPlanIsNeverWithdrawn()
     {
-        var tenantId = Guid.NewGuid();
-        var cut = RenderCreatePage(tenantId);
+        var cut = RenderCreatePage(Guid.NewGuid());
 
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Withdrawn", StringComparison.OrdinalIgnoreCase));
         cut.Find("input[name=plan-name]").Change("Trial");
         cut.Find("input[name=plan-visits]").Change("1");
         cut.Find("input[name=plan-validity-days-2]").Change("7");
         cut.Find("input[name=plan-price]").Change("100");
-        cut.FindAll("button").First(b => b.TextContent.Contains("Withdrawn", StringComparison.OrdinalIgnoreCase)).Click();
         cut.Find("form").Submit();
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.True(_client.SetActiveCalled);
-            Assert.False(_client.LastSetActiveValue);
-        });
+        cut.WaitForAssertion(() => Assert.True(_client.CreateCalled));
+        Assert.False(_client.SetActiveCalled);
+    }
+
+    // Board PlanNew: «Учні побачать · групові · онлайн» — the areas the switches have on, in short words.
+    [Fact]
+    public void TheSeenByLine_NamesTheAreasTheSwitchesHaveOn()
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+
+        var line = cut.Find("[data-testid=plan-seen-by]").TextContent;
+
+        Assert.Contains("group", line, StringComparison.OrdinalIgnoreCase);
     }
 
     // #10732 (audit class К5) — a failed read of the plan is an error with a retry, never the empty form; the retry fills the form once the read works.

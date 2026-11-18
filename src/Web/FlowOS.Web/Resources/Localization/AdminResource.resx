@@ -931,6 +931,24 @@
   <data name="CreateMembershipPlan.ScopeOffsite" xml:space="preserve">
     <value>Offsite classes</value>
   </data>
+  <data name="CreateMembershipPlan.SeenBy" xml:space="preserve">
+    <value>Students will see</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeGroupShort" xml:space="preserve">
+    <value>group</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeIndividualShort" xml:space="preserve">
+    <value>individual</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeOnlineShort" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeEventsShort" xml:space="preserve">
+    <value>events</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeOffsiteShort" xml:space="preserve">
+    <value>offsite</value>
+  </data>
   <data name="CreateMembershipPlan.Status" xml:space="preserve">
     <value>Status</value>
   </data>

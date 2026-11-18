@@ -114,13 +114,22 @@
                                         OnToggle="() => ToggleScope(captured)" />
                         </div>
                     }
+                    @* Board PlanNew: «Учні побачать · групові · онлайн» under the switches on the phone; from 1024 px the live card says it («Доступний для»). *@
+                    <div class="cmp-scope__seen" data-testid="plan-seen-by">
+                        <span class="cmp-scope__seen-label">@Localizer["CreateMembershipPlan.SeenBy"]</span>
+                        <span class="cmp-scope__seen-areas">@SeenByAreas</span>
+                    </div>
                 </div>
 
-                <FlowSegmented Label="@Localizer["CreateMembershipPlan.Status"]"
-                               Items="@StatusLabels"
-                               ActiveIndex="@(_isActive ? 0 : 1)"
-                               ActiveIndexChanged="OnStatusChanged"
-                               Filled="true" />
+                @* Owner 2026-11-18 (#8312): a new plan is always on sale — the board PlanNew draws no «Статус». A plan is withdrawn, and put back, by an edit. *@
+                @if (IsEdit)
+                {
+                    <FlowSegmented Label="@Localizer["CreateMembershipPlan.Status"]"
+                                   Items="@StatusLabels"
+                                   ActiveIndex="@(_isActive ? 0 : 1)"
+                                   ActiveIndexChanged="OnStatusChanged"
+                                   Filled="true" />
+                }
             </EditForm>
         </section>
         }
@@ -148,15 +157,15 @@
     // D19-M1 (#10464): the whole PlanScope is edited here, one switch per area; Offsite is stored and shown, not applied until #7346.
     private PlanScope _scope = PlanScopes.Default;
 
-    private sealed record ScopeArea(PlanScope Flag, string Slug, string LabelKey);
+    private sealed record ScopeArea(PlanScope Flag, string Slug, string LabelKey, string ShortKey);
 
     private static readonly ScopeArea[] ScopeAreas =
     [
-        new(PlanScope.Group, "group", "CreateMembershipPlan.ScopeGroup"),
-        new(PlanScope.Individual, "individual", "CreateMembershipPlan.ScopeIndividual"),
-        new(PlanScope.Online, "online", "CreateMembershipPlan.ScopeOnline"),
-        new(PlanScope.EventsAndWorkshops, "events", "CreateMembershipPlan.ScopeEvents"),
-        new(PlanScope.Offsite, "offsite", "CreateMembershipPlan.ScopeOffsite")
+        new(PlanScope.Group, "group", "CreateMembershipPlan.ScopeGroup", "CreateMembershipPlan.ScopeGroupShort"),
+        new(PlanScope.Individual, "individual", "CreateMembershipPlan.ScopeIndividual", "CreateMembershipPlan.ScopeIndividualShort"),
+        new(PlanScope.Online, "online", "CreateMembershipPlan.ScopeOnline", "CreateMembershipPlan.ScopeOnlineShort"),
+        new(PlanScope.EventsAndWorkshops, "events", "CreateMembershipPlan.ScopeEvents", "CreateMembershipPlan.ScopeEventsShort"),
+        new(PlanScope.Offsite, "offsite", "CreateMembershipPlan.ScopeOffsite", "CreateMembershipPlan.ScopeOffsiteShort")
     ];
     // Loaded-from-server status, so Save only calls SetPlanActiveAsync when it actually changed.
     private bool _loadedIsActive = true;
@@ -178,6 +187,8 @@
         new(Localizer["CreateMembershipPlan.CardPrice"], decimal.TryParse(_model.PriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var price) && price > 0 ? $"{price.ToString("0.##", CultureInfo.CurrentCulture)} ₴" : null),
         new(Localizer["CreateMembershipPlan.CardFor"], string.Join(", ", ScopeAreas.Where(a => _scope.HasFlag(a.Flag)).Select(a => Localizer[a.LabelKey].Value)))
     ];
+
+    private string SeenByAreas => string.Join(" · ", ScopeAreas.Where(a => _scope.HasFlag(a.Flag)).Select(a => Localizer[a.ShortKey].Value));
 
     private string[] StatusLabels => [Localizer["CreateMembershipPlan.StatusActive"], Localizer["CreateMembershipPlan.StatusWithdrawn"]];
 

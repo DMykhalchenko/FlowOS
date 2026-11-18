@@ -931,6 +931,24 @@
   <data name="CreateMembershipPlan.ScopeOffsite" xml:space="preserve">
     <value>Виїзні заняття</value>
   </data>
+  <data name="CreateMembershipPlan.SeenBy" xml:space="preserve">
+    <value>Учні побачать</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeGroupShort" xml:space="preserve">
+    <value>групові</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeIndividualShort" xml:space="preserve">
+    <value>індивідуальні</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeOnlineShort" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeEventsShort" xml:space="preserve">
+    <value>події</value>
+  </data>
+  <data name="CreateMembershipPlan.ScopeOffsiteShort" xml:space="preserve">
+    <value>виїзні</value>
+  </data>
   <data name="CreateMembershipPlan.Status" xml:space="preserve">
     <value>Статус</value>
   </data>
