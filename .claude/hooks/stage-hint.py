@@ -91,9 +91,9 @@ def hint(stage: str, n):
             f"definition of done is complete). A UI diff also needs `Board:` and `Table:` lines."
         )
     return (
-        f"PR open. Do not poll: CI and review arrive in the chat watch; `flowos pr checks <PR>` once when it "
-        f"does. Merge with `flowos pr merge <PR>` (never `gh pr merge`) once CI is green and the review is in; "
-        f"review a peer's PR with `flowos pr review <PR> --approve|--comment|--request-changes`. Then /clear."
+        "PR open. Do not poll: CI and review arrive in the chat watch; `flowos pr checks <PR>` once when it "
+        "does. Merge with `flowos pr merge <PR>` (never `gh pr merge`) once CI is green and the review is in; "
+        "review a peer's PR with `flowos pr review <PR> --approve|--comment|--request-changes`. Then /clear."
     )
 
 
