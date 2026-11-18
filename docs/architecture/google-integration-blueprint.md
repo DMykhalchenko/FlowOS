@@ -17,7 +17,7 @@ Define the Google integration capability: which Google services FlowOS integrate
 | Google Calendar | Two-way sync of sessions/availability | Calendar scope, requested only when the feature is enabled |
 | Gmail (send) | Transactional/notification email delivery via tenant Google account (optional) | Restricted send scope; default delivery stays platform email |
 | Google Contacts | Optional client import | Read-only contacts; explicit per-import consent |
-| Google Business Profile | Publish studio info / reviews surfacing | Business Profile scope |
+| Google Business Profile | Publish studio info / reviews surfacing; **a booking link on the studio's profile** (Place Actions API `locations.placeActionLinks`, `APPOINTMENT` / `ONLINE_APPOINTMENT`, provider `MERCHANT`) — researched in #7231, **not built**: needs Google's Basic API Access approval for FlowOS's Cloud project and a studio profile verified and active for 60+ days; writes only the link, never an address | Business Profile scope. See `docs/operations/booking-button-on-maps-research-2026-11.md` |
 | Analytics / GTM / Search Console | Growth measurement | Owned by `seo-analytics-attribution.md` (#340) |
 | Google Maps Platform (Maps JS/Embed, Places Autocomplete, Geocoding, Directions) | Embedded studio map, address autocomplete + lat/lng capture, near-me discovery, get-directions CTA (Epic #3516) | **Platform-owned API key, not per-tenant OAuth** — see *Maps Platform Key Posture* below |
 
