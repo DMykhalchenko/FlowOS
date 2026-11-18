@@ -67,9 +67,10 @@
             return;
 
         _busy = true;
+        string? outcome = null;
         try
         {
-            await JS.InvokeAsync<string>("flowosRequestPushPermission");
+            outcome = await JS.InvokeAsync<string>("flowosRequestPushPermission");
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException)
         {
@@ -80,6 +81,10 @@
             _busy = false;
         }
 
-        await OnAnswered.InvokeAsync();
+        // The browser's own prompt closed without a choice stays «default»: that is a «Не зараз» too, and it is remembered for 30 days like the sheet's own.
+        if (outcome == "default")
+            await OnDecline.InvokeAsync();
+        else
+            await OnAnswered.InvokeAsync();
     }
 }

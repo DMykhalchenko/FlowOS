@@ -150,6 +150,9 @@ else
 
     private SubstitutionCandidate? Picked => _view?.Options.Candidates.FirstOrDefault(c => c.Id == _picked);
 
+    // The board says «коли Марія відповість» — the way one speaks of a colleague, not the full name of the list.
+    private static string FirstName(string name) => name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? name;
+
     private string ClassWhen(SubstitutionOptionsDto options)
     {
         var start = StudioTime.ToDisplay(options.StartUtc);
@@ -203,7 +206,7 @@ else
             var outcome = await Substitutions.ReplaceAsync(Actor, StudioTenantId, SlotId, picked.Id.Value, _scope, CancellationToken.None);
             // D24-P1: a teacher was ASKED and will answer — the one moment the person waits for a reply (an instructor without an account is assigned at once, nothing to wait for).
             if (outcome == SubstitutionOutcome.Asked && _view is { } asked)
-                await PushAsk.OfferAsync(picked.Name, string.Format(Shared["Push.Ask.SubstitutionContext"].Value, ClassWhen(asked.Options)));
+                await PushAsk.OfferAsync(FirstName(picked.Name), string.Format(Shared["Push.Ask.SubstitutionContext"].Value, ClassWhen(asked.Options)));
             await OnResolved.InvokeAsync();
         });
     }

@@ -64,6 +64,18 @@ public sealed class PushAskSheetTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ABrowserPromptClosedWithoutAChoice_IsANotNow_AndNotAnAnswer()
+    {
+        var cut = RenderSheet("default");
+        JSInterop.Setup<string>("flowosRequestPushPermission").SetResult("default");
+
+        cut.Find(".psc-foot button.ar-key").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _declined));
+        Assert.Equal(0, _answered);
+    }
+
+    [Fact]
     public void OnAnIphoneTab_TheHintWithHowIsShown_AndNothingIsAskedUntilTheAppIsOnTheHomeScreen()
     {
         var cut = RenderSheet("ios-tab");
