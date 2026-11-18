@@ -32,9 +32,12 @@
     }
     else if (_loading)
     {
-        <section class="flow-panel" aria-busy="true">
-            <p class="flow-muted">@Localizer["EditContent.Loading"]</p>
-        </section>
+        @* #10732 (audit class К5) — the canon loading state; a failed read is an error with a retry, never «not found». *@
+        <FlowSkeleton Lines="4" />
+    }
+    else if (_loadFailed)
+    {
+        <FlowErrorState Title="@Localizer["EditContent.LoadError"]" OnRetry="LoadPageAsync" />
     }
     else if (_page is null)
     {
@@ -208,6 +211,7 @@
     private bool _isMutating;
     private bool _loading = true;
     private bool _forbidden;
+    private bool _loadFailed;
     private bool _slugChanged;
     private bool _slugChangeAcknowledged;
     private bool _uploadingOgImage;
@@ -353,6 +357,7 @@
     private async Task LoadPageAsync()
     {
         _loading = true;
+        _loadFailed = false;
         _slugChanged = false;
         _slugChangeAcknowledged = false;
         _pendingAction = null;
@@ -362,6 +367,12 @@
             _page = await ContentClient.GetPageAsync(_tenantId!.Value, Id, CancellationToken.None);
             if (_page is not null)
                 PopulateModel(_page);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Loading content page {PageId} for edit failed for tenant {TenantId}", Id, _tenantId);
+            _page = null;
+            _loadFailed = true;
         }
         finally
         {
