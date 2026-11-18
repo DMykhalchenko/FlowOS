@@ -192,9 +192,6 @@ public sealed class CollaborationClientTests
         Assert.NotNull(await collaborationRepository.FindAsync(CollaborationId.From(collaboration.Id), CancellationToken.None));
     }
 
-    // The client resolves its handlers/repository per-operation from a child scope now (ADR-0014,
-    // #3457) — so the test hands it a real container rather than the handlers themselves, and thereby
-    // exercises the very resolution path production uses.
     // ── #7438 / DEC-258 item 5: ending is refused while the teacher leads future classes ──
 
     private static async Task<(StudioCollaboration Collaboration, FakeStudioCollaborationRepository Repository, TenantId Tenant, PlatformActorId Actor)> ActiveAsync(Guid? target = null)
@@ -236,6 +233,24 @@ public sealed class CollaborationClientTests
         Assert.Equal(CollaborationStatus.Active, collaboration.Status);
     }
 
+    // The number is the space's schedule, so only a PARTY to the collaboration may read it: a caller who is neither gets the same not_a_party the
+    // aggregate gives, never futureClasses (a cross-tenant read).
+    [Fact]
+    public async Task EndAsync_ByANonParty_IsRefusedAsNotAParty_AndTheCountIsNeverComputed()
+    {
+        var (collaboration, repository, tenant, actor) = await ActiveAsync();
+        var (roster, slots, _) = Linked(tenant, actor, future: 3);
+        var client = BuildClient(repository, new FakeTenantRepository(), roster: roster, slots: slots);
+
+        var stranger = CollaborationParty.Caller(new PlatformActorId(Guid.NewGuid()), TenantId.New());
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => client.EndAsync(collaboration.Id, "collaboration_end.by_mutual_agreement", stranger, CancellationToken.None));
+
+        Assert.IsNotType<CollaborationEndHasFutureClassesException>(ex);
+        Assert.Equal("studio_collaboration.not_a_party", ex.Message);
+        await slots.DidNotReceiveWithAnyArgs().CountFutureForInstructorAsync(default!, default, default, default);
+    }
+
     [Fact]
     public async Task EndAsync_SucceedsOnceNoFutureClassIsLeft()
     {
@@ -267,6 +282,9 @@ public sealed class CollaborationClientTests
         Assert.Equal(2, ex.FutureClasses);
     }
 
+    // The client resolves its handlers/repository per-operation from a child scope now (ADR-0014,
+    // #3457) — so the test hands it a real container rather than the handlers themselves, and thereby
+    // exercises the very resolution path production uses.
     private static CollaborationClient BuildClient(
         FakeStudioCollaborationRepository repository,
         FakeTenantRepository tenants,

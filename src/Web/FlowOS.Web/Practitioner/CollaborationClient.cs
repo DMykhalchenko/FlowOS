@@ -244,7 +244,7 @@ public sealed class CollaborationClient : ICollaborationClient
         await using var scope = _scopeFactory.CreateAsyncScope();
 
         // #7438 — the future classes of the teacher are Scheduling's; Practitioner cannot see them, and the Web layer is where the two modules meet (ADR-0015).
-        var futureClasses = await CountFutureClassesAsync(scope.ServiceProvider, id, cancellationToken).ConfigureAwait(false);
+        var futureClasses = await CountFutureClassesAsync(scope.ServiceProvider, id, endedBy, cancellationToken).ConfigureAwait(false);
         if (futureClasses > 0)
             throw new CollaborationEndHasFutureClassesException(futureClasses);
 
@@ -254,11 +254,14 @@ public sealed class CollaborationClient : ICollaborationClient
 
     // The classes that have not started and are led by the collaborating teacher in this space: through the roster row linked to their actor and, for a
     // collaboration not yet accepted, the row the invitation targets. An unknown collaboration counts none — the handler answers not_found.
-    private static async Task<int> CountFutureClassesAsync(IServiceProvider services, CollaborationId id, CancellationToken cancellationToken)
+    private static async Task<int> CountFutureClassesAsync(IServiceProvider services, CollaborationId id, CollaborationParty endedBy, CancellationToken cancellationToken)
     {
         var collaboration = await services.GetRequiredService<IStudioCollaborationRepository>().FindAsync(id, cancellationToken).ConfigureAwait(false);
         if (collaboration is null)
             return 0;
+
+        // The caller must be a party BEFORE anything about the space's schedule is read or answered: the number is the studio's own data.
+        collaboration.RequireParty(endedBy);
 
         var roster = services.GetRequiredService<IStudioInstructorRepository>();
         var instructorIds = (await roster.GetByLinkedActorIdsAsync([collaboration.PractitionerActorId], cancellationToken).ConfigureAwait(false))
