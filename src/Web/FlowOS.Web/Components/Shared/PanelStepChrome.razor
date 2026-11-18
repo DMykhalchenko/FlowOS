@@ -1,0 +1,70 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IStringLocalizer<SharedResource> Shared
+
+@* D52-D1 (#10828, boards DeskAddressStep / DeskHallEvening — the step shell): what a STEP of a panel is made of, drawn once. «‹ <where it came from>» on top (the green sentence-case link of the
+   desk boards), the step's title, its content, and the panel's foot — the round keys «Назад · <action>» in a rounded plate that is the panel's last row. A host puts this INSIDE the panel
+   (or pane) it replaces the content of; it opens no sheet of its own. Below 1024 px the same two keys are the shell dock's, so the foot is not drawn and the dock says them (HiddenOnDesktop). *@
+<div class="psc">
+    @if (!string.IsNullOrEmpty(ParentTitle))
+    {
+        <button type="button" class="psc-up" name="step-up" @onclick="OnBack">
+            <FlowIcon Name="chevron-left" Size="16" />
+            <span>@ParentTitle</span>
+        </button>
+    }
+    <h2 class="psc-title">@Title</h2>
+    @ChildContent
+    <div class="psc-foot">
+        <ActionRow Keys="_keys" Variant="foot" Label="@Shared["Panel.Actions"]" />
+    </div>
+</div>
+
+@code {
+    /// <summary>Where the step came from — the host's panel title, written after the «‹».</summary>
+    [Parameter] public string? ParentTitle { get; set; }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The foot's main key — «Обрати», «Готово» …</summary>
+    [Parameter, EditorRequired] public string ActionLabel { get; set; } = string.Empty;
+
+    [Parameter] public bool ActionEnabled { get; set; } = true;
+
+    [Parameter, EditorRequired] public EventCallback OnBack { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnAction { get; set; }
+
+    private IReadOnlyList<DockKey> _keys = [];
+    private string _signature = string.Empty;
+    private int _dockToken;
+
+    protected override void OnParametersSet()
+    {
+        _keys =
+        [
+            new(Shared["Common.Back"].Value, "chevron-left", EventCallback.Factory.Create(this, () => OnBack.InvokeAsync())),
+            new(ActionLabel, "check", EventCallback.Factory.Create(this, () => OnAction.InvokeAsync()), DockKeyKind.Primary, Enabled: ActionEnabled),
+        ];
+    }
+
+    // The dock is told only when the label or the main key's state changed — the keys themselves are rebuilt every time, which is cheap and cannot go stale.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var signature = $"{ActionLabel}|{ActionEnabled}";
+        if (_dockToken != 0 && signature == _signature)
+            return;
+
+        _signature = signature;
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: _keys, HiddenOnDesktop: true);
+        if (_dockToken == 0)
+            _dockToken = Dock.EnterOver(context);
+        else
+            Dock.Replace(_dockToken, context);
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

@@ -2221,29 +2221,11 @@ else if (payOptions.Length == 1)
         && m.Status is nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen) or nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Paused)
             or nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Alarm);
     private bool _substitutionStep;
-    private IJSObjectReference? _viewportModule;
 
     private async Task OpenSubstitution()
     {
-        _substitutionStep = await IsDeskAsync();
+        _substitutionStep = await DeskViewport.IsDeskAsync(JS, Logger);
         _substitutionOpen = true;
-    }
-
-    // «Phone or desk» is answered once, by the browser (1024 px, the panel's own line). Where it cannot be asked — no JS, a test host that did not set it up — the answer is «phone»: the sheet, as before.
-    private async Task<bool> IsDeskAsync()
-    {
-        _viewportModule ??= await OptionalJsModule.ImportAsync(JS, "viewport", Logger);
-        if (_viewportModule is null)
-            return false;
-
-        try
-        {
-            return await _viewportModule.InvokeAsync<bool>("isAtLeast", 1024);
-        }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or ObjectDisposedException or OperationCanceledException)
-        {
-            return false;
-        }
     }
 
     // Escape inside the step goes back to the class, as the sheet's Escape closed the sheet.
@@ -5887,9 +5869,6 @@ else if (payOptions.Length == 1)
         Dock.Exit(_dockToken);
         _terminalPollCts?.Cancel();
         _terminalPollCts?.Dispose();
-
-        if (_viewportModule is not null)
-            await JsInteropTeardown.DisposeQuietlyAsync(() => _viewportModule.DisposeAsync());
 
         if (_stepScrollModule is null)
             return;

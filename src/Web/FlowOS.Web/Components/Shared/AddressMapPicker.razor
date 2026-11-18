@@ -2,6 +2,7 @@
 @using FlowOS.BuildingBlocks.Domain.Geo
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<AddressMapPicker> Logger
 
 @* #6506 — a map-based refinement of a free-text address field: "view/select on map" beside the address
    row on the venue-less event create form (owner request, team chat 2026-09-28). No map-picker existed
@@ -9,9 +10,10 @@
    is a deep link with no in-app map at all; see this component's own spec.md for the DEC-074/ADR-0011
    reasoning behind Leaflet+OSM over Google's billed Maps JS and a server-side tile proxy over widening CSP).
 
-   A FlowSheet (component-canon §4d, #6831): a bottom sheet on the phone, centred from 640px, drawn by the
-   shell-root host because the trigger can sit inside an ancestor whose z-index would otherwise bury it.
-   No × and no Cancel key — swipe-down, Esc and a scrim tap all dismiss it. *@
+   D52-D1 (#10828, board DeskAddressStep): from 1024 px «Обрати на мапі» is a STEP of the panel the field stands in, not a window over it — «‹ <the panel>» on top, the map, the round keys «Назад · Обрати»
+   at the panel's foot. A host that is itself a panel (or pane) says so with OnOpenStep and swaps ITS content for an AddressMapStep inside a PanelStepChrome; the browser is asked once, at the tap, whether
+   there is a panel at all. Everywhere else — a page with no panel, and below 1024 px — the picker draws the same step inside a FlowSheet of its own (the bottom sheet on a phone, the panel on a desk),
+   swipe-down, Esc and a scrim tap dismissing it. *@
 @if (IconOnly)
 {
     <button type="button" class="amp-trigger amp-trigger--icon" title="@Shared["AddressMapPicker.Trigger"]" aria-label="@Shared["AddressMapPicker.Trigger"]" @onclick="OpenAsync">
@@ -28,18 +30,11 @@ else
 
 @if (_open)
 {
-    <FlowSheet Centered="true" CssClass="amp-sheet" Label="@Shared["AddressMapPicker.Title"]" OnClose="CancelAsync">
-        <div class="amp-head">
-            <span class="amp-title">@Shared["AddressMapPicker.Title"]</span>
-        </div>
-        <p class="amp-hint">@Shared["AddressMapPicker.Hint"]</p>
-        <div class="amp-map" id="@_mapId"></div>
-        <p class="amp-attr">@Shared["PlaceSuggest.OpenStreetMapCredit"]</p>
-        <div class="amp-acts">
-            <button type="button" class="amp-confirm" @onclick="ConfirmAsync" disabled="@_confirming">
-                @Shared["AddressMapPicker.Confirm"]
-            </button>
-        </div>
+    <FlowSheet CssClass="amp-sheet" Label="@Shared["AddressMapPicker.StepTitle"]" OnClose="CloseAsync">
+        <PanelStepChrome ParentTitle="@ParentTitle" Title="@Shared["AddressMapPicker.StepTitle"]" ActionLabel="@Shared["AddressMapPicker.Choose"]"
+                         ActionEnabled="!_confirming" OnBack="CloseAsync" OnAction="ConfirmAsync">
+            <AddressMapStep @ref="_step" Value="Value" Address="@Address" />
+        </PanelStepChrome>
     </FlowSheet>
 }
 
@@ -54,61 +49,53 @@ else
     /// (FlowLineField.Trailing, #6650) rather than as its own row beneath it.</summary>
     [Parameter] public bool IconOnly { get; set; }
 
-    private readonly string _mapId = $"amp-map-{Guid.NewGuid():N}";
+    /// <summary>The host's address line, echoed above the map as the board draws it.</summary>
+    [Parameter] public string? Address { get; set; }
+
+    /// <summary>Where the step came from — the «‹ …» on top: the title of the panel the field stands in.</summary>
+    [Parameter] public string? ParentTitle { get; set; }
+
+    /// <summary>A host that is itself a panel (or pane) takes the step into its own content from 1024 px: it swaps its content for an <see cref="AddressMapStep"/> in a
+    /// <see cref="PanelStepChrome"/>. Without it, or below 1024 px, the picker draws the step in a sheet of its own.</summary>
+    [Parameter] public EventCallback OnOpenStep { get; set; }
 
     private bool _open;
     private bool _confirming;
-    private IJSObjectReference? _module;
-    private IJSObjectReference? _map;
+    private AddressMapStep? _step;
 
     private async Task OpenAsync()
     {
+        if (OnOpenStep.HasDelegate && await DeskViewport.IsDeskAsync(JS, Logger))
+        {
+            await OnOpenStep.InvokeAsync();
+            return;
+        }
+
         _open = true;
-        StateHasChanged();
-        // Deferred to the render that actually paints #_mapId — Leaflet measures the container's box on
-        // init, and a div that has not rendered yet has none.
-        await Task.Yield();
-
-        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/address-map-picker.js?v={FlowOS.Web.AssetVersion.Current}");
-        _map = await _module.InvokeAsync<IJSObjectReference>(
-            "init", _mapId, Value?.Latitude, Value?.Longitude);
-    }
-
-    private async Task CancelAsync()
-    {
-        await CloseAsync();
     }
 
     private async Task ConfirmAsync()
     {
-        if (_map is null) return;
+        if (_step is null)
+            return;
 
         _confirming = true;
         try
         {
-            var position = await _map.InvokeAsync<PickedPosition>("getPosition");
-            await ValueChanged.InvokeAsync(GeoCoordinates.Create(position.Lat, position.Lng));
+            if (await _step.GetPositionAsync() is { } position)
+                await ValueChanged.InvokeAsync(position);
         }
         finally
         {
             _confirming = false;
         }
 
-        await CloseAsync();
-    }
-
-    private async Task CloseAsync()
-    {
-        if (_map is not null)
-        {
-            await _map.InvokeVoidAsync("dispose");
-            await _map.DisposeAsync();
-            _map = null;
-        }
-
         _open = false;
-        StateHasChanged();
     }
 
-    private sealed record PickedPosition(double Lat, double Lng);
+    private Task CloseAsync()
+    {
+        _open = false;
+        return Task.CompletedTask;
+    }
 }
