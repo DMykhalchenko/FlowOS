@@ -299,6 +299,14 @@ public sealed class HallRulesSheetTests : FlowOSTestContext
         cut.Find("button[name='rules-evening-price']").Click();
         Assert.Equal(["Back", "Done"], FootKeys(cut));
 
+        // What the foot is made of: each key is ActionRow's round key — an `ar-key` with its `ar-circle` and its label under it — not a button of this sheet's own.
+        cut.Find("button[name='rules-up']").Click();
+        foreach (var key in cut.FindAll(".hrs-foot .ar--foot button.ar-key"))
+        {
+            Assert.NotNull(key.QuerySelector(".ar-circle"));
+            Assert.NotEmpty(key.QuerySelector(".ar-label")!.TextContent);
+        }
+
         // The negative half: the bands and flat buttons the owner rejected are not in the DOM at any step.
         Assert.Empty(cut.FindAll(".hrs-dock, .hrs-dk-btn, .fp"));
     }
