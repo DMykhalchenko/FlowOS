@@ -72,15 +72,6 @@
     color: var(--sumi-3);
 }
 
-/* #4477 — loading skeleton for the purchase section, sized to roughly match the plan-card grid below so
-   it appears with minimal layout shift once the read resolves. */
-.pc-sk {
-    height: 96px;
-    border-radius: var(--r-md);
-    background: var(--paper-1);
-    border: 1px solid var(--line-1);
-}
-
 .pc-plans {
     display: flex;
     flex-direction: column;

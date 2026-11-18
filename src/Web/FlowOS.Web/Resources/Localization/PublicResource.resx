@@ -1207,6 +1207,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="PractitionerPublic.BackToHome" xml:space="preserve">
     <value>Back to home</value>
   </data>
+  <data name="ContentPage.LoadError" xml:space="preserve">
+    <value>Could not load the page</value>
+  </data>
   <data name="ContentPage.Loading" xml:space="preserve">
     <value>Loading…</value>
   </data>

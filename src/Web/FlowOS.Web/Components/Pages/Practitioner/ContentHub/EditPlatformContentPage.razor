@@ -31,7 +31,12 @@
 }
 else if (_loading)
 {
-    <div class="ch-state" aria-busy="true"><p class="flow-muted">@Localizer["EditContent.Loading"]</p></div>
+    @* #10732 (audit class К5) — the canon loading state, and an error with a retry when the read fails: never «not found». *@
+    <FlowSkeleton Lines="4" />
+}
+else if (_loadFailed)
+{
+    <FlowErrorState Title="@Localizer["EditContent.LoadError"]" OnRetry="LoadPageAsync" />
 }
 else if (_page is null)
 {
@@ -169,6 +174,7 @@ else
     private bool _isSuccess;
     private bool _isMutating;
     private bool _loading = true;
+    private bool _loadFailed;
     private bool _forbidden;
     private bool _slugChanged;
     private bool _slugChangeAcknowledged;
@@ -233,8 +239,16 @@ else
 
         if (_actorSlug is null)
         {
-            var profile = await PractitionerClient.GetOwnProfileAsync(_actorId.Value, CancellationToken.None);
-            _actorSlug = profile?.Slug;
+            try
+            {
+                var profile = await PractitionerClient.GetOwnProfileAsync(_actorId.Value, CancellationToken.None);
+                _actorSlug = profile?.Slug;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The address line shows «…» without the slug; the page itself still loads.
+                Logger.LogError(ex, "Reading the practitioner's slug for content page {ContentId} failed", Id);
+            }
         }
 
         await LoadPageAsync();
@@ -243,6 +257,7 @@ else
     private async Task LoadPageAsync()
     {
         _loading = true;
+        _loadFailed = false;
         _slugChanged = false;
         _slugChangeAcknowledged = false;
 
@@ -251,6 +266,12 @@ else
             _page = await ContentClient.GetPageAsync(_actorId!.Value, Id, CancellationToken.None);
             if (_page is not null)
                 PopulateModel(_page);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Loading platform content page {ContentId} for edit failed", Id);
+            _page = null;
+            _loadFailed = true;
         }
         finally
         {
