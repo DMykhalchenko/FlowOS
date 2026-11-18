@@ -86,6 +86,12 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
 
     public DateOnly? PausedSince { get; private set; }
 
+    // DEC-419 (#10848) — non-null while the term is still open: the membership was sold on a first-visit plan and no visit has
+    // been consumed yet. The value is the latest day the term may start; the stored window is the widest it could end with.
+    public DateOnly? TermStartLatestOn { get; private set; }
+
+    public bool IsTermOpen => TermStartLatestOn is not null;
+
     public int? PauseDaysRemaining => PauseDaysAllowed is { } allowed ? Math.Max(0, allowed - PauseDaysUsed) : null;
 
     /// <summary>
@@ -198,7 +204,8 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         DateTimeOffset? purchasedAt = null,
         PlanScope scope = PlanScopes.Default,
         Guid? sourceBookingId = null,
-        int? pauseDaysAllowed = null)
+        int? pauseDaysAllowed = null,
+        DateOnly? termStartLatestOn = null)
     {
         planName = EnsurePlanName(planName);
         if (pauseDaysAllowed is < 0 or > MembershipPlan.PauseDaysMax)
@@ -229,6 +236,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
             MembershipId.New(), tenantId, clientId, planName, initialVisits, isUnlimited, validFrom, validUntil,
             purchasedAt ?? DateTimeOffset.UtcNow, PlanScopes.Ensure(scope), sourceBookingId);
         membership.PauseDaysAllowed = pauseDaysAllowed;
+        membership.TermStartLatestOn = termStartLatestOn;
         membership._events.Add(new MembershipActivated(
             tenantId, membership.Id, clientId, planName, initialVisits, validFrom, validUntil, DateTimeOffset.UtcNow));
         return membership;
@@ -259,6 +267,8 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (validUntil < validFrom)
             throw new InvalidOperationException("membership.invalid_validity_period");
 
+        // An admin who sets the window by hand has decided it: an open first-visit term is closed (DEC-419).
+        TermStartLatestOn = null;
         PlanName = planName;
         IsUnlimited = isUnlimited;
         RemainingVisits = isUnlimited ? 0 : visits;
@@ -373,6 +383,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
 
         _consumedVisits.Add(new ConsumedVisit(attendanceId));
         _events.Add(new VisitConsumed(TenantId, Id, attendanceId, bookingId, RemainingVisits, now));
+        FixTermAt(studioDate, now);
         return true;
     }
 
@@ -382,6 +393,23 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     /// answer (see <c>StudioTime.Today</c>), and a UTC "today" is the wrong day for three hours every
     /// evening in Kyiv.
     /// </summary>
+    // DEC-419 (#10848) — the first consumed visit fixes an open term: it starts on the visit's day, and the end moves in by the
+    // grace days that were not used (latest start − visit day), so any extension or pause already added to the end is kept. A
+    // visit after the latest start day finds the term already fixed by the calendar — the window stays as it is.
+    private void FixTermAt(DateOnly studioDate, DateTimeOffset now)
+    {
+        if (TermStartLatestOn is not { } latest)
+            return;
+
+        TermStartLatestOn = null;
+        if (studioDate > latest)
+            return;
+
+        ValidFrom = NormaliseToDayBoundary(new DateTimeOffset(studioDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
+        ValidUntil = ValidUntil.AddDays(-(latest.DayNumber - studioDate.DayNumber));
+        _events.Add(new MembershipTermFixed(TenantId, Id, ValidFrom, ValidUntil, now));
+    }
+
     public bool IsValidOn(DateOnly studioDate) =>
         Status == MembershipStatus.Active
         && studioDate >= ValidFromDate

@@ -17,4 +17,6 @@ public sealed record MembershipPlanCreated(
     // #7409 — appended, never reordered (the outbox writes the payload); the bool above is its Individual bit.
     PlanScope Scope = PlanScope.Group,
     // DEC-418 (#10847) — appended: the plan's pause allowance in days (null = no rule, 0 = no pause).
-    int? PauseDaysAllowed = null);
+    int? PauseDaysAllowed = null,
+    // DEC-419 (#10848) — appended: the plan's first-visit start, in days after purchase (null = the term starts at purchase).
+    int? FirstVisitStartWithinDays = null);

@@ -12335,3 +12335,19 @@ broken one (#4788).
   7. **Not in this change:** the form field and the «Пауза N з M днів» line on the membership (needs a board — layer 2 of #10847); the teacher's package (`TeacherMembershipPlan`, DEC-417) gets the same rule by the same method in a later change.
 - Impacted Docs: `docs/domain/aggregates.md` (MembershipPlan, Membership), `docs/domain/invariants.md` (INV-MEM-002, INV-MEM-016).
 - Next Action: #10847 layer 2 — the board for the plan form and the membership line, then the UI.
+
+## DEC-419
+- Title: A plan can start the term at the first visit, no later than N days after purchase («Синтез Йога» sheet, #10848)
+- Status: **PROPOSED** — the studio's sheet states the rule («термін дії починається з першого відвідування, але не пізніше ніж через 7 днів після придбання»); the edge cases below are the implementation's readings, open to the owner's review of the PR that carries this entry.
+- Owner: Danylo
+- Related: #10848, #10458, DEC-418, #3066 (a day is the studio's day), #3075, INV-MEM-001
+- Context: the window of a membership is counted from the payment day (`MembershipGrantOnSettlementHandler` → `MembershipValidity.WindowFrom`) while the purchase page already says «від першого заняття».
+- Decision:
+  1. **`MembershipPlan.FirstVisitStartWithinDays` (`int?`).** `null` = the term starts on the purchase day (every plan stored before this; unchanged). `1…60` = the term starts at the first visit, no later than that many days after the purchase day. Its own setter (`SetFirstVisitStart`), copied plan → purchase → membership.
+  2. **"First visit" = the first CONSUMED visit** — the Attendance seal draws it (`TryConsumeVisit`), so a cancelled booking or a no-show is not a first visit, and the next real visit is. The day is the studio's day of the class (#3066).
+  3. **The latest start is `purchase day + N`** (the purchase day is day 0), judged in the studio's day. A visit on that day still starts the term that day.
+  4. **No job and no pending state.** A first-visit membership is issued with the WIDEST window it could end with — the term counted from the latest start (`ValidUntil = purchase day + N + term − 1`) — and `TermStartLatestOn` set. It is usable from the purchase day, so every existing validity, expiring and lapsed read works unchanged. The first consumed visit on day D ≤ latest start moves the window: `ValidFrom = D`, `ValidUntil` pulled in by the unused grace days (`latest − D`), so a pause or an extension already added to the end is kept; it raises `MembershipTermFixed`. With no visit by the latest day, the stored window already is the final one. A first visit after the latest day finds the term fixed by the calendar and changes nothing.
+  5. **An admin editing the window by hand closes the open term** — the admin decided it.
+  6. **Not in this change:** the plan form field and the purchase page wording (board first — layer 2 of #10848); the teacher's package (DEC-417) gets the same rule by the same method later.
+- Impacted Docs: `docs/domain/aggregates.md`, `docs/domain/invariants.md` (INV-MEM-017).
+- Next Action: #10848 layer 2 — the board for the plan form field and the purchase text, then the UI.
