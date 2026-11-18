@@ -36,6 +36,15 @@
             <p>@Localizer["CreateBooking.ForbiddenBody"]</p>
         </section>
     }
+    else if (_resolving)
+    {
+        @* #10732 (audit class К5) — the ?clientId= lookup is a read: a skeleton while it runs, an error with a retry when it fails, never the ordinary picker standing in for it. *@
+        <FlowSkeleton Lines="3" />
+    }
+    else if (_clientLoadFailed)
+    {
+        <FlowErrorState Title="@Localizer["CreateBooking.ClientLoadError"]" OnRetry="RetryClientAsync" />
+    }
     else
     {
         @* Fields sit directly on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041 / §0
@@ -73,7 +82,14 @@
                        readout — no boxed FlowField wrapper (#2196, §0 lines-not-boxes). *@
                     <div class="cb-avail">
                         <span class="cb-avail-label">@Localizer["CreateBooking.Availability"]</span>
-                        @if (_slotAvailability is null)
+                        @if (_availabilityFailed)
+                        {
+                            <p class="flow-inline-message flow-inline-message-error" role="alert">
+                                @Localizer["CreateBooking.AvailabilityError"]
+                                <button type="button" class="flow-btn-link" @onclick="RetryAvailabilityAsync">@Shared["Common.Retry"]</button>
+                            </p>
+                        }
+                        else if (_slotAvailability is null)
                         {
                             <p class="flow-muted">@Localizer["CreateBooking.CheckingAvailability"]</p>
                         }
@@ -128,6 +144,9 @@
     private string? _message;
     private bool _isSuccess;
     private bool _isLoading;
+    private bool _resolving;
+    private bool _clientLoadFailed;
+    private bool _availabilityFailed;
 
     private TenantId? _tenantId;
     private CreateBookingState State { get; set; } = CreateBookingState.Ready;
@@ -146,20 +165,73 @@
         if (_tenantId is not null && ClientId != _resolvedForClientId)
         {
             _resolvedForClientId = ClientId;
-            _lockedClient = ClientId is { } id
-                ? await CrmClient.GetClientAsync(_tenantId.Value, id, CancellationToken.None)
-                : null;
+            await ResolveClientAsync(_tenantId.Value);
         }
+    }
+
+    private async Task ResolveClientAsync(TenantId tenantId)
+    {
+        _clientLoadFailed = false;
+        if (ClientId is not { } id)
+        {
+            _lockedClient = null;
+            return;
+        }
+
+        _resolving = true;
+        try
+        {
+            _lockedClient = await CrmClient.GetClientAsync(tenantId, id, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Resolving client {ClientId} for a new booking failed for tenant {TenantId}", id, tenantId);
+            _lockedClient = null;
+            _clientLoadFailed = true;
+        }
+        finally
+        {
+            _resolving = false;
+        }
+    }
+
+    private async Task RetryClientAsync()
+    {
+        if (_tenantId is { } tenantId)
+            await ResolveClientAsync(tenantId);
     }
 
     private async Task OnSlotSelectedAsync(ScheduleSlotDto? slot)
     {
         _selectedSlot = slot;
         _slotAvailability = null;
+        _availabilityFailed = false;
         if (slot is null || _tenantId is null) return;
 
-        _slotAvailability = await BookingClient.GetSlotAvailabilityAsync(
-            _tenantId.Value, slot.Id, CancellationToken.None);
+        await LoadAvailabilityAsync(_tenantId.Value, slot.Id);
+    }
+
+    private async Task LoadAvailabilityAsync(TenantId tenantId, Guid slotId)
+    {
+        _availabilityFailed = false;
+        try
+        {
+            _slotAvailability = await BookingClient.GetSlotAvailabilityAsync(tenantId, slotId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Reading availability of slot {SlotId} failed for tenant {TenantId}", slotId, tenantId);
+            _availabilityFailed = true;
+        }
+    }
+
+    private async Task RetryAvailabilityAsync()
+    {
+        if (_tenantId is { } tenantId && _selectedSlot is { } slot)
+        {
+            _slotAvailability = null;
+            await LoadAvailabilityAsync(tenantId, slot.Id);
+        }
     }
 
     private async Task CreateAsync()

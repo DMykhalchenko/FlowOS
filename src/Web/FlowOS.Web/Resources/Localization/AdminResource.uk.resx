@@ -460,6 +460,12 @@
   <data name="CreateBooking.Availability" xml:space="preserve">
     <value>Доступність</value>
   </data>
+  <data name="CreateBooking.ClientLoadError" xml:space="preserve">
+    <value>Не вдалося завантажити клієнта</value>
+  </data>
+  <data name="CreateBooking.AvailabilityError" xml:space="preserve">
+    <value>Не вдалося дізнатися про вільні місця</value>
+  </data>
   <data name="CreateBooking.CheckingAvailability" xml:space="preserve">
     <value>Перевірка доступності…</value>
   </data>
