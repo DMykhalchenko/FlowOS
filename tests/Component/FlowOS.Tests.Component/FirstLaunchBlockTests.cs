@@ -16,7 +16,7 @@ public sealed class FirstLaunchBlockTests : FlowOSTestContext
 
         var cut = Render<FirstLaunchBlock>();
 
-        var hrefs = cut.FindAll("a.asr").Select(a => a.GetAttribute("href")).ToArray();
+        var hrefs = cut.FindAll("a.asr").Select(a => a.GetAttribute("href") ?? string.Empty).ToArray();
         Assert.Equal(["/discover", "/activate", "/onboarding/host"], hrefs);
         Assert.Single(cut.FindAll(".flb-later"));
         Assert.NotEmpty(cut.Find(".flb-sub").TextContent);
