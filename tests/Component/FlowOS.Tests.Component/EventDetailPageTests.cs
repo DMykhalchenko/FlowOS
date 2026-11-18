@@ -7714,6 +7714,44 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("not available yet", cut.Find(".ev-saveas p.ev-terms[role='status']").TextContent);
     }
 
+    // DEC-253 (#7429): an online class's .ics and Google link say «Online · FlowOS» and point at the class in FlowOS; the room link is not in either, because the model cannot carry it (INV-SCH-012).
+    [Fact]
+    public async Task BookedOnlineClass_CalendarOutputsCarryTheFlowOsLink_AndNeverTheRoomLink()
+    {
+        var id = Guid.NewGuid();
+        var start = Upcoming;
+        var cut = RenderBooked(new EventDetailViewModel(id, "Вечірня віньяса", start, start.AddHours(1), "Простір Дихання", Guid.NewGuid(), "Марія", null, 8, 4, "BookingOpen", null, null,
+            CancellationWindow: TimeSpan.FromHours(4), Format: "Online", MeetingProvider: "Zoom"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Save as"));
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Save as").OnClick.InvokeAsync());
+        cut.Find("[data-testid='ev-saveas-calendar']").Click();
+
+        var rows = cut.FindAll("a.ev-bcal-row");
+        var google = Uri.UnescapeDataString(rows[0].GetAttribute("href")!);
+        var ics = Uri.UnescapeDataString(rows[1].GetAttribute("href")!["data:text/calendar;charset=utf-8,".Length..]);
+        var classLink = $"/me/event/{id}";
+
+        Assert.Contains(classLink, google);
+        Assert.Contains("FlowOS", google);
+        Assert.Contains(classLink, ics);
+        Assert.Contains("DESCRIPTION:Online · FlowOS", ics);
+        Assert.DoesNotContain("zoom", google + ics, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("meet.google", google + ics, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(typeof(EventDetailViewModel))]
+    [InlineData(typeof(FlowOS.Web.Scheduling.PublicSlotDetail))]
+    public void TheModelsBehindAddToCalendar_CannotCarryTheRoomLink(Type model)
+    {
+        var names = model.GetProperties().Select(p => p.Name);
+        Assert.DoesNotContain(names, n => n.Contains("MeetingLink", StringComparison.OrdinalIgnoreCase)
+            || n.Contains("MeetingUrl", StringComparison.OrdinalIgnoreCase)
+            || n.Contains("JoinUrl", StringComparison.OrdinalIgnoreCase)
+            || n.Contains("JoinLink", StringComparison.OrdinalIgnoreCase));
+    }
+
     // #9045 — the boards (DeskBooked, BookedSheet, EventStudent, BookingLink) draw a student's cancel with no
     // reason field, no blocked key and no trust warning: the confirm key is live at once and the booking is
     // cancelled under a fixed code, the way a reschedule carries «reschedule».
