@@ -14,7 +14,7 @@
 
 Every folded action so far was accept, edit, remove-from-queue or nothing. **Cancelling an order is not undoable**, so the mapping has to make it hard to do by accident and impossible to do meaninglessly:
 
-- It lives on **`OrderDetail`'s dock as a DANGER key** (family law, #2416) — **never on the row**. A destructive action one careless tap away from a scroll gesture is a defect, not a convenience.
+- It lives in **the shop's own panel** (`ShopOrderPanel`, opened through `ShopOrderFlow`) as «Скасувати», a key that only opens a confirmation step (D41-F6a) — **never on the row**. A destructive action one careless tap away from a scroll gesture is a defect, not a convenience. `OrderDetail` is now the read-only sheet of an order that is already handed over or cancelled (#10828 layer 4b).
 - It is offered **only where the domain allows it**: a **Confirmed** order. `Order.Cancel()` throws `shop.order_not_cancellable` for a Pending order and no-ops for a cancelled one.
 
 ### A defect the retired screen shipped

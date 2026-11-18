@@ -13,7 +13,6 @@
 @inject FlowOS.Web.Admin.IStudioSettingsClient StudioSettings
 @inject ShellSpaceNameState SpaceName
 @inject TimeProvider Clock
-@inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<ProductListPage> Logger
 
@@ -77,15 +76,10 @@
         {
             <p class="shp-error" role="alert">@_issueError</p>
         }
-        @if (_selected is { } picked && _tenant is not null)
+        @if (_open is { } opened && _tenant is { } openTenant)
         {
-            <ShopOrderPanel Number="_selectedNumber" Buyer="@picked.Buyer" Lines="picked.Lines" TotalKopecks="picked.TotalKopecks" Paid="picked.Paid" CanWrite="@(picked.ClientActorId is not null)"
-                            Error="@_issueError" Busy="@(_issuing is not null)" OnClose="CloseSelected" OnIssue="PanelIssueAsync" OnCancelOrder="PanelCancelAsync" OnWrite="PanelWrite" />
-        }
-        @if (_issueSheet is { } sheetRow && _tenant is { } sheetTenant)
-        {
-            <ShopIssueSheet Tenant="sheetTenant" OrderId="sheetRow.OrderId" Number="_issueSheetNumber" Buyer="@sheetRow.Buyer" Lines="sheetRow.Lines" TotalKopecks="sheetRow.TotalKopecks"
-                            OnClose="CloseIssueSheet" OnIssued="DropIssueSheetRow" OnCancelled="DropIssueSheetRow" />
+            <ShopOrderFlow Tenant="openTenant" OrderId="opened.OrderId" Number="_openNumber" Buyer="@opened.Buyer" Lines="opened.Lines" TotalKopecks="opened.TotalKopecks" Paid="opened.Paid"
+                           ClientActorId="opened.ClientActorId" StartWithIssue="_openToIssue" OnClose="CloseOpen" OnDone="DropOpenRow" />
         }
 
         <div class="shp-sec"><span>@Localizer["Shop.Page.Products"]</span><a class="shp-add" href="/admin/shop/products/new">@Localizer["Shop.Page.Add"]</a></div>
@@ -117,11 +111,10 @@
 
     private sealed record OrderRow(Guid OrderId, string Buyer, string What, bool Paid, string PayLine, IReadOnlyList<OrderLineItemDto> Lines, long TotalKopecks, Guid? ClientActorId);
 
-    private OrderRow? _selected;
-    private int _selectedNumber;
-
-    private OrderRow? _issueSheet;
-    private int _issueSheetNumber;
+    // The order opened from the list — the panel, or the sheet of an unpaid «Видати» (ShopOrderFlow owns both).
+    private OrderRow? _open;
+    private int _openNumber;
+    private bool _openToIssue;
 
     private TenantId? _tenant;
     private SpaceMark? _space;
@@ -185,17 +178,28 @@
         if (row.Paid)
             await IssueAsync(orderId);
         else
-            OpenIssueSheet(orderId, number);
+            Open(orderId, number, toIssue: true);
     }
 
-    private void SelectOrder(Guid orderId, int number)
+    private void SelectOrder(Guid orderId, int number) => Open(orderId, number, toIssue: false);
+
+    private void Open(Guid orderId, int number, bool toIssue)
     {
         _issueError = null;
-        _selected = _orders.FirstOrDefault(r => r.OrderId == orderId);
-        _selectedNumber = number;
+        _open = _orders.FirstOrDefault(r => r.OrderId == orderId);
+        _openNumber = number;
+        _openToIssue = toIssue;
     }
 
-    private void CloseSelected() => _selected = null;
+    private void CloseOpen() => _open = null;
+
+    private void DropOpenRow()
+    {
+        if (_open is { } row)
+            _orders = [.. _orders.Where(r => r.OrderId != row.OrderId)];
+
+        _open = null;
+    }
 
     private RenderFragment ProductRow(ProductDto p) => @<text>
         <span class="shp-thumb" aria-hidden="true">
@@ -220,80 +224,6 @@
 
     private void CloseProduct() => _selectedProduct = null;
 
-
-    // «Видати» in the panel: a paid order is handed over there and then; an unpaid one hands over to the sheet where the money is taken first.
-    private async Task PanelIssueAsync()
-    {
-        if (_selected is not { } row)
-            return;
-
-        if (row.Paid)
-        {
-            await IssueAsync(row.OrderId);
-            if (_orders.All(r => r.OrderId != row.OrderId))
-                _selected = null;
-            return;
-        }
-
-        _selected = null;
-        OpenIssueSheet(row.OrderId, _selectedNumber);
-    }
-
-    private async Task<bool> PanelCancelAsync()
-    {
-        if (_tenant is not { } tenant || _selected is not { } row || _issuing is not null)
-            return false;
-
-        _issuing = row.OrderId;
-        _issueError = null;
-        try
-        {
-            await Shop.CancelOrderAsync(tenant, row.OrderId, CancellationToken.None);
-            _orders = [.. _orders.Where(r => r.OrderId != row.OrderId)];
-            _selected = null;
-            return true;
-        }
-        catch (InvalidOperationException ex)
-        {
-            _issueError = FlowOS.BuildingBlocks.Application.Errors.DomainErrorLocalizer.Localize(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Cancelling order {OrderId} failed for tenant {TenantId}", row.OrderId, tenant);
-            _issueError = Localizer["Shop.Issue.CancelFailed"];
-        }
-        finally
-        {
-            _issuing = null;
-            // The step that called this is another component's click handler, so Blazor does not re-render this page after it: say so (the same reason DockKey carries an EventCallback, #5650).
-            StateHasChanged();
-        }
-
-        return false;
-    }
-
-    // «Написати»: the conversation with the buyer, as the space (the same address the client card's key opens).
-    private void PanelWrite()
-    {
-        if (_selected?.ClientActorId is { } person && _tenant is { } tenant)
-            Nav.NavigateTo($"/me/messages/c/new?with={person}&as={tenant.Value}");
-    }
-
-    private void OpenIssueSheet(Guid orderId, int number)
-    {
-        _issueSheet = _orders.FirstOrDefault(r => r.OrderId == orderId);
-        _issueSheetNumber = number;
-    }
-
-    private void CloseIssueSheet() => _issueSheet = null;
-
-    private void DropIssueSheetRow()
-    {
-        if (_issueSheet is { } row)
-            _orders = [.. _orders.Where(r => r.OrderId != row.OrderId)];
-
-        _issueSheet = null;
-    }
 
     private async Task IssueAsync(Guid orderId)
     {

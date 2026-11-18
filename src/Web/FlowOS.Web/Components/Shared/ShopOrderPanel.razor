@@ -34,7 +34,7 @@
             <span class="sop-mark" aria-hidden="true">@ShellSpaceNameState.Monogram(Buyer)</span>
             <span class="sop-head-text">
                 <h2 class="sop-title" id="sop-title">@Buyer</h2>
-                <span class="sop-sub">@Localizer["Shop.Panel.Order", Number]</span>
+                <span class="sop-sub">@Title</span>
             </span>
         </div>
         <dl class="sop-facts">
@@ -53,7 +53,8 @@
 </FlowSheet>
 
 @code {
-    [Parameter, EditorRequired] public int Number { get; set; }
+    /// <summary>The order's place in its list; 0 when the host has no list (the feed) — the title is then just «Замовлення».</summary>
+    [Parameter] public int Number { get; set; }
 
     [Parameter, EditorRequired] public string Buyer { get; set; } = string.Empty;
 
@@ -83,7 +84,7 @@
     private bool _confirming;
     private IReadOnlyList<DockKey> _keys = [];
 
-    private string Title => Localizer["Shop.Panel.Order", Number].Value;
+    private string Title => Number > 0 ? Localizer["Shop.Panel.Order", Number].Value : Localizer["Shop.Issue.TitleBare"].Value;
 
     private string PayLine => Paid
         ? Localizer["Shop.Page.Paid", PublicPriceDisplay.Format(TotalKopecks)].Value

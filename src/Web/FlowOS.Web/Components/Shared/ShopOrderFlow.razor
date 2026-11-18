@@ -1,0 +1,160 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* ShopOrderFlow — one open order of the shop, drawn by its boards (DeskShop panel, ShopIssue sheet; D30-S2/S3/S4, D52-K1): the panel (ShopOrderPanel) with «Написати · Скасувати · Видати», and from «Видати» of an UNPAID
+   order the sheet where the money is taken first (ShopIssueSheet). A PAID order is handed over at once. Both «Магазин» (#10601) and the feed cell «Замовлення» open an order through this one component, so the
+   two surfaces cannot draw it differently (layer 4b of #10828; the old OrderDetail body is no longer the open-order view). The host drops the order's row on <see cref="OnDone"/>. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Shop
+@inject IShopAdminClient Shop
+@inject IShopOrderCheckoutClient Payments
+@inject NavigationManager Nav
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<ShopOrderFlow> Logger
+
+@if (_sheet)
+{
+    <ShopIssueSheet Tenant="Tenant" OrderId="OrderId" Number="Number" Buyer="@Buyer" Lines="Lines" TotalKopecks="TotalKopecks"
+                    OnClose="OnClose" OnIssued="OnDone" OnCancelled="OnDone" />
+}
+else if (_paid is { } paid)
+{
+    <ShopOrderPanel Number="Number" Buyer="@Buyer" Lines="Lines" TotalKopecks="TotalKopecks" Paid="paid" CanWrite="@(ClientActorId is not null)"
+                    Error="@_error" Busy="@_busy" OnClose="OnClose" OnIssue="IssueAsync" OnCancelOrder="CancelAsync" OnWrite="Write" />
+}
+
+@code {
+    [Parameter, EditorRequired] public TenantId Tenant { get; set; }
+
+    [Parameter, EditorRequired] public Guid OrderId { get; set; }
+
+    /// <summary>The order's place in the list it was opened from; 0 when the host has no list (the feed), and the title is then just «Замовлення».</summary>
+    [Parameter] public int Number { get; set; }
+
+    [Parameter, EditorRequired] public string Buyer { get; set; } = string.Empty;
+
+    [Parameter] public IReadOnlyList<OrderLineItemDto> Lines { get; set; } = [];
+
+    [Parameter] public long TotalKopecks { get; set; }
+
+    /// <summary>Whether Payments holds a settlement of the order; null = not known to the host, and the flow asks.</summary>
+    [Parameter] public bool? Paid { get; set; }
+
+    [Parameter] public Guid? ClientActorId { get; set; }
+
+    /// <summary>Open on the sheet of an unpaid «Видати» (the list's own key) instead of on the panel.</summary>
+    [Parameter] public bool StartWithIssue { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    /// <summary>The order is handed over, cancelled, or turned out no longer open: the host drops it and closes.</summary>
+    [Parameter, EditorRequired] public EventCallback OnDone { get; set; }
+
+    private Guid _loadedOrderId;
+    private bool? _paid;
+    private bool _sheet;
+    private bool _busy;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (OrderId == _loadedOrderId)
+            return;
+
+        _loadedOrderId = OrderId;
+        _error = null;
+        _busy = false;
+        _sheet = false;
+        _paid = Paid;
+        if (_paid is null)
+        {
+            try
+            {
+                _paid = (await Payments.GetPaidOrderIdsAsync(Tenant, [OrderId], CancellationToken.None)).Contains(OrderId);
+            }
+            catch (Exception ex)
+            {
+                // Unknown is not «paid»: an unpaid order opens the sheet that takes the money, which is the safe side.
+                Logger.LogError(ex, "Reading whether order {OrderId} is paid failed for tenant {TenantId}", OrderId, Tenant);
+                _paid = false;
+            }
+        }
+
+        _sheet = StartWithIssue && _paid is false;
+    }
+
+    // «Видати»: a paid order is handed over there and then; an unpaid one opens the sheet where the money is taken first.
+    private async Task IssueAsync()
+    {
+        if (_busy)
+            return;
+
+        if (_paid is not true)
+        {
+            _sheet = true;
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Shop.IssueOrderAsync(Tenant, OrderId, CancellationToken.None);
+            _busy = false;
+            await OnDone.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex) when (ex.Message is "shop.order_already_issued" or "shop.order_not_issuable")
+        {
+            // Issued elsewhere or cancelled meanwhile: the row is stale, not the studio's mistake.
+            _busy = false;
+            await OnDone.InvokeAsync();
+            return;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Handing over order {OrderId} failed for tenant {TenantId}", OrderId, Tenant);
+            _error = Localizer["Shop.Page.IssueFailed"];
+        }
+
+        _busy = false;
+    }
+
+    private async Task<bool> CancelAsync()
+    {
+        if (_busy)
+            return false;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Shop.CancelOrderAsync(Tenant, OrderId, CancellationToken.None);
+            _busy = false;
+            await OnDone.InvokeAsync();
+            return true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Cancelling order {OrderId} failed for tenant {TenantId}", OrderId, Tenant);
+            _error = Localizer["Shop.Issue.CancelFailed"];
+        }
+
+        _busy = false;
+        // The step that called this is another component's click handler, so Blazor does not re-render this one after it.
+        StateHasChanged();
+        return false;
+    }
+
+    // «Написати»: the conversation with the buyer, as the space (the same address the client card's key opens).
+    private void Write()
+    {
+        if (ClientActorId is { } person)
+            Nav.NavigateTo($"/me/messages/c/new?with={person}&as={Tenant.Value}");
+    }
+}

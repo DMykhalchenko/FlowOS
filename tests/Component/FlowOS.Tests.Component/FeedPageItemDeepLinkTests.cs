@@ -34,6 +34,9 @@ public sealed class FeedPageItemDeepLinkTests : FlowOSTestContext
         feedFocus.SetupVoid("centreNow", _ => true).SetVoidResult();
         // A parent re-render lets FlowRing's attach/detach calls surface, which a single render finishes before.
         JSInterop.SetupModule($"./js/flow-ring.js?v={AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+        // An open order opens the shop's panel, which is a sheet: its focus and swipe modules answer.
+        JSInterop.SetupModule($"./js/sheet-focus.js?v={AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule($"./js/sheet-swipe.js?v={AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
     }
 
     private OrdersFeedStore _store = null!;
@@ -53,6 +56,7 @@ public sealed class FeedPageItemDeepLinkTests : FlowOSTestContext
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         Services.AddScoped(_ => Substitute.For<IShopAdminClient>());
+        Services.AddScoped(_ => Substitute.For<FlowOS.Web.Payments.IShopOrderCheckoutClient>());
 
         Services.GetRequiredService<NavigationManager>().NavigateTo(url);
 
@@ -77,6 +81,17 @@ public sealed class FeedPageItemDeepLinkTests : FlowOSTestContext
         var cut = RenderFeed($"/me/feed?group={FeedGroupPolicy.OrdersId}&item={named.Order.OrderId}", first, named);
 
         cut.WaitForAssertion(() => Assert.Equal(named.Order.OrderId, Assert.Single(cut.FindComponents<OrderDetail>()).Instance.Order.OrderId));
+    }
+
+    // #10828 layer 4b — an order still to hand over opens the shop's own panel (ShopOrderFlow), not the read-only sheet.
+    [Fact]
+    public void ItemLink_OfAnOpenOrder_OpensTheShopPanel_AndOfAHandedOverOneTheReadOnlySheet()
+    {
+        var open = OpenOrder("Confirmed");
+        var cut = RenderFeed($"/me/feed?group={FeedGroupPolicy.OrdersId}&item={open.Order.OrderId}", open);
+
+        cut.WaitForAssertion(() => Assert.Equal(open.Order.OrderId, Assert.Single(cut.FindComponents<ShopOrderFlow>()).Instance.OrderId));
+        Assert.Empty(cut.FindComponents<OrderDetail>());
     }
 
     // Followed from inside the feed (PaymentDetail sits in «Оплати»): the page stays mounted, so the link
@@ -161,6 +176,12 @@ public sealed class FeedPageItemDeepLinkTests : FlowOSTestContext
         new PaymentDto(
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 40000, "Checkout", "Pending", DateTimeOffset.UtcNow,
             null, null, null, "Дарія Коваль", null, null, null, null, null, "Charge", "Monobank"));
+
+    private static OrderFeedItem OpenOrder(string status)
+    {
+        var order = Order();
+        return order with { Order = order.Order with { Status = status } };
+    }
 
     private static OrderFeedItem Order() => new(
         new TenantOrderView(Guid.NewGuid(), Guid.NewGuid(), "Дарія Коваль", "Paid", 45000, DateTimeOffset.UtcNow.AddHours(-2), []),

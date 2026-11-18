@@ -1565,12 +1565,15 @@
                 <MembershipDetail Membership="membershipItem.Membership" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                   OnSuspended="MembershipChanged" OnResumed="MembershipChanged" OnClose="ClearSelection" />
             }
+            else if (_selectedOrder is { IsOpen: true } openOrder && _tenantId is { } orderTenant)
+            {
+                @* An order still to hand over is the shop's own panel and sheet (boards DeskShop / ShopIssue, D30-S2/S3/S4) — the same component «Магазин» opens (#10828 layer 4b). *@
+                <ShopOrderFlow Tenant="orderTenant" OrderId="openOrder.Order.OrderId" Buyer="@openOrder.ClientName" Lines="openOrder.Order.LineItems"
+                               TotalKopecks="openOrder.Order.TotalKopecks" ClientActorId="openOrder.Order.ClientActorId" OnDone="OrderCancelled" OnClose="ClearSelection" />
+            }
             else if (_selectedOrder is { } orderItem)
             {
-                <OrderDetail Order="orderItem.Order" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
-                             ClientName="@orderItem.ClientName" StatusLabel="@orderItem.StatusLabel"
-                             CanCancel="@orderItem.CanCancel"
-                             OnCancelled="OrderCancelled" OnClose="ClearSelection" />
+                <OrderDetail Order="orderItem.Order" ClientName="@orderItem.ClientName" StatusLabel="@orderItem.StatusLabel" OnClose="ClearSelection" />
             }
             @* The nested create-menus (#2964) — «Записати платіж»/«Надіслати»/«Записати в чергу». They used
                to be bespoke `.pay-*` sheets opened over the feed's FlowMasterDetail master, the exact
@@ -4587,11 +4590,12 @@
         await LoadActiveAsync();
     }
 
-    // #2520 — Замовлення rows open OrderDetail; «Скасувати» is a DANGER dock key there, never a row button.
+    // #2520 — Замовлення rows open the shop's own panel while the order is open (ShopOrderFlow), and OrderDetail once it is handed over or cancelled.
     private OrderFeedItem? _selectedOrder;
 
     private void OpenOrder(OrderFeedItem item) => _selectedOrder = item;
 
+    // The order was handed over, cancelled, or turned out no longer open: the row is stale, so the cell reloads.
     private async Task OrderCancelled()
     {
         _selectedOrder = null;

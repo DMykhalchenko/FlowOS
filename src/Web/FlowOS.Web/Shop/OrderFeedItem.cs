@@ -14,13 +14,9 @@ public sealed record OrderFeedItem(TenantOrderView Order, string Summary, string
 {
     public bool IsPending => Order.Status == nameof(Modules.Shop.Domain.Aggregates.OrderStatus.Pending);
 
-    // ONLY a CONFIRMED order can be cancelled — Order.Cancel() throws "shop.order_not_cancellable" for a
-    // Pending one and no-ops for an already-cancelled one. The RETIRED PAGE GOT THIS WRONG: it hid the
-    // button only for a Cancelled order, so it offered «Скасувати» on a Pending order where the domain
-    // refuses — a button that could only ever produce an error. Found by driving the action live (#2520);
-    // no unit test asserted it, because the page's own rule was the thing being asserted.
-    // The cell asks the DOMAIN, not the retired screen.
-    public bool CanCancel => Order.Status == nameof(Modules.Shop.Domain.Aggregates.OrderStatus.Confirmed);
+    // An order still to hand over — the shop's own panel opens it (ShopOrderFlow). A Pending one counts, as «Магазин» counts
+    // it: the domain refuses to cancel it, and the panel shows that refusal on its own error rather than hiding the order.
+    public bool IsOpen => Order.Status is nameof(Modules.Shop.Domain.Aggregates.OrderStatus.Confirmed) or nameof(Modules.Shop.Domain.Aggregates.OrderStatus.Pending);
 
     Guid IFeedItem.Id => Order.OrderId;
     string IFeedItem.Title => Summary;

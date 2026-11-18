@@ -40,22 +40,23 @@ public sealed class OrdersFeedSourceTests
         Assert.Equal("2 items", Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None)).Title);
     }
 
-    // ONLY a CONFIRMED order can be cancelled: Order.Cancel() throws "shop.order_not_cancellable" for a
-    // Pending one. The RETIRED PAGE offered its Cancel button on a Pending order anyway (it hid it only for
-    // an already-cancelled one) — a button that could only ever produce an error. The cell asks the domain.
+    // An order still to hand over opens the shop's own panel (ShopOrderFlow, #10828 layer 4b), as «Магазин» counts it: Confirmed and Pending.
+    // A handed-over or cancelled order has nothing to do any more and opens the read-only sheet.
     [Fact]
-    public async Task GetAsync_OnlyAConfirmedOrder_CanBeCancelled()
+    public async Task GetAsync_OnlyAnOrderStillToHandOver_IsOpen()
     {
         var source = Source(
             Order("Daria Koval", "Pending", ("Yoga mat", 1, 120000)),
             Order("Oleh P.", "Confirmed", ("T-shirt", 1, 45000)),
-            Order("Iryna L.", "Cancelled", ("Candle", 1, 30000)));
+            Order("Iryna L.", "Cancelled", ("Candle", 1, 30000)),
+            Order("Petro K.", "Issued", ("Strap", 1, 28000)));
 
         var items = (await source.GetAsync(TenantId, From, To, CancellationToken.None)).OfType<OrderFeedItem>().ToList();
 
-        Assert.True(items.Single(i => i.Order.Status == "Confirmed").CanCancel);
-        Assert.False(items.Single(i => i.Order.Status == "Pending").CanCancel);   // the domain refuses it
-        Assert.False(items.Single(i => i.Order.Status == "Cancelled").CanCancel);
+        Assert.True(items.Single(i => i.Order.Status == "Confirmed").IsOpen);
+        Assert.True(items.Single(i => i.Order.Status == "Pending").IsOpen);
+        Assert.False(items.Single(i => i.Order.Status == "Cancelled").IsOpen);
+        Assert.False(items.Single(i => i.Order.Status == "Issued").IsOpen);
     }
 
     // Status is what places the row on the axis — the source must not filter it away.
