@@ -7,7 +7,7 @@
 # Forwards stdin to it. Fail-open if python3 is unavailable — a guard must never wedge
 # legitimate work.
 #
-# FlowOS#3043 / flowos-ops#734: this file used to hold the logic, duplicated with the .ps1,
+# FlowOS#3043 / flowos-ops#734: this file used to hold the logic, once duplicated in a PowerShell twin (retired, #10778),
 # and both copies resolved the repository from $CLAUDE_PROJECT_DIR — then SKIPPED every file
 # outside it. A file in another repository was therefore not mis-judged but EXEMPT ENTIRELY,
 # on any branch. In a session rooted here with flowos-ops as an additional working directory,
