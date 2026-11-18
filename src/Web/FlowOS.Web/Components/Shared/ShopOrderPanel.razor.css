@@ -1,0 +1,103 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* ShopOrderPanel (board DeskShop): the buyer, the order's two facts, the keys in the foot. From 1024px FlowSheet's aside panel carries the 26px 28px insets. */
+.sop {
+    padding: 8px 22px 104px;
+}
+
+.sop-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3, 0.75rem);
+    margin-bottom: var(--space-4, 1rem);
+}
+
+.sop-mark {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1.5px solid var(--take-ink);
+    border-radius: 50%;
+    color: var(--take-ink);
+    font-weight: 600;
+}
+
+.sop-head-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.sop-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 1.625rem;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.sop-sub {
+    color: var(--sumi-2);
+    font-size: 0.875rem;
+}
+
+.sop-facts {
+    margin: 0;
+}
+
+.sop-row {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3, 0.75rem);
+    padding: var(--space-3, 0.75rem) 0;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.sop-row dt {
+    flex: 0 0 auto;
+    color: var(--sumi-2);
+}
+
+.sop-row dd {
+    margin: 0;
+    min-width: 0;
+    text-align: right;
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.sop-paid {
+    color: var(--take-ink);
+}
+
+.sop-error {
+    margin: var(--space-3, 0.75rem) 0;
+    color: var(--rose-ink);
+}
+
+.sop-foot {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .sop {
+        padding: 0;
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sop-foot {
+        display: block;
+        margin: auto -28px 0;
+        padding: 14px 28px 18px;
+        position: sticky;
+        bottom: 0;
+        border-top: 1px solid var(--line-row);
+        background: var(--sheet-bottom, var(--paper-1));
+    }
+}
