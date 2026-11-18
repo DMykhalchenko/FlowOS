@@ -23,7 +23,7 @@ public sealed class FlowSheetPresentationGuardTests
         /// <summary>A self-contained instrument (crop, map, time, option picker, help). Debt: a step of the panel it was opened from (layer 3c).</summary>
         Tool,
 
-        /// <summary>A sheet that is opened over another sheet or over a panel. Debt: one panel whose content is replaced by the sub-step (layer 3b).</summary>
+        /// <summary>A sheet that is opened over another sheet or over a panel. Debt: a step that replaces the content of the one panel it was opened from (layer 3b; HallRulesSheet is done, SubstitutionHostSheet is the one left).</summary>
         Stacked,
     }
 
@@ -65,7 +65,6 @@ public sealed class FlowSheetPresentationGuardTests
         ["Components/Shared/OptionPicker.razor"] = (1, Kind.Tool),
         ["Components/Shared/PushHowToSheet.razor"] = (1, Kind.Tool),
 
-        ["Components/Pages/Practitioner/HallRulesSheet.razor"] = (4, Kind.Stacked),
         ["Components/Shared/SubstitutionHostSheet.razor"] = (1, Kind.Stacked),
     };
 
