@@ -121,3 +121,11 @@
 .ws-lang-tx {
     flex: 1 1 0;
 }
+
+.ws-foot {
+    margin: 12px 0 0;
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}

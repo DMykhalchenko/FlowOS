@@ -308,3 +308,128 @@
     color: var(--sumi-3);
     font-variant-numeric: tabular-nums;
 }
+
+/* #7363 — the phone's choice screen (board Welcome / WelcomePasskey, SignInMore's line) and the number step's «Назад».
+   Below 768 px only; from 768 px the field and the ways stand in the open (board DeskSignIn). */
+.auth-welcome,
+.auth-back {
+    display: none;
+}
+
+.auth-welcome-head {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.auth-welcome-title {
+    margin: 18px 0 0;
+    font-family: var(--display);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--sumi);
+}
+
+.auth-welcome-tagline {
+    margin: 10px 0 0;
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.auth-welcome-acts {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.auth-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    border-radius: 26px;
+    border: 1px solid var(--line-soft);
+    background: transparent;
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sumi);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.auth-more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.auth-welcome-lang {
+    display: flex;
+    justify-content: center;
+    margin-top: 16px;
+}
+
+/* The passkey order (WELCOME-PASSKEY): shown only once passkey.js has marked the screen. */
+.auth-welcome .aw-passkey,
+.auth-welcome ::deep [data-aw="passkey"] {
+    display: none;
+}
+
+.auth-welcome[data-has-passkey] .aw-passkey {
+    display: flex;
+}
+
+.auth-welcome[data-has-passkey] ::deep [data-aw="passkey"] {
+    display: flex;
+}
+
+.auth-welcome[data-has-passkey] .aw-default,
+.auth-welcome[data-has-passkey] ::deep [data-aw="default"] {
+    display: none;
+}
+
+.auth-back {
+    align-items: center;
+    min-height: 44px;
+    margin: 0 0 6px;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--sumi-2);
+    text-decoration: none;
+}
+
+@media (max-width: 767.98px) {
+    .auth-view--choose .auth-welcome {
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100dvh - 96px);
+    }
+
+    /* The doubled class beats the layout's `form:has(> .auth-submit)` (display:flex), which would keep the field on the choice. */
+    .auth-view--choose .auth-fields.auth-fields,
+    .auth-view--choose .auth-ways,
+    .auth-view--choose .auth-util {
+        display: none;
+    }
+
+    .auth-view--phone .auth-ways {
+        display: none;
+    }
+
+    .auth-view--phone .auth-back {
+        display: inline-flex;
+    }
+}

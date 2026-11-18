@@ -36,14 +36,17 @@
     }
 
     <div class="ws-rows">
-        <button type="button" class="ws-row" data-passkey="sign-in" data-return-url="@ReturnUrl">
-            <span class="ws-row-ic"><FlowIcon Name="key" Size="20" Decorative="true" /></span>
-            <span class="ws-row-tx">
-                <span class="ws-row-name">@Localizer["SignInWays.Passkey"]</span>
-                <span class="ws-row-hint">@Localizer["SignInWays.PasskeyHint"]</span>
-            </span>
-            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
-        </button>
+        @if (ShowPasskey)
+        {
+            <button type="button" class="ws-row" data-passkey="sign-in" data-return-url="@ReturnUrl">
+                <span class="ws-row-ic"><FlowIcon Name="key" Size="20" Decorative="true" /></span>
+                <span class="ws-row-tx">
+                    <span class="ws-row-name">@Localizer["SignInWays.Passkey"]</span>
+                    <span class="ws-row-hint">@Localizer["SignInWays.PasskeyHint"]</span>
+                </span>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            </button>
+        }
 
         @if (BotOptions.Value.IsConfigured && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountTelegramSignIn))
         {
@@ -72,6 +75,18 @@
             </a>
         }
 
+        @if (ShowFacebook && _facebookConfigured)
+        {
+            <a class="ws-row" href="/account/facebook-challenge?returnUrl=@Uri.EscapeDataString(ReturnUrl)">
+                <span class="ws-row-ic"><span class="ws-row-g" aria-hidden="true">f</span></span>
+                <span class="ws-row-tx">
+                    <span class="ws-row-name">Facebook</span>
+                    <span class="ws-row-hint">@Localizer["SignInWays.FacebookHint"]</span>
+                </span>
+                <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+            </a>
+        }
+
         <a class="ws-row" href="/account/sign-in?method=email&returnUrl=@Uri.EscapeDataString(ReturnUrl)">
             <span class="ws-row-ic"><FlowIcon Name="mail" Size="20" Decorative="true" /></span>
             <span class="ws-row-tx">
@@ -84,14 +99,23 @@
 
     @* The existing switch, not a second one (FlowLanguageSwitcher spec): the device's language and theme are the
        guest's own (D13-P6), and this is where they change them. *@
-    <div class="ws-lang">
-        <span class="ws-lang-tx">@Localizer["SignInWays.DeviceLanguage"]</span>
-        <FlowLanguageSwitcher Separated="true" />
-    </div>
+    @if (!string.IsNullOrWhiteSpace(Footnote))
+    {
+        <p class="ws-foot">@Footnote</p>
+    }
+
+    @if (ShowLanguage)
+    {
+        <div class="ws-lang">
+            <span class="ws-lang-tx">@Localizer["SignInWays.DeviceLanguage"]</span>
+            <FlowLanguageSwitcher Separated="true" />
+        </div>
+    }
 </FlowSheet>
 
 @code {
     private bool _googleConfigured;
+    private bool _facebookConfigured;
 
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
 
@@ -99,6 +123,16 @@
     [Parameter] public string? Subtitle { get; set; }
 
     [Parameter] public string? PersonName { get; set; }
+
+    // The door's own sheet (board SignInMore, #7363): the passkey is a button of the door, not a row, Facebook is a row where
+    // its scheme is configured, the language switch stands at the foot of the door, and a note closes the sheet.
+    [Parameter] public bool ShowPasskey { get; set; } = true;
+
+    [Parameter] public bool ShowFacebook { get; set; }
+
+    [Parameter] public bool ShowLanguage { get; set; } = true;
+
+    [Parameter] public string? Footnote { get; set; }
 
     // Where every way ends: a path of this site, already the one a sign-in may return to.
     [Parameter, EditorRequired] public string ReturnUrl { get; set; } = "/";
@@ -115,5 +149,6 @@
     {
         var schemes = await SchemeProvider.GetAllSchemesAsync();
         _googleConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Google);
+        _facebookConfigured = schemes.Any(s => s.Name == SocialAuthSchemes.Facebook);
     }
 }
