@@ -8807,6 +8807,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.Find(".eov-replace").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs")));
+        // D52-D1 (#10828): a STEP of this sheet — the class's content is gone while it is open, no sheet of its own is drawn, and «‹ title» goes back to the same class.
+        Assert.Empty(cut.FindAll(".eov"));
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
+        Assert.NotEmpty(cut.FindAll("button[name='substitution-up']"));
+
+        cut.Find("button[name='substitution-up']").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".shs"));
     }
 
     [Fact]
@@ -8824,6 +8833,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".eov"));   // the old body, which has no «Веде» row of the owner view
         cut.Find(".ev-person-replace").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".shs")));
+        Assert.Empty(cut.FindAll(".ev-hero"));       // the body of the class gives way to the step, here too
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
     }
 
     [Fact]

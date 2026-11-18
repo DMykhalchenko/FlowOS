@@ -85,6 +85,17 @@
     {
         <p class="ev-msg">@Localizer["Detail.EventNotFound"]</p>
     }
+    else if (SubstitutionStepShown)
+    {
+        @* D52-D1 (#10828, owner 18.11; boards Subst, DeskSubst) — the host's «Замінити» is a STEP of this sheet, not a sheet over it: the class's content gives way to «Заміна викладача» with «‹ <class title>» on top,
+           and «Назад» returns to the same class. It supersedes every role's body, because the host who can replace a leader is one person whichever of those bodies she would otherwise see. *@
+        <PageTitle>@_model.Title</PageTitle>
+        <button type="button" class="ev-up" name="substitution-up" @onclick="CloseSubstitution">
+            <FlowIcon Name="chevron-left" Size="16" />
+            <span>@_model.Title</span>
+        </button>
+        <SubstitutionHostSheet Inline="true" Actor="_actor!.Value" StudioTenantId="_model.TenantId!.Value" SlotId="SlotId" OnClose="CloseSubstitution" OnResolved="OnSubstitutionResolved" />
+    }
     else if (FollowerViewShown)
     {
         @* DEC-377 / #8350, behind Release.Calendar.FollowerDetail — a person who only FOLLOWS this class is shown the public view the board EventFollower draws, and nothing the
@@ -140,11 +151,6 @@
         @if (LeaderCannotComeRowShown)
         {
             @LeaderCannotComeRow
-        }
-        @if (_substitutionOpen && _canReplaceLeader && _actor is { } substitutionActor)
-        {
-            @* DEC-255 D21-S1/S2 (#7432, boards EventOwner, Subst, DeskSubst) — the host's «Замінити» in the leader row opens the same sheet «Заміна викладача» the action «Марія не зможе → Замінити» opens. *@
-            <SubstitutionHostSheet Actor="substitutionActor" StudioTenantId="_model!.TenantId!.Value" SlotId="SlotId" OnClose="CloseSubstitution" OnResolved="OnSubstitutionResolved" />
         }
     }
     else if (QueueViewShown && _myQueueEntry is { } queued)
@@ -319,10 +325,6 @@
                 </div>
             }
         </header>
-        @if (_substitutionOpen && _canReplaceLeader && _actor is { } heroSubstitutionActor)
-        {
-            <SubstitutionHostSheet Actor="heroSubstitutionActor" StudioTenantId="_model!.TenantId!.Value" SlotId="SlotId" OnClose="CloseSubstitution" OnResolved="OnSubstitutionResolved" />
-        }
 
         @* #6611 — the image belongs to «title + place»: a fixed 88px thumbnail beside the class title, not a
            band above everything (owner ruling 2026-09-29). Omitted when there is no image at all — this
@@ -1756,6 +1758,9 @@
     // the flag is off. In the second combination the viewer's own booking is cancelled from the band under the title, so the dock keeps the host's three keys.
     private FlowOS.Web.Booking.ClassRosterView? _ownerRoster;
     private bool _ownerYouLead;
+    // D52-D1 (#10828): the host's «Замінити» is a step of the class's own sheet — see the branch of the view chain that draws it.
+    private bool SubstitutionStepShown => _substitutionOpen && _canReplaceLeader && _actor is not null && _model is { TenantId: not null };
+
     private bool OwnerRole => _ownerRoster is not null;
     private bool OwnerViewShown => OwnerRole && _step == Step.None;
 
