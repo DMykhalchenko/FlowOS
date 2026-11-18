@@ -125,23 +125,7 @@ public sealed class AlarmConsumerSweeper(
             var (items, total) = await tenants.ListActiveAsync(skip, TenantPage, cancellationToken).ConfigureAwait(false);
             foreach (var tenant in items)
             {
-                DateTimeOffset? since = null;
-                if (!manualSpaces.Contains(tenant.Id)
-                    && cities.TryResolveLocality(tenant.AddressLocality, out var city)
-                    && AlarmRegions.OfCity(city.Slug) is { } region
-                    && region.Uids.Where(state.RedRegions.Contains).ToList() is { Count: > 0 } red)
-                {
-                    // The host ended this alarm: a red that began before the end no longer holds the space; a region that turned red after it is a new alarm.
-                    var redSince = red.Select(uid => state.RedSinceOrEmpty.TryGetValue(uid, out var at) ? at : now).ToList();
-                    if (!state.HostEndedOrEmpty.TryGetValue(tenant.Id.Value, out var endedAt) || redSince.Max() > endedAt)
-                        since = redSince.Min();
-                }
-
-                if (state.ManualRedSpaces.Contains(tenant.Id.Value))
-                {
-                    var manualAt = state.ManualSinceOrEmpty.TryGetValue(tenant.Id.Value, out var at) ? at : now;
-                    since = since is { } byMap && byMap < manualAt ? byMap : manualAt;
-                }
+                var since = SpaceAlarmClock.SinceOf(tenant.Id, tenant.AddressLocality, manualSpaces.Contains(tenant.Id), state, cities, now);
 
                 if (since is { } begun)
                     inAlarm[tenant.Id] = begun;

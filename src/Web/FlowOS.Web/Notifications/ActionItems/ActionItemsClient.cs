@@ -26,9 +26,9 @@ namespace FlowOS.Web.Notifications.ActionItems;
 // subject's state (INV of #7349), so the name is read here, at display time.
 // `Pill` — what the row's tinted pill says when it is not the item type's short verb: the student's own unpaid booking says the sum («350 ₴», board ActualStudent), a #8215 projection.
 // `RequestId` — the hosting request a «Підтвердити заняття» row is about (D21-K1, #7431 S6d): that row opens the studio's sheet, not a class.
-// Note — the quiet second text of a row on a wide screen: the space of a «Відбій не надійшов» (board DeskActualAlarmUnended, #10559).
+// Note — the quiet second text of a row on a wide screen: the space of a «Відбій не надійшов» (board DeskActualAlarmUnended, #10559). AlarmSince — the moment that space's alarm began (#10636).
 // PayerName — «Ірина Ш.» and OwedKopecks — what is still owed, only on an unpaid booking (PaymentAwaiting): the host's row names WHO has not paid, its sheet says how much (bug #9021).
-public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null, DateTimeOffset? BookedAtUtc = null, string? Note = null)
+public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null, DateTimeOffset? BookedAtUtc = null, string? Note = null, DateTimeOffset? AlarmSince = null)
 {
     // A row opens a sheet when there is something to open: a class, a hosting request, or an invitation to administer a space (its sheet reads the item's own tenant). Anything else says
     // its verb and is not a control (#7311 slice 2).
@@ -124,6 +124,7 @@ public sealed class ActionItemsClient : IActionItemsClient
         var spaceAccessOf = await ResolveSpaceInvitationTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var leaderNeededOf = await ResolveLeaderNeededTitlesAsync(sp, items, slotOf, cancellationToken).ConfigureAwait(false);
         var spaceNameOf = await ResolveAlarmSpaceNamesAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var alarmSinceOf = await ResolveAlarmSinceAsync(sp, items, cancellationToken).ConfigureAwait(false);
 
         // «Марія Б.» is what the row of an invitation names (board ActualStudentInvite) — who invites, not the class (the sheet names the class).
         return [.. items.Select(item =>
@@ -134,6 +135,7 @@ public sealed class ActionItemsClient : IActionItemsClient
                 {
                     Title = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()["Actual.Actions.AlarmUnended"].Value,
                     Note = spaceNameOf.GetValueOrDefault(item.Id),
+                    AlarmSince = alarmSinceOf.TryGetValue(item.Id, out var alarmSince) ? alarmSince : null,
                 };
 
             if (spaceAccessOf.TryGetValue(item.Id, out var spaceTitle))
@@ -472,6 +474,34 @@ public sealed class ActionItemsClient : IActionItemsClient
             var tenant = await tenants.FindAsync(new TenantId(item.TenantId!.Value), cancellationToken).ConfigureAwait(false);
             if (tenant is not null)
                 result[item.Id] = tenant.Name;
+        }
+
+        return result;
+    }
+
+    // #10636: «тривога з HH:MM» reads the moment the space's alarm began from the alarm state itself (the clock the sweeper uses), not from the item's own timestamps. A space no longer in an alarm has no start:
+    // the sweeper closes its item within the minute, and the row says no time rather than a wrong one.
+    private static async Task<Dictionary<Guid, DateTimeOffset>> ResolveAlarmSinceAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, DateTimeOffset>();
+        var unended = items.Where(i => i is { Type: ActionItemType.AlarmUnended, TenantId: not null }).ToList();
+        if (unended.Count == 0)
+            return result;
+
+        var state = await sp.GetRequiredService<FlowOS.Modules.Integrations.Application.AirAlarm.IAlarmStateReader>()
+            .ReadAsync(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<FlowOS.Modules.Integrations.Infrastructure.AirAlarm.AirAlarmOptions>>().Value.ActiveSource, cancellationToken).ConfigureAwait(false);
+        var manual = await sp.GetRequiredService<FlowOS.Modules.Integrations.Application.AirAlarm.ISpaceAlarmSourceRepository>().ListManualAsync(cancellationToken).ConfigureAwait(false);
+        var tenants = sp.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>();
+        var cities = sp.GetRequiredService<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>();
+        var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
+        foreach (var item in unended)
+        {
+            var space = new TenantId(item.TenantId!.Value);
+            if (await tenants.FindAsync(space, cancellationToken).ConfigureAwait(false) is not { } tenant)
+                continue;
+
+            if (FlowOS.Web.Scheduling.SpaceAlarmClock.SinceOf(space, tenant.AddressLocality, manual.Contains(space), state, cities, now) is { } since)
+                result[item.Id] = since;
         }
 
         return result;
