@@ -177,9 +177,21 @@ def strip_injected(text):
     return text
 
 
+_CYR = re.compile(r"[Ѐ-ӿ]")
+_STEM = 5
+
+
+def _stem(w):
+    # Cyrillic inflection (маршрут/маршрута/маршрутов/маршруты) made the same word four tokens, so a
+    # prompt in another case matched nothing. Keep the first 5 letters of a longer Cyrillic word, on both
+    # sides (index and prompt use this one function). Latin words are left whole: the index is IDF-scored
+    # and an English prefix would merge unrelated words (booking/book).
+    return w[:_STEM] if len(w) > _STEM and _CYR.search(w) else w
+
+
 def tokenize(text):
     return {
-        w
+        _stem(w)
         for w in re.findall(r"[a-zЀ-ӿ0-9]+", text.lower())
         if len(w) > 2 and w not in _STOP
     }

@@ -914,6 +914,15 @@ If this event is something the user would act on now, send a PushNotification.
             r.returncode == 0 and not r.stdout.strip().startswith("{"),
         )
 
+    check(
+        "Cyrillic inflections of one word are one token",
+        cs.tokenize("маршрутов") == cs.tokenize("маршрута") == cs.tokenize("маршрутах"),
+    )
+    check(
+        "a Latin word is not stemmed",
+        cs.tokenize("booking") == {"booking"} and "book" not in cs.tokenize("booking"),
+    )
+
     return failures
 
 
