@@ -17,14 +17,14 @@
      · the list          → the drum: EVERY class, any status, on the ordinary time axis (upcoming above
                            «зараз», past below). Status does not move the row — it MARKS it.
      · «Check availability» → the sheet reads capacity; that is what the check really was.
-     · «Open for booking»   → a dock key on SlotDetail, DRAFT ONLY (the domain refuses re-opening).
+     · «Open for booking»   → a dock key on EventDetail, DRAFT ONLY (the domain refuses re-opening).
      · «Cancel» (+ reason)  → a DANGER dock key, reason first (a cancellation without a reason is not
                               auditable), and never on an already-cancelled class.
      · «New slot»           → a group-level trigger on the cell.
 
-   Why SlotDetail and not EventDetail: EventDetail is the class as a STUDENT sees it, and it cannot even
-   resolve a Draft (verified live — «Подію не знайдено»). Making it resolve drafts would change what a
-   class detail means for every viewer; that is its own decision, not a fold PR's. *@
+   The class sheet is EventDetail for the host and for the student alike (D52-E14, #10828): SlotDetail, which
+   this note used to defend, is folded into it. EventDetail resolves a Draft for its host and offers him
+   «Змінити · Відкрити запис» (board EventOwnerDraft); a student still gets «Подію не знайдено». *@
 
 @code {
     protected override void OnInitialized() =>

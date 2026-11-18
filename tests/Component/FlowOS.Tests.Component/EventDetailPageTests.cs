@@ -1054,6 +1054,23 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-signup-heading"));
     }
 
+    // #8762 (D15-W4, Swipe) — the swipe key «Відкрити запис» of a draft in «Розклад» opens the one class sheet and does what the dock key of the same name does; it was SlotDetail's job before D52-E14.
+    [Fact]
+    public void PublishIntent_OnTheHostsDraft_OpensItForBooking_UnderTheTenant()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 0, "Draft", null, null));
+        ActivateHostFacet();
+
+        Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.Intent, EventDetailIntent.Publish)));
+
+        var opened = Assert.Single(_fake!.OpenedClasses);
+        Assert.Equal((new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(tenantId), id), opened);
+    }
+
     [Fact]
     public async Task OpenBooking_OpensTheDraftUnderTheTenant_AndTheDockBecomesTheOpenClassDock()
     {
