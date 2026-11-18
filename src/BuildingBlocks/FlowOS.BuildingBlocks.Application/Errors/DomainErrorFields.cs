@@ -525,6 +525,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.StudioCollaboration.NotTheStudio] = Names.General,
         [DomainErrorCodes.StudioCollaboration.NotThePausingParty] = Names.General,
         [DomainErrorCodes.StudioCollaboration.CannotBeOwnStudio] = Names.General,
+        // #7438 — ending is refused while the teacher still leads future classes; a state refusal, said on the sheet and not under a field.
+        [DomainErrorCodes.StudioCollaboration.EndHasFutureClasses] = Names.General,
 
         // Legal
         [DomainErrorCodes.Legal.NotFound] = Names.General,
