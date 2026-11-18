@@ -875,7 +875,7 @@
     <value>Прихований</value>
   </data>
   <data name="CreateMembershipPlan.PageTitle" xml:space="preserve">
-    <value>Новий вид абонемента</value>
+    <value>Новий абонемент</value>
   </data>
   <data name="CreateMembershipPlan.Title" xml:space="preserve">
     <value>Новий абонемент</value>
@@ -1202,7 +1202,7 @@
     <value>Діє до</value>
   </data>
   <data name="CreateMembershipPlan.CardTitleEmpty" xml:space="preserve">
-    <value>Новий вид абонемента</value>
+    <value>Новий абонемент</value>
   </data>
   <data name="CreateMembershipPlan.CardVisits" xml:space="preserve">
     <value>Занять</value>
