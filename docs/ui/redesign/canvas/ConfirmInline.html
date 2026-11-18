@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<!-- FlowOS redesign board · RATIFIED BY THE OWNER PENDING · FlowConfirmStep, вбудований блок підтвердження на формі (CreateMembership «Призупинити», CreateProduct «Зняти з продажу», CreateSlot / EditVenuelessEvent «Скасувати подію»), дії 44 px; based on ConfirmCancel, StatesLight -->
+<title>Підтвердження на формі · дії 44 px</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--sumi:#2a2620;--line:rgba(42,38,32,.10);--take-ink:#495e30;--ouchre-ink:#7e4e23;--focus-ring:2px solid var(--sumi);--focus-ring-offset:2px;
+    --sans:'Golos Text',system-ui,sans-serif;--display:'Cormorant Garamond',Georgia,serif}
+  body{margin:0}
+  .board{position:relative;width:390px;height:844px;overflow:hidden;box-sizing:border-box;padding:56px 20px 0;color:var(--sumi);font-family:var(--sans);
+    background:linear-gradient(#d2c2a4 0%,#e4d9c4 36%,#f0e8da 100%)}
+  h1{margin:0 0 18px;font:600 26px/1.15 var(--display)}
+  .field{padding:10px 0;border-bottom:1px solid var(--line);font:400 14px/1.4 var(--sans)}
+  .field small{display:block;font:500 11px/1.2 var(--sans);letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin-bottom:4px}
+  .flow-confirm{margin:18px 0 12px;padding:12px 0 4px;border-top:1px solid var(--line)}
+  .flow-confirm-text{margin:0 0 6px;font:400 13px/1.4 var(--sans);color:var(--ouchre-ink)}
+  .flow-confirm-actions{display:flex;gap:12px;align-items:center;margin-left:-10px}
+  .act{appearance:none;background:none;border:none;cursor:pointer;font:600 12px/1 var(--sans);color:var(--take-ink);
+    display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 10px}
+  .act.danger{color:var(--ouchre-ink)}
+  .act:focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-ring-offset);border-radius:2px}
+</style></head>
+<body>
+<div id="dc-root"><div class="sc-host" data-sc-name="ConfirmInline">
+<div class="board">
+  <h1>Абонемент «10 занять»</h1>
+  <div class="field"><small>Назва</small>10 занять</div>
+  <div class="field"><small>Ціна</small>1 800 ₴</div>
+  <div class="field"><small>Термін дії</small>3 місяці</div>
+  <div class="flow-confirm" role="alertdialog">
+    <p class="flow-confirm-text">Призупинити цей абонемент? Клієнт не зможе ним користуватися до відновлення.</p>
+    <div class="flow-confirm-actions">
+      <button type="button" class="act">Скасувати</button>
+      <button type="button" class="act danger">Підтвердити призупинення</button>
+    </div>
+  </div>
+</div>
+</div></div>
+</body></html>
