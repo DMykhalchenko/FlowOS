@@ -47,6 +47,24 @@ public sealed class EditContentPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.True(_client.PublishCalled));
     }
 
+    // #10732 (audit class К5) — a failed read is an error with a retry, never «not found» and never a blank form; the retry fills the page once the read works.
+    [Fact]
+    public void WhenTheReadFails_ShowsAnErrorWithARetry_NotNotFound_ThenTheRetryFillsThePage()
+    {
+        _client.Page = MakePage(_pageId, "about", "About Us", "Draft");
+        _client.FailingReads = 1;
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert] button")));
+        Assert.DoesNotContain("does not exist", cut.Markup);
+        Assert.Empty(cut.FindAll("input[name=content-title]"));
+
+        cut.Find("[role=alert] button").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("About Us", cut.Find("input[name=content-title]").GetAttribute("value")));
+    }
+
     [Fact]
     public void ClickingArchive_ThenNo_DoesNotCallClient()
     {
@@ -249,8 +267,19 @@ public sealed class EditContentPageTests : FlowOSTestContext
         public Task<PagedResult<ContentPageListItemDto>> GetPagesAsync(TenantId tenantId, ContentPageStatus? status, int page, int pageSize, CancellationToken ct)
             => throw new NotSupportedException();
 
+        // #10732 — the first N reads fail, so the error state and its retry can be tested.
+        public int FailingReads { get; set; }
+
         public Task<ContentPageDto?> GetPageAsync(TenantId tenantId, Guid id, CancellationToken ct)
-            => Task.FromResult(Page);
+        {
+            if (FailingReads > 0)
+            {
+                FailingReads--;
+                throw new InvalidOperationException("read failed");
+            }
+
+            return Task.FromResult(Page);
+        }
 
         public Task<ContentPageDto> CreatePageAsync(TenantId tenantId, string slug, string title, string body, CancellationToken ct)
             => throw new NotSupportedException();

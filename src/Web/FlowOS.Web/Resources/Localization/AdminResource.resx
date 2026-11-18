@@ -1372,6 +1372,9 @@
   <data name="EditContent.Loading" xml:space="preserve">
     <value>Loading page...</value>
   </data>
+  <data name="EditContent.LoadError" xml:space="preserve">
+    <value>Could not load the page</value>
+  </data>
   <data name="EditContent.NotFoundTitle" xml:space="preserve">
     <value>Page not found</value>
   </data>

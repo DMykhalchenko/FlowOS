@@ -1372,6 +1372,9 @@
   <data name="EditContent.Loading" xml:space="preserve">
     <value>Завантаження сторінки...</value>
   </data>
+  <data name="EditContent.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити сторінку</value>
+  </data>
   <data name="EditContent.NotFoundTitle" xml:space="preserve">
     <value>Сторінку не знайдено</value>
   </data>
