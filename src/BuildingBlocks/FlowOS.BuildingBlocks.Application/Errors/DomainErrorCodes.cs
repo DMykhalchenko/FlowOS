@@ -518,6 +518,8 @@ public static class DomainErrorCodes
         public const string PlanVisitsInvalid = "membership.plan_visits_invalid";
         public const string PlanDurationInvalid = "membership.plan_duration_invalid";
         public const string PlanPriceInvalid = "membership.plan_price_invalid";
+        public const string PlanPauseInvalid = "membership.plan_pause_invalid";
+        public const string PauseNotAllowed = "membership.pause_not_allowed";
 
         // #3733 — MembershipPurchase's own guards (MembershipPurchase.Request / Complete / Cancel), thrown
         // as literals for the reason above.

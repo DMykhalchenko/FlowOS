@@ -2068,6 +2068,12 @@
   <data name="Membership.ValidUntil" xml:space="preserve">
     <value>Чинний до</value>
   </data>
+  <data name="Membership.Pause" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Membership.PauseDays" xml:space="preserve">
+    <value>Використано {0} з {1} днів · ще {2}</value>
+  </data>
   <data name="MembershipStatus.Active" xml:space="preserve">
     <value>Активний</value>
   </data>

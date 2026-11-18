@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Pages.Admin.Memberships;
@@ -320,6 +321,68 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         Assert.False(_client.SetActiveCalled);   // status stayed active — no second call
     }
 
+    // D52 board PlanNew (#10847): «Пауза, днів» — a number sets the allowance, an empty field leaves the plan without a rule, 0 sells no pause.
+    [Theory]
+    [InlineData("14", 14)]
+    [InlineData("0", 0)]
+    [InlineData("", null)]
+    public void Create_PauseDays_AreSentAsTheAllowance_EmptyIsNoRule(string text, int? expected)
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+
+        cut.Find("input[name=plan-name]").Change("8 visits a month");
+        cut.Find("input[name=plan-visits]").Change("8");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("1200");
+        cut.Find("input[name=plan-pause-days]").Change(text);
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.CreateCalled);
+            Assert.Equal(expected, _client.CreatedPauseDays);
+        });
+    }
+
+    [Theory]
+    [InlineData("366")]
+    [InlineData("-1")]
+    [InlineData("abc")]
+    public void Create_PauseDaysOutOfRange_IsRefusedUnderTheFieldAndNotSent(string text)
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+
+        cut.Find("input[name=plan-name]").Change("8 visits a month");
+        cut.Find("input[name=plan-visits]").Change("8");
+        cut.Find("input[name=plan-validity-days-2]").Change("30");
+        cut.Find("input[name=plan-price]").Change("1200");
+        cut.Find("input[name=plan-pause-days]").Change(text);
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Contains("between 0 and 365", cut.Markup));
+        Assert.False(_client.CreateCalled);
+    }
+
+    [Fact]
+    public void Edit_LoadsTheStoredPauseAllowance_AndSavesAChangedOne()
+    {
+        var id = Guid.NewGuid();
+        _client.Plans = [new MembershipPlanDto(id, "8 visits a month", 8, false, 30, 120000, true, PauseDaysAllowed: 7)];
+
+        var cut = RenderEditPage(Guid.NewGuid(), id);
+        cut.WaitForAssertion(() =>
+            Assert.Equal("7", cut.Find("input[name=plan-pause-days]").GetAttribute("value")));
+
+        cut.Find("input[name=plan-pause-days]").Change("");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.UpdateCalled);
+            Assert.Equal(new PlanPauseAllowanceEdit(null), _client.LastUpdatePause);
+        });
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCreatePage(Guid tenantId)
     {
         var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
@@ -437,6 +500,9 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         public PlanScope CreatedScope { get; private set; }
         public bool LastUpdateCoversIndividual { get; private set; }
 
+        public int? CreatedPauseDays { get; private set; }
+        public PlanPauseAllowanceEdit? LastUpdatePause { get; private set; }
+
         public bool UpdateCalled { get; private set; }
         public Guid? LastUpdatePlanId { get; private set; }
         public string LastUpdateName { get; private set; } = string.Empty;
@@ -459,7 +525,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             return Task.FromResult(Plans);
         }
 
-        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default)
+        public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null)
         {
             CreateCalled = true;
             if (CreateThrows is not null)
@@ -467,6 +533,7 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             CreatedCoversIndividual = scope.HasFlag(PlanScope.Individual);
             CreatedScope = scope;
             CreatedName = name;
+            CreatedPauseDays = pauseDaysAllowed;
             CreatedVisitCount = visitCount;
             CreatedIsUnlimited = isUnlimited;
             CreatedValidityDays = validityDays;
@@ -474,12 +541,13 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
             return Task.FromResult(new MembershipPlanDto(Guid.NewGuid(), name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
         }
 
-        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default)
+        public Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken ct, PlanScope scope = PlanScopes.Default, PlanPauseAllowanceEdit? pauseAllowance = null)
         {
             UpdateCalled = true;
             LastUpdateCoversIndividual = scope.HasFlag(PlanScope.Individual);
             LastUpdatePlanId = planId;
             LastUpdateName = name;
+            LastUpdatePause = pauseAllowance;
             LastUpdateVisitCount = visitCount;
             return Task.FromResult(new MembershipPlanDto(planId, name, visitCount, isUnlimited, validityDays, priceKopecks, IsActive: true));
         }
