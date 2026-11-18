@@ -26,8 +26,6 @@ internal sealed class InMemoryPointTransactionRepository : IPointTransactionRepo
     public Task<IReadOnlyList<PointTransaction>> GetHeldByActorAsync(PlatformActorId actorId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<PointTransaction>>(Store.Where(x => x.Subject == GamificationSubject.OfActor(actorId)).ToList());
 
-    public Task<IReadOnlyList<LeaderboardEntryDto>> GetLeaderboardAsync(TenantId t, int topN, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<LeaderboardEntryDto>>([]);
 
     public Task AddAsync(PointTransaction tx, CancellationToken ct) { Store.Add(tx); return Task.CompletedTask; }
 

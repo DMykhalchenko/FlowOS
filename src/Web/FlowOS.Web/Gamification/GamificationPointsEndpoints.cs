@@ -27,19 +27,6 @@ internal static class GamificationPointsEndpoints
             return Results.Ok(balance);
         }).RequireAuthorization();
 
-        app.MapGet("/gamification/leaderboard", async (
-            [FromQuery] int topN,
-            ClaimsPrincipal user,
-            GetLeaderboardQueryHandler handler,
-            CancellationToken ct) =>
-        {
-            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
-                return Results.BadRequest(new { error = "tenant.context_required" });
-
-            var leaderboard = await handler.HandleAsync(new GetLeaderboardQuery(tenantId, topN), ct);
-            return Results.Ok(leaderboard);
-        }).RequireAuthorization();
-
         app.MapGet("/gamification/rewards", async (
             ClaimsPrincipal user,
             GetTenantRewardsQueryHandler handler,

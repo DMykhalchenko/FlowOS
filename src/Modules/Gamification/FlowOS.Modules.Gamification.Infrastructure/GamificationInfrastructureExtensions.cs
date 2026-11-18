@@ -39,7 +39,6 @@ public static class GamificationInfrastructureExtensions
         services.AddScoped<DefineRewardHandler>();
         services.AddScoped<GrantRewardHandler>();
         services.AddScoped<GetClientPointBalanceQueryHandler>();
-        services.AddScoped<GetLeaderboardQueryHandler>();
         services.AddScoped<GetTenantRewardsQueryHandler>();
 
         // #6571 — what a learning plan's triggers give, decided behind IRewardRuleSource, and the reversal of an enrollment's
