@@ -10036,4 +10036,22 @@
   <data name="EditMembership.LoadError" xml:space="preserve">
     <value>Could not load the membership</value>
   </data>
+  <data name="CreateMembershipPlan.TermStart" xml:space="preserve">
+    <value>Term start</value>
+  </data>
+  <data name="CreateMembershipPlan.TermStartHint" xml:space="preserve">
+    <value>when it starts to run</value>
+  </data>
+  <data name="CreateMembershipPlan.TermStartPurchase" xml:space="preserve">
+    <value>From the day of purchase</value>
+  </data>
+  <data name="CreateMembershipPlan.TermStartFirstVisit" xml:space="preserve">
+    <value>From the first visit</value>
+  </data>
+  <data name="CreateMembershipPlan.FirstVisitWithin" xml:space="preserve">
+    <value>No later than, days after purchase</value>
+  </data>
+  <data name="CreateMembershipPlan.FirstVisitHint" xml:space="preserve">
+    <value>The term starts at the first visit taken off the plan, but no later than {0} days after purchase.</value>
+  </data>
 </root>

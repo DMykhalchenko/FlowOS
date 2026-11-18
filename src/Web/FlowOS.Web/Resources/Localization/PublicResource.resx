@@ -9089,4 +9089,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="SignInWays.FacebookHint" xml:space="preserve">
     <value>Facebook account</value>
   </data>
+  <data name="Purchase.ValidityFirstVisit" xml:space="preserve">
+    <value>{0} days from the first visit</value>
+  </data>
+  <data name="Purchase.Terms.ValidityFirstVisit" xml:space="preserve">
+    <value>Valid for {0} days from the first visit, but no later than {1} days after purchase</value>
+  </data>
 </root>

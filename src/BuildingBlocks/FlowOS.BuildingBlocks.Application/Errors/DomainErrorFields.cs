@@ -48,6 +48,7 @@ public static class DomainErrorFields
         public const string Price = "price";
         public const string Quantity = "quantity";
         public const string Pause = "pause";
+        public const string FirstVisitStart = "first_visit_start";
         public const string Reason = "reason";
         public const string Recurrence = "recurrence";
         public const string Slug = "slug";
@@ -406,6 +407,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Membership.PlanDurationInvalid] = Names.Validity,
         [DomainErrorCodes.Membership.PlanPriceInvalid] = Names.Price,
         [DomainErrorCodes.Membership.PlanPauseInvalid] = Names.Pause,
+        [DomainErrorCodes.Membership.PlanFirstVisitStartInvalid] = Names.FirstVisitStart,
         [DomainErrorCodes.Membership.PauseNotAllowed] = Names.General,
         [DomainErrorCodes.Membership.PlanNotAvailable] = Names.General,
         [DomainErrorCodes.Membership.PurchaseAlreadyCompleted] = Names.General,

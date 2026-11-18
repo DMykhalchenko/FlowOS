@@ -128,7 +128,7 @@ A **plan card** (`mp-plan-card`) — name · terms · price — rendered in ever
   purchase and its order **without a checkout** and reads «Оплата — на місці…» — the membership appears when the host records
   the cash (`RecordOfflinePaymentCommand` → `MembershipOnPaymentAcceptedHandler`), so the page claims no membership before
   that. The board draws no label for the key in this state; the page keeps «Оплатити <сума>». The board's «30 днів від першого
-  заняття» is NOT built: validity runs from the day of payment.
+  заняття» is built for a plan that starts its term at the first visit (DEC-419, #10848): the price line says «30 днів від першого заняття» and the terms line adds «але не пізніше ніж через N дн. після купівлі»; a plan counted from the purchase keeps «від дня оплати». The purchase snapshot carries the same window, so a client sees what they agreed to.
 - **The frame is the board's (D52-S8a, owner 11.11, #10084):** column x = 24, 342 wide at 390; a top row `.mp-top` — «‹ Назад»
   (Golos 15/600, green) to `/s/{Slug}` on the left, the wordmark on the right; no public header, no breadcrumb, no footer;
   the policy line and the «Оплатити» key (`.mp-foot`) are the last block of a full-height frame and stand at its foot. The radio
