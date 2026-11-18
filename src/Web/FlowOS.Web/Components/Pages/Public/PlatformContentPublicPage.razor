@@ -19,14 +19,14 @@
 @if (_loading)
 {
     <div class="pub-shell" aria-busy="true">
-        <p class="flow-muted">Loading…</p>
+        <p class="flow-muted">@Localizer["ContentPage.Loading"]</p>
     </div>
 }
 else if (_page is null)
 {
     <div class="pub-not-found">
-        <p>This page could not be found.</p>
-        <a href="/">Back to home</a>
+        <p>@Localizer["ContentPage.NotFound"]</p>
+        <a href="/">@Localizer["ContentPage.BackToHome"]</a>
     </div>
 }
 else

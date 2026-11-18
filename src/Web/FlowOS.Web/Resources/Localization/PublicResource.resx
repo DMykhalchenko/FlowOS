@@ -1207,6 +1207,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="PractitionerPublic.BackToHome" xml:space="preserve">
     <value>Back to home</value>
   </data>
+  <data name="ContentPage.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="ContentPage.NotFound" xml:space="preserve">
+    <value>This page could not be found.</value>
+  </data>
+  <data name="ContentPage.BackToHome" xml:space="preserve">
+    <value>Back to home</value>
+  </data>
   <data name="PractitionerPublic.Gallery" xml:space="preserve">
     <value>Portfolio</value>
   </data>

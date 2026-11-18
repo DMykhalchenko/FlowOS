@@ -81,7 +81,7 @@
         "Settled" => Localizer["RentCharges.StatusSettled"].Value,
         "Waived" => Localizer["RentCharges.StatusWaived"].Value,
         "Cancelled" => Localizer["RentCharges.StatusCancelled"].Value,
-        _ => status,
+        _ => Localizer["RentCharges.StatusUnknown"].Value,
     };
 
     protected override Task OnParametersSetAsync() => LoadAsync();

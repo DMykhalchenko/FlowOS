@@ -2737,6 +2737,9 @@
   <data name="RentCharges.StatusCancelled" xml:space="preserve">
     <value>Cancelled</value>
   </data>
+  <data name="RentCharges.StatusUnknown" xml:space="preserve">
+    <value>Status unavailable</value>
+  </data>
   <data name="Payments.Record" xml:space="preserve">
     <value>Record payment</value>
   </data>

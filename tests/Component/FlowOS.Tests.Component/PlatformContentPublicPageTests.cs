@@ -116,6 +116,7 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
         {
             Assert.Contains("pub-not-found", cut.Markup);
             Assert.Contains("could not be found", cut.Markup);
+            Assert.Contains("Back to home", cut.Find(".pub-not-found a").TextContent);
         });
     }
 

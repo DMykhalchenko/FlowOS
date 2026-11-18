@@ -2737,6 +2737,9 @@
   <data name="RentCharges.StatusCancelled" xml:space="preserve">
     <value>Скасовано</value>
   </data>
+  <data name="RentCharges.StatusUnknown" xml:space="preserve">
+    <value>Статус недоступний</value>
+  </data>
   <data name="Payments.Record" xml:space="preserve">
     <value>Зафіксувати платіж</value>
   </data>
