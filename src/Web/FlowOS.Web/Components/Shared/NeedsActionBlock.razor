@@ -220,13 +220,16 @@
         return string.IsNullOrWhiteSpace(row.PayerName) ? state : $"{row.PayerName} · {state}";
     }
 
-    // #10559 (board DeskActualAlarmUnended): «Простір Дихання · тривога з 15:50» — the item opened UnendedAfter after the alarm began, so its deadline minus that is the start.
+    // #10559 (board DeskActualAlarmUnended): «Простір Дихання · тривога з 15:50» — the start is the space's alarm start, read where the sweeper reads it (#10636); a row that has none says the space alone.
     private string? Note(ActionItemRow row)
     {
-        if (row.Item.Type != ActionItemType.AlarmUnended || string.IsNullOrWhiteSpace(row.Note) || row.Item.DeadlineUtc is not { } deadline)
+        if (row.Item.Type != ActionItemType.AlarmUnended || string.IsNullOrWhiteSpace(row.Note))
             return null;
 
-        var since = StudioTime.ToDisplay(deadline - FlowOS.Web.Scheduling.AlarmConsumerSweeper.UnendedAfter).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+        if (row.AlarmSince is not { } alarmSince)
+            return row.Note;
+
+        var since = StudioTime.ToDisplay(alarmSince).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture);
         return string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Actions.AlarmSince"].Value, row.Note, since);
     }
 

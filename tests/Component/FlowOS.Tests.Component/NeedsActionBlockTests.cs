@@ -298,18 +298,28 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Contains("na-name--whole", cut.Find(".na-name").ClassName);
     }
 
-    // #10559 (board DeskActualAlarmUnended): the row says which space is in an alarm and since when (deadline minus the three hours).
+    // #10559 / #10636 (board DeskActualAlarmUnended): the row says which space is in an alarm and since when — the start the alarm state reports, not the item's deadline.
     [Fact]
     public void AnUnendedAlarm_SaysTheSpaceAndTheTimeTheAlarmBegan()
     {
-        var deadline = new DateTimeOffset(2026, 10, 19, 15, 50, 0, TimeSpan.Zero);
-        var row = Row(ActionItemType.AlarmUnended, "Відбій не надійшов", deadline: deadline) with { Note = "Простір Дихання" };
+        var began = new DateTimeOffset(2026, 10, 19, 15, 50, 0, TimeSpan.Zero);
+        var row = Row(ActionItemType.AlarmUnended, "Відбій не надійшов") with { Note = "Простір Дихання", AlarmSince = began };
         var cut = RenderBlock([row]);
 
         var note = cut.Find(".na-note").TextContent;
         Assert.Contains("Простір Дихання", note);
         Assert.Matches(@"\d{2}:\d{2}", note);
         Assert.Contains("na-name--lead", cut.Find(".na-name").ClassName);
+    }
+
+    [Fact]
+    public void AnUnendedAlarmWhoseStartIsUnknown_SaysTheSpaceAlone_AndNeverAGuessedTime()
+    {
+        var deadline = new DateTimeOffset(2026, 10, 19, 15, 50, 0, TimeSpan.Zero);
+        var row = Row(ActionItemType.AlarmUnended, "Відбій не надійшов", deadline: deadline) with { Note = "Простір Дихання" };
+        var cut = RenderBlock([row]);
+
+        Assert.Equal("Простір Дихання", cut.Find(".na-note").TextContent.Trim());
     }
 
     // ── #10677 layer 2b (boards ActualPushTodo, ActualPushIos) — a row of THIS device: notifications are not on yet ──────────────────────────────────────
