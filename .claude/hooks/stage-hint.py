@@ -104,6 +104,20 @@ def state_path(session_id: str) -> str:
     return os.path.join(d, f"{safe}.json")
 
 
+def claim(session_id: str, stage: str) -> bool:
+    """True for exactly one caller per (session, stage): O_EXCL on a marker file."""
+    try:
+        fd = os.open(
+            state_path(session_id) + f".{stage}", os.O_CREAT | os.O_EXCL | os.O_WRONLY
+        )
+        os.close(fd)
+        return True
+    except FileExistsError:
+        return False
+    except OSError:
+        return True
+
+
 def _response_text(payload: dict) -> str:
     r = payload.get("tool_response")
     if isinstance(r, dict):
@@ -120,6 +134,12 @@ def handle(payload: dict, state: dict):
     if stage in seen:
         return None
     if "✗" in _response_text(payload) or not _OK[stage].search(_response_text(payload)):
+        return None
+    # Handlers for one command run in parallel (one `if` handler per command, and a compound command
+    # matches several), so a read-then-write of the state file lets two of them both speak — measured live
+    # on the first PR this hook saw. The marker is claimed atomically: whoever creates it speaks.
+    if not claim(payload.get("session_id", ""), stage):
+        seen.append(stage)
         return None
     seen.append(stage)
     state["fired"] = int(state.get("fired", 0)) + 1

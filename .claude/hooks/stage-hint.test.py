@@ -35,6 +35,7 @@ def text(r):
     return r["hookSpecificOutput"]["additionalContext"] if r else ""
 
 
+os.environ["TMPDIR"] = tempfile.mkdtemp()
 s = {}
 r = sh.handle(payload("flowos issue start 42", "Branch task/x-42 created\n"), s)
 check(
@@ -121,6 +122,21 @@ with tempfile.TemporaryDirectory() as tmp:
             env=dict(os.environ, TMPDIR=tmp),
         ).stdout,
     )
+
+# A parallel handler reads the state file BEFORE the first one wrote it, so it holds an EMPTY state.
+# Simulated deterministically: same session, two fresh states, the second must stay silent.
+os.environ["TMPDIR"] = tempfile.mkdtemp()
+pl = {"session_id": "race", **payload("flowos pr open --issue 5", "PR #7: x")}
+first = sh.handle(pl, {})
+second = sh.handle(pl, {})
+check(
+    "a handler with a stale empty state does not speak twice",
+    first is not None and second is None,
+)
+check(
+    "claim() is granted exactly once",
+    sh.claim("c1", "push") is True and sh.claim("c1", "push") is False,
+)
 
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED")
 sys.exit(1 if failures else 0)
