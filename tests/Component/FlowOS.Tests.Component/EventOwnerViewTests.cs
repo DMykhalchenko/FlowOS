@@ -56,6 +56,56 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
         }
     }
 
+    // #10770 (board EventOwnerPast, #9425) — the owner of a class that is over: «8 з 9 прийшли · 2 700 ₴ оплачено · 1 не прийшли», «Хто прийшов» with the people marked present, three and then «Ще N».
+    private IRenderedComponent<EventOwnerView> DrawPast(ClassRosterView roster, int came, bool leaderOnly = false)
+        => Render<EventOwnerView>(p => p
+            .Add(c => c.Title, "Вечірня віньяса")
+            .Add(c => c.StartUtc, Start.AddDays(-4)).Add(c => c.EndUtc, Start.AddDays(-4).AddHours(1))
+            .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.HallName, "Світлий зал")
+            .Add(c => c.LeaderName, "Олена Коваль")
+            .Add(c => c.LeaderOnly, leaderOnly)
+            .Add(c => c.Roster, roster)
+            .Add(c => c.Past, new FlowOS.Web.Profile.PastClassDto(came, [.. Enumerable.Range(1, came).Select(i => new FlowOS.Web.Profile.PastClassAttendeeDto(Guid.NewGuid(), $"Учень {i}", null))]))
+            .Add(c => c.OnAdd, EventCallback.Empty));
+
+    [Fact]
+    public void AFinishedClass_SaysWhatCameOfIt_AndListsWhoCame_ThreeThenMore()
+    {
+        var rows = Enumerable.Range(1, 9).Select(i => Row($"Учень {i}", i <= 6 ? BookingPaymentMark.Paid : BookingPaymentMark.None, paid: i <= 6 ? 45000 : 0)).ToList();
+
+        var cut = DrawPast(Roster(rows, sum: 270000), came: 8);
+
+        var strip = cut.Find("[data-testid=eov-past-strip]").TextContent;
+        Assert.True(strip.Contains("8 / 9"), strip);
+        Assert.True(strip.Contains("2\u00A0700"), strip);
+        Assert.Contains("1", cut.Find("[data-testid=eov-past-strip] .eov-cell:last-child .eov-num").TextContent);
+        Assert.Equal(3, cut.FindAll("[data-testid=eov-came-row]").Count);
+        Assert.Contains("5", cut.Find(".eov-more").TextContent);   // 8 came, three shown, «Ще 5»
+        cut.Find(".eov-more").Click();
+        Assert.Equal(8, cut.FindAll("[data-testid=eov-came-row]").Count);
+    }
+
+    [Fact]
+    public void AFinishedClass_DrawsNoBookedList_NoAddKey_AndNoReplaceKey()
+    {
+        var rows = Enumerable.Range(1, 4).Select(i => Row($"Учень {i}", BookingPaymentMark.None)).ToList();
+
+        var cut = DrawPast(Roster(rows), came: 3);
+
+        Assert.Empty(cut.FindAll(".eov-add"));
+        Assert.Empty(cut.FindAll(".eov-replace"));
+        Assert.DoesNotContain(cut.FindAll(".eov-name"), n => n.TextContent.Contains("Учень 4"));   // the one who was booked and did not come has no row: the read carries no per-person «not came»
+    }
+
+    [Fact]
+    public void AFinishedClassOfALeaderWhoDoesNotHostIt_HasNoSum()
+    {
+        var cut = DrawPast(Roster(Enumerable.Range(1, 2).Select(i => Row($"Учень {i}", BookingPaymentMark.None)).ToList(), sum: null), came: 2, leaderOnly: true);
+
+        Assert.Equal(2, cut.FindAll("[data-testid=eov-past-strip] .eov-cell").Count);
+        Assert.DoesNotContain("₴", cut.Find("[data-testid=eov-past-strip]").TextContent);
+    }
+
     // #10379 (board SlotPower, DEC-409) — one quiet line under the time: the planned outage, as information. No key, no status; absent when there is nothing to say.
     [Fact]
     public void TheHostsSheet_WithAnOutage_DrawsOneQuietLineUnderTheTime_InUkrainian()
