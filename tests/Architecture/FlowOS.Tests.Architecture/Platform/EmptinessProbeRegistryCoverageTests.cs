@@ -58,6 +58,9 @@ public sealed class EmptinessProbeRegistryCoverageTests
     private static readonly Dictionary<string, string> Covered = new(StringComparer.Ordinal)
     {
         ["FlowOS.Modules.CRM.Domain.Aggregates.Client"] = "CRM.Client",
+        // #9266 (DEC-417) — a teacher's package plan, and the package a student holds from it.
+        ["FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembershipPlan"] = "Memberships.TeacherMembership",
+        ["FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembership"] = "Memberships.TeacherMembership",
         // Zoom Z1 (#10373) — a person own Zoom connection and the meeting requests made in their name.
         ["FlowOS.Modules.Integrations.Domain.Zoom.ZoomConnection"] = "Integrations.ZoomConnection",
         ["FlowOS.Modules.Integrations.Domain.Zoom.ZoomMeetingRequest"] = "Integrations.ZoomMeetingRequest",
@@ -151,13 +154,6 @@ public sealed class EmptinessProbeRegistryCoverageTests
             "its only PlatformActorId member (OrganisingTeacherActorId, #7422) is attribution on a studio-owned slot — "
           + "the teacher's own record is the probed SlotHostingRequest; not deferred",
 
-        // Memberships (#9266, DEC-417) — a teacher's own package plan and what a student holds from it. A probe over the
-        // teacher's plans and the student's memberships lands with their persistence in layer 2 of the stack, and these two
-        // entries are removed there; until then no table holds either aggregate, so there is nothing for a probe to read.
-        ["FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembershipPlan"] =
-            "layer 1 of #9266 has no table yet; the probe and this exclusion's removal are layer 2 of the same stack",
-        ["FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembership"] =
-            "layer 1 of #9266 has no table yet; the probe and this exclusion's removal are layer 2 of the same stack",
         // LearningPaths (#6305, DEC-146 (item 5 is DEC-154's)) — a teacher plan's owner and an actor enrolment's subject are
         // (Kind, Guid) pairs, PlanOwner/EnrollmentSubject, so this scan does not see them. Both ARE probed
         // by LearningPathsActorEmptinessProbe ("LearningPaths.LearningPath"). Listed so the next reader

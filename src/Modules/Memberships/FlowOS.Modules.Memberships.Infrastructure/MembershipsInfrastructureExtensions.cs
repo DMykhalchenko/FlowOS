@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Infrastructure.Persistence;
@@ -23,6 +24,8 @@ public static class MembershipsInfrastructureExtensions
             options.UseNpgsql(connectionString, npgsql =>
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
+        // DEC-417 (#9266) — the account merge's emptiness probe for a teacher's packages.
+        services.AddScoped<IEmptinessProbe, PlatformAdmin.TeacherMembershipsEmptinessProbe>();
         services.AddScoped<IMembershipRepository, MembershipRepository>();
         // #3731 — registered in the same commit as its first caller (the admin plan-management client),
         // per #3096's rule. MembershipPlan's commands/queries shipped in #3729 with nothing calling them.
