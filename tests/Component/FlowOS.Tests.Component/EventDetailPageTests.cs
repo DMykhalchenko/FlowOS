@@ -8506,6 +8506,26 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=ev-step-context]"));   // the broadcast sheet draws its own class line
     }
 
+    // #10770 (board EventOwnerPast) — the owner of a class that is over reads the finished owner view with who came, not the old body's list and not the view of a class still to come.
+    [Fact]
+    public void TheOwnerOfAFinishedClass_ReadsTheFinishedOwnerView_NotTheOldBody()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var begins = Upcoming.AddDays(-30);
+        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", begins, begins.AddHours(1), "Простір Дихання", tenantId, "Олена Коваль", null, 12, 2, "BookingOpen", "Світлий зал", 30000));
+        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        _pastClient = new FakePastClassClient(new FlowOS.Web.Profile.PastClassDto(1, [new FlowOS.Web.Profile.PastClassAttendeeDto(Guid.NewGuid(), "Ірина Шевчук", null)]));
+        Services.AddScoped<FlowOS.Web.Profile.IPastClassClient>(_ => _pastClient);
+
+        var cut = RenderAsHost(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=eov-past-strip]")));
+        Assert.Empty(cut.FindAll(".ev-hero"));
+        Assert.Single(cut.FindAll("[data-testid=eov-came-row]"));
+        Assert.Contains("Ірина Шевчук", cut.Find("[data-testid=eov-came-row]").TextContent);
+    }
+
     // The role without a new view keeps the body: a class the owner view does not claim (the flag off) draws the old body in a step as before.
     [Fact]
     public void ARoleWithNoNewView_KeepsTheOldBodyInAStep()

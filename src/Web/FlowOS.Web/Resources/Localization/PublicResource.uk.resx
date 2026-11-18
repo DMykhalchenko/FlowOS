@@ -6273,6 +6273,24 @@
   <data name="EventOwner.Paid" xml:space="preserve">
     <value>оплатили</value>
   </data>
+  <data name="EventOwner.Finished" xml:space="preserve">
+    <value>завершено</value>
+  </data>
+  <data name="EventOwner.Came" xml:space="preserve">
+    <value>прийшли</value>
+  </data>
+  <data name="EventOwner.NotCame" xml:space="preserve">
+    <value>не прийшли</value>
+  </data>
+  <data name="EventOwner.WhoCame" xml:space="preserve">
+    <value>Хто прийшов</value>
+  </data>
+  <data name="EventOwner.CameMark" xml:space="preserve">
+    <value>Прийшов(-ла)</value>
+  </data>
+  <data name="EventOwner.MorePresent" xml:space="preserve">
+    <value>Ще {0}</value>
+  </data>
   <data name="EventOwner.Queued" xml:space="preserve">
     <value>у черзі</value>
   </data>

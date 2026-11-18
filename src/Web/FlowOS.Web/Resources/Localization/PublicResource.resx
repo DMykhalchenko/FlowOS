@@ -6270,6 +6270,24 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.Paid" xml:space="preserve">
     <value>paid</value>
   </data>
+  <data name="EventOwner.Finished" xml:space="preserve">
+    <value>finished</value>
+  </data>
+  <data name="EventOwner.Came" xml:space="preserve">
+    <value>came</value>
+  </data>
+  <data name="EventOwner.NotCame" xml:space="preserve">
+    <value>did not come</value>
+  </data>
+  <data name="EventOwner.WhoCame" xml:space="preserve">
+    <value>Who came</value>
+  </data>
+  <data name="EventOwner.CameMark" xml:space="preserve">
+    <value>Came</value>
+  </data>
+  <data name="EventOwner.MorePresent" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
   <data name="EventOwner.Queued" xml:space="preserve">
     <value>in the queue</value>
   </data>
