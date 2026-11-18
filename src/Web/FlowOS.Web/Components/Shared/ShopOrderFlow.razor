@@ -18,6 +18,13 @@
     <ShopIssueSheet Tenant="Tenant" OrderId="OrderId" Number="Number" Buyer="@Buyer" Lines="Lines" TotalKopecks="TotalKopecks"
                     OnClose="OnClose" OnIssued="OnDone" OnCancelled="OnDone" />
 }
+else if (_loadFailed)
+{
+    @* Whether Payments holds a settlement is not known, so neither key is offered: guessing «unpaid» would let «Отримати N ₴» take the money of an order that was already paid. *@
+    <FlowSheet Label="@Localizer["Shop.Issue.TitleBare"]" OnClose="OnClose">
+        <FlowErrorState Title="@Localizer["Shop.Page.LoadError"].Value" OnRetry="RetryPaidAsync" />
+    </FlowSheet>
+}
 else if (_paid is { } paid)
 {
     <ShopOrderPanel Number="Number" Buyer="@Buyer" Lines="Lines" TotalKopecks="TotalKopecks" Paid="paid" CanWrite="@(ClientActorId is not null)"
@@ -53,6 +60,7 @@ else if (_paid is { } paid)
 
     private Guid _loadedOrderId;
     private bool? _paid;
+    private bool _loadFailed;
     private bool _sheet;
     private bool _busy;
     private string? _error;
@@ -66,21 +74,33 @@ else if (_paid is { } paid)
         _error = null;
         _busy = false;
         _sheet = false;
+        _loadFailed = false;
         _paid = Paid;
         if (_paid is null)
-        {
-            try
-            {
-                _paid = (await Payments.GetPaidOrderIdsAsync(Tenant, [OrderId], CancellationToken.None)).Contains(OrderId);
-            }
-            catch (Exception ex)
-            {
-                // Unknown is not «paid»: an unpaid order opens the sheet that takes the money, which is the safe side.
-                Logger.LogError(ex, "Reading whether order {OrderId} is paid failed for tenant {TenantId}", OrderId, Tenant);
-                _paid = false;
-            }
-        }
+            await LoadPaidAsync();
 
+        _sheet = StartWithIssue && _paid is false;
+    }
+
+    // Unknown is neither «paid» nor «unpaid»: «paid» would hand over an order nobody paid, «unpaid» would take the money of an order that was paid. The flow says it could not tell and offers a retry.
+    private async Task LoadPaidAsync()
+    {
+        try
+        {
+            _paid = (await Payments.GetPaidOrderIdsAsync(Tenant, [OrderId], CancellationToken.None)).Contains(OrderId);
+            _loadFailed = false;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading whether order {OrderId} is paid failed for tenant {TenantId}", OrderId, Tenant);
+            _paid = null;
+            _loadFailed = true;
+        }
+    }
+
+    private async Task RetryPaidAsync()
+    {
+        await LoadPaidAsync();
         _sheet = StartWithIssue && _paid is false;
     }
 

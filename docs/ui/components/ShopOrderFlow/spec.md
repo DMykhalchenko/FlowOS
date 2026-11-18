@@ -19,7 +19,7 @@ One **open order** of the shop — Confirmed or Pending, still to hand over — 
 
 - **The panel** (`ShopOrderPanel`): the buyer, what was ordered, the payment line, and the keys «Написати · Скасувати · Видати» (D52-K1). «Написати» only for a buyer with an account.
 - **«Видати» of a paid order** hands it over at once and reports `OnDone`; of an unpaid one it opens `ShopIssueSheet` (lines, «Оплата · при видачі», «Як платить», «Отримати N ₴ і видати»).
-- **Paid** is given by a host that already knows it («Магазин»); otherwise the flow asks `IShopOrderCheckoutClient.GetPaidOrderIdsAsync`. An answer that cannot be read counts as **not paid**: the unpaid path takes the money first, which is the safe side.
+- **Paid** is given by a host that already knows it («Магазин»); otherwise the flow asks `IShopOrderCheckoutClient.GetPaidOrderIdsAsync`. An answer that cannot be read is **neither**: guessing «not paid» would let «Отримати N ₴» take the money of an order that was already paid, so the flow shows the load error with a retry and offers no key.
 - **«Скасувати»** only opens a confirmation step (`FlowConfirmStep`); the destructive key lives there. An order issued or cancelled elsewhere meanwhile (`shop.order_already_issued`, `shop.order_not_issuable`) is stale, not an error: the host is told and drops the row.
 - `OnDone` means «this order is no longer open»: the host drops the row (the page) or reloads the cell (the feed).
 

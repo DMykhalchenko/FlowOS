@@ -82,18 +82,23 @@ public sealed class ShopOrderFlowTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AnAnswerThatCannotBeRead_IsNotPaid_SoTheMoneyIsTakenBeforeTheHandOver()
+    public void AnAnswerThatCannotBeRead_IsNeitherPaidNorUnpaid_NoKeyIsOffered_AndARetryAsksAgain()
     {
         _payments.GetPaidOrderIdsAsync(Tenant, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("payments down"));
 
         var cut = RenderFlow(paid: null);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-order-panel]")));
-        Assert.DoesNotContain("sop-paid", cut.Find("[data-testid=shop-order-panel-pay]").ClassList);
-        cut.FindAll(".sop-foot button").Last().Click();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shi-sheet")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fer")));
+        Assert.Empty(cut.FindAll("[data-testid=shop-order-panel]"));
+        Assert.Empty(cut.FindAll(".shi-sheet"));
         _shop.DidNotReceiveWithAnyArgs().IssueOrderAsync(default, default, default);
+
+        PaymentsKnow(paid: true);
+        cut.Find(".fer-retry").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-order-panel]")));
+        Assert.Contains("sop-paid", cut.Find("[data-testid=shop-order-panel-pay]").ClassList);
     }
 
     [Fact]
