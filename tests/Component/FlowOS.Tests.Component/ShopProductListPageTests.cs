@@ -68,7 +68,7 @@ public sealed class ShopProductListPageTests : FlowOSTestContext
             Assert.Equal(2, cut.FindAll("[data-testid=shop-product]").Count);
         });
         Assert.Contains("Килимок 4 мм", cut.Find("[data-testid=shop-product]").TextContent);
-        Assert.Single(cut.FindAll(".shp-low"));
+        Assert.Single(cut.FindAll(".shp-product--link .shp-low"));
     }
 
     [Fact]
@@ -169,6 +169,25 @@ public sealed class ShopProductListPageTests : FlowOSTestContext
         Assert.Contains("Блок для йоги", cut.Find("[data-testid=shop-order-panel-lines]").TextContent);
         Assert.Contains("350", cut.Find("[data-testid=shop-order-panel-pay]").TextContent);
         _shop.DidNotReceiveWithAnyArgs().IssueOrderAsync(default, default, default);
+    }
+
+    [Fact]
+    public void TheBodyOfAProductRow_OpensThePanelWithItsPriceAvailabilityAndCategory_AndTheKeyEdits()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=shop-product-open]").Count));
+
+        cut.FindAll("[data-testid=shop-product-open]")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-product-panel]")));
+        Assert.Contains("Килимок 4 мм", cut.Find("[data-testid=shop-product-panel]").TextContent);
+        Assert.Contains("1", cut.Find("[data-testid=shop-product-panel-price]").TextContent);
+        Assert.Contains("2", cut.Find("[data-testid=shop-product-panel-stock]").TextContent);
+        Assert.Equal("Інвентар", cut.Find("[data-testid=shop-product-panel-category]").TextContent);
+
+        cut.Find(".spp-foot button").Click();
+
+        Assert.EndsWith("/edit", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]

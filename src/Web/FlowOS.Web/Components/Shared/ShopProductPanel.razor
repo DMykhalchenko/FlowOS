@@ -1,0 +1,67 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* ShopProductPanel — the chosen product of «Магазин» (board DeskShopProduct, #10601): from 1024 px the right panel (FlowSheet's fsh-sheet--aside, D52-P7) with the picture, the name, the price, the availability
+   and the category, and one key in its foot — «Змінити», which opens the existing edit page. Only fields the product has (no data the domain lacks). *@
+@using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Web.Components
+@using FlowOS.Web.Payments
+@implements IDisposable
+@inject ShellDockState Dock
+@inject NavigationManager Nav
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> Public
+
+<FlowSheet Label="@Product.Name" LabelledBy="spp-title" OnClose="OnClose" CssClass="fsh-sheet--aside">
+    <div class="spp" data-testid="shop-product-panel">
+        <div class="spp-eyebrow">@Localizer["Shop.Panel.Product"]</div>
+        <div class="spp-head">
+            <span class="spp-thumb" aria-hidden="true">
+                @if (Product.ImageRef is { Length: > 0 } imageRef)
+                {
+                    <img src="/media/@imageRef" alt="" />
+                }
+            </span>
+            <h2 class="spp-title" id="spp-title">@Product.Name</h2>
+        </div>
+        <dl class="spp-facts">
+            <div class="spp-row"><dt>@Localizer["Shop.Panel.Price"]</dt><dd data-testid="shop-product-panel-price">@PublicPriceDisplay.Format(Product.PriceKopecks)</dd></div>
+            <div class="spp-row"><dt>@Localizer["Shop.Panel.Availability"]</dt><dd data-testid="shop-product-panel-stock">@Availability</dd></div>
+            @if (Product.Category is { Length: > 0 })
+            {
+                <div class="spp-row"><dt>@Localizer["Shop.Panel.Category"]</dt><dd data-testid="shop-product-panel-category">@Product.Category</dd></div>
+            }
+        </dl>
+        <div class="spp-foot">
+            <ActionRow Keys="_keys" Variant="foot" Label="@Shared["Panel.Actions"]" />
+        </div>
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public ProductDto Product { get; set; } = default!;
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private int _token;
+    private IReadOnlyList<DockKey> _keys = [];
+
+    private string Availability => !Product.IsAvailable
+        ? Public["Product.Unavailable"].Value
+        : Product.StockCount <= 0
+            ? Public["Product.OutOfStock"].Value
+            : Public["Product.InStock", Product.StockCount].Value;
+
+    protected override void OnParametersSet()
+    {
+        var edit = EventCallback.Factory.Create(this, () => Nav.NavigateTo($"/admin/shop/products/{Product.Id}/edit"));
+        _keys = [new DockKey(Localizer["Shop.Panel.Edit"].Value, "edit", edit)];
+
+        var context = new DockContext(OnSave: edit, SaveLabel: Localizer["Shop.Panel.Edit"].Value, OnClose: () => { }, CloseLabel: Shared["Common.Close"].Value, Keys: _keys, HiddenOnDesktop: true);
+        if (_token == 0)
+            _token = Dock.Enter(context);
+        else
+            Dock.Replace(_token, context);
+    }
+
+    public void Dispose() => Dock.Exit(_token);
+}
