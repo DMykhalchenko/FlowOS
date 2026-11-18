@@ -83,6 +83,8 @@ Trace ID: N/A (аудит, не канон) · задача #10624 · основ
 
 `/platform/integrations` (`IntegrationsOperabilityPage.razor:114, 150`: `TenantId.ToString()`, `Provider.ToString()`, `ErrorCode`), `/platform/notifications` (`NotificationsOperabilityPage.razor:107, 142`: то же, `Channel.ToString()`, `FailureCode`), `/platform/roles` (`PlatformRolesPage.razor:261`: префикс GUID в подписи), `/platform/audit` (`AuditLogPage.razor:549`: `title` со временем в формате «u» — и подсказка только при наведении), `/practitioner/rent-charges` (`StatusLabel` по умолчанию).
 
+**Решение владельца 2026-11-18 (#10735): оператор-страницы `/platform/*` — диагностические значения намеренно.** Сырой id арендатора, код ошибки, короткий id аккаунта и полный UTC в `title` — то, по чему оператор разбирает сбой, а не непереведённый текст; спеки страниц побеждают аудит. Из шести мест дефектами были два (`PlatformContentPublicPage` — английский текст, `RentChargesPage.StatusLabel` — сырой статус; исправлены в #10755). На `/platform/integrations` и `/platform/notifications` заголовок студии без разрешённого имени теперь «Назва недоступна · 3f2a…» (локализованная метка плюс короткий id).
+
 ### К7 — нижние доки без safe-area
 
 `FeedbackPage.razor.css:112-125` (`.fb-dock`, `bottom: 22px`), `ConversionFormPage.razor.css:170` (`.cf-dock`, `bottom: 22px`) и `:459` (`.rq-dock`, `bottom: 26px`).

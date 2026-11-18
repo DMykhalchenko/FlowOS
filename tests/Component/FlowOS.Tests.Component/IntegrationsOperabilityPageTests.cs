@@ -67,6 +67,22 @@ public sealed class IntegrationsOperabilityPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AStudioWhoseNameDidNotResolve_IsNamedAsSuchWithAShortId_NeverTheWholeGuid()
+    {
+        var tenantId = Guid.Parse("3f2a9c10-7b44-4e0d-9a51-0c6d2e8b1f77");
+        _client.Failures = OperabilitySection<IReadOnlyList<IntegrationFailureView>>.Ok(
+        [
+            new IntegrationFailureView(tenantId, null, ExternalProvider.Google, "token_refresh_failed", 4, new DateTimeOffset(2026, 11, 18, 9, 0, 0, TimeSpan.Zero)),
+        ]);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("Studio name unavailable · 3f2a…", cut.Find(".ig-sub-group").TextContent.Trim()));
+        Assert.DoesNotContain("3f2a9c10", cut.Markup);
+        Assert.Contains("token_refresh_failed", cut.Markup);
+    }
+
+    [Fact]
     public void AFailedFailuresSection_ShowsUnknownAndRetry_NeverAZeroOrEmpty()
     {
         _client.Failures = OperabilitySection<IReadOnlyList<IntegrationFailureView>>.Unknown();

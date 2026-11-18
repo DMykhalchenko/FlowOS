@@ -6916,6 +6916,9 @@
   <data name="PlatformIntegrations.Heading" xml:space="preserve">
     <value>Integrations &amp; workers</value>
   </data>
+  <data name="PlatformOperability.StudioNameUnavailable" xml:space="preserve">
+    <value>Studio name unavailable · {0}…</value>
+  </data>
   <data name="PlatformIntegrations.Sub" xml:space="preserve">
     <value>cross-studio</value>
   </data>

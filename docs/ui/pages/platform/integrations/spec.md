@@ -68,8 +68,8 @@ section/row/unknown/retry shapes, `.ig-*` in place of `.nf-*`:
   same weight as the freshness line, always rendered (it does not depend on either section's own read
   succeeding — see *Behaviour*).
 - **Section heading** (`.ig-group`) — same weight as `/platform/notifications`'s `.nf-group`.
-- **Studio sub-heading** (`.ig-sub-group`) — the resolved studio name, or the raw tenant id when the name
-  lookup failed (decoration, never a dependency — same discipline
+- **Studio sub-heading** (`.ig-sub-group`) — the resolved studio name, or, when the name
+  lookup failed, «Назва недоступна · 3f2a…» — a localized label (en/uk, `PlatformOperability.StudioNameUnavailable`) plus the first four hex characters of the tenant id, which the operator triages by (owner ruling 2026-11-18, #10735; decoration, never a dependency — same discipline
   `NotificationsOperabilityAdminClient.TryResolveStudiosAsync` already uses). Studios are ordered by name,
   then by failure count within a studio (highest first).
 - **Failure count row** (`.ig-row`) — provider + error code on one line, the error code in `--sumi-3`
@@ -152,5 +152,5 @@ section/row/unknown/retry shapes, `.ig-*` in place of `.nf-*`:
 - `/platform/home`'s «Розділи» list links to this page and to `/platform/notifications` since #6930. Before
   that both were reachable only by direct URL or `PlatformBackLink`'s reverse link, a gap this spec recorded
   and `/platform/notifications`' own spec did not.
-- The failure section's studio-resolution best-effort fallback (raw tenant id) is the same discrepancy class
+- The failure section's studio-resolution best-effort fallback («Назва недоступна» + a short tenant id) is the same discrepancy class
   `/platform/notifications`' spec already documents for its own studio sub-heading — not duplicated here.

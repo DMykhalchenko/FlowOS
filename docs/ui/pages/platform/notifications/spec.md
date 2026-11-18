@@ -70,8 +70,8 @@ Canon vocabulary (`../../component-canon.md`): **Header** · flat divided rows g
 table, no Inspector — every row here is a count, nothing is tapped into.
 
 - **Section heading** (`.nf-group`) — same weight as `/platform/metrics`'s `.mt-group`.
-- **Studio sub-heading** (`.nf-sub-group`) — the resolved studio name, or the raw tenant id when the name
-  lookup failed (decoration, never a dependency — same discipline
+- **Studio sub-heading** (`.nf-sub-group`) — the resolved studio name, or, when the name
+  lookup failed, «Назва недоступна · 3f2a…» — a localized label (en/uk, `PlatformOperability.StudioNameUnavailable`) plus the first four hex characters of the tenant id, which the operator triages by (owner ruling 2026-11-18, #10735; decoration, never a dependency — same discipline
   `OperatorAuditAdminClient.TryResolveStudiosAsync` already uses: a failed lookup degrades to the id
   rather than failing a page whose evidence is already in hand). Studios are ordered by name, then by
   failure count within a studio (highest first).

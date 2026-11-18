@@ -113,7 +113,7 @@
                 <p class="ig-fresh">@WindowLine()</p>
                 foreach (var studio in groups.GroupBy(g => g.StudioName ?? g.TenantId.ToString()))
                 {
-                    <h3 class="ig-sub-group">@studio.Key</h3>
+                    <h3 class="ig-sub-group">@StudioHeading(studio.First())</h3>
                     <ul class="ig-rows" role="list">
                         @foreach (var row in studio)
                         {
@@ -172,6 +172,10 @@
     }
 
     private static string Truncate(string text) => text.Length <= 80 ? text : text[..80] + "…";
+
+    // The studio name is a decoration that can fail to resolve: the heading then says so in words and keeps the first hex characters of the tenant id, which the operator triages by (spec, studio sub-heading).
+    private string StudioHeading(IntegrationFailureView row) => row.StudioName
+        ?? string.Format(CultureInfo.CurrentCulture, Localizer["PlatformOperability.StudioNameUnavailable"].Value, row.TenantId.ToString("N")[..4]);
 
     private string WindowLine()
     {
