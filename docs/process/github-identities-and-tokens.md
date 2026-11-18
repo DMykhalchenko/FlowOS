@@ -51,8 +51,8 @@
    демон ходил в GitHub под **личным аккаунтом владельца**, а не под `flowos-devops`. `GitHub__AppId` / `GitHub__AppPrivateKey` **используются**, но
    только приложением `flowos-ops-ci` и только для Checks API (§4); есть и отдельный `GitHub__ArmingToken`
    (collaborator PAT для нативного авто-мерджа, flowos-ops#2172). Все остальные вызовы GitHub идут по `GitHub__Token`.
-5. Ревью-идентичность: CLI ищет `~/.flowos/review-token`, `secrets/flowos-{engineering,devops}.tkn`
-   (`ReviewIdentity.cs`); `scripts/make-review-token.sh` выпускает токен device-flow со скоупом `repo` для
+5. Ревью-идентичность: CLI ищет `FLOWOS_REVIEW_TOKEN`, `~/.flowos/tokens/review.pat` (с flowos-ops#2825), `~/.flowos/review-token`,
+   `secrets/flowos-{engineering,devops}.tkn` (`ReviewIdentity.cs`); ревью отправляется командой `flowos pr review` (flowos-ops#2824); `scripts/make-review-token.sh` выпускает токен device-flow со скоупом `repo` для
    `flowos-devops` по умолчанию, а `HOST_IDENTITY=flowos-qualityassurance` отвергал как «собственную идентичность
    хоста». **Исправлено в flowos-ops#2785:** ревьюер по умолчанию `flowos-qualityassurance`, идентичность хоста берётся
    из того, под кем отвечает `gh`; `docs/methodology.md` приведён к практике. Проверка «токен ≠ автор» уже есть

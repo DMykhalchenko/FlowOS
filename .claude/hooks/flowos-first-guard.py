@@ -157,10 +157,12 @@ Override for a genuine exception: FLOWOS_GUARD_OFF=1 gh pr edit …"""
 
 GH_PR_REVIEW_SELF = """🚫 A bare `gh pr review` submits as the PR's own author — a silent self-review that
 releases auto-merge and prints nothing unusual (observed live on FlowOS#3555, flowos-ops#937/#938).
-Shell state doesn't persist between tool calls, so the second reviewer identity is passed PER COMMAND:
+Use the flowos command: it finds the review credential itself, refuses a review of the PR's own
+author, and prints which account it submitted as (flowos-ops#2824, CLI 0.3.74.2139):
+  flowos pr review <N> --repo <owner/name> --approve | --comment | --request-changes [--file <path> | --stdin]
+Check the identity it will use with `flowos status` (the `review identity` line).
+Only on a host whose CLI predates it, the hand form passes the second identity PER COMMAND:
   GH_TOKEN=$(cat ~/.flowos/review-token) gh pr review <N> --repo <owner/name> --approve --body-file <file>
-Verify which identity is active FIRST, not after:
-  GH_TOKEN=$(cat ~/.flowos/review-token) gh api user --jq .login
 
 Limitation: this guard can see THAT a token prefix is present, not WHICH account it resolves to — a
 prefix pointing at the wrong token still passes; that check would need a network call, the wrong thing

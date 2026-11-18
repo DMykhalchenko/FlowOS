@@ -139,64 +139,10 @@ check(
 )
 check("wrapper leaves unrelated commands alone", through_wrapper("git status") == "{}")
 
-# --- the PowerShell twin, where a host can run it -----------------------------------------------
-# Windows agent sessions go through filter-build-output.ps1 under settings.json's `PowerShell`
-# matcher, and it carried defect 1 independently. Skipped LOUDLY where pwsh is absent: a layer that
-# silently reports nothing is indistinguishable from one that passed.
-_PS1 = pathlib.Path(__file__).with_name("filter-build-output.ps1")
-_has_pwsh = bool(
-    subprocess.run(["bash", "-c", "command -v pwsh"], capture_output=True).stdout
-)
-
-if _has_pwsh:
-
-    def through_ps1(command):
-        payload = json.dumps({"tool_input": {"command": command}})
-        result = subprocess.run(
-            ["pwsh", "-NoProfile", "-NonInteractive", "-File", str(_PS1)],
-            input=payload,
-            capture_output=True,
-            text=True,
-            timeout=20,
-        )
-        return result.stdout.strip()
-
-    # The wrapper and degenerate cases are asserted HERE as well, not only against the Python twin:
-    # the two implementations parse differently (shlex vs PSParser), and the .ps1's own bugs were
-    # invisible precisely because this layer only covered the bare forms.
-    check(
-        "ps1 filters a timeout-wrapped build",
-        '"updatedInput"' in through_ps1("timeout 900 dotnet build FlowOS.sln"),
-    )
-    check(
-        "ps1 filters a flagged timeout",
-        '"updatedInput"' in through_ps1("timeout -k 5 900 dotnet build FlowOS.sln"),
-    )
-    check("ps1 terminates on a bare wrapper", through_ps1("env env") == "{}")
-    check("ps1 terminates on a lone assignment", through_ps1("env FOO=bar") == "{}")
-
-    ps_build = through_ps1("dotnet build FlowOS.sln")
-    check("ps1 rewrites a real build", '"updatedInput"' in ps_build)
-    check("ps1 does not self-approve", "permissionDecision" not in ps_build)
-    # The PowerShell tool runs PowerShell, so `& { ... }` is CORRECT here — the bug was the bash
-    # wrapper emitting it, not this file.
-    check("ps1 emits PowerShell", "ForEach-Object" in ps_build)
-    check(
-        "ps1 leaves a commit message alone",
-        through_ps1('git commit -m "reformat X (dev.ps1 ci red)"') == "{}",
-    )
-    check("ps1 leaves unrelated commands alone", through_ps1("git status") == "{}")
-else:
-    print(
-        "NOTE: pwsh absent — the filter-build-output.ps1 layer did not run on this host."
-    )
-
 if failures:
     print("FAILED:")
     for f in failures:
         print(f"  - {f}")
     sys.exit(1)
 
-print(
-    f"filter-build-output: all checks passed (pwsh present: {bool(subprocess.run(['bash', '-c', 'command -v pwsh'], capture_output=True).stdout)})"
-)
+print("filter-build-output: all checks passed")

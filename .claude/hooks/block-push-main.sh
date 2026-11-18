@@ -4,7 +4,7 @@
 # Forwards stdin to it. Fail-open if python3 is unavailable — a guard must never
 # wedge legitimate work.
 #
-# FlowOS#3040: this file used to hold the logic itself, duplicated with the .ps1, and
+# FlowOS#3040: this file used to hold the logic itself, once duplicated in a PowerShell twin (retired, #10778), and
 # both copies missed `git push -u origin HEAD` and resolved the branch from the
 # session's project rather than from the repo being pushed. A real push to flowos-ops
 # main went through — no PR, no CI, zero checks on that sha. Two files carrying the

@@ -4,10 +4,8 @@
 # parsing). Forwards stdin to it. Fail-open if python3 is unavailable — this hook trims output and
 # must never wedge a build.
 #
-# It deliberately does NOT delegate to filter-build-output.ps1 when pwsh is present: this hook runs
-# for the BASH tool, so it must emit bash. `.claude/settings.json` wires the .ps1 under its own
-# `PowerShell` matcher. The old delegation fired on every Linux agent host (pwsh is installed there
-# for dev.ps1) and handed bash a PowerShell pipeline — flowos-ops#1594.
+# It must emit bash. An old delegation to a PowerShell twin (retired, #10778) handed bash a
+# PowerShell pipeline on every Linux agent host — flowos-ops#1594.
 
 dir="$(dirname -- "$0")"
 logic="$dir/filter-build-output.py"
