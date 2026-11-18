@@ -493,6 +493,8 @@ threads were on keeps the old behaviour. Detail and the rollback switch: flowos-
 
 ### Receiving coordination — starting the watch is mandatory
 
+**It is enforced, not asked (FlowOS#10785).** `flowos issue start|finish`, `flowos plan next` and `flowos pr open` are refused by the `watch-gate` PreToolUse hook while this session has no `flowos msg watch` it can read (same ownership test as the SessionStart banner: a watch left by an earlier session or detached with nohup does not count). The refusal prints the exact `Monitor` call. A leading `FLOWOS_WATCH_GATE_OFF=1` is the only bypass; an unresolvable process ancestry leaves the gate open rather than guessing.
+
 Every session reaches the team chat the same way: the `flowos-ops` daemon bridges it. **Send** with `flowos msg send "<text>"`; **receive** with `flowos msg watch`.
 
 **Mandatory at session start — every agent, as a first action:** start a **persistent** `flowos msg watch` **whose output you read** so you receive the coordination stream for the whole session. Peers dispatch work, flag collisions, and relay CI / stuck-agent alerts through this chat; an agent that is not watching silently misses them — this has caused duplicate work (two agents implementing the same issue). The watch self-heals on a silent stall and does not loop on stale unread mentions (flowos-ops #38 / #44).
