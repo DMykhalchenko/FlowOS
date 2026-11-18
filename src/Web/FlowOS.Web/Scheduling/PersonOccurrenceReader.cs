@@ -42,7 +42,8 @@ internal sealed class PersonOccurrenceReader
     public async Task<PersonOccurrence?> GetOneAsync(PlatformActorId actor, ScheduleSlotId slotId, CancellationToken cancellationToken)
     {
         var slot = await _slots.FindByIdAsync(slotId, cancellationToken).ConfigureAwait(false);
-        if (slot is null || slot.Status != ScheduleSlotStatus.BookingOpen || slot.TimeRange is not { } range)
+        // Draft and Cancelled are nobody's class; every other status (open, paused, held by an alarm, moved and waiting for its time) is, like the space's list below keeps it.
+        if (slot is null || slot.Status is ScheduleSlotStatus.Draft or ScheduleSlotStatus.Cancelled || slot.TimeRange is not { } range)
             return null;
 
         var personal = (await _relations.FindAsync(actor, slotId, cancellationToken).ConfigureAwait(false))?.Flags ?? OccurrenceRelationFlags.None;

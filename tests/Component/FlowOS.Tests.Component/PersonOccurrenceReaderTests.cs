@@ -219,6 +219,21 @@ public sealed class PersonOccurrenceReaderTests
         Assert.Null(await _reader.GetOneAsync(_person, ScheduleSlotId.New(), CancellationToken.None));
     }
 
+    // #10828 — a paused class is still the host's class: the detail of it reads the same relation as one that is open, or the host is sent back to the old body at the very moment «Відновити» is on the dock.
+    // The list of the space already keeps every class that is not cancelled and not a draft (GetActiveByTenantAndDateRangeAsync), and the detail now says the same.
+    [Fact]
+    public async Task TheDetail_OfAPausedClass_IsTheSpaceRelation_ForItsOwner()
+    {
+        var slot = Stored(SlotInSpace(From.AddDays(1)));
+        _spaces.IsOwnerOrAdminAsync(_person, _space, Arg.Any<CancellationToken>()).Returns(true);
+        slot.Pause(slot.TimeRange!.Value.StartUtc.AddMinutes(30), slot.TimeRange!.Value.StartUtc.AddMinutes(10));
+
+        var one = await ReadOne(slot);
+
+        Assert.Equal(ScheduleSlotStatus.Paused, slot.Status);
+        Assert.Equal(PersonOccurrenceRoles.OwnSpace, one!.Roles);
+    }
+
     [Fact]
     public async Task TheRowsComeInTheOrderOfTheirStart()
     {
