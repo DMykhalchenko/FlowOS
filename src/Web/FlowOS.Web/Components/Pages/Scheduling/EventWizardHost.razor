@@ -71,7 +71,7 @@
 {
     @* #9204 (board ConfirmDeleteDraft) — «Видалити чернетку?» is a sheet over the overview with FlowConfirmStep as its body; the sheet is the step's own container, so nothing is a sheet over a sheet (D41-V3).
        FlowConfirmStep owns the dock while it is up and gives it back to the shell on «Назад». *@
-    <FlowSheet OnClose="BackFromDeleteAsync" Label="@Shared["EventEdit.DeleteDraftQuestion"]">
+    <FlowSheet Centered="true" OnClose="BackFromDeleteAsync" Label="@Shared["EventEdit.DeleteDraftQuestion"]">
         <FlowConfirmStep Question="@Shared["EventEdit.DeleteDraftQuestion"]"
                          ConfirmLabel="@Shared["EventEdit.DeleteDraft"]"
                          ConfirmIcon="cancel"

@@ -6,11 +6,11 @@
 @inject ShellDockState Dock
 @inject IStringLocalizer<SharedResource> Shared
 
-<FlowSheet Label="@Title" OnClose="OnClose" CssClass="fsh-sheet--aside">
+<FlowSheet Label="@Title" OnClose="OnClose">
     <div class="sfs">
         <h2 class="sfs-title">@Title</h2>
         @ChildContent
-        @* From 1024px the sheet is a side panel (fsh-sheet--aside) lying over the page's own foot, so the keys are drawn at the panel's foot (boards DeskSpaceEdit*) and the contextual dock steps aside there (DockContext.HiddenOnDesktop). *@
+        @* From 1024px the sheet is a side panel (FlowSheet's default panel) lying over the page's own foot, so the keys are drawn at the panel's foot (boards DeskSpaceEdit*) and the contextual dock steps aside there (DockContext.HiddenOnDesktop). *@
         <div class="sfs-foot">
             <ActionRow Keys="_keys" Variant="foot" Label="@Shared["Panel.Actions"]" />
         </div>

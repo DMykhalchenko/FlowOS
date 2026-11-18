@@ -30,6 +30,21 @@ public sealed class FlowSheetTests : FlowOSTestContext
         Assert.DoesNotContain("×", sheet.TextContent);
     }
 
+    // D52-D1 (#10828): from 1024 px the sheet is the right-hand panel BY DEFAULT — what the CSS does with `.fsh-sheet:not(.fsh-sheet--centered)`; the one exception says so with Centered.
+    [Fact]
+    public void ASheet_IsThePanelByDefault_AndOnlyACenteredOneCarriesTheCenteredClass()
+    {
+        var plain = RenderSheet();
+        var centered = Render<FlowSheet>(p => p
+            .Add(c => c.Label, "Confirm")
+            .Add(c => c.Centered, true)
+            .Add(c => c.OnClose, EventCallback.Factory.Create(this, () => _closed++))
+            .AddChildContent("<p>content</p>"));
+
+        Assert.DoesNotContain("fsh-sheet--centered", plain.Find(".fsh-sheet").ClassList);
+        Assert.Contains("fsh-sheet--centered", centered.Find(".fsh-sheet").ClassList);
+    }
+
     [Fact]
     public void OpeningASheet_LeavesTheDockUntouched()
     {

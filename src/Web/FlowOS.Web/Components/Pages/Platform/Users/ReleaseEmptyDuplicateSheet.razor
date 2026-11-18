@@ -9,7 +9,7 @@
    shared with MergeAccountsSheet, so they are cloned here under the reds- prefix. *@
 @inject IStringLocalizer<AdminResource> Localizer
 
-<FlowSheet CssClass="reds" LabelledBy="reds-title" OnClose="CancelAsync">
+<FlowSheet Centered="true" CssClass="reds" LabelledBy="reds-title" OnClose="CancelAsync">
     <h2 id="reds-title" class="reds-title">@Localizer["Users.Repair.Title.Release"]</h2>
     <p class="reds-lead">@Localizer["Users.Repair.Lead.Release"]</p>
 

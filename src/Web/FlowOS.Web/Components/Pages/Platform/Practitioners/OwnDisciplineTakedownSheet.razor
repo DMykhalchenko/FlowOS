@@ -6,7 +6,7 @@
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @inject IStringLocalizer<AdminResource> Localizer
 
-<FlowSheet CssClass="ots" LabelledBy="ots-title" OnClose="CancelAsync">
+<FlowSheet Centered="true" CssClass="ots" LabelledBy="ots-title" OnClose="CancelAsync">
     <h2 id="ots-title" class="ots-title">@Localizer["PractDir.Own.Title"]</h2>
 
     <div class="ots-row">

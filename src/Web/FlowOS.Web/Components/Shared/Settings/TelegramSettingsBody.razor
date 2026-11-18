@@ -176,7 +176,7 @@ else
        (re-registering means returning to the Telegram group and pasting a fresh code), and disconnecting stops every message the students get in Telegram. *@
     @if (_sheet == Sheet.RevokeConfirm && _pendingRevoke is not null)
     {
-        <FlowSheet CssClass="tsb-sheet" Label="@Localizer["TelegramSettings.RevokeConfirmTitle", ChannelTitle(_pendingRevoke)]" OnClose="CloseRevokeConfirm">
+        <FlowSheet Centered="true" CssClass="tsb-sheet" Label="@Localizer["TelegramSettings.RevokeConfirmTitle", ChannelTitle(_pendingRevoke)]" OnClose="CloseRevokeConfirm">
             <h2 class="tsb-sheet-title">@Localizer["TelegramSettings.RevokeConfirmTitle", ChannelTitle(_pendingRevoke)]</h2>
             <p class="tsb-confirm-body">@Localizer["TelegramSettings.RevokeConfirmBody"]</p>
             @SheetMessage
@@ -185,7 +185,7 @@ else
 
     @if (_sheet == Sheet.DisconnectConfirm)
     {
-        <FlowSheet CssClass="tsb-sheet" Label="@Localizer["TelegramSettings.DisconnectConfirmTitle"]" OnClose="() => ShowSheet(Sheet.Detail)">
+        <FlowSheet Centered="true" CssClass="tsb-sheet" Label="@Localizer["TelegramSettings.DisconnectConfirmTitle"]" OnClose="() => ShowSheet(Sheet.Detail)">
             <h2 class="tsb-sheet-title">@Localizer["TelegramSettings.DisconnectConfirmTitle"]</h2>
             <p class="tsb-confirm-body">@Localizer["TelegramSettings.DisconnectConfirmBody"]</p>
             @SheetMessage

@@ -5,7 +5,7 @@
 
 @* #10444 (D19-S3, D41-S4; board AmenEditUnderNameSheet) — the sheet of the row «Під назвою на сторінці»: up to two of the rows the host marked, numbered in the order chosen; the rest
    are muted with the reason in words once two are taken. «Нічого не показувати» clears. Nothing is saved until the wizard creates the space. *@
-<FlowSheet Label="@Shared["Wizard.Premises.UnderName"].Value" OnClose="OnClose">
+<FlowSheet Centered="true" Label="@Shared["Wizard.Premises.UnderName"].Value" OnClose="OnClose">
     <div class="pun-sheet">
         <div class="pun-title">@Shared["Wizard.Premises.UnderName.Sheet"].Value</div>
         <p class="pun-hint">@Shared["Wizard.Premises.UnderName.Hint"].Value</p>

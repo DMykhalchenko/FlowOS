@@ -11,7 +11,7 @@
 @* #7431 — the sheet of a wizard choice, as the boards EventOrg («Хто організовує») and EventTeach («Хто веде») draw it: a serif title, one line per choice (the leading
    mark, the name, the role on the right, a tick on the chosen one), an optional action at the foot, and the dock «Назад · Обрати». A tap on a line marks it; nothing changes
    until «Обрати». (The generic single-choice template SelectPhone closes at once; these two boards carry the confirm key, and the board of the screen is the one followed.) *@
-<FlowSheet OnClose="CloseAsync" Label="@Title">
+<FlowSheet Centered="true" OnClose="CloseAsync" Label="@Title">
     <SheetListFrame>
         <Head>
             <p class="wzc-title">@Title</p>

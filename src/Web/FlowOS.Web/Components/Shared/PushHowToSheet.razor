@@ -3,7 +3,7 @@
    only in the app from the home screen). It only tells; the permission is the phone's. Closing is FlowSheet's — swipe, Esc, the scrim — and the one key is the main one in the middle, with no label (D52-K20, K1). *@
 @inject IStringLocalizer<SharedResource> Shared
 
-<FlowSheet Label="@Shared["Push.HowTo.Title"].Value" LabelledBy="ph-title" OnClose="OnClose" CssClass="ph-sheet" HidesDock="true">
+<FlowSheet Centered="true" Label="@Shared["Push.HowTo.Title"].Value" LabelledBy="ph-title" OnClose="OnClose" CssClass="ph-sheet" HidesDock="true">
     <h2 class="ph-title" id="ph-title">@Shared["Push.HowTo.Title"]</h2>
     <p class="ph-sub">@Shared["Push.HowTo.Sub"]</p>
 

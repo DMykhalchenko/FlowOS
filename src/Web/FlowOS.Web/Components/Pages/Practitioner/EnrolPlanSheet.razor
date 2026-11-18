@@ -7,7 +7,7 @@
 
 @* «Записати на план» (boards StudentEnrolPlan / StudentEnrolPlanEmpty / DeskStudentEnrolPlan, #9279): a picker sheet over the card of a teacher's student. «Скасувати» and the title are its own head; the dock is not
    shown (HidesDock). A pick enrols at once (picker template SelectPhone) — the plan the person is already on stays in the list, muted, with its reason, never hidden. *@
-<FlowSheet CssClass="eps" HidesDock="true" Label="@Shared["EnrolPlan.Title"].Value" OnClose="OnClose">
+<FlowSheet Centered="true" CssClass="eps" HidesDock="true" Label="@Shared["EnrolPlan.Title"].Value" OnClose="OnClose">
     <SheetListFrame>
         <Head>
             <div class="eps-bar">

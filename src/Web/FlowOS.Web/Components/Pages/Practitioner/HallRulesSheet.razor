@@ -15,7 +15,7 @@
    nothing here touches a hall. Every «Зберегти» writes the whole row and the row is read back, so what the sheet shows is what the store holds. «Крок» is the domain's fixed
    step (RentalTerms.StepMinutes) and so is read-only text, not a tile that opens nothing. *@
 
-<FlowSheet Label="@Localizer["Venues.Rules.Title"]" OnClose="OnClose">
+<FlowSheet Centered="true" Label="@Localizer["Venues.Rules.Title"]" OnClose="OnClose">
     <div class="hrs-sheet">
         <h2 class="hrs-title">@Localizer["Venues.Rules.Title"]</h2>
         <p class="hrs-sub">@Localizer["Venues.Rules.Subtitle"]</p>
@@ -89,7 +89,7 @@
 
 @if (_sub == Sub.Hour)
 {
-    <FlowSheet Label="@Localizer["Venues.Rules.Hour"]" OnClose="CloseSub">
+    <FlowSheet Centered="true" Label="@Localizer["Venues.Rules.Hour"]" OnClose="CloseSub">
         <div class="hrs-sheet">
             <h2 class="hrs-title">@Localizer["Venues.Rules.Hour"]</h2>
             <p class="hrs-sub">@Localizer["Venues.Rules.ForAll"]</p>
@@ -121,7 +121,7 @@
 
 @if (_sub is Sub.Evening or Sub.EveningPrice)
 {
-    <FlowSheet Label="@Localizer["Venues.Rules.EveningTitle"]" OnClose="CloseSub">
+    <FlowSheet Centered="true" Label="@Localizer["Venues.Rules.EveningTitle"]" OnClose="CloseSub">
         <div class="hrs-sheet">
             <h2 class="hrs-title">@Localizer["Venues.Rules.EveningTitle"]</h2>
             <p class="hrs-sub">@Localizer["Venues.Rules.ForAll"]</p>
@@ -173,7 +173,7 @@
 
 @if (_sub == Sub.EveningPrice)
 {
-    <FlowSheet Label="@Localizer["Venues.Rules.EveningTitle"]" OnClose="CloseEveningPrice">
+    <FlowSheet Centered="true" Label="@Localizer["Venues.Rules.EveningTitle"]" OnClose="CloseEveningPrice">
         <div class="hrs-sheet">
             <h2 class="hrs-title">@Localizer["Venues.Rules.PriceLabel"]</h2>
             <p class="hrs-sub">@Localizer["Venues.Rules.EveningTitle"]</p>

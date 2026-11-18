@@ -14,7 +14,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject AccountLockMessageComposer Messages
 
-<FlowSheet CssClass="acs" LabelledBy="acs-title" OnClose="CancelAsync">
+<FlowSheet Centered="true" CssClass="acs" LabelledBy="acs-title" OnClose="CancelAsync">
     <h2 id="acs-title" class="acs-title">@Localizer[$"Users.Ctl.Title.{Action}"]</h2>
     <p class="acs-lead">@Localizer[$"Users.Ctl.Lead.{Action}"]</p>
 

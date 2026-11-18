@@ -153,7 +153,7 @@
 
         @if (_sheet is { } sheet)
         {
-            <FlowSheet LabelledBy="rl-sheet-title" OnClose="CloseSheetAsync">
+            <FlowSheet Centered="true" LabelledBy="rl-sheet-title" OnClose="CloseSheetAsync">
             <div class="rl-sheet">
                 <h2 id="rl-sheet-title">@string.Format(Localizer[sheet.Grant ? "Roles.SheetGrantTitle" : "Roles.SheetRevokeTitle"], RoleText(sheet.Role))</h2>
                 <p><b>@sheet.Who</b>. @(sheet.Grant ? Localizer["Roles.Effect." + sheet.Role] + " " + Localizer["Roles.GrantTakesEffect"] : Localizer["Roles.SheetRevokeBody"])</p>

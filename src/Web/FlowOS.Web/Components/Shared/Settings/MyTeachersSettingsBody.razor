@@ -82,7 +82,7 @@
 {
     @if (Removing)
     {
-        <FlowSheet OnClose="CloseAsync" Label="@Localizer["MyTeachers.Remove.Title"]">
+        <FlowSheet Centered="true" OnClose="CloseAsync" Label="@Localizer["MyTeachers.Remove.Title"]">
             <div class="mt-sheet" data-sheet="remove">
                 <h2 class="mt-sheet-title">@Localizer["MyTeachers.Remove.Title"]</h2>
                 <p class="mt-sheet-body">@Localizer["MyTeachers.Remove.Body", FirstName(teacherRow.DisplayName)]</p>

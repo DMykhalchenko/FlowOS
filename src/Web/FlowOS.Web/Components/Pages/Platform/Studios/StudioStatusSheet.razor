@@ -9,7 +9,7 @@
    CSS breakpoint choosing. It does not submit on Enter and never pre-focuses a destructive primary: nothing here
    can be confirmed by a keystroke that was meant for something else. *@
 
-<FlowSheet CssClass="ss" LabelledBy="ss-title" OnClose="DismissAsync" OnOpened="OpenedAsync">
+<FlowSheet Centered="true" CssClass="ss" LabelledBy="ss-title" OnClose="DismissAsync" OnOpened="OpenedAsync">
     <h2 id="ss-title" class="ss-title">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Sheet.Title." + Action].Value, StudioName)</h2>
     <p class="ss-what">@Localizer["Studios.Sheet.What." + Action]</p>
     @if (Action != StudioStatusAction.Activate)
