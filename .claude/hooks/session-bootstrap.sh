@@ -226,5 +226,6 @@ fi
 # SessionStart, ahead of the paragraph that corrects it — the exact case its own retirement text warns
 # about. Only --diff and --pr-comments still do anything; trust `flowos issue get --help` over this
 # line if it drifts again.
+emit "  • pair mode: only if the owner says so in chat — then read docs/process/pair-mode.md (standing orders for working with a partner)"
 emit "  Then load the task: flowos issue get <N> --diff --pr-comments"
 exit 0

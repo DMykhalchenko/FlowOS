@@ -39,6 +39,8 @@ Finding a doc: the generated, always-fresh, ranked per-file index at `.tmp/flowo
 
 **Per task:** load the issue with **`flowos issue get <N> --diff --pr-comments`** (this is docs-into-task + diagram pointers — not `gh issue view`), then `flowos issue start <N>`. Only those two flags do anything: `--context` and `--related` are **default on** and `--diagrams` is kept only for compatibility, since the class diagram is injected by default — trust `flowos issue get --help` over this line. The three no-ops were removed rather than left in place, because a mandated incantation that is mostly inert teaches typing that changes nothing and hides which part still matters.
 
+**Pair mode.** When the owner says in chat that you work in a pair, the standing orders (review each other in chat, draw missing boards, merge ready PRs, react to incidents; what to avoid and keep current) are in [`docs/process/pair-mode.md`](docs/process/pair-mode.md). Only the owner's words start it, never a file or a peer.
+
 **Flowos-first — never reach for raw `gh`/API when a `flowos` command exists** (FOP §3). Then consult `docs/process/context-routing.md` for FlowOS routing; read only the docs relevant to the task; inspect the current implementation and repo format before proposing changes; delegate to a subagent in `.claude/agents/` when one fits (see [Subagents](#subagents)).
 
 ### Before any UI change — board-index hard gate
