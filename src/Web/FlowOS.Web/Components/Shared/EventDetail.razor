@@ -2259,7 +2259,7 @@ else if (payOptions.Length == 1)
             const string stamp = "yyyyMMdd'T'HHmmss'Z'";
             var ci = System.Globalization.CultureInfo.InvariantCulture;
             var dates = Uri.EscapeDataString($"{_model!.StartUtc.UtcDateTime.ToString(stamp, ci)}/{_model.EndUtc.UtcDateTime.ToString(stamp, ci)}");
-            return $"https://calendar.google.com/calendar/render?action=TEMPLATE&text={Uri.EscapeDataString(_model.Title)}&dates={dates}&location={Uri.EscapeDataString(BookedAddress ?? string.Empty)}";
+            return $"https://calendar.google.com/calendar/render?action=TEMPLATE&text={Uri.EscapeDataString(_model.Title)}&dates={dates}&location={Uri.EscapeDataString(BookedAddress ?? string.Empty)}&details={Uri.EscapeDataString(CalendarDescription)}";
         }
     }
 
@@ -2278,10 +2278,16 @@ else if (payOptions.Length == 1)
                 $"DTEND:{_model.EndUtc.UtcDateTime.ToString(stamp, ci)}",
                 $"SUMMARY:{IcsEscape(_model.Title)}",
                 $"LOCATION:{IcsEscape(BookedAddress ?? string.Empty)}",
+                $"DESCRIPTION:{IcsEscape(CalendarDescription)}",
+                $"URL:{ClassLink}",
                 "END:VEVENT", "END:VCALENDAR", string.Empty);
             return "data:text/calendar;charset=utf-8," + Uri.EscapeDataString(body);
         }
     }
+
+    // DEC-253 (#7429): the file and the Google link point at the class in FlowOS and say «онлайн · FlowOS» for an online one — never the room link, which opens by the rules of the window (INV-SCH-012).
+    private string ClassLink => $"{PublicSite.Origin(Nav.BaseUri).TrimEnd('/')}/me/event/{_model!.SlotId}";
+    private string CalendarDescription => $"{(BookedOnline ? Localizer["Detail.FactOnline"].Value + " · " : string.Empty)}FlowOS\n{ClassLink}";
 
     private static string IcsEscape(string text) =>
         text.Replace("\\", "\\\\").Replace(";", "\\;").Replace(",", "\\,").Replace("\r", string.Empty).Replace("\n", "\\n");
