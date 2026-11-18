@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Memberships.Application.Queries;
+
+// DEC-417 (#9266) — every read is keyed by the owner (the teacher's platform actor) or by the student's own id, never by a
+// tenant: a teacher's package has none, and no method here can be asked for a studio's row.
+public interface ITeacherMembershipRepository
+{
+    Task<TeacherMembershipPlan?> FindPlanAsync(MembershipPlanId id, PlatformActorId teacherId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TeacherMembershipPlan>> GetPlansAsync(PlatformActorId teacherId, CancellationToken cancellationToken);
+
+    Task<TeacherMembership?> FindAsync(MembershipId id, PlatformActorId teacherId, CancellationToken cancellationToken);
+
+    // The packages the teacher sold to the given students — one round trip for a whole page of «Мої учні» (D27-T6).
+    Task<IReadOnlyList<TeacherMembership>> GetSoldToAsync(
+        PlatformActorId teacherId, IReadOnlyCollection<PlatformActorId> studentIds, CancellationToken cancellationToken);
+
+    // A student's own packages, from every teacher — self-service, the caller passes their own id.
+    Task<IReadOnlyList<TeacherMembership>> GetHeldByAsync(PlatformActorId studentId, CancellationToken cancellationToken);
+
+    Task AddPlanAsync(TeacherMembershipPlan plan, CancellationToken cancellationToken);
+
+    Task AddAsync(TeacherMembership membership, CancellationToken cancellationToken);
+
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}

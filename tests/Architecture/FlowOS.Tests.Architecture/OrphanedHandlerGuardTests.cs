@@ -87,6 +87,12 @@ public sealed class OrphanedHandlerGuardTests
     // first reading would have thrown away an open Feature's application layer, tests and all.
     private static readonly Dictionary<string, string> KnownOrphans = new(StringComparer.Ordinal)
     {
+        // #9266 (DEC-417): a teacher's own packages, layer 3 of the stack. The commands are the application half of «створити план /
+        // продати / списати візит»; their callers are the package form and the redemption path on a studio-less class (the
+        // StudioLessOccurrence flag, #7393), which are the later layers of this same issue — they leave this list when wired.
+        ["CreateTeacherMembershipPlanHandler"] = "#9266 — the teacher's package form calls it (later layer of the same stack)",
+        ["SellTeacherMembershipHandler"] = "#9266 — the sale step and the payment to the teacher's payee call it (later layer of the same stack)",
+        ["RedeemTeacherMembershipVisitHandler"] = "#9266 — the redemption of a visit on the teacher's own class calls it (later layer of the same stack)",
         // #7464 (DEC-270): the demand of a space is read here; its caller is the surface #7469 («Попит», the two groups and «Створити»), which this task blocks.
         // ── #2559, the original nineteen ──────────────────────────────────────────────────────────────
         // PromoteFromWaitlistHandler came OFF this list when it was wired: BookingCancelled now says which

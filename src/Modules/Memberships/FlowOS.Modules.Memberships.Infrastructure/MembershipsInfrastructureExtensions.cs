@@ -6,6 +6,7 @@ using FlowOS.Modules.Memberships.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FlowOS.Modules.Memberships.Infrastructure;
 
@@ -26,6 +27,15 @@ public static class MembershipsInfrastructureExtensions
 
         // DEC-417 (#9266) — the account merge's emptiness probe for a teacher's packages.
         services.AddScoped<IEmptinessProbe, PlatformAdmin.TeacherMembershipsEmptinessProbe>();
+        // DEC-417 (#9266) — a teacher's own packages; the repository is registered with its handlers, whose first caller is the
+        // «Мої учні» row (layer 4 of the stack) and the teacher's package form.
+        services.AddScoped<ITeacherMembershipRepository, TeacherMembershipRepository>();
+        services.AddScoped<CreateTeacherMembershipPlanHandler>();
+        services.AddScoped<SellTeacherMembershipHandler>();
+        services.AddScoped<RedeemTeacherMembershipVisitHandler>();
+        services.AddScoped<GetTeacherMembershipsForStudentsHandler>();
+        services.AddScoped<GetTeacherMembershipPlansHandler>();
+        services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IMembershipRepository, MembershipRepository>();
         // #3731 — registered in the same commit as its first caller (the admin plan-management client),
         // per #3096's rule. MembershipPlan's commands/queries shipped in #3729 with nothing calling them.
