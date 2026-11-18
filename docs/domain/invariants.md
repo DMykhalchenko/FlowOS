@@ -935,6 +935,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `membership.frozen`
 
+### INV-MEM-016
+- Context: Memberships
+- Aggregate: Membership
+- Rule: A membership issued from a plan with a pause allowance (`PauseDaysAllowed`, DEC-418) may be paused only while some of the allowance is left (`membership.pause_not_allowed`), and resuming it moves its last valid day later by the calendar days actually paused, capped at the allowance that was left; the days given are never more than the allowance, summed over every pause. A membership with no rule (allowance `null`) is unchanged: its pause has no limit and does not move the term. #10847.
+- Severity: High
+- Error Code: membership.pause_not_allowed, membership.plan_pause_invalid
+
 ### INV-MEM-003
 - Context: Memberships
 - Aggregate: Membership

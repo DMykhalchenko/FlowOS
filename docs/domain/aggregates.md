@@ -387,6 +387,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - membership cannot be used outside validity window
   - consumed visits cannot exceed allowance
   - suspend/resume transitions follow the table below
+  - a membership issued from a plan with a pause allowance can be paused only while some of it is left, and a resume moves `ValidUntil` later by the days actually paused, capped at what was left (INV-MEM-016, DEC-418); no allowance = the old behaviour
   - a visit is drawn once per attendance (`AttendanceId` alone is the dedupe key — the aggregate checks it, and the unique index on `attendance_id` backs it across memberships)
 - Behaviors:
   - create (issue) a membership — it is born Active and raises `MembershipActivated`
@@ -428,6 +429,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - create/update the sellable terms
   - withdraw from sale / return to sale — deliberately non-cascading: memberships already issued keep their own copied terms
   - derive the validity window and initial visit balance a `Membership` is issued with
+  - set its pause allowance (`PauseDaysAllowed`, `int?`: null = no rule, 0 = no pause, 1–365 days; DEC-418) with `SetPauseAllowance`, separate from the other terms so an edit form that does not know it cannot clear it; copied plan → purchase → membership like every term
   - declare what the plan «діє на» (#7409, DEC-241) — `PlanScope`, a bit set {Group=1, Individual=2, Online=4, EventsAndWorkshops=8, Offsite=16} replacing the old flag (`CoversIndividualSessions` is now its Individual bit; the migration maps the flag to Group|Individual, everything else to Group). A scope applying to nothing is refused (`membership.plan_scope_invalid`). Booking compares it with the class's areas — type (class/series → Group, individual → Individual, masterclass → EventsAndWorkshops) plus Online by format — and ANY shared area covers (`PlanScopes.Covers`), so a plan that covered an online group class before still does; refusal is `membership.does_not_cover_class` (`…_individual_session` for an individual one). Offsite is stored and not applied until the class has a place (#7346). The areas are copied plan → `MembershipPurchase` → `Membership` like every term, and — the older text —  copied plan → `MembershipPurchase` → `Membership` at issue time like every other term, so a later edit never changes what is already held. Booking honours it (#6812): an individual session draws only a membership that covers them — `GetUsableMembershipsQuery.ForIndividualSession` filters the choice, and `MembershipValidationAdapter` refuses a non-covering one with `membership.does_not_cover_individual_session` as a backstop. Whether a slot is individual is resolved server-side from the slot (`SlotFormatLookup`), never reported by the caller.
 - Events:
   - MembershipPlanCreated

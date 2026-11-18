@@ -156,7 +156,8 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
             // expire on the same day. The payment's own timestamp, not UtcNow: a redelivered or slowly
             // drained event must not order this purchase after one that was genuinely bought later.
             purchasedAt: payload.OccurredAt,
-            scope: purchase.Scope);
+            scope: purchase.Scope,
+            pauseDaysAllowed: purchase.PauseDaysAllowed);
 
         await _memberships.AddAsync(membership, cancellationToken).ConfigureAwait(false);
         purchase.Complete(membership.Id, DateTimeOffset.UtcNow);

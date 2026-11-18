@@ -12,11 +12,12 @@ public sealed record MembershipPlanDto(
     int ValidityDays,
     long PriceKopecks,
     bool IsActive,
-    PlanScope Scope = PlanScopes.Default)
+    PlanScope Scope = PlanScopes.Default,
+    int? PauseDaysAllowed = null)
 {
     public bool CoversIndividualSessions => Scope.HasFlag(PlanScope.Individual);
 
     public static MembershipPlanDto From(MembershipPlan p) => new(
         p.Id.Value, p.Name, p.VisitCount, p.IsUnlimited,
-        p.ValidityDays, p.PriceKopecks, p.IsActive, p.Scope);
+        p.ValidityDays, p.PriceKopecks, p.IsActive, p.Scope, p.PauseDaysAllowed);
 }

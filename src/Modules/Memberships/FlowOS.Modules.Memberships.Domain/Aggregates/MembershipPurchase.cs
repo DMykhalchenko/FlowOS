@@ -46,6 +46,9 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
     /// <inheritdoc cref="MembershipPlan.CoversIndividualSessions"/>
     public PlanScope Scope { get; private set; }
 
+    // DEC-418 (#10847) — the plan's pause allowance, snapshotted at request time like every other term.
+    public int? PauseDaysAllowed { get; private set; }
+
     /// <inheritdoc cref="MembershipPlan.CoversIndividualSessions"/>
     public bool CoversIndividualSessions => Scope.HasFlag(PlanScope.Individual);
 
@@ -90,6 +93,7 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
             ValidityDays = plan.ValidityDays,
             PriceKopecks = plan.PriceKopecks,
             Scope = plan.Scope,
+            PauseDaysAllowed = plan.PauseDaysAllowed,
             Status = MembershipPurchaseStatus.Requested,
             RequestedAt = now,
         };

@@ -18,7 +18,8 @@ public sealed record CreateMembershipPlanCommand(
     bool IsUnlimited,
     int ValidityDays,
     long PriceKopecks,
-    PlanScope Scope = PlanScopes.Default);
+    PlanScope Scope = PlanScopes.Default,
+    int? PauseDaysAllowed = null);
 
 public sealed class CreateMembershipPlanHandler
 {
@@ -29,7 +30,7 @@ public sealed class CreateMembershipPlanHandler
     {
         var plan = MembershipPlan.Create(
             command.TenantId, command.Name, command.VisitCount,
-            command.IsUnlimited, command.ValidityDays, command.PriceKopecks, command.Scope);
+            command.IsUnlimited, command.ValidityDays, command.PriceKopecks, command.Scope, command.PauseDaysAllowed);
         await _repository.AddAsync(plan, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return MembershipPlanDto.From(plan);

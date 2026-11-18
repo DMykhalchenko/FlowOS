@@ -26,14 +26,18 @@ public sealed record MembershipDto(
     // #8314 (D52-M3) — «закінчується» by the ONE rule (Membership.IsExpiringOn), answered for the same studio's day; null when no day was given.
     bool? IsExpiring = null,
     // #8314 — how many visits the membership has already taken; set by the window read only, which loads them (null elsewhere is not «none»).
-    int? ConsumedVisits = null)
+    int? ConsumedVisits = null,
+    // DEC-418 (#10847) — the pause allowance copied from the plan and the days of it already given to the term; null allowance = no rule.
+    int? PauseDaysAllowed = null,
+    int PauseDaysUsed = 0)
 {
     public bool CoversIndividualSessions => Scope.HasFlag(PlanScope.Individual);
 
     public static MembershipDto From(Membership m) => new(
         m.Id.Value, m.ClientId.Value, m.PlanName,
         m.RemainingVisits, m.Status.ToString(),
-        m.ValidFrom, m.ValidUntil, m.IsUnlimited, m.Scope);
+        m.ValidFrom, m.ValidUntil, m.IsUnlimited, m.Scope,
+        PauseDaysAllowed: m.PauseDaysAllowed, PauseDaysUsed: m.PauseDaysUsed);
 
     public static MembershipDto From(Membership m, DateOnly studioToday) =>
         From(m) with { IsValidToday = m.IsValidOn(studioToday), HasLapsed = m.HasLapsedOn(studioToday), IsExpiring = m.IsExpiringOn(studioToday) };
