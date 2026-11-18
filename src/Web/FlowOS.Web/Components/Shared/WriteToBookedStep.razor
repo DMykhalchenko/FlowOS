@@ -26,6 +26,13 @@
     }
     else if (_view is { } view)
     {
+        @* Board Broadcast (#9418): «Написати записаним» and under it «Назва · день, час» — the step is its own sheet and carries its own head, no person head, no class card, no price (#10770). *@
+        <h2 class="wtb-title">@Localizer["Detail.WriteToBooked.Title"]</h2>
+        @if (About is { StartUtc: { } aboutStart } about)
+        {
+            <p class="wtb-about" data-testid="wtb-about">@about.Title · @WhenOf(aboutStart)</p>
+        }
+
         <div class="wtb-to">
             <span class="wtb-to-label">@Localizer["Detail.WriteToBooked.To"]</span>
             <span class="wtb-to-count">@ProfileMetaFormatter.Plural(Localizer, "Detail.WriteToBooked.People", view.WithAccount + view.WithoutAccount)</span>

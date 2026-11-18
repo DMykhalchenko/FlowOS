@@ -8510,6 +8510,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-where"));
         Assert.Empty(cut.FindAll(".ev-price-head"));
         Assert.Empty(cut.FindAll("[data-testid=ev-step-context]"));   // the broadcast sheet draws its own class line
+        Assert.Equal("Write to the booked", cut.Find(".wtb-title").TextContent);   // the board Broadcast head: its own title and «Назва · день, час»
+        Assert.Contains("Вечірня віньяса", cut.Find("[data-testid=wtb-about]").TextContent);
     }
 
     // #10770 (board EventOwnerPast) — the owner of a class that is over reads the finished owner view with who came, not the old body's list and not the view of a class still to come.
