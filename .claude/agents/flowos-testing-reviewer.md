@@ -69,7 +69,7 @@ states section — check its test coverage too, just don't expect to find it lis
 - Coverage governance: gap identification, threshold compliance, priority ordering.
 - Architecture testing: boundary enforcement, module isolation tests.
 - Tenant isolation testing: tenant data separation, cross-tenant access prevention.
-- Quality gate review: actual test evidence — `dev.ps1 test`/`ci`/`coverage` output or the daemon's `flowos/ci` PR check, not `dev.ps1 fast` alone (build-only, per the `flowos-build` skill — it never runs tests) — plus pre-commit/pre-push hook alignment.
+- Quality gate review: actual test evidence — `dev.ps1 test`/`ci`/`coverage` output or the PR's `ci` check (`flowos pr checks <N>`; which context gates `main` moves — `AGENTS.md` → *GitHub access*), not `dev.ps1 fast` alone (build-only, per the `flowos-build` skill — it never runs tests) — plus pre-commit/pre-push hook alignment.
 - E2E/UI testing: profile coverage, infrastructure pattern compliance, baseline hygiene.
 
 ## Output format
@@ -79,7 +79,7 @@ Return exactly these sections:
 1. `## Test Coverage Assessment` — coverage by layer (domain unit, integration, architecture, E2E). Gaps with severity.
 2. `## Rule Violations` — each violation: rule, location, description.
 3. `## Missing Tests` — specific tests required before the PR or feature is merge-ready.
-4. `## Quality Gate Status` — actual test evidence (`./dev.ps1 test`/`ci`/`coverage`, or the `flowos/ci` PR check — `fast` alone proves build only, not tests), pre-commit hook status.
+4. `## Quality Gate Status` — actual test evidence (`./dev.ps1 test`/`ci`/`coverage`, or the PR's `ci` check (`flowos pr checks <N>`) — `fast` alone proves build only, not tests), pre-commit hook status.
 5. `## E2E Assessment` — profile coverage, infrastructure pattern compliance (AuthHelper, TraceHelper, E2ESeedFixture), baseline hygiene. Omit section if no E2E files changed.
 6. `## Recommendations` — non-blocking improvements for test quality or coverage.
 
