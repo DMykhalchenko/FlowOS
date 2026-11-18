@@ -128,7 +128,7 @@ Three ways this goes wrong, all observed (#2504):
 
 Confirm you are actually subscribed: the watch echoes back the **first** message you send (`→ you ✓ sent …`). If that first send does not echo, you are not receiving.
 
-The echo stops there, and read receipts (`✓ read by <peer>`) are no longer printed at all — flowos-ops#918. Both were measured as noise: 5 receipts and 3 echoes against 2 actionable messages in one evening's stream, and every line the watch prints reaches this session as an event, so a receipt costs a model invocation to learn that someone read something. Neither is a lost signal: the subscription question is settled by the first echo and cannot change afterwards without the stream dropping (which the watch announces on its own), and a peer's *reply* — not a receipt — is the acknowledgement that matters. `flowos msg watch --receipts` brings the receipts back if you ever need them.
+Read receipts and the repeat echo are not printed (flowos-ops#918): the first echo settles the subscription; `flowos msg watch --receipts` brings receipts back. Evidence: [`docs/process/coordination-watch-details.md`](docs/process/coordination-watch-details.md).
 
 #### One monitor, and it is this one (owner ruling, 2026-08-02)
 
@@ -137,21 +137,13 @@ chat — `flowos/ci` results per branch, `deploy.passed`/`deploy.failed`, `pipel
 stuck-agent alerts — **arrives here already**. Polling any of it a second time is duplicated work that
 costs context on every tick and tells you nothing the watch will not.
 
-Measured on the session that produced this rule: **29 `Monitor` tasks started, every one of them an
-ad-hoc wait** (`until … done` loops for CI, for test runs, for a dev server), while the same CI verdicts
-landed in the watch as `✅ flowos/ci on <branch> — ci passed`. Three PRs were polled in a loop for results
-that were being delivered anyway.
+(Measured: 29 ad-hoc `Monitor` tasks in one session while the chat already carried every verdict — [`docs/process/coordination-watch-details.md`](docs/process/coordination-watch-details.md).)
 
 So:
 
 - **Waiting for something the chat reports → do nothing.** The watch will say it. `flowos pr checks <N>`
   once, when the notification arrives, is the whole interaction.
-- **Never wait in the foreground at all — not even briefly.** A `sleep N; <check>` blocks the session for
-  N seconds and produces nothing; it is a wait wearing a command's clothes. This bullet exists because the
-  first version of this rule only chose *between two background mechanisms* and so never forbade the
-  foreground case — and its author wrote a `sleep 10; gh pr view …` within the hour, caught by the owner,
-  not by the rule. The harness had already blocked a longer `sleep`; the short one passed only for being
-  under a threshold. **A rule that a smaller instance slips under is not yet the rule.**
+- **Never wait in the foreground at all — not even briefly.** A `sleep N; <check>` blocks the session and produces nothing. A rule that a smaller instance slips under is not yet the rule ([`docs/process/coordination-watch-details.md`](docs/process/coordination-watch-details.md)).
 - **Then pick the mechanism by shape, not by habit.** A local one-shot ("tell me when the build
   finishes") → `Bash` with `run_in_background`: it re-invokes you when it exits. A *stream* of events, or
   a poll of external state nobody will notify you about → `Monitor`. Using `Monitor` for a single
