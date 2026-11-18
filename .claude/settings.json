@@ -274,6 +274,31 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/truncation-warn.sh"
+          },
+          {
+            "type": "command",
+            "if": "Bash(flowos issue start *)",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh"
+          },
+          {
+            "type": "command",
+            "if": "Bash(flowos issue finish *)",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh"
+          },
+          {
+            "type": "command",
+            "if": "Bash(flowos pr open *)",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh"
+          },
+          {
+            "type": "command",
+            "if": "Bash(git commit *)",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh"
+          },
+          {
+            "type": "command",
+            "if": "Bash(git push *)",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh"
           }
         ]
       },

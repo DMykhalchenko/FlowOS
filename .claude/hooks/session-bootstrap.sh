@@ -227,5 +227,5 @@ fi
 # about. Only --diff and --pr-comments still do anything; trust `flowos issue get --help` over this
 # line if it drifts again.
 emit "  • pair mode: only if the owner says so in chat — then read docs/process/pair-mode.md (standing orders for working with a partner)"
-emit "  Then load the task: flowos issue get <N> --diff --pr-comments"
+emit "  Take a task: flowos plan next --agent <your-session-name> (claims the next one) | flowos issue get <N> --diff --pr-comments, then flowos issue start <N> (create one: flowos issue create \"<title>\" --type task|bug --domain domain:<x> --parent <N> --milestone \"<M>\" --objective … --dod …). After start, commit, push and PR hints appear once each as you go."
 exit 0
