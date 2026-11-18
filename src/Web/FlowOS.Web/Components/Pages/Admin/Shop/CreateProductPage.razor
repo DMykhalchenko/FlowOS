@@ -26,7 +26,7 @@
                  ParentHref="/admin/shop/products"
                  OnSave="SaveFromDock"
                  SaveLabel="@SaveLabel"
-                 CanSave="@(!_isLoading)"
+                 CanSave="@(!_isLoading && !_editLoading && !_loadFailed)"
                  OnDelete="@(IsEdit ? RequestDiscontinue : null!)"
                  DeleteLabel="@(IsEdit ? Localizer["EditProduct.Discontinue"].Value : null)">
 
