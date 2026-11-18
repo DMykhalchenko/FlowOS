@@ -49,8 +49,8 @@
                 <span class="mbd-row-rt">@VisitsValue</span>
             </div>
         }
-        @* Boards MembershipSheetPause (DEC-418, ratified in #10862) and the sheet boards (#10847): the last fact row, after the term and the visits; days used are the stored ones (a running pause counts when it ends). A membership with no pause rule has no row. *@
-        @if (Membership.PauseDaysAllowed is { } pauseAllowed)
+        @* Boards MembershipSheetPause (DEC-418, ratified in #10862) and the sheet boards (#10847): the last fact row, after the term and the visits; days used are the stored ones (a running pause counts when it ends). A membership with no pause rule, or whose plan sells no pause (0), has no row. *@
+        @if (Membership.PauseDaysAllowed is > 0 and var pauseAllowed)
         {
             <div class="mbd-row">
                 <span class="mbd-row-tx">@Localizer["Membership.Pause"]</span>

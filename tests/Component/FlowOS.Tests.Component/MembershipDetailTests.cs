@@ -89,6 +89,18 @@ public sealed class MembershipDetailTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AMembershipWhosePlanSellsNoPause_HasNoPauseRow()
+    {
+        var cut = Render<MembershipDetail>(p => p
+            .Add(c => c.Membership, new TenantMembershipView(
+                Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "8 visits", "Active", 3,
+                new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 30, 0, 0, 0, TimeSpan.Zero), PauseDaysAllowed: 0))
+            .Add(c => c.TenantId, Guid.NewGuid()));
+
+        Assert.DoesNotContain("Pause", cut.Markup);
+    }
+
+    [Fact]
     public void AMembershipWithoutAPauseRule_HasNoPauseRow()
     {
         var cut = RenderDetail("Suspended", remaining: 3);
