@@ -22,6 +22,23 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         new(new PlatformActorId(Guid.NewGuid()), name, null, PersonRelation.Client, false, false, channelOpen,
             Now.AddDays(-daysSince), daysSinceLastAct is { } d ? Now.AddDays(-d) : null, acts, []);
 
+    private int _failingReads;
+
+    // #10732 (audit class К5) — a failed read is an error with a retry, never a bare paragraph; the retry shows the list once the read works.
+    [Fact]
+    public void WhenTheReadFails_ShowsAnErrorWithARetry_ThenTheRetryShowsTheList()
+    {
+        _failingReads = 1;
+        var cut = RenderPage([Row("Marta", 90, 1)]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert] button")));
+        Assert.DoesNotContain("Marta", cut.Markup);
+
+        cut.Find("[role=alert] button").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Marta", cut.Markup));
+    }
+
     [Fact]
     public void SegmentsAreCountedByTheOneThreshold_AndAPersonWhoNeverAttendedIsInNone()
     {
@@ -43,7 +60,7 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(IReadOnlyList<PersonRowDto> students, int followers = 0)
     {
         Services.AddSingleton<TimeProvider>(new FixedClock(Now));
-        Services.AddScoped<IPeopleClient>(_ => new FakePeople(students, followers));
+        Services.AddScoped<IPeopleClient>(_ => new FakePeople(students, followers) { FailingReads = _failingReads });
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
@@ -199,8 +216,11 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
 
     private sealed class FakePeople(IReadOnlyList<PersonRowDto> students, int followers) : IPeopleClient
     {
+        // #10732 — the first N reads fail, so the error state and its retry can be tested.
+        public int FailingReads { get; set; }
+
         public Task<PeoplePageDto> GetTeacherPeopleAsync(PlatformActorId teacherId, PeopleQuery query, CancellationToken cancellationToken) =>
-            Task.FromResult(query.Relation == PeopleRelationFilter.Followers
+            FailingReads > 0 && FailingReads-- > 0 ? throw new InvalidOperationException("read failed") : Task.FromResult(query.Relation == PeopleRelationFilter.Followers
                 ? new PeoplePageDto([], 0, new PeopleCountsDto(students.Count, 0, followers, 0, 0))
                 : new PeoplePageDto(students, students.Count, new PeopleCountsDto(students.Count, 0, followers, 0, 0)));
 
