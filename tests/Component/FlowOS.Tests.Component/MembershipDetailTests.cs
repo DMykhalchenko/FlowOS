@@ -69,6 +69,33 @@ public sealed class MembershipDetailTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".mbd-row"));
     }
 
+    // Boards MembershipSheet / MembershipSheetSuspended (#10847): the days of the plan's allowance used, under «Чинний до».
+    [Theory]
+    [InlineData("Active", 3, 7, 4)]
+    [InlineData("Suspended", 5, 14, 9)]
+    [InlineData("Active", 7, 7, 0)]
+    public void APlanWithAPauseAllowance_ShowsTheUsedDaysAndWhatIsLeft_UnderTheTerm(string status, int used, int allowed, int left)
+    {
+        var cut = Render<MembershipDetail>(p => p
+            .Add(c => c.Membership, new TenantMembershipView(
+                Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "8 visits", status, 3,
+                new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 30, 0, 0, 0, TimeSpan.Zero), PauseDaysAllowed: allowed, PauseDaysUsed: used))
+            .Add(c => c.TenantId, Guid.NewGuid()));
+
+        var rows = cut.FindAll(".mbd-row");
+        var pause = Assert.Single(rows, r => r.QuerySelector(".mbd-row-tx")!.TextContent.Trim() == "Pause");
+        Assert.Same(rows[^1], pause);
+        Assert.Equal($"Used {used} of {allowed} days · {left} left", pause.QuerySelector(".mbd-row-rt")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public void AMembershipWithoutAPauseRule_HasNoPauseRow()
+    {
+        var cut = RenderDetail("Suspended", remaining: 3);
+
+        Assert.DoesNotContain("Pause", cut.Markup);
+    }
+
     [Fact]
     public void ASpentMembership_CarriesTheSpentBadge_AndAnActiveOneWithVisitsDoesNot()
     {

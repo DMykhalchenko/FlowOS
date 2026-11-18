@@ -49,6 +49,14 @@
                 <span class="mbd-row-rt">@VisitsValue</span>
             </div>
         }
+        @* Boards MembershipSheetPause (DEC-418, ratified in #10862) and the sheet boards (#10847): the last fact row, after the term and the visits; days used are the stored ones (a running pause counts when it ends). A membership with no pause rule has no row. *@
+        @if (Membership.PauseDaysAllowed is { } pauseAllowed)
+        {
+            <div class="mbd-row">
+                <span class="mbd-row-tx">@Localizer["Membership.Pause"]</span>
+                <span class="mbd-row-rt">@string.Format(CultureInfo.CurrentCulture, Localizer["Membership.PauseDays"].Value, Membership.PauseDaysUsed, pauseAllowed, Math.Max(0, pauseAllowed - Membership.PauseDaysUsed))</span>
+            </div>
+        }
     </div>
 
     @* #6726 — the sheet grammar: the membership's state is the badge row, not the hero's context line (which also

@@ -907,6 +907,12 @@
   <data name="CreateMembershipPlan.PriceUah" xml:space="preserve">
     <value>Ціна (грн)</value>
   </data>
+  <data name="CreateMembershipPlan.PauseDays" xml:space="preserve">
+    <value>Пауза, днів</value>
+  </data>
+  <data name="CreateMembershipPlan.PauseHint" xml:space="preserve">
+    <value>0 — без паузи. Пауза продовжує строк на стільки днів, скільки вона тривала.</value>
+  </data>
   <data name="CreateMembershipPlan.CreatePlan" xml:space="preserve">
     <value>Створити</value>
   </data>
