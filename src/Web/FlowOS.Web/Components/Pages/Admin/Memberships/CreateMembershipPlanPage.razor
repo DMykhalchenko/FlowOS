@@ -46,6 +46,17 @@
             <p class="@MessageClass" role="status">@_message</p>
         }
 
+        @* #10732 (audit class К5) — an edit shows a skeleton while the plan loads and an error with a retry when the read fails, never the empty form. *@
+        @if (_editLoading)
+        {
+            <FlowSkeleton Lines="4" />
+        }
+        else if (_loadFailed)
+        {
+            <FlowErrorState Title="@Localizer["EditMembershipPlan.LoadError"]" OnRetry="RetryLoadAsync" />
+        }
+        else
+        {
         <section aria-label="@Localizer["CreateMembershipPlan.FormAria"]">
             <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
                 <DataAnnotationsValidator />
@@ -112,6 +123,7 @@
                                Filled="true" />
             </EditForm>
         </section>
+        }
     }
 </FlowCreatePanel>
 
@@ -123,6 +135,8 @@
     [Parameter] public Guid PlanId { get; set; }
     private bool IsEdit => PlanId != Guid.Empty;
     private bool _editLoaded;
+    private bool _editLoading;
+    private bool _loadFailed;
 
     private string? _message;
     private bool _isSuccess;
@@ -183,6 +197,7 @@
     {
         _editContext = new EditContext(_model);
         _serverErrors = new ServerFieldErrors(_editContext);
+        _editLoading = IsEdit;
     }
 
     // D45-V8 (#7650): a refusal that belongs to a field is drawn under it. Only the fields that are drawn NOW are mapped — the
@@ -204,6 +219,18 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        try
+        {
+            await ResolveAndLoadAsync();
+        }
+        finally
+        {
+            _editLoading = false;
+        }
+    }
+
+    private async Task ResolveAndLoadAsync()
+    {
         _tenantId = await ResolveTenantAsync();
         _forbidden = _tenantId is null;
 
@@ -214,9 +241,21 @@
     private async Task LoadForEditAsync(TenantId tenantId)
     {
         _editLoaded = true;
-        // activeOnly: false — an edit must be able to load a withdrawn plan too.
-        var plans = await MembershipClient.GetPlansAsync(tenantId, activeOnly: false, CancellationToken.None);
-        var plan = plans.FirstOrDefault(p => p.Id == PlanId);
+        _loadFailed = false;
+        FlowOS.Modules.Memberships.Application.Queries.MembershipPlanDto? plan;
+        try
+        {
+            // activeOnly: false — an edit must be able to load a withdrawn plan too.
+            var plans = await MembershipClient.GetPlansAsync(tenantId, activeOnly: false, CancellationToken.None);
+            plan = plans.FirstOrDefault(p => p.Id == PlanId);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Loading membership plan {PlanId} for edit failed for tenant {TenantId}", PlanId, tenantId);
+            _loadFailed = true;
+            return;
+        }
+
         if (plan is null)
         {
             _isSuccess = false;
@@ -232,6 +271,22 @@
         _scope = plan.Scope;
         _isActive = plan.IsActive;
         _loadedIsActive = plan.IsActive;
+    }
+
+    private async Task RetryLoadAsync()
+    {
+        if (_tenantId is not { } tenantId)
+            return;
+
+        _editLoading = true;
+        try
+        {
+            await LoadForEditAsync(tenantId);
+        }
+        finally
+        {
+            _editLoading = false;
+        }
     }
 
     private async Task SaveFromDock()

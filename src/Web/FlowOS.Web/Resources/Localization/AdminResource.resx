@@ -9937,4 +9937,7 @@
   <data name="EditProduct.LoadError" xml:space="preserve">
     <value>Could not load the product</value>
   </data>
+  <data name="EditMembershipPlan.LoadError" xml:space="preserve">
+    <value>Could not load the membership plan</value>
+  </data>
 </root>
