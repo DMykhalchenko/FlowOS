@@ -8,6 +8,8 @@ using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Admin;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -240,8 +242,41 @@ public sealed class CollaborationClient : ICollaborationClient
         CollaborationId id, string reasonCode, CollaborationParty endedBy, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
+
+        // #7438 — the future classes of the teacher are Scheduling's; Practitioner cannot see them, and the Web layer is where the two modules meet (ADR-0015).
+        var futureClasses = await CountFutureClassesAsync(scope.ServiceProvider, id, cancellationToken).ConfigureAwait(false);
+        if (futureClasses > 0)
+            throw new CollaborationEndHasFutureClassesException(futureClasses);
+
         var handler = scope.ServiceProvider.GetRequiredService<EndCollaborationHandler>();
         return await handler.HandleAsync(new EndCollaborationCommand(id, reasonCode, endedBy), cancellationToken).ConfigureAwait(false);
+    }
+
+    // The classes that have not started and are led by the collaborating teacher in this space: through the roster row linked to their actor and, for a
+    // collaboration not yet accepted, the row the invitation targets. An unknown collaboration counts none — the handler answers not_found.
+    private static async Task<int> CountFutureClassesAsync(IServiceProvider services, CollaborationId id, CancellationToken cancellationToken)
+    {
+        var collaboration = await services.GetRequiredService<IStudioCollaborationRepository>().FindAsync(id, cancellationToken).ConfigureAwait(false);
+        if (collaboration is null)
+            return 0;
+
+        var roster = services.GetRequiredService<IStudioInstructorRepository>();
+        var instructorIds = (await roster.GetByLinkedActorIdsAsync([collaboration.PractitionerActorId], cancellationToken).ConfigureAwait(false))
+            .Where(i => i.TenantId == collaboration.TenantId)
+            .Select(i => i.Id)
+            .ToHashSet();
+        if (collaboration.TargetStudioInstructorId is { } target
+            && await roster.FindAsync(new StudioInstructorId(target), collaboration.TenantId, cancellationToken).ConfigureAwait(false) is { } targeted)
+        {
+            instructorIds.Add(targeted.Id);
+        }
+
+        var slots = services.GetRequiredService<IScheduleSlotRepository>();
+        var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
+        var count = 0;
+        foreach (var instructorId in instructorIds)
+            count += await slots.CountFutureForInstructorAsync(collaboration.TenantId, instructorId, now, cancellationToken).ConfigureAwait(false);
+        return count;
     }
 
     public async Task<CollaborationDto> GrantPorukaAsync(
