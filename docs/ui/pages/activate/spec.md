@@ -23,6 +23,8 @@ Title «Вітаємо, {first name}» (`--display`, Cormorant 24/600; 30 at 144
 
 ## Behaviour
 
+- **The same block in «Актуальне» (#7363, D16-E2).** A student whose feed is empty over the last ten years and the next year sees `FirstLaunchBlock` — the title, «З чого почнемо?», the three rows and the later line — instead of the plain empty phrase; one booking or class removes it. «Стати викладачем» there is a link to this page, where the sheet opens.
+
 - Reads roles off the cascading `AuthenticationState` (`FlowOSRoles.Teacher` / `FlowOSRoles.Host`).
 - **Teacher card:**
   - Not yet a teacher → the row opens the **BecomeTeacher sheet** ([`BecomeTeacherSheet`](../../components/BecomeTeacherSheet/spec.md), #8497): «Що викладаєте», «Публічна сторінка», «Де» as line rows that open in place, one confirm key. A phone shows a bottom sheet with the key in the dock; from 1024 px the page becomes the teacher's pitch on the left and the sheet's rows as a panel on the right (`DeskBecomeTeacher`), the key in the panel. The key posts `POST /account/activate-teacher` with the chosen disciplines, address and city (a full-page POST: it refreshes the auth cookie).
