@@ -51,11 +51,12 @@ internal static class MembershipEndpoints
             [FromBody] SuspendMembershipRequest request,
             ClaimsPrincipal user,
             SuspendMembershipHandler handler,
+            StudioTime studioTime,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
-            var dto = await handler.HandleAsync(new SuspendMembershipCommand(tenantId, new MembershipId(id), request.ReasonCode), ct);
+            var dto = await handler.HandleAsync(new SuspendMembershipCommand(tenantId, new MembershipId(id), request.ReasonCode, DateOnly.FromDateTime(studioTime.Today)), ct);
             return Results.Ok(dto);
         });
 

@@ -13,6 +13,8 @@ public sealed class MembershipPauseAllowanceTests
 {
     private static readonly DateTimeOffset Start = new(2026, 11, 1, 10, 0, 0, TimeSpan.Zero);
 
+    private static DateOnly Day(int offset) => DateOnly.FromDateTime(Start.AddDays(offset).UtcDateTime);
+
     private static Membership NewMembership(int? allowance) =>
         Membership.Create(TenantId.New(), MembershipClientId.New(), "Базовий", 8,
             Start, Start.AddDays(29), pauseDaysAllowed: allowance);
@@ -76,8 +78,8 @@ public sealed class MembershipPauseAllowanceTests
         var m = NewMembership(allowance: 7);
         var until = m.ValidUntil;
 
-        m.Suspend("holiday", Start.AddDays(5));
-        m.Resume(Start.AddDays(8));
+        m.Suspend("holiday", Day(5));
+        m.Resume(Start.AddDays(8), Day(8));
 
         Assert.Equal(until.AddDays(3), m.ValidUntil);
         Assert.Equal(3, m.PauseDaysUsed);
@@ -93,8 +95,8 @@ public sealed class MembershipPauseAllowanceTests
         var m = NewMembership(allowance: 7);
         var until = m.ValidUntil;
 
-        m.Suspend("holiday", Start.AddDays(2));
-        m.Resume(Start.AddDays(22));
+        m.Suspend("holiday", Day(2));
+        m.Resume(Start.AddDays(22), Day(22));
 
         Assert.Equal(until.AddDays(7), m.ValidUntil);
         Assert.Equal(7, m.PauseDaysUsed);
@@ -105,10 +107,10 @@ public sealed class MembershipPauseAllowanceTests
     public void Suspend_WithTheAllowanceUsedUp_IsRefused()
     {
         var m = NewMembership(allowance: 7);
-        m.Suspend("holiday", Start.AddDays(2));
-        m.Resume(Start.AddDays(9));
+        m.Suspend("holiday", Day(2));
+        m.Resume(Start.AddDays(9), Day(9));
 
-        var ex = Assert.Throws<InvalidOperationException>(() => m.Suspend("again", Start.AddDays(12)));
+        var ex = Assert.Throws<InvalidOperationException>(() => m.Suspend("again", Day(12)));
 
         Assert.Equal("membership.pause_not_allowed", ex.Message);
         Assert.Equal(MembershipStatus.Active, m.Status);
@@ -119,7 +121,7 @@ public sealed class MembershipPauseAllowanceTests
     {
         var m = NewMembership(allowance: 0);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => m.Suspend("holiday", Start.AddDays(2)));
+        var ex = Assert.Throws<InvalidOperationException>(() => m.Suspend("holiday", Day(2)));
 
         Assert.Equal("membership.pause_not_allowed", ex.Message);
     }
@@ -128,11 +130,11 @@ public sealed class MembershipPauseAllowanceTests
     public void Resume_TwiceInARow_GrantsOnce()
     {
         var m = NewMembership(allowance: 7);
-        m.Suspend("holiday", Start.AddDays(2));
-        m.Resume(Start.AddDays(5));
+        m.Suspend("holiday", Day(2));
+        m.Resume(Start.AddDays(5), Day(5));
         var until = m.ValidUntil;
 
-        m.Resume(Start.AddDays(6));
+        m.Resume(Start.AddDays(6), Day(6));
 
         Assert.Equal(until, m.ValidUntil);
         Assert.Equal(3, m.PauseDaysUsed);
@@ -143,9 +145,9 @@ public sealed class MembershipPauseAllowanceTests
     {
         var m = NewMembership(allowance: 7);
         var until = m.ValidUntil;
-        m.Suspend("holiday", Start.AddDays(2));
+        m.Suspend("holiday", Day(2));
 
-        m.Resume(Start.AddDays(2).AddHours(3));
+        m.Resume(Start.AddDays(2).AddHours(3), Day(2));
 
         Assert.Equal(until, m.ValidUntil);
         Assert.Equal(0, m.PauseDaysUsed);
@@ -159,7 +161,7 @@ public sealed class MembershipPauseAllowanceTests
         var until = m.ValidUntil;
 
         m.Suspend("holiday");
-        m.Resume(Start.AddDays(40));
+        m.Resume(Start.AddDays(40), Day(40));
 
         Assert.Equal(until, m.ValidUntil);
         Assert.Equal(0, m.PauseDaysUsed);
@@ -172,5 +174,39 @@ public sealed class MembershipPauseAllowanceTests
         var m = NewMembership(allowance: 7);
 
         Assert.Throws<ArgumentNullException>(() => m.Suspend("holiday"));
+    }
+
+    [Fact]
+    public void Resume_CountsTheStudiosDaysNotUtcDates()
+    {
+        var m = NewMembership(allowance: 7);
+        var until = m.ValidUntil;
+        // 22:30 UTC on 5 Nov is already 6 Nov in Kyiv; 22:30 UTC on 7 Nov is 8 Nov there. The studio's pause is three days
+        // (6 -> 9 would be wrong, 6 -> 8 is two), and UTC dates would say two as well only by accident: pass the studio's days.
+        m.Suspend("holiday", new DateOnly(2026, 11, 6), new DateTimeOffset(2026, 11, 5, 22, 30, 0, TimeSpan.Zero));
+        m.Resume(new DateTimeOffset(2026, 11, 7, 22, 30, 0, TimeSpan.Zero), new DateOnly(2026, 11, 8));
+
+        Assert.Equal(until.AddDays(2), m.ValidUntil);
+        Assert.Equal(2, m.PauseDaysUsed);
+    }
+
+    [Fact]
+    public void Suspend_AfterTheLastValidDay_IsRefused()
+    {
+        var m = NewMembership(allowance: 7);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => m.Suspend("late", Day(40)));
+
+        Assert.Equal("membership.expired", ex.Message);
+        Assert.Equal(MembershipStatus.Active, m.Status);
+    }
+
+    [Fact]
+    public void Resume_OfAPausedMembershipWithARuleAndNoStudioDay_IsAProgrammingError()
+    {
+        var m = NewMembership(allowance: 7);
+        m.Suspend("holiday", Day(2));
+
+        Assert.Throws<ArgumentNullException>(() => m.Resume(Start.AddDays(5)));
     }
 }

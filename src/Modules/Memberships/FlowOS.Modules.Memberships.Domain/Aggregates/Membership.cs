@@ -266,10 +266,10 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         ValidUntil = validUntil;
     }
 
-    // DEC-418 (#10847): a membership with a pause allowance refuses a pause once the allowance is used up, and remembers the day
-    // the pause began so Resume can extend the term by the days actually paused. `now` is required exactly then; a membership with
-    // no allowance rule ignores it, as before.
-    public void Suspend(string reasonCode, DateTimeOffset? now = null)
+    // DEC-418 (#10847): a membership with a pause allowance refuses a pause once the allowance is used up or its term is over, and
+    // remembers the STUDIO's day the pause began (#3066 — a day here is the studio's, never UTC) so Resume can extend the term by
+    // the days actually paused. `studioToday` is required exactly then; a membership with no rule ignores it, as before.
+    public void Suspend(string reasonCode, DateOnly? studioToday = null, DateTimeOffset? now = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
 
@@ -278,11 +278,13 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
 
         if (PauseDaysAllowed is not null)
         {
-            ArgumentNullException.ThrowIfNull(now);
+            ArgumentNullException.ThrowIfNull(studioToday);
+            if (HasLapsedOn(studioToday.Value))
+                throw new InvalidOperationException("membership.expired");
             if (PauseDaysRemaining <= 0)
                 throw new InvalidOperationException("membership.pause_not_allowed");
 
-            PausedSince = DateOnly.FromDateTime(now.Value.UtcDateTime);
+            PausedSince = studioToday;
         }
 
         Status = MembershipStatus.Suspended;
@@ -292,20 +294,21 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     // #8676 — the way back from Suspend (INV-MEM-002 «until unfrozen»). Only the status moves: the window keeps
     // running, the balance and consumed visits are untouched, and a membership resumed after its last valid
     // day is Active by status and unusable by IsValidOn: expiry is read from ValidUntil, never stored.
-    public void Resume(DateTimeOffset now)
+    public void Resume(DateTimeOffset now, DateOnly? studioToday = null)
     {
         if (Status == MembershipStatus.Active)
             return;
 
         Status = MembershipStatus.Active;
 
-        // DEC-418 (#10847) — the pause is paid back to the term: it moves ValidUntil later by the calendar days actually paused,
-        // capped at what is left of the allowance (a pause longer than that gives back only the allowance). Only a membership
-        // with a rule does this; one without keeps today's behaviour, where the window runs through the pause.
+        // DEC-418 (#10847) — the pause is paid back to the term: it moves ValidUntil later by the studio's calendar days actually
+        // paused, capped at what is left of the allowance (a pause longer than that gives back only the allowance). Only a
+        // membership with a rule does this; one without keeps today's behaviour, where the window runs through the pause.
         var grantedDays = 0;
         if (PausedSince is { } since && PauseDaysRemaining is { } remaining)
         {
-            var pausedDays = Math.Max(0, DateOnly.FromDateTime(now.UtcDateTime).DayNumber - since.DayNumber);
+            ArgumentNullException.ThrowIfNull(studioToday);
+            var pausedDays = Math.Max(0, studioToday.Value.DayNumber - since.DayNumber);
             grantedDays = Math.Min(pausedDays, remaining);
         }
 
