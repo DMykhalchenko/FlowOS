@@ -85,8 +85,6 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
             new BookingHostRecipientResolver(slots, instructors, hostResolver),
             HostReachability.For(ResolvedActor(instructor, hostFallback), telegramBound, messengerBound),
             request,
-            clients,
-            slots,
             NullLogger<BookingHostNotifiedNotificationHandler>.Instance);
 
         return new Built(handler, attempted);
@@ -159,10 +157,10 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Messenger);
     }
 
-    // #3890 — the client's name and the class title flow through as request-time Parameters, the same
-    // dict for every channel of the one raise.
+    // #10570 / D50-S1 / DEC-354 — the host's per-booking message never carries the student's name or the
+    // class title, whatever the client and slot are.
     [Fact]
-    public async Task HandleAsync_KnownClientAndSlot_ParametersCarryNameAndClassName()
+    public async Task HandleAsync_KnownClientAndSlot_ParametersCarryNeitherNameNorClassName()
     {
         var tenantId = TenantId.New();
         var bookingId = Guid.NewGuid();
@@ -179,8 +177,14 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
         await built.Handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, slot.Id.Value), CancellationToken.None);
 
         Assert.NotEmpty(built.Attempted);
-        Assert.All(built.Attempted, a => Assert.Equal("Олена Коваль", a.Parameters["Name"]));
-        Assert.All(built.Attempted, a => Assert.Equal("Ranok Vinyasa", a.Parameters["ClassName"]));
+        Assert.All(built.Attempted, a =>
+        {
+            Assert.DoesNotContain("Name", a.Parameters.Keys);
+            Assert.DoesNotContain("ClassName", a.Parameters.Keys);
+            Assert.DoesNotContain(NotificationParameterKeys.SubjectClientId, a.Parameters.Keys);
+            Assert.DoesNotContain(a.Parameters.Values, v => v.Contains("Олена") || v.Contains("Ranok"));
+            Assert.True(a.Parameters.ContainsKey(NotificationParameterKeys.TargetRoute));
+        });
     }
 
     // #4139 — the destination travels WITH the notification, decided from the branch that resolved the
