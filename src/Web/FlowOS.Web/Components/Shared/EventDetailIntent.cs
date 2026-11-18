@@ -12,6 +12,8 @@ public enum EventDetailIntent
     Conduct,
     Publish,
     CancelClass,
+    // «Продовжити» swipe key of a paused class in «Розклад» (D15-W4, #8762; D52-E14 folded SlotDetail into this sheet): the sheet opens and resumes the class, the same call as its dock key «Відновити».
+    Resume,
     // «Прийняти оплату» of an unpaid booking (the host's row «Нагадати», board ActualHostUnpaidSheet): the sheet opens at the pay step of the booking named by IntentBookingId.
     AcceptPayment,
     // «Записати учня» opens the add-participant step of the dock's «Додати запис»; «Черга» brings the sheet's «У черзі» list into view (D15-W4, #8762 layer 10).

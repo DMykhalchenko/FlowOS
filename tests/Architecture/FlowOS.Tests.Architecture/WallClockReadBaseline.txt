@@ -217,7 +217,6 @@ src/Web/FlowOS.Web/Components/Shared/PractitionerDetail.razor	1
 src/Web/FlowOS.Web/Components/Shared/RecordPaymentSheet.razor	2
 src/Web/FlowOS.Web/Components/Shared/Settings/NotificationsSettingsBody.razor	2
 src/Web/FlowOS.Web/Components/Shared/Settings/SubscriptionSettingsBody.razor	1
-src/Web/FlowOS.Web/Components/Shared/SlotDetail.razor	6
 src/Web/FlowOS.Web/Feed/CrossFeedSearch.cs	1
 src/Web/FlowOS.Web/Feed/DefaultActiveFeedStore.cs	4
 src/Web/FlowOS.Web/Feed/FeedReadState.cs	1
@@ -518,7 +517,6 @@ tests/Component/FlowOS.Tests.Component/SettingsPageTeacherFacetTests.cs	3
 tests/Component/FlowOS.Tests.Component/ShopOrderCheckoutClientTests.cs	8
 tests/Component/FlowOS.Tests.Component/SignUpVisibilityTests.cs	2
 tests/Component/FlowOS.Tests.Component/SlotAttendanceProjectionTests.cs	4
-tests/Component/FlowOS.Tests.Component/SlotDetailTests.cs	6
 tests/Component/FlowOS.Tests.Component/SlotHostingRequestNotificationTests.cs	1
 tests/Component/FlowOS.Tests.Component/SlotsFeedSourceTests.cs	2
 tests/Component/FlowOS.Tests.Component/SpaceDetailTests.cs	4

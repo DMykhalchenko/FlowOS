@@ -6279,6 +6279,12 @@
   <data name="EventOwner.Finished" xml:space="preserve">
     <value>завершено</value>
   </data>
+  <data name="EventOwner.Now" xml:space="preserve">
+    <value>іде зараз</value>
+  </data>
+  <data name="EventOwner.Moved" xml:space="preserve">
+    <value>перенесено</value>
+  </data>
   <data name="EventOwner.Came" xml:space="preserve">
     <value>прийшли</value>
   </data>
