@@ -58,6 +58,18 @@ public sealed class RentChargesPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AStatusThePageDoesNotKnow_IsNeverPrintedRaw()
+    {
+        var client = new FakeRentChargeClient([Dto(landlordName: "A", status: "InternalHoldState")]);
+
+        var cut = RenderPage(client);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".rc-row")));
+        Assert.DoesNotContain("InternalHoldState", cut.Find(".rc-status").TextContent);
+        Assert.Equal("Status unavailable", cut.Find(".rc-status").TextContent.Trim());
+    }
+
+    [Fact]
     public void Charges_AreGroupedByMonth_NewestFirst_WithTheSumDueOrElsePaid()
     {
         var client = new FakeRentChargeClient([

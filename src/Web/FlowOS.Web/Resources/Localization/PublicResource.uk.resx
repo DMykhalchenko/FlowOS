@@ -1207,6 +1207,15 @@
   <data name="PractitionerPublic.BackToHome" xml:space="preserve">
     <value>Назад на головну</value>
   </data>
+  <data name="ContentPage.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="ContentPage.NotFound" xml:space="preserve">
+    <value>Цю сторінку не знайдено.</value>
+  </data>
+  <data name="ContentPage.BackToHome" xml:space="preserve">
+    <value>Назад на головну</value>
+  </data>
   <data name="PractitionerPublic.Gallery" xml:space="preserve">
     <value>Галерея</value>
   </data>
