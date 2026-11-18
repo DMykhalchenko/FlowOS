@@ -33,6 +33,7 @@
 }
 
 .ch-back {
+    position: relative;
     display: grid;
     place-items: center;
     width: 28px;
@@ -44,6 +45,7 @@
     border-radius: 6px;
     flex-shrink: 0;
 }
+.ch-back::after { content: ""; position: absolute; inset: -8px; }
 
 @media (hover: hover) {
     .ch-back:hover { background: var(--paper-2); }
@@ -126,6 +128,7 @@
 }
 
 .ch-seo > summary {
+    display: flex; align-items: center; min-height: 44px; box-sizing: border-box;
     padding: 10px 14px;
     font: 500 12px/1 var(--sans);
     color: var(--sumi-3);

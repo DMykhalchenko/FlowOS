@@ -56,6 +56,7 @@
 .wzd-rent-hint { margin: 0 0 12px; font-size: 14px; color: var(--sumi-2); }
 
 .wzd-rent-find {
+    position: relative;
     display: inline-flex;
     align-self: flex-start;
     align-items: center;
@@ -68,6 +69,7 @@
     color: var(--take-ink);
     cursor: pointer;
 }
+.wzd-rent-find::after { content: ""; position: absolute; inset: -2px 0; }
 
 
 /* Zoom Z1 (#10373, DEC-410) — boards EventWhereOnlineZoom / EventWhereOnlineZoomBasic: «Особисті посилання учням», a two-line row with the one switch at its end, a 1px line at 13% of the ink above and below it. */

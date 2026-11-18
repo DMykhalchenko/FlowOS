@@ -14,6 +14,7 @@
 .cs-grow { flex: 1; }
 
 .cs-key {
+    position: relative;
     flex: none;
     width: 40px;
     height: 40px;
@@ -27,6 +28,7 @@
     color: var(--sumi);
     cursor: pointer;
 }
+.cs-key::after { content: ""; position: absolute; inset: -2px; }
 .cs-key:active:not(:disabled) { box-shadow: var(--glyph-press); }
 .cs-key:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .cs-key:disabled { background: transparent; box-shadow: none; border: var(--disabled-border); color: var(--sumi-3); cursor: default; }

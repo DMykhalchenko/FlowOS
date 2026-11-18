@@ -134,10 +134,13 @@
    come from a MarkupString and so carry no scope attribute; ::deep is required to reach them.
    `--take-ink` rather than plain `--take` is the AA-contrast tier this caption was moved to in #3393. */
 .auth-foot ::deep a {
+    position: relative;
     color: var(--take-ink);
     text-decoration: underline;
     text-underline-offset: 2px;
 }
+
+.auth-foot ::deep a::after { content: ""; position: absolute; inset: -16px -6px; }
 
 @media (hover: hover) {
     .auth-foot ::deep a:hover {
@@ -227,6 +230,7 @@
 
 /* Provider rows */
 .auth-prov {
+    min-height: 44px;
     display: flex;
     align-items: center;
     gap: 11px;

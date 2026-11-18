@@ -51,6 +51,7 @@
     color: white;
     cursor: pointer;
 }
+.pge-hero-arrow::after { content: ""; position: absolute; inset: -2px; }
 
 .pge-hero-arrow--prev { left: 16px; }
 .pge-hero-arrow--next { right: 16px; }

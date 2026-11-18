@@ -26,6 +26,7 @@
 }
 
 .tcr-action {
+    display: inline-flex; align-items: center; min-height: 44px;
     margin-top: 12px;
     font-size: var(--text-md, 15px);
     font-weight: 600;

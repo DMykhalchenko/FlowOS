@@ -96,10 +96,12 @@
 }
 
 .dd-link {
+    position: relative;
     color: var(--take-ink);
     text-decoration: underline;
     text-underline-offset: 0.2em;
 }
+.dd-link::after { content: ""; position: absolute; inset: -14px -4px; }
 
 /* Board DataDeletion (#9309): two ruled lists, the offer of the copy, the term, then the keys. */
 .dd-list {
