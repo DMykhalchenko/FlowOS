@@ -116,7 +116,7 @@
     position: fixed;
     left: 50%;
     transform: translateX(-50%);
-    bottom: 22px;
+    bottom: max(calc(env(safe-area-inset-bottom) - 5px), 22px);
     width: calc(100% - 44px);
     max-width: 516px;
     background: var(--dock);
