@@ -160,11 +160,11 @@
     var PASSKEY_MARK = 'flowos.passkey';
 
     function rememberPasskey() {
-        try { w.localStorage.setItem(PASSKEY_MARK, '1'); } catch (e) { /* storage blocked: the screen keeps its plain order */ }
+        try { w.localStorage.setItem(PASSKEY_MARK, '1'); } catch { /* storage blocked: the screen keeps its plain order */ }
     }
 
     function hasPasskey() {
-        try { return w.localStorage.getItem(PASSKEY_MARK) === '1'; } catch (e) { return false; }
+        try { return w.localStorage.getItem(PASSKEY_MARK) === '1'; } catch { return false; }
     }
 
     // ---- wiring ------------------------------------------------------------------------------------
