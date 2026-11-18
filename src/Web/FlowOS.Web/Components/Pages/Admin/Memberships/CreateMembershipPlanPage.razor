@@ -6,6 +6,7 @@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Memberships.Domain.Aggregates
 @using FlowOS.Modules.Memberships.Domain.ValueObjects
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Memberships
@@ -168,6 +169,9 @@
         new(PlanScope.Offsite, "offsite", "CreateMembershipPlan.ScopeOffsite", "CreateMembershipPlan.ScopeOffsiteShort")
     ];
     // Loaded-from-server status, so Save only calls SetPlanActiveAsync when it actually changed.
+    // D21-K5: a plan stored before the 1–100 / 1–365 bounds is judged only on the fields the person changes, so its price can be edited alone.
+    private int? _loadedVisitCount;
+    private int? _loadedValidityDays;
     private bool _loadedIsActive = true;
 
     private readonly CreateMembershipPlanModel _model = new();
@@ -282,6 +286,8 @@
         _scope = plan.Scope;
         _isActive = plan.IsActive;
         _loadedIsActive = plan.IsActive;
+        _loadedVisitCount = plan.VisitCount;
+        _loadedValidityDays = plan.ValidityDays;
     }
 
     private async Task RetryLoadAsync()
@@ -310,14 +316,14 @@
     {
         if (_tenantId is null) return;
 
-        if (!_isUnlimited && (!int.TryParse(_model.VisitsText, out var visits) || visits <= 0))
+        if (!_isUnlimited && (!int.TryParse(_model.VisitsText, out var visits) || visits <= 0 || (visits > MembershipPlan.VisitCountMax && visits != _loadedVisitCount)))
         {
             Reject(DomainErrorCodes.Membership.PlanVisitsInvalid);
             return;
         }
         var visitCount = _isUnlimited ? 0 : int.Parse(_model.VisitsText!, CultureInfo.InvariantCulture);
 
-        if (!int.TryParse(_model.ValidityDaysText, out var validityDays) || validityDays is < 1 or > 3650)
+        if (!int.TryParse(_model.ValidityDaysText, out var validityDays) || validityDays < 1 || (validityDays > MembershipPlan.ValidityDaysMax && validityDays != _loadedValidityDays))
         {
             Reject(DomainErrorCodes.Membership.PlanDurationInvalid);
             return;

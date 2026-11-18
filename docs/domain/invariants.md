@@ -945,14 +945,14 @@ This is a source of truth for:
 ### INV-MEM-004
 - Context: Memberships
 - Aggregate: MembershipPlan
-- Rule: A count-based plan must grant at least one visit; an unlimited plan ignores the count and holds it at 0.
+- Rule: A count-based plan must grant from one to 100 visits (`MembershipPlan.VisitCountMax`, D21-M2 / DEC-252); an unlimited plan ignores the count and holds it at 0. The bound is judged on creation and when the visit count is edited, never on read: a plan stored with more stays readable and sellable until its own field is edited (D21-K5).
 - Severity: High
 - Error Code: `membership.plan_visits_invalid`
 
 ### INV-MEM-005
 - Context: Memberships
 - Aggregate: MembershipPlan
-- Rule: Validity is at least one day and at most 3650 days (ten years), counted inclusively from the first day — a 1-day plan is valid for that day only. Zero is not "no expiry"; it is a window `Membership.Create` refuses. The cap is the plan's own (`MembershipPlan.ValidityDaysMax`): without it, an absurd value is stored at authoring time and fails as `ArgumentOutOfRangeException` on every later purchase from that plan, far from the form that caused it.
+- Rule: Validity is at least one day and at most 365 days (`MembershipPlan.ValidityDaysMax`, D21-M2 / DEC-252; it was 3650), counted inclusively from the first day — a 1-day plan is valid for that day only. Zero is not "no expiry"; it is a window `Membership.Create` refuses. The cap is the plan's own and, like the visit bound, is judged on creation and on edit of the field, never on read (D21-K5): a stored plan of 400 days stays sellable until its days are edited. Without it, an absurd value is stored at authoring time and fails as `ArgumentOutOfRangeException` on every later purchase from that plan, far from the form that caused it.
 - Severity: High
 - Error Code: `membership.plan_duration_invalid`
 

@@ -87,7 +87,7 @@ public sealed class MembershipPlanTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    [InlineData(3651)]
+    [InlineData(366)]
     public void Create_ValidityDaysOutOfRange_Throws(int days)
     {
         var ex = Assert.Throws<InvalidOperationException>(() => Plan(days: days));
@@ -99,8 +99,8 @@ public sealed class MembershipPlanTests
     [Fact]
     public void ValidityWindowFrom_AtTheCeiling_StillComputes()
     {
-        var (from, until) = Plan(days: 3650).ValidityWindowFrom(new DateOnly(2026, 8, 10));
-        Assert.Equal(3649, (until - from).Days);
+        var (from, until) = Plan(days: 365).ValidityWindowFrom(new DateOnly(2026, 8, 10));
+        Assert.Equal(364, (until - from).Days);
     }
 
     [Theory]
@@ -165,6 +165,105 @@ public sealed class MembershipPlanTests
         Assert.True(membership.IsValidOn(new DateOnly(2026, 8, 10)));
         Assert.True(membership.IsValidOn(membership.ValidUntilDate));
         Assert.False(membership.IsValidOn(membership.ValidUntilDate.AddDays(1)));
+    }
+
+    // ── D21-M2 / D21-K5 (DEC-252, #7425): 1–100 visits, 1–365 days, applied on create and on edit of that field ──
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void Create_VisitsAtTheBounds_Succeed(int visits) => Assert.Equal(visits, Plan(visits: visits).VisitCount);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(101)]
+    public void Create_VisitsOutOfRange_Throws(int visits)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Plan(visits: visits));
+        Assert.Equal("membership.plan_visits_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void Create_UnlimitedIgnoresTheVisitBound() => Assert.True(Plan(visits: 500, unlimited: true).IsUnlimited);
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(365)]
+    public void Create_ValidityDaysAtTheBounds_Succeed(int days) => Assert.Equal(days, Plan(days: days).ValidityDays);
+
+    // A plan stored before the bounds, materialised the way EF does it (private setters), not through Create.
+    private static MembershipPlan Legacy(int visits, int days)
+    {
+        var plan = Plan();
+        typeof(MembershipPlan).GetProperty(nameof(MembershipPlan.VisitCount))!.SetValue(plan, visits);
+        typeof(MembershipPlan).GetProperty(nameof(MembershipPlan.ValidityDays))!.SetValue(plan, days);
+        return plan;
+    }
+
+    [Fact]
+    public void ALegacyPlanOver_TheBounds_StaysReadableAndItsWindowStillComputes()
+    {
+        var legacy = Legacy(visits: 200, days: 400);
+
+        var (from, until) = legacy.ValidityWindowFrom(new DateOnly(2026, 8, 10));
+
+        Assert.Equal(200, legacy.VisitCount);
+        Assert.Equal(from.AddDays(399), until);
+    }
+
+    [Fact]
+    public void EditingTheLegacyPlansPrice_DoesNotRevalidateItsVisitsOrDays()
+    {
+        var legacy = Legacy(visits: 200, days: 400);
+
+        legacy.UpdateDetails(legacy.Name, 200, false, 400, 150_000, legacy.Scope);
+
+        Assert.Equal(150_000, legacy.PriceKopecks);
+        Assert.Equal(200, legacy.VisitCount);
+        Assert.Equal(400, legacy.ValidityDays);
+    }
+
+    [Fact]
+    public void EditingTheLegacyPlansVisits_IsJudgedByTheBound()
+    {
+        var legacy = Legacy(visits: 200, days: 400);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => legacy.UpdateDetails(legacy.Name, 150, false, 400, legacy.PriceKopecks, legacy.Scope));
+
+        Assert.Equal("membership.plan_visits_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void EditingTheLegacyPlansDays_IsJudgedByTheBound()
+    {
+        var legacy = Legacy(visits: 200, days: 400);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => legacy.UpdateDetails(legacy.Name, 200, false, 366, legacy.PriceKopecks, legacy.Scope));
+
+        Assert.Equal("membership.plan_duration_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void EditingTheLegacyPlanBackIntoTheBounds_Succeeds()
+    {
+        var legacy = Legacy(visits: 200, days: 400);
+
+        legacy.UpdateDetails(legacy.Name, 100, false, 365, legacy.PriceKopecks, legacy.Scope);
+
+        Assert.Equal(100, legacy.VisitCount);
+        Assert.Equal(365, legacy.ValidityDays);
+    }
+
+    [Fact]
+    public void Edit_PriceToZero_IsStillRefused()
+    {
+        var p = Plan();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => p.UpdateDetails(p.Name, 8, false, 30, 0, p.Scope));
+
+        Assert.Equal("membership.plan_price_invalid", ex.Message);
     }
 
     // ── UpdateDetails ────────────────────────────────────────────────────

@@ -217,7 +217,7 @@ public sealed class MembershipPurchaseTests
     [InlineData(1)]
     [InlineData(7)]
     [InlineData(30)]
-    [InlineData(3650)]
+    [InlineData(365)]
     public void ValidityWindowFrom_AgreesWithThePlanItWasSnapshottedFrom(int days)
     {
         var plan = Plan(days: days);

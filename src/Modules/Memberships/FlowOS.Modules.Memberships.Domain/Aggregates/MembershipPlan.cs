@@ -27,17 +27,20 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     /// <summary>Matches the <c>name</c> column's <c>varchar(128)</c>; see the guard in <c>EnsureSellable</c>.</summary>
     private const int NameMaxLength = 128;
 
+    /// <summary>D21-M2 / D21-K5 (DEC-252) — a count-based plan sells from one to this many visits.</summary>
+    public const int VisitCountMax = 100;
+
     /// <summary>
-    /// Ten years. A SANITY bound, not a commercial rule — no studio sells a decade-long pass, and the
-    /// value exists to keep a mistyped one from being STORABLE.
+    /// D21-M2 / D21-K5 (DEC-252) — a plan is valid for one to this many days (it was ten years, a sanity bound).
     ///
-    /// <para>Without it the rejection lands in the wrong place entirely: a plan of 99999999 days is created
-    /// and saved without complaint, and then <see cref="ValidityWindowFrom"/> throws
-    /// <see cref="ArgumentOutOfRangeException"/> on every later purchase from that plan (#3733/#3736/#3737)
-    /// — far from the admin form that caused it, with nothing pointing back at the bad row. Every other
-    /// check in this guard refuses at authoring time; this one was the exception.</para>
+    /// <para>The bound is also what keeps a mistyped value from being STORABLE: a plan of 99999999 days would be created
+    /// and saved, and <see cref="ValidityWindowFrom"/> would then throw on every later purchase from it (#3733/#3736/#3737),
+    /// far from the admin form that caused it.</para>
+    ///
+    /// <para>Applied on creation and when the field is edited, never on read: a stored plan of 400 days stays readable
+    /// and sellable until its own field is edited (<see cref="UpdateDetails"/>).</para>
     /// </summary>
-    private const int ValidityDaysMax = 3650;
+    public const int ValidityDaysMax = 365;
 
     public MembershipPlanId Id { get; private set; }
     public TenantId TenantId { get; private set; }
@@ -139,9 +142,8 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     }
 
     /// <summary>
-    /// Edits the plan's sellable terms. Re-runs the same invariants <see cref="Create"/> enforces, so
-    /// editing can never move a plan into a state the create path would have rejected — the rule
-    /// <see cref="Membership.UpdateDetails"/> follows for the same reason.
+    /// Edits the plan's sellable terms. Judges each field the SAME way <see cref="Create"/> does, but only a
+    /// field that is being CHANGED (D21-K5), so a plan stored before the bounds is not locked by a price edit.
     ///
     /// <para>Editing a plan does NOT touch memberships already issued from it. Those carry their own
     /// visits and window, copied at issue time; a plan is a template, not a live parent. Re-pricing next
@@ -151,7 +153,17 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks,
         PlanScope scope)
     {
-        EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
+        // D21-K5: only a field being CHANGED is judged. A plan stored before the 1–100 / 1–365 bounds keeps its 200 visits or
+        // 400 days, and editing its price must not re-validate them.
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (name.Trim() != Name)
+            EnsureName(name);
+        if (isUnlimited != IsUnlimited || (!isUnlimited && visitCount != VisitCount))
+            EnsureVisits(visitCount, isUnlimited);
+        if (validityDays != ValidityDays)
+            EnsureDuration(validityDays);
+        if (priceKopecks != PriceKopecks)
+            EnsurePrice(priceKopecks);
 
         Name = name.Trim();
         IsUnlimited = isUnlimited;
@@ -174,30 +186,43 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     private static void EnsureSellable(string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        EnsureName(name);
+        EnsureVisits(visitCount, isUnlimited);
+        EnsureDuration(validityDays);
+        EnsurePrice(priceKopecks);
+    }
 
-        // The name column is varchar(128), and this is the surface where a human FREE-TYPES it. Without
-        // this guard an over-long name passes every domain check and fails in Npgsql as `22001 value too
-        // long` at SaveChanges — an infrastructure exception surfacing through the application layer, which
-        // the admin form cannot map to a field. Checked against the TRIMMED value, because that is what
-        // gets stored.
+    // The name column is varchar(128), and this is the surface where a human FREE-TYPES it. Without this guard an over-long name
+    // passes every domain check and fails in Npgsql as `22001 value too long` at SaveChanges — an infrastructure exception surfacing
+    // through the application layer, which the admin form cannot map to a field. Checked against the TRIMMED value, because that is
+    // what gets stored.
+    private static void EnsureName(string name)
+    {
         if (name.Trim().Length > NameMaxLength)
             throw new InvalidOperationException("membership.plan_name_invalid");
+    }
 
-        // Mirrors Membership.Create: unlimited plans ignore the visit count; count-based ones need at
-        // least one visit. Same shape, distinct error code — a plan is rejected at catalog-authoring time,
-        // and a caller that cannot tell which of the two refused it cannot say where to send the operator.
-        if (!isUnlimited && visitCount <= 0)
+    // Unlimited plans ignore the visit count; count-based ones need one to VisitCountMax (D21-M2). Same shape as Membership.Create, a
+    // distinct error code — a plan is rejected at catalog-authoring time, and a caller that cannot tell which of the two refused it
+    // cannot say where to send the operator.
+    private static void EnsureVisits(int visitCount, bool isUnlimited)
+    {
+        if (!isUnlimited && visitCount is <= 0 or > VisitCountMax)
             throw new InvalidOperationException("membership.plan_visits_invalid");
+    }
 
-        // A plan must describe a window Membership.Create accepts. That aggregate allows validUntil ==
-        // validFrom (a same-day pass, #3066), which is ValidityDays == 1 here — so one day is the floor,
-        // and zero is not "no expiry" but an unrepresentable window.
+    // A plan must describe a window Membership.Create accepts. That aggregate allows validUntil == validFrom (a same-day pass, #3066),
+    // which is ValidityDays == 1 here — so one day is the floor, and zero is not "no expiry" but an unrepresentable window.
+    private static void EnsureDuration(int validityDays)
+    {
         if (validityDays is <= 0 or > ValidityDaysMax)
             throw new InvalidOperationException("membership.plan_duration_invalid");
+    }
 
-        // Mirrors Shop's shop.product_price_invalid. A free plan is not a sellable catalog entry: the
-        // purchase chain this feeds (#3733/#3736/#3737) drives a payment, and an amount of zero has no
-        // checkout to complete, so it would strand the buyer rather than give them something free.
+    // Mirrors Shop's shop.product_price_invalid. A free plan is not a sellable catalog entry: the purchase chain this feeds
+    // (#3733/#3736/#3737) drives a payment, and an amount of zero has no checkout to complete, so it would strand the buyer.
+    private static void EnsurePrice(long priceKopecks)
+    {
         if (priceKopecks <= 0)
             throw new InvalidOperationException("membership.plan_price_invalid");
     }
