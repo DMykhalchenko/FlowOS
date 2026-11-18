@@ -38,8 +38,22 @@ The studio page `/s/{slug}` for a business with a few classes. A specific class 
 3. **Do not build** «Reserve with Google» (not offered in Ukraine, memberships excluded), and nothing for 2GIS (the owner's call; the data conflicts and the company is Russian).
 4. **Three checks that cost little and settle the unverified rows:** (i) read Google's structured-data docs for `ReserveAction`; (ii) open one live Facebook Page and one Instagram professional account and see which booking buttons they offer without a partner; (iii) open Apple Business for a Ukrainian address and see whether «Book Now» exists for the category.
 
+## 5a. Constraints that shape any of the above
+
+- **Several locations.** A studio with more than one venue needs one link per location on every platform (the Place Actions resource is per location; a vendor note says the link should preselect the location). The link generator therefore works per venue, and the studio page already lists its venues — nothing new in the model.
+- **A practitioner with no studio** (a venue-less class, DEC-109) has no physical address to put on a map. Such a person has no Business Profile worth the name unless they run it as a service-area business; the button for them is the **link-in-bio** on Instagram / Facebook / their own profile, leading to `/p/{slug}` (their page), not to `/s/{slug}`. This is the cheapest entry point and needs no platform approval — add it to the instructions as its own line («соцмережі, вручну»).
+- **Address privacy.** FlowOS must never write an address, a hall or a person's home to a profile. Model (b) touches **only the booking link** (`uri`, type, `isPreferred`) of a profile the studio already owns and verified; the generated text for the studio says exactly that, and nothing is sent without the studio's grant.
+- **Pro gating.** The link generator is a string and stays free. A FlowOS write into a Business Profile (model b) is an integration that holds a studio's grant, and whether it is a Pro capability like the other Google integrations is the owner's call — recorded as an open question, not decided here.
+- **Cost and contract.** No fee is stated on the Google resource page or in the API prerequisites read; the API access request is a form, and the API terms the studio and FlowOS would accept were **not read**. Apple and Meta: no fee found for a Universal Link action or a Page CTA; partner contracts (an Apple aggregator, a Meta booking partner) were not researched. «Reserve with Google» is a separate programme with its own policy and is out for the reasons in §1.
+
 ## 6. What this research did not do
 
 It read no live Business Profile, Apple or Meta account, so the category-dependence of each button is the weakest claim here. The Google API prerequisites and the resource's enums were read on Google's own pages today; the Apple and Meta rows come from vendor guides and Apple's newsroom. Nothing was connected or changed.
 
 Sources: Google — [`locations.placeActionLinks`](https://developers.google.com/my-business/reference/placeactions/rest/v1/locations.placeActionLinks), [Business Profile API prerequisites](https://developers.google.com/my-business/content/prereqs); Apple — [Introducing Apple Business](https://apple.com/newsroom/2026/03/introducing-apple-business-a-new-all-in-one-platform-for-businesses-of-all-sizes), [action links, vendor guide (Uberall)](https://uberall.helpjuice.com/apple-maps-action-links); Meta — vendor guides ([SimplyBook.me](https://news.simplybook.me/social-media-book-now-button/), [Square](https://squareup.com/help/article/7389)); Google Actions Center policy via #9983 §7.
+
+## 7. Follow-ups (cut as issues, children of #4334)
+
+1. **Per-venue booking-link generator with the platform UTM** in the studio's settings, and the owner's step-by-step per surface including the link-in-bio line (model a). Extends #7637.
+2. **Google Place Actions spike:** the Basic API Access application and one live-profile check (model b, §5.2) — blocked on the owner's Cloud project and a profile older than 60 days.
+3. **Close the unverified rows:** the three checks of §5.4 (ReserveAction docs, a live Page and Instagram account, Apple Business for a Ukrainian address).

@@ -142,6 +142,13 @@ Profile signals ~32%**, reviews ~16–20%, on-page ~19%.
 - This is a **per-studio** asset owned by the studio, not something FlowOS hosts —
   but FlowOS should *guide studios* to set it up and keep NAP consistent with their
   FlowOS page.
+- **The booking link in the profile** is the one thing that turns a map visit into a
+  FlowOS booking: the studio puts `/s/{slug}?utm_source=maps&utm_medium=flowos` in the
+  profile's appointment-link field (one link per location; a practitioner with no venue
+  uses the link-in-bio of their social profile, leading to `/p/{slug}`). «Reserve with
+  Google» is not offered in Ukraine and excludes memberships; an API route exists only
+  for Google and is not built. Matrix, constraints and follow-ups:
+  [`booking-button-on-maps-research-2026-11.md`](booking-button-on-maps-research-2026-11.md) (#7231).
 
 **NAP consistency (Name, Address, Phone)** must be **identical** across the studio's
 GBP, its FlowOS page, and any directories. Even minor discrepancies suppress
