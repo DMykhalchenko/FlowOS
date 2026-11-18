@@ -5183,9 +5183,19 @@ else if (payOptions.Length == 1)
         _conductBusy = false;
         if (result.Kind == FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts)
             _notice = Localizer["Detail.PendingParticipants"];
-        await LoadRosterAsync();
+        var sealedNow = result.Kind is FlowOS.Web.Attendance.SealOccurrenceResultKind.Sealed or FlowOS.Web.Attendance.SealOccurrenceResultKind.AlreadySealed;
+        if (sealedNow)
+        {
+            // #10770 — a closed class leaves the step: the owner lands on the finished view (board EventOwnerPast), not on the old body's «Заняття закрито» panel. The roster the owner view holds, the
+            // attendance of the finished view and the sealed flag are read at load, so they are read again — otherwise the view comes back with the list as it was BEFORE the class was closed.
+            await BackFromStep();
+            await LoadAsync();
+        }
+        else
+            await LoadRosterAsync();
+
         // #8467 — sealing closes the «mark attendance» item of the class; the feed behind the sheet re-reads its open actions.
-        if (result.Kind is FlowOS.Web.Attendance.SealOccurrenceResultKind.Sealed or FlowOS.Web.Attendance.SealOccurrenceResultKind.AlreadySealed)
+        if (sealedNow)
             await OnBookingChanged.InvokeAsync();
     }
 

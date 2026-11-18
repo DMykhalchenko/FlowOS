@@ -6990,9 +6990,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Finish the class").OnClick.InvokeAsync());
         Assert.Equal(before, _bookingChangedCalls);
 
+        // #10770 — the class stays in the step while parts are pending: the key is still there to finish it.
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Finish the class");
+
         _attendanceClient.NextSealResult = FlowOS.Web.Attendance.SealOccurrenceResultKind.Sealed;
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Finish the class").OnClick.InvokeAsync());
         Assert.Equal(before + 1, _bookingChangedCalls);
+
+        // #10770 — a closed class leaves the step (the owner lands on the finished view, not on the old body's «Заняття закрито» panel): no «Finish the class» key is left.
+        cut.WaitForAssertion(() => Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Finish the class"));
     }
 
     [Fact]
