@@ -9056,4 +9056,37 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventQueue.PayMembershipUnlimited" xml:space="preserve">
     <value>While you wait nothing is charged. When you take the place — your membership.</value>
   </data>
+  <data name="SignIn.Welcome.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="SignIn.Welcome.Passkey" xml:space="preserve">
+    <value>Access key</value>
+  </data>
+  <data name="SignIn.Welcome.FaceId" xml:space="preserve">
+    <value>Sign in with Face ID</value>
+  </data>
+  <data name="SignIn.Welcome.OtherSms" xml:space="preserve">
+    <value>Another way · SMS code</value>
+  </data>
+  <data name="SignIn.Welcome.More" xml:space="preserve">
+    <value>More ways · Telegram, Google, e-mail</value>
+  </data>
+  <data name="SignIn.Welcome.MoreAfterPasskey" xml:space="preserve">
+    <value>More ways · Google, e-mail</value>
+  </data>
+  <data name="SignIn.Ways.Title" xml:space="preserve">
+    <value>More ways to sign in</value>
+  </data>
+  <data name="SignIn.Ways.Sub" xml:space="preserve">
+    <value>The same buttons — for signing in and for a new account.</value>
+  </data>
+  <data name="SignIn.Ways.Foot" xml:space="preserve">
+    <value>A phone number is needed to book a class — we will ask then. Several ways in, one account: add them in Profile → Security.</value>
+  </data>
+  <data name="SignIn.Welcome.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="SignInWays.FacebookHint" xml:space="preserve">
+    <value>Facebook account</value>
+  </data>
 </root>

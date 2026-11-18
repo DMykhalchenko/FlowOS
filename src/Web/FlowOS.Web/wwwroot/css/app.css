@@ -2736,3 +2736,10 @@ html.lp-menu-open { overflow: hidden; }
     /* the press stays, instantly; the spring back is gone */
     :where(.ar-circle, .dk-circle, .flow-switch__track, .seg-item) { transition: none; }
 }
+
+/* #7363 (board Welcome) — the phone's choice screen has no header: the layout's wordmark row is the screen's own wordmark. */
+@media (max-width: 767.98px) {
+    .account-card:has(.auth-view--choose) .account-card-top {
+        display: none;
+    }
+}

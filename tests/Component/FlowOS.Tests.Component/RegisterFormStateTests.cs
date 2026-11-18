@@ -53,10 +53,11 @@ public sealed class RegisterFormStateTests : FlowOSTestContext
     [Fact]
     public void TheDoor_OffersNoSignInRegisterToggle()
     {
-        Navigate("/account/sign-in");
+        Navigate("/account/sign-in?step=phone");
         var cut = Render<SignInPage>();
 
-        // DEC-158 — one key, in the flow under the number; the page renders no dock at all. The ways in are
+        // DEC-158 — one key, in the flow under the number (the number step, ?step=phone: the phone's choice screen has its own
+        // two keys, SignInChoiceScreenTests); the page renders no dock at all. The ways in are
         // rows on the door, and the email sheet closes by swipe / scrim / Escape (§4d), never a dock key.
         Assert.Empty(cut.FindAll(".auth-dock"));
         Assert.Single(cut.FindAll(".auth-submit"));

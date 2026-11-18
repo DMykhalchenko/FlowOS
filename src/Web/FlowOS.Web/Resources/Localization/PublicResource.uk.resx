@@ -9059,4 +9059,37 @@
   <data name="EventQueue.PayMembershipUnlimited" xml:space="preserve">
     <value>Поки в черзі — нічого не списуємо. Візьмете місце — абонемент.</value>
   </data>
+  <data name="SignIn.Welcome.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="SignIn.Welcome.Passkey" xml:space="preserve">
+    <value>Ключ доступу</value>
+  </data>
+  <data name="SignIn.Welcome.FaceId" xml:space="preserve">
+    <value>Увійти за Face ID</value>
+  </data>
+  <data name="SignIn.Welcome.OtherSms" xml:space="preserve">
+    <value>Інший спосіб · код із SMS</value>
+  </data>
+  <data name="SignIn.Welcome.More" xml:space="preserve">
+    <value>Інші способи · Telegram, Google, e-mail</value>
+  </data>
+  <data name="SignIn.Welcome.MoreAfterPasskey" xml:space="preserve">
+    <value>Інші способи · Google, e-mail</value>
+  </data>
+  <data name="SignIn.Ways.Title" xml:space="preserve">
+    <value>Інші способи</value>
+  </data>
+  <data name="SignIn.Ways.Sub" xml:space="preserve">
+    <value>Ті самі кнопки — і для входу, і для нового облікового запису.</value>
+  </data>
+  <data name="SignIn.Ways.Foot" xml:space="preserve">
+    <value>Телефон знадобиться для запису на заняття — попросимо тоді. Кілька способів входу — один обліковий запис: додайте їх у Профіль → Безпека.</value>
+  </data>
+  <data name="SignIn.Welcome.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="SignInWays.FacebookHint" xml:space="preserve">
+    <value>обліковий запис Facebook</value>
+  </data>
 </root>

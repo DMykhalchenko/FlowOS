@@ -130,6 +130,7 @@
                 if (!response || !response.ok) return false;
                 return response.json().then(function (result) {
                     if (!result.succeeded) return false;
+                    rememberPasskey();
                     // A full navigation, not a client-side route change: the auth cookie has just changed
                     // identity, and every rendered circuit on this page belongs to the anonymous one.
                     w.location.assign(result.returnUrl || '/');
@@ -154,6 +155,16 @@
                     return response.ok ? response.json().then(function (r) { return r.succeeded; }) : false;
                 });
             });
+    }
+
+    var PASSKEY_MARK = 'flowos.passkey';
+
+    function rememberPasskey() {
+        try { w.localStorage.setItem(PASSKEY_MARK, '1'); } catch (e) { /* storage blocked: the screen keeps its plain order */ }
+    }
+
+    function hasPasskey() {
+        try { return w.localStorage.getItem(PASSKEY_MARK) === '1'; } catch (e) { return false; }
     }
 
     // ---- wiring ------------------------------------------------------------------------------------
@@ -246,7 +257,7 @@
                 trigger.removeAttribute('data-busy');
                 // The list of registered passkeys is server-rendered, so a reload is what shows the new
                 // row. Nothing to reconcile client-side, and nothing to get out of step.
-                if (ok) w.location.reload();
+                if (ok) { rememberPasskey(); w.location.reload(); }
             }).catch(function () {
                 trigger.removeAttribute('data-busy');
             });
@@ -257,6 +268,11 @@
     // worse than an absent one, and this is the only place that can tell the difference.
     function revealTriggers() {
         if (!supported()) return;
+        // #7363 (board WelcomePasskey) — this browser has signed in with, or registered, a passkey before: the phone's
+        // choice screen leads with «Увійти за Face ID». A marker on this device only; nothing about it reaches the server.
+        if (hasPasskey()) {
+            document.querySelectorAll('.auth-welcome').forEach(function (el) { el.setAttribute('data-has-passkey', ''); });
+        }
         document.querySelectorAll('[data-passkey-optional]').forEach(function (el) {
             el.removeAttribute('hidden');
         });

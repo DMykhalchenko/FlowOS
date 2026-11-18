@@ -24,6 +24,7 @@
 @inject IPublicScheduleClient PublicSchedule
 @inject StudioTime StudioTime
 @inject ILogger<SignInPage> Logger
+@inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject Microsoft.AspNetCore.DataProtection.IDataProtectionProvider DataProtection
 @implements IAsyncDisposable
@@ -41,7 +42,7 @@
 }
 else
 {
-<div class="auth-view@(_sheetOpen ? " auth-view--sheet" : null)">
+<div class="@ViewClass">
     @if (!string.IsNullOrWhiteSpace(ErrorMessage))
     {
         <div class="auth-error" role="alert">@ErrorMessage</div>
@@ -87,6 +88,36 @@ else
     @if (!_codePhase && string.IsNullOrWhiteSpace(Invite) && _bookingContext is null && _intent is { } intent)
     {
         <p class="auth-context" role="status">@Localizer[$"Auth.Intent.{intent}"]</p>
+    }
+
+    @* #7363 (board Welcome, DEC-290 / owner 18.11) — on a phone the door opens on a CHOICE: the slogan, «Телефон», «Ключ доступу»,
+       a line for the other ways (a sheet, board SignInMore), UA · EN at the foot; no header, no dock. «Телефон» is a link to the
+       same page with ?step=phone (a history entry, so the browser's Back returns here) and everything else of the door is the
+       step it leads to. Where this browser has signed in with a passkey (a marker passkey.js keeps on the device) the screen leads
+       with «Увійти за Face ID» (board WelcomePasskey). From 768 px the choice is not drawn: the field and the ways stand in the
+       open as board DeskSignIn draws them. CSS decides which; one DOM. *@
+    @if (_choose)
+    {
+        <section class="auth-welcome" data-testid="auth-welcome">
+            <div class="auth-welcome-head">
+                <FlowWordmark Size="FlowWordmarkSize.Header" />
+                <h1 class="auth-welcome-title">@Localizer["Home.HeroTitle"]</h1>
+                <p class="auth-welcome-tagline">@Localizer["Account.Panel.Tagline"]</p>
+            </div>
+            <div class="auth-welcome-acts">
+                <AuthSubmit Href="@PhoneStepUrl" Label="@Localizer["SignIn.Welcome.Phone"]" data-aw="default" data-testid="welcome-phone" />
+                <button type="button" class="auth-pill aw-default" data-passkey="sign-in" data-return-url="@_effectiveReturnUrl" data-passkey-optional hidden>@Localizer["SignIn.Welcome.Passkey"]</button>
+                <AuthSubmit Label="@Localizer["SignIn.Welcome.FaceId"]" type="button" data-aw="passkey" data-passkey="sign-in" data-return-url="@_effectiveReturnUrl" data-testid="welcome-faceid" />
+                <a class="auth-pill aw-passkey" href="@PhoneStepUrl">@Localizer["SignIn.Welcome.OtherSms"]</a>
+                <button type="button" class="auth-more aw-default" @onclick="OpenWays" data-testid="welcome-more">@Localizer["SignIn.Welcome.More"]</button>
+                <button type="button" class="auth-more aw-passkey" @onclick="OpenWays">@Localizer["SignIn.Welcome.MoreAfterPasskey"]</button>
+            </div>
+            <div class="auth-welcome-lang"><FlowLanguageSwitcher Separated="true" /></div>
+        </section>
+    }
+    else if (_phoneStep)
+    {
+        <a class="auth-back" href="@ChooseUrl" data-testid="auth-back">‹ @Localizer["SignIn.Welcome.Back"]</a>
     }
 
     @* #5236 / DEC-121 — the code step. The number rides a sealed HttpOnly cookie, so this form carries
@@ -252,6 +283,15 @@ else
 
 
     <p class="auth-foot">@ConsentFooterMarkup</p>
+
+    @if (_waysOpen)
+    {
+        @* Board SignInMore — the other ways in a sheet over the choice screen: the public-page sheet's rows, without the passkey
+           (it is a button of the screen) and with Facebook where its scheme is configured. *@
+        <SignInWaysSheet Title="@Localizer["SignIn.Ways.Title"]" Subtitle="@Localizer["SignIn.Ways.Sub"]" Footnote="@Localizer["SignIn.Ways.Foot"]"
+                         ReturnUrl="@(_effectiveReturnUrl ?? "/")" OnClose="CloseWays"
+                         ShowPasskey="false" ShowFacebook="true" ShowLanguage="false" />
+    }
 
     @if (_sheetOpen)
     {
@@ -628,6 +668,37 @@ else
     }
 
     private void CloseSheet() => _sheetOpen = false;
+
+    private bool _waysOpen;
+
+    private string ViewClass => "auth-view" + (_sheetOpen ? " auth-view--sheet" : "") + (_choose ? " auth-view--choose" : "") + (_phoneStep ? " auth-view--phone" : "");
+
+    private void OpenWays() => _waysOpen = true;
+
+    private void CloseWays() => _waysOpen = false;
+
+    [SupplyParameterFromQuery(Name = "step")]
+    public string? Step { get; set; }
+
+    // The choice screen is the door's first state on a phone: no step named, no code in flight, no refusal, no prefilled number,
+    // no e-mail hint, no claim notice. Everything else is a step the person is already inside.
+    private bool _choose => !_codePhase
+        && !string.Equals(Step, "phone", StringComparison.OrdinalIgnoreCase)
+        && string.IsNullOrWhiteSpace(ErrorMessage)
+        && _claimSentTo is null
+        && string.IsNullOrWhiteSpace(Method)
+        && string.IsNullOrWhiteSpace(PrefilledPhoneNumber);
+
+    private bool _phoneStep => !_codePhase && !_choose;
+
+    private string PhoneStepUrl => Nav.GetUriWithQueryParameter("step", "phone");
+
+    // Back to the choice: the step, the refusal and everything the refusal carried come off the address; the return address,
+    // the invite and the intent stay.
+    private string ChooseUrl => Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
+    {
+        ["step"] = null, ["error"] = null, ["phone"] = null, ["method"] = null, ["claim"] = null, ["to"] = null,
+    });
 
     private void OpenEmailSheet() => _sheetOpen = true;
 
