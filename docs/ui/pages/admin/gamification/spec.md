@@ -6,25 +6,16 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/gamification` — **a redirect, not a screen** |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Gamification/GamificationPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=achievements`) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Gamification/GamificationPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=enrollments`, «Навчання») |
 | **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
-| **Archetype** | none — the surface is a **feed cell**, not a page |
-| **Canon** | [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Досягнення» · page-canon §6 (*route → flow collapse*) |
-| **Status** | **⏸ cell hidden — waiting on #6274 (epic #6941, #6945):** the «Досягнення» cell is no longer resolved for any facet, so the redirect below lands on the ring's default (a stale `?group=achievements` never fails). Accrual for Pro tenants is untouched. Retired as a screen (#2506, epic #2473)** — the second surface folded after the `/admin/*` exception was abolished. |
+| **Archetype** | none — nothing renders; the history it once showed lives in «Навчання» |
+| **Canon** | [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Навчання» · page-canon §6 (*route → flow collapse*) |
+| **Status** | **The «Досягнення» cell is retired (#6573, DEC-247, D20-A1):** its feed source, row, endpoint, role, ring id and the two module queries behind it are deleted; the history of what a person has earned is in «Навчання» (the streak, the rewards and the badges, #7358). This route is kept only as a redirect there. Retired as a screen earlier (#2506, epic #2473). |
 
 ## What this route is
 
-**Nothing renders here.** `/admin/gamification` redirects to the **«Досягнення» cell** of the Стрічка ring, so existing links and bookmarks land on the surface that replaced it.
-
-## Where each capability went
-
-| The retired screen could… | …and now |
-|---|---|
-| show one client's achievements | the **drum** — every unlock in the studio, all clients, newest first. The cell is the **inverse** of the screen: the screen answered *"what has **this client** earned?"*; the cell answers *"who is progressing?"* — which is the question an operator actually opens the surface with. |
-| **pick a client** (nothing rendered until you did) | gone — the same **«Load» smell** «Оплати» had. A cell loads its own window. |
-| page through results | **a window** — 90 days back, per the date-window law (page-canon §6). |
-| show **«Розблоковано: Так/Ні»** | **gone — the column was dead.** See below. |
+**Nothing renders here.** `/admin/gamification` redirects to **«Навчання»** (`/me/feed?group=enrollments`), so an old link or bookmark lands where the achievement history now is. There is no studio-wide «who is progressing» list any more; one client's achievements are the CRM card's to carry when it needs them (the module query that served it was deleted with the cell — it comes back with that card).
 
 ## Dropped, on purpose and on the record
 

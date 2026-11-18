@@ -355,8 +355,6 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher, FlowOSRoles.Host]);
 
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.PaymentsId);
-        // «Досягнення» is hidden until #6274 (#6945) — no facet resolves it.
-        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.AchievementsId);
         // #6954 — «Сторінки» is no longer a feed cell: the page catalogue moved to the settings tree.
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.ContentId);
         // #6956 — «Товари» is no longer a feed cell: the shop catalogue moved to the `shop` settings category.

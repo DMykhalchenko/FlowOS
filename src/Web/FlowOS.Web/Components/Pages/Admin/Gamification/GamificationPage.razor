@@ -3,32 +3,12 @@
 @using FlowOS.Web.Feed
 @inject NavigationManager Nav
 
-@* /admin/gamification is no longer a screen (#2506, epic #2473 — the /admin/* exception is retired).
-   Achievements are a FEED CELL: «Досягнення» in the Стрічка ring — every unlock in the studio, across
-   all clients, newest first, within a 90-day window. This route survives only as a redirect so existing
-   links and bookmarks land on the cell.
-
-   The cell is the INVERSE of the screen it replaces. The screen asked you to pick a client and then
-   answered "what has this client earned?"; the cell answers "who is progressing?" — which is the
-   question an operator actually arrives with, and the reason the client picker (the same «Load» smell
-   /admin/payments had) is gone rather than reproduced.
-
-   What the retired screen could do, and where it went:
-     · one client's list  → the drum: all clients' unlocks on the «зараз» axis. Everything sits BELOW
-                            «зараз» — an unlock already happened, so this cell has no future half — and
-                            rows carry no next-move: a fact is not a task, so there is no detail sheet
-                            and no dock key.
-     · the client picker  → gone; a cell loads its own window.
-     · pagination         → a window (90 days back, page-canon §6's date-window law).
-     · «Розблоковано ✓/✗» → gone, and not a loss: UnlockAchievementHandler creates an Achievement and
-                            unlocks it in the SAME transaction, so a locked row can never be persisted
-                            and the column could only ever read «Так». It was dead.
-
-   The one real capability dropped — a single client's achievement history — belongs on that client's
-   CRM card and is recorded in canon (pages/admin/gamification/spec.md → "Dropped, on purpose") so it is
-   picked up when /admin/crm folds, rather than quietly lost. *@
+@* /admin/gamification is not a screen (#2506) and the «Досягнення» cell that replaced it is gone too (#6573, DEC-247 / D20-A1): the history of
+   what a person has earned lives in «Навчання» — the streak, the rewards and the badges (#7358). This route survives only as a redirect, so an old
+   link or bookmark lands where that history is now. One client's achievement list is the CRM card's to carry
+   (docs/ui/pages/admin/gamification/spec.md → "Dropped, on purpose"); the module query behind it (GetClientAchievementsQuery) survives for that. *@
 
 @code {
     protected override void OnInitialized() =>
-        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.AchievementsId}", replace: true);
+        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.EnrollmentsId}", replace: true);
 }

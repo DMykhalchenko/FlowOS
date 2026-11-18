@@ -677,62 +677,12 @@
                     }
                 </div>
             }
-            else if (_active?.Role == FeedRole.Achievements)
-            {
-                @* «Досягнення» (#2506, epic #2473) — the folded /admin/gamification screen. Rows render
-                   through the same .fd drum + FlowCard as every other group, but carry NO OnOpen: an
-                   unlock is a fact, not a task — there is nothing to accept, cancel or settle, so there is
-                   no detail sheet and no dock key. FlowCard's own provision for this is to render
-                   role="article" instead of role="button" when no OnOpen is supplied; the read-only row is
-                   the component's design, not a workaround.
-                   Its own branch (rather than the generic one below) because the generic drum wires
-                   OpenItem → EventDetail, which would drill into a slot this item does not have. *@
-                var rows = Visible.OfType<AchievementFeedItem>().Cast<IEventFeedItem>().ToList();
-                if (rows.Count == 0 && PeriodNarrowed)
-                {
-                    @* #6239 — UnlockedAt is a past creation timestamp, not a future occurrence; a narrower
-                       period can empty this cell exactly like any other backward-looking one. *@
-                    <div class="fd-empty">
-                        <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                        <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
-                    </div>
-                }
-                else if (_items.Count == 0)
-                {
-                    @* Excluded from the generic empty branch above on purpose: that path offers a
-                       *relevant action* on an empty feed (component-canon §6a), and this cell has no
-                       action to offer — nothing here is something the operator does. An assist barrel
-                       urging them to act would be a lie about what this surface is. *@
-                    <div class="fd-empty">
-                        <p class="fd-empty-msg">@Localizer["Feed.AchievementsEmpty"]</p>
-                    </div>
-                }
-                else
-                {
-                    <div class="fd" role="list" aria-label="@Localizer["Feed.GroupAchievements"]" @ref="_drum">
-                        @for (var i = 0; i < rows.Count; i++)
-                        {
-                            var item = (AchievementFeedItem)rows[i];
-                            @if (DayLabel(rows, i) is { } day)
-                            {
-                                var (dayWord, dayDate) = DayParts(rows, i);
-                                <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                    <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
-                                </div>
-                            }
-                            <div class="fd-item" role="listitem" data-fd-now="@(item.Achievement.AchievementId == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
-                                <FlowCard Item="@item" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
-                            </div>
-                        }
-                    </div>
-                }
-            }
             else if (_active?.Role is FeedRole.Trust or FeedRole.TrustHistory)
             {
                 @* «Довіра» (#6948, epic #6941) — the owner's private trust ledger, a cell of the Teacher ring
                    (spec `pages/me/feed/spec.md` → «Довіра»; mockup `trust-cell.mockup.html`). Reverses #2323, which
                    folded it into settings. Two sub-views, two roles: «Підсумок» is timeless, «Історія актів» is dated.
-                   Rows are READ-ONLY facts, like «Досягнення»: no OnOpen, no chevron, no detail sheet, no dock key —
+                   Rows are READ-ONLY facts: no OnOpen, no chevron, no detail sheet, no dock key —
                    FlowCard renders role="article" when none is supplied. Direction is a WORD in the status slot, never
                    a number (page-canon §5a).
                    Its own branch and excluded from the generic assist-barrel path above: the empty state IS the
@@ -3431,8 +3381,6 @@
             //   FeedTime lays that out top→bottom; the drum lights whichever row centres as «зараз».
             // NewStudents (relationship): newest joiner first — also descending.
             // Other event feeds are forward-only lenses: nearest upcoming first (ascending).
-            // Achievements: purely historical, newest first — the same descending lay-out, for the simpler
-            // reason that everything in it is already behind «зараз».
             OpenRequestedClientIfAny(items);
             await OpenRequestedItemIfAnyAsync(items);
             if (generation != _loadGeneration)
@@ -3454,7 +3402,7 @@
             //   what is soonest, the farthest last.
             _items = _active.Id == FeedGroupPolicy.ActualId
                 ? [.. items.OrderBy(i => i.FeedTime)]
-                : _active.Role is FeedRole.NewStudents or FeedRole.Achievements
+                : _active.Role is FeedRole.NewStudents
                 ? [.. items.OrderByDescending(i => i.FeedTime)]
                 : _active.Role == FeedRole.Payments
                     // #2479 — the same «зараз» axis Актуальне carries, with STATUS playing the part
@@ -3508,7 +3456,7 @@
                         ? [.. items.OrderByDescending(i => i is CollaborationRequestFeedItem r ? r.SentAtUtc : DateTimeOffset.MinValue)]
                     // «Довіра» (#6948): «Підсумок» keeps the source's order — the overall row, then one row per
                     // role — because the order IS the meaning and none of these rows has an instant to sort by;
-                    // «Історія актів» is newest first, the Achievements law.
+                    // «Історія актів» is newest first.
                     : _active.Role == FeedRole.Trust
                         ? [.. items]
                     // «Оплати → Оренда» (#7354): the source's order is the meaning — the head's figures, what is still due, then the month's history newest first.
@@ -3542,7 +3490,7 @@
                     : _active.Role == FeedRole.Bookings
                         ? [.. items.OrderByDescending(i => i.FeedTime)]
                     // Clients (#2540): newest relationship first — everything in this cell is already
-                    // behind «зараз», the same purely-historical lay-out «Досягнення» has.
+                    // behind «зараз».
                     : _active.Role == FeedRole.Clients
                         ? [.. items.OrderByDescending(i => i.FeedTime)]
                     // Discover (#2519) is a RELATIONSHIP feed now, not a time axis: its rows are people,
@@ -3594,9 +3542,6 @@
                 FeedRole.RentLedger => null,
                 // The boundary row: the first SETTLED payment — the top of the history half.
                 FeedRole.Payments => _items.FirstOrDefault(i => !IsPending(i))?.Id,
-                // Everything is in the past, so the newest row IS the one nearest «зараз» — take it
-                // directly rather than let NearestNow scan for a boundary that cannot exist (#2506).
-                FeedRole.Achievements => _items.FirstOrDefault()?.Id,
                 // «Сторінки»/«Шляхи» removed — both catalogues left the feed for settings (#6954).
                 // The boundary row: the first non-Active enrollment — the top of the settled half (#5246).
                 FeedRole.Enrollments => _items.FirstOrDefault(i => i is not EnrollmentFeedItem { IsActive: true })?.Id,
@@ -3802,7 +3747,7 @@
     };
 
     // The cells whose empty state is the provider's assist (the others draw their own empty message): D52-K9 turns what the assist offered into page actions.
-    private bool ShowsEmptyAssist => _items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.RentLedger or FeedRole.Achievements or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory);
+    private bool ShowsEmptyAssist => _items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.RentLedger or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory);
 
     private AssistView? EmptyAssist => ShowsEmptyAssist || (_active?.Role == FeedRole.Bookings && _items.Count == 0 && _actualFacet == FeedRole.Teacher) ? ResolveAssist(FeedAssistContext.Empty) : null;
 
@@ -4067,8 +4012,8 @@
     // own check — a guest teacher hoteling there has no such claim), and this page's ambient
     // TenantId is one value for the whole page while a payee-scoped row's own TenantId varies row to
     // row (one per studio hotelled at) — PaymentDetail/DebtDetail/CreditDetail have nothing to plug a
-    // per-row tenant into. Supplying no OnOpen is FlowCard's own read-only provision (see the
-    // Achievements branch's comment above): the row renders role="article", not role="button".
+    // per-row tenant into. Supplying no OnOpen is FlowCard's own read-only provision (the
+    // row renders role="article", not role="button").
     private bool _olderDebtsOpen;
 
     private void ToggleOlderDebts() => _olderDebtsOpen = !_olderDebtsOpen;

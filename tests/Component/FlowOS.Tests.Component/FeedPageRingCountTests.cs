@@ -44,7 +44,7 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
         // «Позначити все прочитаним» is the bell's alone (owner 03.11, #6257 / DEC-389): the feed has no «Прочитати все» row, on «Актуальне» or on a cell that counts.
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".me-feed-title")), Wait);
         Assert.Empty(cut.FindAll(".fd-readall"));
-        GoTo(FeedGroupPolicy.AchievementsId);
+        GoTo(FeedGroupPolicy.PaymentsId);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".me-feed-title")), Wait);
         Assert.Empty(cut.FindAll(".fd-readall"));
     }
@@ -122,7 +122,7 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
             return Task.FromResult<IReadOnlyList<FeedGroup>>([
                 new(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
                     (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
-                new(FeedGroupPolicy.AchievementsId, "Feed.GroupAchievements", AllowsCreate: false, FeedRole.Achievements,
+                new(FeedGroupPolicy.PaymentsId, "Feed.GroupPayments", AllowsCreate: false, FeedRole.Payments,
                     (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
                 new(FeedGroupPolicy.ClientsId, "Feed.GroupClients", AllowsCreate: false, FeedRole.Clients,
                     (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
@@ -135,7 +135,7 @@ public sealed class FeedPageRingCountTests : FlowOSTestContext
         public Task<IReadOnlyDictionary<string, int?>> GetRingCountsAsync(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> groupIds)
             => Task.FromResult<IReadOnlyDictionary<string, int?>>(Queued > 0
-                ? new Dictionary<string, int?> { [FeedGroupPolicy.AchievementsId] = Queued }
+                ? new Dictionary<string, int?> { [FeedGroupPolicy.PaymentsId] = Queued }
                 : new Dictionary<string, int?>());
 
         // What the studio's queue holds right now — the test moves it the way settling a row would.

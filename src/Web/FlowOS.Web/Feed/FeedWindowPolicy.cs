@@ -11,8 +11,8 @@ public static class FeedWindowPolicy
     // paging an unbounded table (page-canon §6 date-window law). A payment older than the window is not
     // lost — it is outside the span you asked for, the same way Актуальне's past week is.
     public const int PaymentsWindowDays = 90;
-    public const int AchievementsWindowDays = 90;
     public const int WaitlistWindowDays = 90;
+    public const int OrdersWindowDays = 90;
 
     // «Клієнти» (#2540) — a year. Longer than the other cells on purpose: a relationship is not an event
     // that settles in a quarter, and «who joined this year» is a question a studio actually asks. The
@@ -63,10 +63,9 @@ public static class FeedWindowPolicy
             // window would hide the very rows the operator can still act on.
             FeedRole.Bookings or FeedRole.Slots or FeedRole.Memberships or FeedRole.Waitlist
                 => (now.AddDays(-WaitlistWindowDays), now.AddDays(WaitlistWindowDays)),
-            // «Досягнення» (#2506) holds nothing but the past — an unlock has already happened, so a
-            // forward window would query a range in which no achievement can ever exist. Orders read the same way.
-            FeedRole.Achievements or FeedRole.Orders
-                => (now.AddDays(-AchievementsWindowDays), now),
+            // Orders hold nothing but the past, so a forward window would query a range in which none can exist.
+            FeedRole.Orders
+                => (now.AddDays(-OrdersWindowDays), now),
             _ => (now, now.AddDays(90)),
         };
     }
