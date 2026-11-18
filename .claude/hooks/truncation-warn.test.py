@@ -115,6 +115,18 @@ def test_summary_no_mismatch_when_equal() -> None:
     check("summary == enumerated -> None", tw.check_summary_mismatch(output) is None)
 
 
+def test_summary_ignored_when_command_only_reads_text() -> None:
+    output = "[FAIL] a\nFailed: 35"
+    check(
+        "grep of a doc is not a runner",
+        tw.check_summary_mismatch(output, 'grep -n "Failed:" x.md') is None,
+    )
+    check(
+        "a runner still fires",
+        tw.check_summary_mismatch(output, "dotnet test") is not None,
+    )
+
+
 def test_summary_no_marker_present() -> None:
     check("no 'Failed:' marker -> None", tw.check_summary_mismatch("all good") is None)
 
@@ -263,6 +275,18 @@ def test_report_reflects_counts() -> None:
             "cap fired (line count == N):     1" in r.stdout,
             r.stdout,
         )
+
+
+def test_chained_command_is_not_judged_by_a_later_cap() -> None:
+    state = {}
+    out = tw.handle(
+        {
+            "tool_input": {"command": "gh label list; gh pr view 1 | head -3"},
+            "tool_response": {"stdout": "a\nb\nc"},
+            "_state": state,
+        }
+    )
+    check("chained command stays silent", out is None)
 
 
 def main() -> int:
