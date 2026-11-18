@@ -8,6 +8,7 @@
 @inject IRentChargeClient RentCharges
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<RentChargesPage> Logger
 
 <PageTitle>@Localizer["RentCharges.PageTitle"] — FlowOS</PageTitle>
 
@@ -22,7 +23,12 @@
     <div class="rc-scroll flow-list-scroll">
     @if (State == RentChargesPageState.Loading)
     {
-        <p class="cl-empty" aria-busy="true">@Localizer["RentCharges.Loading"]</p>
+        @* #10732 (audit class К5) — the canon loading state, and an error with a retry when the read fails: the page never stays on Loading. *@
+        <FlowSkeleton Lines="4" />
+    }
+    else if (State == RentChargesPageState.Failed)
+    {
+        <FlowErrorState Title="@Localizer["RentCharges.LoadError"]" OnRetry="LoadAsync" />
     }
     else if (State == RentChargesPageState.Empty)
     {
@@ -78,7 +84,9 @@
         _ => status,
     };
 
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
     {
         State = RentChargesPageState.Loading;
 
@@ -89,7 +97,18 @@
             return;
         }
 
-        var list = await RentCharges.GetForPractitionerAsync(actorId.Value, CancellationToken.None);
+        IReadOnlyList<RentChargeDto> list;
+        try
+        {
+            list = await RentCharges.GetForPractitionerAsync(actorId.Value, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Loading the rent charges of practitioner {ActorId} failed", actorId.Value);
+            State = RentChargesPageState.Failed;
+            return;
+        }
+
         _charges = list.OrderByDescending(c => c.RecordedAt).ToList();
         _months = GroupByMonth(_charges);
         State = _charges.Count == 0 ? RentChargesPageState.Empty : RentChargesPageState.Loaded;
@@ -139,7 +158,7 @@
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
 
-    private enum RentChargesPageState { Loading, Empty, Loaded }
+    private enum RentChargesPageState { Loading, Empty, Loaded, Failed }
 
     private sealed record RentChargeMonth(string Label, string? Summary, List<RentChargeDto> Charges);
 }

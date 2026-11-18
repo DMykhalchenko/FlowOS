@@ -37,6 +37,26 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         Assert.DoesNotContain(tenantId.ToString()[..8], cut.Find(".cl-row").TextContent);
     }
 
+    // #10732 (audit class К5) — a failed read is an error with a retry, never a page stuck on loading; the retry shows the collaborations once the read works.
+    [Fact]
+    public void WhenTheReadFails_ShowsAnErrorWithARetry_ThenTheRetryShowsTheList()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient
+        {
+            Own = [MakeDto(Guid.NewGuid(), "Active", tenantName: "Sakura Yoga Studio")],
+            FailingReads = 1,
+        });
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert] button")));
+        Assert.Empty(cut.FindAll(".cl-row .cl-name"));
+
+        cut.Find("[role=alert] button").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Sakura Yoga Studio", cut.Find(".cl-row .cl-name").TextContent));
+    }
+
     [Fact]
     public void UnresolvableTenant_FallsBackToGenericLabel_NotRawGuid()
     {
@@ -526,8 +546,20 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         public int EndCalls => Volatile.Read(ref _endCalls);
         public string? LastEndReason => _lastEndReason;
 
+        // #10732 — the first N reads fail, so the error state and its retry can be tested.
+        public int FailingReads { get; set; }
+
         public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(
-            PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(Own);
+            PlatformActorId actorId, CancellationToken cancellationToken)
+        {
+            if (FailingReads > 0)
+            {
+                FailingReads--;
+                throw new InvalidOperationException("read failed");
+            }
+
+            return Task.FromResult(Own);
+        }
 
         public Task<IReadOnlyList<CollaborationDto>> GetActiveCollaborationsAsync(
             PlatformActorId actorId, CancellationToken cancellationToken)

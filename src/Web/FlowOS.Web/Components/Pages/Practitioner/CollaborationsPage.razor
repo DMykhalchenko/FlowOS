@@ -14,6 +14,7 @@
 @inject NavigationManager Navigation
 @inject ShellNotices Notices
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<CollaborationsPage> Logger
 
 <PageTitle>@Localizer["Collaborations.PageTitle"] — FlowOS</PageTitle>
 
@@ -38,7 +39,12 @@
 
     @if (State == CollaborationsPageState.Loading)
     {
-        <p class="cl-empty" aria-busy="true">@Localizer["Collaborations.Loading"]</p>
+        @* #10732 (audit class К5) — the canon loading state, and an error with a retry when the read fails. *@
+        <FlowSkeleton Lines="4" />
+    }
+    else if (State == CollaborationsPageState.Failed)
+    {
+        <FlowErrorState Title="@Localizer["Collaborations.LoadError"]" OnRetry="LoadAsync" />
     }
     else if (State == CollaborationsPageState.Empty)
     {
@@ -186,7 +192,9 @@ else
         _ => Localizer["Collaborations.CaptionActive"].Value,
     };
 
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
     {
         _message = null;
         State = CollaborationsPageState.Loading;
@@ -198,9 +206,20 @@ else
             return;
         }
 
-        var listTask = CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
-        var profileTask = PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
-        await Task.WhenAll(listTask, profileTask);
+        Task<IReadOnlyList<CollaborationDto>> listTask;
+        Task<PractitionerProfileDto?> profileTask;
+        try
+        {
+            listTask = CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
+            profileTask = PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+            await Task.WhenAll(listTask, profileTask);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Loading the collaborations of practitioner {ActorId} failed", actorId.Value);
+            State = CollaborationsPageState.Failed;
+            return;
+        }
 
         _collaborations = (await listTask).ToList();
         var profile = await profileTask;
@@ -340,5 +359,5 @@ else
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
 
-    private enum CollaborationsPageState { Loading, Empty, Loaded }
+    private enum CollaborationsPageState { Loading, Empty, Loaded, Failed }
 }
