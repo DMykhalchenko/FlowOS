@@ -50,7 +50,8 @@
 }
 
 .imp-back {
-    display: inline-block;
+    min-height: 44px; align-items: center;
+    display: inline-flex;
     padding: 10px 0;
 }
 
@@ -259,7 +260,7 @@
 
 .imp-fix {
     flex: none;
-    min-height: 36px;
+    min-height: 44px;
     padding: 0 14px;
     border: 1px solid var(--take);
     border-radius: 18px;

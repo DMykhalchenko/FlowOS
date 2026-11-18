@@ -119,6 +119,7 @@
 .dem-count--interest { font-size: 14px; }
 
 .dem-pill {
+    position: relative;
     flex: none;
     display: inline-flex;
     align-items: center;
@@ -131,6 +132,7 @@
     color: var(--take-ink);
     text-decoration: none;
 }
+.dem-pill::after { content: ""; position: absolute; inset: -5px 0; }
 
 .dem-main:focus-visible,
 .dem-pill:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }

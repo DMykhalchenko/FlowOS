@@ -28,7 +28,7 @@
 .acc-public {
     display: inline-flex;
     align-items: center;
-    min-height: 32px;
+    min-height: 44px;
     font-size: 13px;
     font-weight: 600;
     color: var(--take-ink);

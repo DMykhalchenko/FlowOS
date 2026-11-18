@@ -44,6 +44,7 @@
 }
 
 .mn-mark-all {
+    min-height: 44px;
     display: inline-flex;
     align-items: center;
     padding: 8px 14px;

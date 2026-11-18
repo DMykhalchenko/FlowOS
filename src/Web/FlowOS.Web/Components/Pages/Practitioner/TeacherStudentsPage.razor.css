@@ -45,6 +45,7 @@
     }
 
     .ts-desk-tab {
+        min-height: 44px; display: inline-flex; align-items: flex-end;
         appearance: none;
         margin: 0 0 -1px;
         padding: 0 0 10px;
@@ -218,6 +219,7 @@
     }
 
     .ts-flag {
+        position: relative;
         display: inline-flex;
         align-items: center;
         gap: 4px;
@@ -232,6 +234,7 @@
         color: var(--sumi);
         cursor: pointer;
     }
+    .ts-flag::after { content: ""; position: absolute; inset: -4px 0; }
 
     .ts-flag[aria-pressed="true"] {
         border-color: var(--take);

@@ -324,7 +324,7 @@ a.cc-teacher {
 .cc-chip {
     display: inline-flex;
     align-items: center;
-    min-height: 36px;
+    min-height: 44px;
     padding: 0 14px;
     border-radius: 18px;
     background: var(--paper-1);

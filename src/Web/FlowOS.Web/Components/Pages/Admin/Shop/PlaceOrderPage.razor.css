@@ -11,3 +11,8 @@
     font-size: var(--text-xs, 11px);
     color: var(--sumi-3);
 }
+
+/* The remove key of a line is a Small FlowButton (32 px): its hit area is 44 px (component-canon §1, audit К3). */
+.flow-line-items-group ::deep .flow-line-item-remove {
+    min-height: 44px;
+}

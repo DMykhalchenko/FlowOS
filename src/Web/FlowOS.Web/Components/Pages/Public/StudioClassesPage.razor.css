@@ -461,6 +461,7 @@
     }
 
     .cls-page-btn {
+        position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -471,6 +472,7 @@
         color: var(--sumi, #2a2620);
         cursor: pointer;
     }
+    .cls-page-btn::after { content: ""; position: absolute; inset: -2px; }
 
     .cls-page-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 

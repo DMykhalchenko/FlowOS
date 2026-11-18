@@ -53,11 +53,13 @@
 .ven-sub { font-size: 13px; color: var(--sumi-3); margin: 6px 0 0; }
 
 .ven-add {
+    position: relative;
     display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
     height: 36px; padding: 0 14px; background: var(--take-lo); color: var(--take-ink);
     border: 1px solid var(--take); border-radius: 18px; box-sizing: border-box;
     font: 700 13px/1 var(--sans); cursor: pointer; white-space: nowrap;
 }
+.ven-add::after { content: ""; position: absolute; inset: -4px 0; }
 
 @media (hover: hover) {
     .ven-add:hover { background: color-mix(in srgb, var(--take) 18%, transparent); }
@@ -276,6 +278,7 @@
 }
 
 .ven-tag-rm {
+    position: relative;
     appearance: none; border: none; background: none; cursor: pointer;
     color: var(--sumi-3); font-size: 16px; line-height: 1;
     padding: 0 0 0 2px;
@@ -284,6 +287,7 @@
     border-radius: 50%;
     transition: background .1s ease, color .1s ease;
 }
+.ven-tag-rm::after { content: ""; position: absolute; inset: -13px; }
 
 @media (hover: hover) {
     .ven-tag-rm:hover { background: var(--ouchre-lo); color: var(--ouchre-ink); }
@@ -299,6 +303,7 @@
 .ven-tag-input { flex: 1; margin-bottom: 0; }
 
 .ven-tag-add {
+    position: relative;
     appearance: none; border: 1.5px solid var(--line-1); background: none;
     cursor: pointer; color: var(--sumi-2);
     font-size: 20px; line-height: 1;
@@ -307,6 +312,7 @@
     flex-shrink: 0;
     transition: background .1s ease, border-color .1s ease, color .1s ease;
 }
+.ven-tag-add::after { content: ""; position: absolute; inset: -6px; }
 
 @media (hover: hover) {
     .ven-tag-add:hover:not(:disabled) { background: var(--take-lo); border-color: var(--take); color: var(--take-ink); }
@@ -394,16 +400,20 @@
 .ven-norent-title { font-weight: 700; }
 .ven-norent-acts { margin-top: 10px; display: flex; gap: 10px; align-items: center; }
 .ven-norent-pro {
+    position: relative;
     display: inline-flex; align-items: center; height: 36px; padding: 0 14px;
     background: var(--take-lo); color: var(--take-ink); border: 1px solid var(--take); border-radius: 18px;
     font: 700 13px/1 var(--sans); cursor: pointer;
 }
+.ven-norent-pro::after { content: ""; position: absolute; inset: -4px 0; }
 
 .ven-norent-rules {
+    position: relative;
     display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 6px;
     background: transparent; color: var(--sumi); border: 0;
     font: 700 13px/1 var(--sans); cursor: pointer;
 }
+.ven-norent-rules::after { content: ""; position: absolute; inset: -4px 0; }
 .ven-norent-rules:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 /* Board HallRules: the row under the list — «Правила оренди» over its summary, a chevron at the end. */

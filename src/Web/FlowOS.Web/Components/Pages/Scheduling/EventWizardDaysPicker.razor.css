@@ -38,9 +38,11 @@
 .wzdy-dow--weekend { color: var(--rose-ink); }
 .wzdy-cellbox { display: flex; align-items: center; justify-content: center; height: 46px; }
 .wzdy-cell {
+    position: relative;
     display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 42px; height: 42px; border-radius: 50%;
     border: 0; background: transparent; color: var(--sumi); font: 14px var(--sans); cursor: pointer; padding: 0;
 }
+.wzdy-cell::after { content: ""; position: absolute; inset: -1px; }
 .wzdy-cell--on { background: var(--plaque-tint); color: var(--take-ink); font-weight: 700; }
 .wzdy-cell--today { border: 1.5px solid var(--sumi); }
 .wzdy-cell--past { color: color-mix(in srgb, var(--sumi) 35%, transparent); cursor: default; }
