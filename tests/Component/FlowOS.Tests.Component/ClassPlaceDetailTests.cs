@@ -128,6 +128,30 @@ public sealed class ClassPlaceDetailTests : FlowOSTestContext
         Assert.Equal(["Close", "Save"], Services.GetRequiredService<ShellDockState>().Current!.Keys!.Select(k => k.Label));
     }
 
+    // Esc is one step back, as the sheet's Esc closed the sheet: the pane has no FlowSheet to hear it, so the step listens itself.
+    [Fact]
+    public void AtADesk_EscapeInTheMapStep_GoesBackToThePane()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule($"./js/viewport.js?v={FlowOS.Web.AssetVersion.Current}").Setup<bool>("isAtLeast", 1024).SetResult(true);
+        var cut = RenderSheet();
+        cut.Find("input[name='class-place-address']").Input("Park Shevchenko");
+        cut.Find("button.amp-trigger").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".psc")));
+
+        cut.Find(".cps").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cps-why")));
+        Assert.Empty(cut.FindAll(".psc"));
+        Assert.Equal("Park Shevchenko", cut.Find("input[name='class-place-address']").GetAttribute("value"));
+
+        // The control: a key that is not Escape leaves the step where it is.
+        cut.Find("button.amp-trigger").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".psc")));
+        cut.Find(".cps").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a" });
+        Assert.NotEmpty(cut.FindAll(".psc"));
+    }
+
     // The negative half: below the panel's line the pane is not swapped — the map is the sheet over it, as before.
     [Fact]
     public void BelowTheDesk_TheMapPin_OpensTheSheetOverThePane_NotAStep()

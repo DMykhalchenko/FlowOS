@@ -912,7 +912,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".psc")));
         Assert.Empty(cut.FindAll("input[name=street-address]"));
         Assert.Empty(cut.FindAll(".sfs"));
-        Assert.Equal(1, cut.FindAll(".fsh-sheet").Count);
+        Assert.Single(cut.FindAll(".fsh-sheet"));
         Assert.Equal("вул. Тестова, 1", cut.Find(".ams-addr").TextContent.Trim());
         Assert.NotEmpty(cut.Find("button.psc-up").TextContent.Trim());
 
@@ -923,6 +923,47 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Assert.Equal("вул. Тестова, 1", cut.Find("input[name=street-address]").GetAttribute("value"));
         // Nothing was written by a step that picked nothing.
         Assert.Empty(_settingsClient.AddressChanges);
+    }
+
+    // The street suggestions are bound to the street field's element. A step takes that element out of the page and brings a NEW one back, so the handle is disposed and started again on it — once,
+    // not on every render; a step that never took the field out (the sheet over it, below the desk) leaves the handle alone. Counted against what the page itself started (the page has other suggestion fields).
+    private (int Started, int Disposed) SuggestionCalls() =>
+        (_suggestionModule!.Invocations["start"].Count(), _suggestionModule!.Invocations["dispose"].Count());
+
+    [Fact]
+    public void TheStreetSuggestions_AreStartedAgainOnTheNewElement_AfterAMapStep()
+    {
+        var cut = OpenAddressPage();
+        JSInterop.SetupModule($"./js/viewport.js?v={FlowOS.Web.AssetVersion.Current}").Setup<bool>("isAtLeast", 1024).SetResult(true);
+        cut.WaitForAssertion(() => Assert.True(SuggestionCalls().Started >= 1));
+        var before = SuggestionCalls();
+
+        cut.Find(".lf-trailing .amp-trigger--icon").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".psc")));
+        cut.Find("button.psc-up").Click();
+
+        // Two pairs: the street's handle, restarted by the sheet on the new element, and the city field's, a component the step drops and the return builds again (it starts as it did the first time).
+        cut.WaitForAssertion(() => Assert.Equal((before.Started + 2, before.Disposed + 2), SuggestionCalls()));
+
+        // Settled: further renders of the sheet start nothing more.
+        cut.Find("input[name=street-address]").Change("вул. Тестова, 1");
+        Assert.Equal((before.Started + 2, before.Disposed + 2), SuggestionCalls());
+    }
+
+    [Fact]
+    public void TheStreetSuggestions_AreLeftAloneBelowTheDesk_WhereTheMapIsTheSheetOverThePage()
+    {
+        var cut = OpenAddressPage();
+        JSInterop.SetupModule($"./js/viewport.js?v={FlowOS.Web.AssetVersion.Current}").Setup<bool>("isAtLeast", 1024).SetResult(false);
+        cut.WaitForAssertion(() => Assert.True(SuggestionCalls().Started >= 1));
+        var before = SuggestionCalls();
+
+        cut.Find(".lf-trailing .amp-trigger--icon").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fsh-sheet .psc")));
+        cut.Find(".psc-foot button.ar-key[aria-label='Back']").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fsh-sheet .psc")));
+        Assert.Equal(before, SuggestionCalls());
     }
 
     // The negative half: below the panel's line the address sheet keeps its fields and the map is the sheet over it.
@@ -1048,6 +1089,8 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
 
     // #3529 — the provider decides which JS module is imported and which credit is rendered; everything the tests below assert about BEHAVIOUR is
     // provider-independent by design, which is the point of the seam. Photon is the default, so it is the default here too.
+    private BunitJSModuleInterop? _suggestionModule;
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> OpenAddressPage(
         StudioSettingsDto? settings = null,
         SpaceAddressSheet.ResolvedPlace? resolved = null,
@@ -1070,6 +1113,10 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         // #3537 — the default path's module is geo-suggest.js, which calls OUR /geo/suggest endpoint instead of a third-party geocoder.
         var module = JSInterop.SetupModule(provider == "google" ? "./js/places-autocomplete.js" : "./js/geo-suggest.js");
+        _suggestionModule = module;
+        // A sheet that opens after the page (the map step's own sheet below the desk) imports these two; Loose answers their attach/detach instead of leaving a planned call without a result.
+        foreach (var sheetModule in new[] { "sheet-swipe", "sheet-focus" })
+            JSInterop.SetupModule($"./js/{sheetModule}.js?v={FlowOS.Web.AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
         // #3886 — resolve() lives on the per-instance HANDLE `start()` returns; bUnit's Loose mode auto-answers an unconfigured
         // InvokeAsync<IJSObjectReference> with a working loose-mode reference whose invocations route through this SAME module's Setups.
         module.Setup<SpaceAddressSheet.ResolvedPlace?>("resolve", _ => true).SetResult(resolved ?? new SpaceAddressSheet.ResolvedPlace(null, null, null, null));
