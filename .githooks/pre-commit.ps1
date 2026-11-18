@@ -323,6 +323,16 @@ if ($stagedPyFiles) {
             throw "Failed to restage formatted file '$file'."
         }
     }
+
+    # `ruff check` (#10805). `ruff format` above rewrites; it does not LINT, and `./dev.ps1 ci` runs
+    # `ruff check` over every tracked .py and always blocks. A staged file that formats cleanly but carries a
+    # lint finding (F541 — an f-string without a placeholder) passed every local check and turned `main` red
+    # (#10799 → #10803). Same tool, same .ruff.toml, staged files only; it is a few hundred milliseconds. No
+    # --fix: a lint rewrite is a change the author should read, so the hook reports and refuses.
+    & ruff check --config $ruffConfig @absolutePyPaths
+    if ($LASTEXITCODE -ne 0) {
+        throw "FlowOS pre-commit: ruff check found finding(s) in staged .py file(s) (see above) — CI blocks on them. Fix them, or run: ruff check --config .ruff.toml --fix <file>"
+    }
 }
 
 # Shell formatting (#10795). `./dev.ps1 ci` runs `shfmt -l` over every tracked .sh and always blocks, and
