@@ -169,6 +169,34 @@ public sealed class ShopIssueSheetTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ACardAttemptStillInFlight_IsRefusedInWords_NotChargedTwice()
+    {
+        _payments.StartCardChargeAsync(Tenant, _orderId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ShopCardCharge(null, null, "payment.terminal_charge_in_progress"));
+        var cut = RenderSheet();
+
+        cut.Find("[data-testid=shop-issue-way-card]").Click();
+        cut.Find(".shi-key").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-issue-error]")));
+        Assert.Empty(cut.FindAll("[data-testid=shop-issue-waiting]"));
+    }
+
+    [Fact]
+    public void WhileACardChargeWaits_TheOrderCannotBeCancelled()
+    {
+        _payments.StartCardChargeAsync(Tenant, _orderId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ShopCardCharge(Guid.NewGuid(), "https://terminal.example/pay"));
+        var cut = RenderSheet();
+
+        cut.Find("[data-testid=shop-issue-way-card]").Click();
+        cut.Find(".shi-key").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-issue-waiting]")));
+        Assert.True(cut.Find("[data-testid=shop-issue-cancel-order]").HasAttribute("disabled"));
+    }
+
+    [Fact]
     public void CancellingTheOrder_CallsTheClient_AndTheRowLeaves()
     {
         var cut = RenderSheet();

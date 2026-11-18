@@ -129,6 +129,6 @@
 }
 
 .shi-cancel-order:disabled {
-    opacity: 0.5;
+    color: var(--sumi-3);
     cursor: default;
 }
