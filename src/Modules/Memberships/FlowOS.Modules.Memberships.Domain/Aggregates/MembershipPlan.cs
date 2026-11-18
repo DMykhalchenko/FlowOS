@@ -183,7 +183,7 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     /// same three checks in both of its own, and which a shared guard makes structural instead of
     /// remembered.
     /// </summary>
-    private static void EnsureSellable(string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks)
+    internal static void EnsureSellable(string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         EnsureName(name);

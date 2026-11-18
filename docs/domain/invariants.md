@@ -1019,6 +1019,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: none (the handler records an obligation and never refuses the event)
 
+### INV-MEM-015
+- Context: Memberships
+- Aggregate: TeacherMembership
+- Rule: A package a teacher sold is redeemed only on a class that same teacher owns, and a package never crosses the owner boundary: a teacher's package is not readable by a studio and a studio's is not readable by a teacher (DEC-276 G1, DEC-417). The aggregate refuses another owner's class itself (`TryRedeemVisit` takes the class owner); the redemption is idempotent per attendance. Owner decision 2026-11-01, #9266.
+- Severity: High
+- Error Code: membership.teacher_package_other_owner
+
 ---
 
 ## Payments
