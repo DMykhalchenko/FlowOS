@@ -878,7 +878,7 @@
     <value>Новий вид абонемента</value>
   </data>
   <data name="CreateMembershipPlan.Title" xml:space="preserve">
-    <value>Новий вид абонемента</value>
+    <value>Новий абонемент</value>
   </data>
   <data name="CreateMembershipPlan.ForbiddenBody" xml:space="preserve">
     <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати видами абонементів.</value>
@@ -893,7 +893,7 @@
     <value>Тип</value>
   </data>
   <data name="CreateMembershipPlan.TypeByCount" xml:space="preserve">
-    <value>За кількістю</value>
+    <value>Кількість занять</value>
   </data>
   <data name="CreateMembershipPlan.TypeUnlimited" xml:space="preserve">
     <value>Безліміт</value>

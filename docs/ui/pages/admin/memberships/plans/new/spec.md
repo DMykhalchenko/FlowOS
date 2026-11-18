@@ -23,7 +23,7 @@ Give studio staff a surface to sell a membership: name, plan type (visit-count v
 
 **No pre-filled default anywhere (Yoda's correction on #3642, 2026-08-06).** `ValidityDays` and the other numeric fields start **blank**, never seeded with a plausible-looking number: the founder's confirmed pricing today has no duration data, only visit-count and price, so a default here would be a promise the studio never made. `[Required]` on every numeric field enforces this the same way `CreateProductPage`'s does.
 
-**Type segmented control** (`IsUnlimited`). Selecting «За кількістю» reveals the Visits field (required, `> 0` — `membership.plan_visits_invalid`); selecting «Безліміт» hides it and the submitted `VisitCount` is `0` (the domain holds it at 0 when unlimited — `MembershipPlan.cs`). Mirrors `CreateProductPage`'s `FlowSegmented` pattern one field over.
+**Type segmented control** (`IsUnlimited`). Selecting «Кількість занять» reveals the Visits field (required, `> 0` — `membership.plan_visits_invalid`); selecting «Безліміт» hides it and the submitted `VisitCount` is `0` (the domain holds it at 0 when unlimited — `MembershipPlan.cs`). Mirrors `CreateProductPage`'s `FlowSegmented` pattern one field over.
 
 **Price** is entered in UAH and converted to kopecks via `Money.FromUah` on submit, same as the product form; `<= 0` is rejected client-side before the domain ever sees it (`membership.plan_price_invalid`).
 

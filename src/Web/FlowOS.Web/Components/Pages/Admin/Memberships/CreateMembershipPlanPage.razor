@@ -29,7 +29,7 @@
                  ParentHref="@SettingsDeepLinks.MembershipPlansRoute"
                  OnSave="SaveFromDock"
                  SaveLabel="@SaveLabel"
-                 CanSave="@(!_isLoading)"
+                 CanSave="@(!_isLoading && !_editLoading && !_loadFailed)"
                  Summary="@SummaryCard">
 
     @if (_forbidden)
@@ -66,7 +66,7 @@
                                Name="plan-name"
                                @bind-Value="_model.Name" />
 
-                <FlowSegmented Label="@Localizer["CreateMembershipPlan.Type"]"
+                <FlowSegmented AriaLabel="@Localizer["CreateMembershipPlan.Type"]"
                                Items="@TypeLabels"
                                ActiveIndex="@(_isUnlimited ? 1 : 0)"
                                ActiveIndexChanged="OnTypeChanged"
@@ -167,7 +167,7 @@
 
     private string[] TypeLabels => [Localizer["CreateMembershipPlan.TypeByCount"], Localizer["CreateMembershipPlan.TypeUnlimited"]];
     // D52-M2 (#9665, layer 4): the live card at the right of the form from 1024 px — the plan as it will be offered, on every field.
-    private RenderFragment? SummaryCard => _forbidden ? null : SummaryContent;
+    private RenderFragment? SummaryCard => _forbidden || _editLoading || _loadFailed ? null : SummaryContent;
 
     private RenderFragment SummaryContent => @<FlowLiveCard Title="@_model.Name" Placeholder="@Localizer["CreateMembershipPlan.CardTitleEmpty"].Value" Rows="@CardRows" />;
 

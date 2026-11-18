@@ -17,7 +17,7 @@ steps:
     selector: "input[name='client-picker-search']"
     route: /admin/memberships/new
   - title: Заповніть назву, тип і строк
-    text: "«За кількістю» (скільки відвідувань) або «Безліміт», і дати «Діє з» та «Діє до»."
+    text: "«Кількість занять» (скільки відвідувань) або «Безліміт», і дати «Діє з» та «Діє до»."
     selector: "input[name='membership-plan-name']"
     route: /admin/memberships/new
   - title: Торкніться «Створити»
