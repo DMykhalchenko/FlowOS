@@ -14,7 +14,7 @@
     background: var(--plane-press);
     color: var(--sumi-3);
 }
-.ib-search-field { flex: 1; min-width: 0; border: 0; -webkit-appearance: none; appearance: none; background: transparent; font: 400 14px var(--sans); color: var(--sumi); }
+.ib-search-field { flex: 1; min-width: 0; border: 0; -webkit-appearance: none; appearance: none; background: transparent; font: 400 1rem var(--sans); color: var(--sumi); }
 .ib-search-field::placeholder { color: var(--sumi-3); }
 .ib-search-field:focus-visible { outline: var(--focus-ring); outline-offset: 4px; border-radius: 8px; }
 .ib-no-results { padding: 14px 14px 0; }

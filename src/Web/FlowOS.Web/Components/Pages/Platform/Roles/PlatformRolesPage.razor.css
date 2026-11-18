@@ -78,6 +78,6 @@
 .rl-sheet-label { display: block; font-size: 12px; color: var(--sumi-2); margin-bottom: 4px; }
 .rl-sheet-reason {
     width: 100%; min-height: 72px; border: 1px solid var(--line-1); border-radius: var(--r-sm);
-    background: var(--paper-2); color: var(--sumi); font: 400 15px var(--sans); padding: 8px 10px;
+    background: var(--paper-2); color: var(--sumi); font: 400 1rem var(--sans); padding: 8px 10px;
 }
 .rl-sheet-keys { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
