@@ -9934,4 +9934,7 @@
   <data name="Shop.Issue.ChargeTimedOut" xml:space="preserve">
     <value>Оплата не надійшла вчасно. Спробуйте ще раз або візьміть готівку.</value>
   </data>
+  <data name="EditProduct.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити товар</value>
+  </data>
 </root>
