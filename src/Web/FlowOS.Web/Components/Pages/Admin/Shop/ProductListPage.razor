@@ -219,10 +219,10 @@
         OpenIssueSheet(row.OrderId, _selectedNumber);
     }
 
-    private async Task PanelCancelAsync()
+    private async Task<bool> PanelCancelAsync()
     {
         if (_tenant is not { } tenant || _selected is not { } row || _issuing is not null)
-            return;
+            return false;
 
         _issuing = row.OrderId;
         _issueError = null;
@@ -231,6 +231,7 @@
             await Shop.CancelOrderAsync(tenant, row.OrderId, CancellationToken.None);
             _orders = [.. _orders.Where(r => r.OrderId != row.OrderId)];
             _selected = null;
+            return true;
         }
         catch (InvalidOperationException ex)
         {
@@ -244,7 +245,11 @@
         finally
         {
             _issuing = null;
+            // The step that called this is another component's click handler, so Blazor does not re-render this page after it: say so (the same reason DockKey carries an EventCallback, #5650).
+            StateHasChanged();
         }
+
+        return false;
     }
 
     // «Написати»: the conversation with the buyer, as the space (the same address the client card's key opens).

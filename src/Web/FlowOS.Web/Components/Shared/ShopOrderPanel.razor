@@ -9,8 +9,26 @@
 @inject ShellDockState Dock
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<FlowOS.Web.Localization.PublicResource> Public
 
 <FlowSheet Label="@Title" LabelledBy="sop-title" OnClose="OnClose" CssClass="fsh-sheet--aside">
+    @if (_confirming)
+    {
+        @* D41-F6a / D41-F6b — cancelling an order is irreversible and touches money, so it is a STEP of this panel (FlowConfirmStep), never a key that runs on the first press: the body is replaced, the dock is
+           «Назад» and the destructive key. The words are OrderDetail's (what the handlers do: the stock goes back, a payment that took money is marked refund-owed, the client is not told). *@
+        <div class="sop" data-testid="shop-order-panel-confirm">
+            <FlowConfirmStep Question="@Public["Order.CancelQuestion"]" ConfirmLabel="@Public["Order.CancelConfirm"]" ConfirmIcon="cancel" DoneAnnouncement="@Public["Order.CancelDone"]"
+                             Notice="@Error" OnConfirm="ConfirmCancelAsync" OnBack="LeaveConfirm">
+                <Facts>
+                    <strong>@Buyer</strong>
+                    <div>@PublicPriceDisplay.Format(TotalKopecks)</div>
+                </Facts>
+                <Consequences>@Public["Order.CancelConsequences"]</Consequences>
+            </FlowConfirmStep>
+        </div>
+    }
+    else
+    {
     <div class="sop" data-testid="shop-order-panel">
         <div class="sop-head">
             <span class="sop-mark" aria-hidden="true">@ShellSpaceNameState.Monogram(Buyer)</span>
@@ -31,6 +49,7 @@
             <ActionRow Keys="_keys" Variant="foot" Label="@Shared["Panel.Actions"]" />
         </div>
     </div>
+    }
 </FlowSheet>
 
 @code {
@@ -55,11 +74,13 @@
 
     [Parameter, EditorRequired] public EventCallback OnIssue { get; set; }
 
-    [Parameter, EditorRequired] public EventCallback OnCancelOrder { get; set; }
+    /// <summary>The confirmed cancel: true when the order is cancelled (the page closes the panel), false when it stayed and the page set <see cref="Error"/>.</summary>
+    [Parameter, EditorRequired] public Func<Task<bool>> OnCancelOrder { get; set; } = default!;
 
     [Parameter] public EventCallback OnWrite { get; set; }
 
     private int _token;
+    private bool _confirming;
     private IReadOnlyList<DockKey> _keys = [];
 
     private string Title => Localizer["Shop.Panel.Order", Number].Value;
@@ -70,16 +91,34 @@
 
     private string LinesText => string.Join(", ", Lines.Select(l => l.Quantity > 1 ? $"{l.ProductName} ×{l.Quantity}" : l.ProductName));
 
-    protected override void OnParametersSet()
+    // «Скасувати» opens the confirmation step (D41-F6a); the order is cancelled only by its destructive key. The opener is marked so «Назад» and Esc return the focus to it.
+    private Task AskCancel()
+    {
+        _confirming = true;
+        return Task.CompletedTask;
+    }
+
+    private Task LeaveConfirm()
+    {
+        _confirming = false;
+        return Task.CompletedTask;
+    }
+
+    private Task<bool> ConfirmCancelAsync() => OnCancelOrder();
+
+    protected override void OnParametersSet() => RefreshKeys();
+
+    private void RefreshKeys()
     {
         var keys = new List<DockKey>();
         if (CanWrite)
             keys.Add(new DockKey(Localizer["Shop.Panel.Write"].Value, "mail", OnWrite, Enabled: !Busy));
-        keys.Add(new DockKey(Localizer["Shop.Panel.Cancel"].Value, "close", OnCancelOrder, Enabled: !Busy));
+        keys.Add(new DockKey(Localizer["Shop.Panel.Cancel"].Value, "close", EventCallback.Factory.Create(this, AskCancel), Enabled: !Busy, Role: DockRoles.ConfirmOpener));
         keys.Add(new DockKey(Localizer["Shop.Page.Issue"].Value, "check", OnIssue, DockKeyKind.Primary, Enabled: !Busy));
         _keys = keys;
 
-        var context = new DockContext(OnSave: OnIssue, SaveLabel: Localizer["Shop.Page.Issue"].Value, OnClose: () => { }, CloseLabel: Localizer["Shop.Panel.Cancel"].Value, Keys: _keys, HiddenOnDesktop: true);
+        // The dock's own close key is a CLOSE of the panel — it must not read «Скасувати», the word of the key that cancels the order.
+        var context = new DockContext(OnSave: OnIssue, SaveLabel: Localizer["Shop.Page.Issue"].Value, OnClose: () => { }, CloseLabel: Shared["Common.Close"].Value, Keys: _keys, HiddenOnDesktop: true);
         if (_token == 0)
             _token = Dock.Enter(context);
         else
