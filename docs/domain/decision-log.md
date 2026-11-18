@@ -12299,3 +12299,22 @@ broken one (#4788).
   5. Everyone else keeps the current rule: owner and administrators of the space; nobody else.
 - Impacted Docs: `docs/ui/components/EventDetail/spec.md` (the leader's keys paragraph — «Розсилка» now backed by this right).
 - Next Action: #10655 layer 2 — the authorization clause with tests (leader of this class ✓, leader of another class of the same space ✗, booked student ✗, owner/admin unchanged), then the dock per `EventTeacher`.
+
+## DEC-417
+- Title: A teacher sells their own packages — a teacher-owned plan and membership are their own aggregates, owned by the teacher's PlatformActorId (owner 01.11, #9266)
+- Status: **ACCEPTED — owner 2026-11-01** (team chat, answer on #7489: «a package may belong to a space OR to a teacher»); the shape below is the implementation's reading of it, ratified by the owner's review of the PR that carries this entry.
+- Supplemented: **Supplements DEC-276 G1** (no merging between owners): the rule now covers packages — a studio's package is studio data a teacher does not read, and a teacher's package is the teacher's data a studio does not read.
+- Owner: Danylo
+- Related: #9266, #7489, DEC-276, DEC-094, DEC-109, DEC-146, DEC-011, D27-T6
+- Context: `MembershipPlan` and `Membership` are `ITenantOwned`, so a teacher with no space cannot sell a package (a platform actor has no tenant, DEC-011). The owner decided that a package belongs to a space or to a teacher, as a learning plan's `PlanOwner` does (DEC-146).
+- Decision:
+  1. **Two new aggregates, not an owner column on the old ones:** `TeacherMembershipPlan` (the catalogue entry) and `TeacherMembership` (what a student holds). Both implement `IPlatformOwned` — the owner is the teacher's `PlatformActorId` (`ActorId`) and there is no `TenantId` — so the scope marker is `IPlatformOwned` and its guard is `PlatformScopeInvariantTests` (DEC-011). `MembershipPlan` / `Membership` keep `ITenantOwned` and do not change. **Why not `INullableTenantOwned` on the old aggregates:** it would change `TenantId` to nullable on types read by ~150 files, and the boundary would then rest on every reader filtering by owner; with two aggregates a query over one cannot reach the other, which is DEC-276 G1 made structural (a test per direction).
+  2. **The sellable terms are the studio plan's** (visits 1–100, validity 1–365 days, a price above zero, a plan scope): one shared guard, so the two kinds cannot drift. A membership copies visits and the window at sale and never the price (`payment-patterns.md` §Entitlement Mapping).
+  3. **The student is a platform actor** (`StudentId`), not a CRM `Client`: a teacher with no space has no CRM.
+  4. **Redemption only on the owner's own class:** `TeacherMembership.TryRedeemVisit` takes the class owner and refuses another one (`membership.teacher_package_other_owner`); idempotent per attendance, as `Membership.TryConsumeVisit`.
+  5. **The payment goes to the teacher's payee** — `ConnectionOwner.Practitioner` (DEC-094), never a studio's connection; built in a later layer of #9266.
+  6. **Events carry the owner:** `TeacherMembershipPlanCreated`, `TeacherMembershipSold`, `TeacherMembershipVisitRedeemed` carry the teacher's `PlatformActorId` (the outbox stamps a platform-owned aggregate's events with a null tenant).
+  7. **«Мої учні»** shows «Пакет N · лишилось M» from the teacher's own packages only (D27-T6); built in the last layer.
+- Out of scope: a teacher's subscription to the platform; changing a studio's packages.
+- Impacted Docs: `docs/domain/aggregates.md` (TeacherMembershipPlan, TeacherMembership), `docs/domain/invariants.md` (INV-MEM-015), `/practitioner/students` spec (last layer).
+- Next Action: #9266 layer 2 — persistence (tables, migration, repositories); layer 3 — application (create plan, sell, redeem on the teacher's own class, payment to the payee); layer 4 — «Мої учні».

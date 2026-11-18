@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Memberships.Domain.Events;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Memberships.Domain.Aggregates;
+
+// DEC-417 (#9266) — the package a TEACHER sells in their own name. A teacher with no space has no tenant (DEC-011), so this is
+// not a MembershipPlan: that one is a studio's data and stays ITenantOwned. A separate aggregate owned by the teacher's
+// PlatformActorId makes the DEC-276 G1 boundary structural — no query over studio plans can reach it and no query over this
+// one can reach a studio's — instead of an owner column every reader must remember to filter on. The sellable terms are
+// judged by the same guard as a studio's plan.
+public sealed class TeacherMembershipPlan : IPlatformOwned, IHasDomainEvents
+{
+    private readonly List<object> _events = [];
+
+    public MembershipPlanId Id { get; private set; }
+
+    public PlatformActorId ActorId { get; private set; }
+
+    public string Name { get; private set; } = string.Empty;
+
+    public int VisitCount { get; private set; }
+
+    public bool IsUnlimited { get; private set; }
+
+    public int ValidityDays { get; private set; }
+
+    public long PriceKopecks { get; private set; }
+
+    public bool IsActive { get; private set; }
+
+    public PlanScope Scope { get; private set; }
+
+    public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+    public void ClearDomainEvents() => _events.Clear();
+
+    // Required by EF Core for materialization.
+    private TeacherMembershipPlan() { }
+
+    public static TeacherMembershipPlan Create(
+        PlatformActorId teacherId,
+        string name,
+        int visitCount,
+        bool isUnlimited,
+        int validityDays,
+        long priceKopecks,
+        DateTimeOffset now,
+        PlanScope scope = PlanScopes.Default)
+    {
+        MembershipPlan.EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
+
+        var plan = new TeacherMembershipPlan
+        {
+            Id = MembershipPlanId.New(),
+            ActorId = teacherId,
+            Name = name.Trim(),
+            VisitCount = isUnlimited ? 0 : visitCount,
+            IsUnlimited = isUnlimited,
+            ValidityDays = validityDays,
+            PriceKopecks = priceKopecks,
+            Scope = PlanScopes.Ensure(scope),
+            IsActive = true,
+        };
+        plan._events.Add(new TeacherMembershipPlanCreated(
+            teacherId, plan.Id, plan.Name, plan.VisitCount, plan.IsUnlimited, plan.ValidityDays,
+            plan.PriceKopecks, plan.Scope, now));
+        return plan;
+    }
+
+    // Withdrawing an offer never touches what a student already holds: a TeacherMembership copies its terms at sale and
+    // keeps no reference back, exactly as Membership does.
+    public void Deactivate() => IsActive = false;
+
+    public void Activate() => IsActive = true;
+
+    // Sells the plan to a student: the membership carries the plan's visits and window, never its price (payment-patterns.md
+    // §Entitlement Mapping — the amount stays on the Payments record of the purchase).
+    public TeacherMembership Sell(PlatformActorId studentId, DateOnly firstDay, DateTimeOffset now)
+    {
+        if (!IsActive)
+            throw new InvalidOperationException("membership.plan_not_offered");
+
+        var (validFrom, validUntil) = MembershipValidity.WindowFrom(firstDay, ValidityDays);
+        return TeacherMembership.Issue(ActorId, studentId, Name, VisitCount, IsUnlimited, validFrom, validUntil, Scope, now);
+    }
+}

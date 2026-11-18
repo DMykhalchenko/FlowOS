@@ -435,6 +435,16 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - MembershipPlanActivated
   - MembershipPlanDeactivated
 
+### Aggregate: TeacherMembershipPlan / TeacherMembership
+- Purpose: the package a TEACHER sells in their own name (#9266, DEC-417, owner 2026-11-01). A teacher with no space has no tenant (DEC-011), so these are not `MembershipPlan` / `Membership` (those stay `ITenantOwned`); both are `IPlatformOwned`, owned by the teacher's `PlatformActorId` (`ActorId`) and carrying no `TenantId`. `TeacherMembership.StudentId` is the student's `PlatformActorId`, not a CRM `Client`.
+- Invariants:
+  - the sellable terms are judged by the same guard as a studio plan (INV-MEM-004…007), so the two kinds cannot drift
+  - a withdrawn plan is not sold (`membership.plan_not_offered`); the membership copies visits and window at sale and never the price
+  - a teacher's package is redeemed only on a class the same teacher owns (`membership.teacher_package_other_owner`, INV-MEM-015); a repeat for one attendance is a no-op
+  - a studio's packages and a teacher's never cross the owner boundary (DEC-276 G1): they are separate aggregates, so no query over one reaches the other
+- Behaviors: create a plan; sell it to a student (`Sell`); redeem a visit on the owner's own class (`TryRedeemVisit`); withdraw / return a plan to sale
+- Events: TeacherMembershipPlanCreated, TeacherMembershipSold, TeacherMembershipVisitRedeemed (each carries the teacher's `PlatformActorId`)
+
 ### Aggregate: MembershipPurchase
 - Purpose: one client's attempt to buy one `MembershipPlan` online, from request to completion or cancellation (#3733). A separate aggregate, not a state of `Membership` (owner ruling on #3642, 2026-08-06): a purchase that never completes leaves no membership behind, so an unpaid entitlement can never sit in the table the booking path reads.
 - Invariants:
