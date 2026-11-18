@@ -12,6 +12,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Public
 @inject StudioTime StudioTime
+@inject FlowOS.Web.Notifications.PushAskPrompt PushAsk
 
 @* DEC-255 D21-S1/S2 (#7432, boards Subst, DeskSubst): the host's sheet «Заміна викладача». The class in the subtitle, «Це заняття / Усі в серії» (a series only when the class has one), then the
    leaders of the space with what each one is on the right — «вільно», «інструктор», or «зайнято о 19:00» (inactive). The leader who now leads the class is not in the list. A teacher is ASKED
@@ -149,6 +150,9 @@ else
 
     private SubstitutionCandidate? Picked => _view?.Options.Candidates.FirstOrDefault(c => c.Id == _picked);
 
+    // The board says «коли Марія відповість» — the way one speaks of a colleague, not the full name of the list.
+    private static string FirstName(string name) => name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? name;
+
     private string ClassWhen(SubstitutionOptionsDto options)
     {
         var start = StudioTime.ToDisplay(options.StartUtc);
@@ -199,7 +203,10 @@ else
 
         await RunAsync(async () =>
         {
-            await Substitutions.ReplaceAsync(Actor, StudioTenantId, SlotId, picked.Id.Value, _scope, CancellationToken.None);
+            var outcome = await Substitutions.ReplaceAsync(Actor, StudioTenantId, SlotId, picked.Id.Value, _scope, CancellationToken.None);
+            // D24-P1: a teacher was ASKED and will answer — the one moment the person waits for a reply (an instructor without an account is assigned at once, nothing to wait for).
+            if (outcome == SubstitutionOutcome.Asked && _view is { } asked)
+                await PushAsk.OfferAsync(FirstName(picked.Name), string.Format(Shared["Push.Ask.SubstitutionContext"].Value, ClassWhen(asked.Options)));
             await OnResolved.InvokeAsync();
         });
     }

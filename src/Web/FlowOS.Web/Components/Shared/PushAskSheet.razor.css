@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.pa-context {
+    margin: 2px 0 var(--space-2, 0.5rem);
+    color: var(--sumi-2);
+    font-size: 0.9375rem;
+}
+
+.pa-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.pa-row--hint {
+    min-height: 52px;
+}
+
+.pa-row-tx {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.pa-row-name {
+    display: block;
+    font-size: 1rem;
+}
+
+.pa-row-sub {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--sumi-2);
+}
+
+.pa-hint {
+    font-size: 0.875rem;
+    color: var(--sumi-2);
+}
+
+.pa-how {
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.pa-main {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    margin: var(--space-4, 1rem) auto 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--cta-fill);
+    color: var(--cta-ink);
+    cursor: pointer;
+}
+
+.pa-main:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+/* From 1024 px the main key is the panel's foot (PanelStepChrome), so the sheet's own key is not drawn. */
+@media (min-width: 1024px) {
+    .pa-main { display: none; }
+}

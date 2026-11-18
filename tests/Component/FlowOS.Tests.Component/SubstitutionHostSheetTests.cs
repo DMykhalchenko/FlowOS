@@ -117,6 +117,8 @@ public sealed class SubstitutionHostSheetTests : FlowOSTestContext
     [Fact]
     public async Task ATeacher_IsAsked_NotAssigned()
     {
+        JSInterop.Setup<string>("flowosPushState").SetResult("default");
+        JSInterop.Setup<double?>("flowosPushAskDeclinedAt", _ => true).SetResult(null);
         var cut = RenderSheet(View());
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".shs-leader").Count));
         _client.ReplaceAsync(Actor, Studio, SlotId, Teacher.Value, SubstitutionScope.ThisClass, Arg.Any<CancellationToken>()).Returns(Task.FromResult(SubstitutionOutcome.Asked));
@@ -127,6 +129,9 @@ public sealed class SubstitutionHostSheetTests : FlowOSTestContext
 
         await _client.Received(1).ReplaceAsync(Actor, Studio, SlotId, Teacher.Value, SubstitutionScope.ThisClass, Arg.Any<CancellationToken>());
         Assert.Equal(1, _resolved);
+
+        // D24-P1 (#7460): a teacher was asked, so the person now waits for her answer — the push ask is offered, naming her.
+        Assert.NotNull(Services.GetRequiredService<FlowOS.Web.Notifications.PushAskPrompt>().Current);
     }
 
     [Fact]

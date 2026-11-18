@@ -1,0 +1,24 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* PushAskHost — draws the one PushAskSheet that PushAskPrompt offers, at the shell root (D24-P1, #7460). *@
+@using FlowOS.Web.Notifications
+@implements IDisposable
+@inject PushAskPrompt Prompt
+
+@if (Prompt.Current is { } offer)
+{
+    <PushAskSheet Offer="offer" OnDecline="Prompt.DeclineAsync" OnAnswered="CloseAsync" />
+}
+
+@code {
+    protected override void OnInitialized() => Prompt.Changed += OnChanged;
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private Task CloseAsync()
+    {
+        Prompt.Close();
+        return Task.CompletedTask;
+    }
+
+    public void Dispose() => Prompt.Changed -= OnChanged;
+}

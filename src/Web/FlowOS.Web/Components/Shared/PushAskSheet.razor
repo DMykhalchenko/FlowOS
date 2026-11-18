@@ -1,0 +1,90 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* PushAskSheet — «Сповістити, коли {Who} відповість?» (board PushAsk, D24-P1, #7460). Asked AFTER an action whose answer the person waits for — never at first sign-in. One row «Цей пристрій» and, on an iPhone
+   that has not added FlowOS to the home screen yet, the hint with «Як?»; the one main key «Сповіщати» asks the browser for the permission (the tap is the gesture it needs). Closing — the scrim, Esc, a swipe — is «Не зараз»,
+   and the host stores that refusal for 30 days. *@
+@using FlowOS.Web.Notifications
+@inject IStringLocalizer<SharedResource> Shared
+@inject IJSRuntime JS
+
+<FlowSheet Label="@Title" LabelledBy="pa-title" OnClose="OnDecline" CssClass="pa-sheet" HidesDock="true">
+    <PanelStepChrome Title="@Title" TitleId="pa-title" ShowBack="false" RegisterDock="false" ActionLabel="@Shared["Push.Ask.Enable"].Value" ActionEnabled="@(_state != "ios-tab" && !_busy)"
+                     OnBack="OnDecline" OnAction="EnableAsync">
+        <p class="pa-context">@Offer.Context</p>
+        <div class="pa-row">
+            <span class="pa-row-tx">
+                <span class="pa-row-name">@Shared["Push.Ask.Device"]</span>
+                <span class="pa-row-sub">@Shared["Push.Ask.DeviceSub"]</span>
+            </span>
+        </div>
+        @if (_state == "ios-tab")
+        {
+            <div class="pa-row pa-row--hint">
+                <span class="pa-row-tx pa-hint">@Shared["Push.Ask.Ios"]</span>
+                <button type="button" class="pa-how" @onclick="() => _howOpen = true">@Shared["Push.Device.IosHow"]</button>
+            </div>
+        }
+        <button type="button" class="pa-main" aria-label="@Shared["Push.Ask.Enable"]" disabled="@(_state == "ios-tab" || _busy)" @onclick="EnableAsync">
+            <FlowIcon Name="check" Size="22" Decorative="true" />
+        </button>
+    </PanelStepChrome>
+</FlowSheet>
+
+@if (_howOpen)
+{
+    <PushHowToSheet ParentTitle="@Title" OnClose="() => _howOpen = false" />
+}
+
+@code {
+    [Parameter, EditorRequired] public PushAskOffer Offer { get; set; } = default!;
+
+    /// <summary>«Не зараз»: the host stores the refusal and closes.</summary>
+    [Parameter, EditorRequired] public EventCallback OnDecline { get; set; }
+
+    /// <summary>The permission was asked (granted or not — the browser remembers its own answer): the host closes.</summary>
+    [Parameter, EditorRequired] public EventCallback OnAnswered { get; set; }
+
+    private string _state = "default";
+    private bool _busy;
+    private bool _howOpen;
+
+    private string Title => string.Format(Shared["Push.Ask.Title"].Value, Offer.Who);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _state = await JS.InvokeAsync<string>("flowosPushState");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            _state = "unsupported";
+        }
+    }
+
+    private async Task EnableAsync()
+    {
+        if (_busy || _state == "ios-tab")
+            return;
+
+        _busy = true;
+        string? outcome = null;
+        try
+        {
+            outcome = await JS.InvokeAsync<string>("flowosRequestPushPermission");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            // The permission is optional wiring — never worth taking the circuit down over.
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        // The browser's own prompt closed without a choice stays «default»: that is a «Не зараз» too, and it is remembered for 30 days like the sheet's own.
+        if (outcome == "default")
+            await OnDecline.InvokeAsync();
+        else
+            await OnAnswered.InvokeAsync();
+    }
+}
