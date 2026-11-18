@@ -60,8 +60,6 @@ public sealed class FlowSheetPresentationGuardTests
         ["Components/Shared/HelpSheet.razor"] = (1, Kind.Tool),
         ["Components/Shared/OptionPicker.razor"] = (1, Kind.Tool),
         ["Components/Shared/PushHowToSheet.razor"] = (1, Kind.Tool),
-
-        ["Components/Pages/Practitioner/HallRulesSheet.razor"] = (4, Kind.Stacked),
     };
 
     private static readonly string WebRoot = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");

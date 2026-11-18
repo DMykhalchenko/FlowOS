@@ -56,6 +56,31 @@ public sealed class SubstitutionHostSheetTests : FlowOSTestContext
 
     private DockKey DockKeyOf(string label) => Services.GetRequiredService<ShellDockState>().Current!.Keys!.Single(k => k.Label == label);
 
+    // D52-D1 (#10828): opened from a class sheet it is a STEP of that panel — no sheet of its own, and «Назад» stays in the panel's foot, so it is a plain key (a foot drops the Exit role).
+    [Fact]
+    public void Inline_IsAStepOfThePanel_NoSheetOfItsOwn_AndBackIsAPlainKey()
+    {
+        _client.GetForHostAsync(Actor, Studio, SlotId, Arg.Any<CancellationToken>()).Returns(Task.FromResult<SubstitutionSheetView?>(View()));
+        var cut = Render<SubstitutionHostSheet>(p => p
+            .Add(x => x.Actor, Actor)
+            .Add(x => x.StudioTenantId, Studio)
+            .Add(x => x.SlotId, SlotId)
+            .Add(x => x.Inline, true)
+            .Add(x => x.OnClose, EventCallback.Factory.Create(this, () => _closed++)));
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".shs-leader").Count));
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
+
+        var back = Services.GetRequiredService<ShellDockState>().Current!.Keys!.First();
+        Assert.Equal("Back", back.Label);
+        Assert.NotEqual(DockRoles.Exit, back.Role);
+
+        // The negative control: the sheet form keeps the Exit key, as before.
+        var sheet = RenderSheet(View());
+        sheet.WaitForAssertion(() => Assert.Equal(3, sheet.FindAll(".shs-leader").Count));
+        Assert.Equal(DockRoles.Exit, Services.GetRequiredService<ShellDockState>().Current!.Keys!.First().Role);
+    }
+
     [Fact]
     public void TheLeaders_AreListedWithTheirState_AndABusyOneIsInactive()
     {

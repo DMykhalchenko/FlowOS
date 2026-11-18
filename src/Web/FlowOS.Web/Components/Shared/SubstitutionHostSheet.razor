@@ -169,7 +169,9 @@ else
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { DockKey.Exit(Public, EventCallback.Factory.Create(this, CloseAsync)) };
+        // A step of the class sheet keeps «Назад» in the panel's foot (D52-D1, the owner's rule of 18.11: «Назад · …» on every step): the foot of a panel drops a key with the Exit role, so here it is a plain key.
+        var back = EventCallback.Factory.Create(this, CloseAsync);
+        var keys = new List<DockKey> { Inline ? new DockKey(Public["Detail.Back"].Value, "back-arrow", back) : DockKey.Exit(Public, back) };
         if (_view is { } view)
         {
             if (view.Options.PendingRequestId is not null)
