@@ -2308,63 +2308,6 @@
   <data name="Spaces.Unclaimed" xml:space="preserve">
     <value>Ще без викладача</value>
   </data>
-  <data name="NewStudents.Greet" xml:space="preserve">
-    <value>Привітати</value>
-  </data>
-  <data name="NewStudents.Greeted" xml:space="preserve">
-    <value>Привітано</value>
-  </data>
-  <data name="NewStudents.WelcomedSection" xml:space="preserve">
-    <value>Привітані</value>
-  </data>
-  <data name="NewStudents.AllWelcomed" xml:space="preserve">
-    <value>Усіх нових учнів привітано.</value>
-  </data>
-  <data name="NewStudents.Sever" xml:space="preserve">
-    <value>Прибрати</value>
-  </data>
-  <data name="NewStudents.SeverFailed" xml:space="preserve">
-    <value>Не вдалося прибрати учня. Спробуйте ще раз.</value>
-  </data>
-  <data name="NewStudents.SeverQuestion" xml:space="preserve">
-    <value>Прибрати цього учня?</value>
-  </data>
-  <data name="NewStudents.SeverConfirm" xml:space="preserve">
-    <value>Прибрати учня</value>
-  </data>
-  <data name="NewStudents.SeverConsequences" xml:space="preserve">
-    <value>Зв’язок з учнем буде видалено: він зникне з вашого списку, а ваш доступ до його контактів закриється разом із ним. Бронювання учня та історія ваших занять разом залишаються. Учень про це не отримає повідомлення. Новий зв’язок відкриється лише новим запрошенням або коли ви додасте учня із заняття, а дата «знайомі з» почнеться з цього дня.</value>
-  </data>
-  <data name="NewStudents.SeverDone" xml:space="preserve">
-    <value>Учня прибрано</value>
-  </data>
-  <data name="NewStudents.KnownSince" xml:space="preserve">
-    <value>Знайомі з</value>
-  </data>
-  <data name="NewStudents.Channel" xml:space="preserve">
-    <value>Доступ до контактів</value>
-  </data>
-  <data name="NewStudents.ChannelOpen" xml:space="preserve">
-    <value>Відкрито</value>
-  </data>
-  <data name="NewStudents.ChannelRevoked" xml:space="preserve">
-    <value>Закрито учнем</value>
-  </data>
-  <data name="NewStudents.HistoryAria" xml:space="preserve">
-    <value>Заняття разом</value>
-  </data>
-  <data name="NewStudents.HistoryHeading" xml:space="preserve">
-    <value>Заняття разом</value>
-  </data>
-  <data name="NewStudents.HistoryLoading" xml:space="preserve">
-    <value>Завантаження…</value>
-  </data>
-  <data name="NewStudents.HistoryEmpty" xml:space="preserve">
-    <value>Ще не було спільних занять</value>
-  </data>
-  <data name="NewStudents.HistoryRefused" xml:space="preserve">
-    <value>Не вдалося завантажити спільні заняття</value>
-  </data>
   <data name="NewStudents.HistoryCount" xml:space="preserve">
     <value>Заняття разом · {0}</value>
   </data>
@@ -5320,35 +5263,8 @@
   <data name="BookingSettings.SaveError" xml:space="preserve">
     <value>Не вдалося зберегти. Спробуйте ще раз.</value>
   </data>
-  <data name="NewStudents.EnrolPlan" xml:space="preserve">
-    <value>Записати на план</value>
-  </data>
-  <data name="NewStudents.EnrolConfirm" xml:space="preserve">
-    <value>Записати</value>
-  </data>
-  <data name="NewStudents.EnrolHeading" xml:space="preserve">
-    <value>Записати на план</value>
-  </data>
-  <data name="NewStudents.EnrolAria" xml:space="preserve">
-    <value>Плани навчання</value>
-  </data>
-  <data name="NewStudents.EnrolNoPlans" xml:space="preserve">
-    <value>У вас ще немає опублікованих планів</value>
-  </data>
-  <data name="NewStudents.EnrolPlansLoading" xml:space="preserve">
-    <value>Завантаження…</value>
-  </data>
-  <data name="NewStudents.EnrolPlansRefused" xml:space="preserve">
-    <value>Не вдалося завантажити плани</value>
-  </data>
   <data name="NewStudents.EnrolDone" xml:space="preserve">
     <value>Записано на «{0}»</value>
-  </data>
-  <data name="NewStudents.EnrolFailed" xml:space="preserve">
-    <value>Не вдалося записати</value>
-  </data>
-  <data name="NewStudents.EnrolAlready" xml:space="preserve">
-    <value>Учень уже записаний на цей план</value>
   </data>
   <data name="Feed.ViewClientsWalking" xml:space="preserve">
     <value>Ходять</value>

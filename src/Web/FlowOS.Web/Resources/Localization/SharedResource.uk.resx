@@ -2510,8 +2510,11 @@ Email: {Email}
   <data name="Templates.Sub" xml:space="preserve">
     <value>стають чернеткою — можна змінити</value>
   </data>
-  <data name="Templates.Empty" xml:space="preserve">
-    <value>Шаблонів ще немає. Створіть перший — він стане чернеткою повідомлення.</value>
+  <data name="Templates.StarterTitle" xml:space="preserve">
+    <value>Ласкаво просимо</value>
+  </data>
+  <data name="Templates.StarterBody" xml:space="preserve">
+    <value>Раді бачити вас у {{space}}! Якщо буде питання — пишіть сюди.</value>
   </data>
   <data name="Templates.New" xml:space="preserve">
     <value>+ Новий шаблон</value>

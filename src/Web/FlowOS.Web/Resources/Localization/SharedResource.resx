@@ -2537,8 +2537,11 @@ Submitted: {SubmittedAt}</value>
   <data name="Templates.Sub" xml:space="preserve">
     <value>they become a draft — you can change it</value>
   </data>
-  <data name="Templates.Empty" xml:space="preserve">
-    <value>No templates yet. Make the first — it becomes the draft of a message.</value>
+  <data name="Templates.StarterTitle" xml:space="preserve">
+    <value>Welcome</value>
+  </data>
+  <data name="Templates.StarterBody" xml:space="preserve">
+    <value>Glad to have you at {{space}}! If you have any questions, write here.</value>
   </data>
   <data name="Templates.New" xml:space="preserve">
     <value>+ New template</value>

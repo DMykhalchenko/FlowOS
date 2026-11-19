@@ -1882,12 +1882,10 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fd-empty"));
     }
 
-    // #6502 — the AllWelcomed empty state used to carry a link to the Host-only /admin/crm route
-    // ([Authorize(Policy = StudioStaff)]) — a guaranteed 403 for the Teacher this cell is exclusively
-    // scoped to (FeedGroupPolicy.NewStudentsId only ever binds FeedRole.NewStudents). Regression:
-    // welcome the only student and confirm nothing in the resulting empty state points there.
+    // D52-E14 (#10828 layer 5, owner 19.11) — a row of the teacher's «Нові учні» opens the card of that student (board MyStudentCard, a page), not the sheet StudentDetail,
+    // and the list has no «welcomed» bucket any more: the greeting is a template of the conversation. The control is the cell without a row, which opens nothing.
     [Fact]
-    public async Task NewStudents_AllWelcomed_EmptyState_NeverLinksToTheHostOnlyCrm()
+    public void NewStudents_ARowOpensTheStudentCard_NotASheet()
     {
         var studentId = Guid.NewGuid();
         Services.AddScoped<IActiveFeedStore>(_ => new SingleNewStudentFeedStore(studentId));
@@ -1904,21 +1902,13 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<FeedPage>());
         cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
+        Assert.DoesNotContain("/practitioner/students/", nav.Uri, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".fd-ns-welcomed"));
 
-        var feedPage = cut.FindComponent<FeedPage>().Instance;
-        var welcomeStudent = typeof(FeedPage).GetMethod("WelcomeStudent", BindingFlags.NonPublic | BindingFlags.Instance)!;
-        var stateHasChanged = typeof(ComponentBase).GetMethod("StateHasChanged", BindingFlags.NonPublic | BindingFlags.Instance)!;
-        await cut.InvokeAsync(() =>
-        {
-            welcomeStudent.Invoke(feedPage, [studentId]);
-            stateHasChanged.Invoke(feedPage, null);
-        });
+        cut.Find(".fc-card--clickable").Click();
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("fd-empty", cut.Markup);
-            Assert.DoesNotContain("/admin/crm", cut.Markup);
-        });
+        Assert.EndsWith($"/practitioner/students/{studentId}", nav.Uri, StringComparison.Ordinal);
+        Assert.DoesNotContain("/admin/crm", cut.Markup, StringComparison.Ordinal);
     }
 
     // #6645 — a genuinely empty «Учні» used to dead-end on the bare «Ваша стрічка ще порожня». It now offers

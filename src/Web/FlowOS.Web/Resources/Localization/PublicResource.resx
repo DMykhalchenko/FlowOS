@@ -2305,63 +2305,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Spaces.Unclaimed" xml:space="preserve">
     <value>No instructor assigned</value>
   </data>
-  <data name="NewStudents.Greet" xml:space="preserve">
-    <value>Welcome</value>
-  </data>
-  <data name="NewStudents.Greeted" xml:space="preserve">
-    <value>Welcomed</value>
-  </data>
-  <data name="NewStudents.WelcomedSection" xml:space="preserve">
-    <value>Welcomed</value>
-  </data>
-  <data name="NewStudents.AllWelcomed" xml:space="preserve">
-    <value>You've welcomed all new students.</value>
-  </data>
-  <data name="NewStudents.Sever" xml:space="preserve">
-    <value>Remove</value>
-  </data>
-  <data name="NewStudents.SeverFailed" xml:space="preserve">
-    <value>Couldn't remove this student. Try again.</value>
-  </data>
-  <data name="NewStudents.SeverQuestion" xml:space="preserve">
-    <value>Remove this student?</value>
-  </data>
-  <data name="NewStudents.SeverConfirm" xml:space="preserve">
-    <value>Remove the student</value>
-  </data>
-  <data name="NewStudents.SeverConsequences" xml:space="preserve">
-    <value>The link with this student is deleted: they leave your list and your contact access to them goes with it. Their bookings and the history of your classes together stay. The student is not notified. A new link opens only by a new invitation or when you add them from a class, and «known since» starts from that day.</value>
-  </data>
-  <data name="NewStudents.SeverDone" xml:space="preserve">
-    <value>Student removed</value>
-  </data>
-  <data name="NewStudents.KnownSince" xml:space="preserve">
-    <value>Connected since</value>
-  </data>
-  <data name="NewStudents.Channel" xml:space="preserve">
-    <value>Contact access</value>
-  </data>
-  <data name="NewStudents.ChannelOpen" xml:space="preserve">
-    <value>Open</value>
-  </data>
-  <data name="NewStudents.ChannelRevoked" xml:space="preserve">
-    <value>Closed by student</value>
-  </data>
-  <data name="NewStudents.HistoryAria" xml:space="preserve">
-    <value>Classes together</value>
-  </data>
-  <data name="NewStudents.HistoryHeading" xml:space="preserve">
-    <value>Classes together</value>
-  </data>
-  <data name="NewStudents.HistoryLoading" xml:space="preserve">
-    <value>Loading…</value>
-  </data>
-  <data name="NewStudents.HistoryEmpty" xml:space="preserve">
-    <value>No classes together yet</value>
-  </data>
-  <data name="NewStudents.HistoryRefused" xml:space="preserve">
-    <value>Couldn't load classes together right now</value>
-  </data>
   <data name="NewStudents.HistoryCount" xml:space="preserve">
     <value>Classes together · {0}</value>
   </data>
@@ -5317,35 +5260,8 @@ Your feedback no. {1}</value>
   <data name="BookingSettings.SaveError" xml:space="preserve">
     <value>Could not save. Try again.</value>
   </data>
-  <data name="NewStudents.EnrolPlan" xml:space="preserve">
-    <value>Enrol in a plan</value>
-  </data>
-  <data name="NewStudents.EnrolConfirm" xml:space="preserve">
-    <value>Enrol</value>
-  </data>
-  <data name="NewStudents.EnrolHeading" xml:space="preserve">
-    <value>Enrol in a plan</value>
-  </data>
-  <data name="NewStudents.EnrolAria" xml:space="preserve">
-    <value>Learning plans</value>
-  </data>
-  <data name="NewStudents.EnrolNoPlans" xml:space="preserve">
-    <value>You have no published plans yet</value>
-  </data>
-  <data name="NewStudents.EnrolPlansLoading" xml:space="preserve">
-    <value>Loading…</value>
-  </data>
-  <data name="NewStudents.EnrolPlansRefused" xml:space="preserve">
-    <value>Could not load your plans</value>
-  </data>
   <data name="NewStudents.EnrolDone" xml:space="preserve">
     <value>Enrolled in “{0}”</value>
-  </data>
-  <data name="NewStudents.EnrolFailed" xml:space="preserve">
-    <value>Could not enrol</value>
-  </data>
-  <data name="NewStudents.EnrolAlready" xml:space="preserve">
-    <value>The student is already enrolled in this plan</value>
   </data>
   <data name="Feed.ViewClientsWalking" xml:space="preserve">
     <value>Walking</value>

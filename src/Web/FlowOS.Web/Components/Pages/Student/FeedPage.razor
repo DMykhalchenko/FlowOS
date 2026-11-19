@@ -163,7 +163,7 @@
     }
 
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
-       NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
+       NewStudents rows go to the card `/practitioner/students/{id}` (D52-E14); for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
     @* #9462 — the head above (title, pills, tabs, the segments, the halls switch, the filter) stays where it is; the cell's body is the page's one scroller (page-canon §2). *@
     @* #10378 (board MainAlarmNear, DEC-409, owner 2026-11-14) — the YELLOW quiet line over the space's «Розклад», OUTSIDE the scroller as the board draws it: the list centres on «now», and a line inside it would
@@ -184,7 +184,7 @@
         <RefundSheet Payment="refundItem.Payment" TenantId="@(_tenantId?.Value ?? Guid.Empty)" OnSettled="@(() => RefundSheetSettled(refundItem))" OnClose="CloseRefundSheet" />
     }
 
-    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedOrder is { IsOpen: false } || _selectedMembership is not null || _extendingMembership is not null || _payingExtension is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _enrolPresetClient is not null || _addStudentOpen || _importOpen)">
+    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedOrder is { IsOpen: false } || _selectedMembership is not null || _extendingMembership is not null || _payingExtension is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _enrolPresetClient is not null || _addStudentOpen || _importOpen)">
         <Master>
     @* #7362 (board MainAlarm, D16-A2) — while a class of the space is in an alarm, the host's «Розклад» opens with the terracotta banner: when it began, what the space does, «Маршрут». *@
     @if (SpaceAlarmSince is { } alarmSince)
@@ -315,35 +315,22 @@
 
             @if (_active?.Role == FeedRole.NewStudents)
             {
-                @* Folded onto the standard .fd/FlowCard row law (#2417) — a tap opens StudentDetail,
-                   «Привітати» lives on the contextual dock there, not a per-row button. The two-bucket
-                   IA (new vs. welcomed, under a collapsible history) is unchanged; only the row
-                   rendering moved onto the shared vocabulary. Rows carry no special "greeted" tag —
-                   FlowCard's only status slot is booking-specific (BookingId), which doesn't apply
-                   here; the section header + collapsed-by-default state already communicate it. *@
-                @* #4446 — nsAll is drawn from Visible (search-filtered), not _items: matches every other
-                   Visible-based branch. The AllWelcomed empty message is gated on !Searching too — it is
-                   a genuine "nothing left to welcome" claim, and would otherwise fire on a
-                   search-filtered-to-zero result even though unwelcomed students still exist. *@
+                @* D52-E14 (#10828 layer 5) — a row opens the card of that student, board MyStudentCard (`/practitioner/students/{id}`): the sheet StudentDetail is gone, and
+                   with it «Привітати» (the greeting is a template kept under «Написати», owner ruling 19.11), «Канал» and the history list (the card's row «Відвідування»).
+                   The two buckets «new / welcomed» were the greeting's, so the cell is one list. *@
                 var nsAll = Visible.OfType<NewStudentFeedItem>().ToList();
-                var nsNew = nsAll.Where(x => !_welcomed.Contains(x.StudentId)).ToList();
-                var nsDone = nsAll.Where(x => _welcomed.Contains(x.StudentId)).ToList();
 
-                if (nsNew.Count == 0 && !Searching)
+                if (nsAll.Count == 0 && !Searching)
                 {
-                    @* #6502 — this cell IS the Teacher's own student roster (GetStudentsForTeacherHandler
-                       above is a separate, unrelated query); there is no other Teacher-facing place to
-                       send them. The former link here pointed at /admin/crm, a Host-only route
-                       ([Authorize(Policy = StudioStaff)]) that no Teacher role can ever satisfy — a
-                       guaranteed 403 for every Teacher who reached this state. *@
+                    @* #6502 — this cell IS the Teacher's own student roster; there is no other Teacher-facing place to send them (the former link pointed at /admin/crm, a Host-only route). *@
                     <div class="fd-empty">
-                        <p class="fd-empty-msg">@Localizer["NewStudents.AllWelcomed"]</p>
+                        <p class="fd-empty-msg">@Shared["MyStudents.EmptyTitle"]</p>
                     </div>
                 }
                 else
                 {
                     <div class="fd" role="list" aria-label="@Localizer["Feed.GroupNewStudents"]">
-                        @foreach (var ns in nsNew)
+                        @foreach (var ns in nsAll)
                         {
                             var item = ns;
                             <div class="fd-item" role="listitem" aria-current="@OpenMark(item)">
@@ -351,28 +338,6 @@
                             </div>
                         }
                     </div>
-                }
-
-                @if (nsDone.Count > 0)
-                {
-                    @* .fd-ns (not .fd) for the history list — a compact, non-scrolling disclosure body
-                       has no use for the drum's 30vh bottom cushion/edge-mask, so it keeps its own
-                       lightweight flex-column wrapper; rows still use .fd-item so they get the same
-                       fade-by-scroll-position treatment as the primary list above. *@
-                    <details class="fd-ns-welcomed" open="@(nsNew.Count == 0)">
-                        <summary class="fd-ns-welcomed-hd">
-                            @Localizer["NewStudents.WelcomedSection"] (@nsDone.Count)
-                        </summary>
-                        <div class="fd-ns" role="list">
-                            @foreach (var ns in nsDone)
-                            {
-                                var item = ns;
-                                <div class="fd-item" role="listitem" aria-current="@OpenMark(item)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenStudent(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
-                                </div>
-                            }
-                        </div>
-                    </details>
                 }
             }
             else if (_active?.Role is FeedRole.Practitioners)
@@ -1313,13 +1278,6 @@
             {
                 <EventDetail SlotId="slot" Intent="_selectedIntent" IntentBookingId="_selectedIntentBooking" OnClose="ClearSelection" OnBookingChanged="ReloadActiveAsync" />
             }
-            else if (_selectedNewStudent is { } ns)
-            {
-                <StudentDetail Student="ns" IsWelcomed="@_welcomed.Contains(ns.StudentId)"
-                               TeacherId="@_actorId.GetValueOrDefault()"
-                               OnGreet="@(() => WelcomeStudent(ns.StudentId))"
-                               OnSever="@(() => StudentSevered(ns))" OnClose="ClearSelection" />
-            }
             else if (_selectedPractitioner is { } practitioner)
             {
                 <PractitionerDetail Practitioner="practitioner"
@@ -1877,11 +1835,6 @@
                 : FeedEmptyReason.NoSources;
     }
     private Guid? _selectedSlot;
-    // The NewStudents detail sheet (#2417) needs the full item, not just an id — no backend query
-    // exists to re-fetch a single relationship by id, and the already-loaded item has everything
-    // StudentDetail needs, so it's carried directly rather than re-fetched (unlike EventDetail's
-    // SlotId, whose target genuinely changes server-side between list-load and open).
-    private NewStudentFeedItem? _selectedNewStudent;
     // #2429 — «Простори» rows carry the full item for the same reason (SpaceDetail shows only what the
     // loaded row already has, and the claim call needs the row's own StudioTenantId).
     private FeedEventItemDto? _selectedSpace;
@@ -1979,7 +1932,6 @@
     // The feed is the scroll-driven perspective drum (component-canon §6a, restored Smith 2026-07-09):
     // rows foreshorten and fade by distance from the «зараз» focus at the scrollport centre. The barrel
     // is a pure CSS scroll-timeline effect (`.fd` in FeedPage.razor.css) — no per-row state here.
-    private readonly HashSet<Guid> _welcomed = [];
 
     // «Записати платіж» open-flag (#2964) — the form itself lives in RecordPaymentSheet, rendered in the
     // detail pane; this only tells FlowMasterDetail to open.
@@ -2959,7 +2911,6 @@
         _sources.Clear();
         ClearClientFilters();
         ClearSelection();
-        _welcomed.Clear();
         // A ring switch drops the filter, so a ?group=/?q= the URL still carries now describes a cell and
         // a filter nobody is looking at — and the header search, which holds ?q= open, would keep showing
         // it. Rewrite the URL to what is on screen (replace: no history entry per ratchet), and record it as
@@ -3873,8 +3824,8 @@
         _selectedSlot = item.Id;
     }
 
-    // #2417 — NewStudents rows carry the full item (see _selectedNewStudent), not just an id.
-    private void OpenStudent(NewStudentFeedItem item) => _selectedNewStudent = item;
+    // D52-E14 — a NewStudents row opens the card of that student (board MyStudentCard), a page, not a sheet.
+    private void OpenStudent(NewStudentFeedItem item) => Nav.NavigateTo($"/practitioner/students/{item.StudentId}");
 
     // #2429 — Простори rows open SpaceDetail (claim), not EventDetail (booking).
     private void OpenSpace(FeedEventItemDto item) => _selectedSpace = item;
@@ -4463,7 +4414,6 @@
     private bool IsOpenRow(object item) => item switch
     {
         FeedEventItemDto e when _selectedSpace is not null && _selectedSpace == e => true,
-        NewStudentFeedItem s => _selectedNewStudent == s,
         PractitionerFeedItemDto p => _selectedPractitioner == p,
         PaymentFeedItem p => _selectedPayment == p,
         DebtFeedItem d => _selectedDebt == d,
@@ -4490,7 +4440,6 @@
         _payingExtension = null;
         _selectedOrder = null;
         _selectedSlot = null;
-        _selectedNewStudent = null;
         _selectedSpace = null;
         _selectedPractitioner = null;
         _selectedPayment = null;
@@ -4659,22 +4608,6 @@
         return _viewFacet is { } lens
             ? await FacetRoles.RolesForFacetAsync(user, lens)
             : await FacetRoles.DefaultViewRolesAsync(user);
-    }
-
-    private void WelcomeStudent(Guid studentId)
-    {
-        _welcomed.Add(studentId);
-    }
-
-    // «Прибрати» (#4953) — StudentDetail has already called EdgeClient.SeverAsync successfully before
-    // invoking this; the feed's only job is to drop the now-severed row, same shape as SlotClaimed below
-    // (the sheet owns the async work, the feed reacts to its success). Unlike WelcomeStudent, this is a
-    // real removal, not a bucket move: a severed edge has nothing left to show in either bucket.
-    private void StudentSevered(NewStudentFeedItem item)
-    {
-        _items.RemoveAll(i => i is NewStudentFeedItem ns && ns.StudentId == item.StudentId);
-        _welcomed.Remove(item.StudentId);
-        ClearSelection();
     }
 
     // «Зайняти» (#2322, moved onto SpaceDetail's dock by #2429) — the claim call itself lives in the

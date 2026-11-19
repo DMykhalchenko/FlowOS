@@ -5,7 +5,7 @@
 | **Type** | `SpaceDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/SpaceDetail.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
-| **Family** | [`EventDetail`](../EventDetail/spec.md) · [`StudentDetail`](../StudentDetail/spec.md) · **SpaceDetail** · [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) |
+| **Family** | [`EventDetail`](../EventDetail/spec.md) · **SpaceDetail** · [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) |
 | **Vocabulary** | FeedItem (expanded) — unclaimed-slot kind |
 | **Board** | `canvas/SpacePublic.html`, `canvas/DeskSpacePublic.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done — shipped (#2429, the second slice of #2416; canon written #2441) |

@@ -409,6 +409,37 @@ public sealed class InboxConversationTests : FlowOSTestContext
         Assert.Null(cut.Find("button.ic-send").GetAttribute("disabled"));
     }
 
+    // D52-E14 (owner 19.11, board ConvoTpl): an owner with no template of their own is offered «Ласкаво просимо» — what «Привітати» on the old student sheet became.
+    // It is a DRAFT with the space filled in, has no pencil (it is not stored), and goes away the moment the owner has one of their own (the control).
+    [Fact]
+    public void AnOwnerWithNoTemplates_IsOfferedTheWelcomeStarter_AsADraft()
+    {
+        Thread(Header(Studio, "Flow Studio"), Msg("a"));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ic-tpl")));
+
+        cut.Find("button.ic-tpl").Click();
+        cut.WaitForAssertion(() => Assert.Equal("Welcome", cut.Find(".tp-starter .tp-row-title").TextContent));
+        Assert.Empty(cut.FindAll(".tp-edit"));
+        cut.Find(".tp-starter .tp-pick").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Flow Studio", cut.Find("textarea.ic-field").GetAttribute("value"), StringComparison.Ordinal));
+        Assert.Null(_client.LastSend);
+    }
+
+    [Fact]
+    public void AnOwnerWithATemplate_IsNotOfferedTheStarter()
+    {
+        _templates.Rows.Add(new UserTemplateRow(Guid.NewGuid(), "Вітання", "Привіт, {{name}}!", ["name"]));
+        Thread(Header(Studio, "Flow Studio"), Msg("a"));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ic-tpl")));
+
+        cut.Find("button.ic-tpl").Click();
+        cut.WaitForAssertion(() => Assert.Equal("Вітання", cut.Find(".tp-row-title").TextContent));
+        Assert.Empty(cut.FindAll(".tp-starter"));
+    }
+
     // A conversation as a space shows THAT space's templates; as a person, the person's own.
     [Fact]
     public void TheTemplatesListedAreThoseOfTheSideTheReaderIsOn()
@@ -441,7 +472,7 @@ public sealed class InboxConversationTests : FlowOSTestContext
         var cut = RenderPane();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ic-tpl")));
         cut.Find("button.ic-tpl").Click();
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tp-empty")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tp-starter")));
 
         cut.Find(".tp-foot .tp-act--primary").Click();
         cut.Find("#tp-title").Input("Нагадування");

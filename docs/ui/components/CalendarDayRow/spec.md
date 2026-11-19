@@ -69,5 +69,5 @@ The calendar's day list carries the same **class row** as the feed (`FlowFeedIte
 ## Related
 
 - [`FlowFeedItem`](../FlowFeedItem/spec.md) (`FlowCard`) — the live-feed sibling this row is deliberately lighter than; Week-mode's calendar list still uses it.
-- [`ProfileEventRow`](../ProfileEventRow/spec.md) — the other §6 light sibling; this row differs from it by needing `OnOpen` instead of `Href` (it is the calendar's drill-in, not a static record).
+- `ProfileEventRow` (deleted, D52-E14) — the other §6 light sibling; this row differs from it by needing `OnOpen` instead of `Href` (it is the calendar's drill-in, not a static record).
 - Pages: `pages/calendar`.
