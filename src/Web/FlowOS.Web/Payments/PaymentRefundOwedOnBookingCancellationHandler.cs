@@ -90,20 +90,37 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
         {
             order.Void(settlements.Select(SettlementLine.From), "booking.cancelled", now);
             await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+            // #10905 — «why was my order voided» (prod 19.11: the student cancelled while a payment attempt was in flight): the attempts still Pending
+            // here are NOT refused by Void, and a late settlement on one of them becomes RefundOwed by its own handler.
+            _logger.LogInformation(
+                "Booking {BookingId} cancelled: order {OrderId} (tenant {TenantId}) had no settled payment and was voided; {PendingAttempts} payment attempt(s) still Pending on it ({PendingIds}).",
+                payload.BookingId.Value, order.Id.Value, tenantId.Value,
+                settlements.Count(p => p.Status is PaymentStatus.Pending), string.Join(',', settlements.Where(p => p.Status is PaymentStatus.Pending).Select(p => p.Id.Value)));
             return;
         }
 
         // DEC-274 item 2 (#7474) — the participant cancelled after the window: the payment is KEPT, so no
         // obligation is recorded. An order nothing ever settled was voided above, which is no refund either.
         if (payload.WithoutRefund)
+        {
+            _logger.LogInformation(
+                "Booking {BookingId} cancelled after the window: the payment on order {OrderId} (tenant {TenantId}) is kept, no refund owed (DEC-274).",
+                payload.BookingId.Value, order.Id.Value, tenantId.Value);
             return;
+        }
 
         // DEC-405 (#10302) — the person who cancelled the class chose a one-class membership or a move for this
         // booking: the money is kept and turned into that, so nothing is owed back. Exactly one outcome closes a
         // payment; the membership itself is made by its own consumer of this same event.
         if (payload.ClassCancelOutcome is FlowOS.Modules.Booking.Domain.Entities.ClassCancelOutcome.OneClassMembership
             or FlowOS.Modules.Booking.Domain.Entities.ClassCancelOutcome.Move)
+        {
+            _logger.LogInformation(
+                "Booking {BookingId} cancelled with outcome {Outcome}: the payment on order {OrderId} (tenant {TenantId}) is kept and turned into it, no refund owed (DEC-405).",
+                payload.BookingId.Value, payload.ClassCancelOutcome, order.Id.Value, tenantId.Value);
             return;
+        }
 
         // Only a Charge/Cash row moved actual money. A Comp or WriteOff row settles the order with no money
         // changing hands (ADR-0017); flagging it RefundOwed would tell the host to hand back money that
@@ -130,8 +147,12 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
 
             if (!await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
                 _logger.LogInformation(
-                    "Payment {PaymentId} was settled by another writer while marking it RefundOwed after booking {BookingId} cancelled; left as that writer settled it.",
-                    payment.Id, payload.BookingId.Value);
+                    "Payment {PaymentId} (order {OrderId}, tenant {TenantId}) was settled by another writer while marking it RefundOwed after booking {BookingId} cancelled; left as that writer settled it (it was {PaymentStatus} when read).",
+                    payment.Id, order.Id.Value, tenantId.Value, payload.BookingId.Value, payment.Status);
+            else
+                _logger.LogInformation(
+                    "Booking {BookingId} cancelled: payment {PaymentId} (order {OrderId}, tenant {TenantId}) marked RefundOwed.",
+                    payload.BookingId.Value, payment.Id, order.Id.Value, tenantId.Value);
         }
 
         // DEC-405 (#10302) / D50-S2 — a class the host or space cancelled returns the money by itself, through the

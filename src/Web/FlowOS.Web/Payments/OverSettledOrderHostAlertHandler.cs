@@ -83,11 +83,21 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
             .ConfigureAwait(false);
 
         if (payment is null)
+        {
+            _logger.LogInformation(
+                "{EventType} for payment {PaymentId} on tenant {TenantId} dropped: the payment was not found.",
+                EventType, payload.PaymentId.Value, tenantId.Value);
             return;
+        }
 
         var order = await _orders.FindAsync(payment.OrderId, tenantId, cancellationToken).ConfigureAwait(false);
         if (order is null)
+        {
+            _logger.LogWarning(
+                "{EventType} for payment {PaymentId} on tenant {TenantId} dropped: its order {OrderId} was not found.",
+                EventType, payment.Id.Value, tenantId.Value, payment.OrderId);
             return;
+        }
 
         // Re-read the order's FULL settlement history rather than trusting this one payment's amount — the
         // balance is a fact about the order, and the credit may span more than the settlement that just
@@ -106,9 +116,9 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
         if (actorId is null)
         {
             _logger.LogWarning(
-                "Order {OrderId} on tenant {TenantId} is over-settled by {CreditKopecks} kopecks but the " +
+                "Order {OrderId} on tenant {TenantId} is over-settled by {CreditKopecks} kopecks (payment {PaymentId}, {EventType}) but the " +
                 "studio has no notifiable host actor. Not retried.",
-                order.Id.Value, tenantId.Value, -remaining);
+                order.Id.Value, tenantId.Value, -remaining, payment.Id.Value, EventType);
             return;
         }
 
@@ -116,6 +126,7 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
         var parameters = await BuildParametersAsync(tenantId, order, settlements, -remaining, cancellationToken)
             .ConfigureAwait(false);
 
+        var reached = 0;
         foreach (var channel in Channels)
         {
             try
@@ -127,9 +138,11 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
                         parameters,
                         IsRequeue: message.WasRequeued),
                     cancellationToken).ConfigureAwait(false);
+                reached++;
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
             {
+                reached++;
                 // At-least-once delivery: a replay of this same order's alert collides with the row the
                 // first attempt wrote (unique on tenant/recipient/correlation/channel/template).
             }
@@ -137,9 +150,18 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
             {
                 _logger.LogWarning(
                     "Domain refused the payment.host_over_settled notification on channel {Channel} for " +
-                    "order {OrderId}: {Code}. Not retried — a rejection does not become acceptance.",
-                    channel, order.Id.Value, ex.Message);
+                    "order {OrderId} (tenant {TenantId}, payment {PaymentId}, {EventType}, {CreditKopecks} kopecks over): {Code}. Not retried — a rejection does not become acceptance.",
+                    channel, order.Id.Value, tenantId.Value, payment.Id.Value, EventType, -remaining, ex.Message);
             }
+        }
+
+        // #10905 — the same silence prod 19.11 showed for a refund owed, on the over-settled alert: a studio holding money it must give back and
+        // told through no channel. There is no action item for over-settlement, so this line is the only trace; it pages through FlowOSProdAppErrors.
+        if (reached == 0)
+        {
+            _logger.LogError(
+                "Order {OrderId} on tenant {TenantId} is over-settled by {CreditKopecks} kopecks (payment {PaymentId}, {EventType}) and the studio was told through NO channel.",
+                order.Id.Value, tenantId.Value, -remaining, payment.Id.Value, EventType);
         }
     }
 
