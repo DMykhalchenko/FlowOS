@@ -219,10 +219,18 @@
     justify-content: center;
     min-height: 44px;
     border-radius: 22px;
-    border: 0;
-    background: var(--cta-fill);
-    color: var(--cta-ink);
+    box-sizing: border-box;
+    /* #10923 (boards PractitionersPhone / PractitionersPhoneDark): the card key of the public catalogue is the TONAL key — a green wash, a 1 px green line, green ink — not the solid dark-green fill of the
+       dock key (D52-K1 is the action panel and dock, and says nothing about this card). */
+    border: 1px solid rgba(88, 115, 58, .6);
+    background: rgba(110, 140, 74, .24);
+    color: var(--take-ink);
     text-decoration: none;
+}
+
+:root[data-theme="dark"] .cc-key {
+    border-color: rgba(136, 165, 95, .6);
+    background: rgba(136, 165, 95, .2);
 }
 
 .cc-key-main {
@@ -231,8 +239,7 @@
 
 .cc-key-sub {
     font: 11px/1.2 var(--sans);
-    color: inherit;
-    opacity: .86;
+    color: var(--sumi-2);
 }
 
 .cc-page {

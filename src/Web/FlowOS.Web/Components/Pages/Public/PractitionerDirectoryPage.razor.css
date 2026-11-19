@@ -442,16 +442,23 @@
     margin: 10px 0 14px;
 }
 
-/* #10385 — on a phone the four-cell switch takes the width of its gutters and shares it equally (the pill is placed on equal slots, so unequal cells put it off the chosen cell), and the cells
-   give back their side padding: «Заняття · Усі · Викладачі · Простори» has to fit 360 px, where the gutters leave 320. */
+/* #10923 (board PractitionersPhone): on a phone the switch is the capsule of the board — cells as wide as their labels, 14/700 — and when the four do not fit the width (a system text scale) it scrolls
+   sideways with the chosen cell kept in view, instead of squeezing the cells or running past the screen. The pill is placed from the real chosen cell (flowSegmentedPlace), so it cannot sit off it. The selector
+   repeats the component's own, because a shorter one lost to `.seg:not(.seg-filled):not(.seg-tabs) { grid-auto-columns: 1fr }` and the cells followed their labels while the pill assumed equal slots. */
 @media (max-width: 599px) {
-    .pd-switch-wrap ::deep .pd-switch {
+    .pd-switch-wrap ::deep .seg.pd-switch:not(.seg-filled):not(.seg-tabs) {
         display: grid;
-        grid-auto-columns: minmax(0, 1fr);
-        width: 100%;
+        grid-auto-columns: max-content;
+        max-width: 100%;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
     }
 
+    .pd-switch-wrap ::deep .seg.pd-switch::-webkit-scrollbar { display: none; }
+
     .pd-switch-wrap ::deep .pd-switch .seg-item {
-        padding-inline: 4px;
+        padding-inline: 16px;
+        font-size: 14px;
     }
 }
