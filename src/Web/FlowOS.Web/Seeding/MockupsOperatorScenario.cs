@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Conversion;
 using FlowOS.Modules.Platform.Application.Feedback;
 using FlowOS.Modules.Platform.Application.Privacy;
+using FlowOS.Modules.Platform.Domain.Conversion;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Web.Scheduling;
@@ -55,9 +56,12 @@ internal sealed class MockupsOperatorScenario : ISeedScenario
             && await leads.FindByEmailAndCityAsync(firstLead, Leads[0].City, cancellationToken).ConfigureAwait(false) is not null)
             return;
 
-        var captureLead = services.GetRequiredService<CaptureConversionLeadHandler>();
+        // The e-mail form is gone (layer 6i), but leads captured through it live on in the operator's queue, so the
+        // queue's boards are seeded with the aggregate itself.
+        var submittedAt = TimeProvider.System.GetUtcNow();
         foreach (var (name, email, city, discipline) in Leads)
-            await captureLead.HandleAsync(new CaptureConversionLeadCommand(name, email, city, discipline, Attribution: null), cancellationToken).ConfigureAwait(false);
+            await leads.AddAsync(ConversionLead.Capture(name, email, city, discipline, null, submittedAt), cancellationToken).ConfigureAwait(false);
+        await leads.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         var submitFeedback = services.GetRequiredService<SubmitFeedbackHandler>();
         foreach (var (name, email, message) in Feedback)

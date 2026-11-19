@@ -15,7 +15,7 @@ namespace FlowOS.Tests.Integration.Web;
 /// End-to-end coverage for #2635: the public locale-density conversion form. An anonymous POST to
 /// /public/conversion captures a platform-owned ConversionLead (no tenant, no actor) and PRG-redirects
 /// to /bring-flowos?done=1; a validation failure redirects to ?error=... with no lead persisted; a
-/// double-submit for the same (email, city) is idempotent. PlatformDbContext runs on EF in-memory, so
+/// double-submit for the same (contact, city) is idempotent. PlatformDbContext runs on EF in-memory, so
 /// the test needs no Postgres container. (The DB-level unique index backstop is only exercisable against
 /// real Postgres — the in-memory idempotency here is the handler's own dedupe check.)
 /// </summary>
@@ -40,7 +40,7 @@ public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : 
     }
 
 
-    // #7575 — the board's form posts a Role, a space name and ONE contact; the legacy form keeps working beside it.
+    // #7575 — the board's form posts a Role, a space name and ONE contact; the removed e-mail form is no longer served (layer 6i).
     [Fact]
     public async Task Post_FromTheBoardForm_CapturesTheApplication_AndNeverEchoesTheContact()
     {
@@ -83,33 +83,10 @@ public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : 
         Assert.Single(await again.ServiceProvider.GetRequiredService<PlatformDbContext>().ConversionLeads.ToListAsync());
     }
 
+    // 6i — the e-mail form was removed (0 requests in 15 days on prod): a stale POST of it is the board form's error
+    // state, never a 500 and never a lead.
     [Fact]
-    public async Task Post_CapturesLead_AndRedirectsToDoneState()
-    {
-        using var client = NewClient();
-
-        var response = await client.PostAsync("/public/conversion", new FormUrlEncodedContent(
-        [
-            new("Name", "Margaret"),
-            new("Email", "Practitioner@Example.com"),
-            new("City", "Lviv"),
-            new("Discipline", "Yoga"),
-        ]));
-
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/bring-flowos?done=1", response.Headers.Location?.OriginalString);
-
-        using var scope = _factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        var lead = Assert.Single(await db.ConversionLeads.ToListAsync());
-        Assert.Equal("Margaret", lead.SpaceName);
-        Assert.Equal("practitioner@example.com", lead.Email!.Value.Value);
-        Assert.Equal("Lviv", lead.City);
-        Assert.Equal("Yoga", lead.Discipline);
-    }
-
-    [Fact]
-    public async Task Post_WithMissingCity_RedirectsToError_AndPersistsNothing()
+    public async Task Post_OfTheRemovedEmailForm_RedirectsToTheErrorState_AndPersistsNothing()
     {
         using var client = NewClient();
 
@@ -117,42 +94,14 @@ public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : 
         [
             new("Name", "Margaret"),
             new("Email", "you@example.com"),
-            new("City", ""),
-            new("Discipline", ""),
-        ]));
-
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        var location = response.Headers.Location?.OriginalString ?? string.Empty;
-        Assert.StartsWith("/bring-flowos?error=", location);
-        Assert.Contains("city", location);
-
-        using var scope = _factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        Assert.Equal(0, await db.ConversionLeads.CountAsync());
-    }
-
-    [Fact]
-    public async Task Post_WithOverLongName_RedirectsToError_AndPersistsNothing()
-    {
-        using var client = NewClient();
-
-        var response = await client.PostAsync("/public/conversion", new FormUrlEncodedContent(
-        [
-            new("Name", new string('a', 5000)),
-            new("Email", "you@example.com"),
             new("City", "Lviv"),
-            new("Discipline", ""),
         ]));
 
-        // Over-length must be a graceful field error, never an uncaught DbUpdateException → 500.
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        var location = response.Headers.Location?.OriginalString ?? string.Empty;
-        Assert.StartsWith("/bring-flowos?error=", location);
-        Assert.Contains("name", location);
+        Assert.StartsWith("/bring-flowos?error=", response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        Assert.Equal(0, await db.ConversionLeads.CountAsync());
+        Assert.Equal(0, await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().ConversionLeads.CountAsync());
     }
 
     // #2886 — a burst from one source is throttled BEFORE the handler runs, so the over-threshold requests
@@ -172,10 +121,10 @@ public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : 
         {
             var response = await client.PostAsync("/public/conversion", new FormUrlEncodedContent(
             [
-                new("Name", "Margaret"),
-                new("Email", $"bot{i}@example.com"),   // distinct (email, city) so the dedupe index never hides one
+                new("Role", "Owner"),
+                new("SpaceName", "Margaret"),
+                new("Contact", $"@bot{i}_yoga"),   // distinct (contact, city) so the dedupe index never hides one
                 new("City", "Lviv"),
-                new("Discipline", ""),
             ]));
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
             locations.Add(response.Headers.Location?.OriginalString ?? string.Empty);
@@ -187,30 +136,6 @@ public sealed class ConversionFormEndpointTests(ConversionWebFactory factory) : 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         Assert.Equal(permitLimit, await db.ConversionLeads.CountAsync());   // the throttled request persisted nothing
-    }
-
-    [Fact]
-    public async Task Post_TwiceForSameEmailAndCity_IsIdempotent()
-    {
-        using var client = NewClient();
-
-        FormUrlEncodedContent Body() => new(
-        [
-            new KeyValuePair<string, string>("Name", "Margaret"),
-            new KeyValuePair<string, string>("Email", "you@example.com"),
-            new KeyValuePair<string, string>("City", "Lviv"),
-            new KeyValuePair<string, string>("Discipline", ""),
-        ]);
-
-        var first = await client.PostAsync("/public/conversion", Body());
-        var second = await client.PostAsync("/public/conversion", Body());
-
-        Assert.Equal("/bring-flowos?done=1", first.Headers.Location?.OriginalString);
-        Assert.Equal("/bring-flowos?done=1", second.Headers.Location?.OriginalString);
-
-        using var scope = _factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        Assert.Equal(1, await db.ConversionLeads.CountAsync());
     }
 }
 
