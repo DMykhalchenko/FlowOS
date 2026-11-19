@@ -66,6 +66,27 @@
         display: flex;
     }
 
+    /* #10923 (board PractitionersPhone, owner 19.11): the cities are chips of the chip row; the picker is for wide screens. A chip LOOKS 34 px as on the board and keeps a 44 px touch area through a
+       box that is not drawn (vertical only, so neighbours never overlap). «Зали погодинно» waits in the opened «Фільтри». */
+    .pd-city {
+        display: none;
+    }
+
+    .pd-chips .pd-chip {
+        position: relative;
+        min-height: 34px;
+    }
+
+    .pd-chips .pd-chip::before {
+        content: "";
+        position: absolute;
+        inset: -5px 0;
+    }
+
+    .pd-filterbar:not(.pd-filterbar--open) .pd-chip--rental {
+        display: none;
+    }
+
     /* PractitionersPhone: the city and the chips are one row under the switcher, always on screen; the rest of
        the bar (name search, discipline, amenities) is what the toggle below the row opens. */
     .pd-filterbar:not(.pd-filterbar--open) {
@@ -399,6 +420,12 @@
     font: 600 13px var(--sans);
     white-space: nowrap;
     cursor: pointer;
+}
+/* The phone's city chips are drawn on a phone only; from 600 px the OptionPicker is the city filter. */
+@media (min-width: 600px) {
+    .pd-chip--city {
+        display: none;
+    }
 }
 .pd-chip--on {
     border-color: color-mix(in srgb, var(--take-ink) 60%, transparent);
