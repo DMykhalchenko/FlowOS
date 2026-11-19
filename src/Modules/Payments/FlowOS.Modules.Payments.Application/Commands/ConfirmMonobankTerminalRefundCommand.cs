@@ -84,11 +84,26 @@ public sealed class ConfirmMonobankTerminalRefundHandler
 
         var answer = await _monobank.GetPaymentStatusAsync(handle.Value, merchantToken, cancellationToken).ConfigureAwait(false);
         if (answer is null)
+        {
+            _logger.LogWarning(
+                "T2P refund status read for attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) was inconclusive: no usable answer from the bank; attempt stays {AttemptStatus}.",
+                attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, command.TenantId.Value, attempt.Status);
             return TerminalRefundOutcome.Inconclusive;
+        }
+
         if (answer.Kind is MonobankTerminalStatusKind.NotFound)
+        {
+            _logger.LogWarning(
+                "T2P refund status read for attempt {AttemptId} (original {OriginalId}, tenant {TenantId}): the bank does not know operation {Operation}; attempt stays {AttemptStatus}.",
+                attempt.Id, attempt.RefundOfPaymentId?.Value, command.TenantId.Value, handle.Value, attempt.Status);
             return TerminalRefundOutcome.NotFound;
+        }
 
         var status = answer.Status ?? string.Empty;
+        _logger.LogInformation(
+            "T2P refund status read for attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}): bank status {Status}, response code {ResponseCode}, message {ErrorMessage}; attempt is {AttemptStatus}.",
+            attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, command.TenantId.Value, status, answer.ResponseCode, answer.ErrorMessage, attempt.Status);
+
         if (status.Equals(SuccessStatus, StringComparison.OrdinalIgnoreCase))
             return await SettleAsync(command, attempt, cancellationToken).ConfigureAwait(false);
 
@@ -100,6 +115,9 @@ public sealed class ConfirmMonobankTerminalRefundHandler
             attempt.MarkRefundRejected(FailureCode(answer), DateTimeOffset.UtcNow);
             if (!await _payments.TrySaveConcurrentlyAsync(attempt, cancellationToken).ConfigureAwait(false))
                 throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
+            _logger.LogWarning(
+                "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) rejected by the bank: status {Status}, code {FailureCode}; the original stays as it was.",
+                attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, command.TenantId.Value, status, attempt.FailureCode);
             return TerminalRefundOutcome.Failed;
         }
 
@@ -147,6 +165,9 @@ public sealed class ConfirmMonobankTerminalRefundHandler
                 throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
         }
 
+        _logger.LogInformation(
+            "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) confirmed: {Amount} kopecks of {Charge}; original now {OriginalStatus}.",
+            attempt.Id, original.Id, attempt.OrderId, command.TenantId.Value, attempt.AmountKopecks, original.AmountKopecks, original.Status);
         return TerminalRefundOutcome.Completed;
     }
 
