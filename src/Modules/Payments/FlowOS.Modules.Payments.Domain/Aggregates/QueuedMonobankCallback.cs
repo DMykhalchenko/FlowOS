@@ -20,6 +20,10 @@ namespace FlowOS.Modules.Payments.Domain.Aggregates;
 // in this module — this aggregate only carries the ciphertext.
 public sealed class QueuedMonobankCallback : ITenantOwned
 {
+    // #10905 (audit B1) — how many distinct deliveries one (tenant, invoice, kind) may hold. A real invoice sees a handful (processing, failure, success, and a
+    // redelivery of each); the cap is what keeps an unauthenticated caller who knows an invoice id from growing the table.
+    public const int MaxPerInvoiceKind = 4;
+
     public QueuedMonobankCallbackId Id { get; private set; }
     public TenantId TenantId { get; private set; }
     public MonobankInvoiceId MonobankInvoiceId { get; private set; }
@@ -32,6 +36,9 @@ public sealed class QueuedMonobankCallback : ITenantOwned
     // comment) — each can independently fail credential resolution, so this is part of the
     // uniqueness key rather than folded into one row that would lose whichever body arrived second.
     public bool IsWalletCallback { get; private set; }
+    // #10905 (audit B1) — SHA-256 of the PLAINTEXT raw body, hex. Identifies the delivery without keeping it readable, so two different deliveries for one
+    // invoice can both wait (a `failure` must not shut out the `success` behind it) while a verbatim redelivery of the same body is still a no-op.
+    public string BodyHash { get; private set; } = string.Empty;
     public string RawBodyCipherText { get; private set; } = string.Empty;
     public string XSignBase64 { get; private set; } = string.Empty;
     public DateTimeOffset ReceivedAt { get; private set; }
@@ -46,13 +53,14 @@ public sealed class QueuedMonobankCallback : ITenantOwned
 
     private QueuedMonobankCallback(
         QueuedMonobankCallbackId id, TenantId tenantId, MonobankInvoiceId invoiceId, PaymentId paymentId,
-        bool isWalletCallback, string rawBodyCipherText, string xSignBase64, DateTimeOffset now)
+        bool isWalletCallback, string bodyHash, string rawBodyCipherText, string xSignBase64, DateTimeOffset now)
     {
         Id = id;
         TenantId = tenantId;
         MonobankInvoiceId = invoiceId;
         PaymentId = paymentId;
         IsWalletCallback = isWalletCallback;
+        BodyHash = bodyHash;
         RawBodyCipherText = rawBodyCipherText;
         XSignBase64 = xSignBase64;
         ReceivedAt = now;
@@ -60,9 +68,12 @@ public sealed class QueuedMonobankCallback : ITenantOwned
     }
 
     public static QueuedMonobankCallback Received(
-        TenantId tenantId, MonobankInvoiceId invoiceId, PaymentId paymentId, bool isWalletCallback,
-        string rawBodyCipherText, string xSignBase64, DateTimeOffset now) =>
-        new(QueuedMonobankCallbackId.New(), tenantId, invoiceId, paymentId, isWalletCallback, rawBodyCipherText, xSignBase64, now);
+        TenantId tenantId, MonobankInvoiceId invoiceId, PaymentId paymentId, bool isWalletCallback, string bodyHash,
+        string rawBodyCipherText, string xSignBase64, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(bodyHash);
+        return new(QueuedMonobankCallbackId.New(), tenantId, invoiceId, paymentId, isWalletCallback, bodyHash, rawBodyCipherText, xSignBase64, now);
+    }
 
     // #5887 review — deliberately NOT a "latest delivery wins" upsert. Two hazards that shape:
     // (1) this endpoint is unauthenticated pre-signature (the credential resolve that lands a
@@ -73,10 +84,14 @@ public sealed class QueuedMonobankCallback : ITenantOwned
     // (the same hazard #5060/#5886 name for the live path): a stale `failure` redelivery arriving
     // after an already-queued `success` must never silently discard it, and there is no signature
     // to arbitrate between the two candidates yet — the whole reason either is sitting here
-    // unverified. First-captured-and-immutable sidesteps both: nothing about a row can change
+    // unverified. Immutable-once-captured sidesteps both: nothing about a row can change
     // between capture and replay, so there is nothing left to reset or clobber. A repository-level
-    // upsert would therefore be a mistake here — see IQueuedMonobankCallbackRepository.TryAddAsync's
-    // own comment: a redelivery while a row is already Pending is a pure no-op, never a write.
+    // upsert would therefore be a mistake here.
+    //
+    // #10905 (audit B1) — but ONE row per (tenant, invoice, kind) was the wrong bound: the first delivery shut out every later one, so a `success` arriving
+    // behind a queued `failure` or `processing` was dropped and the replay applied only the failure. Rows are now immutable AND plural: one per distinct
+    // body (BodyHash), at most MaxPerInvoiceKind per key, so a verbatim redelivery is still a no-op and an attacker who knows an invoice id still cannot
+    // grow storage without limit.
 
     public void MarkReplayed(DateTimeOffset now)
     {
