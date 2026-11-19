@@ -33,10 +33,6 @@
     font-weight: 600;
 }
 
-.spl-scope {
-    margin-top: 2px;
-}
-
 .spl-terms {
     margin-top: 3px;
     font-size: 10px;
@@ -44,6 +40,10 @@
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--take-ink);
+}
+
+.spl-scope {
+    margin-top: 2px;
 }
 
 /* D19-B1 — an action in a sheet reads as a button: the tinted pill (the schedule sheet's `.shs-chip`). */
