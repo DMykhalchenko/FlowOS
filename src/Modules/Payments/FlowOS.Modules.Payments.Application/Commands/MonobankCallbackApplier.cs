@@ -25,6 +25,7 @@ public static class MonobankCallbackApplier
             return;
 
         var previous = payment.Status;
+        var failedAt = payment.FailedAt;
         var outcome = MonobankInvoiceStatus.Apply(payment, status, failureCode, rawBody, now);
 
         if (outcome is MonobankStatusOutcome.Completed or MonobankStatusOutcome.SettledAfterFailure)
@@ -38,6 +39,11 @@ public static class MonobankCallbackApplier
                 "Monobank invoice {InvoiceId} reported {Status} (errCode {ErrCode}) for payment {PaymentId} (order {OrderId}, tenant {TenantId}): outcome {Outcome}, {PreviousStatus} -> {PaymentStatus}{Changed}, stored failure code {FailureCode}.",
                 invoiceId, status, failureCode, payment.Id, payment.OrderId, payment.TenantId.Value, outcome, previous, payment.Status,
                 previous == payment.Status ? " (no change)" : string.Empty, payment.FailureCode);
+
+        if (outcome is MonobankStatusOutcome.Completed && previous is PaymentStatus.Failed)
+            logger.LogWarning(
+                "Monobank invoice {InvoiceId} completed {SinceFailure} after payment {PaymentId} was marked Failed with {FailureCode}; the failure grace window had not elapsed, so the payment is Completed.",
+                invoiceId, failedAt is null ? null : now - failedAt, payment.Id, payment.FailureCode);
 
         if (outcome is MonobankStatusOutcome.NonTerminal)
             logger.LogInformation(

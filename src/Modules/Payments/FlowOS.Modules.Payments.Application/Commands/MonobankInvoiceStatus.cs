@@ -34,9 +34,10 @@ public enum MonobankStatusOutcome
 
     /// <summary>
     /// A `success` callback arrived for a payment already marked <c>Failed</c> by an earlier (stale)
-    /// callback — monobank's webhook delivery is unordered. The consequences of the Failed callback
-    /// (seat release, membership-purchase cancellation) are not reversed; the payment moves straight to
-    /// <c>RefundOwed</c> instead (#5060).
+    /// callback — monobank's webhook delivery is unordered — AFTER its failure grace window lapsed. The
+    /// consequences of the Failed callback (seat release, membership-purchase cancellation) are not
+    /// reversed; the payment moves straight to <c>RefundOwed</c> instead (#5060). Inside the grace window
+    /// nothing was undone and the outcome is <see cref="Completed"/> (#10908).
     /// </summary>
     SettledAfterFailure,
 
@@ -96,8 +97,10 @@ public static class MonobankInvoiceStatus
                 // contradict rather than compensate.
                 if (payment.Status is PaymentStatus.Failed)
                 {
-                    payment.MarkCompletedByMonobankAfterFailure(evidence, now);
-                    return MonobankStatusOutcome.SettledAfterFailure;
+                    // #10908 — inside the failure grace window it is an ordinary success (Completed); only after the lapse is it RefundOwed.
+                    return payment.MarkCompletedByMonobankAfterFailure(evidence, now)
+                        ? MonobankStatusOutcome.Completed
+                        : MonobankStatusOutcome.SettledAfterFailure;
                 }
 
                 payment.MarkCompletedByMonobank(evidence, now);

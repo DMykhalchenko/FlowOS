@@ -2223,7 +2223,7 @@ public sealed class PaymentApplicationTests
     // Before this fix, ProcessLiqPayCallbackHandler's IsSettleable guard silently discarded this callback —
     // no event, no status change, no log line — the "mirror gap" the bug names.
     [Fact]
-    public async Task ProcessCallback_SuccessAfterFailure_MovesPaymentToRefundOwedInsteadOfSwallowingIt()
+    public async Task ProcessCallback_SuccessAfterTheGraceLapsed_MovesPaymentToRefundOwedInsteadOfSwallowingIt()
     {
         var repo = new FakePaymentRepository();
         var sig = new FakeSignatureService();
@@ -2231,6 +2231,7 @@ public sealed class PaymentApplicationTests
 
         var afterFailure = await repo.FindByProviderOrderRefAsync(Tenant, "order-liqpay-race", CancellationToken.None);
         Assert.Equal(PaymentStatus.Failed, afterFailure!.Status);
+        afterFailure.LapseAfterFailure(new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero));
 
         // The genuine, fresher settlement arrives second.
         var dto = await LiqPayCallback(repo, sig, Connections()).HandleAsync(
@@ -2245,6 +2246,82 @@ public sealed class PaymentApplicationTests
         Assert.NotNull(payment.CompletedAt); // the charge genuinely completed — kept, not discarded
         Assert.NotNull(payment.RefundOwedAt);
         Assert.Single(payment.DomainEvents.OfType<LiqPayPaymentSettledAfterFailure>());
+    }
+
+    // #10908 — a success inside the failure grace window completes the payment and runs the ordinary tail (here: no voided order).
+    [Fact]
+    public async Task ProcessCallback_SuccessInsideTheGrace_CompletesThePayment()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await ARefusedLiqPayPaymentAsync(repo, "order-liqpay-grace");
+
+        var dto = await LiqPayCallback(repo, sig, Connections()).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-liqpay-grace", "success", null),
+            CancellationToken.None);
+
+        Assert.Equal(nameof(PaymentStatus.Completed), dto.Status);
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-liqpay-grace", CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
+        Assert.Empty(payment.DomainEvents.OfType<LiqPayPaymentSettledAfterFailure>());
+    }
+
+    // #10908 — the in-grace success runs the ORDINARY tail, so the guards of the ordinary path still apply to it: an order voided in between ends RefundOwed with its own reason,
+    // and a reported amount that differs from the row is flagged.
+    [Fact]
+    public async Task ProcessCallback_SuccessInsideTheGrace_OnAVoidedOrder_EndsRefundOwed()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-grace-voided", orders);
+        await LiqPayCallback(repo, sig, Connections(), orders).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "{}", "sig", "order-grace-voided", "failure", "card_declined"), CancellationToken.None);
+
+        var order = await orders.FindBySubjectRefAsync(Tenant, "order-grace-voided", CancellationToken.None);
+        var settlements = await repo.GetByOrderAsync(order!.Id, Tenant, CancellationToken.None);
+        order.Void(settlements.Select(SettlementLine.From), "booking.cancelled", new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero));
+        await orders.SaveChangesAsync(CancellationToken.None);
+
+        await LiqPayCallback(repo, sig, Connections(), orders).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-grace-voided", "success", null), CancellationToken.None);
+
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-grace-voided", CancellationToken.None);
+        Assert.Equal(PaymentStatus.RefundOwed, payment!.Status);
+        Assert.Equal(RefundOwedReason.SettledAfterOrderVoided, payment.RefundReason);
+        Assert.Single(payment.DomainEvents.OfType<PaymentCompleted>());
+    }
+
+    [Fact]
+    public async Task ProcessCallback_SuccessInsideTheGrace_WithADifferentReportedAmount_IsFlagged()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await ARefusedLiqPayPaymentAsync(repo, "order-grace-amount");
+
+        await LiqPayCallback(repo, sig, Connections()).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-grace-amount", "success", null, ReportedAmountKopecks: 9000L), CancellationToken.None);
+
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-grace-amount", CancellationToken.None);
+        Assert.Equal(PaymentStatus.RefundOwed, payment!.Status);
+        Assert.Equal(RefundOwedReason.AmountMismatch, payment.RefundReason);
+    }
+
+    [Fact]
+    public async Task ProcessCallback_SuccessInsideTheGrace_DeliveredTwice_CompletesOnce()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await ARefusedLiqPayPaymentAsync(repo, "order-grace-twice");
+        var handler = LiqPayCallback(repo, sig, Connections());
+        var success = new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-grace-twice", "success", null);
+
+        await handler.HandleAsync(success, CancellationToken.None);
+        await handler.HandleAsync(success, CancellationToken.None);
+
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-grace-twice", CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
+        Assert.Single(payment.DomainEvents.OfType<PaymentCompleted>());
     }
 
     // #5890 — `reversed` after Completed used to hit the IsSettleable guard and vanish.
@@ -3133,7 +3210,7 @@ public sealed class PaymentApplicationTests
         => live.HandleAsync(new ProcessMonobankCallbackCommand(invoice, status, status == "failure" ? "63" : null, body, "sig"), CancellationToken.None);
 
     [Fact]
-    public async Task AQueuedFailure_DoesNotShutOutTheSuccessThatFollowsIt_AndReplayRecordsTheLateSettlement()
+    public async Task AQueuedFailure_DoesNotShutOutTheSuccessThatFollowsIt_AndReplayCompletesThePaymentInsideTheGrace()
     {
         var (repo, orders, credentials, queue, live) = await AnUnresolvableMonobankInvoiceAsync("inv_b1");
         await DeliverAsync(live, "inv_b1", "failure", "{\"invoiceId\":\"inv_b1\",\"status\":\"failure\",\"errCode\":\"63\"}");
@@ -3150,7 +3227,7 @@ public sealed class PaymentApplicationTests
 
         Assert.Equal(2, replayed);
         var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_b1"), CancellationToken.None);
-        Assert.Equal(PaymentStatus.RefundOwed, payment!.Status);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status); // #10908 — the failure's grace had not lapsed, so the success is an ordinary one
         Assert.All(((FakeQueuedMonobankCallbackRepository)queue).All, q => Assert.Equal(QueuedCallbackStatus.Replayed, q.Status));
     }
 
@@ -3348,7 +3425,7 @@ public sealed class PaymentApplicationTests
     // consequences (seat release, membership cancellation) already fired and are not reversed here — it
     // moves straight to RefundOwed so the money is tracked as owed back.
     [Fact]
-    public async Task ProcessMonobankCallback_SuccessAfterFailure_MovesPaymentToRefundOwedInsteadOfSwallowingIt()
+    public async Task ProcessMonobankCallback_SuccessAfterTheGraceLapsed_MovesPaymentToRefundOwedInsteadOfSwallowingIt()
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_race" };
@@ -3368,6 +3445,7 @@ public sealed class PaymentApplicationTests
 
         var afterFailure = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_race"), CancellationToken.None);
         Assert.Equal(PaymentStatus.Failed, afterFailure!.Status);
+        afterFailure.LapseAfterFailure(new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero));
 
         // The genuine, fresher settlement arrives second.
         await handler.HandleAsync(
@@ -3379,6 +3457,30 @@ public sealed class PaymentApplicationTests
         Assert.Equal(RefundOwedReason.LateSettlementAfterFailure, payment.RefundReason);
         Assert.NotNull(payment.CompletedAt); // the charge genuinely completed — kept, not discarded
         Assert.NotNull(payment.RefundOwedAt);
+    }
+
+    // #10908 — a success inside the failure grace window completes the payment instead of owing it back.
+    [Fact]
+    public async Task ProcessMonobankCallback_SuccessInsideTheGrace_CompletesThePayment()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_grace" };
+        var orderRepo = new FakeOrderRepository();
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orderRepo), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-grace", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var sig = new FakeMonobankSignatureService();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        var handler = new ProcessMonobankCallbackHandler(repo, orderRepo, new FakePaymentProviderCredentialResolver(), sig, saveStoredPaymentMethod, new FakeQueuedMonobankCallbackRepository(), new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance);
+
+        await handler.HandleAsync(new ProcessMonobankCallbackCommand("inv_grace", "failure", "63", "{}", "sig"), CancellationToken.None);
+        await handler.HandleAsync(new ProcessMonobankCallbackCommand("inv_grace", "success", null, "{}", "sig"), CancellationToken.None);
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_grace"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
+        Assert.Null(payment.RefundReason);
+        Assert.Empty(payment.DomainEvents.OfType<MonobankPaymentSettledAfterFailure>());
     }
 
     // #5064 — whether the xmin token itself rejects a concurrent writer is proved against a real database
@@ -4053,7 +4155,7 @@ public sealed class PaymentApplicationTests
     // #10905 (audit B2) — a refused Monobank row used to be lapsed (seat released) without asking the provider; a payer who retried on the same invoice and whose
     // `success` webhook was lost was charged with nothing finding it. The lapse sweep now asks first, and a success is applied as a success after a failure.
     [Fact]
-    public async Task ARefusedMonobankInvoice_ThatMonobankReportsPaid_IsNotLapsed_AndIsOwedBack()
+    public async Task ARefusedMonobankInvoice_ThatMonobankReportsPaid_IsNotLapsed_AndIsCompleted()
     {
         var repo = new FakePaymentRepository();
         var orders = new FakeOrderRepository();
@@ -4064,7 +4166,7 @@ public sealed class PaymentApplicationTests
 
         Assert.Equal(0, lapsed);
         Assert.Equal(1, api.StatusCalls);
-        Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
+        Assert.Equal(PaymentStatus.Completed, payment.Status); // #10908 — not yet lapsed, so nothing was undone: an ordinary success
         Assert.Null(payment.FailureLapsedAt);
     }
 
