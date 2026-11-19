@@ -203,8 +203,6 @@ public sealed class MembershipPagesTests : FlowOSTestContext
             .AddChildContent<EditMembershipPage>(child => child.Add(p => p.MembershipId, membershipId)));
     }
 
-    private static ClientDto SeedClient(Guid clientId) =>
-        new(clientId, "Marta", "Doroshenko", "marta@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
 
     private static ClaimsPrincipal BuildUser(Guid tenantId) =>
         new(new ClaimsIdentity(
