@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
@@ -71,10 +72,15 @@ public sealed class ReconcileTerminalRefundsHandler
                     case TerminalRefundOutcome.Failed:
                         failed++;
                         break;
-                        // No expiry here, unlike the charge sweep: a refund attempt monobank has never seen
-                        // means the operator never opened the link, and the original charge simply stays
-                        // RefundOwed for a fresh attempt to be started — there is no separate "never started"
-                        // presumption to record on a Refund-kind row the way Expire() records one for a charge.
+                    // #10905 — a refund attempt monobank has never seen means the operator never opened the link. There is no Expired for a Refund-kind
+                    // row (an expired refund attempt freed the order's pending-refund slot while its outcome was unknown, H3), and until H3 the 24 h
+                    // expiry sweep was what ended this: with nothing to end it the attempt held the slot, and every new refund of the charge answered
+                    // payment.refund_already_pending. So past NotFoundExpiry the attempt is closed as RefundFailed with a code of its own; the original charge
+                    // stays RefundOwed for a fresh attempt. A later callback that says the bank DID make the refund is caught by the confirm handler (PaidAfterClosed).
+                    case TerminalRefundOutcome.NotFound when command.Now - attempt.CreatedAt >= command.NotFoundExpiry:
+                        if (await RejectNeverOpenedAsync(attempt, command.Now, cancellationToken).ConfigureAwait(false))
+                            failed++;
+                        break;
                 }
             }
             catch (Exception ex)
@@ -84,5 +90,25 @@ public sealed class ReconcileTerminalRefundsHandler
         }
 
         return new TerminalRefundsReconciled(settled, failed);
+    }
+
+    private async Task<bool> RejectNeverOpenedAsync(Payment attempt, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        attempt.MarkRefundRejected(ConfirmMonobankTerminalRefundHandler.NeverOpenedCode, now);
+
+        if (await _payments.TrySaveConcurrentlyAsync(attempt, cancellationToken).ConfigureAwait(false))
+        {
+            _logger.LogWarning(
+                "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) closed as never opened: the bank has had no record of it for {Age}; "
+                + "the charge stays RefundOwed and a new refund can be started.",
+                attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, attempt.TenantId.Value, now - attempt.CreatedAt);
+            return true;
+        }
+
+        // The xmin token did not match: another path (a callback that settled it, the host) moved the row between our read and our write. Left as that writer settled it.
+        _logger.LogInformation(
+            "T2P refund attempt {AttemptId} (tenant {TenantId}) was settled by another writer while the sweep was closing it as never opened; left as it is.",
+            attempt.Id, attempt.TenantId.Value);
+        return false;
     }
 }

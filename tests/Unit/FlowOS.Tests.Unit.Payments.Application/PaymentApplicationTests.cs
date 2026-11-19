@@ -1392,6 +1392,95 @@ public sealed class PaymentApplicationTests
         Assert.DoesNotContain(settlements, p => p.Kind is SettlementKind.Refund);
     }
 
+    // #10905 — a Tap-to-Phone refund link nobody opened. Since H3 nothing expires a refund attempt, so it held the order's single pending-refund slot for good and every new
+    // refund of the charge answered payment.refund_already_pending (found in review of #10929). Past NotFoundExpiry of the bank answering «not found» it is closed as
+    // RefundFailed under a code of its own; the charge stays RefundOwed and a new refund can start. «Now» is read off the attempt, not the clock.
+    private static ReconcileTerminalRefundsCommand TerminalRefundSweepAt(DateTimeOffset now) =>
+        new(now, Grace: TimeSpan.FromMinutes(2), NotFoundExpiry: TimeSpan.FromMinutes(30), RecentHorizon: TimeSpan.FromHours(1), MaxAge: TimeSpan.FromHours(24.5));
+
+    private static async Task<(IPaymentRepository Payments, IPaymentProviderConnectionRepository Connections, PaymentId OriginalId, Payment Attempt)> AnUnopenedT2PRefundAsync(string orderId)
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, orderId);
+        var started = await RefundStartHandler(payments, connections).HandleAsync(
+            new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "client asked", "https://app.test/cb"), CancellationToken.None);
+        return (payments, connections, originalId, (await payments.FindAsync(started.RefundAttemptId, Tenant, CancellationToken.None))!);
+    }
+
+    [Fact]
+    public async Task ATerminalRefundTheBankNeverSaw_IsClosedAsNeverOpened_AndTheSlotIsFreeAgain()
+    {
+        var (payments, connections, originalId, attempt) = await AnUnopenedT2PRefundAsync("order-refund-never-opened");
+        var sweep = new ReconcileTerminalRefundsHandler(
+            payments, RefundConfirmHandler(payments, new ScriptedTerminalStatus(MonobankTerminalStatusAnswer.NotFound)),
+            NullLogger<ReconcileTerminalRefundsHandler>.Instance);
+
+        var result = await sweep.HandleAsync(TerminalRefundSweepAt(attempt.CreatedAt.AddMinutes(45)), CancellationToken.None);
+
+        Assert.Equal(1, result.Failed);
+        Assert.Equal(PaymentStatus.RefundFailed, attempt.Status);
+        Assert.Equal(ConfirmMonobankTerminalRefundHandler.NeverOpenedCode, attempt.FailureCode);
+        Assert.Equal(PaymentStatus.RefundOwed, (await payments.FindAsync(originalId, Tenant, CancellationToken.None))!.Status);
+
+        // The slot is free: a new refund of the same charge starts instead of answering refund_already_pending.
+        var second = await RefundStartHandler(payments, connections).HandleAsync(
+            new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "again", "https://app.test/cb"), CancellationToken.None);
+        Assert.NotEqual(attempt.Id, second.RefundAttemptId);
+    }
+
+    // The control: before NotFoundExpiry the operator may simply not have tapped yet.
+    [Fact]
+    public async Task ATerminalRefundTheBankNeverSaw_IsLeftPendingWhileItIsYoungerThanNotFoundExpiry()
+    {
+        var (payments, _, _, attempt) = await AnUnopenedT2PRefundAsync("order-refund-not-yet");
+        var sweep = new ReconcileTerminalRefundsHandler(
+            payments, RefundConfirmHandler(payments, new ScriptedTerminalStatus(MonobankTerminalStatusAnswer.NotFound)),
+            NullLogger<ReconcileTerminalRefundsHandler>.Instance);
+
+        var result = await sweep.HandleAsync(TerminalRefundSweepAt(attempt.CreatedAt.AddMinutes(10)), CancellationToken.None);
+
+        Assert.Equal(0, result.Failed);
+        Assert.Equal(PaymentStatus.Pending, attempt.Status);
+    }
+
+    // The closing is a presumption. If the operator DOES tap the link later and the bank makes the refund, the money has left and nothing records it: a host who
+    // pressed «Повернути» again would pay twice. The callback reaches the confirm handler, which says so at Error and changes nothing.
+    [Fact]
+    public async Task AClosedNeverOpenedRefund_ThatTheBankLaterReportsPaid_IsReportedAtError_NotSilentlyIgnored()
+    {
+        var (payments, _, _, attempt) = await AnUnopenedT2PRefundAsync("order-refund-paid-late");
+        attempt.MarkRefundRejected(ConfirmMonobankTerminalRefundHandler.NeverOpenedCode, attempt.CreatedAt.AddMinutes(45));
+        var log = new CapturingLogger<ConfirmMonobankTerminalRefundHandler>();
+
+        var outcome = await new ConfirmMonobankTerminalRefundHandler(payments, new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(Found("success")), log)
+            .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, attempt.Id), CancellationToken.None);
+
+        Assert.Equal(TerminalRefundOutcome.PaidAfterClosed, outcome);
+        Assert.Equal(PaymentStatus.RefundFailed, attempt.Status);
+        var line = Assert.Single(log.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Error);
+        Assert.Contains(attempt.Id.ToString(), line.Message);
+        Assert.Contains("Do not refund the charge again", line.Message);
+    }
+
+    [Theory]
+    [InlineData("notfound")]
+    [InlineData("rejected")]
+    public async Task AClosedNeverOpenedRefund_ThatTheBankStillDoesNotConfirm_IsAlreadyResolved_AndSilent(string answer)
+    {
+        var (payments, _, _, attempt) = await AnUnopenedT2PRefundAsync($"order-refund-closed-{answer}");
+        attempt.MarkRefundRejected(ConfirmMonobankTerminalRefundHandler.NeverOpenedCode, attempt.CreatedAt.AddMinutes(45));
+        var log = new CapturingLogger<ConfirmMonobankTerminalRefundHandler>();
+        var scripted = answer == "notfound" ? MonobankTerminalStatusAnswer.NotFound : Found("rejected", txn: null, internalId: null, responseCode: "05");
+
+        var outcome = await new ConfirmMonobankTerminalRefundHandler(payments, new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(scripted), log)
+            .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, attempt.Id), CancellationToken.None);
+
+        Assert.Equal(TerminalRefundOutcome.AlreadyResolved, outcome);
+        Assert.Equal(PaymentStatus.RefundFailed, attempt.Status);
+        Assert.DoesNotContain(log.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Error);
+    }
+
     [Fact]
     public async Task StartMonobankTerminalRefund_OriginalNotRefundOwed_Refuses()
     {
