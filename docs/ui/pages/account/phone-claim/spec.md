@@ -9,7 +9,7 @@
 | **Layout** | AccountLayout |
 | **Auth** | anon (the token is the credential) |
 | **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Mockup** | removed (#10828 layer 6) — the board is the only visual source, see [`board-index.md`](../../../redesign/board-index.md) |
 | **Status** | spec-first for #7378 |
 
 ## Purpose

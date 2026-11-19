@@ -7,7 +7,7 @@
 | **Layout** | AdminDisciplineGateLayout (nests `MainLayout` — see `../../notifications/spec.md` Discrepancies) |
 | **Auth** | gate / auth |
 | **Archetype** | Admin — see [`../../../../archetypes.md`](../../../../archetypes.md) |
-| **Mockup** | `./mockup.html` |
+| **Mockup** | removed (#10828 layer 6) — the board is the only visual source, see [`board-index.md`](../../../../redesign/board-index.md) |
 | **Эталон** | TRC-CONTENT-HUB-001 |
 | **Status** | washi-done — this pass |
 
