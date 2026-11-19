@@ -26,7 +26,6 @@ public sealed class FlowSheetBodyActionGuardTests
         "Pages/Platform/Users/MergeAccountsSheet.razor",
         "Pages/Platform/Users/ReleaseEmptyDuplicateSheet.razor",
         "Pages/Platform/Users/TelegramBindingRevokeSheet.razor",
-        "Pages/Practitioner/VenuesPage.razor",
     ];
 
     [Fact]
