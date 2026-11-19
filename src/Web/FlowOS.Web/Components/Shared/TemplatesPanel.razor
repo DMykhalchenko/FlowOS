@@ -59,7 +59,15 @@
     {
         @if (_rows.Count == 0)
         {
-            <p class="tp-empty">@Localizer["Templates.Empty"]</p>
+            @* D52-E14 (#10828, owner 19.11, board ConvoTpl): the one starter, «Ласкаво просимо», for an owner with none of their own — it is what «Привітати» on the old student sheet became. It is not stored and has no pencil. *@
+            <ul class="tp-list">
+                <li class="tp-row tp-starter">
+                    <button type="button" class="tp-pick" @onclick="ChooseStarterAsync">
+                        <span class="tp-row-title">@Localizer["Templates.StarterTitle"]</span>
+                        <span class="tp-row-body">@FirstWords(Localizer["Templates.StarterBody"].Value)</span>
+                    </button>
+                </li>
+            </ul>
         }
         else
         {
@@ -147,6 +155,9 @@
             _state = PanelState.Error;
         }
     }
+
+    private async Task ChooseStarterAsync() =>
+        await OnChosen.InvokeAsync(TemplateDraft.Fill(Localizer["Templates.StarterBody"].Value, RecipientName, SpaceName, About, When));
 
     private async Task ChooseAsync(UserTemplateRow row) =>
         await OnChosen.InvokeAsync(TemplateDraft.Fill(row.Body, RecipientName, SpaceName, About, When));

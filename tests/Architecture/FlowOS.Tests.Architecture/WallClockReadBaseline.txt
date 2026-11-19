@@ -518,7 +518,6 @@ tests/Component/FlowOS.Tests.Component/StorefrontDiscoveryGraphTests.cs	9
 tests/Component/FlowOS.Tests.Component/StuckOutboxPageTests.cs	2
 tests/Component/FlowOS.Tests.Component/StudentBookingClientTests.cs	7
 tests/Component/FlowOS.Tests.Component/StudentCommitmentFeedSourceTests.cs	9
-tests/Component/FlowOS.Tests.Component/StudentDetailTests.cs	6
 tests/Component/FlowOS.Tests.Component/StudentDisciplinesHardGateTests.cs	1
 tests/Component/FlowOS.Tests.Component/StudentPaymentMethodsClientTests.cs	2
 tests/Component/FlowOS.Tests.Component/StudioAnnouncementHandlersTests.cs	2
