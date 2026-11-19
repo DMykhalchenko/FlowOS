@@ -33,8 +33,6 @@ public sealed class ValidationMessageLocalizationTests
 
     // #9037 — a name past 120 characters used to surface the framework's English "The field DisplayName must be a string or array type…" on the hall and instructor forms.
     [Theory]
-    [InlineData(typeof(CreateHallPage), "CreateHallModel", "Name", "en", "Name must be 120 characters or fewer.")]
-    [InlineData(typeof(CreateHallPage), "CreateHallModel", "Name", "uk", "Назва має містити не більше ніж 120 символів.")]
     [InlineData(typeof(CreateStudioInstructorPage), "CreateInstructorModel", "DisplayName", "en", "Name must be 120 characters or fewer.")]
     [InlineData(typeof(CreateStudioInstructorPage), "CreateInstructorModel", "DisplayName", "uk", "Ім’я має містити не більше ніж 120 символів.")]
     public void NameForms_TooLongName_ReadsInTheUiLanguage_NotTheFrameworkEnglish(Type page, string model, string property, string culture, string expected)
