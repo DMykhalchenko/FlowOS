@@ -3462,7 +3462,7 @@
     <value>не оплачено</value>
   </data>
   <data name="Participants.Settlement.Unsettled.Hint" xml:space="preserve">
-    <value>Нічого не записуємо. Борг лишається за учнем — і він побачить кнопку «Оплатити», якщо доступна онлайн-оплата.</value>
+    <value>Нічого не записуємо. Запис лишається неоплаченим — і учень побачить кнопку «Оплатити», якщо доступна онлайн-оплата.</value>
   </data>
   <data name="Participants.Settlement.PaidAtDesk" xml:space="preserve">
     <value>оплачено на місці</value>

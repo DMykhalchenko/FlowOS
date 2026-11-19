@@ -2741,7 +2741,7 @@
     <value>Завантаження…</value>
   </data>
   <data name="RentCharges.EmptyTitle" xml:space="preserve">
-    <value>Боргів з оренди немає</value>
+    <value>Неоплаченої оренди немає</value>
   </data>
   <data name="RentCharges.EmptyHint" xml:space="preserve">
     <value>Тут з’являться нарахування оренди від приміщень, де ви викладаєте.</value>
@@ -5732,7 +5732,7 @@
     <value>активна</value>
   </data>
   <data name="Studios.Subscription.PastDue" xml:space="preserve">
-    <value>є заборгованість</value>
+    <value>платіж прострочено</value>
   </data>
   <data name="Studios.Subscription.Suspended" xml:space="preserve">
     <value>призупинена</value>
