@@ -104,17 +104,9 @@ public abstract class PaymentRefundOwedOnSettlementOfCancelledMembershipPurchase
             return;
 
         // The SETTLEMENT's own instant, not the drain's: RefundOwedAt is what the money views read.
-        payment.MarkRefundOwed(RefundOwedReason.SettledAfterPurchaseCancelled, payload.OccurredAt);
-
-        // Payment carries an xmin concurrency token (#5064); a lost race is logged and skipped, and the outbox's
-        // at-least-once redelivery is this handler's own retry.
-        if (!await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
-        {
-            _logger.LogInformation(
-                "Payment {PaymentId} was settled by another writer while marking it RefundOwed after cancelled membership purchase {PurchaseId}; left as that writer settled it.",
-                payment.Id.Value, purchaseId);
+        // Payment carries an xmin concurrency token (#5064); a lost race is reloaded and judged by RefundOwedWriter (#10905).
+        if (await RefundOwedWriter.MarkAsync(_payments, payment, RefundOwedReason.SettledAfterPurchaseCancelled, payload.OccurredAt, _logger, cancellationToken).ConfigureAwait(false) is null)
             return;
-        }
 
         _logger.LogWarning(
             "{EventType} arrived for membership purchase {PurchaseId}, already cancelled ({Reason}) — no membership granted; payment {PaymentId} recorded as refund-owed.",

@@ -138,21 +138,20 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
 
         // #5064 — COMMITTED PER ROW, not once for the whole loop, for the same reason
         // PaymentRefundOwedOnOrderVoidedHandler is: a concurrency conflict on one row must not roll back
-        // every other row this cancellation legitimately marked RefundOwed. Idempotent outbox redelivery
-        // is this handler's own retry mechanism, so a lost race is logged and skipped rather than reloaded
-        // inline.
+        // every other row this cancellation legitimately marked RefundOwed. A lost race is reloaded and
+        // judged by RefundOwedWriter (#10905), and only rows that really stand RefundOwed in the store
+        // reach the automatic refund below (M10: the in-memory status of a row that lost its race lies).
+        var recorded = new List<Payment>();
         foreach (var payment in owed)
         {
-            payment.MarkRefundOwed(RefundOwedReason.BookingCancelled, now);
+            var marked = await RefundOwedWriter.MarkAsync(_payments, payment, RefundOwedReason.BookingCancelled, now, _logger, cancellationToken).ConfigureAwait(false);
+            if (marked is null)
+                continue;
 
-            if (!await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
-                _logger.LogInformation(
-                    "Payment {PaymentId} (order {OrderId}, tenant {TenantId}) was settled by another writer while marking it RefundOwed after booking {BookingId} cancelled; left as that writer settled it (it was {PaymentStatus} when read).",
-                    payment.Id, order.Id.Value, tenantId.Value, payload.BookingId.Value, payment.Status);
-            else
-                _logger.LogInformation(
-                    "Booking {BookingId} cancelled: payment {PaymentId} (order {OrderId}, tenant {TenantId}) marked RefundOwed.",
-                    payload.BookingId.Value, payment.Id, order.Id.Value, tenantId.Value);
+            recorded.Add(marked);
+            _logger.LogInformation(
+                "Booking {BookingId} cancelled: payment {PaymentId} (order {OrderId}, tenant {TenantId}) is RefundOwed.",
+                payload.BookingId.Value, marked.Id, order.Id.Value, tenantId.Value);
         }
 
         // DEC-405 (#10302) / D50-S2 — a class the host or space cancelled returns the money by itself, through the
@@ -162,7 +161,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
         // obligation is already recorded above, and a redelivery would find nothing left to mark.
         if (payload.ReasonCode == BookingCancellationReasons.ClassCancelled)
         {
-            foreach (var payment in owed.Where(p => p.Status is PaymentStatus.RefundOwed))
+            foreach (var payment in recorded)
             {
                 try
                 {

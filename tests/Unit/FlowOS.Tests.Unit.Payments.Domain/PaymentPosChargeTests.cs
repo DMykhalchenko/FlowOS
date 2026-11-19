@@ -98,4 +98,38 @@ public sealed class PaymentPosChargeTests
 
         Assert.Equal(PaymentStatus.Failed, p.Status);
     }
+
+    // #10905 (audit H5) — the sticky Failed state above stays: a late completion never flips the row to Completed, but the bank's money is real and says so.
+    [Fact]
+    public void MarkPosChargeCompletedAfterFailure_FromFailed_MovesToRefundOwed_EmitsRefundOwed()
+    {
+        var p = Pending();
+        p.InitiatePosCharge(Token, Now);
+        p.MarkPosChargeFailed("terminal.declined", Now);
+
+        p.MarkPosChargeCompletedAfterFailure("bank-ref", Now);
+
+        Assert.Equal(PaymentStatus.RefundOwed, p.Status);
+        Assert.Equal(RefundOwedReason.LateSettlementAfterFailure, p.RefundReason);
+        Assert.Equal("bank-ref", p.CallbackData);
+        var raised = Assert.Single(p.DomainEvents.OfType<PaymentRefundOwed>());
+        Assert.Equal(RefundOwedReason.LateSettlementAfterFailure, raised.Reason);
+    }
+
+    [Fact]
+    public void MarkPosChargeCompletedAfterFailure_FromPendingOrRepeated_IsANoOp()
+    {
+        var pending = Pending();
+        pending.InitiatePosCharge(Token, Now);
+        pending.MarkPosChargeCompletedAfterFailure("bank-ref", Now);
+        Assert.Equal(PaymentStatus.Pending, pending.Status);
+
+        var failed = Pending();
+        failed.InitiatePosCharge(Token, Now);
+        failed.MarkPosChargeFailed("terminal.declined", Now);
+        failed.MarkPosChargeCompletedAfterFailure("bank-ref", Now);
+        failed.MarkPosChargeCompletedAfterFailure("bank-ref", Now);
+
+        Assert.Single(failed.DomainEvents.OfType<PaymentRefundOwed>());
+    }
 }

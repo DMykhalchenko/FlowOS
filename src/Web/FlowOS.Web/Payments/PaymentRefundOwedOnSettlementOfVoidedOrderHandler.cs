@@ -97,18 +97,9 @@ public abstract class PaymentRefundOwedOnSettlementOfVoidedOrderHandler : IOutbo
         // Stamped with the SETTLEMENT's own instant, not the drain's. Under a backlog those differ
         // arbitrarily, and RefundOwedAt is what the money views read — an obligation dated by when the
         // outbox got round to it is not dated at all. Same reasoning as #3737's validity window.
-        payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, payload.OccurredAt);
-
-        // #5064 — Payment now carries an xmin concurrency token; a lost race here is logged and skipped
-        // rather than reloaded inline — idempotent outbox redelivery (at-least-once) is this handler's own
-        // retry mechanism.
-        if (!await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
-        {
-            _logger.LogInformation(
-                "Payment {PaymentId} was settled by another writer while marking it RefundOwed after order {OrderId} voided; left as that writer settled it.",
-                payment.Id.Value, order.Id.Value);
+        // #5064 — Payment carries an xmin concurrency token; a lost race is reloaded and judged by RefundOwedWriter (#10905).
+        if (await RefundOwedWriter.MarkAsync(_payments, payment, RefundOwedReason.SettledAfterOrderVoided, payload.OccurredAt, _logger, cancellationToken).ConfigureAwait(false) is null)
             return;
-        }
 
         _logger.LogWarning(
             "Payment {PaymentId} settled against order {OrderId}, which was already voided — recorded as refund-owed after {EventType}.",

@@ -19,6 +19,7 @@ namespace FlowOS.Tests.Component;
 // obligation. It is the one call site that starts from a booking rather than from a provider's key.
 public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
 {
+    private static readonly DateTimeOffset Settled = new(2026, 11, 19, 12, 0, 0, TimeSpan.Zero);
     private readonly TenantId _tenant = TenantId.New();
     private static readonly Guid CancelledBookingId = Guid.NewGuid();
     private static readonly string SubjectRef = BookingPaymentOrderId.For(CancelledBookingId);
@@ -295,6 +296,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         orders.FindBySubjectRefAsync(_tenant, SubjectRef, Arg.Any<CancellationToken>()).Returns(_order);
         payments.GetByOrderAsync(_order.Id, _tenant, Arg.Any<CancellationToken>())
             .Returns<IReadOnlyList<Payment>>(settlements.ToList());
+        payments.TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(true);
         return (payments, orders);
     }
 
@@ -321,6 +323,27 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
             await payments.Received(1).FindAsync(payment.Id, _tenant, Arg.Any<CancellationToken>());
         else
             await payments.DidNotReceive().FindAsync(Arg.Any<PaymentId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>());
+    }
+
+    // #10905 (audit M10) — a row whose RefundOwed write lost a concurrency race still READS RefundOwed in memory, so the automatic refund after a
+    // class cancellation ran against a row that was Completed in the store and logged that it «stays RefundOwed for the host». Only a row that really
+    // stands RefundOwed in the store is refunded: here the winner had already refunded it, so nothing is asked of the provider.
+    [Fact]
+    public async Task ARowThatLostItsRace_AndWasRefundedByTheWinner_IsNotRefundedAgain()
+    {
+        var payment = CompletedPayment();
+        var (payments, orders) = RepositoriesReturning(payment);
+        payments.TrySaveConcurrentlyAsync(payment, Arg.Any<CancellationToken>()).Returns(false);
+        var refundedByTheWinner = CompletedPayment();
+        refundedByTheWinner.MarkRefunded("booking.cancelled", Settled);
+        payments.FindAsync(payment.Id, _tenant, Arg.Any<CancellationToken>()).Returns(refundedByTheWinner);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+            .HandleAsync(CancellationMessage(reasonCode: "class_cancelled"), CancellationToken.None);
+
+        await payments.Received(1).FindAsync(payment.Id, _tenant, Arg.Any<CancellationToken>());
+        await orders.DidNotReceive().FindAsync(Arg.Any<OrderId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>());
+        Assert.Equal(PaymentStatus.Refunded, refundedByTheWinner.Status);
     }
 
     private OutboxMessage CancellationMessage(string reasonCode = "client.cancel", bool withoutRefund = false, int? classCancelOutcome = null) =>

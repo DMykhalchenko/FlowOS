@@ -265,12 +265,7 @@ public abstract class MembershipPurchaseCancellationHandler : IOutboxEventHandle
             var now = DateTimeOffset.UtcNow;
             foreach (var payment in owed)
             {
-                payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, now);
-
-                if (!await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
-                    _logger.LogInformation(
-                        "Payment {PaymentId} was settled by another writer while marking it RefundOwed after membership purchase {PurchaseId} cancelled; left as that writer settled it.",
-                        payment.Id, purchaseId);
+                await RefundOwedWriter.MarkAsync(_payments, payment, RefundOwedReason.SettledAfterOrderVoided, now, _logger, cancellationToken).ConfigureAwait(false);
             }
 
             _logger.LogWarning(

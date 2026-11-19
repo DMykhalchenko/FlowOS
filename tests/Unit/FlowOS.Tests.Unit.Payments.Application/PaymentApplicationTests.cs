@@ -947,6 +947,47 @@ public sealed class PaymentApplicationTests
         Assert.Equal(expectedCode, payment.FailureCode);
     }
 
+    // #10905 (audit H5) — a refused terminal charge was never asked again: AlreadyResolved, no event, no log, no item. A bank that later reports the same operation paid
+    // moved real money, so the charge lands RefundOwed (not Completed over its refusal), exactly as a Monobank success after a failure does.
+    [Fact]
+    public async Task ConfirmTerminalCharge_BankReportsPaidAfterARefusal_LandsRefundOwed()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-t2p-paid-after-refusal");
+        await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("rejected", txn: null, internalId: null, responseCode: "05")))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Failed, (await payments.FindAsync(id, Tenant, CancellationToken.None))!.Status);
+
+        var outcome = await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("success")))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        Assert.Equal(TerminalChargeOutcome.Completed, outcome);
+        var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentStatus.RefundOwed, payment!.Status);
+        Assert.Equal(RefundOwedReason.LateSettlementAfterFailure, payment.RefundReason);
+        Assert.Equal("21255300123", payment.CallbackData);
+    }
+
+    [Fact]
+    public async Task ConfirmTerminalCharge_BankStillSaysRefused_LeavesTheFailedRowAndItsCodeAlone()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-t2p-refused-twice");
+        var refused = Found("rejected", txn: null, internalId: null, responseCode: "05");
+        await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(refused))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        var outcome = await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("rejected", txn: null, internalId: null, responseCode: "99")))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        Assert.Equal(TerminalChargeOutcome.AlreadyResolved, outcome);
+        var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentStatus.Failed, payment!.Status);
+        Assert.Equal("05", payment.FailureCode);
+    }
+
     // INV-PAY-023's point: a forged "success" POST only makes FlowOS ask the bank. The bank says pending (or has
     // never heard of it, or cannot be read, or says something undocumented) — and nothing moves.
     [Theory]
@@ -3768,7 +3809,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         await ARefusedLiqPayPaymentAsync(repo, "order-just-declined");
 
-        var lapsed = await new LapseFailedPaymentsHandler(repo, NullLogger<LapseFailedPaymentsHandler>.Instance).HandleAsync(
+        var lapsed = await Lapse(repo, new FakeOrderRepository(), new FakeMonobankApiClient()).HandleAsync(
             new LapseFailedPaymentsCommand(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(30)), CancellationToken.None);
 
         Assert.Equal(0, lapsed);
@@ -3784,10 +3825,76 @@ public sealed class PaymentApplicationTests
 
         var sweep = new LapseFailedPaymentsCommand(DateTimeOffset.UtcNow.AddHours(2), TimeSpan.FromMinutes(30));
 
-        Assert.Equal(1, await new LapseFailedPaymentsHandler(repo, NullLogger<LapseFailedPaymentsHandler>.Instance).HandleAsync(sweep, CancellationToken.None));
+        Assert.Equal(1, await Lapse(repo, new FakeOrderRepository(), new FakeMonobankApiClient()).HandleAsync(sweep, CancellationToken.None));
 
         // At-least-once: the second sweep finds the same row and must not lapse it again.
-        Assert.Equal(0, await new LapseFailedPaymentsHandler(repo, NullLogger<LapseFailedPaymentsHandler>.Instance).HandleAsync(sweep, CancellationToken.None));
+        Assert.Equal(0, await Lapse(repo, new FakeOrderRepository(), new FakeMonobankApiClient()).HandleAsync(sweep, CancellationToken.None));
+    }
+
+    private static LapseFailedPaymentsHandler Lapse(IPaymentRepository payments, IOrderRepository orders, IMonobankApiClient api) =>
+        new(payments, Reconcile(payments, orders, api), NullLogger<LapseFailedPaymentsHandler>.Instance);
+
+    private static async Task<Payment> ARefusedMonobankInvoiceAsync(IPaymentRepository repo, IOrderRepository orders, string orderRef)
+    {
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, orderRef);
+        var refusal = new FakeMonobankApiClient { StatusResult = new MonobankInvoiceStatusResult("failure", "63", "{\"status\":\"failure\",\"errCode\":\"63\"}") };
+        await Reconcile(repo, orders, refusal).HandleAsync(SweepPastValidity(), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Failed, payment.Status);
+        return payment;
+    }
+
+    private static LapseFailedPaymentsCommand LapseSweepLater() => new(new DateTimeOffset(2099, 1, 1, 0, 0, 0, TimeSpan.Zero), TimeSpan.FromMinutes(30));
+
+    // #10905 (audit B2) — a refused Monobank row used to be lapsed (seat released) without asking the provider; a payer who retried on the same invoice and whose
+    // `success` webhook was lost was charged with nothing finding it. The lapse sweep now asks first, and a success is applied as a success after a failure.
+    [Fact]
+    public async Task ARefusedMonobankInvoice_ThatMonobankReportsPaid_IsNotLapsed_AndIsOwedBack()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await ARefusedMonobankInvoiceAsync(repo, orders, "mono-paid-on-retry");
+        var api = new FakeMonobankApiClient { StatusResult = new MonobankInvoiceStatusResult("success", null, "{\"status\":\"success\"}") };
+
+        var lapsed = await Lapse(repo, orders, api).HandleAsync(LapseSweepLater(), CancellationToken.None);
+
+        Assert.Equal(0, lapsed);
+        Assert.Equal(1, api.StatusCalls);
+        Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
+        Assert.Null(payment.FailureLapsedAt);
+    }
+
+    [Fact]
+    public async Task ARefusedMonobankInvoice_ThatMonobankStillReportsRefused_IsLapsed()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await ARefusedMonobankInvoiceAsync(repo, orders, "mono-still-refused");
+        var api = new FakeMonobankApiClient { StatusResult = new MonobankInvoiceStatusResult("failure", "63", "{\"status\":\"failure\"}") };
+
+        var lapsed = await Lapse(repo, orders, api).HandleAsync(LapseSweepLater(), CancellationToken.None);
+
+        Assert.Equal(1, lapsed);
+        Assert.Equal(1, api.StatusCalls);
+        Assert.NotNull(payment.FailureLapsedAt);
+    }
+
+    // Unknown is not a claim: a status query that reached nobody says nothing about the invoice, and lapsing on it is the answer that cannot be walked back.
+    [Fact]
+    public async Task ARefusedMonobankInvoice_WhenMonobankCannotBeReached_IsNotLapsedThisTick_ButIsOnTheNext()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await ARefusedMonobankInvoiceAsync(repo, orders, "mono-unreachable");
+        var api = new FakeMonobankApiClient { StatusResult = null };
+
+        Assert.Equal(0, await Lapse(repo, orders, api).HandleAsync(LapseSweepLater(), CancellationToken.None));
+        Assert.Null(payment.FailureLapsedAt);
+        Assert.Equal(PaymentStatus.Failed, payment.Status);
+
+        api.StatusResult = new MonobankInvoiceStatusResult("failure", "63", "{\"status\":\"failure\"}");
+
+        Assert.Equal(1, await Lapse(repo, orders, api).HandleAsync(LapseSweepLater(), CancellationToken.None));
+        Assert.NotNull(payment.FailureLapsedAt);
     }
 
     [Fact]
