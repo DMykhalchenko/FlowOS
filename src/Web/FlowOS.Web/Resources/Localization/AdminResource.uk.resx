@@ -3295,18 +3295,6 @@
   <data name="CreateHall.PageTitle" xml:space="preserve">
     <value>Нове приміщення</value>
   </data>
-  <data name="CreateHall.Title" xml:space="preserve">
-    <value>Нове приміщення</value>
-  </data>
-  <data name="CreateHall.Subtitle" xml:space="preserve">
-    <value>Додайте приміщення до простору</value>
-  </data>
-  <data name="CreateHall.CreateHall" xml:space="preserve">
-    <value>Створити</value>
-  </data>
-  <data name="CreateHall.FormAria" xml:space="preserve">
-    <value>Форма нового приміщення</value>
-  </data>
   <data name="CreateHall.ForbiddenBody" xml:space="preserve">
     <value>Спершу оберіть, де ви працюєте, у меню вгорі, щоб керувати приміщеннями.</value>
   </data>
@@ -3330,9 +3318,6 @@
   </data>
   <data name="CreateHall.PhotoUploadError" xml:space="preserve">
     <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
-  </data>
-  <data name="CreateHall.InvalidCapacity" xml:space="preserve">
-    <value>Місткість має бути додатним числом.</value>
   </data>
   <data name="CreateInstructor.PageTitle" xml:space="preserve">
     <value>Новий викладач</value>

@@ -10,7 +10,6 @@ public sealed class FormsCanonGuardTests
 {
     [Theory]
     // Slice B (#2194) — Practitioner create trio.
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateHallPage.razor")]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateStudioInstructorPage.razor")]
     // InviteCollaborationPage was reconciled to a thin redirect (#2552) — the invite lives on the
     // «Практики» feed cell's dock now; no form left to guard, dropped from this list.
