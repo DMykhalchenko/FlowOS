@@ -190,7 +190,7 @@ src/Web/FlowOS.Web/Booking/VenuelessBookingClient.cs	1
 src/Web/FlowOS.Web/Booking/VenuelessBookingEndpoints.cs	1
 src/Web/FlowOS.Web/Booking/WaitlistPromotionExpiryWorker.cs	1
 src/Web/FlowOS.Web/Components/Layout/LandingLayout.razor	1
-src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/CreateMembershipPage.razor	2
+src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/EditMembershipPage.razor	1
 src/Web/FlowOS.Web/Components/Pages/Embed/BookingWidgetPage.razor	1
 src/Web/FlowOS.Web/Components/Pages/Payments/TerminalChargeReturnPage.razor	2
 src/Web/FlowOS.Web/Components/Pages/Platform/Conversion/ConversionLeadsPage.razor	1

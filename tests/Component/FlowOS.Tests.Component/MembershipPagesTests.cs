@@ -37,154 +37,6 @@ public sealed class MembershipPagesTests : FlowOSTestContext
 
 
 
-    [Fact]
-    public void Should_Create_Membership_For_Selected_Tenant_Client()
-    {
-        var tenantId = Guid.NewGuid();
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[tenantId] =
-        [
-            new ClientDto(
-                clientId,
-                "Marta",
-                "Doroshenko",
-                "marta@example.com",
-                null,
-                "Active",
-                GdprConsentGiven: true,
-                IsErased: false)
-        ];
-
-        var cut = RenderCreateMembershipPage(tenantId);
-        PickClient(cut, "Marta Doroshenko");
-
-        cut.Find("input[name=membership-plan-name]").Change("Founders pass");
-        cut.Find("input[name=membership-visits]").Change("12");
-        SetDate(cut, "membership-valid-from", "2026-06-06T09:00:00Z");
-        SetDate(cut, "membership-valid-until", "2026-08-06T09:00:00Z");
-        // Save now lives in the contextual dock (#2065) — the form has no inline button. Fire the
-        // dock's Save action; the WaitForAssertion below polls until the create completes.
-        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("Founders pass", _membershipClient.CreatedPlanName);
-            Assert.Equal(tenantId, _membershipClient.LastTenantId);
-            Assert.Equal(clientId, _membershipClient.CreatedClientId);
-            Assert.Equal(12, _membershipClient.CreatedVisits);
-
-            // D52-C8 (#8849): back to the «Абонементи» cell with the new membership named for the highlight.
-            Assert.EndsWith(
-                $"/me/feed?group=memberships&created={_membershipClient.CreatedMembershipId}",
-                Services.GetRequiredService<NavigationManager>().Uri);
-        });
-    }
-
-    // D52-M2 (#9665, layer 4) — the live card at the right of «Новий абонемент»: it follows the fields, and says what is not chosen yet.
-    [Fact]
-    public void CreateMembership_LiveCard_FollowsTheFields_AndHasNoPriceRow()
-    {
-        var tenantId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[tenantId] =
-        [
-            new ClientDto(Guid.NewGuid(), "Marta", "Doroshenko", "marta@example.com", null, "Active", GdprConsentGiven: true, IsErased: false)
-        ];
-
-        var cut = RenderCreateMembershipPage(tenantId);
-        var card = () => cut.Find(".flow-create-summary").TextContent;
-        Assert.Contains("New membership", card());
-        Assert.Contains("not chosen yet", card());
-
-        PickClient(cut, "Marta Doroshenko");
-        cut.Find("input[name=membership-plan-name]").Change("Founders pass");
-        cut.Find("input[name=membership-visits]").Change("12");
-        SetDate(cut, "membership-valid-until", "2026-08-06T09:00:00Z");
-
-        Assert.Contains("Marta Doroshenko", card());
-        Assert.Contains("Founders pass", card());
-        Assert.Contains("12", card());
-        Assert.Contains("2026", card());
-        Assert.DoesNotContain("Price", card());
-    }
-
-    [Fact]
-    public void Should_Create_Unlimited_Membership_HidingVisitsField()
-    {
-        var tenantId = Guid.NewGuid();
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
-
-        var cut = RenderCreateMembershipPage(tenantId);
-        PickClient(cut, "Marta Doroshenko");
-
-        cut.Find("input[name=membership-plan-name]").Change("Unlimited monthly");
-        // Count-based by default → the visits field is present.
-        Assert.NotEmpty(cut.FindAll("input[name=membership-visits]"));
-
-        // Flip the «Type» segmented toggle to «Unlimited» — the visits field disappears.
-        cut.FindAll("button").First(b => b.TextContent.Contains("Unlimited", StringComparison.OrdinalIgnoreCase)).Click();
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("input[name=membership-visits]")));
-
-        SetDate(cut, "membership-valid-from", "2026-06-06T09:00:00Z");
-        SetDate(cut, "membership-valid-until", "2026-08-06T09:00:00Z");
-        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.True(_membershipClient.CreatedIsUnlimited);
-            Assert.Equal(0, _membershipClient.CreatedVisits);
-            Assert.Equal(clientId, _membershipClient.CreatedClientId);
-        });
-    }
-
-
-
-
-    // #2067 — arriving from a client's detail (/admin/memberships/new?clientId=…) pre-selects that
-    // client instead of showing the empty search prompt (opening a membership "out of user context").
-    [Fact]
-    public void CreateMembership_PreselectsClient_FromClientIdQuery()
-    {
-        var tenantId = Guid.NewGuid();
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
-
-        Services.GetRequiredService<NavigationManager>()
-            .NavigateTo($"admin/memberships/new?clientId={clientId}");
-        var cut = RenderCreateMembershipPage(tenantId);
-
-        // Marta (the seeded client) is pre-selected from the query — her name fills the picker.
-        cut.WaitForAssertion(() => Assert.Contains("Marta", cut.Markup));
-    }
-
-    // #6847 — the create form is one flat §4a panel like the other create forms: no inner section
-    // headings, the client picked from the shared FlowClientPicker list (not a hand-rolled grid with a
-    // boxed «Пошук» key), and validity dates without a time-of-day (a membership spans calendar days).
-    [Fact]
-    public void CreateMembership_IsFlat_WithSharedClientPicker_AndDateOnlyValidity()
-    {
-        var tenantId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[tenantId] = [SeedClient(Guid.NewGuid())];
-
-        var cut = RenderCreateMembershipPage(tenantId);
-
-        Assert.Empty(cut.FindAll("form h2"));
-        Assert.Single(cut.FindComponents<FlowClientPicker>());
-        Assert.Empty(cut.FindComponents<FlowDataGrid<ClientDto>>());
-        Assert.All(
-            cut.FindComponents<FlowDateTimeField>().Where(f => f.Instance.Name?.StartsWith("membership-valid") == true),
-            f => Assert.True(f.Instance.DateOnlyMode));
-        Assert.DoesNotContain("(UTC)", cut.Markup);
-    }
-
-    // #6847 — the client is chosen through the shared FlowClientPicker: run its search, click the result row.
-    private static void PickClient(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string clientName)
-    {
-        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
-        cut.WaitForAssertion(() => Assert.Contains(clientName, cut.Markup));
-        cut.FindAll(".fep-result").First(r => r.TextContent.Contains(clientName)).QuerySelector(".fep-result-btn")!.Click();
-    }
-
     // #6847 — the validity dates are DateOnlyMode (calendar popup, no native input to .Change), so the
     // value is handed to the field the way its popup does.
     private static void SetDate(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string name, string value)
@@ -193,102 +45,64 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         cut.InvokeAsync(() => field.Instance.ValueChanged.InvokeAsync(value)).GetAwaiter().GetResult();
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCreateMembershipPage(Guid tenantId)
+    // #3077 — a one-day drop-in pass (validFrom == validUntil) must be savable from the admin form.
+    //
+    // #3066 made this representable in the aggregate on purpose — «a drop-in day pass is an ordinary thing to sell» — but the form kept the instant comparison `validUntil > validFrom` that #3066 had
+    // removed from the domain, in BOTH the save-key gate and the save handler: fixed in the aggregate, unreachable from the product. The rule lives on in the edit form now that issuing is a sheet (#10946).
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderLoadedMembership(out Guid id)
     {
-        var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
-
-        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
-            .Add(p => p.Value, authState)
-            .AddChildContent<CreateMembershipPage>());
+        id = Guid.NewGuid();
+        _membershipClient.MembershipForEdit = new MembershipEditDto(
+            id, "10-class pass", 8, false,
+            DateTimeOffset.Parse("2026-06-06T09:00:00Z"), DateTimeOffset.Parse("2026-07-06T09:00:00Z"), "Active");
+        var cut = RenderEditMembershipPage(Guid.NewGuid(), id);
+        cut.WaitForAssertion(() => Assert.Equal("10-class pass", cut.Find("input[name=membership-plan-name]").GetAttribute("value")));
+        return cut;
     }
 
-    // #3077 — a one-day drop-in pass (validFrom == validUntil) must be creatable from the admin form.
-    //
-    // #3066 made this representable in the aggregate on purpose — «a drop-in day pass is an ordinary thing
-    // to sell» — but the form kept the instant comparison `validUntil > validFrom` that #3066 had removed
-    // from the domain, in BOTH the save-key gate and the save handler. So the domain accepted a window the
-    // only surface that sells one refused to submit: fixed in the aggregate, unreachable from the product.
-    //
-    // Found by driving the live admin form, not by reading it. Every unit test stayed green throughout,
-    // because they exercise the aggregate — which was already correct. Nothing below the UI was wrong.
     [Fact]
-    public void CreateMembership_Accepts_SingleDayPass_WhenValidFromEqualsValidUntil()
+    public void Edit_Accepts_SingleDayPass_WhenValidFromEqualsValidUntil()
     {
-        var tenantId = Guid.NewGuid();
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
+        var cut = RenderLoadedMembership(out _);
 
-        var cut = RenderCreateMembershipPage(tenantId);
-        PickClient(cut, "Marta Doroshenko");
-
-        cut.Find("input[name=membership-plan-name]").Change("Drop-in day pass");
-        cut.Find("input[name=membership-visits]").Change("1");
         SetDate(cut, "membership-valid-from", "2026-08-20T00:00");
         SetDate(cut, "membership-valid-until", "2026-08-20T00:00");
         _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal("Drop-in day pass", _membershipClient.CreatedPlanName);
-            Assert.Equal(clientId, _membershipClient.CreatedClientId);
-            // The one day the pass covers reaches the domain as one day at both ends — not silently
-            // widened by the UI to make the old guard pass.
-            Assert.Equal(_membershipClient.CreatedValidFrom, _membershipClient.CreatedValidUntil);
-            Assert.Equal(new DateTime(2026, 8, 20), _membershipClient.CreatedValidUntil.UtcDateTime.Date);
-        });
+        cut.WaitForAssertion(() => Assert.True(_membershipClient.UpdateCalled));
     }
 
-    // The other half of the same rule, and the reason the guard compares DATES rather than instants: the
-    // aggregate normalises both ends to midnight before checking, so 10:00 → 08:00 on ONE day is a valid
-    // single-day window there. An instant comparison in the form would reject it — a guard answering a
-    // different question than the aggregate's can only drift away from it.
+    // The aggregate normalises both ends to midnight before checking, so 10:00 → 08:00 on ONE day is a valid single-day window there. An instant comparison in the form would reject it.
     [Fact]
-    public void CreateMembership_Accepts_SameDayWindow_WhenUntilTimeIsEarlierThanFromTime()
+    public void Edit_Accepts_SameDayWindow_WhenUntilTimeIsEarlierThanFromTime()
     {
-        var tenantId = Guid.NewGuid();
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
+        var cut = RenderLoadedMembership(out _);
 
-        var cut = RenderCreateMembershipPage(tenantId);
-        PickClient(cut, "Marta Doroshenko");
-
-        cut.Find("input[name=membership-plan-name]").Change("Same-day window");
-        cut.Find("input[name=membership-visits]").Change("1");
         SetDate(cut, "membership-valid-from", "2026-08-20T10:00");
         SetDate(cut, "membership-valid-until", "2026-08-20T08:00");
         _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
-        cut.WaitForAssertion(() => Assert.Equal("Same-day window", _membershipClient.CreatedPlanName));
+        cut.WaitForAssertion(() => Assert.True(_membershipClient.UpdateCalled));
     }
 
-    // A window that ends on an EARLIER DAY is still invalid — the fix widens the rule by exactly one day,
-    // it does not remove it. Without this, the two tests above would also pass if the guard were deleted.
+    // A window that ends on an EARLIER DAY is still invalid — the rule widens by exactly one day, it does not go away. Without this, the two tests above would also pass if the guard were deleted.
     [Fact]
-    public void CreateMembership_Rejects_WindowEndingOnAnEarlierDay()
+    public void Edit_Rejects_WindowEndingOnAnEarlierDay()
     {
-        var tenantId = Guid.NewGuid();
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
+        var cut = RenderLoadedMembership(out _);
 
-        var cut = RenderCreateMembershipPage(tenantId);
-        PickClient(cut, "Marta Doroshenko");
-
-        cut.Find("input[name=membership-plan-name]").Change("Backwards window");
-        cut.Find("input[name=membership-visits]").Change("1");
         SetDate(cut, "membership-valid-from", "2026-08-20T00:00");
         SetDate(cut, "membership-valid-until", "2026-08-19T00:00");
         _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave.InvokeAsync());
 
-        // No error message to assert on: the guard holds the dock's save key disabled, so OnSave never
-        // runs and nothing is rendered to say why. The observable is that the create never happened —
-        // which is exactly what fails if the guard is loosened past one day or removed outright.
-        cut.WaitForAssertion(() => Assert.False(_membershipClient.CreateCalled));
+        // The guard holds the dock's save key disabled, so OnSave never runs; the observable is that the update never happened.
+        cut.WaitForAssertion(() => Assert.False(_membershipClient.UpdateCalled));
     }
 
     // ── Edit mode (#1414) ────────────────────────────────────────────────
 
     [Fact]
-    public void Edit_PreFills_Fields_FromLoadedMembership_HidesClientPicker()
+    public void Edit_PreFills_Fields_FromLoadedMembership_HasNoClientPicker()
     {
         var tenantId = Guid.NewGuid();
         var id = Guid.NewGuid();
@@ -386,11 +200,9 @@ public sealed class MembershipPagesTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<CreateMembershipPage>(child => child.Add(p => p.MembershipId, membershipId)));
+            .AddChildContent<EditMembershipPage>(child => child.Add(p => p.MembershipId, membershipId)));
     }
 
-    private static ClientDto SeedClient(Guid clientId) =>
-        new(clientId, "Marta", "Doroshenko", "marta@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
 
     private static ClaimsPrincipal BuildUser(Guid tenantId) =>
         new(new ClaimsIdentity(

@@ -23,7 +23,7 @@ namespace FlowOS.Tests.Component;
 // arrive: the retired route, the retired cell id, and the sub-view link (component-canon §6a-subview — an alias is permanent).
 public sealed class MembershipPlansRedirectTests : FlowOSTestContext
 {
-    private const string Target = "/settings?active=membership-plans";
+    private const string Target = "/admin/memberships/plans";
 
     public MembershipPlansRedirectTests()
     {
@@ -31,18 +31,19 @@ public sealed class MembershipPlansRedirectTests : FlowOSTestContext
         feedFocus.SetupVoid("centreNow", _ => true).SetVoidResult();
     }
 
+    // #10946 — the retired route is the page itself now, not a hop into the settings category.
     [Fact]
-    public void RetiredAdminRoute_RedirectsToTheSettingsCategory()
+    public void TheAdminRoute_IsThePageItself_NoHopIntoTheSettings()
     {
         Render<MembershipPlansListPage>();
 
-        Assert.EndsWith(Target, Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+        Assert.DoesNotContain("/settings", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("/me/feed?group=membership-plans")]
     [InlineData("/me/feed?group=memberships&view=plans")]
-    public void RetiredFeedLinks_RedirectToTheSettingsCategory(string url)
+    public void RetiredFeedLinks_RedirectToThePageOfTheKinds(string url)
     {
         RenderFeed(url);
 

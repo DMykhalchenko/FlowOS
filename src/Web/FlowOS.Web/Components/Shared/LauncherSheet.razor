@@ -333,7 +333,7 @@ else
 
     // D52-N17 (#10622, behind Release.Menu.OwnPages): the three entries that left the settings tree lead to their own pages; every other id stays a settings category.
     private string? OwnPageHref(string id) =>
-        ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages) ? FlowOS.Web.Settings.SettingsDeepLinks.OwnPageFor(id) : null;
+        FlowOS.Web.Settings.SettingsDeepLinks.OwnPageFor(id, ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages));
 
     private bool MenuBoard => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ShellMenuBoard);
 

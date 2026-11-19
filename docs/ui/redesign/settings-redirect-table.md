@@ -39,7 +39,7 @@ Rows 1, 2, 7 of the inventory («Сторінки» of a space and of a teacher,
 | `rooms` | Простір · Приміщення | Простір · Приміщення |
 | `facilitators` | Простір · Викладачі | Простір · Викладачі |
 | `space-bookings` | Простір · Заняття | Простір · Заняття |
-| `membership-plans` | Простір · Абонементи | Простір · Абонементи (feed cell `memberships`) |
+| `membership-plans` | Простір · Абонементи | страница «Види абонементів» `/admin/memberships/plans` (доска `MembershipPlans`, #10946; без флага — категории больше нет) |
 | `shop` | Простір · Магазин | Простір · Магазин |
 | `space-pages` | Простір · Сторінки студії | Простір · Сторінки |
 | `space-learning-paths` | Простір · Плани навчання студії | Простір · Плани |

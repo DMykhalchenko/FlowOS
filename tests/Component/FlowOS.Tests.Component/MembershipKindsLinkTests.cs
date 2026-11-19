@@ -3,15 +3,15 @@ using FlowOS.Web.Components.Shared;
 
 namespace FlowOS.Tests.Component;
 
-// Board Memberships (D52-M3): the «Абонементи» cell ends with one row that leads to the catalogue of kinds in the settings.
+// Board Memberships (D52-M3): the «Абонементи» cell ends with one row that leads to the page of the kinds (#10946).
 public sealed class MembershipKindsLinkTests : FlowOSTestContext
 {
     [Fact]
-    public void LeadsToTheKindsCategoryOfTheSettings_AndNamesHowMany()
+    public void LeadsToThePageOfTheKinds_AndNamesHowMany()
     {
         var cut = Render<MembershipKindsLink>(p => p.Add(c => c.Count, 3));
 
-        Assert.Equal("/settings?active=membership-plans", cut.Find("a.mkl").GetAttribute("href"));
+        Assert.Equal("/admin/memberships/plans", cut.Find("a.mkl").GetAttribute("href"));
         Assert.Contains("· 3", cut.Find(".mkl-n").TextContent);
         Assert.Empty(cut.FindAll(".mkl-where"));
         Assert.NotNull(cut.Find(".mkl-go"));

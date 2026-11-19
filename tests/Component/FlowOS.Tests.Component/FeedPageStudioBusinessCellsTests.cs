@@ -153,6 +153,29 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".mkl-where"));
     }
 
+    // #10946 — `?issue=true&for=<student>` (the retired /admin/memberships/new, the «Видати абонемент» of a student's card) opens the sheet «Новий абонемент» with that student chosen.
+    [Fact]
+    public void IssueLink_OpensTheSheet_WithTheStudentChosen()
+    {
+        var student = Guid.NewGuid();
+        var crm = Substitute.For<FlowOS.Web.CRM.ICrmAdminClient>();
+        crm.GetClientAsync(Arg.Any<TenantId>(), student, Arg.Any<CancellationToken>())
+            .Returns(new FlowOS.Modules.CRM.Application.Queries.ClientDto(student, "Катерина", "Кравець", "k@example.com", null, "Active", GdprConsentGiven: true, IsErased: false));
+        Services.AddScoped(_ => crm);
+        Services.AddScoped(_ => Substitute.For<IMembershipAdminClient>());
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={FeedGroupPolicy.MembershipsId}&issue=true&for={student}");
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudioOwner())))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mis")), Wait);
+        cut.WaitForAssertion(() => Assert.Contains("Катерина", cut.Find(".mis").TextContent), Wait);
+    }
+
     // A fixed term far ahead: whether a row has lapsed is the view's own flag, never the clock of the test.
     private static readonly DateTimeOffset FarFuture = new(2099, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
