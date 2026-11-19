@@ -146,8 +146,20 @@ jobs:
         # that could be `.list` or `.sources` depending on the image.
         run: |
           grep -l 'dl\.google\.com/linux/chrome' /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null | xargs -r sudo rm -f || true
-          sudo apt-get update
-          sudo apt-get install -y shfmt
+          # #10905 — three reruns of one PR in an afternoon failed here with `Connection failed [IP: 2a06:…:443]` fetching shfmt from
+          # security.ubuntu.com: the runner reaches that mirror over IPv6 and it does not answer. Not a code finding, and with the
+          # install a hard requirement it reds the only required check. Fetch over IPv4, let apt retry each file itself, and retry the
+          # whole update+install a few times with a growing pause before giving up — loudly, so a red still says what it is.
+          apt_opts="-o Acquire::ForceIPv4=true -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+          for attempt in 1 2 3; do
+            if sudo apt-get $apt_opts update && sudo apt-get $apt_opts install -y shfmt; then
+              exit 0
+            fi
+            echo "::warning::shfmt install attempt $attempt of 3 failed"
+            sleep $((attempt * 20))
+          done
+          echo "::error::shfmt could not be installed after 3 attempts (apt mirrors unreachable?) - this is the runner, not the change"
+          exit 1
 
       - name: Install ruff
         # ubuntu-latest ships Python and pipx but not ruff itself, and dev.ps1's python lint THROWS
