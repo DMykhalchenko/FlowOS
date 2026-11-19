@@ -29,11 +29,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly PaymentsFeedSource _payments;
     private readonly TeacherPaymentsFeedSource _teacherPayments;
     private readonly EnrollmentsFeedSource _enrollments;
-    private readonly WaitlistFeedSource _waitlist;
     private readonly OrdersFeedSource _orders;
     private readonly MembershipsFeedSource _memberships;
     private readonly SlotsFeedSource _slots;
-    private readonly BookingsFeedSource _bookings;
     private readonly ClientsFeedSource _clients;
     private readonly HostLeasesFeedSource _hostLeases;
     private readonly CollaborationRequestsFeedSource _collaborationRequests;
@@ -74,11 +72,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         PaymentsFeedSource payments,
         TeacherPaymentsFeedSource teacherPayments,
         EnrollmentsFeedSource enrollments,
-        WaitlistFeedSource waitlist,
         OrdersFeedSource orders,
         MembershipsFeedSource memberships,
         SlotsFeedSource slots,
-        BookingsFeedSource bookings,
         ClientsFeedSource clients,
         HostLeasesFeedSource hostLeases,
         CollaborationRequestsFeedSource collaborationRequests,
@@ -112,11 +108,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _payments = payments;
         _teacherPayments = teacherPayments;
         _enrollments = enrollments;
-        _waitlist = waitlist;
         _orders = orders;
         _memberships = memberships;
         _slots = slots;
-        _bookings = bookings;
         _clients = clients;
         _hostLeases = hostLeases;
         _collaborationRequests = collaborationRequests;
@@ -337,12 +331,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 // «Товари» (FeedRole.Products) RETIRED as a feed cell by #6956 — no descriptor is emitted and the
                 // catalogue lives in the `shop` settings category now (FeedGroupPolicy.TryResolveCatalogSettingsRedirect).
                 // «Замовлення» below STAYS a Pro-gated feed cell.
-                // «Черга» and «Бронювання» below are the TEACHER's alone since #8329 (21c §2.2): the classes the
-                // teacher owns or leads, with no tenant guard, because a teacher running venue-less classes has
-                // no tenant and is exactly who needs the cell. The studio's are seen in the class's detail.
-                case FeedRole.Waitlist when actualFacet == FeedRole.Teacher:
-                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("waitlist", () => _waitlist.GetForTeacherAsync(actorId, from, to, CancellationToken.None))));
-                    break;
                 // #3181 — «Замовлення» is Shop too: absent for a non-Pro studio (same gate as «Товари»).
                 case FeedRole.Orders when tenantId.HasValue && isProSubject:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("orders", () => _orders.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
@@ -355,9 +343,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.Slots when tenantId.HasValue:
                     var draftsOnly = d.ViewId == FeedGroupPolicy.ViewDrafts;
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("slots", () => _slots.GetAsync(tenantId.Value, from, to, CancellationToken.None, draftsOnly))));
-                    break;
-                case FeedRole.Bookings when actualFacet == FeedRole.Teacher:
-                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("bookings", () => _bookings.GetForTeacherAsync(actorId, from, to, CancellationToken.None))));
                     break;
                 case FeedRole.Clients when tenantId.HasValue:
                     // #8286 — one read of the whole roster; the page narrows it by the sub-tab (DEC-277 D27-S3).

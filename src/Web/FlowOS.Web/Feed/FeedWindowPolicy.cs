@@ -11,7 +11,7 @@ public static class FeedWindowPolicy
     // paging an unbounded table (page-canon §6 date-window law). A payment older than the window is not
     // lost — it is outside the span you asked for, the same way Актуальне's past week is.
     public const int PaymentsWindowDays = 90;
-    public const int WaitlistWindowDays = 90;
+    public const int BothWaysWindowDays = 90;
     public const int OrdersWindowDays = 90;
 
     // «Клієнти» (#2540) — a year. Longer than the other cells on purpose: a relationship is not an event
@@ -57,12 +57,10 @@ public static class FeedWindowPolicy
             // «Історія актів» (#6948) is BACKWARD-only: an act has already happened. The default window below
             // is forward-looking and would have excluded every act the ledger holds.
             FeedRole.TrustHistory => (now.AddDays(-TrustHistoryWindowDays), now),
-            // Both halves: «Бронювання» (#2536) — what is coming and what was run; «Заняття» (#2532) —
-            // scheduled ahead, looked back at; «Абонементи» (#2529) — a membership RUNS OUT in the future;
-            // «Черга» (#2517) — people queue for classes that have not happened yet, and a backward-only
-            // window would hide the very rows the operator can still act on.
-            FeedRole.Bookings or FeedRole.Slots or FeedRole.Memberships or FeedRole.Waitlist
-                => (now.AddDays(-WaitlistWindowDays), now.AddDays(WaitlistWindowDays)),
+            // Both halves: «Заняття» (#2532) — scheduled ahead, looked back at; «Абонементи» (#2529) — a
+            // membership RUNS OUT in the future.
+            FeedRole.Slots or FeedRole.Memberships
+                => (now.AddDays(-BothWaysWindowDays), now.AddDays(BothWaysWindowDays)),
             // Orders hold nothing but the past, so a forward window would query a range in which none can exist.
             FeedRole.Orders
                 => (now.AddDays(-OrdersWindowDays), now),

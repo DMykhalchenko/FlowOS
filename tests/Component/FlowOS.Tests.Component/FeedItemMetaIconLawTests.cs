@@ -27,8 +27,6 @@ public sealed class FeedItemMetaIconLawTests : FlowOSTestContext
             ["StudentFeedItemDto"] = "a student's class: the detail is its place",
             ["ProfileEventItemDto"] = "a class on a profile: the detail is its place",
             ["PractitionerFeedItemDto"] = "a practitioner: the detail is their city",
-            ["BookingFeedItem"] = "no detail line (Location is null)",
-            ["WaitlistFeedItem"] = "no detail line (Location is null)",
             ["SlotFeedItem"] = "no detail line (Location is null)",
             ["ScheduleSlotFeedItem"] = "no detail line (Location is null)",
             ["ClientFeedItem"] = "no detail line (Location is null)",

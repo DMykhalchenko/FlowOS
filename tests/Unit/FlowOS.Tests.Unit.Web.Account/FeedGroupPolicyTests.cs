@@ -483,37 +483,18 @@ public sealed class FeedGroupPolicyTests
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.SpacesId);
     }
 
-    // #6268 — «Черга» folds into «Бронювання» as a sub-view (#6263 Principle B). #8329 (21c §2.2) took the cell
-    // off the Host's ring: the studio's bookings and queue are seen in the class's detail.
+    // D52-E14 (#10828, owner ruling 2026-11-19) — «Бронювання» and «Черга» left the Teacher's cell with #8329's detail: what
+    // remains is «Запити» (id `bookings`), one view of session-interest requests, so it carries no sub-views and no segment.
+    // The cell is TEACHER only: a student asks a person, so a studio owner is answered through their own Teacher hat.
     [Fact]
-    public void Resolve_Bookings_CarriesTheQueueSubView()
+    public void Resolve_Bookings_TeacherGetsOneInterestView_WithNoSubViews()
     {
         var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher]), g => g.Id == FeedGroupPolicy.BookingsId);
 
-        Assert.NotNull(cell.SubViews);
-        Assert.Equal(FeedGroupPolicy.ViewAll, cell.SubViews![0].ViewId);
-        Assert.Equal(FeedGroupPolicy.ViewQueue, cell.SubViews![1].ViewId);
-        Assert.Equal(FeedRole.Bookings, cell.SubViews![0].Role);
-        Assert.Equal(FeedRole.Waitlist, cell.SubViews![1].Role);
-        Assert.All(cell.SubViews!, v => Assert.Equal(FeedGroupPolicy.BookingsId, v.Id));
-        Assert.All(cell.SubViews!, v => Assert.False(v.AllowsCreate));
-    }
-
-    // #6236 (owner ruling 2026-09-30) — «Інтерес» is the THIRD sub-view of «Бронювання», and TEACHER only: a
-    // student asks a person, so a studio owner is answered through their own Teacher hat and Host keeps two
-    // segments. The Host case is the control — it proves the third segment is gated, not merely present.
-    [Fact]
-    public void Resolve_Bookings_TeacherGetsTheInterestSubView_AsTheThirdSegment()
-    {
-        var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher]), g => g.Id == FeedGroupPolicy.BookingsId);
-
-        Assert.Equal(
-            [FeedGroupPolicy.ViewAll, FeedGroupPolicy.ViewQueue, FeedGroupPolicy.ViewInterest],
-            cell.SubViews!.Select(v => v.ViewId));
-        var interest = cell.SubViews![2];
-        Assert.Equal(FeedRole.SessionInterest, interest.Role);
-        Assert.Equal("Feed.ViewBookingsInterest", interest.LabelKey);
-        Assert.False(interest.AllowsCreate);
+        Assert.Null(cell.SubViews);
+        Assert.Equal(FeedRole.SessionInterest, cell.Role);
+        Assert.Equal("Feed.GroupInterest", cell.LabelKey);
+        Assert.False(cell.AllowsCreate);
     }
 
     [Fact]
@@ -559,15 +540,16 @@ public sealed class FeedGroupPolicyTests
         Assert.Equal((FeedGroupPolicy.StudioId, FeedGroupPolicy.ViewAll), FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.SlotsId, null));
     }
 
-    // #6268, #8329 — the Teacher's queue first, the Host's «Розклад» second: the Host ring has no queue cell
-    // any more (21c §2.2), and the old link must land on the schedule rather than fall back to «Актуальне».
+    // #6268, #8329, D52-E14 — the retired queue link lands on the Teacher's one cell, «Запити», and the Host's «Розклад»
+    // second: the Host ring has no such cell (21c §2.2), and the old link must land on the schedule rather than fall back
+    // to «Актуальне».
     [Fact]
-    public void ResolveAlias_Waitlist_NamesTheTeacherQueue_ThenTheHostSchedule()
+    public void ResolveAlias_Waitlist_NamesTheTeacherInterestCell_ThenTheHostSchedule()
     {
         Assert.Equal(
-            [(FeedGroupPolicy.BookingsId, (string?)FeedGroupPolicy.ViewQueue), (FeedGroupPolicy.StudioId, (string?)FeedGroupPolicy.ViewAll)],
+            [(FeedGroupPolicy.BookingsId, (string?)FeedGroupPolicy.ViewInterest), (FeedGroupPolicy.StudioId, (string?)FeedGroupPolicy.ViewAll)],
             FeedGroupPolicy.ResolveAliasCandidates(FeedGroupPolicy.WaitlistId, null));
-        Assert.Equal((FeedGroupPolicy.BookingsId, FeedGroupPolicy.ViewQueue), FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.WaitlistId, null));
+        Assert.Equal((FeedGroupPolicy.BookingsId, FeedGroupPolicy.ViewInterest), FeedGroupPolicy.ResolveAlias(FeedGroupPolicy.WaitlistId, null));
     }
 
     [Fact]
