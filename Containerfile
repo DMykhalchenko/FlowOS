@@ -132,8 +132,11 @@ WORKDIR /app
 # container. The healthcheck is NOT a Containerfile HEALTHCHECK on purpose: these images build in OCI
 # format (ADR-0008), which silently drops a HEALTHCHECK instruction — so it is declared in compose,
 # where podman honours it regardless of image format.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends libgssapi-krb5-2 curl \
+# flowos-ops#2843: a mirror that stalls used to hold the step until the deploy's 1800 s kill (2026-11-19, staging stuck on an
+# older build for it). Retries and a per-connection timeout make a stalled download fail or retry in a minute, not in half
+# an hour. A mirror that is slow but moving is not bounded by this.
+RUN apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update \
+    && apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y --no-install-recommends libgssapi-krb5-2 curl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /app/publish ./
