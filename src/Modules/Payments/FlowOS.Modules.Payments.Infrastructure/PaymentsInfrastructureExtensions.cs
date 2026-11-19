@@ -58,6 +58,8 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<OrderProvisioner>();
         services.AddScoped<GenerateLiqPayCheckoutHandler>();
         services.AddScoped<GenerateOnlineCheckoutHandler>();
+        // #10937 B11 — a LiqPay `sandbox` status settles a payment only where the environment says so (Payments:LiqPay:AllowSandboxSuccess; off by default, never on in production).
+        services.AddSingleton(new LiqPayCallbackPolicy(configuration.GetValue<bool>("Payments:LiqPay:AllowSandboxSuccess")));
         services.AddScoped<ProcessLiqPayCallbackHandler>();
         services.AddScoped<GetTenantPaymentsQueryHandler>();
         services.AddScoped<GetTenantPaymentsInWindowQueryHandler>();
