@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
@@ -44,6 +45,17 @@ public sealed class ExpireStalePaymentsHandler
 
         foreach (var payment in stale)
         {
+            // #10905 (audit B, H3) — a refund attempt still Pending after the TTL has an UNKNOWN outcome (the money may already have left), not an abandoned
+            // checkout. Expiring it freed the pending-refund slot for a second refund and hid it from the reconcilers, which select Pending only.
+            // GetStalePendingAsync no longer returns them; this guards any other implementation and says so.
+            if (payment.Kind is SettlementKind.Refund)
+            {
+                _logger.LogWarning(
+                    "Refund attempt {PaymentId} (original {OriginalId}, order {OrderId}, tenant {TenantId}, rail {Provider}) is still Pending after {Age}: its outcome is unknown, left for the refund reconcilers instead of expiring it.",
+                    payment.Id, payment.RefundOfPaymentId?.Value, payment.OrderId, payment.TenantId.Value, payment.Provider, command.Now - payment.CreatedAt);
+                continue;
+            }
+
             var age = command.Now - payment.CreatedAt;
             payment.Expire(command.Now);
 

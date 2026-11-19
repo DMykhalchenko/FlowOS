@@ -81,17 +81,24 @@ public sealed class RefundByChosenWayHandler
         if (original.Status is not PaymentStatus.RefundOwed)
             throw new InvalidOperationException(DomainErrorCodes.Payment.RefundRequiresRefundOwed);
 
-        // #10905 — a cash refund is recorded without a provider call, so a provider attempt still Pending on this order (outcome Unknown) is invisible to
-        // it; the count goes on the line so a later double refund can be explained.
-        var pendingAttempts = settlements.Count(p => p.Kind is SettlementKind.Refund && p.Status is PaymentStatus.Pending);
+        // #10905 (audit B, H2) — the same guard SettleRefundHandler applies: a provider refund attempt still Pending (outcome Unknown) may yet be
+        // confirmed by the reconciler, so recording the cash as handed back now would pay the customer twice.
+        if (settlements.Any(p => p.Kind is SettlementKind.Refund && p.Status is PaymentStatus.Pending))
+        {
+            _logger?.LogWarning(
+                "Cash refund of payment {OriginalPaymentId} (order {OrderId}, tenant {TenantId}) refused: a provider refund attempt is still Pending on the order.",
+                original.Id, original.OrderId, command.TenantId.Value);
+            throw new InvalidOperationException(DomainErrorCodes.Payment.RefundAlreadyPending);
+        }
+
         original.MarkRefundedManually(command.Reason, command.ActorId, CashReference, _clock.GetUtcNow());
 
         if (!await _payments.TrySaveConcurrentlyAsync(original, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
 
         _logger?.LogInformation(
-            "Cash refund recorded for payment {OriginalPaymentId} (order {OrderId}, tenant {TenantId}) by {ActorId}: {Amount} kopecks ({Reason}); {PendingAttempts} provider refund attempt(s) still Pending on the order.",
-            original.Id, original.OrderId, command.TenantId.Value, command.ActorId, amount, command.Reason, pendingAttempts);
+            "Cash refund recorded for payment {OriginalPaymentId} (order {OrderId}, tenant {TenantId}) by {ActorId}: {Amount} kopecks ({Reason}).",
+            original.Id, original.OrderId, command.TenantId.Value, command.ActorId, amount, command.Reason);
 
         return new RefundByChosenWayResult(original, RefundDestination.Cash, null);
     }
