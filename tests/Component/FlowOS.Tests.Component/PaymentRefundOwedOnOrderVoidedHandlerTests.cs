@@ -16,6 +16,7 @@ namespace FlowOS.Tests.Component;
 // payment to RefundOwed regardless of which writer produced the Completed row.
 public sealed class PaymentRefundOwedOnOrderVoidedHandlerTests
 {
+    private static readonly DateTimeOffset Settled = new(2026, 11, 19, 12, 0, 0, TimeSpan.Zero);
     private readonly TenantId _tenant = TenantId.New();
     private readonly PaymentClientId _client = PaymentClientId.ForCrmClient(Guid.NewGuid());
     private readonly Order _order;
@@ -89,6 +90,65 @@ public sealed class PaymentRefundOwedOnOrderVoidedHandlerTests
             .HandleAsync(VoidedMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
+    }
+
+    // #10905 (audit M9) — a lost race used to be logged and dropped, and the outbox treats a handler that returns as delivered, so a payment the winner
+    // left Completed was never recorded as owed. It is reloaded and marked again once.
+    [Fact]
+    public async Task ALostRace_WhereTheWinnerLeftThePaymentSettled_IsReloadedAndMarkedRefundOwed()
+    {
+        var payment = CompletedPayment();
+        var payments = RepositoryReturning(payment);
+        var reloaded = CompletedPayment();
+        payments.TrySaveConcurrentlyAsync(payment, Arg.Any<CancellationToken>()).Returns(false);
+        payments.FindAsync(payment.Id, _tenant, Arg.Any<CancellationToken>()).Returns(reloaded);
+        payments.TrySaveConcurrentlyAsync(reloaded, Arg.Any<CancellationToken>()).Returns(true);
+
+        await new PaymentRefundOwedOnOrderVoidedHandler(payments, NullLogger<PaymentRefundOwedOnOrderVoidedHandler>.Instance)
+            .HandleAsync(VoidedMessage(), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.RefundOwed, reloaded.Status);
+        await payments.Received(1).TrySaveConcurrentlyAsync(reloaded, Arg.Any<CancellationToken>());
+    }
+
+    // The winner already recorded the obligation (or paid it): nothing to add, and no second write.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ALostRace_WhereTheWinnerAlreadyRecordedOrPaid_WritesNothingMore(bool refunded)
+    {
+        var payment = CompletedPayment();
+        var payments = RepositoryReturning(payment);
+        var reloaded = CompletedPayment();
+        if (refunded)
+            reloaded.MarkRefunded("booking.cancelled", Settled);
+        else
+            reloaded.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, Settled);
+        payments.TrySaveConcurrentlyAsync(payment, Arg.Any<CancellationToken>()).Returns(false);
+        payments.FindAsync(payment.Id, _tenant, Arg.Any<CancellationToken>()).Returns(reloaded);
+
+        await new PaymentRefundOwedOnOrderVoidedHandler(payments, NullLogger<PaymentRefundOwedOnOrderVoidedHandler>.Instance)
+            .HandleAsync(VoidedMessage(), CancellationToken.None);
+
+        await payments.DidNotReceive().TrySaveConcurrentlyAsync(reloaded, Arg.Any<CancellationToken>());
+        Assert.Equal(refunded ? PaymentStatus.Refunded : PaymentStatus.RefundOwed, reloaded.Status);
+    }
+
+    // A second lost race throws, so the outbox redelivers the message instead of dropping the obligation.
+    [Fact]
+    public async Task ASecondLostRace_Throws_SoTheOutboxRedelivers()
+    {
+        var payment = CompletedPayment();
+        var payments = RepositoryReturning(payment);
+        var reloaded = CompletedPayment();
+        payments.TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(false);
+        payments.FindAsync(payment.Id, _tenant, Arg.Any<CancellationToken>()).Returns(reloaded);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new PaymentRefundOwedOnOrderVoidedHandler(payments, NullLogger<PaymentRefundOwedOnOrderVoidedHandler>.Instance)
+                .HandleAsync(VoidedMessage(), CancellationToken.None));
+
+        Assert.Equal("payment.concurrent_modification", error.Message);
     }
 
     private Payment NewPayment() => Payment.Create(_tenant, _order.Id, _client, "order-3699", 10000, "Class");
