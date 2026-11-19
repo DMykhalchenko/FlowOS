@@ -5711,7 +5711,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ConductSheet_Open_ShowsRosterRows_WithPresentAbsentActionsOnPendingOnly()
+    public void ConductSheet_Open_ShowsRosterRows_APendingStudentIsAnOffSwitch_TheHostsPresentPartHasNone()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -5728,16 +5728,20 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
         Assert.Contains("Ви (організатор)", cut.Markup);
-        // Present part (Host) gets no action buttons; Pending part (student) gets both.
+        // The Present host part (someone else's word, nothing pending) carries no switch; the Pending student's is a switch that is off and live.
         // #2557 — these roster action labels are localized now; English under the invariant test culture.
-        Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Present"));
-        Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("No-show"));
+        Assert.Empty(cut.FindAll(".wcl-row--host .flow-switch"));
+        var studentSwitch = Assert.Single(cut.FindAll(".wcl-row:not(.wcl-row--host) .flow-switch"));
+        Assert.Equal("false", studentSwitch.GetAttribute("aria-checked"));
+        Assert.False(studentSwitch.HasAttribute("disabled"));
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Present") || b.TextContent.Contains("No-show"));
     }
 
     // #8237 — an occurrence opened by the clock or by the teacher lays the HOST's part Pending. The host used to have no way to answer for it (no buttons on the Host row), so the
-    // part stayed Pending, the seal was refused and every host met «Не всі учасники підтверджені». The host's OWN row now carries the buttons — by self-attestation, not by ruling.
+    // part stayed Pending, the seal was refused and every host met «Не всі учасники підтверджені». The host's OWN row answers for it — by self-attestation, not by ruling:
+    // since «Хто прийшов» is the only list, the answer is the organizer's switch (ON when the step opens) and the class's «Завершити» writes it.
     [Fact]
-    public void ConductSheet_TheHostsOwnPendingRow_CarriesPresentAndNoShow_AndConfirmsThroughTheirOwnWord()
+    public async Task ConductSheet_TheHostsOwnPendingRow_IsAnOnSwitch_AndConfirmsThroughTheirOwnWord()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -5750,15 +5754,20 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = OpenConductSheet(id, tenantId, hostActor);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Present")));
-        cut.FindAll("button").Single(b => b.TextContent.Contains("Present")).Click();
+        var hostSwitch = cut.WaitForElement(".wcl-row--host .flow-switch");
+        Assert.Equal("true", hostSwitch.GetAttribute("aria-checked"));
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Present") || b.TextContent.Contains("No-show"));
+        Assert.Equal(0, _attendanceClient.ConfirmOwnPresenceCalls);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Finish the class").OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Equal(1, _attendanceClient.ConfirmOwnPresenceCalls));
         Assert.Equal(0, _attendanceClient.RecordTeacherPresentCalls);
+        Assert.Equal(0, _attendanceClient.DeclineOwnPresenceCalls);
     }
 
     [Fact]
-    public void ConductSheet_TheHostsOwnPendingRow_NoShowIsTheirOwnDeclaration()
+    public async Task ConductSheet_TheHostsOwnPendingRow_SwitchedOffIsTheirOwnDeclaration()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -5771,10 +5780,42 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = OpenConductSheet(id, tenantId, hostActor);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("No-show")));
-        cut.FindAll("button").Single(b => b.TextContent.Contains("No-show")).Click();
+        var hostSwitch = cut.WaitForElement(".wcl-row--host .flow-switch");
+        await cut.InvokeAsync(() => hostSwitch.Click());
+        cut.WaitForAssertion(() => Assert.Equal("false", cut.Find(".wcl-row--host .flow-switch").GetAttribute("aria-checked")));
+        Assert.Equal(0, _attendanceClient.DeclineOwnPresenceCalls);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Finish the class").OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Equal(1, _attendanceClient.DeclineOwnPresenceCalls));
+        Assert.Equal(0, _attendanceClient.ConfirmOwnPresenceCalls);
+    }
+
+    // The teacher's own part is not on the sheet — only students and the organizer are — so it keeps its two buttons, and a student beside it does not have them.
+    [Fact]
+    public async Task ConductSheet_ThePendingTeacherRow_KeepsPresentAndNoShow_WhileTheStudentBesideItIsOnlyASwitch()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        var teacherActor = Guid.NewGuid();
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Teacher, teacherActor, "Ірина Вчитель", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending, PartId: Guid.NewGuid()),
+        ], []);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Ірина Вчитель", cut.Markup));
+        var teacherRow = Assert.Single(cut.FindAll(".ev-roster-row"));
+        Assert.Equal(["Present", "No-show"], ButtonsIn(teacherRow));
+        Assert.Empty(cut.FindAll(".wcl-row .ev-roster-btn"));
+        Assert.Single(cut.FindAll(".wcl-row .flow-switch"));
+
+        await cut.InvokeAsync(() => teacherRow.QuerySelectorAll("button").First(b => b.TextContent.Trim() == "Present").Click());
+        cut.WaitForAssertion(() => Assert.Equal(1, _attendanceClient.RecordTeacherPresentCalls));
+        Assert.Equal(0, _attendanceClient.RecordStudentPresentCalls);
     }
 
     // The control: someone ELSE'S Pending Host row (a teacher conducting sees the host by name) carries no buttons — the host's word is the host's.
@@ -5804,37 +5845,63 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // all four of `RemoveWalkInPart`'s tests passed throughout — so the tests that can fail on it are the
     // ones that drive the surface.
 
+    // «Хто прийшов» is the only list of students, and it fixes a class that is over — never deletes from one that is open (a Present walk-in is switched off,
+    // which retracts it in place). So «Без запису» and «Прибрати» are the sheet's correction state: DEC-390, behind the same door as the edit key.
+    private IRenderedComponent<EventDetailPage> OpenSealedClassForCorrection(params FlowOS.Web.Attendance.RosterRowDto[] rows)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceSealedRosterCorrection));
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Sealed, Guid.NewGuid(), rows, [], CorrectionWindowEndsAt: WindowOpenUntil);
+
+        var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Contains(rows[0].DisplayName, cut.Markup));
+        return cut;
+    }
+
+    private async Task PressEditAsync(IRenderedComponent<EventDetailPage> cut)
+    {
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Edit").OnClick.InvokeAsync());
+    }
+
+    private static FlowOS.Web.Attendance.RosterRowDto PresentStudent(string name, Guid? actor = null,
+        FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind kind = FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.Booked,
+        bool selfAttested = false, bool ownPaymentRequested = false)
+        => new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, actor ?? Guid.NewGuid(), name,
+            FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present, kind, selfAttested, PartId: Guid.NewGuid(), OwnPaymentRequested: ownPaymentRequested);
+
+    private const FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind WalkInKind = FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn;
+
     // The row. Control: a BOOKED student alongside, because the assertions below are about what
     // distinguishes a walk-in FROM her — «the badge appears» would pass on a roster that stamped every row
     // with it, which is precisely the defect shape #3126's own test was written to avoid.
     [Fact]
-    public void ConductSheet_WalkInRow_CarriesTheNoBookingBadge_AndTheRemoveKeyIsHersAlone()
+    public async Task ConductSheet_WalkInRow_CarriesTheNoBookingBadge_AndTheRemoveKeyIsHersAlone()
     {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        var walkInActorId = Guid.NewGuid();
-        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
-        [
-            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Марта Дорошенко",
-                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present),
-            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, walkInActorId, "Оксана Лисенко",
-                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
-                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn),
-        ], []);
+        var cut = OpenSealedClassForCorrection(
+            PresentStudent("Марта Дорошенко"),
+            PresentStudent("Оксана Лисенко", kind: WalkInKind));
+        // Reading the list of a class that is over draws neither the badge nor the key: both are the correction's.
+        Assert.Empty(cut.FindAll(".wcl-tag"));
+        Assert.Empty(cut.FindAll(".wcl-act--remove"));
 
-        var cut = OpenConductSheet(id, tenantId);
+        await PressEditAsync(cut);
 
-        cut.WaitForAssertion(() => Assert.Contains("Оксана Лисенко", cut.Markup));
         // English under the invariant test culture (#2557).
-        Assert.Contains("No booking", cut.Markup);
+        var badge = Assert.Single(cut.FindAll(".wcl-tag"));
+        Assert.Equal("No booking", badge.TextContent.Trim());
         // The badge is on HER row and not on the booked student's — one occurrence, not two.
-        Assert.Single(cut.FindAll("span"), s => s.TextContent.Trim() == "No booking");
+        Assert.Contains("Оксана Лисенко", badge.ParentElement!.TextContent);
         // «Прибрати» is offered on a walk-in row and NOWHERE else: the aggregate refuses any other part
         // (act.only_walk_in_removable), and the booked row above is the control that proves the key is
         // gated rather than simply present.
-        Assert.Single(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove");
-        // Both rows are Present, so neither is offered a mark — the remove key is not a re-labelled one.
+        var remove = Assert.Single(cut.FindAll(".wcl-act--remove"));
+        Assert.Equal("Remove", remove.TextContent.Trim());
+        Assert.Contains("Оксана Лисенко", remove.ParentElement!.TextContent);
+        // The booked row is offered the flip instead — the remove key is not a re-labelled one.
         Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("No-show"));
     }
 
@@ -5842,26 +5909,16 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task ConductSheet_RemoveWalkIn_CallsTheHandlerWithThatRowsActor_AndReloadsTheRoster()
     {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
         var walkInActorId = Guid.NewGuid();
-        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
-        [
-            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Марта Дорошенко",
-                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present),
-            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, walkInActorId, "Оксана Лисенко",
-                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
-                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn),
-        ], []);
+        var cut = OpenSealedClassForCorrection(
+            PresentStudent("Марта Дорошенко"),
+            PresentStudent("Оксана Лисенко", walkInActorId, WalkInKind));
+        await PressEditAsync(cut);
 
-        var cut = OpenConductSheet(id, tenantId);
-        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove"));
         var before = _attendanceClient.GetRosterCalls;
-        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Trim() == "Remove").Click());
+        await cut.InvokeAsync(() => cut.Find(".wcl-act--remove").Click());
 
-        cut.WaitForAssertion(() => Assert.Single(_attendanceClient.RemovedWalkIns));
-        Assert.Equal(walkInActorId, _attendanceClient.RemovedWalkIns[0]);
+        Assert.Equal(("remove", walkInActorId, (bool?)null), Assert.Single(_attendanceClient.AfterSealCalls));
         // The list must re-read: a hard-delete the surface does not reflect leaves the host looking at a
         // row that no longer exists, with a «Прибрати» key that will now be refused.
         Assert.True(_attendanceClient.GetRosterCalls > before);
@@ -5887,7 +5944,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // The control: the walk-in row itself still renders, so "no buttons" cannot pass by the roster
         // having failed to load at all.
         cut.WaitForAssertion(() => Assert.Contains("Оксана Лисенко", cut.Markup));
-        Assert.Contains("No booking", cut.Markup);
+        Assert.Single(cut.FindAll(".wcl-row"));
+        Assert.All(cut.FindAll(".wcl-row .flow-switch"), sw => Assert.True(sw.HasAttribute("disabled")));
         Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove");
         Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Add booking"));
     }
@@ -5990,54 +6048,36 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // Control: an UNcorroborated walk-in alongside, which keeps its key — so "no Remove button" cannot
     // pass by the gate having swallowed both.
     [Fact]
-    public void ConductSheet_SelfAttestedWalkIn_IsNotRemovable_WhileAnUncorroboratedOneStillIs()
+    public async Task ConductSheet_SelfAttestedWalkIn_IsNotRemovable_WhileAnUncorroboratedOneStillIs()
     {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
-        [
-            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Оксана Лисенко",
-                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
-                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn, SelfAttested: true),
-            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Богдан Лисак",
-                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
-                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn, SelfAttested: false),
-        ], []);
+        var cut = OpenSealedClassForCorrection(
+            PresentStudent("Оксана Лисенко", kind: WalkInKind, selfAttested: true),
+            PresentStudent("Богдан Лисак", kind: WalkInKind, selfAttested: false));
 
-        var cut = OpenConductSheet(id, tenantId);
+        await PressEditAsync(cut);
 
-        cut.WaitForAssertion(() => Assert.Contains("Оксана Лисенко", cut.Markup));
         // Both are walk-ins, so both carry the badge — the badge is not what the gate keys on.
-        Assert.Equal(2, cut.FindAll(".ev-roster-badge--walkin").Count);
+        Assert.Equal(2, cut.FindAll(".wcl-tag").Count);
         // Exactly one Remove key: the uncorroborated one's.
-        Assert.Single(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove");
+        var remove = Assert.Single(cut.FindAll(".wcl-act--remove"));
+        Assert.Contains("Богдан Лисак", remove.ParentElement!.TextContent);
     }
 
     // DEC-148 rule 2 — a walk-in the conductor has asked to pay is not removable either: money may land on its
     // order at any moment (act.walk_in_with_own_payment_not_removable). Same control: an unasked walk-in alongside
     // keeps its key.
     [Fact]
-    public void ConductSheet_WalkInAskedToPay_IsNotRemovable_WhileAnUnaskedOneStillIs()
+    public async Task ConductSheet_WalkInAskedToPay_IsNotRemovable_WhileAnUnaskedOneStillIs()
     {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
-        [
-            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Оксана Лисенко",
-                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
-                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn, OwnPaymentRequested: true),
-            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Богдан Лисак",
-                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
-                FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn),
-        ], []);
+        var cut = OpenSealedClassForCorrection(
+            PresentStudent("Оксана Лисенко", kind: WalkInKind, ownPaymentRequested: true),
+            PresentStudent("Богдан Лисак", kind: WalkInKind));
 
-        var cut = OpenConductSheet(id, tenantId);
+        await PressEditAsync(cut);
 
-        cut.WaitForAssertion(() => Assert.Contains("Оксана Лисенко", cut.Markup));
-        Assert.Equal(2, cut.FindAll(".ev-roster-badge--walkin").Count);
-        Assert.Single(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove");
+        Assert.Equal(2, cut.FindAll(".wcl-tag").Count);
+        var remove = Assert.Single(cut.FindAll(".wcl-act--remove"));
+        Assert.Contains("Богдан Лисак", remove.ParentElement!.TextContent);
     }
 
     // ── #6362 PR 4b — a walk-in's payment from the conduct roster ───────────────────────────────────
@@ -6062,16 +6102,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     private static AngleSharp.Dom.IElement RowOf(IRenderedComponent<EventDetailPage> cut, string name)
-        => cut.FindAll(".ev-roster-row").Single(r => r.TextContent.Contains(name));
+        => cut.FindAll(".wcl-row").Single(r => r.TextContent.Contains(name));
 
     private static IEnumerable<string> ButtonsIn(AngleSharp.Dom.IElement row)
         => row.QuerySelectorAll("button").Select(b => b.TextContent.Trim());
 
-    // A walk-in asked to pay owes money on their order: «Очікує оплату», «Оплата», and «Не з'явився» in place of
-    // «Прибрати» — money can land on that order at any moment. The control is the unasked walk-in on the same
-    // roster: «Оплата» and «Прибрати», no badge.
+    // A walk-in whose order still owes money: «250 ₴ не оплачено» with «Прийняти» under the Present row, and no remove key while the class is open — a Present walk-in is
+    // switched off instead. The control is the walk-in on the same roster with no order yet: nothing is owed, so no line (no amount is invented).
     [Fact]
-    public void Roster_AWalkInAskedToPay_OwesAndCannotBeRemoved_WhileAnUnaskedOneCan()
+    public void Roster_AWalkInWhoOwes_ShowsTheUnpaidLineAndAccept_WhileOneWithNoOrderShowsNone()
     {
         var asked = Guid.NewGuid();
         var unasked = Guid.NewGuid();
@@ -6080,19 +6119,24 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             WalkInRow("Оксана Лисенко", asked, requested: true),
             WalkInRow("Богдан Лисак", unasked));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-roster-badge--owes")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wcl-owed")));
         var askedRow = RowOf(cut, "Оксана Лисенко");
-        Assert.NotNull(askedRow.QuerySelector(".ev-roster-badge--owes"));
-        Assert.Equal(["Payment", "No-show"], ButtonsIn(askedRow));
+        Assert.Contains("250,00 ₴", askedRow.QuerySelector(".wcl-owed")!.TextContent);
+        Assert.NotNull(askedRow.QuerySelector(".wcl-accept"));
+        Assert.Empty(askedRow.QuerySelectorAll(".wcl-act--remove"));
+        Assert.Single(askedRow.QuerySelectorAll(".flow-switch"));
 
         var unaskedRow = RowOf(cut, "Богдан Лисак");
-        Assert.Null(unaskedRow.QuerySelector(".ev-roster-badge--owes"));
-        Assert.Equal(["Payment", "Remove"], ButtonsIn(unaskedRow));
+        Assert.Null(unaskedRow.QuerySelector(".wcl-owed"));
+        Assert.Null(unaskedRow.QuerySelector(".wcl-accept"));
+        Assert.Empty(unaskedRow.QuerySelectorAll(".wcl-act--remove"));
+        Assert.Single(unaskedRow.QuerySelectorAll(".flow-switch"));
+        Assert.Empty(cut.FindAll(".ev-roster-btn"));
     }
 
-    // Settled, or an unpriced class: nothing to ask for, so no «Оплата».
+    // Settled: nothing to ask for, so no «Прийняти» — the row carries the paid mark instead.
     [Fact]
-    public void Roster_NoPaymentKey_WhenSettled_OrTheClassIsFree()
+    public void Roster_NoPaymentKey_WhenSettled()
     {
         var paid = Guid.NewGuid();
         var (cut, _) = ConductWithWalkIns(
@@ -6100,53 +6144,81 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             WalkInRow("Оксана Лисенко", paid, requested: true));
 
         cut.WaitForAssertion(() => Assert.Contains("Оксана Лисенко", cut.Markup));
-        Assert.DoesNotContain("Payment", ButtonsIn(RowOf(cut, "Оксана Лисенко")));
-        Assert.Empty(cut.FindAll(".ev-roster-badge--owes"));
+        var row = RowOf(cut, "Оксана Лисенко");
+        Assert.NotNull(row.QuerySelector(".wcl-paid"));
+        Assert.Null(row.QuerySelector(".wcl-accept"));
+        Assert.Empty(cut.FindAll(".wcl-owed"));
     }
 
-    // «Не з'явився» on a Present walk-in rules it absent IN PLACE (HostResolvePresence) — never RecordPartNotFulfilled,
+    // An unpriced class: nothing to ask for and nothing paid either — the row has neither the line nor the mark.
+    [Fact]
+    public void Roster_NoPaymentKey_WhenTheClassIsFree()
+    {
+        var part = Guid.NewGuid();
+        var (cut, _) = ConductWithWalkIns(
+            new FlowOS.Web.Attendance.WalkInRosterPayments(false, new Dictionary<Guid, long> { [part] = 25000 }),
+            WalkInRow("Оксана Лисенко", part, requested: true));
+
+        cut.WaitForAssertion(() => Assert.Contains("Оксана Лисенко", cut.Markup));
+        Assert.Empty(cut.FindAll(".wcl-owed"));
+        Assert.Empty(cut.FindAll(".wcl-accept"));
+        Assert.Empty(cut.FindAll(".wcl-paid"));
+    }
+
+    // Switching a Present walk-in off rules it absent IN PLACE (HostResolvePresence) — never RecordPartNotFulfilled,
     // which would lay a second part beside the Present one.
     [Fact]
-    public async Task Roster_NoShowOnAPresentWalkIn_RetractsInPlace()
+    public async Task Roster_SwitchingOffAPresentWalkIn_RetractsInPlace()
     {
         var asked = Guid.NewGuid();
         var (cut, _) = ConductWithWalkIns(
             new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long> { [asked] = 25000 }),
             WalkInRow("Оксана Лисенко", asked, requested: true));
 
-        var noShow = RowOf(cut, "Оксана Лисенко").QuerySelectorAll("button").Single(b => b.TextContent.Trim() == "No-show");
-        await cut.InvokeAsync(() => noShow.Click());
+        var presenceSwitch = RowOf(cut, "Оксана Лисенко").QuerySelector(".flow-switch")!;
+        Assert.Equal("true", presenceSwitch.GetAttribute("aria-checked"));
+        await cut.InvokeAsync(() => presenceSwitch.Click());
 
         cut.WaitForAssertion(() => Assert.Equal(1, _attendanceClient.RetractCalls));
         Assert.Equal(0, _attendanceClient.RecordPartNotFulfilledCalls);
     }
 
-    private async Task OpenPaymentForAsync(IRenderedComponent<EventDetailPage> cut, string name)
+    // «Прийняти оплату» of ONE booking of this class — the door the host's «Потребує дії» row opens (EventDetailIntent.AcceptPayment, OpenBookingPaymentAsync): the same phase 3 the
+    // roster's «Оплата» key used to open, straight to the ways. The sheet's own «Прийняти» records cash for what is owed and opens no step, so the pay step is reached through this door.
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, Guid Booking) AcceptPaymentThroughTheFeed(FakeWalkInPaymentClient pay)
     {
-        var payKey = RowOf(cut, name).QuerySelectorAll("button").Single(b => b.TextContent.Trim() == "Payment");
-        await cut.InvokeAsync(() => payKey.Click());
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => pay);
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetail>(cps => cps
+                .Add(p => p.SlotId, id)
+                .Add(p => p.Intent, EventDetailIntent.AcceptPayment)
+                .Add(p => p.IntentBookingId, booking)));
+        return (cut, booking);
     }
 
-    // Phase 3 from «Оплата», priced class, an online rail: the amount prefilled with what the order owes, and the dock
+    // Phase 3 from «Прийняти оплату», priced class, an online rail: the amount prefilled with what the order owes, and the dock
     // carries «QR для оплати» and «Готівкою». The QR, for monobank, is the shared plate with the link beside it.
     [Fact]
     public async Task Payment_OnAPricedClass_OffersTheQr_AndShowsThePlate()
     {
-        var part = Guid.NewGuid();
-        var (cut, pay) = ConductWithWalkIns(
-            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
-            WalkInRow("Богдан Лисак", part));
+        var pay = new FakeWalkInPaymentClient();
         pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true);
         pay.NextCheckout = new FlowOS.Web.Attendance.WalkInCheckout(
             new FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult(
                 FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.mbnk.biz/abc"),
             FlowOS.Web.Presentation.QrCodeSvg.Encode("https://pay.mbnk.biz/abc"));
 
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, booking) = AcceptPaymentThroughTheFeed(pay);
 
         cut.WaitForAssertion(() => Assert.Equal("250,00 ₴", cut.Find("input[name='wi-amount']").GetAttribute("value")));
-        Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubject.WalkIn(part), pay.RequestedSubject);
-        // #8251 (PayOnSite) — the roster's «Оплата» goes straight to «Прийняти оплату»: the ways are rows, QR is pre-chosen when the studio has a rail, and «Далі» runs it.
+        Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(booking), pay.RequestedSubject);
+        // #8251 (PayOnSite) — «Прийняти оплату» of a booking goes straight to the ways: the ways are rows, QR is pre-chosen when the studio has a rail, and «Далі» runs it.
         Assert.False(PayMethodRow(cut, "Cash").HasAttribute("disabled"));
         Assert.Equal("true", PayMethodRow(cut, "QR monobank").GetAttribute("aria-checked"));
 
@@ -6161,13 +6233,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task Payment_WithoutAnOnlineRail_OffersCashOnly()
     {
-        var part = Guid.NewGuid();
-        var (cut, pay) = ConductWithWalkIns(
-            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
-            WalkInRow("Богдан Лисак", part));
+        var pay = new FakeWalkInPaymentClient();
         pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: false);
 
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, _) = AcceptPaymentThroughTheFeed(pay);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
         Assert.False(PayMethodRow(cut, "Cash").HasAttribute("disabled"));
@@ -6183,13 +6252,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task Payment_WithACheckoutOpen_ResumesIt_AndOffersNoCash()
     {
-        var part = Guid.NewGuid();
-        var (cut, pay) = ConductWithWalkIns(
-            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long> { [part] = 25000 }),
-            WalkInRow("Богдан Лисак", part, requested: true));
+        var pay = new FakeWalkInPaymentClient();
         pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true, CheckoutOpen: true);
 
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, _) = AcceptPaymentThroughTheFeed(pay);
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Next" && k.Enabled));
@@ -6206,14 +6272,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [InlineData(true)]
     public async Task Payment_CashIsOffered_AfterAPartialPayment_UnlessACheckoutIsOpen(bool checkoutOpen)
     {
-        var part = Guid.NewGuid();
-        var (cut, pay) = ConductWithWalkIns(
-            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long> { [part] = 12500 }),
-            WalkInRow("Богдан Лисак", part, requested: true));
+        var pay = new FakeWalkInPaymentClient();
         pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(
             FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 12500, HasOnlineRail: true, CheckoutOpen: checkoutOpen);
 
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, _) = AcceptPaymentThroughTheFeed(pay);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
         Assert.False(PayMethodRow(cut, "QR monobank").HasAttribute("disabled"));
@@ -6225,14 +6288,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task Payment_CashIsNotOffered_WhenTheSpaceDoesNotTakeCash()
     {
-        var part = Guid.NewGuid();
-        var (cut, pay) = ConductWithWalkIns(
-            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long> { [part] = 12500 }),
-            WalkInRow("Богдан Лисак", part, requested: true));
+        var pay = new FakeWalkInPaymentClient();
         pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(
             FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 12500, HasOnlineRail: true, CashAccepted: false);
 
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, _) = AcceptPaymentThroughTheFeed(pay);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
         Assert.False(PayMethodRow(cut, "QR monobank").HasAttribute("disabled"));
@@ -6243,13 +6303,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task Payment_CoveredByAMembership_SaysSo_AndAsksForNothing()
     {
-        var part = Guid.NewGuid();
-        var (cut, pay) = ConductWithWalkIns(
-            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
-            WalkInRow("Богдан Лисак", part));
+        var pay = new FakeWalkInPaymentClient();
         pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Covered);
 
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, _) = AcceptPaymentThroughTheFeed(pay);
 
         cut.WaitForAssertion(() => Assert.Contains("A membership covers this class", cut.Markup));
         Assert.Empty(cut.FindAll("input[name='wi-amount']"));
@@ -6261,13 +6318,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task Payment_TooMuch_IsRefusedInWords()
     {
-        var part = Guid.NewGuid();
-        var (cut, pay) = ConductWithWalkIns(
-            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
-            WalkInRow("Богдан Лисак", part));
+        var pay = new FakeWalkInPaymentClient();
         pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true);
         pay.NextCheckout = new FlowOS.Web.Attendance.WalkInCheckout(null, null, "payment.amount_exceeds_outstanding");
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, _) = AcceptPaymentThroughTheFeed(pay);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name='wi-amount']")));
 
         cut.Find("input[name='wi-amount']").Change("300");
@@ -6282,15 +6336,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task Payment_OnAPricedClass_WithATerminalRail_OffersTerminal_AndOpensTheDeeplink()
     {
-        var part = Guid.NewGuid();
-        var (cut, pay) = ConductWithWalkIns(
-            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
-            WalkInRow("Богдан Лисак", part));
+        var pay = new FakeWalkInPaymentClient();
         pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasTerminalRail: true);
         var paymentId = Guid.NewGuid();
         pay.NextTerminalCharge = new FlowOS.Web.Attendance.WalkInTerminalCharge(paymentId, "intent://terminal.mono.bank/payment/start?id=abc");
 
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, _) = AcceptPaymentThroughTheFeed(pay);
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
         Assert.False(PayMethodRow(cut, "Terminal").HasAttribute("disabled"));
@@ -6307,13 +6358,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task Payment_WithoutATerminalRail_OffersNoTerminalKey()
     {
-        var part = Guid.NewGuid();
-        var (cut, pay) = ConductWithWalkIns(
-            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
-            WalkInRow("Богдан Лисак", part));
+        var pay = new FakeWalkInPaymentClient();
         pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasTerminalRail: false);
 
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, _) = AcceptPaymentThroughTheFeed(pay);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
         Assert.False(PayMethodRow(cut, "Cash").HasAttribute("disabled"));
@@ -6327,14 +6375,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task Payment_WithACheckoutOpen_OffersNoTerminalKey()
     {
-        var part = Guid.NewGuid();
-        var (cut, pay) = ConductWithWalkIns(
-            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long> { [part] = 25000 }),
-            WalkInRow("Богдан Лисак", part, requested: true));
+        var pay = new FakeWalkInPaymentClient();
         pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(
             FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasTerminalRail: true, CheckoutOpen: true);
 
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, _) = AcceptPaymentThroughTheFeed(pay);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
         Assert.True(PayMethodRow(cut, "Terminal").HasAttribute("disabled"));
@@ -6345,14 +6390,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task TerminalPoll_DetectsSettlement_ClosesTheWaitingState()
     {
-        var part = Guid.NewGuid();
-        var (cut, pay) = ConductWithWalkIns(
-            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
-            WalkInRow("Богдан Лисак", part));
+        var pay = new FakeWalkInPaymentClient();
         pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasTerminalRail: true);
         var paymentId = Guid.NewGuid();
         pay.NextTerminalCharge = new FlowOS.Web.Attendance.WalkInTerminalCharge(paymentId, "intent://terminal.mono.bank/payment/start?id=abc");
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, _) = AcceptPaymentThroughTheFeed(pay);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
         await ChoosePayMethodAsync(cut, "Terminal");
         await PressPayNextAsync(cut);
@@ -6372,14 +6414,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task TerminalPoll_DetectsDecline_ReturnsToTheMethodChooser()
     {
-        var part = Guid.NewGuid();
-        var (cut, pay) = ConductWithWalkIns(
-            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
-            WalkInRow("Богдан Лисак", part));
+        var pay = new FakeWalkInPaymentClient();
         pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasTerminalRail: true);
         var paymentId = Guid.NewGuid();
         pay.NextTerminalCharge = new FlowOS.Web.Attendance.WalkInTerminalCharge(paymentId, "intent://terminal.mono.bank/payment/start?id=abc");
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, _) = AcceptPaymentThroughTheFeed(pay);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
         await ChoosePayMethodAsync(cut, "Terminal");
         await PressPayNextAsync(cut);
@@ -6518,25 +6557,21 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     // ── #8251 (AddByPhoneDone / PayQr / PayQrPaid) — the QR step is «Скасувати · Поділитися посиланням»; «Скасувати» returns to the «додана» sheet, which still offers «Прийняти оплату ›».
-    private (IRenderedComponent<EventDetailPage> Cut, FakeWalkInPaymentClient Pay) ConductWithAPayableWalkIn()
+    private static FakeWalkInPaymentClient APaymentThatCanBeTakenOnline()
     {
-        var part = Guid.NewGuid();
-        var (cut, pay) = ConductWithWalkIns(
-            new FlowOS.Web.Attendance.WalkInRosterPayments(true, new Dictionary<Guid, long>()),
-            WalkInRow("Богдан Лисак", part));
+        var pay = new FakeWalkInPaymentClient();
         pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasOnlineRail: true);
         pay.NextCheckout = new FlowOS.Web.Attendance.WalkInCheckout(
             new FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult(
                 FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.mbnk.biz/abc"),
             FlowOS.Web.Presentation.QrCodeSvg.Encode("https://pay.mbnk.biz/abc"));
-        return (cut, pay);
+        return pay;
     }
 
     [Fact]
     public async Task QrStep_DockIsCancelAndShare_AndCancelReturnsToTheAddedSheetThatOffersTheRowAgain()
     {
-        var (cut, _) = ConductWithAPayableWalkIn();
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, _) = AcceptPaymentThroughTheFeed(APaymentThatCanBeTakenOnline());
         await PressPayNextAsync(cut);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("svg.flow-qr-code")));
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -6552,8 +6587,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task CashIsChosenThenNext_AndTheSheetReturnsToAddedWithNothingLeftToTake()
     {
-        var (cut, _) = ConductWithAPayableWalkIn();
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, _) = AcceptPaymentThroughTheFeed(APaymentThatCanBeTakenOnline());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
 
         await ChoosePayMethodAsync(cut, "Cash");
@@ -6567,10 +6601,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task PayMethod_NextWaitsForTheAmount_AndCancelFromTheRostersDoorLeavesTheStep()
+    public async Task PayMethod_NextWaitsForTheAmount_AndCancelFromTheAcceptPaymentDoorLeavesTheStep()
     {
-        var (cut, _) = ConductWithAPayableWalkIn();
-        await OpenPaymentForAsync(cut, "Богдан Лисак");
+        var (cut, _) = AcceptPaymentThroughTheFeed(APaymentThatCanBeTakenOnline());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
         var dock = Services.GetRequiredService<ShellDockState>();
         Assert.True(dock.AllKeys().Single(k => k.Label == "Next").Enabled);
@@ -6726,9 +6759,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("no membership", cut.Markup);
 
         // They hold no participant part, so neither may be offered a mark — while the linked student
-        // above still is. Exactly one of each button: hers.
-        Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Present"));
-        Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("No-show"));
+        // above still is. Exactly one switch on the sheet: hers; the unlinked rows carry no button at all.
+        Assert.Single(cut.FindAll(".flow-switch"));
+        Assert.Single(cut.FindAll(".wcl-row .flow-switch"));
+        Assert.Empty(cut.FindAll("li.ev-roster-row--unlinked button"));
+        Assert.Empty(cut.FindAll("li.ev-roster-row--unlinked .flow-switch"));
     }
 
     // #3126 review (Zenbook, 2026-07-20) — a booking whose CRM client does not resolve has no name, but
@@ -6774,8 +6809,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = OpenConductSheet(id, tenantId);
         cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
 
-        var presentButton = cut.FindAll("button").First(b => b.TextContent.Contains("Present"));
-        await cut.InvokeAsync(() => presentButton.Click());
+        var presentSwitch = cut.Find(".wcl-row .flow-switch");
+        Assert.Equal("false", presentSwitch.GetAttribute("aria-checked"));
+        await cut.InvokeAsync(() => presentSwitch.Click());
 
         Assert.Equal(1, _attendanceClient.RecordStudentPresentCalls);
     }
@@ -6800,18 +6836,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = OpenConductSheet(id, tenantId);
         cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
 
-        var presentButton = cut.FindAll("button").First(b => b.TextContent.Contains("Present"));
-        await cut.InvokeAsync(() => presentButton.Click());
+        var presentSwitch = cut.Find(".wcl-row .flow-switch");
+        await cut.InvokeAsync(() => presentSwitch.Click());
 
         Assert.Equal(1, _attendanceClient.RecordStudentPresentCalls);
         cut.WaitForAssertion(() => Assert.Contains("could not be marked present", cut.Markup));
     }
 
-    // #7351 (DEC-211) — «Хто прийшов», behind Release.Attendance.WhoCameSheet. Off: the old buttons, as above. On: a switch per student, the counter, the dock.
-    private void WhoCameFlag(bool on)
-        => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            on ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceWhoCameSheet) : new OffReleaseFlagGate());
-
+    // #7351 (DEC-211) — «Хто прийшов»: a switch per student, the counter, the dock.
     private (Guid Id, Guid Tenant, Guid Student) WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment fulfilment, Guid? bookingId = null)
     {
         var id = Guid.NewGuid();
@@ -6831,9 +6863,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     private (Guid Id, Guid Tenant, Guid Fixable, Guid Walkin, Guid Locked) SealedCorrectionClass(bool flag, DateTimeOffset windowEnds)
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            flag ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceWhoCameSheet,
-                                           FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceSealedRosterCorrection)
-                 : new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceWhoCameSheet));
+            flag ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceSealedRosterCorrection)
+                 : new OffReleaseFlagGate());
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
@@ -6935,23 +6966,30 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".ev-walkin-toggle"));
     }
 
+    // The sheet is the only list of students: a student row is a switch, never the old «Присутній» / «Не з'явився» pair. The control is the teacher's own part, which the sheet does not draw.
     [Fact]
-    public void WhoCame_FlagOff_KeepsTheOldButtons()
+    public void WhoCame_AStudentRow_IsASwitch_AndTheOldPresentNoShowButtonsAreOnlyTheTeachersOwnPart()
     {
-        WhoCameFlag(false);
         var (id, tenantId, _) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending);
+        _attendanceClient.NextRoster = _attendanceClient.NextRoster! with
+        {
+            Rows = [.. _attendanceClient.NextRoster!.Rows,
+                new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Teacher, Guid.NewGuid(), "Ірина Вчитель", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending)],
+        };
 
         var cut = OpenConductSheet(id, tenantId);
 
         cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
-        Assert.Empty(cut.FindAll(".wcl"));
-        Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Present"));
+        var studentRow = Assert.Single(cut.FindAll(".wcl-row"));
+        Assert.Single(studentRow.QuerySelectorAll("button[role=switch]"));
+        Assert.Empty(studentRow.QuerySelectorAll(".ev-roster-btn"));
+        Assert.DoesNotContain("Марта Дорошенко", Assert.Single(cut.FindAll(".ev-roster-row")).TextContent);
+        Assert.Equal(["Present", "No-show"], ButtonsIn(cut.Find(".ev-roster-row")));
     }
 
     [Fact]
     public async Task WhoCame_FlagOn_ASwitchMarksThePending_AndTheCounterReadsTheRoster()
     {
-        WhoCameFlag(true);
         var (id, tenantId, _) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending);
 
         var cut = OpenConductSheet(id, tenantId);
@@ -6966,7 +7004,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task WhoCame_FlagOn_APresentStudentWhoOwes_ShowsTheAmount_AndAcceptRecordsCashOnTheBooking()
     {
-        WhoCameFlag(true);
         var booking = Guid.NewGuid();
         var (id, tenantId, _) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present, booking);
         var part = _attendanceClient.NextRoster!.Rows[0].PartId;
@@ -6984,7 +7021,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public void WhoCame_FlagOn_APendingStudentWhoOwes_ShowsNoUnpaidLine_BeforeTheyCame()
     {
-        WhoCameFlag(true);
         var (id, tenantId, _) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending, Guid.NewGuid());
         var part = _attendanceClient.NextRoster!.Rows[0].PartId;
         Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new FakeWalkInPaymentClient
@@ -7001,7 +7037,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task WhoCame_FlagOn_TheDockKeyEveryoneCame_MarksAll_AndDoneLeavesTheSheet()
     {
-        WhoCameFlag(true);
         var (id, tenantId, _) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending);
 
         var cut = OpenConductSheet(id, tenantId);
@@ -7018,7 +7053,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task WhoCame_FlagOn_Done_SaysMarkedInAToast_AndItsUndoTakesBackTheMarksOfThisVisit()
     {
-        WhoCameFlag(true);
         var (id, tenantId, first) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending);
         var second = Guid.NewGuid();
         FlowOS.Web.Attendance.RosterRowDto Row(Guid actor, string name, FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment f)
@@ -7048,7 +7082,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public void WhoCame_FlagOn_EveryoneMarked_TheDockIsTheOneKeyThatSealsTheClass()
     {
-        WhoCameFlag(true);
         var (id, tenantId, _) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present);
 
         var cut = OpenConductSheet(id, tenantId);
@@ -7063,7 +7096,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public void WhoCame_FlagOn_SomeoneStillPending_TheDockKeepsBackEveryoneCameAndDone()
     {
-        WhoCameFlag(true);
         var (id, tenantId, _) = WhoCameClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending);
 
         var cut = OpenConductSheet(id, tenantId);
@@ -7091,7 +7123,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public void WhoCame_FlagOn_TheOrganizerIsTheFirstRow_SwitchOn_NoButtons_AndTheCounterCountsStudentsOnly()
     {
-        WhoCameFlag(true);
         var (id, tenantId, host) = WhoCameWithHost();
 
         var cut = OpenConductSheet(id, tenantId, host);
@@ -7109,7 +7140,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task WhoCame_FlagOn_Done_WritesTheOrganizersSwitch_AndEveryoneCameLeavesItAlone()
     {
-        WhoCameFlag(true);
         var (id, tenantId, host) = WhoCameWithHost();
 
         var cut = OpenConductSheet(id, tenantId, host);
@@ -7128,7 +7158,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task WhoCame_FlagOn_TheOrganizerSwitchedOff_IsWrittenAsTheirOwnDecline()
     {
-        WhoCameFlag(true);
         var (id, tenantId, host) = WhoCameWithHost();
 
         var cut = OpenConductSheet(id, tenantId, host);
@@ -7147,7 +7176,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public void WhoCame_FlagOn_ATeacherHoldingAnotherPersonsClass_SeesTheOrganizerByNameWithoutASwitch()
     {
-        WhoCameFlag(true);
         var (id, tenantId, _) = WhoCameWithHost();
 
         var cut = OpenConductSheet(id, tenantId);
@@ -7158,20 +7186,21 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".flow-switch"));
     }
 
+    // A student has no «Не з'явився» on the sheet any more (the switch is present or not); the part that is still ruled absent by the host is the teacher's own.
     [Fact]
     public async Task ConductSheet_MarkAbsent_CallsRecordPartNotFulfilled()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        var studentActorId = Guid.NewGuid();
+        var teacherActorId = Guid.NewGuid();
         _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
         [
-            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, studentActorId, "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Teacher, teacherActorId, "Ірина Вчитель", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
         ], []);
 
         var cut = OpenConductSheet(id, tenantId);
-        cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Ірина Вчитель", cut.Markup));
 
         var absentButton = cut.FindAll("button").First(b => b.TextContent.Contains("No-show") && b.ClassName != null && b.ClassName.Contains("ev-roster-btn"));
         await cut.InvokeAsync(() => absentButton.Click());
@@ -7210,10 +7239,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
         ], []);
         var cut = OpenConductSheetInTheFeed(id, tenantId);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Present")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".wcl-row .flow-switch")));
         var before = _bookingChangedCalls;
 
-        cut.FindAll("button").Single(b => b.TextContent.Contains("Present")).Click();
+        cut.Find(".wcl-row .flow-switch").Click();
 
         cut.WaitForAssertion(() => Assert.Equal(before + 1, _bookingChangedCalls));
     }
@@ -7230,11 +7259,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ], []);
         _attendanceClient.NextActionResult = FlowOS.Web.Attendance.RosterActionResult.Success();
         var cut = OpenConductSheetInTheFeed(id, tenantId);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Present")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".wcl-row .flow-switch")));
         var before = _bookingChangedCalls;
         _attendanceClient.NextActionResult = FlowOS.Web.Attendance.RosterActionResult.Failed("attendance.refused");
 
-        cut.FindAll("button").Single(b => b.TextContent.Contains("Present")).Click();
+        cut.Find(".wcl-row .flow-switch").Click();
 
         cut.WaitForAssertion(() => Assert.Equal(1, _attendanceClient.RecordStudentPresentCalls));
         Assert.Equal(before, _bookingChangedCalls);
