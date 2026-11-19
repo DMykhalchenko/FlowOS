@@ -40,6 +40,7 @@ public sealed class MonobankCallbackApplierLogTests
         var now = Day;
 
         MonobankCallbackApplier.ApplyPaymentStatus(payment, "failure", "63", "{}", true, now, logger, "inv-1");
+        payment.LapseAfterFailure(now.AddMinutes(1));
         MonobankCallbackApplier.ApplyPaymentStatus(payment, "success", null, "{}", true, now.AddMinutes(3), logger, "inv-1");
 
         var failure = Assert.Single(logger.Lines, l => l.Text.Contains("reported failure", StringComparison.Ordinal));
@@ -52,6 +53,22 @@ public sealed class MonobankCallbackApplierLogTests
         var late = Assert.Single(logger.Lines, l => l.Level == LogLevel.Warning && l.Text.Contains("AFTER payment", StringComparison.Ordinal));
         Assert.Contains("Failed at", late.Text, StringComparison.Ordinal);
         Assert.Contains("63", late.Text, StringComparison.Ordinal);
+    }
+
+    // #10908 — inside the grace window the success completes the payment, and the line says how long after the failure.
+    [Fact]
+    public void ASuccessInsideTheGrace_SaysItCompletedAndHowLongAfterTheFailure()
+    {
+        var logger = new CapturingLogger();
+        var payment = AMonobankPayment(TenantId.New(), "inv-g");
+        var now = Day;
+
+        MonobankCallbackApplier.ApplyPaymentStatus(payment, "failure", "63", "{}", true, now, logger, "inv-g");
+        MonobankCallbackApplier.ApplyPaymentStatus(payment, "success", null, "{}", true, now.AddMinutes(3), logger, "inv-g");
+
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+        var line = Assert.Single(logger.Lines, l => l.Level == LogLevel.Warning && l.Text.Contains("grace window had not elapsed", StringComparison.Ordinal));
+        Assert.Contains("00:03:00", line.Text, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -213,13 +213,14 @@ public sealed class PaymentTests
     // it also must not silently flip the row back to Completed: the Failed callback's consequences (seat
     // release, membership cancellation) already fired and cannot be walked back from here.
     [Fact]
-    public void MarkCompletedByMonobankAfterFailure_FromFailed_MovesToRefundOwedAndEmitsEvent()
+    public void MarkCompletedByMonobankAfterFailure_AfterTheGraceLapsed_MovesToRefundOwedAndEmitsEvent()
     {
         var p = Pending();
         p.AttachMonobankInvoice(new MonobankInvoiceId("inv_race"), "https://pay.monobank.ua/inv_race", Now);
         p.MarkFailedByMonobank("mono.decline", "{}", Now);
+        p.LapseAfterFailure(Now);
 
-        p.MarkCompletedByMonobankAfterFailure("{}", Now);
+        Assert.False(p.MarkCompletedByMonobankAfterFailure("{}", Now));
 
         Assert.Equal(PaymentStatus.RefundOwed, p.Status);
         Assert.Equal(RefundOwedReason.LateSettlementAfterFailure, p.RefundReason);
@@ -274,6 +275,7 @@ public sealed class PaymentTests
         var p = Pending();
         p.AttachMonobankInvoice(new MonobankInvoiceId("inv_rep"), "https://pay.monobank.ua/inv_rep", Now);
         p.MarkFailedByMonobank("mono.decline", "{}", Now);
+        p.LapseAfterFailure(Now);
 
         p.MarkCompletedByMonobankAfterFailure("{}", Now);
         p.MarkCompletedByMonobankAfterFailure("{}", Now); // replay — already moved on, must not throw or double-raise
@@ -285,12 +287,13 @@ public sealed class PaymentTests
     // #5886 — the LiqPay mirror of the MarkCompletedByMonobankAfterFailure block above (#5060's argument
     // applies verbatim on this rail too).
     [Fact]
-    public void MarkCompletedByLiqPayAfterFailure_FromFailed_MovesToRefundOwedAndEmitsEvent()
+    public void MarkCompletedByLiqPayAfterFailure_AfterTheGraceLapsed_MovesToRefundOwedAndEmitsEvent()
     {
         var p = Pending();
         p.MarkFailed("liqpay.decline", "{}", Now);
+        p.LapseAfterFailure(Now);
 
-        p.MarkCompletedByLiqPayAfterFailure("{}", Now);
+        Assert.False(p.MarkCompletedByLiqPayAfterFailure("{}", Now));
 
         Assert.Equal(PaymentStatus.RefundOwed, p.Status);
         Assert.Equal(RefundOwedReason.LateSettlementAfterFailure, p.RefundReason);
@@ -316,11 +319,55 @@ public sealed class PaymentTests
     {
         var p = Pending();
         p.MarkFailed("liqpay.decline", "{}", Now);
+        p.LapseAfterFailure(Now);
 
         p.MarkCompletedByLiqPayAfterFailure("{}", Now);
         p.MarkCompletedByLiqPayAfterFailure("{}", Now); // replay — already moved on, must not throw or double-raise
 
         Assert.Equal(PaymentStatus.RefundOwed, p.Status);
         Assert.Single(p.DomainEvents.OfType<LiqPayPaymentSettledAfterFailure>());
+    }
+
+    // #10908 — inside the grace window nothing the refusal implied has been undone, so the success is an ordinary Completed.
+    [Fact]
+    public void MarkCompletedByMonobankAfterFailure_InsideTheGrace_CompletesThroughTheOrdinaryPath()
+    {
+        var p = Pending();
+        p.AttachMonobankInvoice(new MonobankInvoiceId("inv_grace"), "https://pay.monobank.ua/inv_grace", Now);
+        p.MarkFailedByMonobank("mono.decline", "{}", Now);
+
+        Assert.True(p.MarkCompletedByMonobankAfterFailure("{}", Now.AddMinutes(4)));
+
+        Assert.Equal(PaymentStatus.Completed, p.Status);
+        Assert.Null(p.RefundReason);
+        Assert.Equal(Now.AddMinutes(4), p.CompletedAt);
+        Assert.Single(p.DomainEvents.OfType<MonobankPaymentCompleted>());
+        Assert.Empty(p.DomainEvents.OfType<MonobankPaymentSettledAfterFailure>());
+    }
+
+    [Fact]
+    public void MarkCompletedByLiqPayAfterFailure_InsideTheGrace_CompletesThroughTheOrdinaryPath()
+    {
+        var p = Pending();
+        p.MarkFailed("liqpay.decline", "{}", Now);
+
+        Assert.True(p.MarkCompletedByLiqPayAfterFailure("{}", Now.AddMinutes(4)));
+
+        Assert.Equal(PaymentStatus.Completed, p.Status);
+        Assert.Single(p.DomainEvents.OfType<PaymentCompleted>());
+        Assert.Empty(p.DomainEvents.OfType<LiqPayPaymentSettledAfterFailure>());
+    }
+
+    [Fact]
+    public void MarkCompletedByMonobankAfterFailure_InsideTheGrace_IsIdempotentOnRepeat()
+    {
+        var p = Pending();
+        p.AttachMonobankInvoice(new MonobankInvoiceId("inv_grace2"), "https://pay.monobank.ua/inv_grace2", Now);
+        p.MarkFailedByMonobank("mono.decline", "{}", Now);
+
+        p.MarkCompletedByMonobankAfterFailure("{}", Now);
+        Assert.False(p.MarkCompletedByMonobankAfterFailure("{}", Now)); // replay: already Completed, changes nothing
+
+        Assert.Single(p.DomainEvents.OfType<MonobankPaymentCompleted>());
     }
 }
