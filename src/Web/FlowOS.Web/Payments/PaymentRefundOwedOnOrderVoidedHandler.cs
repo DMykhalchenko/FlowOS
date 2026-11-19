@@ -53,18 +53,12 @@ public sealed class PaymentRefundOwedOnOrderVoidedHandler : IOutboxEventHandler
 
         // #5064 — COMMITTED PER ROW, not once for the whole loop: Payment now carries an xmin
         // concurrency token, so a row this handler also touches racing a webhook or a sweep must not roll
-        // back every OTHER row this same OrderVoided event legitimately marked RefundOwed. Idempotent
-        // outbox redelivery (at-least-once) is this handler's own retry mechanism, so a lost race is
-        // logged and skipped rather than reloaded inline — the next delivery attempt (or this same handler
-        // reacting to a later event) revisits the row.
+        // back every OTHER row this same OrderVoided event legitimately marked RefundOwed. A lost race is
+        // reloaded and judged by RefundOwedWriter (#10905): it neither drops the obligation nor leaves it to a
+        // redelivery that never comes.
         foreach (var payment in owed)
         {
-            payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, now);
-
-            if (!await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
-                _logger.LogInformation(
-                    "Payment {PaymentId} was settled by another writer while marking it RefundOwed after order {OrderId} voided; left as that writer settled it.",
-                    payment.Id, orderId.Value);
+            await RefundOwedWriter.MarkAsync(_payments, payment, RefundOwedReason.SettledAfterOrderVoided, now, _logger, cancellationToken).ConfigureAwait(false);
         }
     }
 
