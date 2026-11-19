@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
@@ -28,10 +29,13 @@ public sealed class RefundByChosenWayHandler
     private readonly ITenantPaymentPolicyRepository _policies;
     private readonly SettleRefundHandler _settleRefund;
     private readonly TimeProvider _clock;
+    private readonly ILogger<RefundByChosenWayHandler>? _logger;
 
     public RefundByChosenWayHandler(
-        IPaymentRepository payments, IOrderRepository orders, ITenantPaymentPolicyRepository policies, SettleRefundHandler settleRefund, TimeProvider clock)
+        IPaymentRepository payments, IOrderRepository orders, ITenantPaymentPolicyRepository policies, SettleRefundHandler settleRefund, TimeProvider clock,
+        ILogger<RefundByChosenWayHandler>? logger = null)
     {
+        _logger = logger;
         _payments = payments;
         _orders = orders;
         _policies = policies;
@@ -54,6 +58,13 @@ public sealed class RefundByChosenWayHandler
         var wholePayment = alreadyRefunded == 0 && amount == original.AmountKopecks;
 
         var way = RefundWay.Resolve(chosen, cashAccepted, wholePayment);
+
+        // #10905 — which way a refund goes is decided here from the studio's policy and the ledger; when a cash refund falls back to the charge's own
+        // rail, the reason is the answer to «why did it not go the way I chose».
+        _logger?.LogInformation(
+            "Refund of payment {OriginalPaymentId} (order {OrderId}, tenant {TenantId}) asked by {ActorId}: studio chose {Chosen} (cash accepted {CashAccepted}), whole payment {WholePayment}, resolved to {Way}{Fallback}.",
+            original.Id, original.OrderId, command.TenantId.Value, command.ActorId, chosen, cashAccepted, wholePayment, way.Way,
+            way.FallbackReason is null ? string.Empty : $" (fallback: {way.FallbackReason})");
         if (way.Way is not RefundDestination.Cash)
         {
             var refund = await _settleRefund.HandleAsync(
@@ -70,10 +81,17 @@ public sealed class RefundByChosenWayHandler
         if (original.Status is not PaymentStatus.RefundOwed)
             throw new InvalidOperationException(DomainErrorCodes.Payment.RefundRequiresRefundOwed);
 
+        // #10905 — a cash refund is recorded without a provider call, so a provider attempt still Pending on this order (outcome Unknown) is invisible to
+        // it; the count goes on the line so a later double refund can be explained.
+        var pendingAttempts = settlements.Count(p => p.Kind is SettlementKind.Refund && p.Status is PaymentStatus.Pending);
         original.MarkRefundedManually(command.Reason, command.ActorId, CashReference, _clock.GetUtcNow());
 
         if (!await _payments.TrySaveConcurrentlyAsync(original, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
+
+        _logger?.LogInformation(
+            "Cash refund recorded for payment {OriginalPaymentId} (order {OrderId}, tenant {TenantId}) by {ActorId}: {Amount} kopecks ({Reason}); {PendingAttempts} provider refund attempt(s) still Pending on the order.",
+            original.Id, original.OrderId, command.TenantId.Value, command.ActorId, amount, command.Reason, pendingAttempts);
 
         return new RefundByChosenWayResult(original, RefundDestination.Cash, null);
     }

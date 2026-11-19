@@ -5,6 +5,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
@@ -23,12 +24,15 @@ public sealed class SettleRefundHandler
     private readonly IPaymentRepository _payments;
     private readonly IOrderRepository _orders;
     private readonly IRefundProviderRegistry _refundProviders;
+    private readonly ILogger<SettleRefundHandler>? _logger;
 
-    public SettleRefundHandler(IPaymentRepository payments, IOrderRepository orders, IRefundProviderRegistry refundProviders)
+    public SettleRefundHandler(
+        IPaymentRepository payments, IOrderRepository orders, IRefundProviderRegistry refundProviders, ILogger<SettleRefundHandler>? logger = null)
     {
         _payments = payments;
         _orders = orders;
         _refundProviders = refundProviders;
+        _logger = logger;
     }
 
     public async Task<Payment> HandleAsync(SettleRefundCommand command, CancellationToken cancellationToken)
@@ -90,6 +94,12 @@ public sealed class SettleRefundHandler
         await _payments.AddAsync(attempt, cancellationToken).ConfigureAwait(false);
         await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
+        // #10905 — the row exists Pending BEFORE the provider is called; if the call then throws, this line is the only trace of why a refund
+        // attempt sits Pending (and holds the pending-refund slot) with no outcome.
+        _logger?.LogInformation(
+            "Refund attempt {AttemptId} for payment {OriginalPaymentId} (order {OrderId}, tenant {TenantId}, rail {Provider}) saved Pending: {Amount} of {Charge} kopecks, ref {ProviderOrderRef}, requested by {ActingParty} ({Reason}).",
+            attempt.Id, original.Id, original.OrderId, command.TenantId.Value, original.Provider, amount, original.AmountKopecks, attempt.ProviderOrderRef, command.ActingParty, command.Reason);
+
         // #4544 — through the order's payee, the party the charge itself ran through (DEC-094 rule 1).
         // #5057 — the rail picks the field it needs off this rather than being handed LiqPay's. The invoice
         // id is read from the ORIGINAL charge (a refund row never carries one, deliberately: two rows
@@ -107,6 +117,12 @@ public sealed class SettleRefundHandler
             .ConfigureAwait(false);
 
         ApplyRefundOutcome(attempt, original, alreadyRefunded, amount, result, command.Reason, now);
+
+        // #10905 — what the provider answered and what became of both rows. Unknown leaves the attempt Pending for the reconciler; ConfirmedRejected
+        // stores the failure code on the attempt only.
+        _logger?.LogInformation(
+            "Refund attempt {AttemptId} for payment {OriginalPaymentId} (order {OrderId}, tenant {TenantId}, rail {Provider}): provider outcome {Outcome}, failure code {FailureCode}; attempt {AttemptStatus}, original {OriginalStatus}.",
+            attempt.Id, original.Id, original.OrderId, command.TenantId.Value, original.Provider, result.Outcome, result.FailureCode, attempt.Status, original.Status);
 
         // #5064 — Payment now carries an xmin concurrency token: PaymentExpiryWorker or another
         // authoritative writer can settle `original` between our read above and this write. The provider
@@ -141,8 +157,17 @@ public sealed class SettleRefundHandler
             if (reloadedAttempt.IsSettleable)
                 ApplyRefundOutcome(reloadedAttempt, reloadedOriginal, alreadyRefunded, amount, result, command.Reason, now);
 
+            _logger?.LogWarning(
+                "Refund attempt {AttemptId} for payment {OriginalPaymentId} (tenant {TenantId}) lost a concurrency race after the provider answered {Outcome}; reapplied to the reloaded rows (attempt {AttemptStatus}, original {OriginalStatus}).",
+                attempt.Id, original.Id, command.TenantId.Value, result.Outcome, reloadedAttempt.Status, reloadedOriginal.Status);
+
             if (!await _payments.TrySaveConcurrentlyAsync([reloadedAttempt, reloadedOriginal], cancellationToken).ConfigureAwait(false))
+            {
+                _logger?.LogError(
+                    "Refund attempt {AttemptId} for payment {OriginalPaymentId} (tenant {TenantId}): the provider answered {Outcome} but the result could not be saved after a retry; the attempt stays as the database holds it.",
+                    attempt.Id, original.Id, command.TenantId.Value, result.Outcome);
                 throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
+            }
 
             return reloadedAttempt;
         }

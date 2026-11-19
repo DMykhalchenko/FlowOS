@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using Microsoft.Extensions.Logging;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -22,9 +23,11 @@ public sealed class DismissUnpaidOrderHandler
     private readonly IOrderRepository _orders;
     private readonly IPaymentRepository _payments;
     private readonly TimeProvider _clock;
+    private readonly ILogger<DismissUnpaidOrderHandler>? _logger;
 
-    public DismissUnpaidOrderHandler(IOrderRepository orders, IPaymentRepository payments, TimeProvider clock)
+    public DismissUnpaidOrderHandler(IOrderRepository orders, IPaymentRepository payments, TimeProvider clock, ILogger<DismissUnpaidOrderHandler>? logger = null)
     {
+        _logger = logger;
         _orders = orders;
         _payments = payments;
         _clock = clock;
@@ -44,5 +47,10 @@ public sealed class DismissUnpaidOrderHandler
         order.Void(settlements.Select(SettlementLine.From), ReasonCode, _clock.GetUtcNow());
 
         await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // #10905 — a void decision over an order; a payment attempt still Pending on it (an online or terminal checkout in flight) is not refused by Order.Void.
+        _logger?.LogInformation(
+            "Order {OrderId} (tenant {TenantId}) dismissed by {ActingParty} ({Reason}); {PendingAttempts} payment attempt(s) still Pending on it.",
+            command.OrderId, command.TenantId.Value, command.ActingParty, ReasonCode, settlements.Count(p => p.Status is PaymentStatus.Pending));
     }
 }
