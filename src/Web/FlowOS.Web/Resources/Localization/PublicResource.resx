@@ -9014,4 +9014,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Membership.Issue.Failed" xml:space="preserve">
     <value>The membership could not be issued. Try again.</value>
   </data>
+  <data name="Membership.Plans.BackMenu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
 </root>
