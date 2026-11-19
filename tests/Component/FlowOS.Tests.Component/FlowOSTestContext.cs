@@ -386,6 +386,9 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader>(
             new FakeDisciplineTaxonomyReader());
 
+        // #10828 layer 6c — the teacher's disciplines page is the board alone now (the flag and the flat body are gone), so every page test that opens it needs the detail client.
+        Services.TryAddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPractitionerDisciplineDetailClient>());
+
         // DiscoverPage and FlowFeed inject IActiveFeedStore; register a no-op stub so
         // components render without requiring the real StudentFeedSource → IStudentClient chain.
         Services.AddScoped<IActiveFeedStore, NullActiveFeedStore>();

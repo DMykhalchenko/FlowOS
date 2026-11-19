@@ -134,10 +134,10 @@ public sealed class SettingsPageGatesTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.True(shell.HardGateActive));
         // The teacher's «Дисципліни» lives in «Меню» on the boards, so it has no row: the gate shuts every row.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<TeacherDisciplinesSettingsBody>()));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<TeacherDisciplinesBoard>()));
         Assert.Equal(cut.FindAll(".sgl-row").Count, cut.FindAll(".sgl-row.is-locked").Count);
         // The gate's one manual action: it activates the profile, so it is the only save key on the page.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".settings-save-row")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".tdb-save-row")));
 
         cut.Instance.Dispose();
 
