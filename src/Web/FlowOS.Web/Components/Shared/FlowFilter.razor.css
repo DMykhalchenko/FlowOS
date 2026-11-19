@@ -58,7 +58,8 @@
 @media (min-width: 768px) {
     .ff-row {
         position: relative;
-        z-index: 31;
+        /* Page content that a pill's popover must stand above — but BELOW the overlays: scrim 27, sheet and panel 28, the dock's band 29–31. At 31 the row's line was drawn over the side panel (#10828 layer 3c, found on staging 19.11). */
+        z-index: 26;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
