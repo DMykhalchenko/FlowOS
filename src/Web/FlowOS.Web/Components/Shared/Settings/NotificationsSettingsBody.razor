@@ -319,7 +319,7 @@ else
     {
         <p class="flow-inline-message flow-inline-message-error" role="status">@_message</p>
     }
-    @if (_types.Count == 0 && _channelRows.Count == 0 && ShowsAccountExtras)
+    @if (_types.Count == 0 && _channelRows.Count == 0 && ShowsAccountExtras && _typesOpen)
     {
         @* #2678 — AND THIS NOTE SHRINKS AGAIN, which is the point of writing them this way.
            #2659 put a sentence here saying no channel could reach a teacher. #1967 built the Email sender and

@@ -240,8 +240,18 @@ a.ns-menu-item { text-decoration: none; color: var(--take-ink); }
     cursor: pointer;
 }
 
+.ns-back,
 .ns-types-title {
-    margin: 0 0 4px;
+    margin-inline-start: 16px;
+}
+
+.ns-types-title + .ns-gate-hint {
+    margin-bottom: 12px;
+}
+
+.ns-types-title {
+    margin-top: 0;
+    margin-bottom: 4px;
     font-family: var(--serif);
     font-size: 28px;
     font-weight: 500;
