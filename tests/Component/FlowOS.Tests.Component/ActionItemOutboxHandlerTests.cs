@@ -238,6 +238,21 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         Assert.All(await AllAsync(), item => Assert.Equal(ActionItemStatus.Done, item.Status));
     }
 
+    // #10901 — the late-settlement event, its replay and the PaymentRefundOwed of the same payment all name one subject: one item, never two.
+    [Fact]
+    public async Task TheSamePaymentOwedByTwoEventsAndAReplay_IsOneItem()
+    {
+        var payment = PaymentId.New();
+        var late = new MonobankPaymentSettledAfterFailure(Studio, payment, "order-1", new MonobankInvoiceId("inv-1"), "monobank.provider_failed", Now);
+        var handler = new PaymentMonobankSettledAfterFailureActionItemHandler(Create(), _time);
+
+        await SendAsync(handler, late);
+        await SendAsync(handler, late);
+        await SendAsync(new PaymentRefundOwedActionItemHandler(Create(), _time), new PaymentRefundOwed(Studio, payment, "order-1", "payment.late_settlement_after_failure", Now));
+
+        Assert.Single(await AllAsync());
+    }
+
     [Fact]
     public async Task ARefundConfirmedForSomeOtherCharge_ClosesNothing()
     {

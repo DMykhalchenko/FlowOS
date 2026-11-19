@@ -105,6 +105,11 @@ public interface IPaymentRepository
     // and a checkout the client sat on for an hour before being declined has not thereby used its grace up.
     Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken cancellationToken);
 
+    // #10901 — every tenant's payments that are RefundOwed, oldest first, for the backfill that makes sure each has the studio's «refund owed»
+    // action item. Cross-tenant like the sweeps above: a platform job with no tenant in context, reading the row's own state only. Paged by
+    // skip/take over a stable order (RefundOwedAt, then id), so a tick walks the whole set in batches instead of reading it at once.
+    Task<IReadOnlyList<Payment>> GetRefundOwedAsync(int skip, int take, CancellationToken cancellationToken);
+
     // #5053 — every tenant's Pending monobank CHARGES whose invoice has outlived the provider's own
     // validity window, for MonobankInvoiceReconciliationWorker's status re-query. Cross-tenant for the
     // same reason as the three sweeps above: the sweep is a platform job with no tenant in context, and

@@ -161,6 +161,7 @@ file sealed class FakePaymentRepository : IPaymentRepository
                     || (p.Status == PaymentStatus.Expired
                         && p.ExpiredAt is not null && p.ExpiredAt >= expiredNotBefore)))
             .OrderBy(p => p.CreatedAt).Take(take).ToList());
+    public Task<IReadOnlyList<Payment>> GetRefundOwedAsync(int skip, int take, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<Payment>> GetLapsedFailuresAsync(DateTimeOffset failedBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store
             .Where(p => p.Status == PaymentStatus.Failed && p.FailureLapsedAt is null
