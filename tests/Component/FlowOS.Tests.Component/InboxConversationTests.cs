@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.LiveSignals;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Components.Pages.Notifications;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Conversations;
 using FlowOS.Web.LiveSignals;
 using Microsoft.AspNetCore.Components;
@@ -425,6 +426,35 @@ public sealed class InboxConversationTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Flow Studio", cut.Find("textarea.ic-field").GetAttribute("value"), StringComparison.Ordinal));
         Assert.Null(_client.LastSend);
+    }
+
+    // A conversation as a PERSON has no space to name: the starter then greets by the recipient's name, and the draft carries no raw {{space}}.
+    [Fact]
+    public void TheStarter_InAConversationAsAPerson_NamesTheRecipient_NotASpace()
+    {
+        Thread(Header(), Msg("a"));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ic-tpl")));
+
+        cut.Find("button.ic-tpl").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tp-starter .tp-pick")));
+        cut.Find(".tp-starter .tp-pick").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Ірина Мороз", cut.Find("textarea.ic-field").GetAttribute("value"), StringComparison.Ordinal));
+        Assert.DoesNotContain("{{", cut.Find("textarea.ic-field").GetAttribute("value"), StringComparison.Ordinal);
+    }
+
+    // The starter fits a conversation with a person, not every place the panel is used (the team chat, a message to everyone booked on a class): a panel that
+    // is not told so shows the plain empty line. The control for the conversation tests above, which do show it.
+    [Fact]
+    public void ThePanel_WithoutTheStarterSwitch_OffersNoStarter_AndSaysItIsEmpty()
+    {
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(p => p
+            .Add(x => x.Value, Task.FromResult(new AuthenticationState(_user)))
+            .AddChildContent<TemplatesPanel>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tp-empty")));
+        Assert.Empty(cut.FindAll(".tp-starter"));
     }
 
     [Fact]

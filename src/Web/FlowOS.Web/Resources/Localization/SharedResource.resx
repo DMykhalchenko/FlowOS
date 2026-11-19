@@ -2543,6 +2543,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Templates.StarterBody" xml:space="preserve">
     <value>Glad to have you at {{space}}! If you have any questions, write here.</value>
   </data>
+  <data name="Templates.StarterBodyPerson" xml:space="preserve">
+    <value>Hello, {{name}}! Welcome. If you have any questions, write here.</value>
+  </data>
+  <data name="Templates.Empty" xml:space="preserve">
+    <value>No templates yet. Make the first — it becomes the draft of a message.</value>
+  </data>
   <data name="Templates.New" xml:space="preserve">
     <value>+ New template</value>
   </data>
