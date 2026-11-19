@@ -32,3 +32,32 @@ public sealed class PhoneCityOrderTests
     public void TheSameCityFromTwoSources_LeadsOnce() =>
         Assert.Equal(["Київ", "Дніпро", "Львів", "Одеса"], PhoneCityOrder.Order(Cities, "Київ", "Kyiv", "Kiev"));
 }
+
+// #10923 — the IP city arrives as the proxy's CF-IPCity header (the owner turned the Cloudflare transform on for flowos.in.ua, not for staging); a missing header is the ordinary case and adds nothing.
+public sealed class VisitorCityHintTests
+{
+    [Fact]
+    public void TheHeaderIsRead_WhenItIsThere()
+    {
+        var context = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        context.Request.Headers[VisitorCityHint.HeaderName] = " Kyiv ";
+
+        Assert.Equal("Kyiv", new VisitorCityHint(new Microsoft.AspNetCore.Http.HttpContextAccessor { HttpContext = context }).Value);
+    }
+
+    [Fact]
+    public void NoHeader_OrNoRequest_IsNull()
+    {
+        Assert.Null(new VisitorCityHint(new Microsoft.AspNetCore.Http.HttpContextAccessor { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() }).Value);
+        Assert.Null(new VisitorCityHint(new Microsoft.AspNetCore.Http.HttpContextAccessor()).Value);
+    }
+
+    [Fact]
+    public void ABlankHeader_IsNull()
+    {
+        var context = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        context.Request.Headers[VisitorCityHint.HeaderName] = "  ";
+
+        Assert.Null(new VisitorCityHint(new Microsoft.AspNetCore.Http.HttpContextAccessor { HttpContext = context }).Value);
+    }
+}
