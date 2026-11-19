@@ -382,7 +382,7 @@ public sealed class PaymentHostNotificationHandlerTests
         var parameters = built.Attempted[0].Parameters;
         Assert.Equal("Ранкова хатха", parameters["ClassName"]);
         Assert.Equal(
-            NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, slot.Id.Value, booking.Id.Value),
+            NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, slot.Id.Value),
             parameters[NotificationParameterKeys.TargetRoute]);
     }
 

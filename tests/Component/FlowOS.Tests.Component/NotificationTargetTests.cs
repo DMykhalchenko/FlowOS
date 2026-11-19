@@ -78,20 +78,24 @@ public sealed class NotificationTargetTests
 
         Assert.Equal(
             $"/me/event/{slot}",
-            NotificationTarget.Resolve(templateKey, NotificationTarget.ForBookingHost(BookingHostRecipientKind.LinkedInstructor, slot, booking)));
+            NotificationTarget.Resolve(templateKey, NotificationTarget.ForBookingHost(BookingHostRecipientKind.LinkedInstructor, slot)));
 
         Assert.Equal(
-            $"/me/feed?group={FeedGroupPolicy.BookingsId}&item={booking}",
-            NotificationTarget.Resolve(templateKey, NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, slot, booking)));
+            $"/me/feed?group={FeedGroupPolicy.StudioId}&event={slot}",
+            NotificationTarget.Resolve(templateKey, NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, slot)));
     }
 
-    // #6345 — a host notification with no booking behind it (a walk-in marked present on the roster) still
-    // lands on the studio's «Бронювання», just without a row to open.
+    // The tenant host's destination is the class itself over the host's «Розклад» — not the «Бронювання» cell, which no ring holds for a host (#8329, #10828 layer 5).
     [Fact]
-    public void TheTenantHostsDestination_WithNoBooking_IsTheBookingsCell()
-        => Assert.Equal(
-            $"/me/feed?group={FeedGroupPolicy.BookingsId}",
-            NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, Guid.NewGuid()));
+    public void TheTenantHostsDestination_IsTheClassOverTheSchedule_NotTheBookingsCell()
+    {
+        var slot = Guid.NewGuid();
+
+        var target = NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, slot);
+
+        Assert.Equal($"/me/feed?group={FeedGroupPolicy.StudioId}&event={slot}", target);
+        Assert.DoesNotContain(FeedGroupPolicy.BookingsId, target, StringComparison.Ordinal);
+    }
 
     // #6345 — the event a notification is about is stored by the handler that knows the slot, and it wins
     // over the surface-level answer the key gives. The key's own answer stays for rows written before.
@@ -152,7 +156,7 @@ public sealed class NotificationTargetTests
     {
         foreach (var kind in Enum.GetValues<BookingHostRecipientKind>())
         {
-            var target = NotificationTarget.ForBookingHost(kind, Guid.NewGuid(), Guid.NewGuid());
+            var target = NotificationTarget.ForBookingHost(kind, Guid.NewGuid());
             Assert.StartsWith("/", target, StringComparison.Ordinal);
             Assert.Equal(target, NotificationTarget.Resolve("booking.host_notified", target));
         }

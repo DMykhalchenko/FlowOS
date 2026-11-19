@@ -157,6 +157,14 @@ public sealed class PaymentRepository : IPaymentRepository
             .Take(take)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Payment>> GetRefundOwedAsync(int skip, int take, CancellationToken cancellationToken)
+        => await _db.Payments
+            .Where(p => p.Status == PaymentStatus.RefundOwed)
+            .OrderBy(p => p.RefundOwedAt).ThenBy(p => p.Id)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(
         DateTimeOffset createdBefore, int take, CancellationToken cancellationToken)
         => await _db.Payments

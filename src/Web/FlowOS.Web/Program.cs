@@ -542,6 +542,8 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.TeacherInvitationRe
     "relationships-teacher-invitation-retention", FlowOS.Web.Relationships.TeacherInvitationRetentionWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.NotificationRetentionWorker>(
     "notifications-retention", FlowOS.Web.Notifications.NotificationRetentionWorker.SweepInterval);
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.RefundOwedActionItemBackfillWorker>(
+    "refund-owed-action-item-backfill", FlowOS.Web.Notifications.ActionItems.RefundOwedActionItemBackfillWorker.SweepInterval);
 builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<IInstructorInvitationClient, InstructorInvitationClient>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.ILeaderInviteClient, FlowOS.Web.Practitioner.LeaderInviteClient>();

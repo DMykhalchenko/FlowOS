@@ -56,7 +56,13 @@ public sealed class ReconcileStuckRefundsHandler
             // wrong account returns "no such transaction", which reads exactly like a rejected refund.
             var order = await _orders.FindAsync(attempt.OrderId, attempt.TenantId, cancellationToken).ConfigureAwait(false);
             if (order is null)
+            {
+                // #10905 — skipped every sweep until the stale-pending sweep expires the row; without a line the attempt looks like nothing is happening.
+                _logger.LogWarning(
+                    "Refund attempt {AttemptId} (original {OriginalId}, tenant {TenantId}, rail {Rail}) not reconciled: its order {OrderId} was not found.",
+                    attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.TenantId.Value, attempt.Provider, attempt.OrderId);
                 continue;
+            }
 
             // #5054 — asked of the rail that took the money, read off the ATTEMPT rather than the original:
             // CreateRefundAttempt copies the charge's Provider onto the refund row, so this is answerable
@@ -190,7 +196,8 @@ public sealed class ReconcileStuckRefundsHandler
         if (await _payments.TrySaveConcurrentlyAsync(touched, cancellationToken).ConfigureAwait(false))
         {
             _logger.LogInformation(
-                "Refund attempt {PaymentId} was re-queried and resolved as {Outcome}.", attempt.Id, result.Outcome);
+                "Refund attempt {PaymentId} (original {OriginalId}, order {OrderId}, tenant {TenantId}, rail {Rail}) was re-queried and resolved as {Outcome}, failure code {FailureCode}: attempt {AttemptStatus}, original {OriginalStatus}.",
+                attempt.Id, original?.Id, attempt.OrderId, attempt.TenantId.Value, attempt.Provider, result.Outcome, result.FailureCode, attempt.Status, original?.Status);
             return true;
         }
 
@@ -225,8 +232,8 @@ public sealed class ReconcileStuckRefundsHandler
         }
 
         _logger.LogInformation(
-            "Refund attempt {PaymentId} was re-queried and resolved as {Outcome} (after one concurrency retry).",
-            attempt.Id, result.Outcome);
+            "Refund attempt {PaymentId} (order {OrderId}, tenant {TenantId}, rail {Rail}) was re-queried and resolved as {Outcome} (after one concurrency retry): attempt {AttemptStatus}.",
+            attempt.Id, attempt.OrderId, attempt.TenantId.Value, attempt.Provider, result.Outcome, reloadedAttempt.Status);
         return true;
     }
 

@@ -239,7 +239,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
             parameters["ClassName"] = slot.Title;
 
         parameters[NotificationParameterKeys.TargetRoute] =
-            NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, slot.Id.Value, bookingId);
+            NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, slot.Id.Value);
     }
 
     // The four settlement events share this prefix; each adds members of its own (a Method, an InvoiceId)

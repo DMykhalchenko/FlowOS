@@ -141,7 +141,7 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
 
         // #4139 — the destination, from the branch that resolved this recipient. Same rule as the booking
         // sibling, and shared through the same resolver so the two cannot answer it differently.
-        var target = NotificationTarget.ForBookingHost(resolved.Value.Kind, payload.SlotId.Value, payload.BookingId.Value);
+        var target = NotificationTarget.ForBookingHost(resolved.Value.Kind, payload.SlotId.Value);
 
         // #3893 — ask which channels can actually reach this person BEFORE writing a row. A channel they
         // never connected produced a request that could only fail, three retries deep, on every single

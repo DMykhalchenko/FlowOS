@@ -15,8 +15,8 @@ public sealed class FeedNotificationCellsTests
     private static UnreadNotificationRef N(string template, string correlation, Guid? tenant = null, string? route = null) =>
         new(Guid.NewGuid(), tenant ?? Studio, template, correlation, route);
 
-    private static readonly string BookingsRoute = NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, Guid.NewGuid(), Guid.NewGuid());
-    private static readonly string InstructorRoute = NotificationTarget.ForBookingHost(BookingHostRecipientKind.LinkedInstructor, Guid.NewGuid(), Guid.NewGuid());
+    private static readonly string BookingsRoute = NotificationTarget.ForBookingHost(BookingHostRecipientKind.TenantHost, Guid.NewGuid());
+    private static readonly string InstructorRoute = NotificationTarget.ForBookingHost(BookingHostRecipientKind.LinkedInstructor, Guid.NewGuid());
 
     [Fact]
     public void ANotificationCountsOnTheCellItsCardOpens()
