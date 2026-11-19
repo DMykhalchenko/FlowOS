@@ -87,4 +87,24 @@ public sealed class DomainEventTrailTests
 
         Assert.Empty(logger.Lines);
     }
+
+    // The control that can answer «no»: a save that never commits leaves no line, and the events it drained do not surface in a later save.
+    [Fact]
+    public async Task ASaveThatDoesNotCommit_LogsNothing_NorInTheNextSave()
+    {
+        var logger = new CapturingLogger();
+        await using var db = Build(logger);
+        var widget = new Widget { TenantId = TenantId.New() };
+        widget.Raise(new Paid(widget.Id));
+        db.Widgets.Add(widget);
+
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.SaveChangesAsync(cancelled.Token));
+
+        db.Widgets.Add(new Widget { TenantId = TenantId.New() });
+        await db.SaveChangesAsync();
+
+        Assert.Empty(logger.Lines);
+    }
 }

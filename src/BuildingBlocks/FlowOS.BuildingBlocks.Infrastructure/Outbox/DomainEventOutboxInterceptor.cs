@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Data.Common;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Events;
@@ -26,7 +27,7 @@ namespace FlowOS.BuildingBlocks.Infrastructure.Outbox;
 // transaction. If the aggregate's commit fails, no event exists. An in-process dispatcher after
 // SaveChanges cannot say that — it fires on work that may still roll back, or fails to fire on work
 // that committed.
-public sealed class DomainEventOutboxInterceptor : ISaveChangesInterceptor
+public sealed class DomainEventOutboxInterceptor : ISaveChangesInterceptor, IDbTransactionInterceptor
 {
     private readonly TimeProvider _clock;
     private readonly ILogger<DomainEventOutboxInterceptor>? _logger;
@@ -44,16 +45,47 @@ public sealed class DomainEventOutboxInterceptor : ISaveChangesInterceptor
         _logger = logger;
     }
 
+    // SavedChanges fires when the SAVE finished, which is the commit only when the save owned its transaction. Under an outer explicit transaction
+    // (the slot-capacity lock in BookingRepository, the PaymentsDbContext lock) the save is done but nothing has committed yet and the unit of work
+    // may still roll back — so a context with a current transaction keeps its trail until TransactionCommitted, and drops it on rollback.
     public int SavedChanges(SaveChangesCompletedEventData eventData, int result)
     {
-        LogCommitted(eventData.Context);
+        if (eventData.Context?.Database.CurrentTransaction is null)
+            LogCommitted(eventData.Context);
+
         return result;
     }
 
     public ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
     {
-        LogCommitted(eventData.Context);
+        if (eventData.Context?.Database.CurrentTransaction is null)
+            LogCommitted(eventData.Context);
+
         return ValueTask.FromResult(result);
+    }
+
+    public void TransactionCommitted(DbTransaction transaction, TransactionEndEventData eventData) => LogCommitted(eventData.Context);
+
+    public Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+    {
+        LogCommitted(eventData.Context);
+        return Task.CompletedTask;
+    }
+
+    public void TransactionRolledBack(DbTransaction transaction, TransactionEndEventData eventData) => Forget(eventData.Context);
+
+    public Task TransactionRolledBackAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+    {
+        Forget(eventData.Context);
+        return Task.CompletedTask;
+    }
+
+    public void TransactionFailed(DbTransaction transaction, TransactionErrorEventData eventData) => Forget(eventData.Context);
+
+    public Task TransactionFailedAsync(DbTransaction transaction, TransactionErrorEventData eventData, CancellationToken cancellationToken = default)
+    {
+        Forget(eventData.Context);
+        return Task.CompletedTask;
     }
 
     public void SaveChangesFailed(DbContextErrorEventData eventData) => Forget(eventData.Context);
