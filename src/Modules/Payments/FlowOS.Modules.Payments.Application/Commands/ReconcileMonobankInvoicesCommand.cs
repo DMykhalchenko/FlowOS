@@ -208,12 +208,22 @@ public sealed class ReconcileMonobankInvoicesHandler
             return FailedPaymentCheck.Unknown;
         }
 
-        if (result.Status != "success")
+        if (result.Status is "failure" or "reversed" or "expired")
         {
             _logger.LogInformation(
                 "Monobank invoice {InvoiceId} reports {Status} for refused payment {PaymentId} (tenant {TenantId}); nothing paid, the lapse proceeds.",
                 invoiceId.Value, result.Status, payment.Id, payment.TenantId.Value);
             return FailedPaymentCheck.StillFailed;
+        }
+
+        // created / processing / hold: a retry on the same invoice is IN FLIGHT, and an unrecognised word says nothing — lapsing now would release the seat
+        // under a payment that may be about to land. The invoice's own validity bounds the wait (it ends as expired or failure), so this cannot hold a row for good.
+        if (result.Status != "success")
+        {
+            _logger.LogInformation(
+                "Monobank invoice {InvoiceId} reports {Status} for refused payment {PaymentId} (tenant {TenantId}): a retry may be in flight; the lapse is deferred a tick.",
+                invoiceId.Value, result.Status, payment.Id, payment.TenantId.Value);
+            return FailedPaymentCheck.Unknown;
         }
 
         _logger.LogWarning(

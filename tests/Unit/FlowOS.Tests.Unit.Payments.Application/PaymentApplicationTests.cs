@@ -3878,6 +3878,27 @@ public sealed class PaymentApplicationTests
         Assert.NotNull(payment.FailureLapsedAt);
     }
 
+    // Tesseract's review of #10916 — a retry on the same invoice that is still in flight (created / processing / hold) must not be lapsed under: the seat would be released
+    // beneath a payment that may be about to land. An unrecognised word is no claim either. Both defer the lapse a tick.
+    [Theory]
+    [InlineData("created")]
+    [InlineData("processing")]
+    [InlineData("hold")]
+    [InlineData("some_new_status")]
+    public async Task ARefusedMonobankInvoice_WithARetryStillInFlight_IsNotLapsedThisTick(string status)
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await ARefusedMonobankInvoiceAsync(repo, orders, $"mono-in-flight-{status}");
+        var api = new FakeMonobankApiClient { StatusResult = new MonobankInvoiceStatusResult(status, null, "{}") };
+
+        var lapsed = await Lapse(repo, orders, api).HandleAsync(LapseSweepLater(), CancellationToken.None);
+
+        Assert.Equal(0, lapsed);
+        Assert.Equal(PaymentStatus.Failed, payment.Status);
+        Assert.Null(payment.FailureLapsedAt);
+    }
+
     // Unknown is not a claim: a status query that reached nobody says nothing about the invoice, and lapsing on it is the answer that cannot be walked back.
     [Fact]
     public async Task ARefusedMonobankInvoice_WhenMonobankCannotBeReached_IsNotLapsedThisTick_ButIsOnTheNext()
