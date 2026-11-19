@@ -35,8 +35,9 @@ public sealed class FlowSegmentedGlideCssGuardTests
         var pill = Regex.Match(css, @"\.seg-pill\s*\{([^}]*)\}").Groups[1].Value;
 
         Assert.Contains("box-shadow: var(--key-raise)", pill);
-        Assert.Contains("left: var(--seg-x, calc(4px + var(--seg-i)", pill);   // #10923: the measured place first, the equal slot as the first frame
-        Assert.Contains("width: var(--seg-w, calc(", pill);
+        Assert.Contains("left: var(--seg-x)", pill);
+        Assert.Contains("--seg-x: calc(4px + var(--seg-i)", css);   // #10923: the measured place first, the equal slot as the first frame
+        Assert.Contains("width: var(--seg-w)", pill);
         Assert.Contains("transition: left var(--dur-panel) var(--ease-spring)", pill);   // not a transform: its face is a fixed gradient, and a fixed background under a transform is drawn from the element (D52-K6e)
         Assert.DoesNotContain("transform", pill);
         Assert.Matches(@"--seg-i:\s*5;", css);

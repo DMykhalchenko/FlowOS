@@ -222,15 +222,10 @@
     box-sizing: border-box;
     /* #10923 (boards PractitionersPhone / PractitionersPhoneDark): the card key of the public catalogue is the TONAL key — a green wash, a 1 px green line, green ink — not the solid dark-green fill of the
        dock key (D52-K1 is the action panel and dock, and says nothing about this card). */
-    border: 1px solid rgba(88, 115, 58, .6);
-    background: rgba(110, 140, 74, .24);
+    border: 1px solid var(--take-pill-line);
+    background: var(--take-pill-bg);
     color: var(--take-ink);
     text-decoration: none;
-}
-
-:root[data-theme="dark"] .cc-key {
-    border-color: rgba(136, 165, 95, .6);
-    background: rgba(136, 165, 95, .2);
 }
 
 .cc-key-main {
