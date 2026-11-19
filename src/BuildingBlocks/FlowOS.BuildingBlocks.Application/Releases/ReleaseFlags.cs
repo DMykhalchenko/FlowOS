@@ -222,14 +222,6 @@ public static class ReleaseFlags
         purpose: "The automatic cancellation of a class with too few bookings (#10300, D52-B1). Dark until the wizard, the edit form, «Перевірка» and the space default "
             + "that set the rule are built by the boards (layer 3) and the cancellation is verified on staging; then the flag goes.");
 
-    /// <summary>«Хто прийшов» (DEC-211, #7351): the roster of a class as the sheet of D14 — a switch per student, the payment mark and «Прийняти», and the dock «Назад · Усі прийшли · Готово».
-    /// Dark until the sheet is verified on staging; then the old list of buttons goes with the flag.</summary>
-    public static readonly ReleaseFlag AttendanceWhoCameSheet = new(
-        name: "Release.Attendance.WhoCameSheet",
-        owner: "DMykhalchenko",
-        removalDeadline: new DateOnly(2027, 1, 31),
-        purpose: "The sheet «Хто прийшов» in place of the roster's Present/Absent buttons (#7351, DEC-211). Dark until it is verified on staging; then the old rows go with the flag.");
-
     /// <summary>Correcting the roster of a class that is over (DEC-390, #9161): inside 48 hours of its end the host, the conductor or the studio owner removes a person added by mistake,
     /// adds one who was missed, and flips a wrong mark, on the boards AttendSealed. The domain, the handlers and the letters are merged and have no door without this flag.
     /// Dark until it is verified on staging with the real action.</summary>
@@ -334,5 +326,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The real air-alarm source: the platform poll of the provider, the held region state, then the space binding and the Scheduling consumer (#10378, DEC-409). Dark until the token is issued and the poll is read against the real provider.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
 }

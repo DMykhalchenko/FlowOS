@@ -166,4 +166,15 @@ public sealed class FlowSegmentedTests : FlowOSTestContext
         Assert.Empty(items[2].QuerySelectorAll(".seg-count"));
         Assert.Equal("Викладачі 30", items[1].TextContent.Trim());
     }
+
+    // #10923 — the pill is placed from the chosen cell as measured: the view switch asks the script to measure it after every render.
+    [Fact]
+    public void TheViewSwitch_AsksForTheChosenCellToBeMeasured_TheFormToggleDoesNot()
+    {
+        var cut = Render<FlowSegmented>(p => p.Add(c => c.Items, new[] { "A", "B", "C" }).Add(c => c.ActiveIndex, 1));
+        Assert.Single(JSInterop.Invocations["flowSegmentedPlace"]);
+
+        var filled = Render<FlowSegmented>(p => p.Add(c => c.Items, new[] { "A", "B" }).Add(c => c.ActiveIndex, 0).Add(c => c.Filled, true));
+        Assert.Single(JSInterop.Invocations["flowSegmentedPlace"]); // still the first one only
+    }
 }

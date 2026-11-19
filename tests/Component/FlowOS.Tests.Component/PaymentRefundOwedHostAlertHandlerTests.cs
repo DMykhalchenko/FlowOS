@@ -128,10 +128,12 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
             case Route.MonobankLateSuccess:
                 payment.AttachMonobankInvoice(new MonobankInvoiceId($"inv_{Guid.NewGuid():N}"), "https://pay.monobank.ua/x", now);
                 payment.MarkFailedByMonobank("mono.decline", "{}", now);
+                payment.LapseAfterFailure(now);
                 payment.MarkCompletedByMonobankAfterFailure("{}", now);
                 break;
             case Route.LiqPayLateSuccess:
                 payment.MarkFailed("liqpay.decline", "{}", now);
+                payment.LapseAfterFailure(now);
                 payment.MarkCompletedByLiqPayAfterFailure("{}", now);
                 break;
             default:

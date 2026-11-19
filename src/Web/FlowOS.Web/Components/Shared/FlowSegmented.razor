@@ -142,6 +142,9 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!Filled && !Tabs && HasActive)
+            await JS.InvokeVoidAsync("flowSegmentedPlace", _group);
+
         if (_focusAfterRender is { } i)
         {
             _focusAfterRender = null;

@@ -180,7 +180,7 @@ public sealed class ReconcileMonobankInvoicesHandler
     // WITHOUT asking monobank, and the status sweep reads Pending only. A payer who retried on the SAME invoice,
     // whose `success` webhook was then lost, was charged with nothing finding it. The lapse sweep asks here first.
     // Read-only apart from the one transition it exists for: only a provider `success` is applied, and it is
-    // applied by the same path a live `success` after a failure takes (SettledAfterFailure -> RefundOwed).
+    // applied by the same path a live `success` after a failure takes (Completed while FailureLapsedAt is null, #10908; RefundOwed after).
     /// <returns>
     /// <see cref="FailedPaymentCheck.StillFailed"/> when the provider confirms no payment (or nothing could be asked and
     /// the lapse may proceed as before); <see cref="FailedPaymentCheck.Superseded"/> when monobank reports success and the
@@ -232,7 +232,8 @@ public sealed class ReconcileMonobankInvoicesHandler
 
         var previous = payment.Status;
         var outcome = MonobankInvoiceStatus.Apply(payment, result.Status, result.FailureCode, result.RawBody, now);
-        if (outcome is not MonobankStatusOutcome.SettledAfterFailure)
+        // #10908 — FailureLapsedAt is still null here (the sweep asks BEFORE it lapses), so the success is an ordinary Completed.
+        if (outcome is not (MonobankStatusOutcome.Completed or MonobankStatusOutcome.SettledAfterFailure))
             return FailedPaymentCheck.Unknown;
 
         FlagReportedAmount(outcome, payment, result.RawBody, invoiceId, now);
