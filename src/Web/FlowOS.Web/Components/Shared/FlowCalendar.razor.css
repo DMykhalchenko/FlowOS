@@ -1176,7 +1176,11 @@
         border-bottom: 1px solid var(--line);
     }
 
+    /* #10953 (board DeskCalMonth): a cell holds its date, three rows and «+N ще» INSIDE its own box. The base cell's explicit `min-height: 56px` switched off the grid item's automatic minimum, so a row track
+       was free to shrink to 56px under its content — measured 78.8 px against 84 px of content, the button past the bottom border and onto the next row's date. `auto` restores the content floor (the equal-fr rows
+       then all take the tallest row's height, as the board's uniform 132 px cells do). */
     .fcal-shell--month .fcal-cell {
+        min-height: auto;
         align-items: stretch;
         padding: 6px 8px;
         gap: 0;
