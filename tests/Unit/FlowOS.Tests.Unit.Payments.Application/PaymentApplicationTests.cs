@@ -2131,6 +2131,41 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Pending, payment!.Status);
     }
 
+    // #10905 (audit B7) — LiqPay sends `err_code: ""` for some failures; `??` let the blank through and MarkFailed threw on an anonymous endpoint, so LiqPay retried the 500 forever.
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task ProcessCallback_FailureWithABlankErrCode_MarksFailedWithTheGenericCode(string errCode)
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-blank-err");
+
+        var dto = await LiqPayCallback(repo, sig, Connections()).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-blank-err", "failure", errCode),
+            CancellationToken.None);
+
+        Assert.Equal(nameof(PaymentStatus.Failed), dto.Status);
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-blank-err", CancellationToken.None);
+        Assert.Equal("payment.provider_failed", payment!.FailureCode);
+    }
+
+    // #10905 (audit B8) — an unknown order reference with an unresolvable credential escaped as the resolver's own exception, a 500 on the anonymous endpoint; it is refused like an unsigned callback.
+    [Fact]
+    public async Task ProcessCallback_UnknownPaymentAndUnresolvableCredential_IsRefusedAsUnverifiable()
+    {
+        var repo = new FakePaymentRepository();
+        var resolver = new FakePaymentProviderCredentialResolver { Refusal = new InvalidOperationException("payment.provider_not_connected") };
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => new ProcessLiqPayCallbackHandler(repo, new FakeOrderRepository(), new FakeSignatureService(), resolver,
+            new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()),
+            Connections(), NullLogger<ProcessLiqPayCallbackHandler>.Instance).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-nobody-knows", "success", null),
+            CancellationToken.None));
+
+        Assert.Equal("payment.invalid_signature", error.Message);
+    }
+
     // #5889 — a callback that reports a different amount than the row was minted for is not recorded as a
     // clean completion, on either rail; a callback that reports the same amount, or none, is unaffected.
     [Theory]
