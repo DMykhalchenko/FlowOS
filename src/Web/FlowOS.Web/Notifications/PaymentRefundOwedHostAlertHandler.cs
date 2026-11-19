@@ -82,11 +82,21 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
             .ConfigureAwait(false);
 
         if (payment is null)
+        {
+            _logger.LogWarning(
+                "{EventType} for payment {PaymentId} on tenant {TenantId} dropped: the payment was not found; the studio was not told.",
+                EventType, payload.PaymentId.Value, tenantId.Value);
             return;
+        }
 
         // Re-read the CURRENT status rather than trusting the event — see class remarks.
         if (payment.Status is not PaymentStatus.RefundOwed)
+        {
+            _logger.LogInformation(
+                "{EventType} for payment {PaymentId} on tenant {TenantId} dropped: the payment is {PaymentStatus} now, not RefundOwed (already refunded or moved on).",
+                EventType, payment.Id.Value, tenantId.Value, payment.Status);
             return;
+        }
 
         var actorId = await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (actorId is null)
