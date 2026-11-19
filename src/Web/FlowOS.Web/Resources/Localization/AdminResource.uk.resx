@@ -10054,4 +10054,7 @@
   <data name="CreateMembershipPlan.FirstVisitHint" xml:space="preserve">
     <value>Строк почнеться з першого списаного заняття, але не пізніше ніж через {0} днів після купівлі.</value>
   </data>
+  <data name="CreateMembershipPlan.FirstVisitHintNoLimit" xml:space="preserve">
+    <value>Строк почнеться з першого списаного заняття. Вкажіть, не пізніше скількох днів після купівлі.</value>
+  </data>
 </root>

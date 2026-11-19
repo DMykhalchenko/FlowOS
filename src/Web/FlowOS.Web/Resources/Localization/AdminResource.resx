@@ -10054,4 +10054,7 @@
   <data name="CreateMembershipPlan.FirstVisitHint" xml:space="preserve">
     <value>The term starts at the first visit taken off the plan, but no later than {0} days after purchase.</value>
   </data>
+  <data name="CreateMembershipPlan.FirstVisitHintNoLimit" xml:space="preserve">
+    <value>The term starts at the first visit taken off the plan. Say how many days after purchase it starts at the latest.</value>
+  </data>
 </root>
