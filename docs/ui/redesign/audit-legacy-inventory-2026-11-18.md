@@ -81,7 +81,7 @@ Summary: 2 MATCHES, 4 DIFFERS, 5 NO BOARD. For the NO BOARD and some DIFFERS row
 | /admin/schedule/new, /{id}/edit | Scheduling/CreateSlotPage | EventForm, EventWhen, EventWhere*, EditOverview*, DeskEditOverview | none | flat `FlowCreatePanel`+`EditForm` for series, off-site, clone, or flag off | DIFFERS (partial) |
 | /practitioner/events/new | Practitioner/CreateVenuelessEventPage | EventForm, EventWhen, EventWhere* | none | ALWAYS the flat form (no wizard branch) + `EventCreateModeSwitch` | DIFFERS |
 | /practitioner/events/{id}/edit | Practitioner/EditVenuelessEventPage | EditOverview, EditWhen, EventDesk | none | flat `EditForm` fallback when a wizard flag is off | DIFFERS (partial) |
-| /practitioner/venues/new | Practitioner/CreateHallPage | Venues, HallRules, … | none | flat hall form with `returnUrl` or `Release.Spaces.PremisesWizard` off | DIFFERS (partial) |
+| /practitioner/venues/new | Practitioner/CreateHallPage | Venues, HallRules, … | none | ~~flat hall form with `returnUrl` or `Release.Spaces.PremisesWizard` off~~ — deleted (layers 6g, 6h): the wizard returns to `returnUrl` | the wizard |
 | /bring-flowos | Public/ConversionFormPage | BringFlowOS, BringFlowOSError, BringFlowOSDone | none | old locale-density form is the `else` of `OwnerRequest` | DIFFERS (flag-off branch) |
 | /account/phone-claim | Account/PhoneClaimPage | PhoneClaim, PhoneClaimNo, PhoneClaimDone, DeskPhoneClaim | ~~pages/account/phone-claim/mockup.html~~ removed (layer 6a) | board has a 52px «Номер \| +380 •• ••• 12 34» row; page puts the number only in the sentence | DIFFERS (one block) |
 | /admin/content/new | Admin/Content/CreateContentPage | ContentNew(+Dark), DeskContentNew | ~~pages/admin/content/new/mockup.html~~ removed (layer 6a) | slug always editable; board «Посилання: …/pages/… · змінити»; extra FlowFormSummary | DIFFERS |
@@ -95,12 +95,12 @@ Summary: 2 MATCHES, 4 DIFFERS, 5 NO BOARD. For the NO BOARD and some DIFFERS row
 | flag | old branch | where | prod |
 |---|---|---|---|
 | Release.Scheduling.EventWizard / EventWizardSelf | flat class form, flat venue-less form, EventCreateModeSwitch | CreateSlotPage, CreateVenuelessEventPage, EditVenuelessEventPage | on since 2026-11-08 |
-| Release.Spaces.PremisesWizard | flat hall form | CreateHallPage L28 | on — flag, the 4-step `/onboarding/host` form and the flag gates deleted (layer 6g); the flat hall form stays for a `returnUrl` |
+| Release.Spaces.PremisesWizard | flat hall form | CreateHallPage L28 | on — flag, the 4-step `/onboarding/host` form and the flag gates deleted (layer 6g); the flat hall form deleted in layer 6h (the wizard returns to `returnUrl`) |
 | Release.Calendar.PhoneBoards | OldPhoneScreen, old week header and FlowCard list | FlowCalendar L1111-1115 | on — flag and branches deleted (layer 6d) |
 | Release.Calendar.FollowerDetail / StudentDetail | old per-role EventDetail branches | EventDetail L183–1644 | on |
 | Release.Shell.DesktopRail / MenuBoard | old header+dock, tile-grid launcher | MainLayout, FlowDock, LauncherSheet, FlowRail | on |
 | Release.Menu.OwnPages | «Плани навчання», «Мої викладачі» as settings categories | LearningPathsPage, MyTeachersPage, SettingsPage | off |
-| ~~Release.Conversion.OwnerRequest~~ | ~~old form~~ | removed (layer 6b) | — |
+| ~~Release.Conversion.OwnerRequest~~ | ~~old form~~ | removed (layer 6b); the e-mail branch of `POST /public/conversion`, its command and handler removed (layer 6i) | — |
 | Release.Attendance.WhoCameSheet | old Present/Absent rows | EventDetail ~L4945 | on — flag and the student rows' buttons deleted (layer 6f) |
 | Release.Feed.ClassRow | person-focus FlowCard for classes | FlowCard L13,L37 | on |
 | Release.Practitioner.DisciplinesBoard | flat chip list | SettingsPage L178 | on — flag and `TeacherDisciplinesSettingsBody` deleted (layer 6c) |

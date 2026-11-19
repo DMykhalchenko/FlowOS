@@ -121,6 +121,17 @@ else
     // `Space` creates a new space (five steps); `Hall` adds a hall to the space the person has (the hall step, then step 5) — #8136.
     [Parameter] public PremisesWizardMode Mode { get; set; } = PremisesWizardMode.Space;
 
+    // A form that sent the person here to add a hall (the create-class page's space gate, #2763) gets them back: «Створити» and «Скасувати» leave for it instead of the venues list, and it
+    // rides in the draft across the detours to the rules and to the tariff. Only an address of this app is followed — a `returnUrl` is a query value anyone can write.
+    [Parameter] public string? ReturnUrl { get; set; }
+
+    private string? _returnUrl;
+    private string LeaveHref => _returnUrl ?? VenuesHref;
+
+    // A browser drops tabs and line breaks from an address, so «/<TAB>/host» is «//host»: no control character and no backslash is allowed anywhere, not only after the first slash.
+    private static string? LocalOnly(string? url) =>
+        url is { Length: > 0 } && url[0] == '/' && (url.Length == 1 || url[1] != '/') && !url.Any(c => char.IsControl(c) || c == '\\') ? url : null;
+
     private int _step = 1;
     private string _hallName = string.Empty;
     private string _hallCapacity = string.Empty;
@@ -207,6 +218,7 @@ else
     // Spelled out, not built from a prefix: every localizer key must be a literal the resx guard can find.
     protected override async Task OnInitializedAsync()
     {
+        _returnUrl = LocalOnly(ReturnUrl);
         if (AuthenticationStateTask is not null)
         {
             var state = await AuthenticationStateTask;
@@ -284,7 +296,7 @@ else
     {
         if (_tenantId is { } tenantForDraft)
         {
-            Session.HallDraft = new PremisesHallDraft(tenantForDraft, _hallName, _hallCapacity, _hallPhoto, _hourPrice, _eveningPrice, _hours, _freeFor, _confirmation, _freeCancel);
+            Session.HallDraft = new PremisesHallDraft(tenantForDraft, _hallName, _hallCapacity, _hallPhoto, _hourPrice, _eveningPrice, _hours, _freeFor, _confirmation, _freeCancel, _returnUrl);
             Navigation.NavigateTo("/practitioner/venues?rules=1");
         }
 
@@ -339,6 +351,7 @@ else
         _freeFor = draft.FreeFor;
         _confirmation = draft.Confirmation;
         _freeCancel = draft.FreeCancel;
+        _returnUrl ??= LocalOnly(draft.ReturnUrl);
         _step = StepCount;
     }
 
@@ -392,7 +405,7 @@ else
 
     private Task CancelAsync()
     {
-        Navigation.NavigateTo(VenuesHref);
+        Navigation.NavigateTo(LeaveHref);
         return Task.CompletedTask;
     }
 
@@ -431,7 +444,7 @@ else
         // where the quota is read afresh — after the activation «Створити» is offered again without «понад ліміт» (owner 2026-10-22).
         if (OverTheLimit && _tenantId is { } tenantForDraft)
         {
-            Session.HallDraft = new PremisesHallDraft(tenantForDraft, _hallName, _hallCapacity, _hallPhoto, _hourPrice, _eveningPrice, _hours, _freeFor, _confirmation, _freeCancel);
+            Session.HallDraft = new PremisesHallDraft(tenantForDraft, _hallName, _hallCapacity, _hallPhoto, _hourPrice, _eveningPrice, _hours, _freeFor, _confirmation, _freeCancel, _returnUrl);
             Navigation.NavigateTo(FlowOS.Web.Practitioner.PremisesWizardSession.TariffHref);
             return Task.CompletedTask;
         }
@@ -481,7 +494,7 @@ else
         if (result is { Outcome: PremisesHallOutcome.CreatedWithoutRent, HallId: { } hallId })
             Session.HallWithoutRent = new PremisesHallWithoutRent(hallId, result.Code);
 
-        Navigation.NavigateTo(VenuesHref);
+        Navigation.NavigateTo(LeaveHref);
     }
 
     // «Створити» of «Новий простір» (DEC-376): everything the five steps hold is checked, then one creator lays the space. A taken address returns to step 2, where the check at the field

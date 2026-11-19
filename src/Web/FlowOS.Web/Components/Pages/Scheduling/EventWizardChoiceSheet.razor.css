@@ -14,3 +14,14 @@
 .wzc-role { flex: 0 0 auto; font-size: 14px; color: var(--sumi-2); }
 .wzc-tick { flex: 0 0 18px; text-align: right; color: var(--sumi); }
 .wzc-add { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--take-ink); cursor: pointer; }
+
+/* #10933 — boards DeskEventTeach / DeskEventOrg: the desktop list under the field. option-popover.js sets left / width / top|bottom; a popover="manual" element is in the top layer. */
+.wzc-pop { position: fixed; inset: auto; margin: 0; overflow: visible; box-sizing: border-box; padding: 6px; border-radius: 16px; background: var(--paper-1); border: 1px solid var(--line-1); box-shadow: var(--shadow-lg); color: var(--sumi); }
+.wzc-pop:focus { outline: none; }
+.wzc-pop-item {
+    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; font: inherit; text-align: left; color: var(--sumi); cursor: pointer;
+}
+@media (hover: hover) { .wzc-pop-item:hover { background: var(--line-1); } }
+.wzc-pop-item--on .wzc-name { font-weight: 700; }
+.wzc-pop-item:focus-visible, .wzc-pop-add:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.wzc-pop-add { display: flex; align-items: center; width: 100%; min-height: 40px; margin-top: 4px; padding: 4px 12px 0; border: 0; border-top: 1px solid var(--line-1); border-radius: 0; background: none; font: inherit; font-weight: 600; color: var(--take-ink); cursor: pointer; }

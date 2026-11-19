@@ -72,6 +72,40 @@ internal static class HostLeaseStateFormatter
             ? AdminText.Get("State.HostLease.Free")
             : string.Format(CultureInfo.CurrentCulture, AdminText.Get("HostLease.RatePerClass"), AdminMoneyDisplay.Format(lease.RateKopecks));
 
+    // The sheets' dates as the boards write them (HostLeaseDetail, D52-D1): «15 жовт.», the year only when it is not the current one — both days read on the STUDIO's clock, `nowUtc` being the sheet's own.
+    public static string WindowShort(HostLeaseDto lease, StudioTime studioTime, DateTimeOffset nowUtc)
+    {
+        var first = studioTime.ToDisplay(lease.EffectiveFromUtc);
+        var last = studioTime.ToDisplay(lease.EffectiveToUtc.AddSeconds(-1));
+        var year = studioTime.ToDisplay(nowUtc).Year;
+        var withYear = first.Year != year || last.Year != year;
+        var format = withYear ? "d MMM yyyy" : "d MMM";
+        return $"{first.ToString(format, CultureInfo.CurrentUICulture)} — {last.ToString(format, CultureInfo.CurrentUICulture)}";
+    }
+
+    // «2 жовтня»; a moment of today is «сьогодні, 10:14». The year only when it is not the current one.
+    public static string DayLong(DateTimeOffset utc, StudioTime studioTime, DateTimeOffset nowUtc)
+    {
+        var moment = studioTime.ToDisplay(utc);
+        var now = studioTime.ToDisplay(nowUtc);
+        if (moment.Date == now.Date)
+            return string.Format(CultureInfo.CurrentUICulture, AdminText.Get("HostLease.TodayAt"), moment.ToString("HH:mm", CultureInfo.InvariantCulture));
+
+        return moment.ToString(moment.Year == now.Year ? "d MMMM" : "d MMMM yyyy", CultureInfo.CurrentUICulture);
+    }
+
+    // The state as the last word of the hero's sub-line («15 жовт. — 15 січ. · діє»): what the lease is NOW, for the reader who is looking at it.
+    public static string StateLine(HostLeaseDto lease, DateTimeOffset nowUtc, bool grantee) => lease.Status switch
+    {
+        "Proposed" => AdminText.Get(grantee ? "HostLease.StateLine.OfferedToYou" : "HostLease.StateLine.AwaitingReply"),
+        "Active" when nowUtc >= lease.EffectiveToUtc => AdminText.Get("HostLease.StateLine.Expired"),
+        "Active" => AdminText.Get("HostLease.StateLine.Active"),
+        "Declined" => AdminText.Get("HostLease.StateLine.Declined"),
+        "Withdrawn" => AdminText.Get("HostLease.StateLine.Withdrawn"),
+        "Ended" => AdminText.Get("HostLease.StateLine.Ended"),
+        _ => lease.Status,
+    };
+
     public static string GranteeFallback() => AdminText.Get("State.PractitionerFallback");
 
     public static string StudioFallback() => AdminText.Get("State.StudioFallback");

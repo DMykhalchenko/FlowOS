@@ -722,7 +722,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
     // ── slice 5b-1 (#8136): «Додати зал» — the hall mode and the hall step ──
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHallHost()
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHallHost(string? returnUrl = null)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -732,7 +732,7 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<PremisesWizardHost>(c => c.Add(p => p.Mode, PremisesWizardMode.Hall)));
+            .AddChildContent<PremisesWizardHost>(c => c.Add(p => p.Mode, PremisesWizardMode.Hall).Add(p => p.ReturnUrl, returnUrl)));
     }
 
     private static async Task TypeHallAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string name, string capacity)
@@ -1399,9 +1399,9 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
 
     private static readonly FlowOS.Web.Practitioner.PremisesHallResult MadeHall = new(FlowOS.Web.Practitioner.PremisesHallOutcome.Created, Guid.NewGuid(), null);
 
-    private async Task<IRenderedComponent<CascadingValue<Task<AuthenticationState>>>> HallStepFiveWithPriceAsync(string price = "300")
+    private async Task<IRenderedComponent<CascadingValue<Task<AuthenticationState>>>> HallStepFiveWithPriceAsync(string price = "300", string? returnUrl = null)
     {
-        var cut = RenderHallHost();
+        var cut = RenderHallHost(returnUrl);
         await GoToHallStepFiveAsync(cut);
         await cut.InvokeAsync(() => cut.Find("input[name=premises-hour-price]").Input(price));
         return cut;
@@ -1492,6 +1492,65 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
         await PressAsync(cut, 1);
 
         await _hallCreator.ReceivedWithAnyArgs(1).CreateAsync(default, default!, default, default, default!, default);
+    }
+
+    // #10828 layer 6h (owner 2026-11-19) — a form that sent the person here to add a hall (the create-class page's space gate, #2763) gets them back: the flat form that kept the return is gone.
+    private const string FormReturn = "/practitioner/events/new";
+
+    [Fact]
+    public async Task Hall_Cancel_LeavesForTheFormThatSentThePerson()
+    {
+        var cut = RenderHallHost(FormReturn);
+
+        await PressAsync(cut, 0);
+
+        Assert.EndsWith(FormReturn, Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task Hall_Create_LeavesForTheFormThatSentThePerson()
+    {
+        _hallCreator.CreateAsync(default, default!, default, default, default!, default).ReturnsForAnyArgs(MadeHall);
+        var cut = await HallStepFiveWithPriceAsync("300", FormReturn);
+
+        await PressAsync(cut, 1);
+
+        await _hallCreator.ReceivedWithAnyArgs(1).CreateAsync(default, default!, default, default, default!, default);
+        Assert.EndsWith(FormReturn, Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // A `returnUrl` is a query value anyone can write: only an address of this app is followed.
+    [Theory]
+    [InlineData("https://evil.example/x")]
+    [InlineData("//evil.example/x")]
+    [InlineData("/\\evil.example")]
+    [InlineData("practitioner/events/new")]
+    [InlineData("/\t/evil.example")]
+    [InlineData("/\n/evil.example")]
+    [InlineData("/a\\evil.example")]
+    public async Task Hall_Cancel_IgnoresAReturnUrlThatIsNotAnAddressOfThisApp(string returnUrl)
+    {
+        var cut = RenderHallHost(returnUrl);
+
+        await PressAsync(cut, 0);
+
+        Assert.EndsWith("/practitioner/venues", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // The detour to the tariff or to the rules leaves the page; the return address rides in the draft and comes back with it.
+    [Fact]
+    public async Task Hall_TheReturnUrl_SurvivesTheDetourInTheDraft()
+    {
+        _rentals.Quota = new(1, 1);
+        var cut = await HallStepFiveWithPriceAsync("350", FormReturn);
+        await PressAsync(cut, 2);
+        Assert.Equal(FormReturn, Session.HallDraft!.ReturnUrl);
+
+        var again = RenderHallHost();
+        await PressAsync(again, 0); // the restored draft opens on step five: «Back» to step one, where the left key is «Cancel»
+        await PressAsync(again, 0);
+
+        Assert.EndsWith(FormReturn, Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     // A draft belongs to the studio it was typed for.

@@ -1894,9 +1894,6 @@
   <data name="Feed.MembershipKinds" xml:space="preserve">
     <value>Види абонементів</value>
   </data>
-  <data name="Feed.MembershipKindsIn" xml:space="preserve">
-    <value>у налаштуваннях</value>
-  </data>
   <data name="Feed.MembershipsActive" xml:space="preserve">
     <value>Активні</value>
   </data>
@@ -8905,5 +8902,14 @@
   </data>
   <data name="Purchase.Scope" xml:space="preserve">
     <value>Діє на: {0}</value>
+  </data>
+  <data name="Detail.CancelBookingQuestion" xml:space="preserve">
+    <value>Скасувати запис?</value>
+  </data>
+  <data name="Detail.CancelBookingFreeConsequence" xml:space="preserve">
+    <value>Скасування безкоштовне до {0} — оплата повернеться на картку. Місце звільниться для черги.</value>
+  </data>
+  <data name="Detail.CancelBookingLateConsequence" xml:space="preserve">
+    <value>Безкоштовно можна було скасувати до {0} — тепер оплата не повернеться. Місце звільниться для черги.</value>
   </data>
 </root>

@@ -4732,13 +4732,16 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Cancel);
 
-        cut.WaitForAssertion(() => Assert.Contains(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Confirm"));
+        // #10945 — the step is a FlowConfirmStep and its one key is the key that opened it, never «Confirm».
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-confirm-step]")));
+        Assert.Contains(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Cancel booking");
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Confirm");
     }
 
-    // #10828 (layer 1b) — the step has no body of its own, so the booked student's sheet of the boards BookedSheet stays under it: the class's head and the facts, not the hero and the
-    // teacher's head of the earlier body. The control is the same sheet outside the step (the next test), which draws the same head.
+    // #10945 (boards BookedCancel, DeskBookedCancel; owner 2026-11-19, variant A) — the step REPLACES the content of the booked sheet: no head, no facts, no hero; it names the class and what becomes of the
+    // payment. The control is the same sheet outside the step (the next test), which draws the head.
     [Fact]
-    public void CancelStep_OfABookedStudent_KeepsTheBookedSheet_NotTheEarlierHeroBody()
+    public void CancelStep_OfABookedStudent_ReplacesTheBookedSheet_NamesTheClassAndTheMoney()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
@@ -4747,10 +4750,33 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Cancel);
 
-        cut.WaitForAssertion(() => Assert.Contains(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Confirm"));
-        Assert.Single(cut.FindAll("[data-testid='ev-booked-head']"));
-        Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-facts']"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-confirm-step]")));
+        Assert.Empty(cut.FindAll("[data-testid='ev-booked-head']"));
         Assert.Empty(cut.FindAll(".ev-hero"));
+        Assert.Contains("Ранкова Hatha", cut.Find(".fcs-facts").TextContent);
+        Assert.Contains("goes to the queue", cut.Find(".fcs-consequences").TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The step's dock is ONE key — the one that opened it, in the middle cell (D52-K20); no «Назад» in a sheet (D52-E2). The way back is Esc (js/confirm-step.js calls EscapePressed), which returns to
+    // the booked sheet and cancels nothing.
+    [Fact]
+    public async Task CancelStep_HasOneKey_AndEscapeReturnsToTheBookedSheet_CancellingNothing()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid());
+        UseTransfer([]);
+        var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Cancel);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-confirm-step]")));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var key = Assert.Single(dock.Current!.Keys!);
+        Assert.Equal("Cancel booking", key.Label);
+
+        await cut.InvokeAsync(() => cut.FindComponent<FlowConfirmStep>().Instance.EscapePressed());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='ev-booked-head']")));
+        Assert.Empty(cut.FindAll("[data-confirm-step]"));
+        Assert.Empty(_fake!.CancelCalls);
     }
 
     [Fact]
@@ -7389,11 +7415,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-notify"));
         Assert.DoesNotContain("Notify the teacher", cut.Markup);
 
-        // Confirm is live at once — the student is asked for no reason (#9045) — and cancelling never claims
-        // the teacher was notified.
-        Assert.Contains(dock.AllKeys(), k => k.Label == "Confirm" && k.Enabled);
+        // The key is live at once — the student is asked for no reason (#9045) — and cancelling never claims
+        // the teacher was notified. #10945: the key of the step is the key that opened it.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-confirm-step]")));
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel booking" && k.Enabled);
 
-        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Confirm").OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Cancel booking").OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains("Booking cancelled.", cut.Markup));
         Assert.DoesNotContain("notified", cut.Markup, StringComparison.OrdinalIgnoreCase);
@@ -7836,13 +7863,13 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel booking"));
         await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel booking").OnClick.InvokeAsync());
 
-        // the positive half: the step really is open (its confirm key exists), so the absences below mean something
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Confirm"));
+        // the positive half: the step really is open (a FlowConfirmStep is drawn), so the absences below mean something
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-confirm-step]")));
         Assert.Empty(cut.FindAll(".ev-reason"));
         Assert.Empty(cut.FindAll(".ev-cancel-warn"));
-        Assert.True(dock.AllKeys().Single(k => k.Label == "Confirm").Enabled);
+        Assert.True(dock.AllKeys().Single(k => k.Label == "Cancel booking").Enabled);
 
-        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Confirm").OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel booking").OnClick.InvokeAsync());
 
         var call = Assert.Single(_fake!.CancelCalls);
         Assert.Equal(booking, call.BookingId);

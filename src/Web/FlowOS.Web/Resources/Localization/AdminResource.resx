@@ -3295,18 +3295,6 @@
   <data name="CreateHall.PageTitle" xml:space="preserve">
     <value>New venue</value>
   </data>
-  <data name="CreateHall.Title" xml:space="preserve">
-    <value>New venue</value>
-  </data>
-  <data name="CreateHall.Subtitle" xml:space="preserve">
-    <value>Add a space to your studio</value>
-  </data>
-  <data name="CreateHall.CreateHall" xml:space="preserve">
-    <value>Create venue</value>
-  </data>
-  <data name="CreateHall.FormAria" xml:space="preserve">
-    <value>New venue form</value>
-  </data>
   <data name="CreateHall.ForbiddenBody" xml:space="preserve">
     <value>You need a studio to manage venues.</value>
   </data>
@@ -3330,9 +3318,6 @@
   </data>
   <data name="CreateHall.PhotoUploadError" xml:space="preserve">
     <value>Failed to upload photo. Try another file.</value>
-  </data>
-  <data name="CreateHall.InvalidCapacity" xml:space="preserve">
-    <value>Capacity must be a positive number.</value>
   </data>
   <data name="CreateInstructor.PageTitle" xml:space="preserve">
     <value>New instructor</value>
@@ -4847,16 +4832,16 @@
     <value>{0} contacts since {1}</value>
   </data>
   <data name="HostLease.RateLabel" xml:space="preserve">
-    <value>Price</value>
+    <value>Rate</value>
   </data>
   <data name="HostLease.EndReasonLabel" xml:space="preserve">
-    <value>Reason for ending</value>
+    <value>Reason</value>
   </data>
   <data name="HostLease.EndReasonPlaceholder" xml:space="preserve">
-    <value>briefly, why</value>
+    <value>For example: the hall is closed for repairs from December</value>
   </data>
   <data name="HostLease.EndNote" xml:space="preserve">
-    <value>Ending only stops the next event being created. Classes already created under this lease stay with the practitioner.</value>
+    <value>Classes already placed within the permission stay. {0} cannot place new ones.</value>
   </data>
   <data name="HostLease.Withdraw" xml:space="preserve">
     <value>Withdraw</value>
@@ -4889,7 +4874,46 @@
     <value>Use</value>
   </data>
   <data name="HostLease.UseClasses" xml:space="preserve">
-    <value>Classes under this lease</value>
+    <value>Classes under the permission</value>
+  </data>
+  <data name="HostLease.StateLine.Active" xml:space="preserve">
+    <value>active</value>
+  </data>
+  <data name="HostLease.StateLine.Expired" xml:space="preserve">
+    <value>expired</value>
+  </data>
+  <data name="HostLease.StateLine.AwaitingReply" xml:space="preserve">
+    <value>awaiting a reply</value>
+  </data>
+  <data name="HostLease.StateLine.OfferedToYou" xml:space="preserve">
+    <value>offered to you</value>
+  </data>
+  <data name="HostLease.StateLine.Declined" xml:space="preserve">
+    <value>declined</value>
+  </data>
+  <data name="HostLease.StateLine.Withdrawn" xml:space="preserve">
+    <value>withdrawn</value>
+  </data>
+  <data name="HostLease.StateLine.Ended" xml:space="preserve">
+    <value>ended</value>
+  </data>
+  <data name="HostLease.ProposedNote" xml:space="preserve">
+    <value>There is no reply yet. Until the permission is accepted it opens nothing.</value>
+  </data>
+  <data name="HostLease.OfferNote" xml:space="preserve">
+    <value>If you accept, you can set your classes {0} within the term. The space charges {1} for each class.</value>
+  </data>
+  <data name="HostLease.OfferNoteFree" xml:space="preserve">
+    <value>If you accept, you can set your classes {0} within the term. It is free.</value>
+  </data>
+  <data name="HostLease.OfferInHall" xml:space="preserve">
+    <value>in this hall</value>
+  </data>
+  <data name="HostLease.OfferInAnyHall" xml:space="preserve">
+    <value>in any hall of this space</value>
+  </data>
+  <data name="HostLease.TodayAt" xml:space="preserve">
+    <value>today, {0}</value>
   </data>
   <data name="HostLease.UseNone" xml:space="preserve">
     <value>No classes yet</value>
@@ -5201,7 +5225,7 @@
     <value>Ended</value>
   </data>
   <data name="State.HostLease.WholeVenue" xml:space="preserve">
-    <value>whole venue</value>
+    <value>whole studio</value>
   </data>
   <data name="State.HostLease.Free" xml:space="preserve">
     <value>free</value>

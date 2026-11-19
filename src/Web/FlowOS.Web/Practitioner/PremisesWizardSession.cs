@@ -45,6 +45,7 @@ public sealed record PremisesHallDraft(
     PremisesHoursChoice Hours,
     IReadOnlySet<Guid> FreeFor,
     ConfirmationMode Confirmation,
-    string FreeCancel);
+    string FreeCancel,
+    string? ReturnUrl = null);
 
 public sealed record PremisesHallWithoutRent(Guid HallId, string? Code);
