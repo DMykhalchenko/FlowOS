@@ -1418,7 +1418,7 @@
             else if (_issuingMembership)
             {
                 @* «Новий абонемент» (board MembershipIssue, #10946): a kind or «Свій варіант», the start, the payment — over the cell, a right panel from 1024 px. *@
-                <MembershipIssueSheet TenantId="@(_tenantId ?? default)" CanTakePayment="_onlineProviderConnected" OnIssued="MembershipIssuedAsync" OnClose="ClearSelection" />
+                <MembershipIssueSheet TenantId="@(_tenantId ?? default)" PresetClientId="_issueFor" CanTakePayment="_onlineProviderConnected" OnIssued="MembershipIssuedAsync" OnClose="ClearSelection" />
             }
             else if (_extendingMembership is { } extending)
             {
@@ -1527,6 +1527,16 @@
     // forms have a board for this state read it («Оренда», «Учні», «Абонементи», «Замовлення»); the others ignore it.
     [SupplyParameterFromQuery(Name = CreatedItem.CreatedKey)]
     public Guid? CreatedId { get; set; }
+
+    // #10946 — the retired /admin/memberships/new and the «Видати абонемент» of a student's card land on «Абонементи» with the sheet «Новий абонемент» open, the student chosen when `for` names one.
+    [SupplyParameterFromQuery(Name = "issue")]
+    public bool? RequestedIssue { get; set; }
+
+    [SupplyParameterFromQuery(Name = "for")]
+    public Guid? RequestedIssueFor { get; set; }
+
+    private bool _issueHonoured;
+    private Guid? _issueFor;
 
     // #9445 — /admin/crm/new lands on «Учні» with the «Додати учня» sheet open.
     [SupplyParameterFromQuery(Name = "add")]
@@ -2737,6 +2747,15 @@
         {
             _requestedEventHonoured = requestedEvent;
             OpenClassFromDetail(requestedEvent);
+        }
+
+        if (RequestedIssue != true)
+            _issueHonoured = false;
+        else if (!_issueHonoured && _active?.Role == FeedRole.Memberships && _tenantId is not null)
+        {
+            _issueHonoured = true;
+            _issueFor = RequestedIssueFor;
+            _issuingMembership = true;
         }
 
         if (RequestedAdd != true)
@@ -4309,6 +4328,7 @@
 
     private void OpenIssueMembership()
     {
+        _issueFor = null;
         _selectedMembership = null;
         _extendingMembership = null;
         _issuingMembership = true;
@@ -4474,6 +4494,8 @@
         _selectedIntent = EventDetailIntent.None;
         _selectedMembership = null;
         _extendingMembership = null;
+        if (_issuingMembership && RequestedIssue is not null)
+            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["issue"] = null, ["for"] = null }), replace: true);
         _issuingMembership = false;
         _payingExtension = null;
         _selectedOrder = null;

@@ -9,6 +9,8 @@
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
 @inject IMembershipAdminClient MembershipClient
+@inject ICrmAdminClient CrmClient
+@using FlowOS.Web.CRM
 @inject StudioTime StudioTime
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -119,6 +121,9 @@
     // The student already known (the card the sheet was opened from); the picker starts on them and they can still be changed.
     [Parameter] public ClientDto? PresetClient { get; set; }
 
+    // The same, known by its id only (a link from a student's card: `?issue=true&for=<id>`); the sheet reads the person itself. A failed read leaves the picker empty — the pre-selection is a convenience.
+    [Parameter] public Guid? PresetClientId { get; set; }
+
     // A payment can be taken only through an online rail the studio has connected; without one the switch is not offered.
     [Parameter] public bool CanTakePayment { get; set; }
 
@@ -214,6 +219,18 @@
         {
             Logger.LogWarning(ex, "The membership kinds could not be read; the sheet offers the custom option only");
             _plans = [];
+        }
+
+        if (_client is null && PresetClientId is { } presetId)
+        {
+            try
+            {
+                _client = await CrmClient.GetClientAsync(TenantId, presetId, CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.LogWarning(ex, "Pre-selecting client {ClientId} for a new membership failed", presetId);
+            }
         }
 
         _takePayment = CanTakePayment;

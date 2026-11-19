@@ -1,27 +1,21 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@page "/admin/memberships/new"
 @page "/admin/memberships/{MembershipId:guid}/edit"
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Tenancy
-@using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components
-@using FlowOS.Web.Feed
-@using FlowOS.Web.CRM
 @using FlowOS.Web.Memberships
 @inject IMembershipAdminClient MembershipClient
-@inject ICrmAdminClient CrmClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
-@inject ILogger<CreateMembershipPage> Logger
+@inject ILogger<EditMembershipPage> Logger
 
-<PageTitle>@(IsEdit ? Localizer["EditMembership.PageTitle"] : Localizer["CreateMembership.PageTitle"]) — FlowOS</PageTitle>
+<PageTitle>@Localizer["EditMembership.PageTitle"] — FlowOS</PageTitle>
 
-@* Ratified §4a create/edit surface (#1414). Edit mode (/admin/memberships/{MembershipId}/edit) prefills
-   the plan/visits/kind/validity fields, hides the client-picker (the client is fixed on an existing
-   membership), retitles to «Редагувати абонемент», saves via UpdateMembershipAsync, and surfaces a
-   danger dock key «Призупинити» that suspends the membership behind a two-step confirm. *@
+@* Ratified §4a edit surface (#1414). /admin/memberships/{MembershipId}/edit prefills the plan/visits/kind/validity fields (the client is fixed on an existing membership), saves via
+   UpdateMembershipAsync, and surfaces a danger dock key «Призупинити» that suspends the membership behind a two-step confirm. Issuing a membership is not here any more: it is the sheet
+   «Новий абонемент» (board MembershipIssue, #10946 layer 1), and /admin/memberships/new is a redirect to it. *@
 
 <FlowCreatePanel Title="@PanelTitle"
                  Subtitle="@PanelSubtitle"
@@ -30,8 +24,8 @@
                  OnSave="SaveAsync"
                  SaveLabel="@SaveLabel"
                  CanSave="@(CanSave && !_isSaving && !_editLoading && !_loadFailed)"
-                 OnDelete="@(IsEdit ? RequestSuspend : null!)"
-                 DeleteLabel="@(IsEdit ? Localizer["EditMembership.Suspend"].Value : null)"
+                 OnDelete="RequestSuspend"
+                 DeleteLabel="@Localizer["EditMembership.Suspend"].Value"
                  Summary="@SummaryCard">
 
     @if (State == CreateMembershipState.Forbidden)
@@ -62,7 +56,7 @@
 
         @* Suspend confirmation (#1414) — the dock danger key «Призупинити» opens this two-step confirm
            rather than suspending on first press. *@
-        @if (IsEdit && _suspendConfirmOpen)
+        @if (_suspendConfirmOpen)
         {
             <div class="flow-confirm" role="alertdialog" aria-label="@Localizer["EditMembership.Suspend"]">
                 <p class="flow-confirm-text">@Localizer["EditMembership.SuspendConfirm"]</p>
@@ -78,13 +72,6 @@
            create-only concern, an existing membership's client is fixed. The validity dates are a calendar
            span (Membership.Create normalises both ends to midnight), so they are DateOnlyMode. *@
         <FlowForm>
-            @if (!IsEdit)
-            {
-                <FlowClientPicker TenantId="@_tenantId!.Value"
-                                  Selected="@_selectedClient"
-                                  SelectedChanged="@(c => _selectedClient = c)"
-                                  Label="@Localizer["CreateMembership.SelectClient"]" />
-            }
             <FlowLineField Label="@Localizer["CreateMembership.PlanName"]"
                            Name="membership-plan-name"
                            Value="@_planName"
@@ -133,16 +120,12 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    // Edit mode (#1414): the /admin/memberships/{MembershipId}/edit route binds this; the /new route
-    // leaves it default. Guid.Empty = create.
     [Parameter] public Guid MembershipId { get; set; }
-    private bool IsEdit => MembershipId != Guid.Empty;
     private bool _editLoaded;
     private bool _editLoading;
     private bool _loadFailed;
     private bool _suspendConfirmOpen;
 
-    private ClientDto? _selectedClient;
     private string _planName = string.Empty;
     private string _visitsText = string.Empty;
     private bool _isUnlimited;
@@ -157,9 +140,9 @@
 
     private CreateMembershipState State { get; set; } = CreateMembershipState.Ready;
 
-    private string PanelTitle => IsEdit ? Localizer["EditMembership.Title"] : Localizer["CreateMembership.Title"];
-    private string? PanelSubtitle => IsEdit ? Localizer["EditMembership.Subtitle"].Value : null;
-    private string SaveLabel => IsEdit ? Localizer["EditMembership.Save"] : Localizer["CreateMembership.CreateMembership"];
+    private string PanelTitle => Localizer["EditMembership.Title"];
+    private string? PanelSubtitle => Localizer["EditMembership.Subtitle"].Value;
+    private string SaveLabel => Localizer["EditMembership.Save"];
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -178,9 +161,6 @@
         get
         {
             var rows = new List<FlowLiveCard.Row>(4);
-            if (!IsEdit)
-                rows.Add(new(Localizer["CreateMembership.CardStudent"], _selectedClient is { } c ? $"{c.FirstName} {c.LastName}".Trim() : null));
-
             rows.Add(new(Localizer["CreateMembership.CardKind"], KindLabels[_isUnlimited ? 1 : 0]));
             rows.Add(new(Localizer["CreateMembership.CardVisits"], _isUnlimited ? Localizer["CreateMembership.KindUnlimited"].Value : _visitsText));
             rows.Add(new(Localizer["CreateMembership.CardValidUntil"],
@@ -191,7 +171,7 @@
 
     private void OnKindChanged(int index) => _isUnlimited = index == 1;
 
-    // Fields are valid to save (both modes); create additionally needs a selected client.
+    // Fields are valid to save.
     private bool FieldsValid =>
         !string.IsNullOrWhiteSpace(_planName) &&
         (_isUnlimited || (int.TryParse(_visitsText, out var visits) && visits > 0)) &&
@@ -199,15 +179,9 @@
         TryParseUtc(_validUntilText, out var validUntil) &&
         IsValidWindow(validFrom, validUntil);
 
-    private bool CanSave => IsEdit ? FieldsValid : (_selectedClient is not null && FieldsValid);
+    private bool CanSave => FieldsValid;
 
-    protected override void OnInitialized()
-    {
-        SetDefaultDates();
-        _editLoading = IsEdit;
-    }
-
-    [SupplyParameterFromQuery(Name = "clientId")] public Guid? ClientId { get; set; }
+    protected override void OnInitialized() => _editLoading = true;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -226,29 +200,8 @@
         _tenantId = await ResolveTenantAsync();
         State = _tenantId is null ? CreateMembershipState.Forbidden : CreateMembershipState.Ready;
 
-        if (_tenantId is not null && IsEdit && !_editLoaded)
-        {
+        if (_tenantId is not null && !_editLoaded)
             await LoadForEditAsync(_tenantId.Value);
-            return;
-        }
-
-        // Arriving from a client's detail (?clientId=…, #2067): pre-select that client — no re-search prompt.
-        if (_tenantId is not null && !IsEdit && ClientId is { } clientId && _selectedClient is null)
-        {
-            ClientDto? client = null;
-            try
-            {
-                client = await CrmClient.GetClientAsync(_tenantId.Value, clientId, CancellationToken.None);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                // The pre-selection is a convenience: a failed read leaves the picker empty and the person picks the client.
-                Logger.LogError(ex, "Pre-selecting client {ClientId} for a new membership failed for tenant {TenantId}", clientId, _tenantId);
-            }
-
-            if (client is not null)
-                await SelectClient(client);
-        }
     }
 
     // Edit prefill (#1414): load the membership's editable fields and seed the same fields the create
@@ -299,14 +252,6 @@
         }
     }
 
-    // Default the validity window to today → +30 days (studio-local, stored as UTC).
-    private void SetDefaultDates()
-    {
-        var from = new DateTimeOffset(DateTimeOffset.UtcNow.Date, TimeSpan.Zero);
-        _validFromText = from.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-        _validUntilText = from.AddDays(30).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-    }
-
     // #3077 — the SAME rule Membership.Create enforces, stated in the same terms: a validity window is a
     // range of DAYS, so it is invalid only when it ends on an earlier DAY than it starts. Found live: the
     // form still carried the instant comparison (`validUntil > validFrom`) that #3066 removed from the
@@ -328,12 +273,6 @@
             DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
             out value);
 
-    private Task SelectClient(ClientDto client)
-    {
-        _selectedClient = client;
-        return Task.CompletedTask;
-    }
-
     private async Task SaveAsync()
     {
         var visits = 0;
@@ -352,30 +291,14 @@
         }
         if (_tenantId is null) return;
 
-        if (!IsEdit && _selectedClient is null)
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateMembership.NoClientSelected"];
-            return;
-        }
-
         _isSaving = true;
         _message = null;
 
         try
         {
-            if (IsEdit)
-            {
-                await MembershipClient.UpdateMembershipAsync(
-                    _tenantId.Value, MembershipId, _planName, visits, _isUnlimited, validFrom, validUntil, CancellationToken.None);
-                Navigation.NavigateTo("/admin/memberships");
-            }
-            else
-            {
-                var created = await MembershipClient.CreateMembershipAsync(
-                    _tenantId.Value, _selectedClient!.Id, _planName, visits, validFrom, validUntil, _isUnlimited, CancellationToken.None);
-                Navigation.NavigateTo(CreatedItem.WithCreated($"/me/feed?group={FeedGroupPolicy.MembershipsId}", created.Id));
-            }
+            await MembershipClient.UpdateMembershipAsync(
+                _tenantId.Value, MembershipId, _planName, visits, _isUnlimited, validFrom, validUntil, CancellationToken.None);
+            Navigation.NavigateTo("/admin/memberships");
         }
         catch (InvalidOperationException ex)
         {

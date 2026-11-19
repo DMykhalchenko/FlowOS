@@ -450,7 +450,7 @@
 
     // The membership hand-off the inspector had: a membership is a FORM, and a form is its own surface
     // (component-canon §4a) — so this navigates rather than growing a second form inside the sheet.
-    private void OpenMembership() => Nav.NavigateTo($"/admin/memberships/new?clientId={ClientId}");
+    private void OpenMembership() => Nav.NavigateTo($"/me/feed?group={FlowOS.Web.Feed.FeedGroupPolicy.MembershipsId}&issue=true&for={ClientId}");
 
     private async Task<PlatformActorId?> ViewerAsync()
     {

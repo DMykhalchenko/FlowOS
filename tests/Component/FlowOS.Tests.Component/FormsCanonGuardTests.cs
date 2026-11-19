@@ -30,7 +30,7 @@ public sealed class FormsCanonGuardTests
     // intentionally NOT guarded: it keeps a compact boxed qty spinner (an inline list-row control, not a
     // §4a form line-field), the same carve-out as ClientListPage's toolbar search above.
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Shop/CreateProductPage.razor")]
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/CreateMembershipPage.razor")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/EditMembershipPage.razor")]
     // Slice D (#2196) — Schedule + Bookings event family. CreateSlotPage is the anchor §4a event form
     // (FlowSelect/FlowDateTimeField/FlowSegmented all self-label now). CreateBookingPage is de-boxed but
     // NOT guarded: it is pickers-only (FlowClientPicker/FlowSlotPicker) + a read-only availability

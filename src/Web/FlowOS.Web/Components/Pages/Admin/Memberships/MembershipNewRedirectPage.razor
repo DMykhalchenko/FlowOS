@@ -1,0 +1,14 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/admin/memberships/new"
+@using FlowOS.Web.Feed
+@inject NavigationManager Nav
+
+@* /admin/memberships/new is not a screen any more (#10946): issuing a membership is the sheet «Новий абонемент» over the cell «Абонементи» (board MembershipIssue). An old link — a bookmark, an e-mail, the card of
+   a student before this change — lands there with the sheet open and the student chosen when `clientId` names one. *@
+
+@code {
+    [SupplyParameterFromQuery(Name = "clientId")] public Guid? ClientId { get; set; }
+
+    protected override void OnInitialized() =>
+        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.MembershipsId}&issue=true{(ClientId is { } id ? $"&for={id}" : string.Empty)}", replace: true);
+}
