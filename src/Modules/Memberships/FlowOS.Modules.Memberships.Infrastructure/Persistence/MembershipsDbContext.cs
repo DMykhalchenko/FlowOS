@@ -56,6 +56,9 @@ public sealed class MembershipsDbContext : DbContext
             // DEC-419 (#10848) — null once the term is fixed (and for every membership that never had an open one).
             b.Property(m => m.TermStartLatestOn).HasColumnName("term_start_latest_on");
             b.Ignore(m => m.IsTermOpen);
+            // #10946 — the kind the membership came from, for the kinds list's «N активних»; a label, not a foreign key (the terms are copies).
+            b.Property(m => m.SourcePlanId).HasColumnName("source_plan_id");
+            b.HasIndex(nameof(Membership.TenantId), nameof(Membership.SourcePlanId)).HasFilter("source_plan_id IS NOT NULL");
             // DEC-405 (#10302) — one membership per cancelled-class booking, enforced by the database.
             b.HasIndex(nameof(Membership.TenantId), nameof(Membership.SourceBookingId))
              .IsUnique()

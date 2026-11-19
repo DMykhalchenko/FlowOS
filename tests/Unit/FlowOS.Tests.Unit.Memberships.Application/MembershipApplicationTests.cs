@@ -29,6 +29,10 @@ file sealed class FakeMembershipRepository : IMembershipRepository
         => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.TenantId == tenantId && m.ClientId == clientId).Skip(skip).Take(take).ToList());
     public Task<IReadOnlyList<Membership>> GetExpiringCandidatesAsync(TenantId tenantId, DateTimeOffset notBefore, DateTimeOffset endsOnOrBefore, int maxRemainingVisits, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.TenantId == tenantId).ToList());
+    public Task<IReadOnlyDictionary<Guid, int>> CountActiveBySourcePlanAsync(TenantId tenantId, DateTimeOffset notBefore, CancellationToken ct)
+        => Task.FromResult<IReadOnlyDictionary<Guid, int>>(_store
+            .Where(m => m.TenantId == tenantId && m.SourcePlanId is not null && m.Status == MembershipStatus.Active && m.ValidUntil >= notBefore)
+            .GroupBy(m => m.SourcePlanId!.Value).ToDictionary(g => g.Key, g => g.Count()));
     public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
         => Task.FromResult(_store.Count(m => m.TenantId == tenantId && m.ClientId == clientId));
     public Task<IReadOnlyList<Membership>> GetByClientsAsync(TenantId tenantId, IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken ct)
@@ -233,6 +237,30 @@ public sealed class MembershipApplicationTests
                 CancellationToken.None));
 
         Assert.Equal("membership.plan_first_visit_start_invalid", ex.Message);
+    }
+
+    // #10946 — «N активних» of the kinds list: per kind, the Active memberships not past their last day; no kind, no count.
+    [Fact]
+    public async Task ActiveCountsByPlan_CountsOnlyActiveAndRunning_PerKind_AndSkipsThoseWithNoKind()
+    {
+        var repo = new FakeMembershipRepository();
+        var create = new CreateMembershipHandler(repo);
+        var eight = Guid.NewGuid();
+        var unlimited = Guid.NewGuid();
+
+        await create.HandleAsync(new CreateMembershipCommand(Tenant, Client, "8", 8, Now, Now.AddDays(60), SourcePlanId: eight), CancellationToken.None);
+        await create.HandleAsync(new CreateMembershipCommand(Tenant, Client, "8", 8, Now, Now.AddDays(60), SourcePlanId: eight), CancellationToken.None);
+        await create.HandleAsync(new CreateMembershipCommand(Tenant, Client, "8 old", 8, Now.AddDays(-90), Now.AddDays(-30), SourcePlanId: eight), CancellationToken.None);
+        await create.HandleAsync(new CreateMembershipCommand(Tenant, Client, "U", 0, Now, Now.AddDays(30), IsUnlimited: true, SourcePlanId: unlimited), CancellationToken.None);
+        await create.HandleAsync(new CreateMembershipCommand(Tenant, Client, "Own", 5, Now, Now.AddDays(30)), CancellationToken.None);
+        var suspended = await create.HandleAsync(new CreateMembershipCommand(Tenant, Client, "8 paused", 8, Now, Now.AddDays(60), SourcePlanId: unlimited), CancellationToken.None);
+        await new SuspendMembershipHandler(repo).HandleAsync(new SuspendMembershipCommand(Tenant, new MembershipId(suspended.Id), "x"), CancellationToken.None);
+
+        var counts = await new GetActiveMembershipCountsByPlanHandler(repo).HandleAsync(new GetActiveMembershipCountsByPlanQuery(Tenant, Now), CancellationToken.None);
+
+        Assert.Equal(2, counts[eight]);
+        Assert.Equal(1, counts[unlimited]);
+        Assert.Equal(2, counts.Count);
     }
 
     // ── SuspendMembershipHandler ────────────────────────────────────────

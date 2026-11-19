@@ -8,6 +8,7 @@ using FlowOS.Web.Memberships;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace FlowOS.Tests.Component;
 
@@ -25,7 +26,7 @@ public sealed class MembershipIssueSheetTests : FlowOSTestContext
     public MembershipIssueSheetTests()
     {
         _client.GetPlansAsync(Tenant, true, Arg.Any<CancellationToken>()).Returns([Eight, Unlimited]);
-        _client.CreateMembershipAsync(default, default, default!, default, default, default, default, default, default, default).ReturnsForAnyArgs(call =>
+        _client.CreateMembershipAsync(default, default, default!, default, default, default, default, default, default, default, default).ReturnsForAnyArgs(call =>
             new MembershipDto(Guid.NewGuid(), call.ArgAt<Guid>(1), call.ArgAt<string>(2), call.ArgAt<int>(3), "Active", call.ArgAt<DateTimeOffset>(4), call.ArgAt<DateTimeOffset>(5)));
         Services.AddScoped(_ => _client);
     }
@@ -69,7 +70,7 @@ public sealed class MembershipIssueSheetTests : FlowOSTestContext
         await cut.InvokeAsync(() => Key("Issue").OnClick.InvokeAsync());
 
         await _client.Received(1).CreateMembershipAsync(
-            Tenant, Student.Id, "8 занять", 8, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), 14, 7);
+            Tenant, Student.Id, "8 занять", 8, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), 14, 7, Eight.Id);
         var call = _client.ReceivedCalls().Single(c => c.GetMethodInfo().Name == nameof(IMembershipAdminClient.CreateMembershipAsync));
         var from = (DateTimeOffset)call.GetArguments()[4]!;
         var until = (DateTimeOffset)call.GetArguments()[5]!;
@@ -88,7 +89,7 @@ public sealed class MembershipIssueSheetTests : FlowOSTestContext
         await cut.InvokeAsync(() => Key("Issue").OnClick.InvokeAsync());
 
         await _client.Received(1).CreateMembershipAsync(
-            Tenant, Student.Id, "8 занять", 8, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), 14, null);
+            Tenant, Student.Id, "8 занять", 8, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), 14, null, Eight.Id);
     }
 
     [Fact]
@@ -108,7 +109,7 @@ public sealed class MembershipIssueSheetTests : FlowOSTestContext
         await cut.InvokeAsync(() => Key("Issue").OnClick.InvokeAsync());
 
         await _client.Received(1).CreateMembershipAsync(
-            Tenant, Student.Id, "Для Катерини", 5, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), null, null);
+            Tenant, Student.Id, "Для Катерини", 5, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), null, null, null);
         await _client.DidNotReceiveWithAnyArgs().CreatePlanAsync(default, default!, default, default, default, default, default);
     }
 
@@ -140,5 +141,42 @@ public sealed class MembershipIssueSheetTests : FlowOSTestContext
         cut.FindAll(".mis-opt")[0].Click();
 
         Assert.Empty(cut.FindAll(".mis-switch"));
+    }
+
+    // Brushka's review of #10978: any failure of the client leaves the key live (not only the domain's refusal), and «0» or «abc» in the optional day fields is a mistake the key waits on, never «no rule».
+    [Fact]
+    public async Task AClientThatThrows_LeavesTheKeyLive_AndSaysSo()
+    {
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+        cut.FindAll(".mis-opt")[0].Click();
+        _client.CreateMembershipAsync(default, default, default!, default, default, default, default, default, default, default, default)
+            .ThrowsAsyncForAnyArgs(new TimeoutException("db"));
+
+        await cut.InvokeAsync(() => Key("Issue").OnClick.InvokeAsync());
+
+        Assert.True(Key("Issue").Enabled);
+        Assert.NotEmpty(cut.FindAll(".mis-error"));
+        Assert.Null(_issued);
+    }
+
+    [Theory]
+    [InlineData("membership-issue-pause", "0")]
+    [InlineData("membership-issue-pause", "abc")]
+    [InlineData("membership-issue-first-visit", "61")]
+    public void AnOptionalDayFieldThatIsNeitherEmptyNorInRange_DisablesIssue_AndSaysWhy(string field, string value)
+    {
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+        cut.FindAll(".mis-opt")[2].Click();
+        cut.Find("input[name=membership-issue-name]").Change("Own");
+        cut.Find("input[name=membership-issue-visits]").Change("5");
+        cut.Find(".mis-switch").Click();
+        Assert.True(Key("Issue").Enabled);
+
+        cut.Find($"input[name={field}]").Change(value);
+
+        Assert.False(Key("Issue").Enabled);
+        Assert.NotEmpty(cut.FindAll(".mis-error"));
     }
 }

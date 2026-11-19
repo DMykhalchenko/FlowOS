@@ -164,7 +164,8 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
             purchasedAt: payload.OccurredAt,
             scope: purchase.Scope,
             pauseDaysAllowed: purchase.PauseDaysAllowed,
-            termStartLatestOn: termStartLatestOn);
+            termStartLatestOn: termStartLatestOn,
+            sourcePlanId: purchase.PlanId.Value);
 
         await _memberships.AddAsync(membership, cancellationToken).ConfigureAwait(false);
         purchase.Complete(membership.Id, DateTimeOffset.UtcNow);

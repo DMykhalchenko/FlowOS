@@ -30,6 +30,7 @@ file sealed class OrderedFakeMembershipRepository : IMembershipRepository
         => Task.FromResult<IReadOnlyList<Membership>>([]);
     public Task<IReadOnlyList<Membership>> GetExpiringCandidatesAsync(TenantId tenantId, DateTimeOffset notBefore, DateTimeOffset endsOnOrBefore, int maxRemainingVisits, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.TenantId == tenantId).ToList());
+    public Task<IReadOnlyDictionary<Guid, int>> CountActiveBySourcePlanAsync(TenantId tenantId, DateTimeOffset notBefore, CancellationToken ct) => Task.FromResult<IReadOnlyDictionary<Guid, int>>(new Dictionary<Guid, int>());
     public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
         => Task.FromResult(_store.Count(m => m.TenantId == tenantId && m.ClientId == clientId));
     public Task<IReadOnlyList<Membership>> GetByClientsAsync(TenantId tenantId, IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken ct)

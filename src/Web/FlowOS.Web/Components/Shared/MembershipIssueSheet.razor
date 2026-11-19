@@ -4,6 +4,7 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Modules.Memberships.Domain.Aggregates
 @using FlowOS.Web.Memberships
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
@@ -63,6 +64,10 @@
             <FlowLineField Label="@Localizer["Membership.Issue.CustomDays"].Value" Name="membership-issue-days" Type="number" Value="@_daysText" ValueExpression="@(() => _daysText)" ValueChanged="@(v => { _daysText = v ?? string.Empty; RefreshDock(); })" />
             <FlowLineField Label="@Localizer["Membership.Issue.CustomPause"].Value" Name="membership-issue-pause" Type="number" Value="@_pauseText" ValueExpression="@(() => _pauseText)" ValueChanged="@(v => { _pauseText = v ?? string.Empty; RefreshDock(); })" />
             <FlowLineField Label="@Localizer["Membership.Issue.CustomFirstVisit"].Value" Name="membership-issue-first-visit" Type="number" Value="@_firstVisitText" ValueExpression="@(() => _firstVisitText)" ValueChanged="@(v => { _firstVisitText = v ?? string.Empty; RefreshDock(); })" />
+            @if (!OptionalDaysAreValid)
+            {
+                <p class="mis-error" role="alert">@string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Issue.CheckDays"].Value, MembershipPlan.PauseDaysMax, MembershipPlan.FirstVisitStartDaysMax)</p>
+            }
         </div>
     }
 
@@ -137,6 +142,7 @@
     private string _amountText = string.Empty;
     private string? _error;
     private bool _busy;
+    private bool _issuedOk;
     private int _dockToken;
     private Guid _loadedPreset;
 
@@ -159,6 +165,9 @@
                 if (!_unlimited && (!int.TryParse(_visitsText, NumberStyles.Integer, CultureInfo.InvariantCulture, out visits) || visits < 1))
                     return null;
 
+                if (!OptionalDaysAreValid)
+                    return null;
+
                 return new Terms_(name, visits, _unlimited, days, AmountKopecks ?? 0, OptionalDays(_pauseText), OptionalDays(_firstVisitText));
             }
 
@@ -170,6 +179,13 @@
 
     private static int? OptionalDays(string text) =>
         int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var days) && days > 0 ? days : null;
+
+    // The two optional fields are empty or a whole number of days in the rule's range — «0» or «abc» is not «no rule»: it is a mistake the key waits on, and the line says so.
+    private static bool OptionalIsValid(string text, int max) =>
+        string.IsNullOrWhiteSpace(text) || (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var days) && days >= 1 && days <= max);
+
+    private bool OptionalDaysAreValid =>
+        OptionalIsValid(_pauseText, MembershipPlan.PauseDaysMax) && OptionalIsValid(_firstVisitText, MembershipPlan.FirstVisitStartDaysMax);
 
     private bool PaymentOn => CanTakePayment && _takePayment;
 
@@ -280,6 +296,7 @@
             return;
 
         _busy = true;
+        _issuedOk = false;
         _error = null;
         RefreshDock();
         try
@@ -290,18 +307,32 @@
             var created = await MembershipClient.CreateMembershipAsync(
                 TenantId, client.Id, terms.Name, terms.Visits, from, until, terms.Unlimited, CancellationToken.None,
                 pauseDaysAllowed: terms.PauseDays,
-                firstVisitStartWithinDays: StartsAtFirstVisit ? terms.FirstVisitWithinDays : null);
+                firstVisitStartWithinDays: StartsAtFirstVisit ? terms.FirstVisitWithinDays : null,
+                sourcePlanId: _custom ? null : _planId);
 
             var name = $"{client.FirstName} {client.LastName}".Trim();
             var amountUah = PaymentOn ? AmountKopecks / 100m : null;
+            _issuedOk = true;
             await OnIssued.InvokeAsync(new MembershipIssued(created.Id, client.Id, DateOnly.FromDateTime(created.ValidUntil.UtcDateTime), amountUah, Guid.NewGuid(), name, terms.Name));
         }
         catch (InvalidOperationException ex)
         {
             Logger.LogInformation(ex, "Issuing a membership was refused");
             _error = DomainErrorLocalizer.Localize(ex.Message);
-            _busy = false;
-            RefreshDock();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Any other failure must not leave the key dead: _busy gates both the key and the next press.
+            Logger.LogError(ex, "Issuing a membership failed");
+            _error = Localizer["Membership.Issue.Failed"].Value;
+        }
+        finally
+        {
+            if (!_issuedOk)
+            {
+                _busy = false;
+                RefreshDock();
+            }
         }
     }
 

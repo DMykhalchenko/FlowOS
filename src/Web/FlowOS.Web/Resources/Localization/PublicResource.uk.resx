@@ -9002,4 +9002,19 @@
   <data name="Membership.Issue.CustomFirstVisit" xml:space="preserve">
     <value>Старт з першого заняття, не пізніше ніж за днів (необов’язково)</value>
   </data>
+  <data name="Membership.Plans.Active" xml:space="preserve">
+    <value>{0} активних</value>
+  </data>
+  <data name="Membership.Plans.New" xml:space="preserve">
+    <value>+ Новий вид</value>
+  </data>
+  <data name="Membership.Plans.Template" xml:space="preserve">
+    <value>Вид — це шаблон. Видаючи абонемент учневі, ви обираєте вид, і його умови копіюються в абонемент; зміна виду не змінює вже виданих.</value>
+  </data>
+  <data name="Membership.Issue.CheckDays" xml:space="preserve">
+    <value>Пауза — від 1 до {0} днів, старт з першого заняття — від 1 до {1} днів; або залиште порожнім.</value>
+  </data>
+  <data name="Membership.Issue.Failed" xml:space="preserve">
+    <value>Не вдалося видати абонемент. Спробуйте ще раз.</value>
+  </data>
 </root>

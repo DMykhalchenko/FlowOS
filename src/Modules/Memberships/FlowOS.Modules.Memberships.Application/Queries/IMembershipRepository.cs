@@ -23,6 +23,10 @@ public interface IMembershipRepository
     // per-row GetByClientAsync would be an N+1. Tenant-scoped like every other read here.
     Task<IReadOnlyList<Membership>> GetByClientsAsync(TenantId tenantId, IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken cancellationToken);
 
+    // #10946 — «N активних» of the kinds list: how many of the tenant's memberships issued or bought from each kind are Active and not past their last day (`notBefore` is the studio's today as a day label).
+    // Memberships with no source kind are not counted; a kind with none is absent from the result.
+    Task<IReadOnlyDictionary<Guid, int>> CountActiveBySourcePlanAsync(TenantId tenantId, DateTimeOffset notBefore, CancellationToken cancellationToken);
+
     Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken cancellationToken);
 
     // Cross-tenant by design (#2017) — a student's own memberships span studios; the relationship
