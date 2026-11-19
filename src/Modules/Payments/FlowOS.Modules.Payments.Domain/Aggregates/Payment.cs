@@ -517,6 +517,33 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PosChargeCompleted(TenantId, Id, ProviderOrderRef, now));
     }
 
+    // #10905 (audit H5) — the terminal rail's mirror of MarkCompletedByMonobankAfterFailure, for the same reason: a POS charge the bank
+    // reported failed is Failed and its consequences may already have run, then the bank's own status read says the money did move.
+    // MarkPosChargeCompleted no-ops on a Failed row (IsSettleable is false), so that success used to vanish with no event, no log, no item.
+    // The money is real and the seat may be sold on, so the row goes to RefundOwed, never to Completed.
+    [ExemptFromMoneyTransitionCoverage(
+        "lands the row in RefundOwed, not Completed/Accepted — money is real but immediately owed back, " +
+        "not a first-time settlement, and it starts from Failed rather than ending an attempt there")]
+    public void MarkPosChargeCompletedAfterFailure(string bankReference, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(bankReference);
+
+        RequireChargeKind();
+
+        if (Status != PaymentStatus.Failed)
+            return;
+
+        if (PosOperationToken is null)
+            throw new InvalidOperationException("payment.pos_charge_not_initiated");
+
+        Status = PaymentStatus.RefundOwed;
+        CallbackData = bankReference;
+        CompletedAt = now;
+        RefundReason = RefundOwedReason.LateSettlementAfterFailure;
+        RefundOwedAt = now;
+        _events.Add(new PaymentRefundOwed(TenantId, Id, ProviderOrderRef, RefundOwedReason.LateSettlementAfterFailure, now, ClientId.AsPlatformActorId));
+    }
+
     [EndsWithoutMoney(typeof(PosChargeFailed))]
     public void MarkPosChargeFailed(string failureCode, DateTimeOffset now)
     {

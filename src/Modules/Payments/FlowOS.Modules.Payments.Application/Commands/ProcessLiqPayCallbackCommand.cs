@@ -74,6 +74,14 @@ public sealed class ProcessLiqPayCallbackHandler
         {
             credential = await _credentialResolver.ResolveAsync(payee, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         }
+        catch (InvalidOperationException ex) when (payment is null)
+        {
+            // #10905 — no payment carries this reference and no credential can verify the caller: indistinguishable from a forged callback, refused the same way.
+            _logger.LogWarning(
+                ex, "LiqPay callback for order {OrderId} (status {Status}, tenant {TenantId}) names no known payment and the venue's credential could not be resolved; refused as unverifiable.",
+                command.OrderId, command.Status, command.TenantId.Value);
+            throw new InvalidOperationException("payment.invalid_signature");
+        }
         catch (InvalidOperationException ex) when (payment is not null)
         {
             _logger.LogError(
@@ -278,7 +286,7 @@ public sealed class ProcessLiqPayCallbackHandler
         else if (command.Status is "failure" or "error" or "reversed")
         {
             var previous = payment.Status;
-            payment.MarkFailed(command.FailureCode ?? "payment.provider_failed", command.Data, now);
+            payment.MarkFailed(string.IsNullOrWhiteSpace(command.FailureCode) ? "payment.provider_failed" : command.FailureCode, command.Data, now);
             _logger.LogInformation(
                 "LiqPay order {OrderId} reported {Status} (errCode {ErrCode}) for payment {PaymentId} (order {OrderRef}, tenant {TenantId}): {PreviousStatus} -> {PaymentStatus}, stored failure code {FailureCode}.",
                 command.OrderId, command.Status, command.FailureCode, payment.Id, payment.OrderId, command.TenantId.Value, previous, payment.Status, payment.FailureCode);

@@ -63,7 +63,7 @@ public sealed class MarkPosChargeCompletedHandler
         // provider-verified on the exact path where the provider result was unusable. Still stamped when
         // the transition is an idempotent no-op: a repeat check.php result is fresh proof the credential
         // works, the same reading ProcessLiqPayCallbackCommand takes.
-        payment.MarkPosChargeCompleted(command.BankReference, now);
+        Complete(payment, command.BankReference, now);
         ProviderReportedAmount.Flag(payment, command.ReportedAmountKopecks, now, _logger, command.BankReference);
 
         // #5064 — Payment now carries an xmin concurrency token: PaymentExpiryWorker (or another
@@ -75,7 +75,7 @@ public sealed class MarkPosChargeCompletedHandler
             var reloaded = await _payments.FindAsync(command.PaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("payment.not_found");
 
-            reloaded.MarkPosChargeCompleted(command.BankReference, now);
+            Complete(reloaded, command.BankReference, now);
             ProviderReportedAmount.Flag(reloaded, command.ReportedAmountKopecks, now, _logger, command.BankReference);
 
             if (!await _payments.TrySaveConcurrentlyAsync(reloaded, cancellationToken).ConfigureAwait(false))
@@ -93,5 +93,14 @@ public sealed class MarkPosChargeCompletedHandler
             connection.MarkVerified(now);
             await _connections.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    // #10905 (audit H5) — a charge the bank reported failed and then reports paid is not completed over its refusal: it is owed back.
+    private static void Complete(Payment payment, string bankReference, DateTimeOffset now)
+    {
+        if (payment.Status is PaymentStatus.Failed)
+            payment.MarkPosChargeCompletedAfterFailure(bankReference, now);
+        else
+            payment.MarkPosChargeCompleted(bankReference, now);
     }
 }

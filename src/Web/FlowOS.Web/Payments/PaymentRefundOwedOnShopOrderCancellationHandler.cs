@@ -83,12 +83,7 @@ public sealed class PaymentRefundOwedOnShopOrderCancellationHandler : IOutboxEve
         // roll back every other row this cancellation legitimately marked RefundOwed.
         foreach (var payment in owed)
         {
-            payment.MarkRefundOwed(RefundOwedReason.ShopOrderCancelled, now);
-
-            if (!await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
-                _logger.LogInformation(
-                    "Payment {PaymentId} was settled by another writer while marking it RefundOwed after shop order {OrderId} cancelled; left as that writer settled it.",
-                    payment.Id, payload.OrderId.Value);
+            await RefundOwedWriter.MarkAsync(_payments, payment, RefundOwedReason.ShopOrderCancelled, now, _logger, cancellationToken).ConfigureAwait(false);
         }
     }
 
