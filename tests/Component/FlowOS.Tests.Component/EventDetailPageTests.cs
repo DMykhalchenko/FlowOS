@@ -4757,6 +4757,39 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("goes to the queue", cut.Find(".fcs-consequences").TextContent, StringComparison.OrdinalIgnoreCase);
     }
 
+    // #10945 (boards BookedCancel / BookedCancelPlan / BookedCancelUnpaid, owner 2026-11-19): the money line follows how the booking was paid, and says nothing when nothing was paid —
+    // a refund that will not come is never promised. The last words are always the queue.
+    [Theory]
+    [InlineData(BookingPaymentMark.Paid, "back to your card")]
+    [InlineData(BookingPaymentMark.Membership, "back to your membership")]
+    [InlineData(BookingPaymentMark.None, null)]
+    [InlineData(BookingPaymentMark.AwaitingPayment, null)]
+    [InlineData(BookingPaymentMark.Refunded, null)]
+    public void CancelStep_TheMoneyLineFollowsHowTheBookingWasPaid(BookingPaymentMark mark, string? expectedPhrase)
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid(),
+            paymentState: new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: false, HasOutstandingDebt: false, Mark: mark));
+        UseTransfer([]);
+
+        var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Cancel);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-confirm-step]")));
+        var line = cut.Find(".fcs-consequences").TextContent;
+        Assert.EndsWith("goes to the queue.", line.Trim());
+        if (expectedPhrase is null)
+        {
+            Assert.DoesNotContain("card", line);
+            Assert.DoesNotContain("membership", line);
+            Assert.DoesNotContain("payment", line);
+        }
+        else
+        {
+            Assert.Contains(expectedPhrase, line);
+        }
+    }
+
     // A client that throws must not leave the key dead (_busy is reset), so the student can press it again.
     [Fact]
     public async Task CancelStep_AClientThatThrows_LeavesTheKeyLive()

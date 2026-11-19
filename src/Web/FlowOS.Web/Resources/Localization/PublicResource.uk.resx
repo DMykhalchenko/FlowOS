@@ -8912,6 +8912,15 @@
   <data name="Detail.CancelBookingLateConsequence" xml:space="preserve">
     <value>Безкоштовно можна було скасувати до {0} — тепер оплата не повернеться. Місце звільниться для черги.</value>
   </data>
+  <data name="Detail.CancelBookingFreePlanConsequence" xml:space="preserve">
+    <value>Скасування безкоштовне до {0} — заняття повернеться на абонемент. Місце звільниться для черги.</value>
+  </data>
+  <data name="Detail.CancelBookingLatePlanConsequence" xml:space="preserve">
+    <value>Безкоштовно можна було скасувати до {0} — тепер заняття спишеться з абонемента. Місце звільниться для черги.</value>
+  </data>
+  <data name="Detail.CancelBookingUnpaidConsequence" xml:space="preserve">
+    <value>Місце звільниться для черги.</value>
+  </data>
   <data name="Membership.Issue.Title" xml:space="preserve">
     <value>Новий абонемент</value>
   </data>
