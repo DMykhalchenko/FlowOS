@@ -30,9 +30,7 @@ public static class NotificationTarget
     /// Where a booking notification's recipient sees what it is about, decided from the branch that resolved
     /// them (#4139). Called at DISPATCH and stored on the notification; never re-derived later.
     /// </summary>
-    /// <param name="bookingId">The booking the notification is about, when there is one — a walk-in marked
-    /// present on the roster has none (#6126), and its host lands on the cell without a row open.</param>
-    public static string ForBookingHost(BookingHostRecipientKind kind, Guid slotId, Guid? bookingId = null) => kind switch
+    public static string ForBookingHost(BookingHostRecipientKind kind, Guid slotId) => kind switch
     {
         // #6345 — the class itself, not the whole schedule. EventDetail loads the slot by id alone
         // (GetEventDetailQuery carries no tenant), so it serves a collaborating practitioner whose own
@@ -40,15 +38,12 @@ public static class NotificationTarget
         // teacher's own view (sign-ups, no «Записатися») on the instructor match alone, with no facet to
         // switch into (EventDetail.RecomputeIdentityDerived).
         BookingHostRecipientKind.LinkedInstructor => ForEvent(slotId),
-        // The Host branch resolves the tenant's OWN Host account, so the notification's tenant is the
-        // recipient's tenant — which is exactly the claim «Бронювання» is built from
-        // (DefaultActiveFeedStore → _bookings.GetAsync(tenantId)), and the cell FeedGroupPolicy grants
-        // them. Not /me/event: EventDetail's host view is gated on the ACTIVE Host facet (#2762), which a
-        // bare page link does not switch to, while a ?group= link does (FeedPage.SwitchToFacetOwningAsync).
-        // #6345 — `&item=` opens the booking itself (BookingDetail, whose class row reaches the event).
-        BookingHostRecipientKind.TenantHost => bookingId is { } booking
-            ? $"{FeedGroup(FeedGroupPolicy.BookingsId)}&item={booking}"
-            : FeedGroup(FeedGroupPolicy.BookingsId),
+        // The Host branch resolves the tenant's OWN Host account, so the notification's tenant is the recipient's
+        // tenant. The class as a sheet over the host's «Розклад» (`studio`): the ?group= link switches to the Host
+        // facet (FeedPage.SwitchToFacetOwningAsync), which EventDetail's host view is gated on (#2762) and a bare
+        // /me/event link does not, and `event=` opens the class itself (D52-E14, one class sheet from every entry).
+        // «Бронювання» is not in the Host's ring (#8329) and goes from the Teacher's too (#10828 layer 5): the booking is read in the class, not in a cell.
+        BookingHostRecipientKind.TenantHost => $"{FeedGroup(FeedGroupPolicy.StudioId)}&event={slotId}",
         _ => throw new InvalidOperationException("notification.unknown_booking_host_recipient_kind"),
     };
 

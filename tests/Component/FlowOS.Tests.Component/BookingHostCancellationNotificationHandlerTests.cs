@@ -213,7 +213,7 @@ public sealed class BookingHostCancellationNotificationHandlerTests
         Assert.All(linked.Attempted, a => Assert.Equal(
             $"/me/event/{linkedSlot.Id.Value}", a.Parameters[NotificationParameterKeys.TargetRoute]));
         Assert.All(host.Attempted, a => Assert.Equal(
-            $"/me/feed?group={FeedGroupPolicy.BookingsId}&item={hostBooking}", a.Parameters[NotificationParameterKeys.TargetRoute]));
+            $"/me/feed?group={FeedGroupPolicy.StudioId}&event={hostSlot.Id.Value}", a.Parameters[NotificationParameterKeys.TargetRoute]));
     }
 
     [Fact]
