@@ -41,11 +41,9 @@ internal sealed class RefundOwedActionItemBackfillWorker : PeriodicWorker
 
         var seen = 0;
         var opened = 0;
-        DateTimeOffset? afterAt = null;
-        var afterId = Guid.Empty;
         while (true)
         {
-            var page = await payments.GetRefundOwedAsync(afterAt, afterId, PageSize, cancellationToken).ConfigureAwait(false);
+            var page = await payments.GetRefundOwedAsync(seen, PageSize, cancellationToken).ConfigureAwait(false);
             foreach (var payment in page)
             {
                 seen++;
@@ -73,9 +71,6 @@ internal sealed class RefundOwedActionItemBackfillWorker : PeriodicWorker
 
             if (page.Count < PageSize)
                 break;
-
-            afterAt = page[^1].RefundOwedAt;
-            afterId = page[^1].Id.Value;
         }
 
         _logger.LogInformation("RefundOwedBackfill: {Seen} payment(s) owed back, {Opened} missing item(s) opened this sweep.", seen, opened);
