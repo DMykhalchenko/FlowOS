@@ -505,7 +505,7 @@ tests/Component/FlowOS.Tests.Component/SessionInterestNotificationTests.cs	8
 tests/Component/FlowOS.Tests.Component/SettingsPageGatesTests.cs	3
 tests/Component/FlowOS.Tests.Component/SettingsPageHostFacetTests.cs	1
 tests/Component/FlowOS.Tests.Component/SettingsPageStudentFacetTests.cs	2
-tests/Component/FlowOS.Tests.Component/SettingsPageTeacherFacetTests.cs	3
+tests/Component/FlowOS.Tests.Component/SettingsPageTeacherFacetTests.cs	1
 tests/Component/FlowOS.Tests.Component/ShopOrderCheckoutClientTests.cs	8
 tests/Component/FlowOS.Tests.Component/SignUpVisibilityTests.cs	2
 tests/Component/FlowOS.Tests.Component/SlotAttendanceProjectionTests.cs	4
