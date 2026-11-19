@@ -8,6 +8,7 @@ using FlowOS.Web.Memberships;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace FlowOS.Tests.Component;
 
@@ -140,5 +141,42 @@ public sealed class MembershipIssueSheetTests : FlowOSTestContext
         cut.FindAll(".mis-opt")[0].Click();
 
         Assert.Empty(cut.FindAll(".mis-switch"));
+    }
+
+    // Brushka's review of #10978: any failure of the client leaves the key live (not only the domain's refusal), and «0» or «abc» in the optional day fields is a mistake the key waits on, never «no rule».
+    [Fact]
+    public async Task AClientThatThrows_LeavesTheKeyLive_AndSaysSo()
+    {
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+        cut.FindAll(".mis-opt")[0].Click();
+        _client.CreateMembershipAsync(default, default, default!, default, default, default, default, default, default, default, default)
+            .ThrowsAsyncForAnyArgs(new TimeoutException("db"));
+
+        await cut.InvokeAsync(() => Key("Issue").OnClick.InvokeAsync());
+
+        Assert.True(Key("Issue").Enabled);
+        Assert.NotEmpty(cut.FindAll(".mis-error"));
+        Assert.Null(_issued);
+    }
+
+    [Theory]
+    [InlineData("membership-issue-pause", "0")]
+    [InlineData("membership-issue-pause", "abc")]
+    [InlineData("membership-issue-first-visit", "61")]
+    public void AnOptionalDayFieldThatIsNeitherEmptyNorInRange_DisablesIssue_AndSaysWhy(string field, string value)
+    {
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+        cut.FindAll(".mis-opt")[2].Click();
+        cut.Find("input[name=membership-issue-name]").Change("Own");
+        cut.Find("input[name=membership-issue-visits]").Change("5");
+        cut.Find(".mis-switch").Click();
+        Assert.True(Key("Issue").Enabled);
+
+        cut.Find($"input[name={field}]").Change(value);
+
+        Assert.False(Key("Issue").Enabled);
+        Assert.NotEmpty(cut.FindAll(".mis-error"));
     }
 }

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* «Абонементи» catalogue body (#6955) — rows only, on the shared row law; no boxed card (component-canon §0/§2). */
+/* «Види абонементів» (#6955, #10946, board MembershipPlans) — rows only, on the shared row law; no boxed card (component-canon §0/§2). */
 
 .mp-empty {
     margin: 0;
@@ -9,4 +9,74 @@
     font-size: var(--text-sm, 13px);
     line-height: 1.5;
     color: var(--sumi-3, #897e6c);
+}
+
+.mp-row,
+.mp-add {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.mp-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mp-name {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.mp-terms,
+.mp-count {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.mp-side {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+}
+
+.mp-price {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.mp-row--off .mp-name,
+.mp-row--off .mp-price {
+    color: var(--sumi-3);
+}
+
+.mp-add {
+    min-height: 52px;
+    justify-content: space-between;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--take-ink);
+}
+
+.mp-row:focus-visible,
+.mp-add:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.mp-note {
+    margin: 14px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--sumi-2);
 }

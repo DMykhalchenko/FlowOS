@@ -393,7 +393,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - a membership issued from a plan with a pause allowance can be paused only while some of it is left, and a resume moves `ValidUntil` later by the days actually paused, capped at what was left (INV-MEM-016, DEC-418); no allowance = the old behaviour
   - a visit is drawn once per attendance (`AttendanceId` alone is the dedupe key — the aggregate checks it, and the unique index on `attendance_id` backs it across memberships)
 - Behaviors:
-  - create (issue) a membership — it is born Active and raises `MembershipActivated`
+  - create (issue) a membership — it is born Active and raises `MembershipActivated`; it may carry `SourcePlanId` (#10946): the kind it was issued or bought from, a label for the kinds list's «N активних» and never a live link — the terms are copies, so changing or withdrawing the kind changes nothing here; null for a typed «Свій варіант», a reward, a free class and every membership stored before the column
   - update its admin-editable details (plan name, visit balance, unlimited flag, validity window)
   - suspend / resume a membership (the code's names for the freeze/unfreeze this entry used to describe)
   - consume visit

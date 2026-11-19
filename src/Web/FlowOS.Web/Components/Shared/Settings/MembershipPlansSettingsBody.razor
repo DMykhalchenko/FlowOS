@@ -4,7 +4,10 @@
    Principle of the epic: a catalogue of what a role OFFERS lives in settings; an event or record stays in the feed —
    so «Видані» (issued memberships) stays in the cell and the catalogue moved here.
 
-   A catalogue category: an add-row on top, then one drill-in row per plan. The plan FORMS stay their own route
+   #10946 (board MembershipPlans, D52-N17) — drawn as the owner's board: a row per kind (name and price, the terms line and «N активних», a chevron), «+ Новий вид ›» as the LAST row, and the line that
+   a kind is a template. «N активних» is the Active memberships issued or bought from that kind (Membership.SourcePlanId), none for a kind nobody holds.
+
+   A catalogue category: one drill-in row per plan, then the add-row. The plan FORMS stay their own route
    (/admin/memberships/plans/new, /{id}/edit — a create/edit surface is a form, page-canon §6); this body only lists
    and links, so nothing here saves anything.
 
@@ -19,15 +22,13 @@
 @using FlowOS.Modules.Memberships.Application.Queries
 @using FlowOS.Web.Memberships
 @using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
 @inject IMembershipAdminClient Memberships
+@inject StudioTime StudioTime
 @inject IStringLocalizer<PublicResource> Localizer
-@inject IStringLocalizer<AdminResource> Admin
+@inject ILogger<MembershipPlansSettingsBody> Logger
 
 <div class="membership-plans-settings-body">
-    <AssistRow Variant="Settings" Icon="plus"
-               Title="@Localizer["Feed.MembershipPlansCreate"]"
-               Href="/admin/memberships/plans/new" />
-
     @if (Loading)
     {
         <div aria-busy="true">
@@ -38,46 +39,87 @@
     {
         <FlowErrorState Title="@Localizer["Settings.MembershipPlans.LoadError"]" OnRetry="LoadAsync" />
     }
-    else if (_plans.Count == 0)
-    {
-        <p class="mp-empty">@Localizer["Feed.MembershipPlansEmpty"]</p>
-    }
     else
     {
-        <div class="mp-list" role="list" aria-label="@Localizer["Settings.Section.MembershipPlans"]">
-            @foreach (var plan in _plans)
-            {
-                <div role="listitem">
-                    <AssistRow Variant="Settings" Icon="membership"
-                               Context="@(plan.IsActive ? null : Localizer["MembershipPlan.Withdrawn"].Value)"
-                               Title="@plan.Name"
-                               Detail="@Describe(plan)"
-                               Href="@($"/admin/memberships/plans/{plan.Id}/edit")" />
-                </div>
-            }
-        </div>
+        @if (_plans.Count == 0)
+        {
+            <p class="mp-empty">@Localizer["Feed.MembershipPlansEmpty"]</p>
+        }
+        else
+        {
+            <div class="mp-list" role="list" aria-label="@Localizer["Settings.Section.MembershipPlans"]">
+                @foreach (var plan in _plans)
+                {
+                    <div role="listitem">
+                        <a class="mp-row@(plan.IsActive ? null : " mp-row--off")" href="@($"/admin/memberships/plans/{plan.Id}/edit")">
+                            <span class="mp-main">
+                                <span class="mp-name">@plan.Name</span>
+                                <span class="mp-terms">@Terms(plan)</span>
+                            </span>
+                            <span class="mp-side">
+                                <span class="mp-price">@PublicPriceDisplay.Format(plan.PriceKopecks)</span>
+                                <span class="mp-count">@(plan.IsActive ? string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Plans.Active"].Value, _active.GetValueOrDefault(plan.Id)) : Localizer["MembershipPlan.Withdrawn"].Value)</span>
+                            </span>
+                            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+                        </a>
+                    </div>
+                }
+            </div>
+        }
+
+        <a class="mp-add" href="/admin/memberships/plans/new">
+            <span>@Localizer["Membership.Plans.New"]</span>
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+        </a>
+        <p class="mp-note">@Localizer["Membership.Plans.Template"]</p>
     }
 </div>
 
 @code {
     private IReadOnlyList<MembershipPlanDto> _plans = [];
+    private IReadOnlyDictionary<Guid, int> _active = new Dictionary<Guid, int>();
 
     protected override string LoadFailureMessage => "Loading membership plans for the settings body failed.";
 
     protected override async Task<Action> FetchAsync(TenantId? tenant)
     {
-        if (tenant is not { } id) return () => _plans = [];
+        if (tenant is not { } id) return () => { _plans = []; _active = new Dictionary<Guid, int>(); };
 
         var plans = await Memberships.GetPlansAsync(id, activeOnly: false, CancellationToken.None);
-        return () => _plans = [.. plans
-            .OrderBy(p => !p.IsActive)
-            .ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
+
+        // The count is an extra to the list: a failed read leaves «0 активних» rather than no catalogue.
+        IReadOnlyDictionary<Guid, int> active = new Dictionary<Guid, int>();
+        try
+        {
+            active = await Memberships.GetActiveCountsByPlanAsync(id, new DateTimeOffset(StudioTime.Today.Date, TimeSpan.Zero), CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The active memberships per kind could not be read");
+        }
+
+        return () =>
+        {
+            _plans = [.. plans
+                .OrderBy(p => !p.IsActive)
+                .ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
+            _active = active;
+        };
     }
 
-    // The price is written the way the storefront writes it («2400 ₴», #4023): a plan renders on both sides of the
-    // wall, so two spellings of one number would read as two prices.
-    private string Describe(MembershipPlanDto plan) =>
-        $"{(plan.IsUnlimited ? "∞" : plan.VisitCount.ToString(CultureInfo.CurrentCulture))} · "
-        + $"{string.Format(CultureInfo.CurrentCulture, Admin["MembershipPlan.ValidityDays"].Value, plan.ValidityDays)} · "
-        + PublicPriceDisplay.Format(plan.PriceKopecks);
+    // «60 днів · пауза до 14 днів · групові, онлайн» (board MembershipPlans): the term, the pause rule, the areas the kind covers.
+    private string Terms(MembershipPlanDto plan)
+    {
+        var parts = new List<string>
+        {
+            string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Issue.Term"].Value, plan.ValidityDays),
+            plan.PauseDaysAllowed is { } pause
+                ? string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Issue.Pause"].Value, pause)
+                : Localizer["Membership.Issue.NoPause"].Value,
+        };
+        var scope = StudioPlanTerms.ScopeLine(plan, Localizer).Replace(" · ", ", ");
+        if (scope.Length > 0)
+            parts.Add(scope);
+        return string.Join(" · ", parts);
+    }
 }

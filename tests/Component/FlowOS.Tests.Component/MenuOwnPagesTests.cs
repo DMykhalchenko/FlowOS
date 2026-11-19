@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.Components.Pages.Admin.LearningPaths;
+using FlowOS.Web.Components.Pages.Admin.Memberships;
 using FlowOS.Web.Components.Pages.Practitioner.LearningPaths;
 using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Components.Shared.Settings;
@@ -27,12 +28,12 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
     [InlineData(SettingsTree.SpaceLearningPaths, "/admin/learning-paths")]
     [InlineData(SettingsTree.LearningPaths, "/practitioner/learning-paths")]
     [InlineData(SettingsTree.StudentPeople, "/me/teachers")]
-    public void TheThreeIds_HaveAnOwnPage_AndNoOtherIdDoes(string id, string route)
+    [InlineData(SettingsTree.MembershipPlans, "/admin/memberships/plans")]
+    public void TheFourIds_HaveAnOwnPage_AndNoOtherIdDoes(string id, string route)
     {
         Assert.Equal(route, SettingsDeepLinks.OwnPageFor(id));
         Assert.Equal(route, SettingsDeepLinks.OwnPageFor(id.ToUpperInvariant()));
         Assert.Null(SettingsDeepLinks.OwnPageFor(SettingsTree.SpacePages));
-        Assert.Null(SettingsDeepLinks.OwnPageFor(SettingsTree.MembershipPlans));
         Assert.Null(SettingsDeepLinks.OwnPageFor(null));
     }
 
@@ -44,6 +45,30 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
         Render<TeacherLearningPathsPage>();
 
         Assert.Equal("/settings?active=learning-paths", PathAndQuery);
+    }
+
+    // #10946 — «Види абонементів» is the page `/admin/memberships/plans` again: dark, the settings category it was; lit, the body of that category on a page of its own.
+    [Fact]
+    public void FlagOff_TheKindsAddress_LeavesForTheCategory()
+    {
+        AssertRouted<MembershipPlansListPage>("/admin/memberships/plans");
+
+        Render<MembershipPlansListPage>();
+
+        Assert.Equal("/settings?active=membership-plans", PathAndQuery);
+    }
+
+    [Fact]
+    public void FlagOn_TheKindsAddress_IsAPageWithTheBodyAndTheBackLinkOfTheSpace()
+    {
+        FlagOn();
+        ComponentFactories.AddStub<MembershipPlansSettingsBody>();
+
+        var cut = Render<MembershipPlansListPage>();
+
+        Assert.NotNull(cut.FindComponent<Stub<MembershipPlansSettingsBody>>());
+        Assert.Single(cut.FindAll("[data-testid=settings-back]"));
+        Assert.DoesNotContain("/settings", PathAndQuery);
     }
 
     [Fact]

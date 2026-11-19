@@ -1,14 +1,47 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/admin/memberships/plans"
+@layout MainLayout
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Components.Shared.Settings
 @using FlowOS.Web.Settings
+@using Microsoft.AspNetCore.Components.Authorization
 @inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
-@* /admin/memberships/plans is not a screen — it is a redirect to the catalogue's home, «Простір → Абонементи» in
-   settings (#6955). History: it was a feed cell (#3731), then the «Види» sub-view of the «Абонементи» cell (#6267);
-   the epic #6941 principle «a catalogue of what a role OFFERS lives in settings, an event or record stays in the
-   feed» moved it again. The plan FORMS are their own route (/admin/memberships/plans/new, /{id}/edit) — a
-   create/edit surface is a form and is not folded (page-canon §6). *@
+@* «Види абонементів» of a space — its own page (D52-N17, #10946, behind Release.Menu.OwnPages; board MembershipPlans): the kinds with their terms, price and «N активних», «+ Новий вид», and the line that a kind is a template.
+   The plan FORMS are their own routes (/admin/memberships/plans/new, /{id}/edit) — a create/edit surface is a form and is not folded (page-canon §6). With the flag off this is still no screen: it redirects into the settings
+   category it was (#6955), so an old link in a bookmark or an e-mail never answers 404. *@
+
+@if (_ownPage)
+{
+    <PageTitle>@Localizer["Settings.Section.MembershipPlans"] — FlowOS</PageTitle>
+    <SettingsBackLink Place="SettingsPlace.Space" />
+    <MembershipPlansSettingsBody Tenant="_tenantId" />
+}
 
 @code {
-    protected override void OnInitialized() => Nav.NavigateTo(SettingsDeepLinks.MembershipPlansRoute, replace: true);
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _ownPage;
+    private TenantId? _tenantId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages))
+        {
+            Nav.NavigateTo(SettingsDeepLinks.MembershipPlansRoute, replace: true);
+            return;
+        }
+
+        if (AuthState is not null)
+        {
+            var user = (await AuthState).User;
+            var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
+            _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? new TenantId(g) : null;
+        }
+
+        _ownPage = true;
+    }
 }

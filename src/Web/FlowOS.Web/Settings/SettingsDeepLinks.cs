@@ -51,11 +51,15 @@ public static class SettingsDeepLinks
     public const string TeacherLearningPathsRoute = "/practitioner/learning-paths";
     public const string MyTeachersRoute = "/me/teachers";
 
+    // #10946 (D52-N17, board MembershipPlans): «Види абонементів» of a space is the page `/admin/memberships/plans` again — the route that redirected into the settings category (#6955) is a screen now, behind the same flag.
+    public const string SpaceMembershipPlansPageRoute = "/admin/memberships/plans";
+
     public static string? OwnPageFor(string? active) => active?.ToLowerInvariant() switch
     {
         SettingsTree.SpaceLearningPaths => SpaceLearningPathsRoute,
         SettingsTree.LearningPaths => TeacherLearningPathsRoute,
         SettingsTree.StudentPeople => MyTeachersRoute,
+        SettingsTree.MembershipPlans => SpaceMembershipPlansPageRoute,
         _ => null,
     };
 

@@ -11,7 +11,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #6955 — «Простір → Абонементи»: the studio's sellable MembershipPlan catalogue, moved out of the «Види» sub-view of
-// the «Абонементи» feed cell. A catalogue category lists and links; the plan FORMS keep their own routes.
+// the «Абонементи» feed cell. A catalogue category lists and links; the plan FORMS keep their own routes. #10946 (board MembershipPlans): «+ Новий вид ›» is the LAST row, a row says «N активних», a line says a kind is a template.
 public sealed class MembershipPlansSettingsBodyTests : FlowOSTestContext
 {
     private readonly TenantId _tenant = TenantId.New();
@@ -36,7 +36,7 @@ public sealed class MembershipPlansSettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-empty")));
-        Assert.Equal("/admin/memberships/plans/new", Assert.Single(cut.FindAll("a.asr")).GetAttribute("href"));
+        Assert.Equal("/admin/memberships/plans/new", Assert.Single(cut.FindAll("a.mp-add")).GetAttribute("href"));
     }
 
     [Fact]
@@ -48,8 +48,55 @@ public sealed class MembershipPlansSettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
 
         cut.WaitForAssertion(() => Assert.Contains("8 visits a month", cut.Markup));
-        var hrefs = cut.FindAll("a.asr").Select(a => a.GetAttribute("href")).ToList();
+        var hrefs = cut.FindAll("a.mp-row").Select(a => a.GetAttribute("href")).ToList();
         Assert.Contains($"/admin/memberships/plans/{plan.Id}/edit", hrefs);
+    }
+
+    // The board's row: the term, the pause rule and the areas the kind covers, the price, and «N активних» from the memberships issued or bought from THIS kind.
+    [Fact]
+    public void ARow_SaysTermPauseAreas_AndHowManyMembershipsOfThatKindAreActive()
+    {
+        var held = new MembershipPlanDto(Guid.NewGuid(), "8 visits", 8, false, 60, 160000, true, PauseDaysAllowed: 14);
+        var nobody = new MembershipPlanDto(Guid.NewGuid(), "Unlimited", 0, true, 30, 280000, true);
+        Returns(held, nobody);
+        _client.GetActiveCountsByPlanAsync(_tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, int> { [held.Id] = 12 });
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("a.mp-row").Count));
+        var rows = cut.FindAll("a.mp-row");
+        Assert.Contains("60 days · pause up to 14 days", rows[0].TextContent);
+        Assert.Contains("12 active", rows[0].TextContent);
+        Assert.Contains("30 days · no pause", rows[1].TextContent);
+        Assert.Contains("0 active", rows[1].TextContent);
+    }
+
+    [Fact]
+    public void TheAddRowIsTheLastOne_AndALineSaysAKindIsATemplate()
+    {
+        Returns(Plan("8 visits a month"));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.mp-row")));
+        var children = cut.Find(".membership-plans-settings-body").Children.Select(c => c.ClassList.FirstOrDefault()).ToList();
+        Assert.Equal(["mp-list", "mp-add", "mp-note"], children);
+        Assert.Contains("template", cut.Find(".mp-note").TextContent);
+    }
+
+    // The count is an extra: a failed read keeps the catalogue.
+    [Fact]
+    public void AFailedCountRead_KeepsTheCatalogue()
+    {
+        Returns(Plan("8 visits a month"));
+        _client.GetActiveCountsByPlanAsync(_tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Throws(new InvalidOperationException("boom"));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() => Assert.Contains("8 visits a month", cut.Markup));
+        Assert.Contains("0 active", cut.Find("a.mp-row").TextContent);
     }
 
     [Fact]

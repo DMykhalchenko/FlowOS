@@ -8909,8 +8909,6 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.CancelBookingLateConsequence" xml:space="preserve">
     <value>Cancelling was free until {0} — now the payment is not returned. Your place goes to the queue.</value>
   </data>
-<<<<<<< HEAD
-=======
   <data name="Detail.CancelBookingFreePlanConsequence" xml:space="preserve">
     <value>Cancelling is free until {0} — the visit goes back to your membership. Your place goes to the queue.</value>
   </data>
@@ -8920,7 +8918,6 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.CancelBookingUnpaidConsequence" xml:space="preserve">
     <value>Your place goes to the queue.</value>
   </data>
->>>>>>> origin/main
   <data name="Membership.Issue.Title" xml:space="preserve">
     <value>New membership</value>
   </data>
@@ -9001,5 +8998,20 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Membership.Issue.CustomFirstVisit" xml:space="preserve">
     <value>Start at the first class, no later than days (optional)</value>
+  </data>
+  <data name="Membership.Plans.Active" xml:space="preserve">
+    <value>{0} active</value>
+  </data>
+  <data name="Membership.Plans.New" xml:space="preserve">
+    <value>+ New kind</value>
+  </data>
+  <data name="Membership.Plans.Template" xml:space="preserve">
+    <value>A kind is a template. When you issue a membership to a student you pick a kind and its terms are copied into the membership; changing a kind does not change memberships already issued.</value>
+  </data>
+  <data name="Membership.Issue.CheckDays" xml:space="preserve">
+    <value>Pause is 1 to {0} days and the first-class start is 1 to {1} days — or leave them empty.</value>
+  </data>
+  <data name="Membership.Issue.Failed" xml:space="preserve">
+    <value>The membership could not be issued. Try again.</value>
   </data>
 </root>
