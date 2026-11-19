@@ -1,0 +1,29 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Components
+@implements IDisposable
+@inject ShellDockState Dock
+
+@* #10944 (D52-K1, D52-K20, component-canon §4d) — the action of a sheet is the round key(s) of the sheet's own dock, never a button in its body. A sheet drawn by a page (its content is
+   the page's, not a component's of its own) places this inside the sheet: while it is there the keys stand over the app dock, they follow the caller's state (busy, disabled), and
+   they go when the sheet does. It draws nothing itself. *@
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DockKey> Keys { get; set; } = [];
+
+    private int _token;
+
+    protected override void OnParametersSet()
+    {
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: Keys);
+        if (_token != 0)
+            Dock.Replace(_token, context);
+        else
+            _token = Dock.EnterOver(context);
+    }
+
+    public void Dispose()
+    {
+        if (_token != 0)
+            Dock.Exit(_token);
+    }
+}

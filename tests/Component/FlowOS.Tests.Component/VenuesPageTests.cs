@@ -321,7 +321,53 @@ public sealed class VenuesPageTests : FlowOSTestContext
 
         var content = Render(sheet.Content);
 
-        Assert.Contains("Light", content.Find(".ven-sheet-title").TextContent);
+        Assert.Contains("Light", content.Find(".fcs-question").TextContent);
+    }
+
+    // #10944 (boards VenuesEdit, VenuesDelete) — the action of a hall sheet is the one round key of the sheet's dock, never a button in its body.
+    [Fact]
+    public async Task TheDeleteSheet_HasNoBodyButton_AndItsOneKeyIsTheDocksDelete()
+    {
+        var host = Services.GetRequiredService<SheetHostState>();
+        host.Attach();
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<HallView>>([Hall("Light")]));
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ven-card")));
+
+        cut.FindAll(".ven-card-btn")[1].Click();
+        var sheet = Assert.Single(host.Entries);
+        var content = Render(sheet.Content);
+
+        // A confirmation is a FlowConfirmStep: it owns the dock and its one key is the key «Видалити».
+        Assert.Single(content.FindAll("[data-confirm-step]"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var key = Assert.Single(dock.Current!.Keys!);
+        Assert.True(key.Enabled);
+
+        await content.InvokeAsync(() => key.OnClick.InvokeAsync());
+
+        await _client.Received(1).DeleteHallAsync(_tenant, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task TheEditSheet_HasNoBodyButton_AndItsOneKeyIsTheDocksSave_DisabledWithoutAName()
+    {
+        var hall = Hall("Terrace");
+        _client.GetHallsAsync(_tenant, Arg.Any<CancellationToken>()).Returns([Hall("Annex"), hall]);
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ven-card").Count));
+        var nav = Services.GetRequiredService<NavigationManager>();
+        await cut.InvokeAsync(() => nav.NavigateTo(nav.GetUriWithQueryParameter("edit", hall.Id)));
+        cut.WaitForAssertion(() => Assert.Equal("Terrace", cut.Find("input.ven-input").GetAttribute("value")));
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        Assert.Empty(cut.FindAll(".ven-dk-btn"));
+        Assert.True(Assert.Single(dock.Current!.Keys!).Enabled);
+
+        cut.Find("input.ven-input").Input(string.Empty);
+
+        cut.WaitForAssertion(() => Assert.False(Assert.Single(dock.Current!.Keys!).Enabled));
     }
 
     private sealed class RecordingLoggerProvider : ILoggerProvider

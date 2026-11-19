@@ -227,15 +227,7 @@
             <p class="ven-notice" role="alert">@_notice</p>
         }
 
-        @* Contextual dock *@
-        <FlowPlate Class="ven-dock">
-            <button type="button" class="ven-dk-btn ven-dk-btn--save"
-                    disabled="@(!CanSubmit)"
-                    @onclick="SubmitFormAsync">
-                <FlowIcon Name="save" Size="17" />
-                <span>@(_busy ? "…" : Localizer["Venues.Save"])</span>
-            </button>
-        </FlowPlate>
+        <SheetDockKeys Keys="EditKeys" />
     </div>
     </FlowSheet>
 }
@@ -246,22 +238,16 @@
 {
     <FlowSheet Centered="true" Label="@Localizer["Venues.DeleteHall"]" OnClose="CloseDeleteAsync">
     <div class="ven-sheet">
-        <div class="ven-sheet-title">@Localizer["Venues.DeleteConfirm", deleteHall.Name]</div>
-        <p class="ven-sheet-body">@Localizer["Venues.DeleteBody"]</p>
-
-        @if (_notice is not null)
-        {
-            <p class="ven-notice" role="alert">@_notice</p>
-        }
-
-        @* #2942 — the same ratified FlowPlate dock language as the create/edit sheet above (its Close/Save
-           dock), not hand-rolled plate-less buttons: one dock grammar across this page's sheets. *@
-        <FlowPlate Class="ven-dock">
-            <button type="button" class="ven-dk-btn ven-dk-btn--danger" disabled="@_busy" @onclick="ConfirmDeleteAsync">
-                <FlowIcon Name="trash" Size="17" />
-                <span>@(_busy ? "…" : Localizer["Venues.Delete"])</span>
-            </button>
-        </FlowPlate>
+        @* #10944 (board VenuesDelete) — a confirmation is a FlowConfirmStep: it owns the sheet's dock, and its one round key is «Видалити». *@
+        <FlowConfirmStep Question="@Localizer["Venues.DeleteConfirm", deleteHall.Name]"
+                         ConfirmLabel="@Localizer["Venues.Delete"]"
+                         ConfirmIcon="trash"
+                         OnConfirm="ConfirmDeleteAsync"
+                         OnBack="CloseDeleteAsync"
+                         ShowBack="false"
+                         Notice="@_notice">
+            <Consequences>@Localizer["Venues.DeleteBody"]</Consequences>
+        </FlowConfirmStep>
     </div>
     </FlowSheet>
 }
@@ -310,6 +296,10 @@
     public void Dispose() => DockActions.Clear(this);
 
     private bool ShowHeroAdd => _loading || _failed || _halls.Count > 0 || _formOpen;
+
+    // #10944 — the action of each sheet is the one round key of its dock (boards VenuesEdit, VenuesDelete), not a button in the body.
+    private IReadOnlyList<DockKey> EditKeys =>
+        [new(Localizer["Venues.Save"].Value, "check", EventCallback.Factory.Create(this, SubmitFormAsync), DockKeyKind.Primary, Enabled: CanSubmit)];
 
     private bool CanSubmit => !_busy && !string.IsNullOrWhiteSpace(_fName) && _fCapacity >= 1;
 
@@ -638,17 +628,18 @@
         return Task.CompletedTask;
     }
 
-    private async Task ConfirmDeleteAsync()
+    private async Task<bool> ConfirmDeleteAsync()
     {
-        if (_deleteHall is null || _tenantId is null) return;
+        if (_deleteHall is null || _tenantId is null) return false;
         _busy = true; _notice = null;
         try
         {
             await Client.DeleteHallAsync(_tenantId.Value, _deleteHall.Id, CancellationToken.None);
             _deleteHall = null;
             await LoadAsync();
+            return true;
         }
-        catch (InvalidOperationException ex) { _notice = ex.Message; }
+        catch (InvalidOperationException ex) { _notice = ex.Message; return false; }
         finally { _busy = false; }
     }
 }
