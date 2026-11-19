@@ -1345,8 +1345,9 @@ public sealed class PaymentApplicationTests
     }
 
     private static StartMonobankTerminalRefundHandler RefundStartHandler(
-        IPaymentRepository payments, IPaymentProviderConnectionRepository connections, IMonobankTerminalApiClient? monobank = null) =>
-        new(payments, connections, new FixedCredentialResolver(T2PCredential), monobank ?? new ScriptedTerminalStatus(Found("success") with { Rrn = "12345678" }), Deeplinks());
+        IPaymentRepository payments, IPaymentProviderConnectionRepository connections, IMonobankTerminalApiClient? monobank = null,
+        Microsoft.Extensions.Logging.ILogger<StartMonobankTerminalRefundHandler>? logger = null) =>
+        new(payments, connections, new FixedCredentialResolver(T2PCredential), monobank ?? new ScriptedTerminalStatus(Found("success") with { Rrn = "12345678" }), Deeplinks(), logger: logger);
 
     private static ConfirmMonobankTerminalRefundHandler RefundConfirmHandler(
         IPaymentRepository payments, IMonobankTerminalApiClient monobank) =>
@@ -1390,6 +1391,42 @@ public sealed class PaymentApplicationTests
         var original = (await payments.FindAsync(originalId, Tenant, CancellationToken.None))!;
         var settlements = await payments.GetByOrderAsync(original.OrderId, Tenant, CancellationToken.None);
         Assert.DoesNotContain(settlements, p => p.Kind is SettlementKind.Refund);
+    }
+
+    // #10905 (audit M4) — a refusal used to be a bare throw: the host was told «not now» and no line said which check refused, or for which charge.
+    [Fact]
+    public async Task StartMonobankTerminalRefund_ARefusal_SaysWhichCheckRefusedAndForWhichCharge()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, "order-refund-too-much");
+        var log = new CapturingLogger<StartMonobankTerminalRefundHandler>();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RefundStartHandler(payments, connections, logger: log)
+            .HandleAsync(new StartMonobankTerminalRefundCommand(Tenant, originalId, AmountKopecks: 999_999, "reason", "https://app.test/cb"), CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.RefundAmountInvalid, ex.Message);
+        var line = Assert.Single(log.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning);
+        Assert.Contains(originalId.ToString(), line.Message);
+        Assert.Contains(DomainErrorCodes.Payment.RefundAmountInvalid, line.Message);
+        Assert.Contains("remain refundable", line.Message);
+    }
+
+    [Fact]
+    public async Task StartMonobankTerminalRefund_Success_SaysWhichAttemptNowHoldsThePendingRefundSlot()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, "order-refund-logged");
+        var log = new CapturingLogger<StartMonobankTerminalRefundHandler>();
+
+        var result = await RefundStartHandler(payments, connections, logger: log).HandleAsync(
+            new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "client asked", "https://app.test/cb"), CancellationToken.None);
+
+        var line = Assert.Single(log.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Information);
+        Assert.Contains(result.RefundAttemptId.ToString(), line.Message);
+        Assert.Contains(originalId.ToString(), line.Message);
+        Assert.DoesNotContain(log.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning);
     }
 
     [Fact]
