@@ -252,7 +252,7 @@ a.ns-menu-item { text-decoration: none; color: var(--take-ink); }
 .ns-types-title {
     margin-top: 0;
     margin-bottom: 4px;
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 28px;
     font-weight: 500;
 }
