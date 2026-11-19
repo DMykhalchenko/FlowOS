@@ -216,6 +216,7 @@ public abstract class FlowOSTestContext : BunitContext
         // settings/onboarding pages that now render it would fail on DI-adjacent grounds unrelated to
         // what they assert, the same class of failure StudioTime below exists to prevent.
         JSInterop.SetupVoid("flowosSetIndeterminate", _ => true);
+        JSInterop.SetupVoid("flowSegmentedPlace", _ => true).SetVoidResult();
 
         // #4770 — FlowRing imports js/flow-ring.js for its swipe/wheel ratchet (§6a-gesture). The ring is
         // the shared primitive behind the Стрічка feed bar AND every settings surface, so it renders in a

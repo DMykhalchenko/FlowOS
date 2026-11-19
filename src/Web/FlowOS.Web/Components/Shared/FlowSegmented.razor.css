@@ -245,6 +245,9 @@
     grid-auto-columns: 1fr;
     --seg-n: 2;
     --seg-i: 0;
+    /* #10923 — the pill's place: the equal slot of the chosen index until flowSegmentedPlace overrides both with the measured cell (inline, through CSSOM). */
+    --seg-w: calc((100% - 8px - 2px * (var(--seg-n) - 1)) / var(--seg-n));
+    --seg-x: calc(4px + var(--seg-i) * ((100% - 8px - 2px * (var(--seg-n) - 1)) / var(--seg-n) + 2px));
 }
 
 .seg-divided:not(.seg-filled):not(.seg-tabs) {
@@ -289,12 +292,14 @@
     top: 4px;
     height: 36px;
     box-sizing: border-box;
-    width: calc((100% - 8px - 2px * (var(--seg-n) - 1)) / var(--seg-n));
-    left: calc(4px + var(--seg-i) * ((100% - 8px - 2px * (var(--seg-n) - 1)) / var(--seg-n) + 2px));
+    /* #10923 — the place of the chosen cell is MEASURED (flowSegmentedPlace sets --seg-x / --seg-w on the group, again on every resize of the group or a cell, so a system text scale or a
+       label that is wider than its slot keeps the pill exactly under the chosen cell). The equal-slot arithmetic stays as the first frame and as the answer when the script has not run. */
+    width: var(--seg-w);
+    left: var(--seg-x);
     border-radius: 999px;
     background: var(--key-face-fill);
     box-shadow: var(--key-raise);
-    transition: left var(--dur-panel) var(--ease-spring);
+    transition: left var(--dur-panel) var(--ease-spring), width var(--dur-panel) var(--ease-spring);
     pointer-events: none;
 }
 
