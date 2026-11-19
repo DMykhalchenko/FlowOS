@@ -13,7 +13,8 @@ public sealed class MembershipKindsLinkTests : FlowOSTestContext
 
         Assert.Equal("/settings?active=membership-plans", cut.Find("a.mkl").GetAttribute("href"));
         Assert.Contains("· 3", cut.Find(".mkl-n").TextContent);
-        Assert.NotEmpty(cut.Find(".mkl-where").TextContent);
+        Assert.Empty(cut.FindAll(".mkl-where"));
+        Assert.NotNull(cut.Find(".mkl-go"));
     }
 
     [Fact]

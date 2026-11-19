@@ -43,6 +43,7 @@ public sealed class EventWizardChoicePopoverTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".wzc-pop-item").Count));
         Assert.Empty(cut.FindAll(".fsh-sheet"));
         Assert.Null(Dock.Current);
+        Assert.Equal("-1", cut.Find(".wzc-pop").GetAttribute("tabindex"));
         Assert.Equal("true", cut.FindAll(".wzc-pop-item")[0].GetAttribute("aria-selected"));
     }
 
