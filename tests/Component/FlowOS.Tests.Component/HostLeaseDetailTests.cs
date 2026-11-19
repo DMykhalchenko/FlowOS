@@ -558,11 +558,11 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AProposedLease_ToTheLandlord_SaysItOpensNothingUntilAccepted_ByTheGranteesFirstName()
+    public void AProposedLease_ToTheLandlord_SaysItOpensNothingUntilAccepted_WithoutTheName()
     {
         var cut = RenderDetail(new FakeHostLeaseClient(), Item("Proposed"));
 
-        Assert.Contains("There is no reply from Марта yet", cut.Find(".hld-note").TextContent);
+        Assert.Equal("There is no reply yet. Until the permission is accepted it opens nothing.", cut.Find(".hld-note").TextContent.Trim());
         Assert.Equal("МД", cut.Find(".hld-av").TextContent.Trim());
     }
 

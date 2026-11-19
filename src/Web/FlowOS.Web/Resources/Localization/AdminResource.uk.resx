@@ -4898,7 +4898,7 @@
     <value>завершено</value>
   </data>
   <data name="HostLease.ProposedNote" xml:space="preserve">
-    <value>Відповіді від {0} ще немає. Поки дозвіл не прийнято, він нічого не відкриває.</value>
+    <value>Відповіді ще немає. Поки дозвіл не прийнято, він нічого не відкриває.</value>
   </data>
   <data name="HostLease.OfferNote" xml:space="preserve">
     <value>Прийнявши, ви зможете ставити свої заняття {0} в межах строку. За кожне заняття простір нарахує {1}.</value>

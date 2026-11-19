@@ -106,7 +106,7 @@
     @if (IsProposed && !IsGrantee)
     {
         @* A proposed lease authorised nothing yet (HostLeaseDetailProposed). *@
-        <p class="hld-note">@AdminLocalizer["HostLease.ProposedNote", CounterpartyFirstName]</p>
+        <p class="hld-note">@AdminLocalizer["HostLease.ProposedNote"]</p>
     }
     else if (IsProposed && IsGrantee)
     {
