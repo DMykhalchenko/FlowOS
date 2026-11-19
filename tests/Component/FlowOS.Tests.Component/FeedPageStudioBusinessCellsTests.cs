@@ -60,6 +60,7 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
     [Fact]
     public void MembershipsCell_RegistersNewMembership_AsTheCreateAction_AndDrawsItsHeadKey()
     {
+        Services.AddScoped(_ => Substitute.For<IMembershipAdminClient>());
         var store = new PolicyFeedStore();
         Services.AddScoped<IActiveFeedStore>(_ => store);
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -74,8 +75,12 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(state.Current), Wait);
         var action = Assert.Single(state.Current!.Actions);
         Assert.True(action.Create);
-        Assert.Equal("/admin/memberships/new", action.Href);
-        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".fha-cell"), c => c.GetAttribute("href") == "/admin/memberships/new"), Wait);
+        // #10946 — the action opens the sheet MembershipIssue over the cell; it is no longer a link to a page.
+        Assert.Null(action.Href);
+        Assert.True(action.OnClick.HasDelegate);
+        Assert.Empty(cut.FindAll(".mis"));
+        cut.InvokeAsync(() => action.OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mis")), Wait);
         Assert.Empty(cut.FindAll(".asr"));
     }
 

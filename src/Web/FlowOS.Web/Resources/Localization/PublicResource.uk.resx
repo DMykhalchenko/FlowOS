@@ -8920,5 +8920,85 @@
   </data>
   <data name="Detail.CancelBookingUnpaidConsequence" xml:space="preserve">
     <value>Місце звільниться для черги.</value>
+  <data name="Membership.Issue.Title" xml:space="preserve">
+    <value>Новий абонемент</value>
+  </data>
+  <data name="Membership.Issue.Sub" xml:space="preserve">
+    <value>Видати учневі</value>
+  </data>
+  <data name="Membership.Issue.Student" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="Membership.Issue.Kind" xml:space="preserve">
+    <value>Вид абонемента</value>
+  </data>
+  <data name="Membership.Issue.Custom" xml:space="preserve">
+    <value>Свій варіант</value>
+  </data>
+  <data name="Membership.Issue.CustomHint" xml:space="preserve">
+    <value>лише для цього учня — кількість, строк, ціна</value>
+  </data>
+  <data name="Membership.Issue.Start" xml:space="preserve">
+    <value>Початок</value>
+  </data>
+  <data name="Membership.Issue.StartToday" xml:space="preserve">
+    <value>З сьогодні</value>
+  </data>
+  <data name="Membership.Issue.StartFirstVisit" xml:space="preserve">
+    <value>З першого заняття</value>
+  </data>
+  <data name="Membership.Issue.StartFirstVisitNote" xml:space="preserve">
+    <value>Строк іде з першого заняття, але не пізніше ніж через {0} дн. після видачі.</value>
+  </data>
+  <data name="Membership.Issue.TakePayment" xml:space="preserve">
+    <value>Взяти оплату</value>
+  </data>
+  <data name="Membership.Issue.Amount" xml:space="preserve">
+    <value>Сума, грн</value>
+  </data>
+  <data name="Membership.Issue.AmountHint" xml:space="preserve">
+    <value>посилання на оплату карткою; без нього — оплата на місці</value>
+  </data>
+  <data name="Membership.Issue.Confirm" xml:space="preserve">
+    <value>Видати</value>
+  </data>
+  <data name="Membership.Issue.Visits" xml:space="preserve">
+    <value>Занять: {0}</value>
+  </data>
+  <data name="Membership.Issue.Unlimited" xml:space="preserve">
+    <value>Безліміт</value>
+  </data>
+  <data name="Membership.Issue.Term" xml:space="preserve">
+    <value>{0} днів</value>
+  </data>
+  <data name="Membership.Issue.Pause" xml:space="preserve">
+    <value>пауза до {0} днів</value>
+  </data>
+  <data name="Membership.Issue.NoPause" xml:space="preserve">
+    <value>без паузи</value>
+  </data>
+  <data name="Membership.Issue.CustomName" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="Membership.Issue.CustomKind" xml:space="preserve">
+    <value>Вид</value>
+  </data>
+  <data name="Membership.Issue.KindVisits" xml:space="preserve">
+    <value>За заняттями</value>
+  </data>
+  <data name="Membership.Issue.KindUnlimited" xml:space="preserve">
+    <value>Безліміт</value>
+  </data>
+  <data name="Membership.Issue.CustomVisits" xml:space="preserve">
+    <value>Кількість занять</value>
+  </data>
+  <data name="Membership.Issue.CustomDays" xml:space="preserve">
+    <value>Строк, днів</value>
+  </data>
+  <data name="Membership.Issue.CustomPause" xml:space="preserve">
+    <value>Пауза, днів (необов’язково)</value>
+  </data>
+  <data name="Membership.Issue.CustomFirstVisit" xml:space="preserve">
+    <value>Старт з першого заняття, не пізніше ніж за днів (необов’язково)</value>
   </data>
 </root>

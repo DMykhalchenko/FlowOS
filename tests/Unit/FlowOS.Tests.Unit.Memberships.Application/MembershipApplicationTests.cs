@@ -196,6 +196,45 @@ public sealed class MembershipApplicationTests
                 CancellationToken.None));
     }
 
+    // #10946 — issuing from a kind copies its terms: the pause allowance, and a first-visit start that issues the WIDEST window (DEC-419), as a purchase does.
+    [Fact]
+    public async Task CreateMembership_FromAKindWithFirstVisitStart_IssuesTheWidestWindow_AndOpensTheTerm()
+    {
+        var repo = new FakeMembershipRepository();
+        var from = new DateTimeOffset(2026, 11, 20, 0, 0, 0, TimeSpan.Zero);
+
+        var dto = await new CreateMembershipHandler(repo).HandleAsync(
+            new CreateMembershipCommand(Tenant, Client, "8 visits", 8, from, from.AddDays(60), PauseDaysAllowed: 14, FirstVisitStartWithinDays: 7),
+            CancellationToken.None);
+
+        Assert.Equal(from.AddDays(67), dto.ValidUntil);
+        Assert.Equal(new DateOnly(2026, 11, 27), dto.TermStartLatestOn);
+        Assert.Equal(14, dto.PauseDaysAllowed);
+    }
+
+    [Fact]
+    public async Task CreateMembership_WithoutKindTerms_StartsOnTheDay_WithNoPauseRule()
+    {
+        var dto = await new CreateMembershipHandler(new FakeMembershipRepository()).HandleAsync(
+            new CreateMembershipCommand(Tenant, Client, "Own", 5, Now, Now.AddDays(30)),
+            CancellationToken.None);
+
+        Assert.Null(dto.TermStartLatestOn);
+        Assert.Null(dto.PauseDaysAllowed);
+        Assert.Equal(Now.AddDays(30).Date, dto.ValidUntil.Date);
+    }
+
+    [Fact]
+    public async Task CreateMembership_FirstVisitStartOutOfRange_Throws()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new CreateMembershipHandler(new FakeMembershipRepository()).HandleAsync(
+                new CreateMembershipCommand(Tenant, Client, "Plan", 5, Now, Now.AddDays(30), FirstVisitStartWithinDays: 61),
+                CancellationToken.None));
+
+        Assert.Equal("membership.plan_first_visit_start_invalid", ex.Message);
+    }
+
     // ── SuspendMembershipHandler ────────────────────────────────────────
 
     [Fact]
