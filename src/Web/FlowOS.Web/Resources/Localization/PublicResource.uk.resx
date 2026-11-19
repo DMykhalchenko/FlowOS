@@ -9098,4 +9098,22 @@
   <data name="Purchase.Terms.ValidityFirstVisit" xml:space="preserve">
     <value>Строк дії: {0} дн. від першого заняття, але не пізніше ніж через {1} дн. після купівлі</value>
   </data>
+  <data name="StudioHome.PlanScope.Group" xml:space="preserve">
+    <value>групові</value>
+  </data>
+  <data name="StudioHome.PlanScope.Individual" xml:space="preserve">
+    <value>індивідуальні</value>
+  </data>
+  <data name="StudioHome.PlanScope.Online" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="StudioHome.PlanScope.Events" xml:space="preserve">
+    <value>події</value>
+  </data>
+  <data name="StudioHome.PlanScope.Offsite" xml:space="preserve">
+    <value>виїзні</value>
+  </data>
+  <data name="Purchase.Scope" xml:space="preserve">
+    <value>Діє на: {0}</value>
+  </data>
 </root>

@@ -9095,4 +9095,22 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Purchase.Terms.ValidityFirstVisit" xml:space="preserve">
     <value>Valid for {0} days from the first visit, but no later than {1} days after purchase</value>
   </data>
+  <data name="StudioHome.PlanScope.Group" xml:space="preserve">
+    <value>group</value>
+  </data>
+  <data name="StudioHome.PlanScope.Individual" xml:space="preserve">
+    <value>individual</value>
+  </data>
+  <data name="StudioHome.PlanScope.Online" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="StudioHome.PlanScope.Events" xml:space="preserve">
+    <value>events</value>
+  </data>
+  <data name="StudioHome.PlanScope.Offsite" xml:space="preserve">
+    <value>offsite</value>
+  </data>
+  <data name="Purchase.Scope" xml:space="preserve">
+    <value>Covers: {0}</value>
+  </data>
 </root>

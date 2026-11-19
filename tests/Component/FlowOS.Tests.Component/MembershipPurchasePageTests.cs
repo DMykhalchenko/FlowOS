@@ -82,6 +82,7 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
         Assert.Equal("8 visits", cut.Find(".mp-title").TextContent);
         Assert.Contains("per visit", cut.Find(".mp-priceline").TextContent);
+        Assert.StartsWith("Covers: ", cut.Find("[data-testid=plan-scope]").TextContent);
         Assert.Contains("Anna K", cut.Find(".mp-whom-value").TextContent);
         Assert.Contains("••• 12 45", cut.Find(".mp-whom-value").TextContent);
         Assert.Equal("/me/account", cut.Find(".mp-whom-change").GetAttribute("href"));

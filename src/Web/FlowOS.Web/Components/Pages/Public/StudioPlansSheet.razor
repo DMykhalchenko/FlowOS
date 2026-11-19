@@ -20,6 +20,10 @@
                 <span class="spl-what">
                     <span class="spl-name">@plan.Name</span>
                     <span class="spl-terms">@StudioPlanTerms.For(plan, Localizer)</span>
+                    @if (StudioPlanTerms.ScopeLine(plan, Localizer) is { Length: > 0 } scope)
+                    {
+                        <span class="spl-terms spl-scope" data-testid="plan-scope">@scope</span>
+                    }
                 </span>
                 @if (Home.IsBookingOpen)
                 {

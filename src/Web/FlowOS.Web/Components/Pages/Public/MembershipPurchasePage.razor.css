@@ -156,6 +156,10 @@
         color: var(--sumi-2);
     }
 
+    .mp-scope {
+        margin-top: 2px;
+    }
+
     .mp-whom {
         display: flex;
         align-items: center;
