@@ -170,7 +170,11 @@ public sealed class PaymentRepository : IPaymentRepository
     public async Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(
         DateTimeOffset createdBefore, int take, CancellationToken cancellationToken)
         => await _db.Payments
-            .Where(p => p.Kind == SettlementKind.Refund && p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore)
+            // #10905 (audit M6) — a Tap-to-Phone refund is asked about by its own sweep (GetStuckTerminalRefundsAsync); this one has no refund provider for
+            // it, so it warned «no refund provider» for it every tick. Since the expiry sweep stopped touching refund attempts (H3) that warning would repeat for
+            // as long as the attempt stays Pending, and the row would sit at the head of this oldest-first batch.
+            .Where(p => p.Kind == SettlementKind.Refund && p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore
+                     && p.Provider != PaymentProvider.MonobankTerminal)
             .OrderBy(p => p.CreatedAt)
             .Take(take)
             .ToListAsync(cancellationToken);

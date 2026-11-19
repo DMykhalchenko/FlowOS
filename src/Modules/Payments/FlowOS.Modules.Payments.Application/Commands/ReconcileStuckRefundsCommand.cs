@@ -71,18 +71,17 @@ public sealed class ReconcileStuckRefundsHandler
             // so a rail with no implementation is SKIPPED, never guessed at. Skipped rather than thrown:
             // this is a batch, and throwing would abandon every remaining row behind one unsupported one.
             //
-            // LOGGED at Warning, and the level is the point. "Skipped" does not mean "waits patiently for
-            // an implementation": GetStalePendingAsync filters on Status and CreatedAt with NO Kind
-            // filter, so PaymentExpiryWorker reaps this very row to Expired inside its 24h TTL, and the
-            // sweep never sees it again. Until then it also holds the order's single
-            // uq_payments_pending_refund slot, so every retry answers payment.refund_already_pending.
-            // A silent skip would make a client's un-refunded money look like nothing happening at all.
+            // LOGGED at Warning, and the level is the point. "Skipped" does not mean "waits patiently for an implementation": until #10905 (H3) the
+            // expiry sweep reaped this very row to Expired inside its 24h TTL; it no longer touches a refund attempt (its outcome is unknown, the money may
+            // have left), so the row now stays Pending until the rail answers or the host acts. Meanwhile it holds the order's single
+            // uq_payments_pending_refund slot, so every retry answers payment.refund_already_pending. A silent skip would make a client's un-refunded
+            // money look like nothing happening at all.
             var refundProvider = _refundProviders.For(attempt.Provider);
             if (refundProvider is null)
             {
                 _logger.LogWarning(
                     "Refund attempt {PaymentId} (order {OrderId}, rail {Rail}) has no refund provider — "
-                    + "left unresolved; it will be expired by the stale-pending sweep and must be refunded out of band.",
+                    + "left Pending and logged again every sweep; it holds the order's pending-refund slot and must be refunded out of band.",
                     attempt.Id, attempt.OrderId, attempt.Provider);
                 continue;
             }
@@ -163,19 +162,17 @@ public sealed class ReconcileStuckRefundsHandler
                 // Still unresolved — the next sweep tries again. Not counted as resolved, and nothing was
                 // mutated, so no save needed for this row at all.
                 //
-                // #5070 — BUT SAID OUT LOUD, at the same level and for the same reason the no-provider
-                // branch above is. Unknown used to be the rare answer; on the LiqPay rail it is now the
-                // usual one, because a status endpoint that answers about the charge can confirm only a
-                // sole full reversal and can never reject anything. So a client's un-refunded money now
-                // sits here — holding the order's single uq_payments_pending_refund slot, so every retry
-                // answers payment.refund_already_pending — until PaymentExpiryWorker reaps the row to
-                // Expired inside its 24h TTL. That is the "reaped and refunded out of band with a warning
-                // a human can act on" the issue asks for, and without this line it was the reaping without
-                // the warning: silence that looks exactly like nothing happening.
+                // #5070 — BUT SAID OUT LOUD, at the same level and for the same reason the no-provider branch above is. Unknown used to be the rare
+                // answer; on the LiqPay rail it is now the usual one, because a status endpoint that answers about the charge can confirm only a sole full
+                // reversal and can never reject anything. So a client's un-refunded money sits here — holding the order's single
+                // uq_payments_pending_refund slot, so every retry answers payment.refund_already_pending — until the provider answers or the host settles
+                // it by hand. (Until #10905 H3 the expiry sweep reaped it to Expired inside 24h; it no longer does, because an expired refund attempt freed
+                // the slot for a second refund and hid the money that may already have left.) Without this line it is silence that looks exactly like
+                // nothing happening.
                 _logger.LogWarning(
                     "Refund attempt {PaymentId} (order {OrderId}, rail {Rail}) came back unresolved — "
-                    + "the provider cannot confirm it; it will be retried by the next sweep, then expired by the "
-                    + "stale-pending sweep and must be refunded out of band.",
+                    + "the provider cannot confirm it; it stays Pending, is retried by every sweep, and holds the order's pending-refund slot "
+                    + "until the provider answers or the host settles it by hand.",
                     attempt.Id, attempt.OrderId, attempt.Provider);
                 continue;
             }

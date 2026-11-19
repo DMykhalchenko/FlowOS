@@ -26,6 +26,8 @@ live in the running app's telemetry. Two paths, in order of how fast they answer
 > Where the path does exist, what stops you is the rule, not the absence: read prod through path 3 or
 > ask the operator, and never run anything against it that `AGENTS.md` → *Production* forbids.
 
+> A payment complaint («charged, nothing happened», «refund never came») has its own recipe — key, environment, the three kinds of line and how to read their order: `docs/process/tracing-a-payment.md`.
+
 **1. Container logs — STAGING (the fast path — this is how the Telegram-bot outage was found, #2935).** The app
 logs structured Serilog JSON, and every request/circuit line carries `CorrelationId` + `TenantId`.
 On the staging VPS:
