@@ -218,6 +218,12 @@ public abstract class FlowOSTestContext : BunitContext
         JSInterop.SetupVoid("flowosSetIndeterminate", _ => true);
         JSInterop.SetupVoid("flowSegmentedPlace", _ => true).SetVoidResult();
 
+        // #10923 — the catalogue's city chips read and remember the guest's last city in the browser's storage; nothing stored here.
+        JSInterop.Setup<string?>("flowosVisitorCityGet").SetResult(null);
+        JSInterop.SetupVoid("flowosVisitorCitySet", _ => true).SetVoidResult();
+        Services.AddSingleton<Microsoft.AspNetCore.Http.IHttpContextAccessor>(new Microsoft.AspNetCore.Http.HttpContextAccessor());
+        Services.AddScoped<FlowOS.Web.Geo.VisitorCityHint>();
+
         // #4770 — FlowRing imports js/flow-ring.js for its swipe/wheel ratchet (§6a-gesture). The ring is
         // the shared primitive behind the Стрічка feed bar AND every settings surface, so it renders in a
         // large share of this suite; with Strict JSInterop each of those classes would fail on the import

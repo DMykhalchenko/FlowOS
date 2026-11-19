@@ -956,6 +956,20 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("locality=Lviv", Navigation.Uri));
     }
 
+    // #10923 (owner 19.11) — a city a guest chose is remembered in the browser (guarded), and only as an order.
+    [Fact]
+    public void PhoneCityChip_Tap_RemembersTheCityInTheBrowser()
+    {
+        _studios.Localities = ["Kyiv", "Lviv"];
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-chip--city").Count));
+
+        cut.FindAll(".pd-chip--city")[1].Click(); // Lviv
+
+        cut.WaitForAssertion(() => Assert.Contains(JSInterop.Invocations, i => i.Identifier == "flowosVisitorCitySet" && (string?)i.Arguments[0] == "Lviv"));
+    }
+
     [Fact]
     public void NoLocalities_RendersNoLocationFilterRow()
     {
