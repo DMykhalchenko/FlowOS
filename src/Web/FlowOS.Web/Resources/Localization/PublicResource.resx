@@ -8912,4 +8912,85 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.CancelBookingLateConsequence" xml:space="preserve">
     <value>Cancelling was free until {0} — now the payment is not returned. Your place goes to the queue.</value>
   </data>
+  <data name="Membership.Issue.Title" xml:space="preserve">
+    <value>New membership</value>
+  </data>
+  <data name="Membership.Issue.Sub" xml:space="preserve">
+    <value>Issue to a student</value>
+  </data>
+  <data name="Membership.Issue.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Membership.Issue.Kind" xml:space="preserve">
+    <value>Membership kind</value>
+  </data>
+  <data name="Membership.Issue.Custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="Membership.Issue.CustomHint" xml:space="preserve">
+    <value>for this student only — visits, term, price</value>
+  </data>
+  <data name="Membership.Issue.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Membership.Issue.StartToday" xml:space="preserve">
+    <value>From today</value>
+  </data>
+  <data name="Membership.Issue.StartFirstVisit" xml:space="preserve">
+    <value>From the first class</value>
+  </data>
+  <data name="Membership.Issue.StartFirstVisitNote" xml:space="preserve">
+    <value>The term starts at the first class, no later than {0} days after issuing.</value>
+  </data>
+  <data name="Membership.Issue.TakePayment" xml:space="preserve">
+    <value>Take payment</value>
+  </data>
+  <data name="Membership.Issue.Amount" xml:space="preserve">
+    <value>Amount, UAH</value>
+  </data>
+  <data name="Membership.Issue.AmountHint" xml:space="preserve">
+    <value>a card payment link; without it — paid on the spot</value>
+  </data>
+  <data name="Membership.Issue.Confirm" xml:space="preserve">
+    <value>Issue</value>
+  </data>
+  <data name="Membership.Issue.Visits" xml:space="preserve">
+    <value>Visits: {0}</value>
+  </data>
+  <data name="Membership.Issue.Unlimited" xml:space="preserve">
+    <value>Unlimited</value>
+  </data>
+  <data name="Membership.Issue.Term" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Membership.Issue.Pause" xml:space="preserve">
+    <value>pause up to {0} days</value>
+  </data>
+  <data name="Membership.Issue.NoPause" xml:space="preserve">
+    <value>no pause</value>
+  </data>
+  <data name="Membership.Issue.CustomName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Membership.Issue.CustomKind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="Membership.Issue.KindVisits" xml:space="preserve">
+    <value>By visits</value>
+  </data>
+  <data name="Membership.Issue.KindUnlimited" xml:space="preserve">
+    <value>Unlimited</value>
+  </data>
+  <data name="Membership.Issue.CustomVisits" xml:space="preserve">
+    <value>Number of visits</value>
+  </data>
+  <data name="Membership.Issue.CustomDays" xml:space="preserve">
+    <value>Term, days</value>
+  </data>
+  <data name="Membership.Issue.CustomPause" xml:space="preserve">
+    <value>Pause, days (optional)</value>
+  </data>
+  <data name="Membership.Issue.CustomFirstVisit" xml:space="preserve">
+    <value>Start at the first class, no later than days (optional)</value>
+  </data>
 </root>

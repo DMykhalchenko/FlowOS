@@ -483,7 +483,9 @@ public sealed class MembershipPagesTests : FlowOSTestContext
             DateTimeOffset validFrom,
             DateTimeOffset validUntil,
             bool isUnlimited,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            int? pauseDaysAllowed = null,
+            int? firstVisitStartWithinDays = null)
         {
             LastTenantId = tenantId.Value;
             CreatedClientId = clientId;

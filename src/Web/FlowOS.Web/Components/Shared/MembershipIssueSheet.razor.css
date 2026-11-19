@@ -1,0 +1,183 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board MembershipIssue: a 28px Cormorant title, hairline-separated blocks, radio rows for the kinds (name and terms on the left, the price on the right), a payment row with a switch. */
+.mis-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.mis-sub {
+    margin: 4px 0 14px;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.mis-block {
+    padding: 12px 0 14px;
+    border-top: 1px solid var(--line);
+}
+
+.mis-k {
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.mis-opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    font: inherit;
+    color: var(--sumi);
+    text-align: start;
+    cursor: pointer;
+}
+
+.mis-opt:last-child {
+    border-bottom: 0;
+}
+
+.mis-opt-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mis-opt-name {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.mis-opt-terms {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.mis-opt-price {
+    flex: none;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.mis-opt[aria-checked="true"] .mis-opt-name {
+    color: var(--take-ink);
+    font-weight: 700;
+}
+
+.mis-opt[aria-checked="true"] {
+    box-shadow: inset 2px 0 0 var(--take-ink);
+    padding-inline-start: 12px;
+}
+
+.mis-opt:focus-visible,
+.mis-pill:focus-visible,
+.mis-amount:focus-visible,
+.mis-switch:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.mis-start {
+    display: flex;
+    align-items: flex-end;
+}
+
+.mis-pill {
+    flex: 1;
+    padding: 8px 0 9px;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    font: 600 14px var(--sans);
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.mis-pill[aria-checked="true"] {
+    border-bottom: 2px solid var(--take-ink);
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.mis-note {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.mis-pay {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+.mis-pay-text {
+    flex: 1;
+}
+
+.mis-pay-k {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.mis-amount {
+    width: 5.5em;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px dashed var(--sumi-3);
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: end;
+}
+
+.mis-pay-v {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.mis-switch {
+    flex: none;
+    width: 46px;
+    height: 28px;
+    padding: 3px;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    background: var(--line-1);
+    cursor: pointer;
+}
+
+.mis-switch[aria-checked="true"] {
+    justify-content: flex-end;
+    background: var(--take-ink);
+}
+
+.mis-knob {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--paper-3);
+}
+
+.mis-error {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--rose-ink);
+}
