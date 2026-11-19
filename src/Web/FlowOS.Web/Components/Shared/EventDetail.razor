@@ -733,9 +733,27 @@
            BookingLink) draw only the window caption above and the dock's «Назад» / confirm keys, so the step
            has no body of its own. The pay-timing choice that used to be a second step here is now inline
            above (owner review 2026-09-30). *@
+        @* #10945 (boards BookedCancel, DeskBookedCancel; owner 2026-11-19, variant A) — the booked student's cancel step is a FlowConfirmStep: it REPLACES the content of the booked sheet (no window over a window),
+           names the class and says what becomes of the payment, its ONE key is the key that opened it («Скасувати запис», «Скасувати без повернення» after the window) — never a generic «Підтвердити» — and Esc
+           returns to the booked sheet. The sheet carries no «Назад» (D52-E2): it is left by swipe, scrim, Esc and the system «back». FlowConfirmStep owns the dock for as long as it lives. *@
         @if (_step == Step.Cancel)
         {
-            <div @ref="_stepRef"></div>
+            <div @ref="_stepRef">
+                <FlowConfirmStep Question="@Localizer["Detail.CancelBookingQuestion"]"
+                                 ConfirmLabel="@Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingNoRefund" : "Detail.CancelBooking"]"
+                                 ConfirmIcon="cancel"
+                                 DoneAnnouncement="@Localizer[CancelIsWithoutRefund ? "Detail.CancelledNoRefund" : "Detail.Cancelled"]"
+                                 OnConfirm="ConfirmBookedCancelAsync"
+                                 OnBack="BackFromStep"
+                                 ShowBack="@(!BookedCancelStep)"
+                                 Notice="@_notice">
+                    <Facts>
+                        <strong>@_model.Title</strong>
+                        <div>@StudioTime.ToDisplay(_model.StartUtc).ToString("ddd, d MMM · HH:mm")@(string.IsNullOrWhiteSpace(_model.StudioName) ? null : " · " + _model.StudioName)</div>
+                    </Facts>
+                    <Consequences>@BookedCancelConsequence</Consequences>
+                </FlowConfirmStep>
+            </div>
         }
 
         @* DEC-255 D21-S5 (#7432, board SubstStudent) — «Скасувати безкоштовно»: a key that cancels asks first (D52-K1), as every destructive key of the dock does; the confirmation is a step of this
@@ -1758,10 +1776,10 @@
 
     // #10770 — a step is its own sheet behind its own board, never the legacy body with the step pasted in: for a person whose role HAS a new view the head, the class card, the price and the banners of the old
     // body are not drawn in a step (the owner, 2026-11-18). A role with no new view (a booked student: the old body IS her sheet) keeps the body; so does a draft or a flag-off class, which no view claims.
-    private bool StepSheetShown => _step != Step.None && (OwnerRole || FollowerRole || StudentRole || QueueRole);
+    private bool StepSheetShown => _step != Step.None && (OwnerRole || FollowerRole || StudentRole || QueueRole || BookedCancelStep);
 
     // The compact line a step sheet opens with when the step's own body draws no class context (board Attend: «‹ Мобільність · 12:00 · Камерний зал»). «Розсилка», the seat offer and the pay step draw their own.
-    private bool StepContextLineShown => StepSheetShown && _step is not (Step.WriteToBooked or Step.TakeSeat or Step.Pay);
+    private bool StepContextLineShown => StepSheetShown && _step is not (Step.WriteToBooked or Step.TakeSeat or Step.Pay or Step.Cancel);
 
     private string StepContextLine => _model is null ? string.Empty
         : string.Join(" · ", new[] { _model.Title, StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm"), _model.HallName }.Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -2041,9 +2059,9 @@ else if (payOptions.Length == 1)
     // from the start onward.
     private static DateTimeOffset CancelClockUtc => DateTimeOffset.UtcNow;
 
-    // #7479 — the booked sheet's facts: the viewer holds a booking on a class that has not begun, and no step of the sheet is open — except her own cancellation (below).
+    // #7479 — the booked sheet's facts: the viewer holds a booking on a class that has not begun, and no step of the sheet is open (her own cancellation is a step that REPLACES the sheet, #10945).
     private bool BookedFactsShown =>
-        _model is not null && _myBookingId is not null && (_step == Step.None || BookedCancelStep) && !IsDraftClass && CancelClockUtc < _model.StartUtc;
+        _model is not null && _myBookingId is not null && _step == Step.None && !IsDraftClass && CancelClockUtc < _model.StartUtc;
 
     // #10828 (layer 1b, the owner 2026-11-19) — the booked student's own cancellation asks nothing (#9045), so the step has no body of its own: her sheet stays the sheet of the boards
     // BookedSheet / BookedSheetLate under the window caption, and the dock says «Назад» and the confirmation. Without this the step drew the hero, the teacher's head and the card
@@ -2929,7 +2947,8 @@ else if (payOptions.Length == 1)
         // «Назад» is present in EVERY event-dock state — including loading/error/not-found and the
         // booked state — so the morphed dock (which replaces Feed·Calendar·Profile) is never a dead end.
         // #8251 — the host's «Скасувати» step is a FlowConfirmStep, which owns the dock («Назад» and the destructive key) for as long as it lives; entering ours would take it away.
-        if (_step == Step.CancelClass)
+        // #10945 — the booked student's cancel step is a FlowConfirmStep too, for the same reason.
+        if (_step is Step.CancelClass or Step.Cancel)
             return;
 
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
@@ -5716,6 +5735,33 @@ else if (payOptions.Length == 1)
 
         _step = Step.None;
         _notice = Localizer["Detail.Cancelled"].Value;
+        await LoadAsync();
+        await OnBookingChanged.InvokeAsync();
+        return true;
+    }
+
+    // #10945 — what the booked student's cancel step tells her about the money (boards BookedCancel, DeskBookedCancel): inside the free window the payment is returned; after it, not.
+    private string BookedCancelConsequence => _model is null ? string.Empty
+        : Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingLateConsequence" : "Detail.CancelBookingFreeConsequence",
+            StudioTime.ToDisplay(_model.StartUtc - _model.CancellationWindow).ToString("HH:mm")].Value;
+
+    private async Task<bool> ConfirmBookedCancelAsync()
+    {
+        if (_myBookingId is null || _busy) return false;
+        _busy = true;
+        _notice = null;
+        StateHasChanged();
+        var outcome = await Client.CancelAsync(SlotId, _myBookingId.Value, StudentCancelReasonCode, CancellationToken.None);
+        _busy = false;
+        if (outcome is not (CancelOutcome.Cancelled or CancelOutcome.CancelledWithoutRefund))
+        {
+            _notice = outcome == CancelOutcome.ClassStarted ? Localizer["Detail.CancelWindowClosed"].Value : Localizer["Detail.CancelFailed"].Value;
+            StateHasChanged();
+            return false;
+        }
+
+        _step = Step.None;
+        _notice = Localizer[outcome == CancelOutcome.CancelledWithoutRefund ? "Detail.CancelledNoRefund" : "Detail.Cancelled"].Value;
         await LoadAsync();
         await OnBookingChanged.InvokeAsync();
         return true;
