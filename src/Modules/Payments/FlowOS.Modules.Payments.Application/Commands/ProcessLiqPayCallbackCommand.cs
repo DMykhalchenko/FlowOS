@@ -22,8 +22,20 @@ public sealed record ProcessLiqPayCallbackCommand(
     string? CardBrand = null,
     long? ReportedAmountKopecks = null);
 
+/// <summary>
+/// #10937 B11 — whether a LiqPay `sandbox` status counts as a settlement. It means «a test payment, no money moved»: a studio whose LiqPay merchant is in test mode (or connected sandbox keys) would
+/// otherwise get real bookings, memberships and orders marked paid. Off by default and off in production; a non-production environment turns it on to walk the pay path end to end. The same
+/// policy the platform's own billing has had since #3211 (<c>BillingReconcileOptions.AllowSandboxSuccess</c>).
+/// </summary>
+public sealed record LiqPayCallbackPolicy(bool AllowSandboxSuccess)
+{
+    public static LiqPayCallbackPolicy Default { get; } = new(AllowSandboxSuccess: false);
+}
+
 public sealed class ProcessLiqPayCallbackHandler
 {
+    private const string SandboxIgnoredStatus = "sandbox_ignored";
+
     private readonly IPaymentRepository _repository;
     private readonly IOrderRepository _orders;
     private readonly ILiqPaySignatureService _signatureService;
@@ -31,12 +43,15 @@ public sealed class ProcessLiqPayCallbackHandler
     private readonly SaveStoredPaymentMethodHandler _saveStoredPaymentMethod;
     private readonly IPaymentProviderConnectionRepository _connections;
     private readonly ILogger<ProcessLiqPayCallbackHandler> _logger;
+    private readonly LiqPayCallbackPolicy _policy;
 
     public ProcessLiqPayCallbackHandler(
         IPaymentRepository repository, IOrderRepository orders, ILiqPaySignatureService signatureService,
         IPaymentProviderCredentialResolver credentialResolver, SaveStoredPaymentMethodHandler saveStoredPaymentMethod,
-        IPaymentProviderConnectionRepository connections, ILogger<ProcessLiqPayCallbackHandler> logger)
+        IPaymentProviderConnectionRepository connections, ILogger<ProcessLiqPayCallbackHandler> logger,
+        LiqPayCallbackPolicy? policy = null)
     {
+        _policy = policy ?? LiqPayCallbackPolicy.Default;
         _logger = logger;
         _repository = repository;
         _orders = orders;
@@ -48,6 +63,10 @@ public sealed class ProcessLiqPayCallbackHandler
 
     public async Task<PaymentDto> HandleAsync(ProcessLiqPayCallbackCommand command, CancellationToken cancellationToken)
     {
+        // #10937 B11 — a `sandbox` status settles nothing unless the environment allows it: from here on it is an unrecognised status, which leaves the payment unchanged and says so.
+        if (command.Status is "sandbox" && !_policy.AllowSandboxSuccess)
+            command = command with { Status = SandboxIgnoredStatus };
+
         // #4544 — the callback must be verified with the key the CHARGE was signed with, which is the
         // order's payee (DEC-094 rule 1) and no longer the venue by default. The provider knows only its
         // own reference, so the row is looked up FIRST and the party read off the obligation behind it.

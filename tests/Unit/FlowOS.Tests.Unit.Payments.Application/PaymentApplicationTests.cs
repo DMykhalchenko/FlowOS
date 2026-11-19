@@ -2148,6 +2148,26 @@ public sealed class PaymentApplicationTests
         Assert.Equal("Completed", dto.Status);
     }
 
+    // #10937 B11 — `sandbox` is «a test payment, no money moved»: it settles nothing in production, and only where the environment allows it in a non-production one.
+    [Theory]
+    [InlineData(false, "Pending")]
+    [InlineData(true, "Completed")]
+    public async Task ProcessCallback_SandboxStatus_SettlesOnlyWhereThePolicyAllowsIt(bool allowSandbox, string expectedStatus)
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await new GenerateLiqPayCheckoutHandler(repo, Fakes.Orders(), sig, new FakePaymentProviderCredentialResolver(), new FakeProEntitlementQuery(), NullLogger<GenerateLiqPayCheckoutHandler>.Instance).HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-sandbox", 10000, "Plan", "https://cb", "https://ret"),
+            CancellationToken.None);
+
+        var dto = await new ProcessLiqPayCallbackHandler(repo, new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()),
+            Connections(), NullLogger<ProcessLiqPayCallbackHandler>.Instance, new LiqPayCallbackPolicy(allowSandbox)).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-sandbox", "sandbox", null),
+            CancellationToken.None);
+
+        Assert.Equal(expectedStatus, dto.Status);
+    }
+
     [Fact]
     public async Task ProcessCallback_InvalidSignature_Throws()
     {
