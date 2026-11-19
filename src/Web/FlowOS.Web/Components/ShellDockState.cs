@@ -29,8 +29,6 @@ public sealed class ShellDockState
     private int _token;
     private int _issued;
     private readonly List<(DockContext Context, int Token, bool CanSave)> _covered = [];
-    private readonly HashSet<int> _overTokens = [];
-    private bool _enteringOver;
 
     private readonly ILogger<ShellDockState>? _logger;
 
@@ -62,9 +60,6 @@ public sealed class ShellDockState
     public DockContext? Current { get; private set; }
     public bool ContextActive => Current is not null;
 
-    /// <summary>#10944 — the context now showing was entered OVER another surface, i.e. a sheet brought its own dock keys. A sheet open WITHOUT one leaves the phone no dock to show: the app navigation
-    /// must not stand under an open sheet (FlowDock hides it, component-canon §4d, D52-K1).</summary>
-    public bool CurrentIsOver => Current is not null && _overTokens.Contains(_token);
     public bool CanSave { get; private set; }
     public bool GuideOpen { get; private set; }
 
@@ -77,9 +72,6 @@ public sealed class ShellDockState
         EnforceKeyLimit(context);
         var token = ++_issued;
         _token = token;
-        if (_enteringOver)
-            _overTokens.Add(token);
-        _enteringOver = false;
         _covered.Clear();
         Current = context;
         _originPath = CurrentPath();
@@ -97,7 +89,6 @@ public sealed class ShellDockState
         EnforceKeyLimit(context);
         var under = Current is null ? ((DockContext, int, bool)?)null : (Current, _token, CanSave);
         var keptBelow = _covered.ToArray();
-        _enteringOver = true;
         var token = Enter(context);
         _covered.AddRange(keptBelow);
         if (under is { } covered)

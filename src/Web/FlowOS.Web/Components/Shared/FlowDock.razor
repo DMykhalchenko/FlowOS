@@ -205,9 +205,9 @@ else if (_warmMenu)
 }
 
 @code {
-    // #10944 (owner 19.11, D52-K1, component-canon §4d): an open sheet hides the app navigation on a phone — the dock there is either the sheet's own keys (EnterOver) or nothing. The class is CSS-only
+    // #10944 (owner 19.11, D52-K1, component-canon §4d): an open sheet hides the app navigation on a phone — the dock there is either a context's own keys (a sheet's, entered with Enter or EnterOver) or nothing. The class is CSS-only
     // (max-width 599px, where a sheet is a bottom sheet); from 600 px the sheet is a dialog or a side panel and the dock keeps its place.
-    private bool UnderBareSheet => Sheets.AnyOpen && !Dock.CurrentIsOver;
+    private bool UnderBareSheet => Sheets.AnyOpen && !Dock.ContextActive;
 
     // Hard-gate lock (component-canon §4a, page-canon §5): the three keys are non-navigable and the
     // dock dims with a lock glyph until the mandatory gate is satisfied. A contextual (settings) dock

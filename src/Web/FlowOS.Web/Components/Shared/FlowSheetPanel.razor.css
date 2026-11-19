@@ -161,3 +161,12 @@
         animation: none;
     }
 }
+
+/* #10944 — a phone whose app navigation is hidden under this sheet (FlowDock, UnderBareSheet) has no dock for the sheet's bottom to clear: its bottom is its own 24px plus the home-indicator inset, as for a sheet
+   that hides the dock itself (.fsh-sheet--nodock above), and a focused control scrolls to the edge, not to above a dock that is not there. */
+@media (max-width: 599px) {
+    body:has(.dock--under-sheet) .fsh-sheet {
+        padding-bottom: calc(24px + env(safe-area-inset-bottom));
+        scroll-padding-bottom: 0;
+    }
+}

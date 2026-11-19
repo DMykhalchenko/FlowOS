@@ -49,6 +49,24 @@ public sealed class FlowSheetDockRulesTests : FlowOSTestContext
         Assert.Single(cut.FindAll("[aria-label='Do']"));
     }
 
+    // The review's blocker: a sheet whose keys come from Enter (BookHallSheet, HallRulesSheet, EventDetail) keeps its only action under 600 px.
+    [Fact]
+    public void ASheetWhoseKeysCameFromEnter_KeepsTheDock_UnderAPhone()
+    {
+        var sheets = Services.GetRequiredService<SheetHostState>();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var cut = Render<FlowDock>();
+
+        cut.InvokeAsync(() =>
+        {
+            sheets.Upsert(Entry);
+            dock.Enter(OwnKeys());
+        });
+
+        Assert.Empty(cut.FindAll(".dock--under-sheet"));
+        Assert.Single(cut.FindAll("[aria-label='Do']"));
+    }
+
     [Fact]
     public void WhenTheSheetCloses_TheNavigationIsNotMarkedAnyMore()
     {
@@ -68,6 +86,9 @@ public sealed class FlowSheetDockRulesTests : FlowOSTestContext
         var css = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDock.razor.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
 
         Assert.Matches(@"@media \(max-width: 599px\)\s*\{\s*\.dock--under-sheet\s*\{\s*display:\s*none;", css);
+
+        var panel = Regex.Replace(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowSheetPanel.razor.css")), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        Assert.Matches(@"body:has\(\.dock--under-sheet\)\s+\.fsh-sheet\s*\{[^}]*padding-bottom:\s*calc\(24px \+ env\(safe-area-inset-bottom\)\)", panel); // no dead band where the hidden dock was
 
         var phoneDock = string.Concat(Regex.Matches(css, @"@media \(max-width: 767px\)\s*\{\s*\.dock\.dock--keys\s*\{([^}]*)\}").Select(m => m.Groups[1].Value));
         foreach (var reset in new[] { "background: transparent", "backdrop-filter: none", "border: 0", "box-shadow: none" })
@@ -97,7 +118,7 @@ public sealed class RefundSheetDockRuleTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll(".rs-body button")); // the body carries no action
         var dock = Services.GetRequiredService<ShellDockState>();
-        Assert.True(dock.CurrentIsOver);
+        Assert.True(dock.ContextActive);
         var key = Assert.Single(dock.Current!.Keys!);
         Assert.Equal(DockKeyKind.Primary, key.Kind);
         Assert.Equal(AdminText.Get("Payments.RefundSheet.Key"), key.Label);
