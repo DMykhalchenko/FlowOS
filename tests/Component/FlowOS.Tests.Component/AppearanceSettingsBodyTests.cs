@@ -15,27 +15,16 @@ public sealed class AppearanceSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void RendersThemeLanguageAndCalendarTextRows()
+    public void RendersTheThemeAndLanguageRowsOnly()
     {
         var cut = Render<AppearanceSettingsBody>();
 
+        // The boards draw two rows; the third of #7228 («Текст у календарі») was deleted (#10828, owner 2026-11-19), and with it the switch.
         var rows = cut.FindAll(".apr-row");
-        Assert.Equal(3, rows.Count);
+        Assert.Equal(2, rows.Count);
         cut.FindComponent<FlowThemeSwitch>();
         cut.FindComponent<FlowLanguageSwitcher>();
-        cut.Find("button.flow-switch[role=switch]");
-    }
-
-    // DEC-289 item 5 (D31-L1, #7521) — «Текст у календарі» is named by the caption of its row.
-    [Fact]
-    public void CalendarTextSwitch_IsNamedByTheCaptionOfItsRow()
-    {
-        var cut = Render<AppearanceSettingsBody>();
-
-        var row = cut.FindAll(".apr-row").Last();
-        var caption = row.QuerySelector(".k")!.TextContent.Trim();
-        Assert.False(string.IsNullOrWhiteSpace(caption));
-        Assert.Equal(caption, row.QuerySelector("[role=switch]")!.GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll("[role=switch]"));
     }
 
     // The segmented form (boards Profile / NavProfile): the two groups are named by their label, and every choice is a radio named by its own text.
@@ -56,38 +45,4 @@ public sealed class AppearanceSettingsBodyTests : FlowOSTestContext
         Assert.All(radios, r => Assert.False(string.IsNullOrWhiteSpace(r.GetAttribute("aria-label") ?? r.TextContent)));
     }
 
-    // #7228 — «Текст у календарі»: off by default, applied the moment it is pressed, stored on the device.
-    [Fact]
-    public void CalendarTextSwitch_IsOffByDefault()
-    {
-        var cut = Render<AppearanceSettingsBody>();
-
-        Assert.Equal("false", cut.Find("button.flow-switch").GetAttribute("aria-checked"));
-    }
-
-    [Fact]
-    public void CalendarTextSwitch_Press_TurnsItOnAndSavesToTheDevice()
-    {
-        var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-        prefs.Setup<bool>("getText").SetResult(false);
-        prefs.SetupVoid("setText", _ => true).SetVoidResult();
-        var cut = Render<AppearanceSettingsBody>();
-
-        cut.Find("button.flow-switch").Click();
-
-        Assert.Equal("true", cut.Find("button.flow-switch").GetAttribute("aria-checked"));
-        var saved = Assert.Single(prefs.Invocations, i => i.Identifier == "setText");
-        Assert.Equal(true, saved.Arguments[0]);
-    }
-
-    [Fact]
-    public void CalendarTextSwitch_ReadsTheStoredChoice()
-    {
-        var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-        prefs.Setup<bool>("getText").SetResult(true);
-
-        var cut = Render<AppearanceSettingsBody>();
-
-        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("button.flow-switch").GetAttribute("aria-checked")));
-    }
 }

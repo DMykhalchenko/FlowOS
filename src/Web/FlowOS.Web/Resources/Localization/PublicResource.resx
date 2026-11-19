@@ -1540,9 +1540,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="AppearanceSettings.Language" xml:space="preserve">
     <value>Language</value>
   </data>
-  <data name="AppearanceSettings.CalendarText" xml:space="preserve">
-    <value>Text in calendar</value>
-  </data>
   <data name="Feed.PageTitle" xml:space="preserve">
     <value>Feed — FlowOS</value>
   </data>

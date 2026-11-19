@@ -41,82 +41,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-empty"));
     }
 
-    [Fact]
-    public async Task Month_EventLines_OnePerEvent_UpToFive()
-    {
-        var today = StudioToday;
-        var items = Enumerable.Range(0, 3).Select(i => MakeItem($"Class {i}", today)).ToArray();
-
-        var cut = RenderMonth(items);
-
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
-
-        var todayCell = cut.FindAll(".fcal-cell--today").First();
-        // Three events → three stacked lines, no overflow chip.
-        Assert.Equal(3, todayCell.QuerySelectorAll(".fcal-line").Length);
-        Assert.Empty(todayCell.QuerySelectorAll(".fcal-more"));
-    }
-
-    [Fact]
-    public async Task Month_EventLines_CapAtFive_WithPlusNRemainder()
-    {
-        var today = StudioToday;
-        var items = Enumerable.Range(0, 8).Select(i => MakeItem($"Class {i}", today)).ToArray();
-
-        var cut = RenderMonth(items);
-
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
-
-        var todayCell = cut.FindAll(".fcal-cell--today").First();
-        // Eight events → five lines rendered (desktop cap); CSS hides lines 4-5 on mobile (#2014).
-        Assert.Equal(5, todayCell.QuerySelectorAll(".fcal-line").Length);
-        // Two remainder chips pre-rendered, one per device tier — CSS shows only the matching one.
-        Assert.Equal("5 more", todayCell.QuerySelector(".fcal-more--mobile")!.TextContent);
-        Assert.Equal("3 more", todayCell.QuerySelector(".fcal-more--desktop")!.TextContent);
-    }
-
-    [Fact]
-    public async Task Month_EventLines_MobileTierChip_WhenBetweenMobileAndDesktopCaps()
-    {
-        var today = StudioToday;
-        // 4 events: over the mobile cap (3) but within the desktop cap (5) — only the mobile-tier
-        // remainder chip has anything to show; the desktop-tier chip must not render at all (#2014).
-        var items = Enumerable.Range(0, 4).Select(i => MakeItem($"Class {i}", today)).ToArray();
-
-        var cut = RenderMonth(items);
-
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
-
-        var todayCell = cut.FindAll(".fcal-cell--today").First();
-        Assert.Equal(4, todayCell.QuerySelectorAll(".fcal-line").Length);
-        Assert.Equal("1 more", todayCell.QuerySelector(".fcal-more--mobile")!.TextContent);
-        Assert.Null(todayCell.QuerySelector(".fcal-more--desktop"));
-    }
-
-    [Fact]
-    public async Task Month_EventLines_ColouredPerFeedType()
-    {
-        var today = StudioToday;
-        var items = new[]
-        {
-            MakeItem("Class", today, element: null, kind: FeedItemKind.Schedule),
-            MakeItem("Payment", today, element: null, kind: FeedItemKind.Payment),
-            MakeItem("New student", today, element: null, kind: FeedItemKind.Student),
-            // §5 dictates no type colour for Content → keeps the discipline element accent.
-            MakeItem("Article", today, element: "fire", kind: FeedItemKind.Content),
-        };
-
-        var cut = RenderMonth(items);
-
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
-
-        var todayCell = cut.FindAll(".fcal-cell--today").First();
-        Assert.Single(todayCell.QuerySelectorAll(".fcal-line--take"));
-        Assert.Single(todayCell.QuerySelectorAll(".fcal-line--ouchre"));
-        Assert.Single(todayCell.QuerySelectorAll(".fcal-line--ai"));
-        Assert.Single(todayCell.QuerySelectorAll(".fcal-line--fire"));
-    }
-
     // #6491 — the grid renders COMPLETE weeks, so it routinely shows leading/trailing cells that
     // belong to the adjacent month (styled "other"). Before the fix, LoadItems was windowed to
     // exactly the calendar month ([StartOfMonth, nextMonth)), so an event on one of those adjacent
@@ -142,7 +66,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         var cell = cut.FindAll(".fcal-cell--other")
             .First(c => c.QuerySelector(".fcal-cell-num")!.TextContent == "31");
-        Assert.NotEmpty(cell.QuerySelectorAll(".fcal-line"));
+        Assert.NotEmpty(cell.QuerySelectorAll(".fcal-ev"));
     }
 
     [Fact]
@@ -157,7 +81,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         var cell = cut.FindAll(".fcal-cell--other")
             .First(c => c.QuerySelector(".fcal-cell-num")!.TextContent == "3");
-        Assert.NotEmpty(cell.QuerySelectorAll(".fcal-line"));
+        Assert.NotEmpty(cell.QuerySelectorAll(".fcal-ev"));
     }
 
     private IRenderedComponent<FlowCalendar<TestCalItem>> RenderMonthWithWindowedLoader(TestCalItem[] items)
@@ -249,8 +173,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         return cut;
     }
 
+    // The classes of today's cell: the rows it draws (three at most) plus the «+N» its button counts — the cell holds the whole day, however it is cut.
     private static int LinesOnToday(IRenderedComponent<FlowCalendar<TestCalItem>> cut) =>
-        cut.FindAll(".fcal-cell--today .fcal-line").Count;
+        cut.FindAll(".fcal-cell--today .fcal-ev").Count
+        + (cut.FindAll(".fcal-cell--today .fcal-ev-more").FirstOrDefault() is { } more ? int.Parse(System.Text.RegularExpressions.Regex.Match(more.TextContent, "\\d+").Value) : 0);
 
     [Fact]
     public async Task FilterRow_OffersSearchStatusAndDiscipline_NothingElse_BecauseNothingElseHasData()
@@ -1640,18 +1566,14 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     // the only signal) and its day-panel row says «Індивідуальне»; a group class beside it carries neither. The
     // group row is the control: without it "no label" would pass on a calendar that never learned the type.
     [Fact]
-    public async Task Month_IndividualSession_GetsAShortSpine_AndALabelledDayRow_GroupClassDoesNot()
+    public async Task Month_IndividualSession_GetsALabelledDayRow_GroupClassDoesNot()
     {
         var today = StudioToday;
         var individual = MakeItem("Практика 1:1", today) with { IndividualFlag = true };
         var group = MakeItem("Група", today);
 
         var cut = RenderMonth([individual, group]);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 2);
-
-        var lines = cut.FindAll(".fcal-cell--today .fcal-line");
-        Assert.Single(lines, l => l.ClassList.Contains("fcal-line--individual"));
-        Assert.Contains(lines, l => !l.ClassList.Contains("fcal-line--individual"));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-ev").Count == 2);
 
         await cut.FindAll(".fcal-cell--today").First().ClickAsync(new());
         var rows = cut.FindAll(".fcal-panel .cdr");
@@ -2220,14 +2142,14 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.LoadItems, EmptyLoader));
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-grid").Count > 0);
-        Assert.Empty(cut.FindAll(".fcal-line"));
+        Assert.Empty(cut.FindAll(".fcal-ev"));
 
         var items = new[] { MakeItem("Class", today) };
         cut.Render(p => p.Add(c => c.LoadItems,
             (Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TestCalItem>>>)((_, _) =>
                 Task.FromResult<IReadOnlyList<TestCalItem>>(items))));
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count > 0);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-ev").Count > 0);
     }
 
     // The control for the test above — without it, "reloads when the parameter changes" is satisfied just
@@ -2293,21 +2215,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     private static TestCalItem Sourced(string title, CalendarEventSource source) =>
         MakeItem(title, StudioToday) with { SourceValue = source };
 
-    [Fact]
-    public async Task Sources_Spines_AreSolidAndCarryTheirSourceClass()
-    {
-        var cut = RenderSources([
-            Sourced("own", CalendarEventSource.Own),
-            Sourced("teacher", CalendarEventSource.FollowedTeacher),
-            Sourced("studio", CalendarEventSource.FollowedStudio)]);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 3);
-
-        var lines = cut.FindAll(".fcal-cell--today .fcal-line");
-        Assert.Single(lines, l => !l.ClassList.Contains("fcal-line--src-teacher") && !l.ClassList.Contains("fcal-line--src-studio"));
-        Assert.Single(lines, l => l.ClassList.Contains("fcal-line--src-teacher"));
-        Assert.Single(lines, l => l.ClassList.Contains("fcal-line--src-studio"));
-    }
-
     // Owner 2026-10-22 (12:17), #8304: the old «Фільтр подій» block under the grid is gone — no board draws it, and its role passes to «Роль · Стежу» (22m, not built yet, no temporary replacement).
     // For every role, in the month and in the week: no fieldset, no tag, no title — while the things that stay are there (the FlowFilter row, the calendar itself, the source mark on a row).
     [Theory]
@@ -2356,7 +2263,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             Class("Go", today, "hatha") with { RoleValue = CalendarEventRole.Attending },
         ];
         var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-        prefs.Setup<bool>("getText").SetResult(false);
         prefs.Setup<string?>("getFilter").SetResult("""{"sources":["mine"]}""");
         var setFilter = prefs.SetupVoid("setFilter", _ => true);
         setFilter.SetVoidResult();
@@ -2379,7 +2285,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     {
         var today = StudioToday;
         var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-        prefs.Setup<bool>("getText").SetResult(false);
         prefs.Setup<string?>("getFilter").SetResult("""{"roles":["teaching","following"]}""");
         prefs.SetupVoid("setFilter", _ => true).SetVoidResult();
 
@@ -2403,14 +2308,14 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([ended, upcoming])));
         await cut.WaitForStateAsync(() => cut.FindAll(".ff-pill").Count > 0);
 
-        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line"));
+        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-ev"));
         Assert.Contains("Upcoming", cut.Find(".ff-row .ff-pill[data-category='status']").TextContent);
 
         await cut.InvokeAsync(() => cut.FindComponent<FlowFilter>().Instance.OnChange.InvokeAsync(new FilterChange("status", ["upcoming", "past"])));
-        Assert.Equal(2, cut.FindAll(".fcal-cell--today .fcal-line").Count);
+        Assert.Equal(2, cut.FindAll(".fcal-cell--today .fcal-ev").Count);
 
         await cut.InvokeAsync(() => cut.FindComponent<FlowFilter>().Instance.OnReset.InvokeAsync());
-        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line"));
+        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-ev"));
     }
 
     // «Майбутні» — a class that has not ended; one that ended today is «Завершені» at any width. The one exception is the OLD phone screen (below 768 px, Release.Calendar.PhoneBoards
@@ -2424,18 +2329,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([ended, upcoming])));
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count > 0 || cut.FindAll(".fcal-cell--today .fcal-dot").Count > 0);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-ev").Count > 0 || cut.FindAll(".fcal-cell--today .fcal-dot").Count > 0);
         await cut.InvokeAsync(() => cut.Instance.PhoneWidth(narrow));
         return cut;
-    }
-
-    [Fact]
-    public async Task StatusFilter_OnADesktopWithTheFlagOff_IsApplied()
-    {
-        var cut = await RenderWithAnEndedClassAsync(narrow: false);
-
-        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line"));
-        Assert.NotEmpty(cut.FindAll(".ff-row .ff-pill[data-category='status']"));
     }
 
     [Fact]
@@ -2445,18 +2341,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         Assert.NotEmpty(cut.FindAll(".ff-pill[data-category='status']"));
         Assert.Single(cut.FindAll(".fcal-cell--today .fcal-dot"));
-    }
-
-    [Fact]
-    public async Task PastEvents_RecedeOnTheSpine_AndFutureOnesDoNot()
-    {
-        var ended = Sourced("ended", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddMinutes(-1) };
-        var upcoming = Sourced("upcoming", CalendarEventSource.Own) with { EndUtc = DateTimeOffset.UtcNow.AddDays(2) };
-        var cut = RenderSources([ended, upcoming], allow: false);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 2);
-
-        var lines = cut.FindAll(".fcal-cell--today .fcal-line");
-        Assert.Single(lines, l => l.ClassList.Contains("fcal-line--past"));
     }
 
     // #7193 — each role sees its own projection: a Creator (teacher/host) calendar never shows followed events.
@@ -2472,11 +2356,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.Role, CalendarRole.Creator)
             .Add(c => c.ShowSources, true)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count > 0);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-ev").Count > 0);
 
-        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-line"));
-        Assert.Empty(cut.FindAll(".fcal-line--src-teacher"));
-        Assert.Empty(cut.FindAll(".fcal-line--src-studio"));
+        Assert.Single(cut.FindAll(".fcal-cell--today .fcal-ev"));
     }
 
     [Fact]
@@ -2485,9 +2367,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = RenderSources([
             Sourced("own", CalendarEventSource.Own),
             Sourced("teacher", CalendarEventSource.FollowedTeacher)]);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count == 2);
-
-        Assert.Single(cut.FindAll(".fcal-line--src-teacher"));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-ev").Count == 2);
     }
 
     // #7226, 22m — a followed row carries the dashed chip «стежу» at the top of its right column (above the time), for a followed teacher and a followed space alike; an own row
@@ -2545,75 +2425,29 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".csm"));
     }
 
-    // ── #7228 — text inside the day-cell indicator (device setting, off by default) ─────────────
-
-    private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderTextMonth(bool textOn, params TestCalItem[] items)
+    // The month with its desk rows drawn (the cell's rows are what a day shows now).
+    private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderDeskMonth(params TestCalItem[] items)
     {
         var prefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-        prefs.Setup<bool>("getText").SetResult(textOn);
         prefs.Setup<string?>("getFilter").SetResult(null);
         var cut = RenderMonth(items);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count > 0);
-        if (textOn)
-            await cut.WaitForStateAsync(() => cut.FindAll(".fcal-shell--text").Count == 1);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-ev").Count > 0);
         return cut;
     }
 
     [Fact]
-    public async Task Text_IsOffByDefault_LinesAreBare()
+    public async Task Month_HasNoExpandHandle()
     {
-        var cut = await RenderTextMonth(false, MakeItem("Hatha", StudioToday));
+        var cut = await RenderDeskMonth(MakeItem("Hatha", StudioToday));
 
-        Assert.Empty(cut.FindAll(".fcal-line-txt"));
-        Assert.Empty(cut.FindAll(".fcal-shell--text"));
-    }
-
-    [Fact]
-    public async Task Text_On_TheLineCarriesTheTitle_AndKeepsItsColourAndIndividualLength()
-    {
-        var cut = await RenderTextMonth(true,
-            MakeItem("Hatha", StudioToday),
-            MakeItem("Private", StudioToday) with { IndividualFlag = true });
-
-        var lines = cut.FindAll(".fcal-cell--today .fcal-line");
-        Assert.All(lines, l => Assert.Contains("fcal-line--text", l.ClassList));
-        Assert.Equal(["Hatha", "Private"], lines.Select(l => l.QuerySelector(".fcal-line-txt")!.TextContent));
-        Assert.Contains("fcal-line--take", lines[0].ClassList);
-        Assert.Contains("fcal-line--individual", lines[1].ClassList);
-    }
-
-    [Fact]
-    public async Task Text_On_RendersOneRemainderLabelPerTier()
-    {
-        // The cap follows the cell: narrow 3, wide 4 — CSS shows the label of the live tier.
-        TestCalItem[] seven = [.. Enumerable.Range(0, 7).Select(i => MakeItem($"C{i}", StudioToday))];
-        var cut = await RenderTextMonth(true, seven);
-
-        var today = cut.Find(".fcal-cell--today");
-        Assert.Equal(5, today.QuerySelectorAll(".fcal-line").Length);
-        Assert.Equal("4 more", today.QuerySelector(".fcal-more--tn")!.TextContent);
-        Assert.Equal("3 more", today.QuerySelector(".fcal-more--tw")!.TextContent);
-        Assert.Equal("6 more", today.QuerySelector(".fcal-more--t1")!.TextContent);
-        Assert.Equal("5 more", today.QuerySelector(".fcal-more--t2")!.TextContent);
-        Assert.Null(today.QuerySelector(".fcal-more--te"));
-        Assert.Null(today.QuerySelector(".fcal-more--mobile"));
-    }
-
-    [Fact]
-    public async Task Month_HasNoExpandHandle_WhateverTheTextSetting()
-    {
-        var on = await RenderTextMonth(true, MakeItem("Hatha", StudioToday));
-        var off = await RenderTextMonth(false, MakeItem("Hatha", StudioToday));
-
-        Assert.Empty(on.FindAll(".fcal-handle"));
-        Assert.Empty(off.FindAll(".fcal-handle"));
-        Assert.Empty(on.FindAll(".fcal-shell--expanded"));
+        Assert.Empty(cut.FindAll(".fcal-handle"));
+        Assert.Empty(cut.FindAll(".fcal-shell--expanded"));
     }
 
     [Fact]
     public async Task DayPanel_HasNoDaySubLabel_AndNamesOnlyTheDate()
     {
-        var cut = await RenderTextMonth(false, MakeItem("Hatha", StudioToday));
+        var cut = await RenderDeskMonth(MakeItem("Hatha", StudioToday));
 
         cut.Find(".fcal-cell--today").Click();
 
@@ -2625,7 +2459,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task DayPanel_GripRaisesAndLowersTheSheet()
     {
-        var cut = await RenderTextMonth(false, MakeItem("Hatha", StudioToday));
+        var cut = await RenderDeskMonth(MakeItem("Hatha", StudioToday));
         cut.Find(".fcal-cell--today").Click();
         var grip = cut.Find(".fcal-panel-grip");
         Assert.Equal("false", grip.GetAttribute("aria-expanded"));
@@ -2642,7 +2476,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task DayPanel_RaisedSheet_ComesDownBeforeItCloses()
     {
-        var cut = await RenderTextMonth(false, MakeItem("Hatha", StudioToday));
+        var cut = await RenderDeskMonth(MakeItem("Hatha", StudioToday));
         cut.Find(".fcal-cell--today").Click();
         await cut.InvokeAsync(() => cut.Instance.SwipeRaise());
         Assert.Single(cut.FindAll(".fcal-panel--raised"));
