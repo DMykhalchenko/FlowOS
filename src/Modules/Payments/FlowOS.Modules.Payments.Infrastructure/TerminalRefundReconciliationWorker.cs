@@ -9,11 +9,11 @@ namespace FlowOS.Modules.Payments.Infrastructure;
 // #6425 — asks monobank about a Tap-to-Phone REFUND whose callback never came. The charge sweep's sibling
 // (TerminalChargeReconciliationWorker); same shape, same windows, a different handler underneath
 // (ConfirmMonobankTerminalRefundHandler) because a refund attempt settles independently of the charge it
-// reverses. No proactive "never started" expiry here, unlike the charge sweep: a persistent 404 on a
-// refund attempt just leaves the original charge RefundOwed for a fresh attempt, and
-// PaymentExpiryWorker's 24h reaper is the same backstop every other Pending row already relies on — the
-// charge sweep's tighter NotFoundExpiry exists for the desk-urgency case (a client standing at the till),
-// which a refund attempt has no symmetric version of.
+// reverses. A persistent 404 on a refund attempt means the operator never opened the link; past NotFoundExpiry
+// the attempt is closed as RefundFailed (code ConfirmMonobankTerminalRefundHandler.NeverOpenedCode), the original
+// charge stays RefundOwed and a fresh attempt can start (#10905). It is not Expired as a charge is: PaymentExpiryWorker
+// no longer touches a refund attempt, whose outcome may be unknown while the money has left (H3), so this sweep is
+// what ends an unopened one — the 24h reaper it used to lean on is gone.
 internal sealed class TerminalRefundReconciliationWorker : PeriodicWorker
 {
     private static readonly TimeSpan Grace = TimeSpan.FromMinutes(2);
