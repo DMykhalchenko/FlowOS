@@ -225,3 +225,39 @@ a.ns-menu-item { text-decoration: none; color: var(--take-ink); }
 .ns-team-detail { font: 400 13px/1.35 var(--sans); color: var(--sumi-3); }
 /* The same 16 px inset as the rows beside it (quiet hours, digest), so the title sits under its category label. */
 .ns-team { padding: 0 16px 10px; }
+
+/* #7460 layer 2 (board NotifTypes): the second level — «‹ Сповіщення», the title, the one-line rule, per-type switches. */
+.ns-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sumi-2);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ns-back,
+.ns-types-title {
+    margin-inline-start: 16px;
+}
+
+.ns-types-title + .ns-gate-hint {
+    margin-bottom: 12px;
+}
+
+.ns-types-title {
+    margin-top: 0;
+    margin-bottom: 4px;
+    font-family: var(--display);
+    font-size: 28px;
+    font-weight: 500;
+}
+
+.ns-mandatory {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
