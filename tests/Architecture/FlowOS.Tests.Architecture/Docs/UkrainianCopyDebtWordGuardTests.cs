@@ -3,14 +3,14 @@ namespace FlowOS.Tests.Architecture.Docs;
 
 // #7467 (DEC-272, D25-K7) — three lines said «борг» / «заборгованість» about rent, a subscription and an unpaid class. They are rephrased
 // by meaning; this keeps the three phrases from coming back. The ratified debt mechanic (DebtDetail, «Скасувати борг», #9386) keeps its own
-// word, so the scan names the removed phrases and does not ban the stem.
+// word, so the scan names the removed phrases (case-insensitive, «заборгован» covers every form) and does not ban «борг».
 public sealed class UkrainianCopyDebtWordGuardTests
 {
     private static readonly string[] RemovedPhrases =
     [
-        "Боргів з оренди",
-        "заборгованість",
-        "Борг лишається за учнем",
+        "боргів з оренди",
+        "заборгован",
+        "борг лишається за учнем",
     ];
 
     [Fact]
@@ -21,7 +21,7 @@ public sealed class UkrainianCopyDebtWordGuardTests
 
         var found = resources
             .SelectMany(file => RemovedPhrases
-                .Where(phrase => File.ReadAllText(file).Contains(phrase, StringComparison.Ordinal))
+                .Where(phrase => File.ReadAllText(file).Contains(phrase, StringComparison.OrdinalIgnoreCase))
                 .Select(phrase => $"{Path.GetFileName(file)}: «{phrase}»"))
             .ToList();
 
