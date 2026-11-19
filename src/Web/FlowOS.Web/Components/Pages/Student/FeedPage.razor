@@ -184,7 +184,7 @@
         <RefundSheet Payment="refundItem.Payment" TenantId="@(_tenantId?.Value ?? Guid.Empty)" OnSettled="@(() => RefundSheetSettled(refundItem))" OnClose="CloseRefundSheet" />
     }
 
-    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _extendingMembership is not null || _payingExtension is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null || _addStudentOpen || _importOpen)">
+    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedWaitlist is not null || _selectedOrder is { IsOpen: false } || _selectedMembership is not null || _extendingMembership is not null || _payingExtension is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null || _addStudentOpen || _importOpen)">
         <Master>
     @* #7362 (board MainAlarm, D16-A2) — while a class of the space is in an alarm, the host's «Розклад» opens with the terracotta banner: when it began, what the space does, «Маршрут». *@
     @if (SpaceAlarmSince is { } alarmSince)
@@ -1565,13 +1565,7 @@
                 <MembershipDetail Membership="membershipItem.Membership" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                   OnSuspended="MembershipChanged" OnResumed="MembershipChanged" OnClose="ClearSelection" />
             }
-            else if (_selectedOrder is { IsOpen: true } openOrder && _tenantId is { } orderTenant)
-            {
-                @* An order still to hand over is the shop's own panel and sheet (boards DeskShop / ShopIssue, D30-S2/S3/S4) — the same component «Магазин» opens (#10828 layer 4b). *@
-                <ShopOrderFlow Tenant="orderTenant" OrderId="openOrder.Order.OrderId" Buyer="@openOrder.ClientName" Lines="openOrder.Order.LineItems"
-                               TotalKopecks="openOrder.Order.TotalKopecks" ClientActorId="openOrder.Order.ClientActorId" OnDone="OrderCancelled" OnClose="ClearSelection" />
-            }
-            else if (_selectedOrder is { } orderItem)
+            else if (_selectedOrder is { IsOpen: false } orderItem)
             {
                 <OrderDetail Order="orderItem.Order" ClientName="@orderItem.ClientName" StatusLabel="@orderItem.StatusLabel" OnClose="ClearSelection" />
             }
@@ -1620,6 +1614,14 @@
 @if (_payLinkOpen && _tenantId is { } payLinkTenant)
 {
     <PayLinkSheet Tenant="payLinkTenant" ClientId="_payLinkClient" ActorId="_actorId?.Value" OnClose="ClosePayLink" />
+}
+
+@* An order still to hand over is the shop's own panel and sheet (boards DeskShop / ShopIssue, D30-S2/S3/S4) — the same component «Магазин» opens (#10828 layer 4b). Like RefundSheet and PayLinkSheet it is a FlowSheet
+   of its own, so it stands at the page root and not inside FlowMasterDetail, whose own sheet it would sit on top of (an empty sheet behind it, seen on staging). *@
+@if (_selectedOrder is { IsOpen: true } openOrder && _tenantId is { } orderTenant)
+{
+    <ShopOrderFlow Tenant="orderTenant" OrderId="openOrder.Order.OrderId" Buyer="@openOrder.ClientName" Lines="openOrder.Order.LineItems"
+                   TotalKopecks="openOrder.Order.TotalKopecks" ClientActorId="openOrder.Order.ClientActorId" OnDone="OrderCancelled" OnClose="ClearSelection" />
 }
 
 @code {
