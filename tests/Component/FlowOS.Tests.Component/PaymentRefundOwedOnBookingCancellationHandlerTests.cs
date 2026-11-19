@@ -346,6 +346,29 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         Assert.Equal(PaymentStatus.Refunded, refundedByTheWinner.Status);
     }
 
+    // Tesseract's review of #10918 — a row that loses its race twice used to throw out of the loop and skip the automatic refund of the rows already
+    // recorded before it, which a redelivery never selects again. They are refunded first, and the failure is rethrown afterwards so the outbox retries.
+    [Fact]
+    public async Task ARowThatLosesItsRaceTwice_DoesNotStopTheAutomaticRefundOfTheRowsRecordedBeforeIt_AndStillThrows()
+    {
+        var first = CompletedPayment();
+        var second = NewPayment("booking-abc-second");
+        second.Accept("cash", Settled);
+        var (payments, orders) = RepositoriesReturning(first, second);
+        payments.TrySaveConcurrentlyAsync(second, Arg.Any<CancellationToken>()).Returns(false);
+        payments.FindAsync(second.Id, _tenant, Arg.Any<CancellationToken>()).Returns(CompletedPayment());
+        payments.FindAsync(first.Id, _tenant, Arg.Any<CancellationToken>()).Returns(first);
+        payments.TrySaveConcurrentlyAsync(Arg.Is<Payment>(p => !ReferenceEquals(p, first) && !ReferenceEquals(p, second)), Arg.Any<CancellationToken>()).Returns(false);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+                .HandleAsync(CancellationMessage(reasonCode: "class_cancelled"), CancellationToken.None));
+
+        Assert.Equal("payment.concurrent_modification", error.Message);
+        Assert.Equal(PaymentStatus.RefundOwed, first.Status);
+        await payments.Received(1).FindAsync(first.Id, _tenant, Arg.Any<CancellationToken>());
+    }
+
     private OutboxMessage CancellationMessage(string reasonCode = "client.cancel", bool withoutRefund = false, int? classCancelOutcome = null) =>
         OutboxMessage.For(
             _tenant,

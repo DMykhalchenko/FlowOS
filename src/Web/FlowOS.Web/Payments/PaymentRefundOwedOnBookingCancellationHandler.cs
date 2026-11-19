@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Payments.Application.Commands;
@@ -141,10 +142,25 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
         // every other row this cancellation legitimately marked RefundOwed. A lost race is reloaded and
         // judged by RefundOwedWriter (#10905), and only rows that really stand RefundOwed in the store
         // reach the automatic refund below (M10: the in-memory status of a row that lost its race lies).
+        //
+        // A row that loses its race twice does not stop the rest: the rows before it are already RefundOwed in the store and a redelivery no longer
+        // selects them, so skipping their automatic refund here would leave it undone for good. The failure is rethrown AFTER the refunds, so the outbox
+        // redelivers for the row that still needs recording.
         var recorded = new List<Payment>();
+        InvalidOperationException? lostTwice = null;
         foreach (var payment in owed)
         {
-            var marked = await RefundOwedWriter.MarkAsync(_payments, payment, RefundOwedReason.BookingCancelled, now, _logger, cancellationToken).ConfigureAwait(false);
+            Payment? marked;
+            try
+            {
+                marked = await RefundOwedWriter.MarkAsync(_payments, payment, RefundOwedReason.BookingCancelled, now, _logger, cancellationToken).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Payment.ConcurrentModification)
+            {
+                lostTwice ??= ex;
+                continue;
+            }
+
             if (marked is null)
                 continue;
 
@@ -178,6 +194,9 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
                 }
             }
         }
+
+        if (lostTwice is not null)
+            throw lostTwice;
     }
 
     // The event's own shape, as JSON. Value objects serialise as { "Value": "<guid>" }.
