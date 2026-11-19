@@ -11,7 +11,6 @@ public sealed partial class FixedBottomDockSafeAreaGuardTests
     public static TheoryData<string, string> AuditedDocks() => new()
     {
         { Pages + "Public/FeedbackPage.razor.css", ".fb-dock" },
-        { Pages + "Public/ConversionFormPage.razor.css", ".cf-dock" },
         { Pages + "Public/ConversionFormPage.razor.css", ".rq-dock" },
     };
 

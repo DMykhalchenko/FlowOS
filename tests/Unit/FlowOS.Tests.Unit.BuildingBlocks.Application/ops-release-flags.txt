@@ -15,7 +15,6 @@ Release.Calendar.StudentDetail
 Release.Shell.DesktopRail
 Release.Shell.MenuBoard
 Release.Calendar.MyRequests
-Release.Conversion.OwnerRequest
 Release.Booking.RouteByOwner
 Release.Scheduling.ClassPlaceItem
 Release.Attendance.WalkInUnmarkedItem

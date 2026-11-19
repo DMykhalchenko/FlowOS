@@ -191,17 +191,6 @@ public static class ReleaseFlags
         purpose: "Requests and drafts of the author in the phone «Календар» by the board MyRequestsCalendar (#8266). Dark until the tap opens the wizard on «Перевірка» and staging shows "
             + "a real request; then the flag goes.");
 
-    /// <summary>The form of <c>/bring-flowos</c> by the boards BringFlowOS, BringFlowOSError and BringFlowOSDone (DEC-312, #7575 layer 2/3): the role, the space's name, the city and one contact (a phone or a
-    /// Telegram handle) in place of the name, e-mail and discipline of the locale-density form, with the consent line under «Надіслати». The endpoint already takes both shapes (layer 1/3); this flag
-    /// holds back only the form. It merges dark because the form changes what a stranger is asked on the one public surface they meet us on, and the list in <c>/platform/conversion-leads</c> does
-    /// not show the new fields yet (layer 3/3). Flipped on by the owner once the list shows them; the old form goes with this flag.</summary>
-    public static readonly ReleaseFlag ConversionOwnerRequest = new(
-        name: "Release.Conversion.OwnerRequest",
-        owner: "DMykhalchenko",
-        removalDeadline: new DateOnly(2027, 1, 31),
-        purpose: "The owner's request form of /bring-flowos by the boards (#7575, DEC-312) in place of the locale-density form. Dark in production until "
-            + "/platform/conversion-leads shows the role, the space and the contact (layer 3/3) and the owner says so; then the old form goes with the flag.");
-
     /// <summary>Whose booking it is (DEC-276 items 2–4, #7480): a practitioner's class in a studio's hall is booked by the student's own actor under the hall's
     /// tenant, with no studio <c>Client</c> minted for the person. The call points that used to ask «does the slot have a tenant» ask the owner of the slot instead.
     /// It merges dark because the route is switched on call point by call point across several PRs, and a rented-hall booking made through the first door must
@@ -365,5 +354,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The real air-alarm source: the platform poll of the provider, the held region state, then the space binding and the Scheduling consumer (#10378, DEC-409). Dark until the token is issued and the poll is read against the real provider.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, ConversionOwnerRequest, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, PractitionerDisciplinesBoard, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
 }
