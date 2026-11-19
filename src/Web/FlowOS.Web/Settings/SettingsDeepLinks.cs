@@ -22,11 +22,9 @@ public static class SettingsDeepLinks
     public const string RetiredTrustId = "trust";
     public const string TrustCellRoute = "/me/feed?group=trust";
 
-    // «Види» (the membership-plan catalogue) left the «Абонементи» feed cell for «Простір → Абонементи» (#6955): a
-    // catalogue of what the studio OFFERS is settings, the memberships it ISSUED stay a feed cell. The retired
-    // `/admin/memberships/plans` route and the `?group=membership-plans` / `?group=memberships&view=plans` feed links
-    // all land here, permanently.
-    public const string MembershipPlansRoute = Route + "?active=" + SettingsTree.MembershipPlans;
+    // «Види абонементів» — the membership-plan catalogue — left the «Абонементи» feed cell for a settings category (#6955) and, by the owner's board MembershipPlans (D52-N17, #10946), is a page of its own now: `/admin/memberships/plans`.
+    // The retired settings link of the kinds, the `?group=membership-plans` and `?group=memberships&view=plans` feed links all land here, permanently — and not behind a flag: the category's body is gone.
+    public const string MembershipPlansRoute = "/admin/memberships/plans";
 
     // «Ведучі» (#9352): where a space invites a teacher who already has an account — the cell «Практики» and /practitioner/collaborations/new end here. Its own page since #9444 layer 6b (owner 04.11), no longer a settings category.
     public const string LeadersRoute = "/practitioner/instructors";
@@ -51,17 +49,18 @@ public static class SettingsDeepLinks
     public const string TeacherLearningPathsRoute = "/practitioner/learning-paths";
     public const string MyTeachersRoute = "/me/teachers";
 
-    // #10946 (D52-N17, board MembershipPlans): «Види абонементів» of a space is the page `/admin/memberships/plans` again — the route that redirected into the settings category (#6955) is a screen now, behind the same flag.
-    public const string SpaceMembershipPlansPageRoute = "/admin/memberships/plans";
-
     public static string? OwnPageFor(string? active) => active?.ToLowerInvariant() switch
     {
         SettingsTree.SpaceLearningPaths => SpaceLearningPathsRoute,
         SettingsTree.LearningPaths => TeacherLearningPathsRoute,
         SettingsTree.StudentPeople => MyTeachersRoute,
-        SettingsTree.MembershipPlans => SpaceMembershipPlansPageRoute,
+        SettingsTree.MembershipPlans => MembershipPlansRoute,
         _ => null,
     };
+
+    // The page an id leaves `/settings` for: «Види абонементів» always (its category is gone, #10946), the other N17 pages only while Release.Menu.OwnPages is lit.
+    public static string? OwnPageFor(string? active, bool ownPagesLit) =>
+        string.Equals(active, SettingsTree.MembershipPlans, StringComparison.OrdinalIgnoreCase) || ownPagesLit ? OwnPageFor(active) : null;
 
     // A route an old id leaves `/settings` for: the gallery stays on the practitioner's profile editor (#6958), the practice qualities are gone (#6946).
     public static string? RouteFor(string? active) => active?.ToLowerInvariant() switch

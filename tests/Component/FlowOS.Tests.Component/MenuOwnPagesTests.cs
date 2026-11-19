@@ -47,21 +47,11 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
         Assert.Equal("/settings?active=learning-paths", PathAndQuery);
     }
 
-    // #10946 — «Види абонементів» is the page `/admin/memberships/plans` again: dark, the settings category it was; lit, the body of that category on a page of its own.
+    // #10946 — «Види абонементів» is the page `/admin/memberships/plans`, flag or no flag: its settings category is gone.
     [Fact]
-    public void FlagOff_TheKindsAddress_LeavesForTheCategory()
+    public void TheKindsAddress_IsAPageWithTheBodyAndTheBackLinkOfTheSpace_WithTheFlagDark()
     {
         AssertRouted<MembershipPlansListPage>("/admin/memberships/plans");
-
-        Render<MembershipPlansListPage>();
-
-        Assert.Equal("/settings?active=membership-plans", PathAndQuery);
-    }
-
-    [Fact]
-    public void FlagOn_TheKindsAddress_IsAPageWithTheBodyAndTheBackLinkOfTheSpace()
-    {
-        FlagOn();
         ComponentFactories.AddStub<MembershipPlansSettingsBody>();
 
         var cut = Render<MembershipPlansListPage>();

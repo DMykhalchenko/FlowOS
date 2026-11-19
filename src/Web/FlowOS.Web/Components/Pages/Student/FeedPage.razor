@@ -4326,6 +4326,13 @@
     // «Новий абонемент» (board MembershipIssue, #10946).
     private bool _issuingMembership;
 
+    // The link that opened the sheet leaves the address once it is closed, so a reload does not open it again.
+    private void DropIssueFromUrl()
+    {
+        if (!_issuingMembership || RequestedIssue is null) return;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["issue"] = null, ["for"] = null }), replace: true);
+    }
+
     private void OpenIssueMembership()
     {
         _issueFor = null;
@@ -4494,8 +4501,7 @@
         _selectedIntent = EventDetailIntent.None;
         _selectedMembership = null;
         _extendingMembership = null;
-        if (_issuingMembership && RequestedIssue is not null)
-            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["issue"] = null, ["for"] = null }), replace: true);
+        DropIssueFromUrl();
         _issuingMembership = false;
         _payingExtension = null;
         _selectedOrder = null;

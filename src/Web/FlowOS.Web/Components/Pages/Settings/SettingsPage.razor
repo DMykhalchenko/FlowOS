@@ -218,9 +218,6 @@ else
             @* #6950 — «Люди», the space lens: the studio's CRM clients · a follower count. *@
             <PeopleSettingsBody Lens="PeopleLens.Space" Tenant="_tenantId" />
             break;
-        case SettingsTree.MembershipPlans:
-            <MembershipPlansSettingsBody Tenant="_tenantId" />
-            break;
         case SettingsTree.SpacePages:
             @* #6954 — the studio's Content-Hub pages; a row drills straight into the editor. *@
             <ContentPagesSettingsBody Studio="true" Tenant="_tenantId" />
@@ -548,7 +545,7 @@ else
         }
 
         // D52-N17 (#10622) — «Плани навчання» and «Мої викладачі» are pages of their own behind Release.Menu.OwnPages; the rest of the query (a teacher's card, the removal step) goes with the link.
-        if (SettingsDeepLinks.OwnPageFor(RequestedActive) is { } ownPage && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages))
+        if (SettingsDeepLinks.OwnPageFor(RequestedActive, ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages)) is { } ownPage)
         {
             var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(Nav.ToAbsoluteUri(Nav.Uri).Query);
             var carried = query.Where(q => !string.Equals(q.Key, "active", StringComparison.OrdinalIgnoreCase)).ToDictionary(q => q.Key, q => (string?)q.Value.ToString());

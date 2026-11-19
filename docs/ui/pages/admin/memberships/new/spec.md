@@ -5,7 +5,7 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/memberships/new` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/CreateMembershipPage.razor` |
+| **Page file** | none since #10946 — `Admin/Memberships/MembershipNewRedirectPage.razor` redirects to the sheet «Новий абонемент» (`MembershipIssueSheet`, board `MembershipIssue`); the edit form is `EditMembershipPage.razor` |
 | **Layout** | AdminDisciplineGateLayout |
 | **Auth** | auth (gate) |
 | **Archetype** | Admin |
