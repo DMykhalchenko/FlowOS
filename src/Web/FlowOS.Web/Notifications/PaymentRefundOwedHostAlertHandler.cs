@@ -109,6 +109,7 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
 
         var parameters = await BuildParametersAsync(tenantId, payment, cancellationToken).ConfigureAwait(false);
 
+        var reached = 0;
         foreach (var channel in channels)
         {
             try
@@ -123,9 +124,11 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
                         parameters,
                         IsRequeue: message.WasRequeued),
                     cancellationToken).ConfigureAwait(false);
+                reached++;
             }
             catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
             {
+                reached++;
             }
             catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
             {
@@ -134,6 +137,17 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
                     "Not retried — a rejection does not become acceptance.",
                     channel, message.Id, ex.Message);
             }
+        }
+
+        // #10901 — an Error, not a Warning: a studio that owes a customer money and heard through no channel is exactly what
+        // FlowOSProdAppErrors exists to page on (prod 19.11: Email refused as channel_not_configured, Telegram unreachable, nothing else tried).
+        // The action item is the durable fallback; this line makes the silence loud.
+        if (reached == 0)
+        {
+            _logger.LogError(
+                "Refund owed on payment {PaymentId} on tenant {TenantId} reached the studio through NO channel ({Channels} tried); " +
+                "the studio's RefundOwed action item is the only trace of it.",
+                payment.Id.Value, tenantId.Value, channels.Count);
         }
     }
 
