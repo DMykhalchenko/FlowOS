@@ -184,7 +184,7 @@
         <RefundSheet Payment="refundItem.Payment" TenantId="@(_tenantId?.Value ?? Guid.Empty)" OnSettled="@(() => RefundSheetSettled(refundItem))" OnClose="CloseRefundSheet" />
     }
 
-    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedOrder is { IsOpen: false } || _selectedMembership is not null || _extendingMembership is not null || _payingExtension is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _enrolPresetClient is not null || _addStudentOpen || _importOpen)">
+    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedOrder is { IsOpen: false } || _selectedMembership is not null || _extendingMembership is not null || _issuingMembership || _payingExtension is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _enrolPresetClient is not null || _addStudentOpen || _importOpen)">
         <Master>
     @* #7362 (board MainAlarm, D16-A2) — while a class of the space is in an alarm, the host's «Розклад» opens with the terracotta banner: when it began, what the space does, «Маршрут». *@
     @if (SpaceAlarmSince is { } alarmSince)
@@ -1414,6 +1414,11 @@
             {
                 @* «Прийняти оплату» for the extension just saved (D52-M5): the QR, then «Оплачено». *@
                 <MembershipExtendPaySheet Extended="paying" TenantId="@(_tenantId ?? default)" OnClose="ClearSelection" />
+            }
+            else if (_issuingMembership)
+            {
+                @* «Новий абонемент» (board MembershipIssue, #10946): a kind or «Свій варіант», the start, the payment — over the cell, a right panel from 1024 px. *@
+                <MembershipIssueSheet TenantId="@(_tenantId ?? default)" CanTakePayment="_onlineProviderConnected" OnIssued="MembershipIssuedAsync" OnClose="ClearSelection" />
             }
             else if (_extendingMembership is { } extending)
             {
@@ -3578,7 +3583,7 @@
         ],
         FeedRole.Orders => [new DockPageAction(Localizer["Feed.OrdersPlace"], "plus", Create: true, Href: "/admin/shop/orders/new", HeadLabel: Localizer["Feed.OrdersHead"], AriaLabel: Localizer["Feed.OrdersPlace"])],
         _ when _active?.AllowsCreate == true || _active?.Role == FeedRole.Slots => WithEmptyAssist([CreateClassAction(), .. RoleLinkActions()]),
-        FeedRole.Memberships => [new DockPageAction(Localizer["Feed.MembershipsNewShort"], "plus", Create: true, Href: "/admin/memberships/new", HeadLabel: Localizer["Feed.MembershipsNewHead"], AriaLabel: Localizer["Feed.MembershipsNew"])],
+        FeedRole.Memberships => [new DockPageAction(Localizer["Feed.MembershipsNewShort"], "plus", Create: true, OnClick: EventCallback.Factory.Create(this, OpenIssueMembership), HeadLabel: Localizer["Feed.MembershipsNewHead"], AriaLabel: Localizer["Feed.MembershipsNew"])],
         FeedRole.HostLeases => [new DockPageAction(Localizer["Feed.HostLeasesProposeShort"], "plus", Create: true, Href: "/practitioner/host-leases/new", HeadLabel: Localizer["Feed.HostLeasesProposeHead"], AriaLabel: Localizer["Feed.HostLeasesPropose"])],
         FeedRole.CollaborationRequests => [new DockPageAction(Localizer["FeedAssist.Practitioner.JoinShort"], "collaboration-join", Href: RoleBasedFeedAssistProvider.Routes.FindSpace, HeadLabel: Localizer["FeedAssist.Practitioner.JoinHead"], AriaLabel: Localizer["FeedAssist.Practitioner.JoinTitle"])],
         FeedRole.Teacher or FeedRole.LeasedHalls or FeedRole.NewStudents or FeedRole.Practitioners or FeedRole.Trust or FeedRole.TrustHistory => WithEmptyAssist(RoleLinkActions()),
@@ -4299,6 +4304,30 @@
 
     private void OpenMembership(MembershipFeedItem item) => _selectedMembership = item;
 
+    // «Новий абонемент» (board MembershipIssue, #10946).
+    private bool _issuingMembership;
+
+    private void OpenIssueMembership()
+    {
+        _selectedMembership = null;
+        _extendingMembership = null;
+        _issuingMembership = true;
+    }
+
+    // Saved: with a payment asked for, the studio goes on to the checkout of that client; otherwise the cell shows the new row marked, as after any create (D52-C8).
+    private async Task MembershipIssuedAsync(MembershipIssued issued)
+    {
+        _issuingMembership = false;
+        if (issued.AmountUah is null)
+        {
+            Nav.NavigateTo(CreatedItem.WithCreated($"/me/feed?group={FeedGroupPolicy.MembershipsId}", issued.MembershipId));
+            return;
+        }
+
+        _payingExtension = new MembershipExtended(issued.MembershipId, issued.ClientId, issued.ValidUntil, issued.AmountUah, issued.PaymentId, issued.ClientName, issued.PlanName);
+        await LoadActiveAsync();
+    }
+
     // «Продовжити» (D52-M4): the sheet starts from what the membership was sold for.
     private MembershipFeedItem? _extendingMembership;
     private MembershipExtended? _payingExtension;
@@ -4445,6 +4474,7 @@
         _selectedIntent = EventDetailIntent.None;
         _selectedMembership = null;
         _extendingMembership = null;
+        _issuingMembership = false;
         _payingExtension = null;
         _selectedOrder = null;
         _selectedSlot = null;

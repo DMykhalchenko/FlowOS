@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Memberships;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+
+namespace FlowOS.Tests.Component;
+
+// Board MembershipIssue (#10946): a kind copies its terms into the membership, «Свій варіант» creates no kind, and the payment switch decides whether a sum is reported.
+public sealed class MembershipIssueSheetTests : FlowOSTestContext
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly ClientDto Student = new(Guid.NewGuid(), "Катерина", "Кравець", "k@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
+    private static readonly MembershipPlanDto Eight = new(Guid.NewGuid(), "8 занять", 8, false, 60, 160_000, true, PauseDaysAllowed: 14, FirstVisitStartWithinDays: 7);
+    private static readonly MembershipPlanDto Unlimited = new(Guid.NewGuid(), "Безліміт", 0, true, 30, 280_000, true);
+
+    private readonly IMembershipAdminClient _client = Substitute.For<IMembershipAdminClient>();
+    private MembershipIssued? _issued;
+
+    public MembershipIssueSheetTests()
+    {
+        _client.GetPlansAsync(Tenant, true, Arg.Any<CancellationToken>()).Returns([Eight, Unlimited]);
+        _client.CreateMembershipAsync(default, default, default!, default, default, default, default, default, default, default).ReturnsForAnyArgs(call =>
+            new MembershipDto(Guid.NewGuid(), call.ArgAt<Guid>(1), call.ArgAt<string>(2), call.ArgAt<int>(3), "Active", call.ArgAt<DateTimeOffset>(4), call.ArgAt<DateTimeOffset>(5)));
+        Services.AddScoped(_ => _client);
+    }
+
+    private IRenderedComponent<MembershipIssueSheet> Render(bool canTakePayment = true) =>
+        Render<MembershipIssueSheet>(p => p
+            .Add(c => c.TenantId, Tenant)
+            .Add(c => c.PresetClient, Student)
+            .Add(c => c.CanTakePayment, canTakePayment)
+            .Add(c => c.OnIssued, EventCallback.Factory.Create<MembershipIssued>(this, i => _issued = i)));
+
+    private DockKey Key(string label) => Services.GetRequiredService<ShellDockState>().Current!.Keys!.Single(k => k.Label == label);
+
+    [Fact]
+    public void ListsTheActiveKinds_NameTermAndPrice_AndTheCustomOptionLast()
+    {
+        var cut = Render();
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+        Assert.Contains("14", cut.FindAll(".mis-opt")[0].TextContent);
+        Assert.Contains("1", cut.FindAll(".mis-opt-price")[0].TextContent);
+        Assert.Empty(cut.FindAll(".mis-opt-price").Skip(2));
+    }
+
+    [Fact]
+    public void NothingChosen_IssueIsNotOffered()
+    {
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+
+        Assert.False(Key("Issue").Enabled);
+    }
+
+    [Fact]
+    public async Task IssuingFromAKind_CopiesItsTerms_IntoTheMembership()
+    {
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+        cut.FindAll(".mis-opt")[0].Click();
+
+        await cut.InvokeAsync(() => Key("Issue").OnClick.InvokeAsync());
+
+        await _client.Received(1).CreateMembershipAsync(
+            Tenant, Student.Id, "8 занять", 8, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), 14, 7);
+        var call = _client.ReceivedCalls().Single(c => c.GetMethodInfo().Name == nameof(IMembershipAdminClient.CreateMembershipAsync));
+        var from = (DateTimeOffset)call.GetArguments()[4]!;
+        var until = (DateTimeOffset)call.GetArguments()[5]!;
+        Assert.Equal(59, (until - from).TotalDays);
+        Assert.Equal("8 занять", _issued!.PlanName);
+    }
+
+    [Fact]
+    public async Task StartingToday_IssuesWithoutTheFirstVisitRule()
+    {
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+        cut.FindAll(".mis-opt")[0].Click();
+        cut.FindAll(".mis-pill")[0].Click();
+
+        await cut.InvokeAsync(() => Key("Issue").OnClick.InvokeAsync());
+
+        await _client.Received(1).CreateMembershipAsync(
+            Tenant, Student.Id, "8 занять", 8, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), 14, null);
+    }
+
+    [Fact]
+    public async Task Custom_IssuesTheTypedTerms_AndCreatesNoKind()
+    {
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+        cut.FindAll(".mis-opt")[2].Click();
+
+        cut.Find("input[name=membership-issue-name]").Change("Для Катерини");
+        cut.Find("input[name=membership-issue-visits]").Change("5");
+        cut.Find("input[name=membership-issue-days]").Change("45");
+        Assert.False(Key("Issue").Enabled);   // the payment is on and no sum is typed yet: the price of a custom variant is that sum
+        cut.Find(".mis-switch").Click();
+        Assert.True(Key("Issue").Enabled);
+
+        await cut.InvokeAsync(() => Key("Issue").OnClick.InvokeAsync());
+
+        await _client.Received(1).CreateMembershipAsync(
+            Tenant, Student.Id, "Для Катерини", 5, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), null, null);
+        await _client.DidNotReceiveWithAnyArgs().CreatePlanAsync(default, default!, default, default, default, default, default);
+    }
+
+    [Fact]
+    public async Task PaymentOn_ReportsTheSum_AndOff_ReportsNone()
+    {
+        var on = Render();
+        on.WaitForAssertion(() => Assert.Equal(3, on.FindAll(".mis-opt").Count));
+        on.FindAll(".mis-opt")[0].Click();
+        Assert.Equal("true", on.Find(".mis-switch").GetAttribute("aria-checked"));
+        Assert.Equal("1600", on.Find(".mis-amount").GetAttribute("value"));
+        await on.InvokeAsync(() => Key("Issue").OnClick.InvokeAsync());
+        Assert.Equal(1600m, _issued!.AmountUah);
+
+        _issued = null;
+        var off = Render();
+        off.WaitForAssertion(() => Assert.Equal(3, off.FindAll(".mis-opt").Count));
+        off.FindAll(".mis-opt")[0].Click();
+        off.Find(".mis-switch").Click();
+        await off.InvokeAsync(() => Key("Issue").OnClick.InvokeAsync());
+        Assert.Null(_issued!.AmountUah);
+    }
+
+    [Fact]
+    public void WithoutAnOnlineRail_NoPaymentSwitchIsOffered()
+    {
+        var cut = Render(canTakePayment: false);
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+        cut.FindAll(".mis-opt")[0].Click();
+
+        Assert.Empty(cut.FindAll(".mis-switch"));
+    }
+}

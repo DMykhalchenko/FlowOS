@@ -1,0 +1,309 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.CRM.Application.Queries
+@using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@inject IMembershipAdminClient MembershipClient
+@inject StudioTime StudioTime
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<MembershipIssueSheet> Logger
+@implements IDisposable
+
+@* «Новий абонемент» (board MembershipIssue, #10946): who, which kind of membership, when it starts, and whether to take payment for it. The kinds are templates — the chosen one COPIES its
+   terms into the membership (a membership carries a name and terms, never a link to the kind); «Свій варіант» is the same terms typed for this student only and creates no kind.
+   «Скасувати» and «Видати» are the dock's keys, as on every detail sheet. *@
+<div class="mis">
+    <header class="mis-head">
+        <h1 class="mis-title">@Localizer["Membership.Issue.Title"]</h1>
+        <p class="mis-sub">@Localizer["Membership.Issue.Sub"]</p>
+    </header>
+
+    <div class="mis-block">
+        <FlowClientPicker TenantId="TenantId" Selected="_client" SelectedChanged="OnClientChanged" Label="@Localizer["Membership.Issue.Student"].Value" />
+    </div>
+
+    <div class="mis-block">
+        <div class="mis-k" id="mis-kind-label">@Localizer["Membership.Issue.Kind"]</div>
+        <div role="radiogroup" aria-labelledby="mis-kind-label">
+            @foreach (var plan in _plans)
+            {
+                var current = plan;
+                <button type="button" role="radio" class="mis-opt" aria-checked="@(!_custom && _planId == current.Id ? "true" : "false")" @onclick="@(() => PickPlan(current))">
+                    <span class="mis-opt-main">
+                        <span class="mis-opt-name">@(current.IsUnlimited ? Localizer["Membership.Issue.Unlimited"].Value : string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Issue.Visits"].Value, current.VisitCount))</span>
+                        <span class="mis-opt-terms">@Terms(current)</span>
+                    </span>
+                    <span class="mis-opt-price">@Money(current.PriceKopecks)</span>
+                </button>
+            }
+            <button type="button" role="radio" class="mis-opt" aria-checked="@(_custom ? "true" : "false")" @onclick="PickCustom">
+                <span class="mis-opt-main">
+                    <span class="mis-opt-name">@Localizer["Membership.Issue.Custom"]</span>
+                    <span class="mis-opt-terms">@Localizer["Membership.Issue.CustomHint"]</span>
+                </span>
+            </button>
+        </div>
+    </div>
+
+    @if (_custom)
+    {
+        <div class="mis-block mis-custom">
+            <FlowLineField Label="@Localizer["Membership.Issue.CustomName"].Value" Name="membership-issue-name" Value="@_name" ValueExpression="@(() => _name)" ValueChanged="@(v => { _name = v ?? string.Empty; RefreshDock(); })" />
+            <FlowSegmented Label="@Localizer["Membership.Issue.CustomKind"].Value" Items="@KindLabels" ActiveIndex="@(_unlimited ? 1 : 0)" ActiveIndexChanged="OnKindChanged" Filled="true" />
+            @if (!_unlimited)
+            {
+                <FlowLineField Label="@Localizer["Membership.Issue.CustomVisits"].Value" Name="membership-issue-visits" Type="number" Value="@_visitsText" ValueExpression="@(() => _visitsText)" ValueChanged="@(v => { _visitsText = v ?? string.Empty; RefreshDock(); })" />
+            }
+            <FlowLineField Label="@Localizer["Membership.Issue.CustomDays"].Value" Name="membership-issue-days" Type="number" Value="@_daysText" ValueExpression="@(() => _daysText)" ValueChanged="@(v => { _daysText = v ?? string.Empty; RefreshDock(); })" />
+            <FlowLineField Label="@Localizer["Membership.Issue.CustomPause"].Value" Name="membership-issue-pause" Type="number" Value="@_pauseText" ValueExpression="@(() => _pauseText)" ValueChanged="@(v => { _pauseText = v ?? string.Empty; RefreshDock(); })" />
+            <FlowLineField Label="@Localizer["Membership.Issue.CustomFirstVisit"].Value" Name="membership-issue-first-visit" Type="number" Value="@_firstVisitText" ValueExpression="@(() => _firstVisitText)" ValueChanged="@(v => { _firstVisitText = v ?? string.Empty; RefreshDock(); })" />
+        </div>
+    }
+
+    @if (Chosen is not null)
+    {
+        <div class="mis-block">
+            <div class="mis-k">@Localizer["Membership.Issue.Start"]</div>
+            <div class="mis-start" role="radiogroup" aria-label="@Localizer["Membership.Issue.Start"]">
+                <button type="button" role="radio" class="mis-pill" aria-checked="@(!StartsAtFirstVisit ? "true" : "false")" @onclick="@(() => PickStart(false))">@Localizer["Membership.Issue.StartToday"]</button>
+                @if (Chosen.FirstVisitWithinDays is { } within)
+                {
+                    <button type="button" role="radio" class="mis-pill" aria-checked="@(StartsAtFirstVisit ? "true" : "false")" @onclick="@(() => PickStart(true))">@Localizer["Membership.Issue.StartFirstVisit"]</button>
+                }
+            </div>
+            @if (StartsAtFirstVisit && Chosen.FirstVisitWithinDays is { } days)
+            {
+                <p class="mis-note">@string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Issue.StartFirstVisitNote"].Value, days)</p>
+            }
+        </div>
+    }
+
+    @if (CanTakePayment && Chosen is not null)
+    {
+        <div class="mis-pay">
+            <div class="mis-pay-text">
+                <div class="mis-pay-k">
+                    @Localizer["Membership.Issue.TakePayment"] ·
+                    <input class="mis-amount" inputmode="decimal" aria-label="@Localizer["Membership.Issue.Amount"]" @bind="_amountText" @bind:event="oninput" @bind:after="RefreshDock" />
+                    <span>₴</span>
+                </div>
+                <div class="mis-pay-v">@Localizer["Membership.Issue.AmountHint"]</div>
+            </div>
+            <button type="button" role="switch" class="mis-switch" aria-checked="@(_takePayment ? "true" : "false")" aria-label="@Localizer["Membership.Issue.TakePayment"]" @onclick="TogglePayment"><span class="mis-knob"></span></button>
+        </div>
+    }
+
+    @if (_error is not null)
+    {
+        <p class="mis-error" role="alert">@_error</p>
+    }
+</div>
+
+@code {
+    // A kind or the typed «Свій варіант», read the same way: the terms the membership is issued with.
+    private sealed record Terms_(string Name, int Visits, bool Unlimited, int Days, long PriceKopecks, int? PauseDays, int? FirstVisitWithinDays);
+
+    [Parameter, EditorRequired] public TenantId TenantId { get; set; }
+
+    // The student already known (the card the sheet was opened from); the picker starts on them and they can still be changed.
+    [Parameter] public ClientDto? PresetClient { get; set; }
+
+    // A payment can be taken only through an online rail the studio has connected; without one the switch is not offered.
+    [Parameter] public bool CanTakePayment { get; set; }
+
+    // Raised after the membership is saved; the sum in UAH is set only when the payment switch was on.
+    [Parameter] public EventCallback<MembershipIssued> OnIssued { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private IReadOnlyList<MembershipPlanDto> _plans = [];
+    private ClientDto? _client;
+    private Guid? _planId;
+    private bool _custom;
+    private bool _startFirstVisit;
+    private string _name = string.Empty;
+    private bool _unlimited;
+    private string _visitsText = string.Empty;
+    private string _daysText = "30";
+    private string _pauseText = string.Empty;
+    private string _firstVisitText = string.Empty;
+    private bool _takePayment;
+    private string _amountText = string.Empty;
+    private string? _error;
+    private bool _busy;
+    private int _dockToken;
+    private Guid _loadedPreset;
+
+    private string[] KindLabels => [Localizer["Membership.Issue.KindVisits"].Value, Localizer["Membership.Issue.KindUnlimited"].Value];
+
+    private bool StartsAtFirstVisit => _startFirstVisit && Chosen?.FirstVisitWithinDays is not null;
+
+    // The terms as the sheet stands now: null until a kind is picked, or until «Свій варіант» holds a valid set.
+    private Terms_? Chosen
+    {
+        get
+        {
+            if (_custom)
+            {
+                var name = _name.Trim();
+                if (name.Length == 0 || !int.TryParse(_daysText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var days) || days < 1)
+                    return null;
+
+                var visits = 0;
+                if (!_unlimited && (!int.TryParse(_visitsText, NumberStyles.Integer, CultureInfo.InvariantCulture, out visits) || visits < 1))
+                    return null;
+
+                return new Terms_(name, visits, _unlimited, days, AmountKopecks ?? 0, OptionalDays(_pauseText), OptionalDays(_firstVisitText));
+            }
+
+            return _plans.FirstOrDefault(p => p.Id == _planId) is { } plan
+                ? new Terms_(plan.Name, plan.VisitCount, plan.IsUnlimited, plan.ValidityDays, plan.PriceKopecks, plan.PauseDaysAllowed, plan.FirstVisitStartWithinDays)
+                : null;
+        }
+    }
+
+    private static int? OptionalDays(string text) =>
+        int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var days) && days > 0 ? days : null;
+
+    private bool PaymentOn => CanTakePayment && _takePayment;
+
+    private long? AmountKopecks => AdminMoneyDisplay.TryParsePositiveKopecks(_amountText);
+
+    private bool CanConfirm => !_busy && _client is not null && Chosen is not null && (!PaymentOn || AmountKopecks is not null);
+
+    private string Terms(MembershipPlanDto plan)
+    {
+        var parts = new List<string> { string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Issue.Term"].Value, plan.ValidityDays) };
+        parts.Add(plan.PauseDaysAllowed is { } pause
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Issue.Pause"].Value, pause)
+            : Localizer["Membership.Issue.NoPause"].Value);
+        return string.Join(" · ", parts);
+    }
+
+    private static string Money(long kopecks) => $"{(kopecks / 100m).ToString("#,0.##", CultureInfo.CurrentCulture)} ₴";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _plans = await MembershipClient.GetPlansAsync(TenantId, activeOnly: true, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The membership kinds could not be read; the sheet offers the custom option only");
+            _plans = [];
+        }
+
+        _takePayment = CanTakePayment;
+        RefreshDock();
+    }
+
+    protected override void OnParametersSet()
+    {
+        var presetId = PresetClient?.Id ?? Guid.Empty;
+        if (_loadedPreset == presetId)
+            return;
+
+        _loadedPreset = presetId;
+        if (PresetClient is not null)
+            _client = PresetClient;
+    }
+
+    private void OnClientChanged(ClientDto? client)
+    {
+        _client = client;
+        _error = null;
+        RefreshDock();
+    }
+
+    private void PickPlan(MembershipPlanDto plan)
+    {
+        _custom = false;
+        _planId = plan.Id;
+        _startFirstVisit = plan.FirstVisitStartWithinDays is not null;
+        SetAmountFrom(plan.PriceKopecks);
+        _error = null;
+        RefreshDock();
+    }
+
+    private void PickCustom()
+    {
+        _custom = true;
+        _planId = null;
+        _startFirstVisit = false;
+        _error = null;
+        RefreshDock();
+    }
+
+    private void PickStart(bool firstVisit)
+    {
+        _startFirstVisit = firstVisit;
+        RefreshDock();
+    }
+
+    private void OnKindChanged(int index)
+    {
+        _unlimited = index == 1;
+        RefreshDock();
+    }
+
+    private void TogglePayment()
+    {
+        _takePayment = !_takePayment;
+        RefreshDock();
+    }
+
+    private void SetAmountFrom(long kopecks) =>
+        _amountText = kopecks > 0 ? (kopecks / 100m).ToString("0.##", CultureInfo.CurrentCulture) : string.Empty;
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>
+        {
+            new(Shared["Common.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, () => OnClose.InvokeAsync()), Enabled: !_busy),
+            new(Localizer["Membership.Issue.Confirm"].Value, "check", EventCallback.Factory.Create(this, IssueAsync), DockKeyKind.Primary, Enabled: CanConfirm),
+        };
+
+        _dockToken = Dock.Enter(new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+        StateHasChanged();
+    }
+
+    private async Task IssueAsync()
+    {
+        if (!CanConfirm || _client is not { } client || Chosen is not { } terms)
+            return;
+
+        _busy = true;
+        _error = null;
+        RefreshDock();
+        try
+        {
+            // A day is the studio's day (#3066): the term starts today and runs the kind's days, counted as a purchase counts them (the last day included).
+            var from = new DateTimeOffset(StudioTime.Today.Date, TimeSpan.Zero);
+            var until = from.AddDays(terms.Days - 1);
+            var created = await MembershipClient.CreateMembershipAsync(
+                TenantId, client.Id, terms.Name, terms.Visits, from, until, terms.Unlimited, CancellationToken.None,
+                pauseDaysAllowed: terms.PauseDays,
+                firstVisitStartWithinDays: StartsAtFirstVisit ? terms.FirstVisitWithinDays : null);
+
+            var name = $"{client.FirstName} {client.LastName}".Trim();
+            var amountUah = PaymentOn ? AmountKopecks / 100m : null;
+            await OnIssued.InvokeAsync(new MembershipIssued(created.Id, client.Id, DateOnly.FromDateTime(created.ValidUntil.UtcDateTime), amountUah, Guid.NewGuid(), name, terms.Name));
+        }
+        catch (InvalidOperationException ex)
+        {
+            Logger.LogInformation(ex, "Issuing a membership was refused");
+            _error = DomainErrorLocalizer.Localize(ex.Message);
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}
