@@ -82,7 +82,7 @@ public sealed class ProcessLiqPayCallbackHandler
                 command.OrderId, command.Status, command.TenantId.Value);
             throw new InvalidOperationException("payment.invalid_signature");
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (payment is not null)
         {
             _logger.LogError(
                 ex, "LiqPay callback for order {OrderId} (status {Status}, payment {PaymentId}, tenant {TenantId}, payee {Payee}) could not resolve the payee's credential; the callback cannot be verified and was ignored. There is no replay queue on this rail: a genuine settlement landing here is not applied.",
