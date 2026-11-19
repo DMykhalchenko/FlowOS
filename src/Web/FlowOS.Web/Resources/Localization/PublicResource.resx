@@ -8909,6 +8909,18 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.CancelBookingLateConsequence" xml:space="preserve">
     <value>Cancelling was free until {0} — now the payment is not returned. Your place goes to the queue.</value>
   </data>
+<<<<<<< HEAD
+=======
+  <data name="Detail.CancelBookingFreePlanConsequence" xml:space="preserve">
+    <value>Cancelling is free until {0} — the visit goes back to your membership. Your place goes to the queue.</value>
+  </data>
+  <data name="Detail.CancelBookingLatePlanConsequence" xml:space="preserve">
+    <value>Cancelling was free until {0} — now the visit is taken from your membership. Your place goes to the queue.</value>
+  </data>
+  <data name="Detail.CancelBookingUnpaidConsequence" xml:space="preserve">
+    <value>Your place goes to the queue.</value>
+  </data>
+>>>>>>> origin/main
   <data name="Membership.Issue.Title" xml:space="preserve">
     <value>New membership</value>
   </data>

@@ -5740,10 +5740,27 @@ else if (payOptions.Length == 1)
         return true;
     }
 
-    // #10945 — what the booked student's cancel step tells her about the money (boards BookedCancel, DeskBookedCancel): inside the free window the payment is returned; after it, not.
-    private string BookedCancelConsequence => _model is null ? string.Empty
-        : Localizer[CancelIsWithoutRefund ? "Detail.CancelBookingLateConsequence" : "Detail.CancelBookingFreeConsequence",
-            StudioTime.ToDisplay(_model.StartUtc - _model.CancellationWindow).ToString("HH:mm")].Value;
+    // #10945 — what the booked student's cancel step tells her about the money, by how the booking was paid (boards BookedCancel — card, BookedCancelPlan — membership, BookedCancelUnpaid — nothing
+    // paid; owner 2026-11-19): inside the free window the card payment is returned and a membership gets its visit back, after it the card payment is kept and the membership gives one visit
+    // (DEC-420). Anything else — nothing paid, still awaiting payment, already refunded, or a payment state that was not read — says nothing about money: a refund that will not come is never promised.
+    private string BookedCancelConsequence
+    {
+        get
+        {
+            if (_model is null)
+                return string.Empty;
+
+            var until = StudioTime.ToDisplay(_model.StartUtc - _model.CancellationWindow).ToString("HH:mm");
+            return (_paymentState?.Mark, CancelIsWithoutRefund) switch
+            {
+                (BookingPaymentMark.Paid, false) => Localizer["Detail.CancelBookingFreeConsequence", until].Value,
+                (BookingPaymentMark.Paid, true) => Localizer["Detail.CancelBookingLateConsequence", until].Value,
+                (BookingPaymentMark.Membership, false) => Localizer["Detail.CancelBookingFreePlanConsequence", until].Value,
+                (BookingPaymentMark.Membership, true) => Localizer["Detail.CancelBookingLatePlanConsequence", until].Value,
+                _ => Localizer["Detail.CancelBookingUnpaidConsequence"].Value,
+            };
+        }
+    }
 
     private async Task<bool> ConfirmBookedCancelAsync()
     {
