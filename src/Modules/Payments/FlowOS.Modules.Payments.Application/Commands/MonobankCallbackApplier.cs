@@ -29,14 +29,21 @@ public static class MonobankCallbackApplier
         if (outcome is MonobankStatusOutcome.Completed or MonobankStatusOutcome.SettledAfterFailure)
             ProviderReportedAmount.Flag(payment, MonobankCallbackPayload.ReadAmountKopecks(rawBody), now, logger, invoiceId);
 
+        // #10901 — every transition says which payment moved and why; the Failed / Expired / AlreadySettled / Completed outcomes used to log
+        // nothing, so how a payment became Failed could not be read back from the logs (prod 19.11, flowos-ops#2855).
+        if (outcome is MonobankStatusOutcome.Failed or MonobankStatusOutcome.Expired or MonobankStatusOutcome.AlreadySettled or MonobankStatusOutcome.Completed)
+            logger.LogInformation(
+                "Monobank invoice {InvoiceId} reported {Status} for payment {PaymentId}: outcome {Outcome}, payment now {PaymentStatus}, failure code {FailureCode}.",
+                invoiceId, status, payment.Id, outcome, payment.Status, payment.FailureCode);
+
         if (outcome is MonobankStatusOutcome.NonTerminal)
             logger.LogInformation(
                 "Monobank callback for invoice {InvoiceId} reported non-terminal status {Status}; payment left pending.",
                 invoiceId, status);
         else if (outcome is MonobankStatusOutcome.SettledAfterFailure)
             logger.LogWarning(
-                "Monobank invoice {InvoiceId} completed AFTER payment {PaymentId} was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed.",
-                invoiceId, payment.Id);
+                "Monobank invoice {InvoiceId} completed AFTER payment {PaymentId} was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed. Failed at {FailedAt} with {SupersededFailureCode}.",
+                invoiceId, payment.Id, payment.FailedAt, payment.FailureCode);
         else if (outcome is MonobankStatusOutcome.ReversedAfterSettlement)
             logger.LogWarning(
                 "Monobank invoice {InvoiceId} was reversed after payment {PaymentId} settled; recorded as Refunded.",

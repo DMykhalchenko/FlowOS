@@ -209,6 +209,35 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         Assert.All(await AllAsync(), item => Assert.Equal(ActionItemStatus.Done, item.Status));
     }
 
+    // #10901 — a late success on either rail lands the row in RefundOwed and raises only its own event, never PaymentRefundOwed.
+    [Fact]
+    public async Task ALateSettlementAfterFailure_OnEitherRail_IsARefundOwedItemForTheSpace_ClosedByTheRefund()
+    {
+        var monobank = PaymentId.New();
+        var liqPay = PaymentId.New();
+
+        await SendAsync(
+            new PaymentMonobankSettledAfterFailureActionItemHandler(Create(), _time),
+            new MonobankPaymentSettledAfterFailure(Studio, monobank, "order-1", new MonobankInvoiceId("inv-1"), "monobank.provider_failed", Now));
+        await SendAsync(
+            new PaymentLiqPaySettledAfterFailureActionItemHandler(Create(), _time),
+            new LiqPayPaymentSettledAfterFailure(Studio, liqPay, "order-2", "payment.provider_failed", Now));
+
+        var all = await AllAsync();
+        Assert.Equal(2, all.Count);
+        Assert.All(all, item =>
+        {
+            Assert.Equal(ActionItemType.RefundOwed, item.Type);
+            Assert.Equal(ActionItemRecipient.ForSpace(Studio).Value, item.RecipientRef);
+            Assert.True(item.IsOpen);
+        });
+
+        await SendAsync(new PaymentRefundedActionItemHandler(Resolve(), _time), new PaymentRefunded(Studio, monobank, "order-1", "booking.cancelled", Now));
+        await SendAsync(new PaymentRefundedActionItemHandler(Resolve(), _time), new PaymentRefunded(Studio, liqPay, "order-2", "booking.cancelled", Now));
+
+        Assert.All(await AllAsync(), item => Assert.Equal(ActionItemStatus.Done, item.Status));
+    }
+
     [Fact]
     public async Task ARefundConfirmedForSomeOtherCharge_ClosesNothing()
     {
