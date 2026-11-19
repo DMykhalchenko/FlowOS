@@ -97,11 +97,27 @@ public sealed class ConfirmTerminalChargeHandler
 
         var answer = await _monobank.GetPaymentStatusAsync(handle.Value, merchantToken, cancellationToken).ConfigureAwait(false);
         if (answer is null)
+        {
+            // #10905 — the bank's answer did not reach us (throttle, transport, non-2xx, bad JSON); the row stays as it is and nothing says why.
+            _logger.LogWarning(
+                "T2P status read for payment {PaymentId} (order {OrderId}, tenant {TenantId}) was inconclusive: no usable answer from the bank; payment stays {PaymentStatus}.",
+                payment.Id, payment.OrderId, command.TenantId.Value, payment.Status);
             return TerminalChargeOutcome.Inconclusive;
+        }
+
         if (answer.Kind is MonobankTerminalStatusKind.NotFound)
+        {
+            _logger.LogWarning(
+                "T2P status read for payment {PaymentId} (order {OrderId}, tenant {TenantId}): the bank does not know operation {Operation}; payment stays {PaymentStatus}.",
+                payment.Id, payment.OrderId, command.TenantId.Value, handle.Value, payment.Status);
             return TerminalChargeOutcome.NotFound;
+        }
 
         var status = answer.Status ?? string.Empty;
+        _logger.LogInformation(
+            "T2P status read for payment {PaymentId} (order {OrderId}, tenant {TenantId}): bank status {Status}, response code {ResponseCode}, message {ErrorMessage}; payment is {PaymentStatus}.",
+            payment.Id, payment.OrderId, command.TenantId.Value, status, answer.ResponseCode, answer.ErrorMessage, payment.Status);
+
         if (status.Equals(SuccessStatus, StringComparison.OrdinalIgnoreCase))
             return await SettleAsync(command, answer, cancellationToken).ConfigureAwait(false);
 
@@ -112,6 +128,9 @@ public sealed class ConfirmTerminalChargeHandler
         {
             await _fail.HandleAsync(new MarkPosChargeFailedCommand(command.TenantId, command.PaymentId, FailureCode(answer)), cancellationToken)
                 .ConfigureAwait(false);
+            _logger.LogWarning(
+                "T2P charge {PaymentId} (order {OrderId}, tenant {TenantId}) marked Failed from {PreviousStatus}: bank status {Status}, code {FailureCode}.",
+                payment.Id, payment.OrderId, command.TenantId.Value, payment.Status, status, FailureCode(answer));
             return TerminalChargeOutcome.Failed;
         }
 
