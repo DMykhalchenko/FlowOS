@@ -128,8 +128,9 @@ else
     private string? _returnUrl;
     private string LeaveHref => _returnUrl ?? VenuesHref;
 
+    // A browser drops tabs and line breaks from an address, so «/<TAB>/host» is «//host»: no control character and no backslash is allowed anywhere, not only after the first slash.
     private static string? LocalOnly(string? url) =>
-        url is { Length: > 0 } && url[0] == '/' && (url.Length == 1 || (url[1] != '/' && url[1] != '\\')) ? url : null;
+        url is { Length: > 0 } && url[0] == '/' && (url.Length == 1 || url[1] != '/') && !url.Any(c => char.IsControl(c) || c == '\\') ? url : null;
 
     private int _step = 1;
     private string _hallName = string.Empty;

@@ -1525,6 +1525,9 @@ public sealed class PremisesWizardHostTests : FlowOSTestContext
     [InlineData("//evil.example/x")]
     [InlineData("/\\evil.example")]
     [InlineData("practitioner/events/new")]
+    [InlineData("/\t/evil.example")]
+    [InlineData("/\n/evil.example")]
+    [InlineData("/a\\evil.example")]
     public async Task Hall_Cancel_IgnoresAReturnUrlThatIsNotAnAddressOfThisApp(string returnUrl)
     {
         var cut = RenderHallHost(returnUrl);
