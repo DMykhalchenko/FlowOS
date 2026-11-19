@@ -235,6 +235,8 @@ public sealed class ReconcileMonobankInvoicesHandler
         if (outcome is not MonobankStatusOutcome.SettledAfterFailure)
             return FailedPaymentCheck.Unknown;
 
+        FlagReportedAmount(outcome, payment, result.RawBody, invoiceId, now);
+
         return await CommitSettlementAsync(payment, previous, invoiceId, result, "lapse", now, cancellationToken).ConfigureAwait(false) == 1
             ? FailedPaymentCheck.Superseded
             : FailedPaymentCheck.Unknown;
@@ -376,6 +378,7 @@ public sealed class ReconcileMonobankInvoicesHandler
             case MonobankStatusOutcome.Expired:
             case MonobankStatusOutcome.SettledAfterFailure:
             case MonobankStatusOutcome.ReversedAfterSettlement:
+                FlagReportedAmount(outcome, payment, result.RawBody, invoiceId, now);
                 return await CommitSettlementAsync(payment, previous, invoiceId, result, trigger, now, cancellationToken).ConfigureAwait(false);
 
             case MonobankStatusOutcome.AlreadySettled:
@@ -402,6 +405,15 @@ public sealed class ReconcileMonobankInvoicesHandler
                     trigger, invoiceId.Value, result.Status, payment.Id, payment.TenantId.Value);
                 return 0;
         }
+    }
+
+    // #10905 (audit B9) — the live callback and the replay flag a settlement whose reported amount differs from what the row was minted for
+    // (MonobankCallbackApplier, #5889); the status sweep called MonobankInvoiceStatus.Apply directly and never did, so the same mismatch settled silently
+    // when it was found by the sweep, the lapse check or a checkout resume. Only a settlement is judged: a refusal carries no amount worth comparing.
+    private void FlagReportedAmount(MonobankStatusOutcome outcome, Payment payment, string rawBody, MonobankInvoiceId invoiceId, DateTimeOffset now)
+    {
+        if (outcome is MonobankStatusOutcome.Completed or MonobankStatusOutcome.SettledAfterFailure)
+            ProviderReportedAmount.Flag(payment, MonobankCallbackPayload.ReadAmountKopecks(rawBody), now, _logger, invoiceId.Value);
     }
 
     /// <returns>1 when this call committed the settlement, 0 otherwise (already settled by another writer, or lost the race twice).</returns>
@@ -435,6 +447,7 @@ public sealed class ReconcileMonobankInvoicesHandler
         }
 
         var retryOutcome = MonobankInvoiceStatus.Apply(reloaded, result.Status, result.FailureCode, result.RawBody, now);
+        FlagReportedAmount(retryOutcome, reloaded, result.RawBody, invoiceId, now);
 
         if (retryOutcome is MonobankStatusOutcome.AlreadySettled)
         {

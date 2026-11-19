@@ -4593,6 +4593,29 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Expired, second.Status);
     }
 
+    // #10905 (audit B9) — the live callback and the replay flag a settlement whose reported amount differs from what the row was minted for (#5889); the status
+    // sweep called MonobankInvoiceStatus.Apply directly and never did, so the same mismatch settled silently when the sweep found it. A response with no
+    // amount is not a mismatch: absence is unknown, not different.
+    [Theory]
+    [InlineData("{\"status\":\"success\",\"amount\":9000}", PaymentStatus.RefundOwed)]
+    [InlineData("{\"status\":\"success\",\"amount\":11000}", PaymentStatus.RefundOwed)]
+    [InlineData("{\"status\":\"success\",\"amount\":10000}", PaymentStatus.Completed)]
+    [InlineData("{\"status\":\"success\"}", PaymentStatus.Completed)]
+    public async Task ASweepSettlement_IsFlaggedWhenMonobankReportsAnotherAmountThanTheRowWasMintedFor(string rawBody, PaymentStatus expected)
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, $"mono-amount-{Math.Abs(rawBody.GetHashCode())}");
+        var api = new FakeMonobankApiClient { StatusResult = new MonobankInvoiceStatusResult("success", null, rawBody) };
+
+        var settled = await Reconcile(repo, orders, api).HandleAsync(SweepPastValidity(), CancellationToken.None);
+
+        Assert.Equal(1, settled);
+        Assert.Equal(expected, payment.Status);
+        if (expected is PaymentStatus.RefundOwed)
+            Assert.Equal(RefundOwedReason.AmountMismatch, payment.RefundReason);
+    }
+
     // Found in review of #5053. `errCode: ""` is not null, and MarkFailedByMonobank opens with
     // ArgumentException.ThrowIfNullOrWhiteSpace — so a `?? "monobank.provider_failed"` guard lets the
     // empty string straight through into a throw. On the webhook that is a 500 monobank retries against a
