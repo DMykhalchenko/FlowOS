@@ -5,7 +5,7 @@
    right (when the board shows one) and a chevron. The row holds no state; the sheet it opens belongs to the caller. *@
 <div class="wzr">
     <span class="wzr-label">@Label</span>
-    <button type="button" class="wzr-row" aria-haspopup="dialog" @onclick="OnOpen">
+    <button type="button" class="wzr-row" aria-haspopup="dialog" aria-expanded="@(Expanded ? "true" : "false")" @ref="Button" @onclick="OnOpen">
         @if (Choice is { } chosen)
         {
             <EventWizardAvatar Kind="chosen.Avatar" Name="@chosen.Name" ImageUrl="@chosen.ImageUrl" />
@@ -34,4 +34,9 @@
     [Parameter] public bool ShowRole { get; set; }
 
     [Parameter] public EventCallback OnOpen { get; set; }
+
+    [Parameter] public bool Expanded { get; set; }
+
+    /// <summary>The row's button: the anchor a desktop popover opens under (D52-D1, #10933).</summary>
+    public ElementReference Button { get; private set; }
 }

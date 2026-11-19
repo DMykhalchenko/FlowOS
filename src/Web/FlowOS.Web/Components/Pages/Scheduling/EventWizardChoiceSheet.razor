@@ -3,14 +3,43 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
-@implements IDisposable
+@implements IAsyncDisposable
 @inject ShellDockState Dock
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Public
+@inject IJSRuntime JS
 
-@* #7431 — the sheet of a wizard choice, as the boards EventOrg («Хто організовує») and EventTeach («Хто веде») draw it: a serif title, one line per choice (the leading
+@* #7431 — the sheet of a wizard choice, as the boards EventOrg («Хто організовує») and EventTeach («Хто веде») draw it on a phone: a serif title, one line per choice (the leading
    mark, the name, the role on the right, a tick on the chosen one), an optional action at the foot, and the dock «Назад · Обрати». A tap on a line marks it; nothing changes
-   until «Обрати». (The generic single-choice template SelectPhone closes at once; these two boards carry the confirm key, and the board of the screen is the one followed.) *@
+   until «Обрати». (The generic single-choice template SelectPhone closes at once; these two boards carry the confirm key, and the board of the screen is the one followed.)
+   #10933 — from 1024px (D52-D1: no window opens a window) the same choice is a list UNDER the field, boards DeskEventTeach / DeskEventOrg: one choice is a tick and the list
+   closes, there is no confirm key and the page dock is not touched. The browser answers phone-or-wide once, after the first render; until then nothing is drawn. *@
+@if (_wide is true)
+{
+    <div class="wzc-pop" @ref="_pop" popover="manual" role="listbox" aria-label="@Title" @onkeydown="OnPopKeyDown" @onkeydown:stopPropagation="true">
+        @if (Choices.Count == 0)
+        {
+            <p class="wzc-empty">@EmptyText</p>
+        }
+        @foreach (var choice in Choices)
+        {
+            var current = choice;
+            var on = current.Id == SelectedId;
+            <button type="button" role="option" aria-selected="@(on ? "true" : "false")" class="@("wzc-pop-item" + (on ? " wzc-pop-item--on" : string.Empty))" @onclick="@(() => PickAsync(current.Id))" @ref="_items[current.Id]">
+                <EventWizardAvatar Kind="current.Avatar" Name="@current.Name" ImageUrl="@current.ImageUrl" />
+                <span class="wzc-name">@current.Name</span>
+                <span class="wzc-role">@current.Role</span>
+                <span class="wzc-tick" aria-hidden="true">@(on ? "✓" : string.Empty)</span>
+            </button>
+        }
+        @if (FooterAction.HasDelegate && !string.IsNullOrEmpty(FooterText))
+        {
+            <button type="button" class="wzc-pop-add" @onclick="FooterAsync">@FooterText</button>
+        }
+    </div>
+}
+else if (_wide is false)
+{
 <FlowSheet Centered="true" OnClose="CloseAsync" Label="@Title">
     <SheetListFrame>
         <Head>
@@ -49,6 +78,7 @@
         </ChildContent>
     </SheetListFrame>
 </FlowSheet>
+}
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
@@ -68,12 +98,24 @@
 
     [Parameter] public EventCallback OnClose { get; set; }
 
+    /// <summary>The row's button: the desktop popover opens under it, and a press on it is not «outside» (the row toggles the list).</summary>
+    [Parameter] public ElementReference Anchor { get; set; }
+
+    private const string ModulePath = "./js/option-popover.js";
+
+    private readonly Dictionary<string, ElementReference> _items = [];
+    private readonly string _token = Guid.NewGuid().ToString("N");
     private string? _pending;
     private int _dockToken;
     private bool _entered;
+    private bool? _wide;
+    private bool _placed;
+    private ElementReference _pop;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<EventWizardChoiceSheet>? _self;
 
-    // The dock is not a stack (Enter replaces, Exit clears): the wizard's own keys «Назад · Чернетка · Далі» are what this sheet covers, so it enters OVER them and ShellDockState
-    // hands them back, under their own token, when the sheet exits — otherwise the wizard is left with no keys at all (found by the host tests, not on a screen).
+    // The dock is not a stack (Enter replaces, Exit clears): the wizard's own keys «Назад · Чернетка · Далі» are what the PHONE sheet covers, so it enters OVER them and ShellDockState
+    // hands them back, under their own token, when the sheet exits — otherwise the wizard is left with no keys at all (found by the host tests, not on a screen). The popover touches no key.
 
     protected override void OnParametersSet()
     {
@@ -82,8 +124,61 @@
 
         _entered = true;
         _pending = SelectedId;
-        RefreshDock();
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _wide = await IsWideAsync();
+            if (_wide is false)
+                RefreshDock();
+
+            StateHasChanged();
+            return;
+        }
+
+        if (_wide is true && !_placed)
+        {
+            _placed = true;
+            _self = DotNetObjectReference.Create(this);
+            var module = _module!;
+            await module.InvokeVoidAsync("place", _token, _pop, Anchor);
+            await module.InvokeVoidAsync("watchOutside", _token, _pop, _self, Anchor);
+            var first = SelectedId is { } id && _items.ContainsKey(id) ? _items[id] : _items.Values.FirstOrDefault();
+            if (first.Context is not null)
+                await first.FocusAsync(preventScroll: true);
+        }
+    }
+
+    private async Task<bool> IsWideAsync()
+    {
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", $"{ModulePath}?v={FlowOS.Web.AssetVersion.Current}");
+            return await _module.InvokeAsync<bool>("isWide");
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+            return false;
+        }
+    }
+
+    [JSInvokable]
+    public Task CloseFromOutside() => InvokeAsync(CloseAsync);
+
+    private async Task OnPopKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            await CloseAsync();
+            if (Anchor.Context is not null)
+                await Anchor.FocusAsync();
+        }
+    }
+
+    // One choice is a tick and close: no «Обрати» on a desktop.
+    private Task PickAsync(string id) => OnChosen.InvokeAsync(id);
 
     private void Mark(string id)
     {
@@ -116,8 +211,23 @@
 
     private Task FooterAsync() => FooterAction.InvokeAsync();
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        Dock.Exit(_dockToken);
+        if (_dockToken != 0)
+            Dock.Exit(_dockToken);
+
+        _self?.Dispose();
+        if (_module is null)
+            return;
+
+        try
+        {
+            await _module.InvokeVoidAsync("unwatchOutside", _token);
+            await _module.InvokeVoidAsync("unplace", _token);
+            await _module.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+        }
     }
 }
