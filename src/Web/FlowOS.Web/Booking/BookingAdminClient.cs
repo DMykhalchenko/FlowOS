@@ -23,7 +23,7 @@ namespace FlowOS.Web.Booking;
 // #5700 — ClassEndUtc is the class's actual end, not derived from ClassStartUtc: canon §6c places the
 // past-mark boundary at the END (a class in progress is still the most present thing in the feed), and a
 // row whose slot was deleted must say so by leaving this null rather than inventing an end from the request
-// time — see BookingFeedItem.SubjectIsEventInTime.
+// time — the booking row it fed (retired with the «Бронювання» cell, D52-E14).
 // #6294 — ClientId is null for a venue-less booking (its subject is a platform actor, carried in
 // ClientActorId), and TenantId names the studio the booking belongs to — null for a venue-less one. The
 // Host facet's rows all share the caller's tenant; the Teacher facet's span studios, so the row carries it.
@@ -52,7 +52,7 @@ public sealed record TenantBookingView(
     long? PriceKopecks = null,
     FlowOS.Modules.CRM.Application.Queries.ClientDto? Client = null);
 
-// #6311 — what BookingDetail needs to decide whether a venue-less row offers «Скасувати».
+// #6311 — what the class sheet needs to decide whether a venue-less row offers «Скасувати».
 public readonly record struct VenuelessCancelEligibility(bool IsSlotOwner, TimeSpan CancellationWindow);
 
 public interface IBookingAdminClient
@@ -85,7 +85,7 @@ public interface IBookingAdminClient
     // safe path above was written for the admin form and the dangerous one stayed reachable beside it.
     Task<BookingDto> CancelBookingWithReasonAsync(TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken);
 
-    // #4344/#5621 — the window this client passes to CancelBookingCommand, exposed so BookingDetail can
+    // #4344/#5621 — the window this client passes to CancelBookingCommand, exposed so the class sheet can
     // withhold the key when Booking.Cancel would refuse it, by asking this value rather than re-typing a
     // literal. That the AGGREGATE owns the deadline (#2536, above) is why the operator no longer TYPES
     // it — it was never a reason for the sheet to offer the key regardless of it. Now the studio's own

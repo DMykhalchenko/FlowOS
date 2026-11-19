@@ -1816,12 +1816,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="NotificationStatus.Undeliverable" xml:space="preserve">
     <value>No address</value>
   </data>
-  <data name="Feed.GroupWaitlist" xml:space="preserve">
-    <value>Waitlist</value>
-  </data>
-  <data name="Feed.ViewBookingsAll" xml:space="preserve">
-    <value>Bookings</value>
-  </data>
   <data name="Feed.ViewBookingsInterest" xml:space="preserve">
     <value>Interest</value>
   </data>
@@ -1837,20 +1831,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.EmptyStudentInterest" xml:space="preserve">
     <value>Your session requests will appear here. You can send one from a practitioner's card.</value>
   </data>
-  <data name="Feed.ViewBookingsQueue" xml:space="preserve">
-    <value>Queue</value>
-  </data>
-  <data name="Feed.WaitlistEmpty" xml:space="preserve">
-    <value>Nobody is waiting.</value>
-  </data>
-  <data name="Feed.WaitlistJoin" xml:space="preserve">
-    <value>Add to waitlist</value>
-  </data>
   <data name="Waitlist.Position" xml:space="preserve">
     <value>#{0} in queue</value>
-  </data>
-  <data name="Waitlist.UnknownClass" xml:space="preserve">
-    <value>Class no longer exists</value>
   </data>
   <data name="WaitlistStatus.Queued" xml:space="preserve">
     <value>Waiting</value>
@@ -1860,12 +1842,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="WaitlistStatus.Removed" xml:space="preserve">
     <value>Left the queue</value>
-  </data>
-  <data name="Waitlist.Leave" xml:space="preserve">
-    <value>Remove from queue</value>
-  </data>
-  <data name="Waitlist.JoinedAt" xml:space="preserve">
-    <value>Joined the queue</value>
   </data>
   <data name="Feed.GroupOrders" xml:space="preserve">
     <value>Orders</value>
@@ -2200,11 +2176,8 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Slot.ResumeDone" xml:space="preserve">
     <value>Class resumed</value>
   </data>
-  <data name="Feed.GroupBookings" xml:space="preserve">
-    <value>Bookings</value>
-  </data>
-  <data name="Feed.BookingsEmpty" xml:space="preserve">
-    <value>No bookings in this period.</value>
+  <data name="Feed.GroupInterest" xml:space="preserve">
+    <value>Requests</value>
   </data>
   <data name="Booking.Cancel" xml:space="preserve">
     <value>Cancel booking</value>
@@ -2622,9 +2595,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Feed.OrdersHead" xml:space="preserve">
     <value>Order</value>
-  </data>
-  <data name="Feed.WaitlistJoinHead" xml:space="preserve">
-    <value>Queue</value>
   </data>
   <data name="Feed.HeadWiden" xml:space="preserve">
     <value>Disciplines</value>
@@ -5152,35 +5122,8 @@ Your feedback no. {1}</value>
   <data name="HeaderSearch.Failed" xml:space="preserve">
     <value>Search failed. Try again.</value>
   </data>
-  <data name="BookingDetail.OpenClass" xml:space="preserve">
-    <value>Open class</value>
-  </data>
   <data name="BookingDetail.DurationMinutes" xml:space="preserve">
     <value>{0} min</value>
-  </data>
-  <data name="BookingDetail.RequestedAt" xml:space="preserve">
-    <value>Requested</value>
-  </data>
-  <data name="BookingDetail.ConfirmedAt" xml:space="preserve">
-    <value>Confirmed</value>
-  </data>
-  <data name="BookingDetail.CancelledAt" xml:space="preserve">
-    <value>Cancelled</value>
-  </data>
-  <data name="BookingDetail.Reason" xml:space="preserve">
-    <value>Reason</value>
-  </data>
-  <data name="BookingDetail.Fact.Date" xml:space="preserve">
-    <value>Date</value>
-  </data>
-  <data name="BookingDetail.Fact.Time" xml:space="preserve">
-    <value>Time</value>
-  </data>
-  <data name="BookingDetail.Fact.Hall" xml:space="preserve">
-    <value>Hall</value>
-  </data>
-  <data name="BookingDetail.Fact.Instructor" xml:space="preserve">
-    <value>Teacher</value>
   </data>
   <data name="BookingCancelReason.client_request" xml:space="preserve">
     <value>Client's request</value>
@@ -5478,12 +5421,6 @@ Your feedback no. {1}</value>
   </data>
   <data name="Membership.Unlimited" xml:space="preserve">
     <value>Unlimited</value>
-  </data>
-  <data name="WaitlistDetail.Fact.Date" xml:space="preserve">
-    <value>Date</value>
-  </data>
-  <data name="WaitlistDetail.Fact.Time" xml:space="preserve">
-    <value>Time</value>
   </data>
   <data name="SpaceDetail.Fact.Date" xml:space="preserve">
     <value>Date</value>

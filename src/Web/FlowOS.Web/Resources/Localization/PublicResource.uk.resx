@@ -1819,12 +1819,6 @@
   <data name="NotificationStatus.Undeliverable" xml:space="preserve">
     <value>Немає адреси</value>
   </data>
-  <data name="Feed.GroupWaitlist" xml:space="preserve">
-    <value>Черга</value>
-  </data>
-  <data name="Feed.ViewBookingsAll" xml:space="preserve">
-    <value>Записи</value>
-  </data>
   <data name="Feed.ViewBookingsInterest" xml:space="preserve">
     <value>Запити на заняття</value>
   </data>
@@ -1840,20 +1834,8 @@
   <data name="Feed.EmptyStudentInterest" xml:space="preserve">
     <value>Тут з’являться ваші запити на заняття. Надіслати запит можна на картці практика.</value>
   </data>
-  <data name="Feed.ViewBookingsQueue" xml:space="preserve">
-    <value>Черга</value>
-  </data>
-  <data name="Feed.WaitlistEmpty" xml:space="preserve">
-    <value>Ніхто не чекає.</value>
-  </data>
-  <data name="Feed.WaitlistJoin" xml:space="preserve">
-    <value>Записати в чергу</value>
-  </data>
   <data name="Waitlist.Position" xml:space="preserve">
     <value>№{0} у черзі</value>
-  </data>
-  <data name="Waitlist.UnknownClass" xml:space="preserve">
-    <value>Заняття більше не існує</value>
   </data>
   <data name="WaitlistStatus.Queued" xml:space="preserve">
     <value>Очікує</value>
@@ -1863,12 +1845,6 @@
   </data>
   <data name="WaitlistStatus.Removed" xml:space="preserve">
     <value>Вже не в черзі</value>
-  </data>
-  <data name="Waitlist.Leave" xml:space="preserve">
-    <value>Прибрати</value>
-  </data>
-  <data name="Waitlist.JoinedAt" xml:space="preserve">
-    <value>У черзі з</value>
   </data>
   <data name="Feed.GroupOrders" xml:space="preserve">
     <value>Замовлення</value>
@@ -2203,11 +2179,8 @@
   <data name="Slot.ResumeDone" xml:space="preserve">
     <value>Заняття відновлено</value>
   </data>
-  <data name="Feed.GroupBookings" xml:space="preserve">
-    <value>Бронювання</value>
-  </data>
-  <data name="Feed.BookingsEmpty" xml:space="preserve">
-    <value>За цей період бронювань немає.</value>
+  <data name="Feed.GroupInterest" xml:space="preserve">
+    <value>Запити</value>
   </data>
   <data name="Booking.Cancel" xml:space="preserve">
     <value>Скасувати</value>
@@ -2625,9 +2598,6 @@
   </data>
   <data name="Feed.OrdersHead" xml:space="preserve">
     <value>Замовлення</value>
-  </data>
-  <data name="Feed.WaitlistJoinHead" xml:space="preserve">
-    <value>Черга</value>
   </data>
   <data name="Feed.HeadWiden" xml:space="preserve">
     <value>Дисципліни</value>
@@ -5155,35 +5125,8 @@
   <data name="HeaderSearch.Failed" xml:space="preserve">
     <value>Пошук не вдався. Спробуйте ще раз.</value>
   </data>
-  <data name="BookingDetail.OpenClass" xml:space="preserve">
-    <value>Відкрити заняття</value>
-  </data>
   <data name="BookingDetail.DurationMinutes" xml:space="preserve">
     <value>{0} хв</value>
-  </data>
-  <data name="BookingDetail.RequestedAt" xml:space="preserve">
-    <value>Заявка</value>
-  </data>
-  <data name="BookingDetail.ConfirmedAt" xml:space="preserve">
-    <value>Підтверджено</value>
-  </data>
-  <data name="BookingDetail.CancelledAt" xml:space="preserve">
-    <value>Скасовано</value>
-  </data>
-  <data name="BookingDetail.Reason" xml:space="preserve">
-    <value>Причина</value>
-  </data>
-  <data name="BookingDetail.Fact.Date" xml:space="preserve">
-    <value>Дата</value>
-  </data>
-  <data name="BookingDetail.Fact.Time" xml:space="preserve">
-    <value>Час</value>
-  </data>
-  <data name="BookingDetail.Fact.Hall" xml:space="preserve">
-    <value>Кімната</value>
-  </data>
-  <data name="BookingDetail.Fact.Instructor" xml:space="preserve">
-    <value>Викладач</value>
   </data>
   <data name="BookingCancelReason.client_request" xml:space="preserve">
     <value>На прохання клієнта</value>
@@ -5481,12 +5424,6 @@
   </data>
   <data name="Membership.Unlimited" xml:space="preserve">
     <value>Безліміт</value>
-  </data>
-  <data name="WaitlistDetail.Fact.Date" xml:space="preserve">
-    <value>Дата</value>
-  </data>
-  <data name="WaitlistDetail.Fact.Time" xml:space="preserve">
-    <value>Час</value>
   </data>
   <data name="SpaceDetail.Fact.Date" xml:space="preserve">
     <value>Дата</value>

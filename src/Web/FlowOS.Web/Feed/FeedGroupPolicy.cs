@@ -36,7 +36,7 @@ public static class FeedGroupPolicy
     // SETTINGS). The «Товари» catalogue moved to the `shop` settings category; the id stays only as the redirect
     // alias key below (RetiredCatalogSettingsRedirects → TryResolveCatalogSettingsRedirect).
     public const string ProductsId = "products";
-    // Retired as a cell by #6268 — now the «Черга» sub-view of «Бронювання». Kept only as an alias key.
+    // Retired as a cell by #6268 and with its sub-view by #8329 (D52-E14) — the queue is seen in the class's detail. Kept only as an alias key: it lands on «Запити», the cell's one view.
     public const string WaitlistId = "waitlist";
     public const string OrdersId = "orders";
     public const string MembershipsId = "memberships";
@@ -90,7 +90,6 @@ public static class FeedGroupPolicy
     public const string ViewWalking = "walking";
     public const string ViewNew = "new";
     public const string ViewGone = "gone";
-    public const string ViewQueue = "queue";
     public const string ViewSpaces = "spaces";
     public const string ViewLeases = "leases";
     public const string ViewSent = "sent";
@@ -110,7 +109,7 @@ public static class FeedGroupPolicy
     {
         [MembershipPlansId] = [(MembershipsId, ViewPlans)],
         [SlotsId] = [(StudioId, ViewAll), (ScheduleId, ViewAll)],
-        [WaitlistId] = [(BookingsId, ViewQueue)],
+        [WaitlistId] = [(BookingsId, ViewInterest)],
         // #6295 (#6273 Q3, owner ruling 2026-09-26: «Це може бути фільтр») — «Простори» was Teacher-only,
         // never a Host cell, so a single parent, unlike #6269's two-facet SlotsId above.
         [SpacesId] = [(ScheduleId, ViewSpaces)],
@@ -388,22 +387,14 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(PractitionersId, "Feed.GroupPractitioners", AllowsCreate: false, FeedRole.Practitioners));
 
-        // «Бронювання» — TEACHER only since #8329 (owner ruling 2026-10-22, 21c §2.2): the host's cells are
-        // «Оплати · Розклад · Абонементи», and the studio's bookings and queue are seen in the class's detail
-        // («Записані», «Ще N · Черга N»). The Teacher keeps the cell, with «Черга» as its second sub-view
-        // (#6268, component-canon §6a-subview) and «Інтерес» (#6236, owner ruling 2026-09-30) as the third:
-        // a student asks a PERSON for a session that has no slot yet, and carries no tenant guard (see
-        // FeedRole.SessionInterest).
+        // «Запити» (id `bookings` — an old link names it, and nobody reads an id) — TEACHER only. «Бронювання» and
+        // «Черга» left the cell with #8329 (21c §2.2, D52-E14): the studio's bookings and queue are seen in the
+        // class's detail («Записані», «Ще N · Черга N»), and a booking notification counts under the bell
+        // alone (owner ruling 2026-11-19). What is left is «Інтерес» (#6236, owner ruling 2026-09-30): a student
+        // asks a PERSON for a session that has no slot yet, and carries no tenant guard (see
+        // FeedRole.SessionInterest). One view, so no sub-views.
         if (roles.Contains(FlowOSRoles.Teacher))
-        {
-            groups.Add(new FeedGroupDescriptor(BookingsId, "Feed.GroupBookings", AllowsCreate: false, FeedRole.Bookings,
-                SubViews:
-                [
-                    new(BookingsId, "Feed.ViewBookingsAll", AllowsCreate: false, FeedRole.Bookings, ViewId: ViewAll),
-                    new(BookingsId, "Feed.ViewBookingsQueue", AllowsCreate: false, FeedRole.Waitlist, ViewId: ViewQueue),
-                    new(BookingsId, "Feed.ViewBookingsInterest", AllowsCreate: false, FeedRole.SessionInterest, ViewId: ViewInterest),
-                ]));
-        }
+            groups.Add(new FeedGroupDescriptor(BookingsId, "Feed.GroupInterest", AllowsCreate: false, FeedRole.SessionInterest));
 
         // «Клієнти» — the studio's roster (#2540), replacing the retired /admin/crm screen. AllowsCreate is
         // FALSE (#3223): the feed's only create affordance is FeedPage's CreateMenu «Додати подію», whose

@@ -27,9 +27,7 @@ public sealed class FeedDayMarkerTests
     [Theory]
     [InlineData(FeedRole.Payments)]
     [InlineData(FeedRole.Clients)]
-    [InlineData(FeedRole.Waitlist)]
     [InlineData(FeedRole.Slots)]
-    [InlineData(FeedRole.Bookings)]
     // #6862 — Актуальне and the Student role were exceptions; the day word they leaned on is gone.
     [InlineData(FeedRole.Student)]
     [InlineData(FeedRole.Teacher)]

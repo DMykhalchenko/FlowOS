@@ -21,28 +21,14 @@ public static class FeedNotificationCells
     private static readonly HashSet<string> ActorScoped = [FeedGroupPolicy.StudioRelationsId];
 
     // Counted templates that are actor-scoped by TEMPLATE, on a cell that is otherwise tenant-scoped. «Інтерес» is
-    // a sub-view of «Бронювання» (#6236), whose count is per studio — but a session-interest request is
+    // the one view of «Запити» (id `bookings`, #6236), whose count is per studio — but a session-interest request is
     // platform-owned (DEC-011 (only its InstructorAssignment part is DEC-031's)) and its notification is filed under TenantId.Platform, never the reader's
     // studio, so the tenant check would drop it for everyone, including the practitioner with no studio it
     // exists for. The unread read is already keyed on the reader's own recipient refs, so an actor-scoped
-    // count cannot reach anyone else's. Scoping the whole «Бронювання» cell instead (ActorScoped) would let
+    // count cannot reach anyone else's. Scoping the whole cell instead (ActorScoped) would let
     // another studio's booking notification count here, which is exactly what that tenant check prevents.
     private static readonly HashSet<string> ActorScopedTemplates =
         [SessionInterestRequestedNotificationHandler.TemplateKey];
-
-    // The booking trio is placed by its SUBJECT rather than by its card. Its card deep-links by who received
-    // it (#4139): the tenant's Host to «Бронювання», the class's linked instructor to /practitioner/schedule.
-    // But a host who teaches their own classes IS the linked instructor, so their card goes to the schedule
-    // while the booking itself sits in their studio's «Бронювання» — and read by the card alone, a studio
-    // would never see a booking count at all (measured on the local demo stand, #6257). The subject is a
-    // booking of the notification's tenant, so it belongs to that tenant's «Бронювання»; the tenant check in
-    // On() is what keeps a collaborator's copy from another studio out.
-    private static readonly HashSet<string> BookingSubjects =
-    [
-        BookingHostNotifiedNotificationHandler.TemplateKey,
-        BookingHostCancellationNotificationHandler.CancelledTemplateKey,
-        BookingHostCancellationNotificationHandler.SeatReleasedTemplateKey,
-    ];
 
     // The templates that can count on a cell at all: those whose CorrelationKey is the id of a row the reader
     // can open, so opening that row reads them («opening a row marks its notifications read», owner ruling).
@@ -51,13 +37,13 @@ public static class FeedNotificationCells
     // все», so it counts under the bell alone. Named here rather than discovered per row because the read
     // is filtered by it in SQL: a person who never clears the bell must not drag every row of every kind
     // through each ring refresh.
-    public static readonly IReadOnlySet<string> CountedTemplateKeys = new HashSet<string>(BookingSubjects)
+    public static readonly IReadOnlySet<string> CountedTemplateKeys = new HashSet<string>
     {
         PaymentHostNotificationHandler.TemplateKey,
         PaymentRefundOwedHostAlertHandler.TemplateKey,
         OverSettledOrderHostAlertHandler.TemplateKey,
         HostLeaseProposedNotificationHandler.TemplateKey,
-        // #6641 — a student's request to this practitioner: «Інтерес», a sub-view of «Бронювання». Its card
+        // #6641 — a student's request to this practitioner: «Інтерес», the view of «Запити». Its card
         // opens `?group=bookings&view=interest` (#6639), so CellOf places it there with no special case, and its
         // CorrelationKey is the request id, so opening the row reads it.
         SessionInterestRequestedNotificationHandler.TemplateKey,
@@ -72,9 +58,6 @@ public static class FeedNotificationCells
     {
         if (!CountedTemplateKeys.Contains(notification.TemplateKey))
             return null;
-        if (BookingSubjects.Contains(notification.TemplateKey))
-            return FeedGroupPolicy.BookingsId;
-
         var groupId = NotificationTarget.FeedGroupOf(NotificationTarget.Resolve(notification.TemplateKey, notification.TargetRoute));
         return groupId is null ? null : FeedGroupPolicy.ResolveAlias(groupId, null).GroupId;
     }

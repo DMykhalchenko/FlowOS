@@ -184,7 +184,7 @@
         <RefundSheet Payment="refundItem.Payment" TenantId="@(_tenantId?.Value ?? Guid.Empty)" OnSettled="@(() => RefundSheetSettled(refundItem))" OnClose="CloseRefundSheet" />
     }
 
-    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedWaitlist is not null || _selectedOrder is { IsOpen: false } || _selectedMembership is not null || _extendingMembership is not null || _payingExtension is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _wlJoinOpen || _enrolPresetClient is not null || _addStudentOpen || _importOpen)">
+    <FlowMasterDetail Sheet="true" OnDismiss="ClearSelection" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedRentCharge is not null || _selectedCredit is not null || _selectedHostLease is not null || _selectedLeasedHall is not null || _selectedCollaborationRequest is not null || _selectedSessionInterest is not null || _selectedEnrollment is not null || _selectedBadges is not null || _selectedOrder is { IsOpen: false } || _selectedMembership is not null || _extendingMembership is not null || _payingExtension is not null || _selectedPractitioner is not null || _selectedClient is not null || _selectedClassPlace is not null || _recordOpen || _recordPresetClient is not null || _enrolPresetClient is not null || _addStudentOpen || _importOpen)">
         <Master>
     @* #7362 (board MainAlarm, D16-A2) — while a class of the space is in an alarm, the host's «Розклад» opens with the terracotta banner: when it began, what the space does, «Маршрут». *@
     @if (SpaceAlarmSince is { } alarmSince)
@@ -785,49 +785,6 @@
                     <LearningProgress ActorId="learner" OnOpenBadges="OpenBadges" BadgesOpen="@(_selectedBadges is not null)" />
                 }
             }
-            else if (_active?.Role == FeedRole.Waitlist)
-            {
-                @* «Черга» (#2517, epic #2473) — the folded /admin/bookings/waitlist screen, which was not a
-                   list at all: it was a lookup form that showed nothing until you named both the client and
-                   the slot. The cell answers the question that could not be asked before — who is waiting,
-                   and for what.
-                   QUEUED rows sit above «зараз», ordered by POSITION (a queue is an order and must read as
-                   one); promoted and removed ones are history below. Tap a row → WaitlistDetail, where
-                   «Прибрати» is a dock key (family law, #2416), never a per-row button. *@
-                <div class="fd-ct">
-                    @* #6294 — Host only. Joining acts in the viewer's own studio, while the Teacher cell's rows
-                       come from every studio the teacher leads in and from venue-less classes; a teacher with no
-                       studio would get a key that does nothing. *@
-                    @if (_items.Count == 0)
-                    {
-                        <div class="fd-empty">
-                            <p class="fd-empty-msg">@Localizer["Feed.WaitlistEmpty"]</p>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupWaitlist"]" @ref="_drum">
-                            @{ var rows = Visible.OfType<WaitlistFeedItem>().Cast<IEventFeedItem>().ToList(); }
-                            @PeriodLineAt(rows, end: false)
-                            @for (var i = 0; i < rows.Count; i++)
-                            {
-                                var item = (WaitlistFeedItem)rows[i];
-                                @if (DayLabel(rows, i) is { } day)
-                                {
-                                    var (dayWord, dayDate) = DayParts(rows, i);
-                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
-                                    </div>
-                                }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Entry.EntryId == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenWaitlistEntry(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
-                                </div>
-                            }
-                            @PeriodLineAt(rows, end: true)
-                        </div>
-                    }
-                </div>
-            }
             else if (_active?.Role == FeedRole.Orders)
             {
                 @* «Замовлення» (#2520, epic #2473) — the folded /admin/shop/orders screen, and the first
@@ -994,54 +951,6 @@
                     }
                 </div>
             }
-            else if (_active?.Role == FeedRole.Bookings)
-            {
-                @* «Бронювання» (#2536, epic #2473) — the folded /admin/bookings screen, which showed nothing
-                   until a client was picked. A booking is a COMMITMENT TO A CLASS, so the row sits at the
-                   CLASS time — that is when the operator can still act on it.
-                   Tap a row → BookingDetail, where «Скасувати» is a danger dock key that asks for the REASON
-                   and nothing else: the retired form also made the operator type the class start and the
-                   cancellation window — the two values the domain checks its deadline against. *@
-                <div class="fd-ct">
-                    @{ var rows = Visible.OfType<BookingFeedItem>().Cast<IEventFeedItem>().ToList(); }
-                    @if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
-                    {
-                        @* #6388 — same gap as «Розклад»'s (see the Slots branch): a period that emptied this
-                           sub-view cell rendered an empty list and never named the narrowing. *@
-                        <div class="fd-empty">
-                            <p class="fd-empty-msg">@Localizer["Feed.PeriodFilteredEmpty"]</p>
-                            <ResetLink Class="fd-empty-action" OnClick="@(() => OnPeriodChanged(FeedPeriod.All))">@Localizer["Feed.PeriodAll"]</ResetLink>
-                        </div>
-                    }
-                    else if (_items.Count == 0)
-                    {
-                        <div class="fd-empty">
-                            <p class="fd-empty-msg">@Localizer["Feed.BookingsEmpty"]</p>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupBookings"]" @ref="_drum">
-                            @PeriodLineAt(rows, end: false)
-                            @for (var i = 0; i < rows.Count; i++)
-                            {
-                                var item = (BookingFeedItem)rows[i];
-                                @if (DayLabel(rows, i) is { } day)
-                                {
-                                    var (dayWord, dayDate) = DayParts(rows, i);
-                                    <div class="fd-day" role="separator" aria-label="@($"{dayWord}, {dayDate}")">
-                                        <span class="fd-day-word">@dayWord</span><span class="fd-day-date">@dayDate</span>
-                                    </div>
-                                }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Booking.BookingId == _nowItemId ? "true" : null)" aria-current="@OpenMark(item)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenBooking(item))" BeltManaged="true" HideEyebrow="@HideEyebrow" HideStudio="@ClassRowHideStudio" />
-                                </div>
-                            }
-                            @PeriodLineAt(rows, end: true)
-                        </div>
-                    }
-                </div>
-            }
             else if (_active?.Role == FeedRole.Clients)
             {
                 @* «Клієнти» (#2540, epic #2473) — the thirteenth fold, and the one that had to wait for the
@@ -1179,7 +1088,7 @@
             {
                 @* «Інтерес» (#6236, canon docs/ui/components/SessionInterestDetail + pages/me/feed/spec.md → «Інтерес»)
                    — the session-interest signals students have sent THIS practitioner and not yet answered, the
-                   third sub-view of «Бронювання» (owner ruling 2026-09-30).
+                   one view of the Teacher's cell «Запити» (owner rulings 2026-09-30 and 2026-11-19).
                    Unlike the lease/request cells the row HAS a moment: the requested window is the instant the
                    student asks to meet, so it sits on the normal «зараз» axis like a class, soonest first.
                    Tap a row → SessionInterestDetail, whose dock offers «Підтвердити» and «Відхилити» (Danger,
@@ -1521,11 +1430,6 @@
                                OnLiveStatusChanged="@(fresh => PaymentLiveStatusChanged(payment, fresh))"
                                OnClose="ClearSelection" />
             }
-            else if (_selectedWaitlist is { } waitlistEntry)
-            {
-                <WaitlistDetail Entry="waitlistEntry" TenantId="@(waitlistEntry.TenantId ?? _tenantId?.Value ?? Guid.Empty)"
-                                OnRemoved="WaitlistEntryRemoved" OnClose="ClearSelection" />
-            }
             else if (_selectedClient is { } clientItem)
             {
                 @* #2613 — the client card's own home. It used to exist only as the inspector inside
@@ -1539,15 +1443,6 @@
                               OnCheckoutClick="@(_onlineProviderConnected
                                   ? EventCallback.Factory.Create(this, () => OpenPayLink(clientItem.Client.Id))
                                   : default)" />
-            }
-            else if (_selectedBooking is { } bookingItem)
-            {
-                <BookingDetail Booking="bookingItem.Booking" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
-                               ClassTitle="@bookingItem.ClassTitle"
-                               OnCancelled="BookingCancelled" OnClose="ClearSelection"
-                               OnOpenClass="OpenClassFromDetail"
-                               ShowClientCard="@IsOwnStudioBooking(bookingItem)"
-                               OnOpenClient="@(() => OpenClientFromBooking(bookingItem))" />
             }
             else if (_payingExtension is { } paying)
             {
@@ -1596,11 +1491,6 @@
             {
                 @* #10255 (boards ImportClientsPaste, ImportClients, ImportClientsConsent, ImportClientsFix, ImportClientsDone and their DeskImportClients* twins) — «Імпорт учнів» is a sheet on «Учні»: /admin/crm/import redirects here with ?import=1. *@
                 <ClientImportSheet TenantId="importTenant.Value" OnDone="ImportDone" OnClose="CloseImport" />
-            }
-            else if (_wlJoinOpen && _tenantId is { } wlTenant)
-            {
-                <JoinWaitlistSheet TenantId="@wlTenant.Value"
-                                   OnJoined="SheetActionDone" OnClose="ClearSelection" />
             }
         </Detail>
     </FlowMasterDetail>
@@ -3469,13 +3359,6 @@
                         ? [.. items]
                     : _active.Role == FeedRole.TrustHistory
                         ? [.. items.OrderByDescending(i => i.FeedTime)]
-                    // Waitlist (#2517): queued above «зараз» — someone is still waiting, and that is the
-                    // operator's open matter — ordered by POSITION, because a queue IS an order and must read
-                    // as one. Promoted/removed below, newest first.
-                    : _active.Role == FeedRole.Waitlist
-                        ? [.. items.OrderByDescending(i => i is WaitlistFeedItem { IsQueued: true })
-                                   .ThenBy(i => i is WaitlistFeedItem { IsQueued: true } q ? q.Entry.Position : int.MaxValue)
-                                   .ThenByDescending(i => i.FeedTime)]
                     // Orders (#2520): «Оплати»'s law again — a PENDING order is what the operator has yet to
                     // settle, so it sits above «зараз»; confirmed and cancelled are history below.
                     : _active.Role == FeedRole.Orders
@@ -3489,10 +3372,6 @@
                     // Slots (#2532): a class IS an event, so the ordinary «зараз» law places it — upcoming
                     // above, past below. Status does not move the row; it marks it.
                     : _active.Role == FeedRole.Slots
-                        ? [.. items.OrderByDescending(i => i.FeedTime)]
-                    // Bookings (#2536): the row's time is the CLASS time, so the ordinary «зараз» law places
-                    // it — upcoming above, past below. Status marks the row.
-                    : _active.Role == FeedRole.Bookings
                         ? [.. items.OrderByDescending(i => i.FeedTime)]
                     // Clients (#2540): newest relationship first — everything in this cell is already
                     // behind «зараз».
@@ -3562,14 +3441,11 @@
                 // «зараз» axis, so there is nothing to centre on — and the initial-scroll call that a non-null id
                 // schedules needs a drum element this cell does not always render (its empty state has none).
                 FeedRole.StudentInterest => null,
-                // The boundary row: the first entry no longer waiting (promoted or removed).
-                FeedRole.Waitlist => _items.FirstOrDefault(i => i is not WaitlistFeedItem { IsQueued: true })?.Id,
                 // The boundary row: the first order already settled (confirmed or cancelled).
                 FeedRole.Orders => _items.FirstOrDefault(i => i is not OrderFeedItem { IsPending: true })?.Id,
                 // The boundary row: the first membership whose validity has already run out.
                 FeedRole.Memberships => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
                 FeedRole.Slots => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
-                FeedRole.Bookings => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
                 FeedRole.Clients => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
                 _ => NearestNow(_items, now),
             };
@@ -3742,7 +3618,6 @@
             new DockPageAction(Localizer["Feed.ClientsImport"], "upload", OnClick: EventCallback.Factory.Create(this, OpenImport), HeadLabel: Localizer["Feed.ClientsImportHead"], AriaLabel: Localizer["Feed.ClientsImport"]),
         ],
         FeedRole.Orders => [new DockPageAction(Localizer["Feed.OrdersPlace"], "plus", Create: true, Href: "/admin/shop/orders/new", HeadLabel: Localizer["Feed.OrdersHead"], AriaLabel: Localizer["Feed.OrdersPlace"])],
-        FeedRole.Waitlist when _actualFacet == FeedRole.Host => [new DockPageAction(Localizer["Feed.WaitlistJoin"], "plus", Create: true, OnClick: EventCallback.Factory.Create(this, OpenWaitlistJoin), HeadLabel: Localizer["Feed.WaitlistJoinHead"], AriaLabel: Localizer["Feed.WaitlistJoin"])],
         _ when _active?.AllowsCreate == true || _active?.Role == FeedRole.Slots => WithEmptyAssist([CreateClassAction(), .. RoleLinkActions()]),
         FeedRole.Memberships => [new DockPageAction(Localizer["Feed.MembershipsNewShort"], "plus", Create: true, Href: "/admin/memberships/new", HeadLabel: Localizer["Feed.MembershipsNewHead"], AriaLabel: Localizer["Feed.MembershipsNew"])],
         FeedRole.HostLeases => [new DockPageAction(Localizer["Feed.HostLeasesProposeShort"], "plus", Create: true, Href: "/practitioner/host-leases/new", HeadLabel: Localizer["Feed.HostLeasesProposeHead"], AriaLabel: Localizer["Feed.HostLeasesPropose"])],
@@ -3752,9 +3627,9 @@
     };
 
     // The cells whose empty state is the provider's assist (the others draw their own empty message): D52-K9 turns what the assist offered into page actions.
-    private bool ShowsEmptyAssist => _items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.RentLedger or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory);
+    private bool ShowsEmptyAssist => _items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.RentLedger or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Clients or FeedRole.HostLeases or FeedRole.SessionInterest or FeedRole.StudentInterest or FeedRole.Enrollments or FeedRole.Trust or FeedRole.TrustHistory);
 
-    private AssistView? EmptyAssist => ShowsEmptyAssist || (_active?.Role == FeedRole.Bookings && _items.Count == 0 && _actualFacet == FeedRole.Teacher) ? ResolveAssist(FeedAssistContext.Empty) : null;
+    private AssistView? EmptyAssist => ShowsEmptyAssist ? ResolveAssist(FeedAssistContext.Empty) : null;
 
     // The cards whose title is a sentence about the cell, not a verb: it becomes the empty message and its key is the plain move.
     private static readonly HashSet<string> PhraseCards = ["FeedAssist.Favorites.QuietTitle", "FeedAssist.Practitioners.EmptyTitle"];
@@ -4353,7 +4228,7 @@
         // A load that answers the request spends the link even when the cell it landed on cannot open rows
         // (a Pro-gated «Замовлення» falls back to «Розблокувати Pro»). Left unspent, every later parameter
         // pass would read the link as new and reload the whole ring for it.
-        if (_active?.Role is not (FeedRole.Orders or FeedRole.Memberships or FeedRole.Bookings or FeedRole.Payments or FeedRole.Practitioners or FeedRole.Enrollments))
+        if (_active?.Role is not (FeedRole.Orders or FeedRole.Memberships or FeedRole.Payments or FeedRole.Practitioners or FeedRole.Enrollments))
         {
             if ((RequestedGroup, RequestedQuery, RequestedView) == _honouredRequest)
                 _requestedItemHonoured = id;
@@ -4369,12 +4244,6 @@
                 break;
             case MembershipFeedItem membership:
                 OpenMembership(membership);
-                break;
-            // #6345 — a host's booking notification names the booking. #6349 — opened exactly as a tap
-            // opens it, mark included: the bell card reads only the one notification it was, and an email
-            // CTA reads none, so every other unread notification about this booking still counts on the cell.
-            case BookingFeedItem booking:
-                await OpenBooking(booking);
                 break;
             // #6436 — «Чек» lands on the payment it created (#6435). A teacher's payee rows do not open by
             // tap (PaymentsActionCallback), so they do not open by link either.
@@ -4418,20 +4287,10 @@
     // «Сторінки» rows and their facet-keyed editor base moved to ContentPagesSettingsBody (#6954): the
     // page catalogue is a settings category now, so the feed no longer routes to the content editor.
 
-    // #2536 — Бронювання rows open BookingDetail; «Скасувати» is a danger dock key that asks for the reason
-    // ONLY (the class start and the window are resolved, never typed).
-    private BookingFeedItem? _selectedBooking;
-
     // #2613 — «Клієнти» rows open the client card as a SHEET (it had no home of its own until now).
     private ClientFeedItem? _selectedClient;
 
-    private Task OpenBooking(BookingFeedItem item)
-    {
-        _selectedBooking = item;
-        return MarkOpenedReadAsync(item.Booking.BookingId);
-    }
-
-    // #6314 — the booking sheet's class and client rows; #6328 — the lease sheet's class rows, on either side.
+    // #6328 — the lease sheet's class rows, on either side.
     // Each REPLACES the sheet rather than stacking on it (family law: a detail never opens a sheet of its
     // own), exactly as tapping that row in its own cell would — so «Назад» from there returns to the list.
     private void OpenClassFromDetail(Guid slotId) => OpenClassFromDetail(slotId, EventDetailIntent.None);
@@ -4457,30 +4316,6 @@
         _openAction = null;
         OpenClassFromDetail(slotId, EventDetailIntent.AcceptPayment);
         _selectedIntentBooking = row.Item.SubjectId;
-    }
-
-    // The client card and the contact are the STUDIO's CRM record: shown only while wearing that studio's
-    // own facet. On the Teacher facet a row may be another studio's client, and a teacher who leads a class
-    // there is not thereby given that studio's client contact.
-    private bool IsOwnStudioBooking(BookingFeedItem item) =>
-        _actualFacet == FeedRole.Host
-        && item.Booking.Client is not null
-        && item.Booking.TenantId is { } tenant && _tenantId?.Value == tenant;
-
-    private void OpenClientFromBooking(BookingFeedItem item)
-    {
-        if (!IsOwnStudioBooking(item) || item.Booking.Client is not { } client)
-            return;
-
-        ClearSelection();
-        _selectedClient = new ClientFeedItem(client, item.Booking.ClientDisplayName ?? string.Empty, string.Empty);
-    }
-
-    private async Task BookingCancelled()
-    {
-        _selectedBooking = null;
-        _selectedClient = null;
-        await LoadActiveAsync();
     }
 
     // D52-E14 (#10828) — a «Розклад» row opens the one class sheet (EventDetail), like the class row of every other cell: SlotDetail is folded into it.
@@ -4604,30 +4439,6 @@
         await LoadActiveAsync();
     }
 
-    // #2517 — Черга rows open WaitlistDetail; «Прибрати» is a dock key there, not a per-row button.
-    private WaitlistRowView? _selectedWaitlist;
-
-    private void OpenWaitlistEntry(WaitlistFeedItem item) => _selectedWaitlist = item.Entry;
-
-    private async Task WaitlistEntryRemoved()
-    {
-        _selectedWaitlist = null;
-        await LoadActiveAsync();
-    }
-
-    // ── «Записати в чергу» — the join form (#2517), moved into JoinWaitlistSheet (#2964) ─────────
-    // NOT a redirect to /admin/bookings/new: that form creates a BOOKING, a different act — you join a
-    // waitlist precisely because a booking is impossible (the class is full). The form now lives in the
-    // detail pane (the create counterpart of WaitlistDetail); this only opens it.
-    private bool _wlJoinOpen;
-
-    private void OpenWaitlistJoin()
-    {
-        if (_tenantId is null) return;
-        ClearSelection();
-        _wlJoinOpen = true;
-    }
-
     // #7450 slice 3 — «Написати» on a client's card (its FlowPlate, or the Контакт section's Telegram row) opens a conversation with that
     // person: the card is the studio's client, so the studio is the side written for. Only a client WITH an account has one (D24-K3) — the
     // key is not wired for the rest, so it is not rendered; there is no fallback channel. The server checks the right and the basis again.
@@ -4663,12 +4474,10 @@
         CollaborationRequestFeedItem c => _selectedCollaborationRequest == c,
         SessionInterestFeedItem s => _selectedSessionInterest == s,
         EnrollmentFeedItem e => _selectedEnrollment == e,
-        BookingFeedItem b => _selectedBooking == b,
         ClientFeedItem c => _selectedClient == c,
         SlotFeedItem s => _selectedSlot == s.Slot.Id,
         MembershipFeedItem m => _selectedMembership == m || _extendingMembership == m,
         OrderFeedItem o => _selectedOrder == o,
-        WaitlistRowView w => _selectedWaitlist == w,
         IEventFeedItem g => _selectedSlot == g.Id,
         _ => false,
     };
@@ -4676,12 +4485,10 @@
     private void ClearSelection()
     {
         _selectedIntent = EventDetailIntent.None;
-        _selectedBooking = null;
         _selectedMembership = null;
         _extendingMembership = null;
         _payingExtension = null;
         _selectedOrder = null;
-        _selectedWaitlist = null;
         _selectedSlot = null;
         _selectedNewStudent = null;
         _selectedSpace = null;
@@ -4703,7 +4510,6 @@
         _selectedClient = null;
         _recordOpen = false;
         _recordPresetClient = null;
-        _wlJoinOpen = false;
         _enrolPresetClient = null;
         _addStudentOpen = false;
         _importOpen = false;
