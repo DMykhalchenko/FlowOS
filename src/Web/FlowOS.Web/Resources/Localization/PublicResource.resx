@@ -8917,6 +8917,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Detail.CancelBookingUnpaidConsequence" xml:space="preserve">
     <value>Your place goes to the queue.</value>
+  </data>
   <data name="Membership.Issue.Title" xml:space="preserve">
     <value>New membership</value>
   </data>

@@ -8920,6 +8920,7 @@
   </data>
   <data name="Detail.CancelBookingUnpaidConsequence" xml:space="preserve">
     <value>Місце звільниться для черги.</value>
+  </data>
   <data name="Membership.Issue.Title" xml:space="preserve">
     <value>Новий абонемент</value>
   </data>
