@@ -5,7 +5,6 @@ Release.Booking.EmbedWidget
 Release.Scheduling.EventWizard
 Release.Scheduling.EventWizardSelf
 Release.Attendance.StudioLessOccurrence
-Release.Spaces.PremisesWizard
 Release.Leasing.FindHall
 Release.Notifications.ClassTermsChanged
 Release.Feed.ClassRow

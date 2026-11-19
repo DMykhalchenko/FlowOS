@@ -4783,66 +4783,6 @@
   <data name="Feed.HostLeasesProposeHead" xml:space="preserve">
     <value>Приміщення</value>
   </data>
-  <data name="HostOnboarding.PageTitle" xml:space="preserve">
-    <value>Налаштування простору</value>
-  </data>
-  <data name="HostOnboarding.Step1.Title" xml:space="preserve">
-    <value>Як називається ваш простір?</value>
-  </data>
-  <data name="HostOnboarding.Step1.Subtitle" xml:space="preserve">
-    <value>Саме так учні та практики знайдуть ваш простір.</value>
-  </data>
-  <data name="HostOnboarding.Step1.NamePlaceholder" xml:space="preserve">
-    <value>напр. Простір «Тиха Хвиля»</value>
-  </data>
-  <data name="HostOnboarding.Step1.UseMyName" xml:space="preserve">
-    <value>Взяти моє ім’я</value>
-  </data>
-  <data name="HostOnboarding.Step2.Title" xml:space="preserve">
-    <value>Де розташований ваш простір?</value>
-  </data>
-  <data name="HostOnboarding.Step2.Subtitle" xml:space="preserve">
-    <value>Допоможіть учням вас знайти. Адреса необов’язкова — її можна додати пізніше.</value>
-  </data>
-  <data name="HostOnboarding.Step2.StreetAddress" xml:space="preserve">
-    <value>Вулиця й будинок</value>
-  </data>
-  <data name="HostOnboarding.Step2.StreetPlaceholder" xml:space="preserve">
-    <value>напр. вул. Тестова, 1</value>
-  </data>
-  <data name="HostOnboarding.Step2.City" xml:space="preserve">
-    <value>Місто</value>
-  </data>
-  <data name="HostOnboarding.Step2.CityPlaceholder" xml:space="preserve">
-    <value>напр. Київ</value>
-  </data>
-  <data name="HostOnboarding.Step3.Title" xml:space="preserve">
-    <value>Для яких дисциплін підходить ваш простір?</value>
-  </data>
-  <data name="HostOnboarding.Step3.Subtitle" xml:space="preserve">
-    <value>Змінити вибір можна будь-коли в налаштуваннях простору.</value>
-  </data>
-  <data name="HostOnboarding.Step3.DisciplinesLabel" xml:space="preserve">
-    <value>Дисципліни</value>
-  </data>
-  <data name="HostOnboarding.Step4.Title" xml:space="preserve">
-    <value>Назвіть свою першу кімнату</value>
-  </data>
-  <data name="HostOnboarding.Step4.Subtitle" xml:space="preserve">
-    <value>Де ви проводитимете заняття? Додати інші кімнати або змінити цю можна пізніше в налаштуваннях.</value>
-  </data>
-  <data name="HostOnboarding.Step4.SpaceName" xml:space="preserve">
-    <value>Назва кімнати</value>
-  </data>
-  <data name="HostOnboarding.Step4.Capacity" xml:space="preserve">
-    <value>Місткість</value>
-  </data>
-  <data name="HostOnboarding.Step4.Submit" xml:space="preserve">
-    <value>Створити кімнату</value>
-  </data>
-  <data name="HostOnboarding.DockLabel" xml:space="preserve">
-    <value>Налаштування простору</value>
-  </data>
   <data name="Register.PhoneNumber" xml:space="preserve">
     <value>Номер телефону</value>
   </data>

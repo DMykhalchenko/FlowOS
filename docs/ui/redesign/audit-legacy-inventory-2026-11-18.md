@@ -95,7 +95,7 @@ Summary: 2 MATCHES, 4 DIFFERS, 5 NO BOARD. For the NO BOARD and some DIFFERS row
 | flag | old branch | where | prod |
 |---|---|---|---|
 | Release.Scheduling.EventWizard / EventWizardSelf | flat class form, flat venue-less form, EventCreateModeSwitch | CreateSlotPage, CreateVenuelessEventPage, EditVenuelessEventPage | on since 2026-11-08 |
-| Release.Spaces.PremisesWizard | flat hall form | CreateHallPage L28 | on |
+| Release.Spaces.PremisesWizard | flat hall form | CreateHallPage L28 | on — flag, the 4-step `/onboarding/host` form and the flag gates deleted (layer 6g); the flat hall form stays for a `returnUrl` |
 | Release.Calendar.PhoneBoards | OldPhoneScreen, old week header and FlowCard list | FlowCalendar L1111-1115 | on — flag and branches deleted (layer 6d) |
 | Release.Calendar.FollowerDetail / StudentDetail | old per-role EventDetail branches | EventDetail L183–1644 | on |
 | Release.Shell.DesktopRail / MenuBoard | old header+dock, tile-grid launcher | MainLayout, FlowDock, LauncherSheet, FlowRail | on |

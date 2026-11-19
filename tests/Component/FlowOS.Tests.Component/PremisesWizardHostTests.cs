@@ -15,7 +15,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #7359 — the host of the five-step premises wizard (dark behind Release.Spaces.PremisesWizard): which step the person is on, and where «Скасувати» goes.
+// #7359 — the host of the five-step premises wizard: which step the person is on, and where «Скасувати» goes.
 // The rows of each step arrive in later slices, so these tests pin the navigation and the dock, which is all the host does today.
 public sealed class PremisesWizardHostTests : FlowOSTestContext
 {
