@@ -6835,13 +6835,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>A hall by the hour</value>
   </data>
   <data name="Home.TeacherBlock3Text" xml:space="preserve">
-    <value>Find free hours in spaces nearby and book them by the owner's rules. The price, the shelter and whether there is power are visible before you ask.</value>
+    <value>Find and book hours that suit your teaching in spaces nearby.</value>
   </data>
   <data name="Home.TeacherBlock4Title" xml:space="preserve">
-    <value>Online and outdoors</value>
+    <value>Online and in the hall</value>
   </data>
   <data name="Home.TeacherBlock4Text" xml:space="preserve">
-    <value>A Google Meet link is made for you, or paste your own. In a hybrid class the student chooses: in the hall or online. For open-air classes give an address or a point on the map.</value>
+    <value>Create online classes with a video-call link, or turn on automatic links through a connected service such as Google Meet. When a class runs in the hall and online at once, the student picks the format.</value>
   </data>
   <data name="Home.TeacherBlock4TextBefore" xml:space="preserve">
     <value>Online classes work with any video link. For open-air classes give an address or a point on the map.</value>
@@ -6856,7 +6856,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Your own classes</value>
   </data>
   <data name="Home.TeacherBlock6Text" xml:space="preserve">
-    <value>Announce classes of your own or offer them to spaces. Soon a colleague will be able to cover for you if you fall ill.</value>
+    <value>Announce classes of your own or offer them to spaces. If you need to, you can also find a substitute.</value>
   </data>
   <data name="Home.SpaceEyebrow" xml:space="preserve">
     <value>For spaces</value>
@@ -7117,7 +7117,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Online</value>
   </data>
   <data name="Home.Tool5Text" xml:space="preserve">
-    <value>a Google Meet link is made for you; in a hybrid class — in the hall or online</value>
+    <value>A Google Meet link, made for you or your own; the student picks the format</value>
   </data>
   <data name="Home.Tool5TextBefore" xml:space="preserve">
     <value>any link, hybrid, «Join» 15 minutes before</value>

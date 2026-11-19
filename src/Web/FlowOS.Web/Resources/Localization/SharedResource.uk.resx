@@ -3906,10 +3906,10 @@ Email: {Email}
     <value>Зал на годину</value>
   </data>
   <data name="Activate.Pitch.Hall.Body" xml:space="preserve">
-    <value>Знаходьте вільні години в просторах поруч і бронюйте їх за правилами власника. Ціну, укриття й наявність світла видно ще до запиту.</value>
+    <value>Знаходьте й бронюйте зручні для викладання години в просторах поруч.</value>
   </data>
   <data name="Activate.Pitch.Online.Title" xml:space="preserve">
-    <value>Онлайн і на вулиці</value>
+    <value>Онлайн і в залі</value>
   </data>
   <data name="Activate.Pitch.Online.Body" xml:space="preserve">
     <value>Онлайн-заняття працюють з будь-яким посиланням на відео. Для занять просто неба вкажіть адресу або точку на мапі.</value>
@@ -3924,7 +3924,7 @@ Email: {Email}
     <value>Власні заняття</value>
   </data>
   <data name="Activate.Pitch.Own.Body" xml:space="preserve">
-    <value>Оголошуйте заняття від себе або пропонуйте їх просторам. Скоро колега зможе підмінити вас, якщо захворієте.</value>
+    <value>Оголошуйте заняття від себе або пропонуйте їх просторам. За потреби ви також можете знайти заміну.</value>
   </data>
   <data name="Activate.Pitch.NoCut" xml:space="preserve">
     <value>FlowOS не бере відсотка з ваших оплат.</value>

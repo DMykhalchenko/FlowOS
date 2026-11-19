@@ -3933,10 +3933,10 @@ Submitted: {SubmittedAt}</value>
     <value>A hall by the hour</value>
   </data>
   <data name="Activate.Pitch.Hall.Body" xml:space="preserve">
-    <value>Find free hours in spaces nearby and book them by the owner's rules. Price, shelter and power are visible before you ask.</value>
+    <value>Find and book hours that suit your teaching in spaces nearby.</value>
   </data>
   <data name="Activate.Pitch.Online.Title" xml:space="preserve">
-    <value>Online and outdoors</value>
+    <value>Online and in the hall</value>
   </data>
   <data name="Activate.Pitch.Online.Body" xml:space="preserve">
     <value>Online classes work with any video link. For outdoor classes, give an address or a point on the map.</value>
@@ -3951,7 +3951,7 @@ Submitted: {SubmittedAt}</value>
     <value>Your own classes</value>
   </data>
   <data name="Activate.Pitch.Own.Body" xml:space="preserve">
-    <value>Announce classes of your own or offer them to spaces. Soon a colleague will be able to cover for you if you fall ill.</value>
+    <value>Announce classes of your own or offer them to spaces. If you need to, you can also find a substitute.</value>
   </data>
   <data name="Activate.Pitch.NoCut" xml:space="preserve">
     <value>FlowOS takes no cut of your payments.</value>
