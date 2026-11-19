@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Data.Common;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Events;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 using FlowOS.BuildingBlocks.Domain.Privacy;
 
@@ -24,11 +27,108 @@ namespace FlowOS.BuildingBlocks.Infrastructure.Outbox;
 // transaction. If the aggregate's commit fails, no event exists. An in-process dispatcher after
 // SaveChanges cannot say that — it fires on work that may still roll back, or fails to fire on work
 // that committed.
-public sealed class DomainEventOutboxInterceptor : ISaveChangesInterceptor
+public sealed class DomainEventOutboxInterceptor : ISaveChangesInterceptor, IDbTransactionInterceptor
 {
     private readonly TimeProvider _clock;
+    private readonly ILogger<DomainEventOutboxInterceptor>? _logger;
 
-    public DomainEventOutboxInterceptor(TimeProvider clock) => _clock = clock;
+    // #10905 — what each save is about to commit, kept until the save is known to have committed: a trail that logs before the commit
+    // records events of a transaction that may roll back, which is worse than no trail. Keyed by the context, so concurrent contexts never mix.
+    private readonly ConditionalWeakTable<DbContext, List<CommittedEvent>> _pending = new();
+
+    private sealed record CommittedEvent(string EventType, string AggregateType, string AggregateId, Guid? TenantId, DateTimeOffset OccurredAt);
+
+    // The logger is optional so a context built by hand (the integration tests) keeps working without one.
+    public DomainEventOutboxInterceptor(TimeProvider clock, ILogger<DomainEventOutboxInterceptor>? logger = null)
+    {
+        _clock = clock;
+        _logger = logger;
+    }
+
+    // SavedChanges fires when the SAVE finished, which is the commit only when the save owned its transaction. Under an outer explicit transaction
+    // (the slot-capacity lock in BookingRepository, the PaymentsDbContext lock) the save is done but nothing has committed yet and the unit of work
+    // may still roll back — so a context with a current transaction keeps its trail until TransactionCommitted, and drops it on rollback.
+    public int SavedChanges(SaveChangesCompletedEventData eventData, int result)
+    {
+        if (eventData.Context?.Database.CurrentTransaction is null)
+            LogCommitted(eventData.Context);
+
+        return result;
+    }
+
+    public ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
+    {
+        if (eventData.Context?.Database.CurrentTransaction is null)
+            LogCommitted(eventData.Context);
+
+        return ValueTask.FromResult(result);
+    }
+
+    public void TransactionCommitted(DbTransaction transaction, TransactionEndEventData eventData) => LogCommitted(eventData.Context);
+
+    public Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+    {
+        LogCommitted(eventData.Context);
+        return Task.CompletedTask;
+    }
+
+    public void TransactionRolledBack(DbTransaction transaction, TransactionEndEventData eventData) => Forget(eventData.Context);
+
+    public Task TransactionRolledBackAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+    {
+        Forget(eventData.Context);
+        return Task.CompletedTask;
+    }
+
+    public void TransactionFailed(DbTransaction transaction, TransactionErrorEventData eventData) => Forget(eventData.Context);
+
+    public Task TransactionFailedAsync(DbTransaction transaction, TransactionErrorEventData eventData, CancellationToken cancellationToken = default)
+    {
+        Forget(eventData.Context);
+        return Task.CompletedTask;
+    }
+
+    public void SaveChangesFailed(DbContextErrorEventData eventData) => Forget(eventData.Context);
+
+    public Task SaveChangesFailedAsync(DbContextErrorEventData eventData, CancellationToken cancellationToken = default)
+    {
+        Forget(eventData.Context);
+        return Task.CompletedTask;
+    }
+
+    public void SaveChangesCanceled(DbContextEventData eventData, CancellationToken cancellationToken = default) => Forget(eventData.Context);
+
+    public Task SaveChangesCanceledAsync(DbContextEventData eventData, CancellationToken cancellationToken = default)
+    {
+        Forget(eventData.Context);
+        return Task.CompletedTask;
+    }
+
+    private void Forget(DbContext? context)
+    {
+        if (context is not null)
+            _pending.Remove(context);
+    }
+
+    // One line per committed event: WHAT happened, to WHICH aggregate, in WHICH tenant. Every module gets the same trail, so a failure that
+    // crosses modules (a payment, then its order, then a booking) reads as one sequence ordered by time. The payload is deliberately not logged
+    // (personal data, amounts of other people's money); the aggregate id is the key to read it in the database.
+    private void LogCommitted(DbContext? context)
+    {
+        if (context is null || !_pending.TryGetValue(context, out var committed))
+            return;
+
+        _pending.Remove(context);
+        if (_logger is null)
+            return;
+
+        foreach (var e in committed)
+        {
+            _logger.LogInformation(
+                "Domain event {EventType} committed on {AggregateType} {AggregateId} (tenant {TenantId}, occurred {OccurredAt}).",
+                e.EventType, e.AggregateType, e.AggregateId, e.TenantId, e.OccurredAt);
+        }
+    }
 
     public ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData,
@@ -63,6 +163,7 @@ public sealed class DomainEventOutboxInterceptor : ISaveChangesInterceptor
         }
 
         var now = _clock.GetUtcNow();
+        var trail = _pending.GetOrCreateValue(context);
 
         foreach (var entry in carriers)
         {
@@ -94,6 +195,12 @@ public sealed class DomainEventOutboxInterceptor : ISaveChangesInterceptor
                     occurredAt));
 
                 Project(context, domainEvent, occurredAt);
+
+                if (_logger is not null)
+                {
+                    trail.Add(new CommittedEvent(
+                        domainEvent.GetType().Name, entry.Entity.GetType().Name, AggregateId(entry), tenant?.Value, occurredAt));
+                }
             }
 
             entry.Entity.ClearDomainEvents();
@@ -148,6 +255,21 @@ public sealed class DomainEventOutboxInterceptor : ISaveChangesInterceptor
                 entry.ToJson(),
                 occurredAt));
         }
+    }
+
+    private static string AggregateId(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry)
+    {
+        var key = entry.Metadata.FindPrimaryKey();
+        if (key is null)
+            return "?";
+
+        return string.Join(
+            ",",
+            key.Properties.Select(p =>
+            {
+                var value = entry.Property(p.Name).CurrentValue;
+                return value?.GetType().GetProperty("Value")?.GetValue(value)?.ToString() ?? value?.ToString() ?? "?";
+            }));
     }
 
     // The domain often stamps the moment on the event itself (ClientCreated carries UtcNow). Use it
