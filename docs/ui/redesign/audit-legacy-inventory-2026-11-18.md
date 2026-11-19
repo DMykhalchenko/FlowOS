@@ -44,7 +44,7 @@ Trace ID: TRC-UI-AUDIT-LEGACY-INVENTORY-001 · задача [#10828](https://git
 | CreditDetail | FeedPage:1494 | none | `Payments` | NO BOARD (no «Переплата» in any canvas file) | CreditDetail.razor:24-55 |
 | OrderDetail | FeedPage:1620 | cancel step, CanCancel, status | Shop, ShopIssue | DIFFERS (structure only): board has order number, «Оплата — при видачі», «Як платить» radios, «Видати»; code has total hero, status badge, no payment rows | OrderDetail.razor:44-72,129-139; ShopIssue.html |
 | RentChargeDetail | FeedPage:1486 | due / waiving / status | RentLedger, RentCancel (list and another sheet) | NO BOARD for the detail | RentChargeDetail.razor:24-65 |
-| HostLeaseDetail | FeedPage:1502 (landlord), :1514 (grantee) | Side, status, ending | RentRequest, RentLedger | DIFFERS with doubt: RentRequest may depict another entity | HostLeaseDetail.razor:36-207 |
+| HostLeaseDetail | FeedPage:1502 (landlord), :1514 (grantee) | Side, status, ending | none (RentRequest is a rent REQUEST for a hall, RentLedger the payments of rent — checked 19.11) | NO BOARD: the index row is now «нет доски» (layer 6a); the owner may draw the lease detail | HostLeaseDetail.razor:36-207 |
 | MembershipDetail | FeedPage:1615 | status | MembershipSheet(+Suspended, Extend), Desk* | MATCHES (structure only); code adds a «Візитів не лишилось» badge | MembershipDetail.razor:25-62 |
 
 Summary: 1 MATCHES, 3 DIFFERS, 3 NO BOARD. Dark theme boards not opened.
@@ -73,7 +73,7 @@ Summary: 2 MATCHES, 4 DIFFERS, 5 NO BOARD. For the NO BOARD and some DIFFERS row
 |---|---|---|---|---|---|
 | /me/event/{SlotId} | Student/EventDetailPage → Shared/EventDetail.razor | EventOwner*, EventTeacher, EventQueue, EventStudent*, BookedSheet*, EventOwner Past/Started/Cancelled/Draft | none | old body is still the final `else` (L183–1644): person row, place block, «Вартість», «ПОЧАТОК/ТРИВАЛІСТЬ/ЗАПИСАНІ»; still old: booked student, individual class, studio-less class, started/cancelled/draft for a non-host, every step (see audit-eventdetail-steps-2026-11-18) | DIFFERS (partial) |
 | /me/feed | Student/FeedPage.razor | Actual*, Main, Feed*, DeskActual*, ActionItem boards | none | `FlowCard` (2026-07-09 person-focus layout) for every non-class item and for classes when `Release.Feed.ClassRow` is off; not compared block by block | UNSURE |
-| /settings (student «Дисципліни») | Settings/SettingsPage → *Body | Settings, SettingsPlace*, SettingsDiscLearn(+Dark) | pages/me/settings/disciplines/mockup.html | flat chip cloud vs board «Обрано N з 10», search, «Обрані вами», folds; other bodies UNSURE; board-index L110 still says «ждёт доски» | DIFFERS / UNSURE |
+| /settings (student «Дисципліни») | Settings/SettingsPage → *Body | Settings, SettingsPlace*, SettingsDiscLearn(+Dark) | ~~pages/me/settings/disciplines/mockup.html~~ removed (layer 6a) | flat chip cloud vs board «Обрано N з 10», search, «Обрані вами», folds; other bodies UNSURE; board-index L110 still says «ждёт доски» | DIFFERS / UNSURE |
 | /calendar | CalendarPage → FlowCalendar | Calendar, CalendarMonth, DeskCal* | none | `OldPhoneScreen` when `Release.Calendar.PhoneBoards` is off (on in prod) | UNSURE |
 | /practitioner/schedule, /admin/schedule, /admin/payments, /me/bookings | redirect pages | Main / DeskSpace / feed rows | none | no body of their own | MATCHES (redirects) |
 | /admin/clients | — | — | — | route does not exist | n/a |
@@ -83,10 +83,10 @@ Summary: 2 MATCHES, 4 DIFFERS, 5 NO BOARD. For the NO BOARD and some DIFFERS row
 | /practitioner/events/{id}/edit | Practitioner/EditVenuelessEventPage | EditOverview, EditWhen, EventDesk | none | flat `EditForm` fallback when a wizard flag is off | DIFFERS (partial) |
 | /practitioner/venues/new | Practitioner/CreateHallPage | Venues, HallRules, … | none | flat hall form with `returnUrl` or `Release.Spaces.PremisesWizard` off | DIFFERS (partial) |
 | /bring-flowos | Public/ConversionFormPage | BringFlowOS, BringFlowOSError, BringFlowOSDone | none | old locale-density form is the `else` of `OwnerRequest` | DIFFERS (flag-off branch) |
-| /account/phone-claim | Account/PhoneClaimPage | PhoneClaim, PhoneClaimNo, PhoneClaimDone, DeskPhoneClaim | pages/account/phone-claim/mockup.html | board has a 52px «Номер \| +380 •• ••• 12 34» row; page puts the number only in the sentence | DIFFERS (one block) |
-| /admin/content/new | Admin/Content/CreateContentPage | ContentNew(+Dark), DeskContentNew | pages/admin/content/new/mockup.html | slug always editable; board «Посилання: …/pages/… · змінити»; extra FlowFormSummary | DIFFERS |
-| /practitioner/content/new | Practitioner/ContentHub/CreatePlatformContentPage | ContentNew | pages/practitioner/content/new/mockup.html | slug as on the board; ContentBlockEditor has «нет доски» | UNSURE |
-| /admin/content/{Id}, /practitioner/content/{Id} | Admin/Content/EditContentPage, ContentHub/EditPlatformContentPage | ContentEdit(+Dark), DeskContentEdit | pages/.../[Id]/mockup.html | board: «Стан · Чернетка · Опублікувати», «Адреса», «SEO-метадані ›», «Заархівувати»; page: live-warning note, `<details>` SEO, «Lifecycle» h2 with buttons and Так/Ні | DIFFERS |
+| /account/phone-claim | Account/PhoneClaimPage | PhoneClaim, PhoneClaimNo, PhoneClaimDone, DeskPhoneClaim | ~~pages/account/phone-claim/mockup.html~~ removed (layer 6a) | board has a 52px «Номер \| +380 •• ••• 12 34» row; page puts the number only in the sentence | DIFFERS (one block) |
+| /admin/content/new | Admin/Content/CreateContentPage | ContentNew(+Dark), DeskContentNew | ~~pages/admin/content/new/mockup.html~~ removed (layer 6a) | slug always editable; board «Посилання: …/pages/… · змінити»; extra FlowFormSummary | DIFFERS |
+| /practitioner/content/new | Practitioner/ContentHub/CreatePlatformContentPage | ContentNew | ~~pages/practitioner/content/new/mockup.html~~ removed (layer 6a) | slug as on the board; ContentBlockEditor has «нет доски» | UNSURE |
+| /admin/content/{Id}, /practitioner/content/{Id} | Admin/Content/EditContentPage, ContentHub/EditPlatformContentPage | ContentEdit(+Dark), DeskContentEdit | ~~pages/.../[Id]/mockup.html~~ removed (layer 6a) | board: «Стан · Чернетка · Опублікувати», «Адреса», «SEO-метадані ›», «Заархівувати»; page: live-warning note, `<details>` SEO, «Lifecycle» h2 with buttons and Так/Ні | DIFFERS |
 | /me/account | Account/AccountPage | MeOwner*, MeStudent, DeskMenuPlaces*, Profile, NavProfile | none | stays on NavProfile until layers 2–3 per board-index L107 | UNSURE |
 | /me/notifications | Notifications/NotificationsPage | Inbox, Reply, InboxDark, DeskEvents, InboxEmpty, WhatsNewSheet, SwipeInbox, InboxDelivery* | none | not compared | UNSURE |
 
@@ -105,8 +105,8 @@ Summary: 2 MATCHES, 4 DIFFERS, 5 NO BOARD. For the NO BOARD and some DIFFERS row
 | Release.Feed.ClassRow | person-focus FlowCard for classes | FlowCard L13,L37 | on |
 | Release.Practitioner.DisciplinesBoard | flat chip list | SettingsPage L178 | on |
 
-### mockup.html still present: 19
-7 sit next to a spec whose route/component HAS a board (the board wins; the mockup is not a source): pages/account/phone-claim, pages/admin/content/new, pages/admin/content/[Id], pages/practitioner/content/new, pages/practitioner/content/[Id], pages/me/settings/disciplines, components/FlowUpload.
+### mockup.html still present: 12 (was 19)
+The 7 that sat next to a spec whose route/component HAS a board — pages/account/phone-claim, pages/admin/content/new, pages/admin/content/[Id], pages/practitioner/content/new, pages/practitioner/content/[Id], pages/me/settings/disciplines, components/FlowUpload — were deleted in layer 6a (the board wins; a mockup is not a source).
 12 sit next to a spec whose index row says «нет доски» (the mockup is the only source until the owner draws): pages/account/sign-out, pages/telegram-miniapp, pages/payments/mono-terminal/return; components ContentBlockEditor, DisciplineGate, FlowAccordion, FlowAppView, FlowCheckbox, FlowDataGrid, FlowLoadingScreen, Gallery, TerminalChargeSheet. Two dangling spec references to deleted mockups: components/EventTimingFields, pages/admin/settings/billing/plans.
 
 ### board-index rows that say «нет доски» (22; for the owner)

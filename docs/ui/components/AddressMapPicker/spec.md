@@ -5,7 +5,7 @@
 | **Type** | `AddressMapPicker` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/AddressMapPicker.razor` (+ `.razor.css`, `wwwroot/js/address-map-picker.js`) |
 | **Canon** | New instantiation of two existing primitives — the native-`<dialog>` bottom-sheet shell (`FlowUpload`'s crop step, #4146, `window.flowosDialog`) and the §4a bottom-action-dock footer geometry (equal keys, hairline divider, take-coloured confirm) — not a new dialog kind. See *Why this shape* below. |
-| **Mockup** | none — a map surface has no static mockup worth drawing; the sheet chrome mirrors `FlowUpload`'s `.fu-sheet` (`docs/ui/components/FlowUpload/mockup.html` if present) |
+| **Mockup** | none — a map surface has no static mockup worth drawing; the sheet chrome mirrors `FlowUpload`'s `.fu-sheet` |
 | **Status** | new (#6506) |
 
 ## What it is
