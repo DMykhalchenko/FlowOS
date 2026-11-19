@@ -55,9 +55,8 @@ Owner's answers 2026-10-26 (chat): the form asks for **no person's name** — `C
   name), `LeadContact` (a phone normalised by `PhoneNumber`, or a handle with its `@`, lower-cased; **only the characters a phone is written with**
   — `PhoneNumber.TryCreate` alone would accept «+380 99 000 11 22 not-a-number»). Dedupe `(Contact, City)`: the handler's lookup plus the partial unique index
   `uq_conversion_leads_contact_city` on `(contact, lower(city))`.
-- `POST /public/conversion` serves both shapes until the page moves to the board (layer 2/3): a form that posts a **`Role`** is the board's —
-  `Role`, `SpaceName`, `Contact`, `City`; a bad field comes back as `?error=role,space,contact,city` with the role, the space and the city preserved and **never
-  the contact** (a phone in a query string lands in logs and history). Without a `Role` the earlier fields (`Name`, `Email`, `City`, `Discipline`) apply.
+- `POST /public/conversion` serves the board's form only: `Role`, `SpaceName`, `Contact`, `City`; a bad field comes back as `?error=role,space,contact,city` with the role, the space and the city preserved and **never
+  the contact** (a phone in a query string lands in logs and history). The earlier fields (`Name`, `Email`, `City`, `Discipline`) are no longer read — #10828 layer 6i, 0 requests in 15 days on prod: a POST without a `Role` is the same error state, never a lead and never a 500.
 - The contact is **not** copied into `ConversionLeadCaptured` or the administrators' alert (the outbox and the notification row cannot be anonymised);
   the event carries the role. The alert's «Email» line reads «—» for a lead without one.
 - **The form (layer 2/3, #7575)** is drawn by the boards `BringFlowOS` · `BringFlowOSError` · `BringFlowOSDone` (the flag `Release.Conversion.OwnerRequest` was on everywhere and is removed — #10828 layer 6b; the earlier form is gone from the page). The state table above holds for both: `ready`, `error` (`?error=role,space,city,contact` with `role` · `space` · `city` put back) and `done`. The fields, the consent line and the term are in [`../../components/ConversionForm/spec.md`](../../components/ConversionForm/spec.md).
