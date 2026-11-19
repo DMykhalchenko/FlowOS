@@ -16,7 +16,7 @@
    closes, there is no confirm key and the page dock is not touched. The browser answers phone-or-wide once, after the first render; until then nothing is drawn. *@
 @if (_wide is true)
 {
-    <div class="wzc-pop" @ref="_pop" popover="manual" role="listbox" aria-label="@Title" @onkeydown="OnPopKeyDown" @onkeydown:stopPropagation="true">
+    <div class="wzc-pop" @ref="_pop" popover="manual" role="listbox" tabindex="-1" aria-label="@Title" @onkeydown="OnPopKeyDown" @onkeydown:stopPropagation="true">
         @if (Choices.Count == 0)
         {
             <p class="wzc-empty">@EmptyText</p>
@@ -25,7 +25,7 @@
         {
             var current = choice;
             var on = current.Id == SelectedId;
-            <button type="button" role="option" aria-selected="@(on ? "true" : "false")" class="@("wzc-pop-item" + (on ? " wzc-pop-item--on" : string.Empty))" @onclick="@(() => PickAsync(current.Id))" @ref="_items[current.Id]">
+            <button type="button" role="option" aria-selected="@(on ? "true" : "false")" class="@("wzc-pop-item" + (on ? " wzc-pop-item--on" : string.Empty))" @onclick="@(() => PickAsync(current.Id))">
                 <EventWizardAvatar Kind="current.Avatar" Name="@current.Name" ImageUrl="@current.ImageUrl" />
                 <span class="wzc-name">@current.Name</span>
                 <span class="wzc-role">@current.Role</span>
@@ -103,7 +103,6 @@ else if (_wide is false)
 
     private const string ModulePath = "./js/option-popover.js";
 
-    private readonly Dictionary<string, ElementReference> _items = [];
     private readonly string _token = Guid.NewGuid().ToString("N");
     private string? _pending;
     private int _dockToken;
@@ -145,9 +144,8 @@ else if (_wide is false)
             var module = _module!;
             await module.InvokeVoidAsync("place", _token, _pop, Anchor);
             await module.InvokeVoidAsync("watchOutside", _token, _pop, _self, Anchor);
-            var first = SelectedId is { } id && _items.ContainsKey(id) ? _items[id] : _items.Values.FirstOrDefault();
-            if (first.Context is not null)
-                await first.FocusAsync(preventScroll: true);
+            // The focus goes to the list itself, so Esc is heard and a pointer open draws no ring round a row; a key user tabs into the rows (SelectDesk: the ring is the keyboard cursor).
+            await _pop.FocusAsync(preventScroll: true);
         }
     }
 
