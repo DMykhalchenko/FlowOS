@@ -841,7 +841,6 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentLiqPaySettledAfterFailureActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentRefundedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentRefundedManuallyActionItemHandler>();
-builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentRefundConfirmedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.WaitlistPromotedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.WaitlistPromotionExpiredActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.WaitlistPromotionAcceptedActionItemHandler>();
@@ -1460,7 +1459,6 @@ builder.Services.AddScoped<FlowOS.Web.Feed.TeacherPaymentsFeedSource>();
 // «Сторінки»/«Шляхи» feed sources removed with their cells (#6954): the catalogues read their clients
 // directly from ContentPagesSettingsBody / LearningPathsSettingsBody in the settings tree now.
 builder.Services.AddScoped<FlowOS.Web.Feed.EnrollmentsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.WaitlistFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.OrdersFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.MembershipsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.HostLeasesFeedSource>();
@@ -1470,7 +1468,6 @@ builder.Services.AddScoped<FlowOS.Web.Feed.StudentSessionInterestFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.LeasedHallsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.TrustLedgerFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.SlotsFeedSource>();
-builder.Services.AddScoped<FlowOS.Web.Feed.BookingsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IActiveFeedStore, FlowOS.Web.Feed.DefaultActiveFeedStore>();
 // #6172 — the header search; owns a child scope per call, so it never shares the circuit's DbContexts.
 builder.Services.AddScoped<FlowOS.Web.Feed.CrossFeedSearch>();

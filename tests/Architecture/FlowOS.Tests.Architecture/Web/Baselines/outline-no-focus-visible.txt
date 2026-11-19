@@ -5,7 +5,6 @@ src/Web/FlowOS.Web/Components/Pages/Platform/Billing/SubscriptionActionSheet.raz
 src/Web/FlowOS.Web/Components/Pages/Platform/Studios/StudioStatusSheet.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Practitioner/VenuesPage.razor.css	1
 src/Web/FlowOS.Web/Components/Pages/Public/FeedbackPage.razor.css	1
-src/Web/FlowOS.Web/Components/Shared/BookingDetail.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/CrmClientDetail.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/DisciplineMultiSelect.razor.css	1
 src/Web/FlowOS.Web/Components/Shared/EventDetail.razor.css	1

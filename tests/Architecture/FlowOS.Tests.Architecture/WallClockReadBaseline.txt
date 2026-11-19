@@ -206,7 +206,6 @@ src/Web/FlowOS.Web/Components/Pages/Public/VenuelessBookingPage.razor	1
 src/Web/FlowOS.Web/Components/Pages/Scheduling/CreateSlotPage.razor	4
 src/Web/FlowOS.Web/Components/Pages/Scheduling/EventWizardHost.razor	1
 src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor	9
-src/Web/FlowOS.Web/Components/Shared/BookingDetail.razor	3
 src/Web/FlowOS.Web/Components/Shared/EventDetail.razor	25
 src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor	6
 src/Web/FlowOS.Web/Components/Shared/FlowCard.razor	1
@@ -288,7 +287,6 @@ tests/Component/FlowOS.Tests.Component/AttendanceAdminClientWalkInRosterTests.cs
 tests/Component/FlowOS.Tests.Component/AttendanceHostRegisteredParticipantNotificationHandlerTests.cs	10
 tests/Component/FlowOS.Tests.Component/AuditLogPageTests.cs	2
 tests/Component/FlowOS.Tests.Component/BookingConfirmedNotificationHandlerTests.cs	12
-tests/Component/FlowOS.Tests.Component/BookingDetailTests.cs	20
 tests/Component/FlowOS.Tests.Component/BookingHostCancellationNotificationHandlerTests.cs	7
 tests/Component/FlowOS.Tests.Component/BookingHostNotifiedNotificationHandlerTests.cs	7
 tests/Component/FlowOS.Tests.Component/BookingPageTests.cs	52
@@ -297,7 +295,6 @@ tests/Component/FlowOS.Tests.Component/BookingPaymentFlowResolverTests.cs	2
 tests/Component/FlowOS.Tests.Component/BookingStudentNoteClientTests.cs	3
 tests/Component/FlowOS.Tests.Component/BookingStudentNoteErasureHandlerTests.cs	4
 tests/Component/FlowOS.Tests.Component/BookingWidgetPageTests.cs	1
-tests/Component/FlowOS.Tests.Component/BookingsFeedSourceTests.cs	3
 tests/Component/FlowOS.Tests.Component/ClassCardAccessTests.cs	4
 tests/Component/FlowOS.Tests.Component/ClassCheckoutClientTests.cs	14
 tests/Component/FlowOS.Tests.Component/ClassClosedNotificationAdapterTests.cs	2
@@ -350,7 +347,6 @@ tests/Component/FlowOS.Tests.Component/FeedDayMarkerTests.cs	4
 tests/Component/FlowOS.Tests.Component/FeedDisplayPolicyTests.cs	2
 tests/Component/FlowOS.Tests.Component/FeedEyebrowPolicyTests.cs	2
 tests/Component/FlowOS.Tests.Component/FeedFilterDisciplineTests.cs	2
-tests/Component/FlowOS.Tests.Component/FeedPageBookingsCreateKeyTests.cs	2
 tests/Component/FlowOS.Tests.Component/FeedPageClassesFoldTests.cs	2
 tests/Component/FlowOS.Tests.Component/FeedPageClientsTests.cs	1
 tests/Component/FlowOS.Tests.Component/FeedPageEnrollmentsTests.cs	3
@@ -380,8 +376,7 @@ tests/Component/FlowOS.Tests.Component/FlowCalendarTests.cs	7
 tests/Component/FlowOS.Tests.Component/FlowCardAccentLetterEntityLawTests.cs	10
 tests/Component/FlowOS.Tests.Component/FlowCardAvatarAndMetaTests.cs	3
 tests/Component/FlowOS.Tests.Component/FlowCardGuestInstructorTests.cs	4
-tests/Component/FlowOS.Tests.Component/FlowCardPastMarkSubjectLawTests.cs	17
-tests/Component/FlowOS.Tests.Component/FlowCardStatusMarkTests.cs	3
+tests/Component/FlowOS.Tests.Component/FlowCardPastMarkSubjectLawTests.cs	1
 tests/Component/FlowOS.Tests.Component/FlowCardTests.cs	28
 tests/Component/FlowOS.Tests.Component/FlowDateTimeFieldTests.cs	3
 tests/Component/FlowOS.Tests.Component/FlowOSTestContext.cs	3
@@ -402,7 +397,6 @@ tests/Component/FlowOS.Tests.Component/IntegrationsOperabilityAdminClientTests.c
 tests/Component/FlowOS.Tests.Component/IntegrationsOperabilityPageTests.cs	4
 tests/Component/FlowOS.Tests.Component/JoinOnlineActionItemTests.cs	1
 tests/Component/FlowOS.Tests.Component/JoinOnlineHostItemSweeperTests.cs	1
-tests/Component/FlowOS.Tests.Component/JoinWaitlistSheetTests.cs	2
 tests/Component/FlowOS.Tests.Component/LauncherSheetTests.cs	1
 tests/Component/FlowOS.Tests.Component/LearningPathDetailTests.cs	2
 tests/Component/FlowOS.Tests.Component/LearningPathFeedRowTests.cs	1
@@ -552,8 +546,6 @@ tests/Component/FlowOS.Tests.Component/UnclosedOccurrenceReminderSweeperTests.cs
 tests/Component/FlowOS.Tests.Component/UsableMembershipLookupTests.cs	2
 tests/Component/FlowOS.Tests.Component/UsersPageTests.cs	19
 tests/Component/FlowOS.Tests.Component/VenuelessBookingPageTests.cs	4
-tests/Component/FlowOS.Tests.Component/WaitlistDetailTests.cs	4
-tests/Component/FlowOS.Tests.Component/WaitlistFeedSourceTests.cs	3
 tests/Component/FlowOS.Tests.Component/WaitlistPromotedNotificationHandlerTests.cs	6
 tests/Component/FlowOS.Tests.Component/WaitlistPromotionEligibilityTests.cs	10
 tests/Component/FlowOS.Tests.Component/WaitlistPromotionOnCancellationHandlerTests.cs	18

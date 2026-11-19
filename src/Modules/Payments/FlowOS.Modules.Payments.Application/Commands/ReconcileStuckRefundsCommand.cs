@@ -267,7 +267,7 @@ public sealed class ReconcileStuckRefundsHandler
                 }
                 break;
             case RefundOutcome.ConfirmedRejected:
-                attempt.MarkRefundRejected(result.FailureCode ?? "provider_rejected", now);
+                attempt.MarkRefundRejected(string.IsNullOrWhiteSpace(result.FailureCode) ? "provider_rejected" : result.FailureCode, now);
                 break;
         }
 

@@ -99,8 +99,10 @@ public sealed class MonobankApiClient : IMonobankApiClient
         {
             response = await _http.SendAsync(request, deadline.Token).ConfigureAwait(false);
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
+            // #10905 — «inconclusive» was silent, so a revoked token, a throttle and a network fault could not be told apart afterwards.
+            _logger.LogWarning(ex, "Monobank invoice status for {InvoiceId} is inconclusive: transport error {ExceptionType}.", invoiceId, ex.GetType().Name);
             return null;
         }
         // A TIMEOUT is not an HttpRequestException — neither the client's own nor the deadline above.
@@ -110,13 +112,19 @@ public sealed class MonobankApiClient : IMonobankApiClient
         // token, and a worker being stopped must stop, not log a provider error and carry on.
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
+            _logger.LogWarning("Monobank invoice status for {InvoiceId} is inconclusive: timed out after {Timeout}.", invoiceId, StatusQueryTimeout);
             return null;
         }
 
         using (response)
         {
             if (!response.IsSuccessStatusCode)
+            {
+                // 403 is a refused token, 404 an unknown invoice, 429 a throttle: three different next steps, one `null` to the caller.
+                _logger.LogWarning(
+                    "Monobank invoice status for {InvoiceId} is inconclusive: HTTP {HttpStatus}.", invoiceId, (int)response.StatusCode);
                 return null;
+            }
 
             // Text FIRST, then parsed from it — not ReadFromJsonAsync followed by ReadAsStringAsync. The
             // body doubles as the settlement evidence (the same role the callback's raw body plays), and
@@ -128,13 +136,17 @@ public sealed class MonobankApiClient : IMonobankApiClient
             {
                 result = JsonSerializer.Deserialize<InvoiceStatusResponse>(raw);
             }
-            catch (JsonException)
+            catch (JsonException ex)
             {
+                _logger.LogWarning(ex, "Monobank invoice status for {InvoiceId} is inconclusive: the body is not the expected JSON ({Length} chars).", invoiceId, raw.Length);
                 return null;
             }
 
             if (string.IsNullOrWhiteSpace(result?.Status))
+            {
+                _logger.LogWarning("Monobank invoice status for {InvoiceId} is inconclusive: the answer carries no status.", invoiceId);
                 return null;
+            }
 
             return new MonobankInvoiceStatusResult(result.Status, result.ErrCode, raw,
                 result.CancelList?.Select(c => new MonobankCancelEntry(c.Status, c.ExtRef)).ToList());

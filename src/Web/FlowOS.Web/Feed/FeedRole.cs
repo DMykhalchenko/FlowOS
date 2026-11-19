@@ -12,7 +12,6 @@ public enum FeedRole
     Spaces,
     Payments,
     Products,
-    Waitlist,
     Orders,
     Memberships,
 
@@ -20,7 +19,6 @@ public enum FeedRole
     // the host's own Discover: same law as the student's (§6c A), not a second one.
     Practitioners,
     Slots,
-    Bookings,
 
     // «Клієнти» (#2540) — the studio's roster on the axis its clients finally have: when the
     // relationship began.

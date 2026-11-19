@@ -56,11 +56,17 @@ public sealed class ExpireStalePaymentsHandler
                 continue;
             }
 
+            var age = command.Now - payment.CreatedAt;
             payment.Expire(command.Now);
 
             if (await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
             {
                 expired++;
+
+                // #10905 — a later «success after expiry» can only be explained if the expiry itself says which payment, which rail and how long it waited.
+                _logger.LogInformation(
+                    "Payment {PaymentId} (order {OrderId}, tenant {TenantId}, provider {Provider}, kind {Kind}, ref {ProviderOrderRef}, invoice {InvoiceId}) expired after {Age} Pending (trigger: expiry sweep).",
+                    payment.Id, payment.OrderId, payment.TenantId.Value, payment.Provider, payment.Kind, payment.ProviderOrderRef, payment.MonobankInvoiceId?.Value, age);
             }
             else
             {
@@ -69,8 +75,8 @@ public sealed class ExpireStalePaymentsHandler
                 // either no-op (already Expired) or be flatly wrong (now Completed/Failed). Left for the
                 // next tick to re-query, which will simply not find it Pending any more.
                 _logger.LogInformation(
-                    "Payment {PaymentId} was settled by another writer while the expiry sweep held it stale; left as settled.",
-                    payment.Id);
+                    "Payment {PaymentId} (tenant {TenantId}) was settled by another writer while the expiry sweep held it stale; left as settled.",
+                    payment.Id, payment.TenantId.Value);
             }
         }
 

@@ -20,9 +20,9 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #6823 — a Host+Teacher account opening /me/feed?group=bookings&view=interest on a fresh circuit sees
-// «Інтерес» without having to re-select the facet. The circuit starts with no active facet (MainLayout
-// restores the stored one asynchronously), so the page must not settle the request on the Host ring,
-// which carries «Бронювання» but never the Teacher-only «Інтерес» sub-view.
+// «Запити» without having to re-select the facet (D52-E14: the cell's one view since «Бронювання» and «Черга» left it). The
+// circuit starts with no active facet (MainLayout restores the stored one asynchronously), so the page must not settle the
+// request on the Host ring, which has no such cell at all and would land on the schedule.
 public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
 {
     public FeedPageInterestFirstLoadTests()
@@ -31,10 +31,10 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
             JSInterop.SetupModule($"./js/{module}.js?v={AssetVersion.Current}").Mode = JSRuntimeMode.Loose;
     }
 
-    private const string InterestLabel = "Interest";
+    private const string InterestEmpty = "No one has asked you for a session yet.";
 
     [Fact]
-    public void Control_TeacherActiveBeforeRender_ShowsTheInterestSegment()
+    public void Control_TeacherActiveBeforeRender_ShowsTheInterestCell()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new PolicyFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(Substitute.For<IFeedAssistProvider>());
@@ -53,7 +53,7 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        Eventually(() => cut.FindComponent<FeedPage>().Options("view").Contains(InterestLabel));
+        Eventually(() => cut.FindAll(".fd-empty-msg").Any(m => m.TextContent.Contains(InterestEmpty, StringComparison.Ordinal)));
     }
 
     // The axis is read through the filter row (S2b), which is a click on a page that is still loading: a click can land on a handler a render has just replaced, and a failed

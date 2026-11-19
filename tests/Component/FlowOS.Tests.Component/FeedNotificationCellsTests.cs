@@ -25,7 +25,7 @@ public sealed class FeedNotificationCellsTests
         var payment = Guid.NewGuid().ToString();
         IReadOnlyList<UnreadNotificationRef> unread =
         [
-            N("booking.host_notified", booking, route: BookingsRoute),
+            N("interest.requested", booking, Guid.Empty, InterestRoute),
             N("payment.host_received", payment),
             N("payment.host_refund_owed", Guid.NewGuid().ToString()),
         ];
@@ -37,22 +37,6 @@ public sealed class FeedNotificationCellsTests
         Assert.Equal(2, counts[FeedGroupPolicy.PaymentsId]);
         // A cell nothing notifies about is absent, never a zero.
         Assert.False(counts.ContainsKey(FeedGroupPolicy.ClientsId));
-    }
-
-    // One booking, three channels and a later cancellation: four rows, one thing to read.
-    [Fact]
-    public void OneSubject_CountsOnce_HoweverManyRowsItHas()
-    {
-        var booking = Guid.NewGuid().ToString();
-        IReadOnlyList<UnreadNotificationRef> unread =
-        [
-            N("booking.host_notified", booking, route: BookingsRoute),
-            N("booking.host_notified", booking, route: BookingsRoute),
-            N("booking.host_notified", booking, route: BookingsRoute),
-            N("booking.host_cancelled", booking, route: BookingsRoute),
-        ];
-
-        Assert.Equal(1, FeedNotificationCells.Counts([FeedGroupPolicy.BookingsId], unread, Studio)[FeedGroupPolicy.BookingsId]);
     }
 
     // A card that opens no feed cell (a collaboration invite → /practitioner/collaborations) counts under the
@@ -76,19 +60,20 @@ public sealed class FeedNotificationCellsTests
         Assert.Empty(FeedNotificationCells.Counts([FeedGroupPolicy.BookingsId], unread, Studio));
     }
 
-    // A host who teaches their own class is its linked instructor, so the booking card routes them to
-    // the class's own event page (#6345) — but the booking is still in their studio's «Бронювання», and counts there.
-    // A collaborating instructor's copy from ANOTHER studio does not.
+    // D52-E14 (#10828, owner ruling 2026-11-19) — «Бронювання» left the cell, so a booking notification counts under the bell
+    // alone, whoever the card was routed to and whichever studio it came from, like attendance.host_registered_participant.
     [Fact]
-    public void ABookingCountsOnItsStudiosBookings_WhoeverTheCardWasRoutedTo()
+    public void ABookingNotification_CountsOnTheBellAlone_WhoeverTheCardWasRoutedTo()
     {
         IReadOnlyList<UnreadNotificationRef> unread =
         [
+            N("booking.host_notified", Guid.NewGuid().ToString(), Studio, BookingsRoute),
             N("booking.host_notified", Guid.NewGuid().ToString(), Studio, InstructorRoute),
-            N("booking.host_notified", Guid.NewGuid().ToString(), OtherStudio, InstructorRoute),
+            N("booking.host_cancelled", Guid.NewGuid().ToString(), Studio, BookingsRoute),
+            N("booking.host_seat_released", Guid.NewGuid().ToString(), Studio, BookingsRoute),
         ];
 
-        Assert.Equal(1, FeedNotificationCells.Counts([FeedGroupPolicy.BookingsId], unread, Studio)[FeedGroupPolicy.BookingsId]);
+        Assert.Empty(FeedNotificationCells.Counts([FeedGroupPolicy.BookingsId], unread, Studio));
     }
 
     [Fact]
@@ -139,23 +124,9 @@ public sealed class FeedNotificationCellsTests
         Assert.Equal(1, counts[FeedGroupPolicy.BookingsId]);
     }
 
-    // The control that makes the exception narrow: it is the TEMPLATE that is actor-scoped, not the cell. Another
-    // studio's booking notification must still not count on this reader's «Бронювання».
+    // One studio booking + one request: the badge is the request alone — the booking is the bell's.
     [Fact]
-    public void SessionInterestBeingActorScoped_DoesNotLetAnotherStudiosBookingsIn()
-    {
-        IReadOnlyList<UnreadNotificationRef> unread =
-        [
-            N("interest.requested", Guid.NewGuid().ToString(), Guid.Empty, InterestRoute),
-            N("booking.host_notified", Guid.NewGuid().ToString(), OtherStudio, BookingsRoute),
-        ];
-
-        Assert.Equal(1, FeedNotificationCells.Counts([FeedGroupPolicy.BookingsId], unread, Studio)[FeedGroupPolicy.BookingsId]);
-    }
-
-    // One studio booking + one request: the badge is the sum of what is unread in the cell, sub-views included.
-    [Fact]
-    public void SessionInterest_AddsToTheStudiosOwnBookingCount()
+    public void SessionInterest_IsTheOnlyThingTheCellCounts_ASiblingBookingAddsNothing()
     {
         IReadOnlyList<UnreadNotificationRef> unread =
         [
@@ -163,7 +134,7 @@ public sealed class FeedNotificationCellsTests
             N("booking.host_notified", Guid.NewGuid().ToString(), Studio, BookingsRoute),
         ];
 
-        Assert.Equal(2, FeedNotificationCells.Counts([FeedGroupPolicy.BookingsId], unread, Studio)[FeedGroupPolicy.BookingsId]);
+        Assert.Equal(1, FeedNotificationCells.Counts([FeedGroupPolicy.BookingsId], unread, Studio)[FeedGroupPolicy.BookingsId]);
     }
 
     // The InApp and Email copies of one request are one thing to read; opening the row clears both.
