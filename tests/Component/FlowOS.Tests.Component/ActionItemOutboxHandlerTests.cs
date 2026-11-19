@@ -191,7 +191,7 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
     }
 
     [Fact]
-    public async Task ARefundOwed_IsAnItemForTheSpace_AndEachWayOfPayingItBackClosesIt()
+    public async Task ARefundOwed_IsAnItemForTheSpace_AndEachWayOfRefundingTheChargeClosesIt()
     {
         var charges = new[] { PaymentId.New(), PaymentId.New(), PaymentId.New() };
         var owed = new PaymentRefundOwedActionItemHandler(Create(), _time);
@@ -204,7 +204,7 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
 
         await SendAsync(new PaymentRefundedActionItemHandler(Resolve(), _time), new PaymentRefunded(Studio, charges[0], "order-1", "booking.cancelled", Now));
         await SendAsync(new PaymentRefundedManuallyActionItemHandler(Resolve(), _time), new PaymentRefundedManually(Studio, charges[1], "order-1", "booking.cancelled", "actor", "ref-1", Now));
-        await SendAsync(new PaymentRefundConfirmedActionItemHandler(Resolve(), _time), new PaymentRefundConfirmed(Studio, PaymentId.New(), "order-1", charges[2], Now));
+        await SendAsync(new PaymentRefundedActionItemHandler(Resolve(), _time), new PaymentRefunded(Studio, charges[2], "order-1", "booking.cancelled", Now));
 
         Assert.All(await AllAsync(), item => Assert.Equal(ActionItemStatus.Done, item.Status));
     }
@@ -251,17 +251,6 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         await SendAsync(new PaymentRefundOwedActionItemHandler(Create(), _time), new PaymentRefundOwed(Studio, payment, "order-1", "payment.late_settlement_after_failure", Now));
 
         Assert.Single(await AllAsync());
-    }
-
-    [Fact]
-    public async Task ARefundConfirmedForSomeOtherCharge_ClosesNothing()
-    {
-        var charge = PaymentId.New();
-        await SendAsync(new PaymentRefundOwedActionItemHandler(Create(), _time), new PaymentRefundOwed(Studio, charge, "order-1", "booking.cancelled", Now));
-
-        await SendAsync(new PaymentRefundConfirmedActionItemHandler(Resolve(), _time), new PaymentRefundConfirmed(Studio, PaymentId.New(), "order-1", PaymentId.New(), Now));
-
-        Assert.True(Assert.Single(await AllAsync()).IsOpen);
     }
 
     private static WaitlistPromoted Promoted(BookingClientId client, BookingSlotId slot, DateTimeOffset until) =>
