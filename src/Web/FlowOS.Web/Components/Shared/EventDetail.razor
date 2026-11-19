@@ -5751,8 +5751,17 @@ else if (payOptions.Length == 1)
         _busy = true;
         _notice = null;
         StateHasChanged();
-        var outcome = await Client.CancelAsync(SlotId, _myBookingId.Value, StudentCancelReasonCode, CancellationToken.None);
-        _busy = false;
+        CancelOutcome outcome;
+        try
+        {
+            outcome = await Client.CancelAsync(SlotId, _myBookingId.Value, StudentCancelReasonCode, CancellationToken.None);
+        }
+        finally
+        {
+            // A client that throws must not leave the key dead: _busy gates both the key and the next press.
+            _busy = false;
+        }
+
         if (outcome is not (CancelOutcome.Cancelled or CancelOutcome.CancelledWithoutRefund))
         {
             _notice = outcome == CancelOutcome.ClassStarted ? Localizer["Detail.CancelWindowClosed"].Value : Localizer["Detail.CancelFailed"].Value;

@@ -4757,6 +4757,26 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("goes to the queue", cut.Find(".fcs-consequences").TextContent, StringComparison.OrdinalIgnoreCase);
     }
 
+    // A client that throws must not leave the key dead (_busy is reset), so the student can press it again.
+    [Fact]
+    public async Task CancelStep_AClientThatThrows_LeavesTheKeyLive()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid());
+        UseTransfer([]);
+        var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Cancel);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-confirm-step]")));
+        _fake!.CancelThrows = true;
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel booking").OnClick.InvokeAsync()));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Cancel booking").OnClick.InvokeAsync()));
+
+        // The second press reaches the client again: with _busy stuck at true it would return before the call.
+        Assert.Equal(2, _fake.CancelCalls.Count);
+    }
+
     // The step's dock is ONE key — the one that opened it, in the middle cell (D52-K20); no «Назад» in a sheet (D52-E2). The way back is Esc (js/confirm-step.js calls EscapePressed), which returns to
     // the booked sheet and cancels nothing.
     [Fact]
@@ -5308,6 +5328,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public Task<(bool IsTrial, bool IsDiscounted)> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken ct) =>
             Task.FromResult((_myBookingIsTrial, _myBookingIsTrial && _trialIsDiscounted));
         public List<(Guid BookingId, string ReasonCode)> CancelCalls { get; } = [];
+        public bool CancelThrows { get; set; }
         public LeaderReplacedOffer? LeaderOffer { get; set; }
         public List<Guid> LeaderCancelCalls { get; } = [];
         public Task<LeaderReplacedOffer?> GetLeaderReplacedOfferAsync(Guid slotId, Guid bookingId, CancellationToken ct) => Task.FromResult(LeaderOffer);
@@ -5319,7 +5340,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
         {
             CancelCalls.Add((bookingId, reasonCode));
-            return Task.FromResult(CancelOutcome.Cancelled);
+            return CancelThrows ? throw new InvalidOperationException("booking.cancel_failed") : Task.FromResult(CancelOutcome.Cancelled);
         }
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(_hasMembership);
