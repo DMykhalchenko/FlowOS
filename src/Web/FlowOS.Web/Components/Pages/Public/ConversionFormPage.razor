@@ -5,7 +5,6 @@
 @using FlowOS.Web.Localization
 @inject NavigationManager Navigation
 @inject IStringLocalizer<PublicResource> L
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 @* Public locale-density conversion form (#2635) — docs/ui/components/ConversionForm/{spec.md,mockup.html}.
    Static SSR: a plain HTML form POSTs to /public/conversion (ConversionEndpoints), which redirects back
@@ -19,175 +18,93 @@
 <div class="cf-shell">
     @* #3612 — the wordmark and the way home are LandingLayout's banner now. This page kept its
        own copy from when no public page had chrome, which put TWO wordmarks on the route. *@
-    @if (OwnerRequest)
+    @* #7575 (DEC-312) — the boards BringFlowOS / BringFlowOSError / BringFlowOSDone. *@
+    @if (Done)
     {
-        @* #7575 layer 2/3 (DEC-312) — the boards BringFlowOS / BringFlowOSError / BringFlowOSDone, behind Release.Conversion.OwnerRequest. *@
-        @if (Done)
-        {
-            <div class="rq-done" role="status" data-track-event="generate_lead" data-track-source="conversion_form">
-                <span class="rq-done-mark" aria-hidden="true"><FlowIcon Name="check" Size="28" /></span>
-                <h1 class="rq-done-title">@L["Conversion.Req.DoneTitle"]</h1>
-                <p class="rq-done-body">@L["Conversion.Req.DoneBody"]</p>
-            </div>
-            <div class="rq-dock">
-                <a class="rq-key" href="@PublicLanguage.HrefIn("/", Navigation)">@L["Conversion.Req.DoneBack"]</a>
-            </div>
-        }
-        else
-        {
-            <div class="rq-head">
-                <p class="rq-eyebrow">@L["Conversion.Req.Eyebrow"]</p>
-                <h1 class="rq-title">@L["Conversion.Req.Title"]</h1>
-                <p class="rq-sub">@L["Conversion.Req.Subtitle"]</p>
-            </div>
-
-            @if (FailedFields.Count > 0)
-            {
-                <div class="rq-summary" role="alert">
-                    <b>@SummaryLead</b>@(" ")
-                    @for (var i = 0; i < FailedFields.Count; i++)
-                    {
-                        <a href="#@FailedFields[i].Anchor">@FailedFields[i].Label</a>@(i < FailedFields.Count - 1 ? ", " : ".")
-                    }
-                </div>
-            }
-
-            <form id="cf-form" method="post" action="/public/conversion" class="rq-form" data-conversion-form data-request-form>
-                <div id="cf-role" class="rq-roles" role="radiogroup" aria-label="@L["Conversion.Req.RoleLabel"]">
-                    @foreach (var (value, label) in RoleOptions)
-                    {
-                        <label class="rq-role">
-                            <input type="radio" name="Role" value="@value" checked="@(string.Equals(SelectedRole, value, StringComparison.Ordinal))" />
-                            <span>@label</span>
-                        </label>
-                    }
-                </div>
-
-                <div class="rq-field @(Failed("space") ? "err" : null)">
-                    <label for="cf-space">@L["Conversion.Req.SpaceLabel"]</label>
-                    <input id="cf-space" name="SpaceName" value="@Space" required maxlength="@FlowOS.Modules.Platform.Domain.Conversion.ConversionLead.MaxSpaceNameLength"
-                           autocomplete="organization" aria-invalid="@(Failed("space") ? "true" : null)"
-                           aria-describedby="@(Failed("space") ? "cf-space-err" : null)" />
-                    @if (Failed("space"))
-                    {
-                        <p id="cf-space-err" class="rq-err"><span class="rq-err-mark" aria-hidden="true">!</span>@L["Conversion.Req.ErrorSpace"]</p>
-                    }
-                </div>
-
-                <div class="rq-field @(Failed("city") ? "err" : null)">
-                    <label for="cf-city">@L["Conversion.Req.CityLabel"]</label>
-                    <input id="cf-city" name="City" value="@City" required maxlength="@FlowOS.Modules.Platform.Domain.Conversion.ConversionLead.MaxCityLength"
-                           autocomplete="address-level2" aria-invalid="@(Failed("city") ? "true" : null)"
-                           aria-describedby="@(Failed("city") ? "cf-city-err" : null)" />
-                    @if (Failed("city"))
-                    {
-                        <p id="cf-city-err" class="rq-err"><span class="rq-err-mark" aria-hidden="true">!</span>@L["Conversion.Req.ErrorCity"]</p>
-                    }
-                </div>
-
-                <div class="rq-field @(Failed("contact") ? "err" : null)">
-                    <label for="cf-contact">@L["Conversion.Req.ContactLabel"]</label>
-                    <input id="cf-contact" name="Contact" required maxlength="64" autocomplete="off"
-                           placeholder="@L["Conversion.Req.ContactPlaceholder"]" aria-invalid="@(Failed("contact") ? "true" : null)"
-                           aria-describedby="@(Failed("contact") ? "cf-contact-err" : null)" />
-                    @if (Failed("contact"))
-                    {
-                        <p id="cf-contact-err" class="rq-err"><span class="rq-err-mark" aria-hidden="true">!</span>@L["Conversion.Req.ErrorContact"]</p>
-                    }
-                </div>
-
-                <h2 class="rq-next-title">@L["Conversion.Req.NextTitle"]</h2>
-                <ol class="rq-next">
-                    <li>@L["Conversion.Req.Next1"]</li>
-                    <li>@L["Conversion.Req.Next2"]</li>
-                    <li>@L["Conversion.Req.Next3"]</li>
-                </ol>
-
-                <p class="rq-consent">@L["Conversion.Req.Consent"]</p>
-
-                <div class="rq-dock">
-                    <button id="cf-submit" class="rq-key" type="submit" data-submit-label="@L["Conversion.Req.Submit"]" data-loading-label="@L["Conversion.Submitting"]">
-                        <span class="cf-key-text">@L["Conversion.Req.Submit"]</span>
-                    </button>
-                </div>
-            </form>
-        }
-    }
-    else if (Done)
-    {
-        <div class="cf-done" role="status" data-track-event="generate_lead" data-track-source="conversion_form">
-            <div class="cf-done-mark" aria-hidden="true">
-                <FlowIcon Name="check" Size="24" />
-            </div>
-            <h1 class="cf-done-title">@L["Conversion.DoneTitle"]</h1>
-            <p class="cf-done-body">@L["Conversion.DoneBody"]</p>
-            <a class="cf-done-back" href="@PublicLanguage.HrefIn("/", Navigation)">@L["Conversion.BackHome"]</a>
+        <div class="rq-done" role="status" data-track-event="generate_lead" data-track-source="conversion_form">
+            <span class="rq-done-mark" aria-hidden="true"><FlowIcon Name="check" Size="28" /></span>
+            <h1 class="rq-done-title">@L["Conversion.Req.DoneTitle"]</h1>
+            <p class="rq-done-body">@L["Conversion.Req.DoneBody"]</p>
+        </div>
+        <div class="rq-dock">
+            <a class="rq-key" href="@PublicLanguage.HrefIn("/", Navigation)">@L["Conversion.Req.DoneBack"]</a>
         </div>
     }
     else
     {
-        <div class="cf-head">
-            <p class="cf-eyebrow">@L["Conversion.Eyebrow"]</p>
-            <h1 class="cf-title">@L["Conversion.Title"]</h1>
-            <p class="cf-sub">@L["Conversion.Subtitle"]</p>
+        <div class="rq-head">
+            <p class="rq-eyebrow">@L["Conversion.Req.Eyebrow"]</p>
+            <h1 class="rq-title">@L["Conversion.Req.Title"]</h1>
+            <p class="rq-sub">@L["Conversion.Req.Subtitle"]</p>
         </div>
 
-        <form id="cf-form" method="post" action="/public/conversion" class="cf-form" data-conversion-form>
-            <div class="cf-field @(Failed("name") ? "err" : null)">
-                <label for="cf-name">@L["Conversion.NameLabel"]</label>
-                <input id="cf-name" name="Name" value="@Name" required maxlength="200"
-                       autocomplete="name" placeholder="@L["Conversion.NamePlaceholder"]"
-                       aria-describedby="@(Failed("name") ? "cf-name-err" : null)" />
-                @if (Failed("name"))
+        @if (FailedFields.Count > 0)
+        {
+            <div class="rq-summary" role="alert">
+                <b>@SummaryLead</b>@(" ")
+                @for (var i = 0; i < FailedFields.Count; i++)
                 {
-                    <p id="cf-name-err" class="cf-err">@L["Conversion.ErrorName"]</p>
+                    <a href="#@FailedFields[i].Anchor">@FailedFields[i].Label</a>@(i < FailedFields.Count - 1 ? ", " : ".")
+                }
+            </div>
+        }
+
+        <form id="cf-form" method="post" action="/public/conversion" class="rq-form" data-conversion-form data-request-form>
+            <div id="cf-role" class="rq-roles" role="radiogroup" aria-label="@L["Conversion.Req.RoleLabel"]">
+                @foreach (var (value, label) in RoleOptions)
+                {
+                    <label class="rq-role">
+                        <input type="radio" name="Role" value="@value" checked="@(string.Equals(SelectedRole, value, StringComparison.Ordinal))" />
+                        <span>@label</span>
+                    </label>
                 }
             </div>
 
-            <div class="cf-field @(Failed("email") ? "err" : null)">
-                <label for="cf-email">@L["Conversion.EmailLabel"]</label>
-                <input id="cf-email" name="Email" type="email" value="@Email" required maxlength="256"
-                       autocomplete="email" placeholder="@L["Conversion.EmailPlaceholder"]"
-                       aria-describedby="@(Failed("email") ? "cf-email-err" : null)" />
-                @if (Failed("email"))
+            <div class="rq-field @(Failed("space") ? "err" : null)">
+                <label for="cf-space">@L["Conversion.Req.SpaceLabel"]</label>
+                <input id="cf-space" name="SpaceName" value="@Space" required maxlength="@FlowOS.Modules.Platform.Domain.Conversion.ConversionLead.MaxSpaceNameLength"
+                       autocomplete="organization" aria-invalid="@(Failed("space") ? "true" : null)"
+                       aria-describedby="@(Failed("space") ? "cf-space-err" : null)" />
+                @if (Failed("space"))
                 {
-                    <p id="cf-email-err" class="cf-err">@L["Conversion.ErrorEmail"]</p>
+                    <p id="cf-space-err" class="rq-err"><span class="rq-err-mark" aria-hidden="true">!</span>@L["Conversion.Req.ErrorSpace"]</p>
                 }
             </div>
 
-            <div class="cf-field @(Failed("city") ? "err" : null)">
-                <label for="cf-city">@L["Conversion.CityLabel"]</label>
-                <input id="cf-city" name="City" value="@City" required maxlength="200"
-                       autocomplete="address-level2" placeholder="@L["Conversion.CityPlaceholder"]"
-                       aria-describedby="cf-city-hint @(Failed("city") ? "cf-city-err" : null)" />
+            <div class="rq-field @(Failed("city") ? "err" : null)">
+                <label for="cf-city">@L["Conversion.Req.CityLabel"]</label>
+                <input id="cf-city" name="City" value="@City" required maxlength="@FlowOS.Modules.Platform.Domain.Conversion.ConversionLead.MaxCityLength"
+                       autocomplete="address-level2" aria-invalid="@(Failed("city") ? "true" : null)"
+                       aria-describedby="@(Failed("city") ? "cf-city-err" : null)" />
                 @if (Failed("city"))
                 {
-                    <p id="cf-city-err" class="cf-err">@L["Conversion.ErrorCity"]</p>
+                    <p id="cf-city-err" class="rq-err"><span class="rq-err-mark" aria-hidden="true">!</span>@L["Conversion.Req.ErrorCity"]</p>
                 }
             </div>
-            <p id="cf-city-hint" class="cf-hint">@L["Conversion.CityHint"]</p>
 
-            <fieldset class="cf-field cf-group">
-                <legend>@L["Conversion.DisciplineLabel"]</legend>
-                <div class="cf-chips">
-                    <label class="cf-chip">
-                        <input type="radio" name="Discipline" value="" checked="@string.IsNullOrEmpty(Discipline)" />
-                        <span>@L["Conversion.DisciplineNone"]</span>
-                    </label>
-                    @foreach (var option in DisciplineOptions)
-                    {
-                        <label class="cf-chip">
-                            <input type="radio" name="Discipline" value="@option" checked="@(string.Equals(Discipline, option, StringComparison.Ordinal))" />
-                            <span>@option</span>
-                        </label>
-                    }
-                </div>
-            </fieldset>
+            <div class="rq-field @(Failed("contact") ? "err" : null)">
+                <label for="cf-contact">@L["Conversion.Req.ContactLabel"]</label>
+                <input id="cf-contact" name="Contact" required maxlength="64" autocomplete="off"
+                       placeholder="@L["Conversion.Req.ContactPlaceholder"]" aria-invalid="@(Failed("contact") ? "true" : null)"
+                       aria-describedby="@(Failed("contact") ? "cf-contact-err" : null)" />
+                @if (Failed("contact"))
+                {
+                    <p id="cf-contact-err" class="rq-err"><span class="rq-err-mark" aria-hidden="true">!</span>@L["Conversion.Req.ErrorContact"]</p>
+                }
+            </div>
 
-            <div class="cf-dock">
-                <button id="cf-submit" type="submit" data-submit-label="@L["Conversion.Submit"]" data-loading-label="@L["Conversion.Submitting"]">
-                    <span class="cf-key-icon" aria-hidden="true"><FlowIcon Name="check" Size="15" /></span>
-                    <span class="cf-key-text">@L["Conversion.Submit"]</span>
+            <h2 class="rq-next-title">@L["Conversion.Req.NextTitle"]</h2>
+            <ol class="rq-next">
+                <li>@L["Conversion.Req.Next1"]</li>
+                <li>@L["Conversion.Req.Next2"]</li>
+                <li>@L["Conversion.Req.Next3"]</li>
+            </ol>
+
+            <p class="rq-consent">@L["Conversion.Req.Consent"]</p>
+
+            <div class="rq-dock">
+                <button id="cf-submit" class="rq-key" type="submit" data-submit-label="@L["Conversion.Req.Submit"]" data-loading-label="@L["Conversion.Submitting"]">
+                    <span class="cf-key-text">@L["Conversion.Req.Submit"]</span>
                 </button>
             </div>
         </form>
@@ -199,17 +116,12 @@
 @code {
     [SupplyParameterFromQuery(Name = "done")] private string? DoneFlag { get; set; }
     [SupplyParameterFromQuery(Name = "error")] private string? Error { get; set; }
-    [SupplyParameterFromQuery(Name = "name")] private string? Name { get; set; }
-    [SupplyParameterFromQuery(Name = "email")] private string? Email { get; set; }
     [SupplyParameterFromQuery(Name = "city")] private string? City { get; set; }
-    [SupplyParameterFromQuery(Name = "discipline")] private string? Discipline { get; set; }
 
     [SupplyParameterFromQuery(Name = "role")] private string? RoleParam { get; set; }
     [SupplyParameterFromQuery(Name = "space")] private string? Space { get; set; }
 
     private bool Done => DoneFlag == "1";
-
-    private bool OwnerRequest => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.ConversionOwnerRequest);
 
     // The board draws «Я власник» chosen; a retry keeps the role the visitor had picked.
     private string SelectedRole =>
@@ -253,16 +165,6 @@
             return string.Format(L[key].Value, n);
         }
     }
-
-    // The disciplines a public visitor picks from — a small curated set plus «Інше», not the full studio
-    // taxonomy (this is a low-friction public lead, not a profile). Localized labels, stored verbatim.
-    private string[] DisciplineOptions =>
-    [
-        L["Conversion.DisciplineYoga"],
-        L["Conversion.DisciplinePilates"],
-        L["Conversion.DisciplineCoaching"],
-        L["Conversion.DisciplineOther"],
-    ];
 
     private bool Failed(string field) =>
         !string.IsNullOrEmpty(Error)

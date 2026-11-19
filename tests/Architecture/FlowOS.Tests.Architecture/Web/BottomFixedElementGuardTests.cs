@@ -59,7 +59,6 @@ public sealed class BottomFixedElementGuardTests
         ["Components/Shared/FlowNotices.razor.css|.fn-toast"] = Kind.Banner,
 
         ["Components/Pages/Public/BookingPage.razor.css|.bk-sheet"] = Kind.OtherLayout,
-        ["Components/Pages/Public/ConversionFormPage.razor.css|.cf-dock"] = Kind.OtherLayout,
         ["Components/Pages/Public/ConversionFormPage.razor.css|.rq-dock"] = Kind.OtherLayout,
         ["Components/Pages/Public/FeedbackPage.razor.css|.fb-dock"] = Kind.OtherLayout,
         ["Components/Pages/Public/VenuelessBookingPage.razor.css|.vlb-sheet"] = Kind.OtherLayout,

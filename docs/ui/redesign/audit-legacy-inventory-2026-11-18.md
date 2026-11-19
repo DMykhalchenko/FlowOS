@@ -100,7 +100,7 @@ Summary: 2 MATCHES, 4 DIFFERS, 5 NO BOARD. For the NO BOARD and some DIFFERS row
 | Release.Calendar.FollowerDetail / StudentDetail | old per-role EventDetail branches | EventDetail L183–1644 | on |
 | Release.Shell.DesktopRail / MenuBoard | old header+dock, tile-grid launcher | MainLayout, FlowDock, LauncherSheet, FlowRail | on |
 | Release.Menu.OwnPages | «Плани навчання», «Мої викладачі» as settings categories | LearningPathsPage, MyTeachersPage, SettingsPage | off |
-| Release.Conversion.OwnerRequest | old form | ConversionFormPage L36 | on |
+| ~~Release.Conversion.OwnerRequest~~ | ~~old form~~ | removed (layer 6b) | — |
 | Release.Attendance.WhoCameSheet | old Present/Absent rows | EventDetail ~L4945 | on |
 | Release.Feed.ClassRow | person-focus FlowCard for classes | FlowCard L13,L37 | on |
 | Release.Practitioner.DisciplinesBoard | flat chip list | SettingsPage L178 | on |
