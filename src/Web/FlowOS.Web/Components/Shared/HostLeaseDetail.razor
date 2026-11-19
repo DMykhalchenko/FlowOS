@@ -40,17 +40,23 @@
            GranteeDisplayName empty (and vice versa), so naming the wrong one renders the fallback label. *@
         @* #6328 — the name opens the counterparty's public page when it has one the reader may open
            (EventDetail's #4801 shape); otherwise it stays text rather than a link the page would refuse. *@
-        <h1 class="hld-hero-title">
-            @if (CounterpartyHref is { } href)
-            {
-                <a class="hld-hero-title-link" href="@href">@CounterpartyName</a>
-            }
-            else
-            {
-                @CounterpartyName
-            }
-        </h1>
-        <div class="hld-hero-sub">@HostLeaseStateFormatter.Window(Lease, StudioTime)</div>
+        <div class="hld-hero-id">
+            <span class="hld-av" aria-hidden="true">@Initials</span>
+            <span class="hld-hero-tx">
+                <h1 class="hld-hero-title">
+                    @if (CounterpartyHref is { } href)
+                    {
+                        <a class="hld-hero-title-link" href="@href">@CounterpartyName</a>
+                    }
+                    else
+                    {
+                        @CounterpartyName
+                    }
+                </h1>
+                @* The state is the last word of the sub-line, not a badge under the rows (boards HostLeaseDetail*, D52-D1). *@
+                <span class="hld-hero-sub">@HostLeaseStateFormatter.WindowShort(Lease, StudioTime, NowUtc) · @HostLeaseStateFormatter.StateLine(Lease, NowUtc, IsGrantee)</span>
+            </span>
+        </div>
     </header>
 
     @* #6315 — the lease's RECORD: the rate with its unit, then one row per instant the aggregate
@@ -91,16 +97,21 @@
                day: the same day the hero's window ends on, which is the only date that cannot contradict it. *@
             <div class="hld-row">
                 <span class="hld-row-tx">@AdminLocalizer["State.HostLease.Expired"]</span>
-                <span class="hld-row-rt">@HostLeaseStateFormatter.LastDay(Lease, StudioTime)</span>
+                <span class="hld-row-rt">@Day(Lease.EffectiveToUtc.AddSeconds(-1))</span>
             </div>
         }
     </div>
 
-    @* #6726 — the sheet grammar: the lease's state is ONE outlined badge under the record rows, not something the rows imply.
-       The dated «Завершено» / «Строк минув» row stays: it says WHEN, the badge says WHAT STATE now. *@
-    <div class="hld-badges">
-        <span class="hld-badge hld-badge--@StatusTone" role="status">@HostLeaseStateFormatter.StatusLabel(Lease, NowUtc)</span>
-    </div>
+    @* The lease's state is in the hero's sub-line; the dated «Завершено» / «Строк минув» row above says WHEN. *@
+    @if (IsProposed && !IsGrantee)
+    {
+        @* A proposed lease authorised nothing yet (HostLeaseDetailProposed). *@
+        <p class="hld-note">@AdminLocalizer["HostLease.ProposedNote"]</p>
+    }
+    else if (IsProposed && IsGrantee)
+    {
+        <p class="hld-note">@OfferNote</p>
+    }
 
     @if (_ending && !IsTerminal && !IsGrantee)
     {
@@ -113,7 +124,7 @@
             @* Ending stops authorising the NEXT create and touches nothing already created (DEC-098,
                #4544). Said here, at the moment of the decision, so a landlord does not infer that
                ending a lease unwinds a month of classes already on the schedule. *@
-            <p class="hld-note">@AdminLocalizer["HostLease.EndNote"]</p>
+            <p class="hld-note">@AdminLocalizer["HostLease.EndNote", CounterpartyFirstName]</p>
         </div>
     }
 
@@ -272,15 +283,6 @@
     // exclusive, so the lease is expired AT EffectiveToUtc, not a second after it.
     private bool IsExpired => IsActive && NowUtc >= Lease.EffectiveToUtc;
 
-    // Proposed → waiting on the grantee; Active and in its window → good; everything over (expired, ended, declined,
-    // withdrawn) → full ink.
-    private string StatusTone => Lease.Status switch
-    {
-        "Proposed" => "wait",
-        "Active" when !IsExpired => "ok",
-        _ => "term",
-    };
-
     // A lease that was never accepted authorised nothing, and a free one raises no charges by design
     // (DEC-096 — the absence of a charge IS the record of a free grant): either way the charges cannot say
     // what it was used for, and a row of zeros would read as "unused" rather than "not measured this way".
@@ -313,12 +315,36 @@
         ? null
         : DomainErrorLocalizer.TryLocalize(Lease.EndReasonCode, out var sentence) ? sentence : Lease.EndReasonCode;
 
-    private string Day(DateTimeOffset utc) => HostLeaseStateFormatter.Day(utc, StudioTime);
+    private string Day(DateTimeOffset utc) => HostLeaseStateFormatter.DayLong(utc, StudioTime, NowUtc);
+
+    private string Initials
+    {
+        get
+        {
+            var parts = CounterpartyName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return parts.Length == 0 ? string.Empty : string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+        }
+    }
+
+    // The boards name the other party by the first word of the name in the two sentences that speak about them («Оксана ще не відповіла», «Нові Марія поставити не зможе»).
+    private string CounterpartyFirstName => CounterpartyName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? CounterpartyName;
+
+    // What accepting allows and what it costs (HostLeaseDetailOffer): the hall, or any hall of the space; a free lease says so instead of a price.
+    private string OfferNote
+    {
+        get
+        {
+            var where = AdminLocalizer[string.IsNullOrWhiteSpace(Lease.HallName) ? "HostLease.OfferInAnyHall" : "HostLease.OfferInHall"].Value;
+            return Lease.RateKopecks == 0
+                ? AdminLocalizer["HostLease.OfferNoteFree", where].Value
+                : AdminLocalizer["HostLease.OfferNote", where, AdminMoneyDisplay.Format(Lease.RateKopecks)].Value;
+        }
+    }
 
     // The date, then — on a paid lease, once the rent handler recorded it — the class's charge and its state.
     private string ClassSubLine(LeaseClassDto c)
     {
-        var date = StudioTime.ToDisplay(c.StartUtc).ToString("dddd, d MMMM");
+        var date = StudioTime.ToDisplay(c.StartUtc).ToString("ddd, d MMM");
         var state = c.ChargeStatus switch
         {
             "Settled" => AdminLocalizer["HostLease.ClassCharge.Settled"].Value,

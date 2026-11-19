@@ -65,10 +65,11 @@ Actions morph the nav-dock via `ShellDockState`, like every §6b sibling — no 
 
 ## Sheet grammar (#6726)
 
-Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721). The hero is unchanged: the hall (ctx), the counterparty (title — a link when they have a public page, #6328) and the window (sub).
+Boards `HostLeaseDetail`, `HostLeaseDetailProposed`, `HostLeaseDetailOffer`, `HostLeaseDetailEnd` and their `Desk*` pair (D52-D1, owner 2026-11-19; #10957): the money family's sheet (`DebtDetail`).
 
-- **The state is ONE badge**, under the record rows and above the end-reason field / use block: «Пропозиція» (**wait**) · «Діє» (**ok**) · «Строк минув», «Завершено», «Відхилено», «Відкликано» (**term**), from `HostLeaseStateFormatter.StatusLabel`. Expiry is a read (DEC-098), so an Active lease past its window reads «Строк минув» in full ink.
-- **The record rows are labelled facts** — Ціна · Запропоновано · Прийнято, plus the dated terminal row («Завершено» with its reason as the row's sub-line, or «Строк минув» with the window's last day). The dated row says *when*; the badge says *what state now*. The use-block rows (Занять · Нараховано · shares) take the same label tone.
+- **The hero** is the hall (or «вся студія») as the eyebrow, then a 40 px initials circle with the counterparty's name (a link when they have a public page) and the **sub-line «window · state»**: «15 жовт. — 15 січ. · діє» (the year only when it is not the current one). The state is the last word of the sub-line — «діє» · «чекає відповіді» (the landlord's proposed lease) · «пропонують вам» (the teacher's offer) · «строк минув» · «відхилено» · «відкликано» · «завершено» — **there is no badge** (the one-badge grammar of #6721 is retired for this sheet). Expiry is a read (DEC-098).
+- **The record rows are labelled facts** — Ставка («300 ₴ за заняття» or «безкоштовно») · Запропоновано · Прийнято, plus the dated terminal row («Завершено» with its reason as the row's sub-line, or «Строк минув» with the window's last day). A date is «2 жовтня», and a moment of today «сьогодні, 10:14». «Використання» (only an accepted paid lease): «Занять за дозволом», «Нараховано» and the shares; then the first five classes, a row opens the class.
+- **A proposed lease** says one line under the rows: until it is accepted the permission opens nothing (the landlord's side, without the name — it is in the hero and names are not declined, owner 2026-11-19); **the teacher's offer** says what accepting allows («в цьому залі» or «в будь-якому залі цього простору») and what it costs («За кожне заняття простір нарахує …», or «Це безкоштовно.»). **The end step** asks «Причина» and says the classes already placed stay and that the grantee cannot place new ones.
 - **The classes list keeps its icon rows** — each opens a class, so it is a control, not a fact (grammar rule 3).
 - The end-reason field is a form line and is unchanged.
 
