@@ -221,7 +221,7 @@ public sealed class BookingHostNotifiedNotificationHandlerTests
         Assert.All(linked.Attempted, a => Assert.Equal(
             $"/me/event/{linkedSlot.Id.Value}", a.Parameters[NotificationParameterKeys.TargetRoute]));
         Assert.All(host.Attempted, a => Assert.Equal(
-            $"/me/feed?group={FeedGroupPolicy.BookingsId}&item={hostBooking}", a.Parameters[NotificationParameterKeys.TargetRoute]));
+            $"/me/feed?group={FeedGroupPolicy.StudioId}&event={hostSlot.Id.Value}", a.Parameters[NotificationParameterKeys.TargetRoute]));
 
         // The collaborating instructor's route must not be the tenant-scoped one: their tenant is not the
         // notification's, so that cell would show them their OWN studio's bookings (#4132/#4135).
