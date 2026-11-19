@@ -13,8 +13,8 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // keep reading as settled against a price that no longer applies. A move UP needs nothing further here:
 // the restated AmountDueKopecks reopens the Pay key on its own (OutstandingKopecks/CanOpenCheckout). A
 // move DOWN records the overpayment as an explicit CreditOwed line rather than absorbing it in silence —
-// that is the only settlement row minted here, and only when the order was actually settled before the
-// repoint (an unsettled order moving to a cheaper class simply owes less, nothing is owed BACK).
+// that is the only settlement row minted here, and only for money actually held beyond the new price (an
+// order that has not yet paid that much simply owes less, nothing is owed BACK — #10905 M12).
 //
 // #4638 — no ClientId parameter. The handler bills any CreditOwed row under order.ClientId, the order's
 // OWN authoritative payer, rather than trust a caller-supplied one: RescheduleClient's only candidate was
@@ -59,7 +59,6 @@ public sealed class RepointOrderSubjectHandler
             .ConfigureAwait(false);
 
         var lines = settlements.Select(SettlementLine.From).ToList();
-        var wasSettled = order.IsSettled(lines);
 
         var now = DateTimeOffset.UtcNow;
         var newAmountDue = command.PriorSubjectListPriceKopecks is { } priorList
@@ -67,22 +66,33 @@ public sealed class RepointOrderSubjectHandler
             : command.NewAmountDueKopecks;
         var result = order.RepointSubject(command.ToSubjectRef, newAmountDue, command.NewDescription, now);
 
-        // A cheaper class after the order was already settled: the drop is money the studio is holding
-        // for a class the student no longer owes the full amount for. Record it — an unsettled order
-        // moving to a cheaper class simply owes less, nothing is owed back.
-        if (wasSettled && result.DeltaKopecks < 0)
+        // A cheaper class: whatever the studio is holding beyond the NEW price is money it now owes back, and it must be recorded rather than absorbed.
+        // That is the money received (CreditOwed rows never count towards it, so the figure is the same before and after a credit is minted) minus the
+        // new price, minus the credit an earlier move already recorded for the same money — #10905 (audit M12): it used to be minted only when the
+        // order had been FULLY settled before the move, so a partly paid order moved below what had already been paid was over-settled with no credit and
+        // no alert. An unsettled order moving to a cheaper class still owes less and is owed nothing back: nothing was received beyond the new price.
+        if (result.DeltaKopecks < 0)
         {
-            var credit = Payment.Create(
-                command.TenantId,
-                order.Id,
-                order.ClientId,
-                command.ToSubjectRef,
-                -result.DeltaKopecks,
-                $"{command.NewDescription} — credit owed from reschedule",
-                SettlementKind.CreditOwed);
+            var heldBeyondPrice = -order.OutstandingKopecks(lines);
+            var alreadyCredited = settlements
+                .Where(p => p.Kind is SettlementKind.CreditOwed && p.Status is PaymentStatus.Accepted or PaymentStatus.Completed)
+                .Sum(p => p.AmountKopecks);
+            var credited = heldBeyondPrice - alreadyCredited;
 
-            credit.Accept("reschedule-credit", now);
-            await _payments.AddAsync(credit, cancellationToken).ConfigureAwait(false);
+            if (credited > 0)
+            {
+                var credit = Payment.Create(
+                    command.TenantId,
+                    order.Id,
+                    order.ClientId,
+                    command.ToSubjectRef,
+                    credited,
+                    $"{command.NewDescription} — credit owed from reschedule",
+                    SettlementKind.CreditOwed);
+
+                credit.Accept("reschedule-credit", now);
+                await _payments.AddAsync(credit, cancellationToken).ConfigureAwait(false);
+            }
         }
 
         // IOrderRepository and IPaymentRepository share one PaymentsDbContext (see OrderRepository /

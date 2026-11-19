@@ -13,6 +13,7 @@ namespace FlowOS.Tests.Unit.Payments.Application;
 // overpayment as an explicit CreditOwed line rather than letting it disappear.
 public sealed class RepointOrderSubjectHandlerTests
 {
+    private static readonly DateTimeOffset Paid = new(2026, 11, 19, 12, 0, 0, TimeSpan.Zero);
     private static readonly TenantId Tenant = TenantId.New();
     private static readonly PaymentClientId Client = PaymentClientId.ForCrmClient(Guid.NewGuid());
 
@@ -99,6 +100,68 @@ public sealed class RepointOrderSubjectHandlerTests
         // bills, so a caller re-deriving a payer from the reschedule actor cannot rebill it under a
         // different identity space.
         Assert.Equal(order.ClientId, credit.ClientId);
+    }
+
+    // #10905 (audit M12) — the credit was minted only when the order had been fully settled before the move, so a PARTLY paid order moved to a class
+    // cheaper than what was already paid was over-settled with no credit and no alert. The line is the money held beyond the new price, whatever the order
+    // looked like before.
+    [Theory]
+    [InlineData(30_000, 25_000, 40_000, 5_000)]
+    [InlineData(35_000, 20_000, 40_000, 15_000)]
+    public async Task Repoint_ToAClassCheaperThanWhatWasAlreadyPaid_OnAPartlyPaidOrder_RecordsTheOverpaymentAsCredit(
+        long paid, long newPrice, long oldPrice, long expectedCredit)
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: oldPrice);
+        var charge = Payment.Create(Tenant, order.Id, Client, "booking-a", paid, "class");
+        charge.MarkCompleted("{}", Paid);
+        payments.Seed(charge);
+
+        await new RepointOrderSubjectHandler(orders, payments)
+            .HandleAsync(Command("booking-a", "booking-b", newPrice), CancellationToken.None);
+
+        var settlements = await payments.GetByOrderAsync(order.Id, Tenant, CancellationToken.None);
+        var credit = Assert.Single(settlements, p => p.Kind == SettlementKind.CreditOwed);
+        Assert.Equal(expectedCredit, credit.AmountKopecks);
+    }
+
+    // The control for the above: a partly paid order moved to a class that still costs more than was paid owes the difference — nothing is held over.
+    [Fact]
+    public async Task Repoint_OnAPartlyPaidOrder_ToAClassStillDearerThanWhatWasPaid_RecordsNoCredit()
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 40_000);
+        var charge = Payment.Create(Tenant, order.Id, Client, "booking-a", 20_000, "class");
+        charge.MarkCompleted("{}", Paid);
+        payments.Seed(charge);
+
+        await new RepointOrderSubjectHandler(orders, payments)
+            .HandleAsync(Command("booking-a", "booking-b", 30_000), CancellationToken.None);
+
+        Assert.DoesNotContain(await payments.GetByOrderAsync(order.Id, Tenant, CancellationToken.None), p => p.Kind == SettlementKind.CreditOwed);
+    }
+
+    // A second move down must credit only what the FIRST one had not: the earlier CreditOwed row documents money that never moved, so counting the
+    // whole overpayment again would owe the client the same kopecks twice.
+    [Fact]
+    public async Task Repoint_ASecondTimeToAnEvenCheaperClass_CreditsOnlyTheNewDifference()
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 40_000);
+        var charge = Payment.Create(Tenant, order.Id, Client, "booking-a", 40_000, "class");
+        charge.MarkCompleted("{}", Paid);
+        payments.Seed(charge);
+        var handler = new RepointOrderSubjectHandler(orders, payments);
+
+        await handler.HandleAsync(Command("booking-a", "booking-b", 25_000), CancellationToken.None);
+        await handler.HandleAsync(Command("booking-b", "booking-c", 20_000), CancellationToken.None);
+
+        var credits = (await payments.GetByOrderAsync(order.Id, Tenant, CancellationToken.None))
+            .Where(p => p.Kind == SettlementKind.CreditOwed).OrderBy(p => p.AmountKopecks).ToList();
+        Assert.Equal([5_000, 15_000], credits.Select(c => c.AmountKopecks));
     }
 
     // The control: an UNSETTLED order moving to a cheaper class simply owes less. Nothing is owed BACK,
