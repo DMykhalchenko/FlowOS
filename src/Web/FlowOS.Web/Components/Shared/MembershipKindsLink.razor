@@ -2,16 +2,15 @@
 @using FlowOS.Web.Settings
 @inject IStringLocalizer<PublicResource> Localizer
 
-@* The last row of the «Абонементи» cell (board Memberships, D52-M3): the catalogue of membership kinds lives in the settings tree (#6955), so the cell only
-   points at it — «Види абонементів · N › у налаштуваннях». *@
+@* The last row of the «Абонементи» cell (board Memberships, D52-M3): «Види абонементів · N ›», a row of the list that scrolls with it (#10941). The catalogue of kinds
+   still lives in the settings tree (#6955) until its own menu route exists (D52-N17), so the row leads there without saying so — the board does not. *@
 <a class="mkl" href="@SettingsDeepLinks.MembershipPlansRoute">
     <span class="mkl-k">@Localizer["Feed.MembershipKinds"]</span>
     @if (Count is { } count)
     {
         <span class="mkl-n">· @count</span>
     }
-    <span class="mkl-where">@Localizer["Feed.MembershipKindsIn"]</span>
-    <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+    <span class="mkl-go"><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></span>
 </a>
 
 @code {
