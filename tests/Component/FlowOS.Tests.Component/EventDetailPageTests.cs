@@ -4735,6 +4735,39 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Confirm"));
     }
 
+    // #10828 (layer 1b) — the step has no body of its own, so the booked student's sheet of the boards BookedSheet stays under it: the class's head and the facts, not the hero and the
+    // teacher's head of the earlier body. The control is the same sheet outside the step (the next test), which draws the same head.
+    [Fact]
+    public void CancelStep_OfABookedStudent_KeepsTheBookedSheet_NotTheEarlierHeroBody()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid());
+        UseTransfer([]);
+
+        var cut = RenderAsStudentWithIntent(id, EventDetailIntent.Cancel);
+
+        cut.WaitForAssertion(() => Assert.Contains(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label == "Confirm"));
+        Assert.Single(cut.FindAll("[data-testid='ev-booked-head']"));
+        Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-facts']"));
+        Assert.Empty(cut.FindAll(".ev-hero"));
+    }
+
+    [Fact]
+    public void NoStep_OfABookedStudent_DrawsTheSameBookedSheet()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid());
+        UseTransfer([]);
+
+        var cut = RenderAsStudentWithIntent(id, EventDetailIntent.None);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='ev-booked-head']")));
+        Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-facts']"));
+        Assert.Empty(cut.FindAll(".ev-hero"));
+    }
+
     [Fact]
     public void CancelIntent_WithoutABooking_StaysOnThePlainView()
     {

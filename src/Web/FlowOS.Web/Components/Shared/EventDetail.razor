@@ -2085,9 +2085,14 @@ else if (payOptions.Length == 1)
     // from the start onward.
     private static DateTimeOffset CancelClockUtc => DateTimeOffset.UtcNow;
 
-    // #7479 — the booked sheet's facts: the viewer holds a booking on a class that has not begun, and no step of the sheet is open.
+    // #7479 — the booked sheet's facts: the viewer holds a booking on a class that has not begun, and no step of the sheet is open — except her own cancellation (below).
     private bool BookedFactsShown =>
-        _model is not null && _myBookingId is not null && _step == Step.None && !IsDraftClass && CancelClockUtc < _model.StartUtc;
+        _model is not null && _myBookingId is not null && (_step == Step.None || BookedCancelStep) && !IsDraftClass && CancelClockUtc < _model.StartUtc;
+
+    // #10828 (layer 1b, the owner 2026-11-19) — the booked student's own cancellation asks nothing (#9045), so the step has no body of its own: her sheet stays the sheet of the boards
+    // BookedSheet / BookedSheetLate under the window caption, and the dock says «Назад» and the confirmation. Without this the step drew the hero, the teacher's head and the card
+    // «Початок / Тривалість / Записані» of the earlier body. A host or a leader who holds a booking of her own has her own view and no board of this step.
+    private bool BookedCancelStep => _step == Step.Cancel && !OwnerRole && !FollowerRole;
 
     // The person's own cancellation of the booking, as ONE key for both docks (a studio class and a class with no studio): worded «без повернення» once the window has
     // passed (D26-K4), null when the class has begun. Kept in one place so the old confirmation shape (DockKeyKind.Danger, D41-F6a) is not spread any further.
