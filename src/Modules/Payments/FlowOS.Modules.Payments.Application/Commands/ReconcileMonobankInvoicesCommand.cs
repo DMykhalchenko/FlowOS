@@ -468,12 +468,12 @@ public sealed class ReconcileMonobankInvoicesHandler
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            // #10905 — logged with what identifies the entry, then rethrown: the outer sweep logs the failure and the entry stays Pending for the next
+            // tick, exactly as before. A transient key or store error must not discard a genuine settlement, so nothing is marked failed here.
             _logger.LogError(
-                ex, "Queued Monobank callback {QueuedId} for invoice {InvoiceId} (payment {PaymentId}, tenant {TenantId}) could not be decrypted; discarding.",
+                ex, "Queued Monobank callback {QueuedId} for invoice {InvoiceId} (payment {PaymentId}, tenant {TenantId}) could not be decrypted; left pending for the next sweep.",
                 queued.Id, queued.MonobankInvoiceId.Value, payment.Id, payment.TenantId.Value);
-            queued.MarkVerificationFailed(now);
-            await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return 0;
+            throw;
         }
 
         // The queue defers verification, it never weakens it — same call, same arguments a live
