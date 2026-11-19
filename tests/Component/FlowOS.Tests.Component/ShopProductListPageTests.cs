@@ -258,6 +258,8 @@ public sealed class ShopProductListPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=shop-order-panel]")));
         Assert.Empty(cut.FindAll("[data-testid=shop-order-panel-confirm]"));
+        // The step left the dock empty on its way out: the panel's own keys are back, or the panel can only be closed by the scrim.
+        cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Role == DockRoles.ConfirmOpener));
         await _shop.DidNotReceiveWithAnyArgs().CancelOrderAsync(default, default, default);
         Assert.Equal(2, cut.FindAll("[data-testid=shop-order]").Count);
     }

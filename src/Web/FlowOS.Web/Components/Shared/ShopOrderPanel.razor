@@ -99,9 +99,12 @@
         return Task.CompletedTask;
     }
 
+    // «Назад» and Esc of the step: the step took the dock and leaves it empty on its way out (the dock is not a stack), so the panel enters it again with its own keys — Replace on the old token would be a no-op.
     private Task LeaveConfirm()
     {
         _confirming = false;
+        _token = 0;
+        RefreshKeys();
         return Task.CompletedTask;
     }
 
