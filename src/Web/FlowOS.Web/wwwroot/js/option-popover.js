@@ -11,6 +11,12 @@ export function isDesktop() {
     return window.matchMedia?.('(min-width: 600px)').matches === true;
 }
 
+// D52-D1: a window never opens a window from 1024px up — the wizard's choice list (#10933) is a popover there and the
+// phone sheet below it, so it asks this line rather than the 600px one above.
+export function isWide() {
+    return window.matchMedia?.('(min-width: 1024px)').matches === true;
+}
+
 // A Blazor handler cannot cancel a default per key (the decision would arrive after the browser had acted), so the
 // keys are named here: an arrow must not scroll the page, Home/End must not move the caret, Enter must not submit
 // the form the picker sits in, Escape must not clear a type=search field. Blazor still receives every event.
@@ -77,12 +83,12 @@ export function unplace(token) {
 }
 
 // A press anywhere outside `root` closes the popover. pointerdown, not click: the press that opened it has ended.
-export function watchOutside(token, root, dotnet) {
+export function watchOutside(token, root, dotnet, ignore) {
     if (!root) return;
     unwatchOutside(token);
     const handler = e => {
         if (!root.isConnected) { unwatchOutside(token); return; }
-        if (root.contains(e.target)) return;
+        if (root.contains(e.target) || ignore?.contains?.(e.target)) return;
         // A component disposed under us rejects the call: that is the end of this watch.
         dotnet.invokeMethodAsync('CloseFromOutside')?.catch?.(() => unwatchOutside(token));
     };

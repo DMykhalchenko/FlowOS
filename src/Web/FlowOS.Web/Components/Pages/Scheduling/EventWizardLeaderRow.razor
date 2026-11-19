@@ -8,10 +8,10 @@
    circle) before an «інструктор» (no account, DEC-031, a dashed circle), the role on the right, a tick on the current one, «+ Додати інструктора» at the foot and the dock «Назад · Обрати». The two
    words are never mixed (D21-N1). The row holds no state but the open sheet; the choice goes up through OnSelect, the add through OnAdd (the page owns the quick-add sheet and the tenant). *@
 
-<EventWizardPickRow Label="@Shared["Wizard.Who.Teacher"].Value" Choice="Current" Placeholder="@Shared["Wizard.Who.LeaderPick"].Value" OnOpen="Open" />
+<EventWizardPickRow Label="@Shared["Wizard.Who.Teacher"].Value" Choice="Current" Placeholder="@Shared["Wizard.Who.LeaderPick"].Value" Expanded="_open" OnOpen="Toggle" @ref="_row" />
 @if (_open)
 {
-    <EventWizardChoiceSheet Title="@Shared["Wizard.Who.LeaderSheet"].Value" Choices="Choices" SelectedId="@Selected?.Id.ToString()" EmptyText="@Shared["Wizard.Who.TeachersEmpty"].Value"
+    <EventWizardChoiceSheet Anchor="_row.Button" Title="@Shared["Wizard.Who.LeaderSheet"].Value" Choices="Choices" SelectedId="@Selected?.Id.ToString()" EmptyText="@Shared["Wizard.Who.TeachersEmpty"].Value"
                             FooterAction="@(OnAdd.HasDelegate ? EventCallback.Factory.Create(this, AddAsync) : default)" FooterText="@Shared["Wizard.Who.AddInstructor"].Value"
                             OnChosen="PickAsync" OnClose="Close" />
 }
@@ -27,6 +27,7 @@
     [Parameter] public EventCallback OnAdd { get; set; }
 
     private bool _open;
+    private EventWizardPickRow _row = default!;
 
     // Teachers before instructors, as the board orders them; the order inside each group is the roster's.
     private IReadOnlyList<WizardChoice> Choices =>
@@ -38,7 +39,7 @@
         ? new WizardChoice(leader.Id.ToString(), leader.DisplayName, Shared["Wizard.Who.RoleInstructor"].Value, WizardAvatar.Dashed)
         : new WizardChoice(leader.Id.ToString(), leader.DisplayName, Shared["Wizard.Who.RoleTeacher"].Value, WizardAvatar.Person, leader.AvatarUrl);
 
-    private void Open() => _open = true;
+    private void Toggle() => _open = !_open;
 
     private void Close() => _open = false;
 

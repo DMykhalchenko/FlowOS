@@ -26,10 +26,10 @@
 
 @if (_visible)
 {
-    <EventWizardPickRow Label="@Shared["EventMode.Label"].Value" Choice="Current" ShowRole="true" OnOpen="Open" />
+    <EventWizardPickRow Label="@Shared["EventMode.Label"].Value" Choice="Current" ShowRole="true" Expanded="_open" OnOpen="Toggle" @ref="_row" />
     @if (_open)
     {
-        <EventWizardChoiceSheet Title="@Shared["Wizard.Organiser.Sheet"].Value" Choices="_choices" SelectedId="@Current.Id" OnChosen="Chosen" OnClose="Close" />
+        <EventWizardChoiceSheet Anchor="_row.Button" Title="@Shared["Wizard.Organiser.Sheet"].Value" Choices="_choices" SelectedId="@Current.Id" OnChosen="Chosen" OnClose="Close" />
     }
 }
 
@@ -61,6 +61,7 @@
     private IReadOnlyList<RequestableStudio> _requestable = [];
     private bool _visible;
     private bool _open;
+    private EventWizardPickRow _row = default!;
     private bool _read;
 
     protected override async Task OnParametersSetAsync()
@@ -134,7 +135,7 @@
         }
     }
 
-    private void Open() => _open = true;
+    private void Toggle() => _open = !_open;
 
     private void Close() => _open = false;
 

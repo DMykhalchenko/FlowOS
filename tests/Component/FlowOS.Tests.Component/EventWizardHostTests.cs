@@ -159,7 +159,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         var sheet = cut.FindComponent<EventWizardChoiceSheet>();
 
         await cut.InvokeAsync(() => ((IDisposable)cut.FindComponent<FlowWizardShell>().Instance).Dispose());
-        await cut.InvokeAsync(() => ((IDisposable)sheet.Instance).Dispose());
+        await cut.InvokeAsync(async () => await ((IAsyncDisposable)sheet.Instance).DisposeAsync());
 
         Assert.Null(Dock.Current);
     }
