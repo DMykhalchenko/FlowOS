@@ -131,6 +131,21 @@ public sealed class RefundByChosenWayTests
         Assert.Equal("payment.refund_requires_refund_owed", error.Message);
     }
 
+    // #10905 (audit B) — a provider that rejects a refund with an EMPTY failure code used to make the handler throw (`ThrowIfNullOrWhiteSpace` in
+    // MarkRefundRejected), after the provider call had already answered: `??` lets "" through. A blank code falls back to the generic one.
+    [Fact]
+    public async Task ARefundRejectedWithABlankFailureCode_IsRecordedAsRejected_NotAThrow()
+    {
+        var f = new Fixture(chosen: null, cashAccepted: true);
+        f.Provider.RefundAsync(Arg.Any<RefundReference>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedRejected, "")));
+
+        var result = await f.RefundAsync();
+
+        Assert.Equal(PaymentStatus.RefundFailed, result.Refund.Status);
+        Assert.Equal("provider_rejected", result.Refund.FailureCode);
+    }
+
     [Fact]
     public async Task CashRefund_IsRefusedForAnotherPayee()
     {

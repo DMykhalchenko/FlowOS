@@ -194,7 +194,7 @@ public sealed class SettleRefundHandler
                     original.MarkRefunded(reason, now);
                 break;
             case RefundOutcome.ConfirmedRejected:
-                attempt.MarkRefundRejected(result.FailureCode ?? "provider_rejected", now);
+                attempt.MarkRefundRejected(string.IsNullOrWhiteSpace(result.FailureCode) ? "provider_rejected" : result.FailureCode, now);
                 break;
             case RefundOutcome.Unknown:
                 // Ruling #6 — never retried inline and never guessed into a status. The row stays Pending

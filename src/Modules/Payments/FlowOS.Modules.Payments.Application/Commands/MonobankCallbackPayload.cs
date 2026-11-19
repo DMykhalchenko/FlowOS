@@ -51,21 +51,49 @@ public sealed record MonobankCallbackPayload(
             if (root.ValueKind != JsonValueKind.Object)
                 return false;
 
-            var invoiceId = root.TryGetProperty("invoiceId", out var invoiceIdEl) ? invoiceIdEl.GetString() ?? string.Empty : string.Empty;
-            var status = root.TryGetProperty("status", out var statusEl) ? statusEl.GetString() ?? string.Empty : string.Empty;
-            var failureCode = root.TryGetProperty("errCode", out var errCodeEl) ? errCodeEl.GetString() : null;
+            // #10905 (audit A, B10) — GetString() THROWS on a value that is not a string, and this body is read before the signature is checked by an
+            // anonymous caller: `{"status":1}` was a 500 (the platform-wide IP-ban hazard #4318 closed for non-JSON bodies). A number is read as its text, a
+            // null as nothing; an identifying field that is an object or an array makes the body unusable, an optional one is simply absent.
+            if (!TryReadScalar(root, "invoiceId", out var invoiceId) || !TryReadScalar(root, "status", out var status))
+                return false;
+
+            TryReadScalar(root, "errCode", out var failureCode);
 
             string? walletCardToken = null, walletId = null, walletStatus = null, walletMaskedPan = null;
             if (root.TryGetProperty("walletData", out var walletEl) && walletEl.ValueKind == JsonValueKind.Object)
             {
-                walletCardToken = walletEl.TryGetProperty("cardToken", out var cardTokenEl) ? cardTokenEl.GetString() : null;
-                walletId = walletEl.TryGetProperty("walletId", out var walletIdEl) ? walletIdEl.GetString() : null;
-                walletStatus = walletEl.TryGetProperty("status", out var walletStatusEl) ? walletStatusEl.GetString() : null;
-                walletMaskedPan = walletEl.TryGetProperty("maskedPan", out var maskedPanEl) ? maskedPanEl.GetString() : null;
+                TryReadScalar(walletEl, "cardToken", out walletCardToken);
+                TryReadScalar(walletEl, "walletId", out walletId);
+                TryReadScalar(walletEl, "status", out walletStatus);
+                TryReadScalar(walletEl, "maskedPan", out walletMaskedPan);
             }
 
+            invoiceId ??= string.Empty;
+            status ??= string.Empty;
             payload = new MonobankCallbackPayload(invoiceId, status, failureCode, walletCardToken, walletId, walletStatus, walletMaskedPan);
             return true;
+        }
+    }
+
+    // A missing or null property is «nothing» (true, null); a string or a number is its text (true); anything else (object, array, bool) is not a scalar (false).
+    private static bool TryReadScalar(JsonElement parent, string name, out string? value)
+    {
+        value = null;
+        if (!parent.TryGetProperty(name, out var element))
+            return true;
+
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.String:
+                value = element.GetString();
+                return true;
+            case JsonValueKind.Number:
+                value = element.GetRawText();
+                return true;
+            case JsonValueKind.Null:
+                return true;
+            default:
+                return false;
         }
     }
 }
