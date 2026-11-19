@@ -24,17 +24,20 @@ public static class MonobankCallbackApplier
         if (!hasPaymentStatus)
             return;
 
+        var previous = payment.Status;
         var outcome = MonobankInvoiceStatus.Apply(payment, status, failureCode, rawBody, now);
 
         if (outcome is MonobankStatusOutcome.Completed or MonobankStatusOutcome.SettledAfterFailure)
             ProviderReportedAmount.Flag(payment, MonobankCallbackPayload.ReadAmountKopecks(rawBody), now, logger, invoiceId);
 
-        // #10901 — every transition says which payment moved and why; the Failed / Expired / AlreadySettled / Completed outcomes used to log
-        // nothing, so how a payment became Failed could not be read back from the logs (prod 19.11, flowos-ops#2855).
+        // #10901/#10905 — every transition says which payment moved, from what to what, and why; the Failed / Expired / AlreadySettled /
+        // Completed outcomes used to log nothing, so how a payment became Failed could not be read back from the logs (prod 19.11,
+        // flowos-ops#2855). An outcome that changed nothing (a replay, a duplicate) says so: «Failed» alone reads as a new failure.
         if (outcome is MonobankStatusOutcome.Failed or MonobankStatusOutcome.Expired or MonobankStatusOutcome.AlreadySettled or MonobankStatusOutcome.Completed)
             logger.LogInformation(
-                "Monobank invoice {InvoiceId} reported {Status} for payment {PaymentId}: outcome {Outcome}, payment now {PaymentStatus}, failure code {FailureCode}.",
-                invoiceId, status, payment.Id, outcome, payment.Status, payment.FailureCode);
+                "Monobank invoice {InvoiceId} reported {Status} (errCode {ErrCode}) for payment {PaymentId} (order {OrderId}, tenant {TenantId}): outcome {Outcome}, {PreviousStatus} -> {PaymentStatus}{Changed}, stored failure code {FailureCode}.",
+                invoiceId, status, failureCode, payment.Id, payment.OrderId, payment.TenantId.Value, outcome, previous, payment.Status,
+                previous == payment.Status ? " (no change)" : string.Empty, payment.FailureCode);
 
         if (outcome is MonobankStatusOutcome.NonTerminal)
             logger.LogInformation(

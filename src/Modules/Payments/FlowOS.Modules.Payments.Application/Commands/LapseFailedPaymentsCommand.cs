@@ -50,6 +50,12 @@ public sealed class LapseFailedPaymentsHandler
             if (await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
             {
                 count++;
+
+                // #10905 — the lapse is what releases the seat and cancels the membership purchase downstream, so WHICH refused payment lapsed, when it
+                // was refused and with what code is the first thing asked afterwards. The invoice is the key to ask the provider about it.
+                _logger.LogInformation(
+                    "Payment {PaymentId} (order {OrderId}, tenant {TenantId}, provider {Provider}, invoice {InvoiceId}) lapsed {Grace} after it failed at {FailedAt} with {FailureCode}; unretried, so its consumers now release what it held (trigger: lapse sweep).",
+                    payment.Id, payment.OrderId, payment.TenantId.Value, payment.Provider, payment.MonobankInvoiceId?.Value, command.Grace, payment.FailedAt, payment.FailureCode);
             }
             else
             {
@@ -57,8 +63,8 @@ public sealed class LapseFailedPaymentsHandler
                 // moved this row past Failed between our read and our write. Not an error: left as that
                 // writer settled it.
                 _logger.LogInformation(
-                    "Payment {PaymentId} moved past Failed by another writer while the lapse sweep held it stale; left as settled.",
-                    payment.Id);
+                    "Payment {PaymentId} (tenant {TenantId}) moved past Failed by another writer while the lapse sweep held it stale; left as settled.",
+                    payment.Id, payment.TenantId.Value);
             }
         }
 
