@@ -48,26 +48,18 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    // #2659 — the types offered are the ones ACTUALLY DELIVERED, keyed exactly as the sender addresses them.
-    //
-    // The old tests asserted the disconnection itself: an actor-scoped recipient on the EMAIL channel, for
-    // `collaboration.invited`. Every field was wrong. `RequestNotificationHandler` DOES consult a preference
-    // before sending (`preference is null || preference.IsEnabled`) — it just never found the one this page
-    // wrote, because the sender uses `client:<id>` / Telegram / `booking.confirmed`. A test that demands the
-    // mismatch is a test that defends it.
     public void AClientOfTheStudio_IsOfferedTheNotificationsThatAreActuallyDelivered()
     {
-        var cut = RenderFor(teacher: false, isClient: true);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
 
         var labels = cut.Markup;
         Assert.Contains("Booking confirmed", labels);
         Assert.Contains("A seat freed up for you", labels);
 
-        // #2860 — booking.confirmed is Transactional (always-on, no toggle); the waitlist promotion is
-        // Operational (a live toggle). So the client sees no toggle for the Transactional row (its
-        // trailing slot never renders one — #5603), only live switches for the Operational rows: waitlist
-        // plus the three #5724 reminders (upcoming class, the two payment-abandoned stages) — four in all.
-        Assert.Equal(4, cut.FindAll(".ns-more:not([data-channel-menu])").Count);
+        // #2860 — booking.confirmed is Transactional (mandatory, no switch); the waitlist promotion is Operational
+        // (a live switch). Four switches in all: waitlist plus the three #5724 reminders (upcoming class, the two
+        // payment-abandoned stages).
+        Assert.Equal(4, cut.FindAll(".ns-list:not(.ns-digest) .asr [role=switch]").Count);
     }
 
     [Fact]
@@ -124,7 +116,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     // thing left that it claims.
     public void AStudentWithNoStudio_StillSeesNoSwitches()
     {
-        var cut = RenderFor(teacher: false, isClient: false);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: false);
 
         Assert.Empty(cut.FindAll(".ns-more:not([data-channel-menu])"));
     }
@@ -146,18 +138,19 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var actorId = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
 
-        var cut = RenderFor(teacher: false, isClient: true, actorId: actorId, tenantId: tenantId);
-        // #2860 — the client's one live toggle is the Operational waitlist row (booking.confirmed is now
-        // always-on and shows no checkbox). It is still the tenant-scoped Telegram write path this guards.
-        ToggleChannel(cut, "A seat freed up for you", NotificationChannel.Telegram, off: true);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true, actorId: actorId, tenantId: tenantId);
+        // #2860 — the client's live toggle is the Operational waitlist row (booking.confirmed is always-on). It is
+        // still the tenant-scoped Telegram write path this guards; the switch of the row writes every channel of it.
+        TypeSwitch(cut, "A seat freed up for you").Click();
 
         // The tenant comes from the CLIENT ROW, not from a claim — a student has no tenant claim at all, which
         // is why this page used to be empty for them (#2659).
-        Assert.Equal(FakeCrm.TenantIdValue, _client.LastSetTenantId);
-        Assert.Equal($"client:{ClientId}", _client.LastSetRecipientId);   // NOT actor:
-        Assert.Equal("telegram.waitlist.promoted", _client.LastSetNotificationType);
-        Assert.Equal(NotificationChannel.Telegram, _client.LastSetChannel); // NOT Email
-        Assert.False(_client.LastSetIsEnabled);
+        cut.WaitForAssertion(() => Assert.Contains(_client.SetCalls, c =>
+            c.TenantId == FakeCrm.TenantIdValue
+            && c.RecipientId == $"client:{ClientId}"   // NOT actor:
+            && c.Type == "telegram.waitlist.promoted"
+            && c.Channel == NotificationChannel.Telegram   // NOT Email
+            && !c.IsEnabled));
     }
 
     // #3645 — a Host holds the new booking.host_notified switch even though they are nobody's client and
@@ -306,7 +299,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void AClientOfTheStudio_GetsTheUpcomingClassReminderSwitch()
     {
-        var cut = RenderFor(teacher: false, isClient: true);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
 
         Assert.Contains("Upcoming class", cut.Markup);
     }
@@ -315,7 +308,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void AClientOfTheStudio_GetsBothPaymentAbandonedSwitches()
     {
-        var cut = RenderFor(teacher: false, isClient: true);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
 
         Assert.Contains("Your payment wasn't completed", cut.Markup);
         Assert.Contains("Your payment still isn't complete", cut.Markup);
@@ -341,11 +334,11 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var actorId = Guid.NewGuid();
 
-        var cut = RenderFor(teacher: false, isClient: true, actorId: actorId);
-        ToggleChannel(cut, "Upcoming class", NotificationChannel.Email, off: false);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true, actorId: actorId);
+        TypeSwitch(cut, "Upcoming class").Click();
 
-        Assert.Contains(_client.PlatformSetCalls, c =>
-            c.ActorId == actorId && c.Type == "booking.reminder.upcoming" && c.Channel == NotificationChannel.Email && c.IsEnabled);
+        cut.WaitForAssertion(() => Assert.Contains(_client.PlatformSetCalls, c =>
+            c.ActorId == actorId && c.Type == "booking.reminder.upcoming" && c.Channel == NotificationChannel.Email && !c.IsEnabled));
         Assert.Equal(Guid.Empty, _client.LastSetTenantId);
     }
 
@@ -355,16 +348,17 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void ClientTogglingThePaymentAbandonedReminder_SavesItAgainstTheStudio()
     {
-        var cut = RenderFor(teacher: false, isClient: true);
-        ToggleChannel(cut, "Your payment wasn't completed", NotificationChannel.Email, off: false);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
+        TypeSwitch(cut, "Your payment wasn't completed").Click();
 
         // The tenant comes from the CLIENT ROW (FakeCrm), not from a claim — same reasoning as
         // TogglingAPreference_WritesItWhereTheSenderWillLookForIt above.
-        Assert.Equal(FakeCrm.TenantIdValue, _client.LastSetTenantId);
-        Assert.Equal($"client:{ClientId}", _client.LastSetRecipientId);
-        Assert.Equal("payment.client_checkout_abandoned", _client.LastSetNotificationType);
-        Assert.Equal(NotificationChannel.Email, _client.LastSetChannel);
-        Assert.True(_client.LastSetIsEnabled);
+        cut.WaitForAssertion(() => Assert.Contains(_client.SetCalls, c =>
+            c.TenantId == FakeCrm.TenantIdValue
+            && c.RecipientId == $"client:{ClientId}"
+            && c.Type == "payment.client_checkout_abandoned"
+            && c.Channel == NotificationChannel.Email
+            && c.IsEnabled));
     }
 
     [Fact]
@@ -427,12 +421,11 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void TurningAPreferenceOn_RequestsBrowserPushPermission()
     {
-        var cut = RenderFor(teacher: false, isClient: true);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
         Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "flowosRequestPushPermission");
 
-        OpenMenu(cut, "A seat freed up for you");
-        cut.Find(".ns-menu-item[data-all]").Click();   // off
-        cut.Find(".ns-menu-item[data-all]").Click();   // back on
+        TypeSwitch(cut, "A seat freed up for you").Click();   // off
+        TypeSwitch(cut, "A seat freed up for you").Click();   // back on
 
         cut.WaitForAssertion(() => Assert.Single(JSInterop.Invocations, i => i.Identifier == "flowosRequestPushPermission"));
     }
@@ -442,9 +435,9 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void TurningAPreferenceOff_DoesNotRequestPushPermission()
     {
-        var cut = RenderFor(teacher: false, isClient: true);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
 
-        ToggleChannel(cut, "A seat freed up for you", NotificationChannel.Telegram, off: true);
+        TypeSwitch(cut, "A seat freed up for you").Click();
 
         cut.WaitForAssertion(() => Assert.False(_client.LastSetIsEnabled));
         Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "flowosRequestPushPermission");
@@ -476,32 +469,29 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     // category header's own "· always on" suffix too (owner ruling, chat 2026-09-17) — nothing on this
     // surface states the fact anymore, it is simply true.
     [Fact]
-    public void BookingConfirmed_IsAlwaysOn_WithNoToggle()
+    public void BookingConfirmed_IsMandatory_WithNoSwitch()
     {
-        var cut = RenderFor(teacher: false, isClient: true);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
 
-        // #7055 — groups are by topic now; the Transactional row sits under «Bookings» and has no menu.
+        // #7055 — groups are by topic now; the Transactional row sits under «Bookings» and says it is mandatory.
         Assert.DoesNotContain("Transactional", cut.Markup);
         Assert.Contains("Bookings", cut.Markup);
-        Assert.Empty(cut.FindAll(".ns-alwayson"));
-        Assert.DoesNotContain(cut.FindAll(".asr"), r => r.QuerySelector(".asr-title")?.TextContent == "Booking confirmed" && r.QuerySelector(".ns-more") is not null);
-        // The Operational rows toggle (waitlist plus the three #5724 reminders) — never one for
-        // booking.confirmed itself.
-        Assert.Equal(4, cut.FindAll(".ns-more:not([data-channel-menu])").Count);
+        var row = cut.FindAll(".asr").Single(r => r.QuerySelector(".asr-title")?.TextContent == "Booking confirmed");
+        Assert.Null(row.QuerySelector("[role=switch]"));
+        Assert.NotNull(row.QuerySelector(".ns-mandatory"));
+        // The Operational rows switch (waitlist plus the three #5724 reminders) — never one for booking.confirmed itself.
+        Assert.Equal(4, cut.FindAll(".ns-list:not(.ns-digest) .asr [role=switch]").Count);
     }
 
     // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. Disconnected, the
     // waitlist toggle is disabled and a connect hint appears (the setting is not lost — the channel is).
     [Fact]
-    public void AnUnconnectedTelegramChannel_DisablesTheMenuItem_AndMarksTheChannelNotConnected()
+    public void AnUnconnectedTelegramChannel_DisablesTheSwitch_AndMarksTheChannelNotConnected()
     {
-        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true, telegramConnected: false);
 
-        // #5724 added three more Operational rows to this audience (upcoming class, the two payment
-        // reminders) — all Email-primary, so none of them gate on Telegram. The waitlist row is the only
-        // one gated here; find it by its own title rather than assuming it is the only checkbox on screen.
-        OpenMenu(cut, "A seat freed up for you");
-        Assert.True(cut.Find(".ns-menu-item[data-channel=Telegram]").HasAttribute("disabled"));
+        // The waitlist row is the only one gated on Telegram (the #5724 reminders are Email-primary); find it by title.
+        Assert.True(TypeSwitch(cut, "A seat freed up for you").HasAttribute("disabled"));
         Assert.NotEmpty(cut.FindAll(".ns-ch-unavail"));
     }
 
@@ -551,7 +541,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void TheOnOffSettings_AreSwitchesWithAName_NotCheckboxes()
     {
-        var cut = RenderFor(teacher: false, isClient: true);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ns-digest button[role=switch]")));
 
         // D52-K16a: one setting that is on or off and acts at once is a switch; a checkbox is only for picking several from a list.
@@ -563,7 +553,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void EnablingDailyDigest_PersistsTheCadence()
     {
-        var cut = RenderFor(teacher: false, isClient: true);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ns-digest button[role=switch]")));
 
         cut.Find(".ns-digest button[role=switch]").Click();
@@ -847,7 +837,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void FirstCategoryEyebrow_CarriesTheNoTopPaddingModifier()
     {
-        var cut = RenderFor(teacher: false, isClient: true);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
 
         var eyebrows = cut.FindAll(".ns-cat");
         Assert.True(eyebrows.Count > 1);
@@ -858,14 +848,30 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     // ── #7149: notifications settings rework ────────────────────────────────────────────────────────────
 
     [Fact]
-    public void Account_QuietHoursAndDigestComeFirst_AndThereIsNoScopeHeader()
+    public void Account_FirstScreenHasNoTypesAndNoDigest_AndThereIsNoScopeHeader()
     {
         var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
 
         var eyebrows = cut.FindAll(".ns-cat").Select(e => e.TextContent.Trim()).ToList();
-        Assert.Equal("Quiet hours", eyebrows[0]);
-        Assert.Equal("Digest", eyebrows[1]);
+        Assert.Contains("Quiet hours", eyebrows);
+        Assert.DoesNotContain("Digest", eyebrows);
+        Assert.DoesNotContain("Booking confirmed", cut.Markup);
         Assert.DoesNotContain("Your notifications", cut.Markup);
+    }
+
+    [Fact]
+    public void Account_TheSecondLevel_OpensFromTheMoreRow_StartsWithTheDigest_AndGoesBack()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false, openTypes: true);
+
+        Assert.Equal("Digest", cut.FindAll(".ns-cat")[0].TextContent.Trim());
+        Assert.Contains("Booking confirmed", cut.Markup);
+        Assert.Empty(cut.FindAll(".ns-quiet-hours"));
+
+        cut.Find("[data-testid=notif-types-back]").Click();
+
+        Assert.NotEmpty(cut.FindAll(".ns-quiet-hours"));
+        Assert.DoesNotContain("Booking confirmed", cut.Markup);
     }
 
     [Fact]
@@ -906,23 +912,22 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TypeRowIndicator_HasNoStatusText_AndTheMenuTellsTheStateInstead()
+    public void TypeRowIndicator_HasNoStatusText_AndTheSwitchIsDisabledWhenNothingIsConnected()
     {
-        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false, openChannelMenu: false);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true, telegramConnected: false, openChannelMenu: false);
 
         var indicators = cut.FindAll(".asr .ns-ch").Select(c => c.TextContent).ToList();
         Assert.NotEmpty(indicators);
         Assert.All(indicators, t => Assert.DoesNotContain("not connected", t, StringComparison.OrdinalIgnoreCase));
         Assert.All(indicators, t => Assert.DoesNotContain("· off", t, StringComparison.OrdinalIgnoreCase));
 
-        OpenMenu(cut, "A seat freed up for you");
-        Assert.Contains("Not connected", cut.Find(".ns-menu-item[data-channel=Telegram]").TextContent);
+        Assert.True(TypeSwitch(cut, "A seat freed up for you").HasAttribute("disabled"));
     }
 
     [Fact]
     public void TypeRowIndicator_PutsEmailRightmost()
     {
-        var cut = RenderFor(teacher: false, isClient: true, openChannelMenu: false);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true, openChannelMenu: false);
 
         var confirmed = cut.FindAll(".asr").First(r => r.TextContent.Contains("Booking confirmed", StringComparison.OrdinalIgnoreCase)
             || r.TextContent.Contains("confirmed", StringComparison.OrdinalIgnoreCase));
@@ -952,12 +957,11 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void EnableAll_IsDisabled_WhenNoChannelOfTheRowIsConnected()
+    public void TheSwitch_IsDisabled_WhenNoChannelOfTheRowIsConnected()
     {
-        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false, openChannelMenu: false);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true, telegramConnected: false, openChannelMenu: false);
 
-        OpenMenu(cut, "A seat freed up for you");
-        Assert.True(cut.Find(".ns-menu-item[data-all]").HasAttribute("disabled"));
+        Assert.True(TypeSwitch(cut, "A seat freed up for you").HasAttribute("disabled"));
     }
 
     private sealed class FakeTelegramDto(FlowOS.Web.Telegram.TelegramConnectionDto dto, bool platformConnected = false)
@@ -1310,6 +1314,10 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         item.Click();
     }
 
+    // #7460 layer 2 (board NotifTypes): on the Account second level a type has ONE switch (or «обовʼязкове»), not the «⋯» menu.
+    private static AngleSharp.Dom.IElement TypeSwitch(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string title) =>
+        cut.FindAll(".asr").Single(r => r.QuerySelector(".asr-title")?.TextContent == title).QuerySelector("[role=switch]")!;
+
     // #7117 — a person with no studio relationship and no role holds nothing to connect or configure: the
     // channel block is simply absent and the honest note stays (the old per-row "no studio" texts are gone with
     // the delivery rows they described).
@@ -1338,19 +1346,19 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ThereIsNoPageLevelSave_EachMenuItemCommitsItself()
+    public void ThereIsNoPageLevelSave_EachSwitchCommitsItself()
     {
-        var cut = RenderFor(teacher: false, isClient: true);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
 
         Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Trim() is "Save" or "Зберегти");
-        ToggleChannel(cut, "A seat freed up for you", NotificationChannel.Telegram, off: true);
-        Assert.False(_client.LastSetIsEnabled);
+        TypeSwitch(cut, "A seat freed up for you").Click();
+        cut.WaitForAssertion(() => Assert.False(_client.LastSetIsEnabled));
     }
 
     [Fact]
     public void RowsAreGroupedByTopic_NotByTaxonomyCategory()
     {
-        var cut = RenderFor(teacher: false, isClient: true);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
 
         var headings = cut.FindAll(".ns-cat").Select(e => e.TextContent.Trim()).ToList();
         Assert.Contains("Bookings", headings);
@@ -1372,7 +1380,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void TheAccountScope_ListsTheLearnersNotifications_WithNoFilterControl()
     {
-        var cut = RenderFor(teacher: false, isClient: true, host: true, scope: NotificationsScope.Account, openChannelMenu: false);
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true, host: true, scope: NotificationsScope.Account, openChannelMenu: false);
 
         Assert.Empty(cut.FindAll(".seg-item"));
         Assert.Contains("A seat freed up for you", cut.Markup);
@@ -1524,7 +1532,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         bool teacher, bool isClient = false, Guid? actorId = null, Guid? tenantId = null,
         bool telegramConnected = true, bool host = false, bool includeTenantClaim = true,
         bool telegramHasNoBot = false, bool platformTelegramConnected = false, int additionalStudioCount = 0,
-        NotificationsScope? scope = null, bool openChannelMenu = true)
+        NotificationsScope? scope = null, bool openChannelMenu = true, bool openTypes = false)
     {
         Services.AddSingleton<FlowOS.Web.CRM.ICrmAdminClient>(new FakeCrm(isClient ? ClientId : null, additionalStudioCount));
         // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. The base context
@@ -1575,6 +1583,10 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         // The channel block's honest-state copy and its actions live in the «⋯» menu; open the first by default.
         if (openChannelMenu && cut.FindAll(".ns-more[data-channel-menu]").Count > 0)
             cut.Find(".ns-more[data-channel-menu]").Click();
+
+        // #7460 layer 2 — the per-type rows are one level below the Account first screen (board NotifTypes).
+        if (openTypes)
+            cut.Find("[data-testid=notif-types-open] button, [data-testid=notif-types-open] a").Click();
 
         return cut;
     }

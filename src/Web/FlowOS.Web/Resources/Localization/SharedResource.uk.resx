@@ -5357,4 +5357,22 @@ Email: {Email}
   <data name="Push.Ask.SubstitutionContext" xml:space="preserve">
     <value>Запит на заміну · {0}</value>
   </data>
+  <data name="Notifications.More.Title" xml:space="preserve">
+    <value>Ще</value>
+  </data>
+  <data name="Notifications.More.Row" xml:space="preserve">
+    <value>Окремі сповіщення</value>
+  </data>
+  <data name="Notifications.More.Hint" xml:space="preserve">
+    <value>підсумок дня · вимкнути тип</value>
+  </data>
+  <data name="Notifications.More.Back" xml:space="preserve">
+    <value>Сповіщення</value>
+  </data>
+  <data name="Notifications.Types.Urgency" xml:space="preserve">
+    <value>Терміновість визначає FlowOS: термінове — на телефон, решта — у FlowOS і в підсумку дня. Тут можна лише вимкнути тип.</value>
+  </data>
+  <data name="Notifications.Types.Mandatory" xml:space="preserve">
+    <value>обовʼязкове</value>
+  </data>
 </root>

@@ -5384,4 +5384,22 @@ Submitted: {SubmittedAt}</value>
   <data name="Push.Ask.SubstitutionContext" xml:space="preserve">
     <value>Substitution request · {0}</value>
   </data>
+  <data name="Notifications.More.Title" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="Notifications.More.Row" xml:space="preserve">
+    <value>Individual notifications</value>
+  </data>
+  <data name="Notifications.More.Hint" xml:space="preserve">
+    <value>daily digest · switch a type off</value>
+  </data>
+  <data name="Notifications.More.Back" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Notifications.Types.Urgency" xml:space="preserve">
+    <value>FlowOS decides the urgency: urgent goes to the phone, the rest to FlowOS and the daily digest. Here a type can only be switched off.</value>
+  </data>
+  <data name="Notifications.Types.Mandatory" xml:space="preserve">
+    <value>mandatory</value>
+  </data>
 </root>
