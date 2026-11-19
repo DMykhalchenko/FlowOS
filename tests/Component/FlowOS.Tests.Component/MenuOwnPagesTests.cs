@@ -57,7 +57,10 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
         var cut = Render<MembershipPlansListPage>();
 
         Assert.NotNull(cut.FindComponent<Stub<MembershipPlansSettingsBody>>());
-        Assert.Single(cut.FindAll("[data-testid=settings-back]"));
+        // #10985 — the head of the board MembershipPlans: «‹ МЕНЮ» (not «‹ Налаштування») and the title.
+        Assert.Single(cut.FindAll("[data-testid=menu-back]"));
+        Assert.Empty(cut.FindAll("[data-testid=settings-back]"));
+        Assert.Equal("Membership kinds", cut.Find("h1.mpp-title").TextContent);
         Assert.DoesNotContain("/settings", PathAndQuery);
     }
 

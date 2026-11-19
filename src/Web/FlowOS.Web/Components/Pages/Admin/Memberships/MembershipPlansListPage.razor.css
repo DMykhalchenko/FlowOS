@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board MembershipPlans: a 11px bold «‹ МЕНЮ» line over a 28px Cormorant h1, 16px from the edge. */
+.mpp-head {
+    padding: 10px 16px 6px;
+}
+
+.mpp-back {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+    text-decoration: none;
+}
+
+.mpp-back:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.mpp-title {
+    margin: 2px 0 0;
+    font-family: var(--display);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--sumi);
+}

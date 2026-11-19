@@ -11,8 +11,12 @@
    are their own routes (/admin/memberships/plans/new, /{id}/edit) — a create/edit surface is a form and is not folded (page-canon §6). It is not behind a flag: the settings category it was (#6955) is gone, and
    the old settings link of the kinds leaves for this page. *@
 
-<PageTitle>@Localizer["Settings.Section.MembershipPlans"] — FlowOS</PageTitle>
-<SettingsBackLink Place="SettingsPlace.Space" />
+<PageTitle>@Localizer["Feed.MembershipKinds"] — FlowOS</PageTitle>
+@* The head of the board MembershipPlans (#10985): a small «‹ МЕНЮ» line — it leads to the place the page belongs to — and the h1 in the serif. *@
+<header class="mpp-head">
+    <a class="mpp-back" href="@SettingsRouteTable.Parent(SettingsPlace.Space)" data-testid="menu-back"><span aria-hidden="true">‹ </span>@Localizer["Membership.Plans.BackMenu"]</a>
+    <h1 class="mpp-title">@Localizer["Feed.MembershipKinds"]</h1>
+</header>
 <MembershipPlansSettingsBody Tenant="_tenantId" />
 
 @code {

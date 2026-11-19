@@ -9017,4 +9017,7 @@
   <data name="Membership.Issue.Failed" xml:space="preserve">
     <value>Не вдалося видати абонемент. Спробуйте ще раз.</value>
   </data>
+  <data name="Membership.Plans.BackMenu" xml:space="preserve">
+    <value>Меню</value>
+  </data>
 </root>
