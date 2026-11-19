@@ -923,6 +923,39 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Equal("Lviv", cut.FindAll(".pd-city .opt-chip")[2].TextContent.Trim());
     }
 
+    // #10923 — on a phone the cities are chips of the chip row: the chosen one first, no «All», a tap on the chosen one clears the filter.
+    [Fact]
+    public void PhoneCityChips_ChosenCityLeads_AndATapOnItClearsTheFilter()
+    {
+        _studios.Localities = ["Kyiv", "Lviv", "Odesa"];
+        Navigation.NavigateTo("/practitioners?locality=Lviv");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".pd-chip--city").Count));
+        var chips = cut.FindAll(".pd-chip--city");
+        Assert.Equal(["Lviv", "Kyiv", "Odesa"], chips.Select(c => c.TextContent.Trim()).ToArray());
+        Assert.Equal("true", chips[0].GetAttribute("aria-pressed"));
+        Assert.Equal("false", chips[1].GetAttribute("aria-pressed"));
+
+        chips[0].Click();
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("locality=", Navigation.Uri));
+    }
+
+    [Fact]
+    public void PhoneCityChip_TapOnAnotherCity_NarrowsToIt()
+    {
+        _studios.Localities = ["Kyiv", "Lviv"];
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-chip--city").Count));
+
+        cut.FindAll(".pd-chip--city")[1].Click(); // Lviv
+
+        cut.WaitForAssertion(() => Assert.Contains("locality=Lviv", Navigation.Uri));
+    }
+
     [Fact]
     public void NoLocalities_RendersNoLocationFilterRow()
     {

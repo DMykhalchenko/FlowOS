@@ -104,13 +104,21 @@
         @* #7574 (D36-P1) — «Онлайн», «Є місця сьогодні», «Зали погодинно»: toggles over the window already read (spec.md →
            Catalog cards → Chips). `aria-pressed`, and the state is the query, like every other filter here. *@
         <div class="pd-chips" role="group" aria-label="@Localizer["Directory.Chips.Label"]">
+            @* #10923 (board PractitionersPhone, owner 19.11): on a phone the cities are chips of THIS row — the chosen one first, no «Усі» (a tap on the chosen city clears it) — and the OptionPicker above
+               is the wide screens' (CSS shows one or the other). *@
+            @foreach (var city in PhoneCities)
+            {
+                var chosen = string.Equals(city, _localityValue, StringComparison.OrdinalIgnoreCase);
+                <button type="button" class="pd-chip pd-chip--city @(chosen ? "pd-chip--on" : null)" aria-pressed="@(chosen ? "true" : "false")"
+                        @onclick="() => SelectLocality(chosen ? null : city)">@city</button>
+            }
             <button type="button" class="pd-chip @(_online ? "pd-chip--on" : null)" aria-pressed="@(_online ? "true" : "false")"
                     @onclick="() => ToggleChip(online: !_online)">@Localizer["Directory.Chip.Online"]</button>
             <button type="button" class="pd-chip @(_today ? "pd-chip--on" : null)" aria-pressed="@(_today ? "true" : "false")"
                     @onclick="() => ToggleChip(today: !_today)">@Localizer["Directory.Chip.Today"]</button>
             @if (!IsTeachersFeed)
             {
-                <button type="button" class="pd-chip @(_rental ? "pd-chip--on" : null)" aria-pressed="@(_rental ? "true" : "false")"
+                <button type="button" class="pd-chip pd-chip--rental @(_rental ? "pd-chip--on" : null)" aria-pressed="@(_rental ? "true" : "false")"
                         @onclick="() => ToggleChip(rental: !_rental)">@Localizer["Directory.Chip.Rental"]</button>
             }
         </div>
@@ -429,6 +437,10 @@
     // #3888 — populated once (independent of the URL filter state, like the taxonomy), from listable
     // tenants only, so a locality this list never offers can never map to zero results.
     private IReadOnlyList<string> _localities = [];
+
+    // #10923 — the phone's city chips: the chosen city leads the row, the others follow in the catalogue's order. (The visitor's own city leading the row, owner 19.11, has no source on this anonymous page yet.)
+    private IEnumerable<string> PhoneCities =>
+        _localities.OrderBy(l => string.Equals(l, _localityValue, StringComparison.OrdinalIgnoreCase) ? 0 : 1);
     private IReadOnlyList<PickerOption<string>> _localityOptions = [];
 
     // OptionPicker's own default InlineLimit; past it the component falls to its Sheet (search) mode.
