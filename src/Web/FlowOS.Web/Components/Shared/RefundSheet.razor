@@ -1,7 +1,8 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @* RefundSheet — «Повернути кошти?» (boards RefundSheet, RefundSheetRefused; D15-W2: a destructive swipe key always goes through a sheet, #9022).
    The amount and the method, one terracotta button. It asks the real provider through SettleRefundHandler (a payment already owing a refund); a refusal or an unknown
-   answer is shown in the sheet itself and the button stays, as «Спробувати ще раз». The sheet closes by FlowSheet's own means — no «Назад», no ×. *@
+   answer is shown in the sheet itself and the key stays, as «Спробувати ще раз». The sheet closes by FlowSheet's own means — no «Назад», no ×.
+   #10944 (board PaymentDetailRefund, D52-K20): the action is the ONE round main key «Повернути» of the sheet's own dock — never a button in the body, and the amount is not in its label (the row «Сума» shows it). *@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
@@ -12,6 +13,8 @@
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<RefundSheet> Logger
+@inject FlowOS.Web.Components.ShellDockState Dock
+@implements IDisposable
 
 <FlowSheet Centered="true" OnClose="OnClose" Label="@AdminLocalizer["Payments.RefundSheet.Title"]" LabelledBy="rs-title">
     <div class="rs-body">
@@ -34,9 +37,6 @@
         {
             <p class="rs-notice" role="alert" data-testid="refund-sheet-notice">@_notice</p>
         }
-        <button type="button" class="rs-confirm" @onclick="SettleAsync" disabled="@_busy" data-testid="refund-sheet-confirm">
-            @(_notice is null ? AdminLocalizer["Payments.RefundSheet.Confirm", AdminMoneyDisplay.Format(Payment.AmountKopecks)] : AdminLocalizer["Payments.RefundSheet.Retry"])
-        </button>
     </div>
 </FlowSheet>
 
@@ -45,6 +45,7 @@
 
     private bool _busy;
     private string? _notice;
+    private int _dockToken;
 
     [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -57,6 +58,25 @@
 
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
 
+    protected override void OnInitialized() => RefreshDock();
+
+    public void Dispose() => Dock.Exit(_dockToken);
+
+    private void RefreshDock()
+    {
+        var label = _notice is null ? AdminLocalizer["Payments.RefundSheet.Key"].Value : AdminLocalizer["Payments.RefundSheet.Retry"].Value;
+        var keys = new List<FlowOS.Web.Components.DockKey>
+        {
+            new(label, "check", EventCallback.Factory.Create(this, SettleAsync), FlowOS.Web.Components.DockKeyKind.Primary, Enabled: !_busy),
+        };
+
+        var context = new FlowOS.Web.Components.DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+    }
+
     private string Who => string.IsNullOrWhiteSpace(Payment.ClientDisplayName)
         ? Payment.Description
         : $"{Payment.ClientDisplayName} · {Payment.Description}";
@@ -68,6 +88,7 @@
 
         _busy = true;
         _notice = null;
+        RefreshDock();
 
         try
         {
@@ -105,6 +126,8 @@
             Logger.LogError(ex, "Refunding payment {PaymentId} from the swipe sheet failed", Payment.Id);
             _notice = Shared["Common.UnexpectedError"];
         }
+
+        RefreshDock();
     }
 
     // Boards PaymentsRefundCash / PaymentsRefundSameWay / PaymentsRefundSameWayPart — the toast names the way the money went and why, when it was not the chosen one.

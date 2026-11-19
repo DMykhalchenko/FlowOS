@@ -39,7 +39,7 @@ public sealed class RefundOwedSheetTests : FlowOSTestContext
         var cut = RenderSheet(client, payment.Id);
 
         Assert.Contains("500", cut.Find(".rs-amount").TextContent);
-        Assert.NotNull(cut.Find("[data-testid=refund-sheet-confirm]"));
+        Assert.Single(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys!); // the refund key of the sheet's own dock (#10944)
     }
 
     [Theory]
