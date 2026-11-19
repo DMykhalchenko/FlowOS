@@ -2516,6 +2516,12 @@ Email: {Email}
   <data name="Templates.StarterBody" xml:space="preserve">
     <value>Раді бачити вас у {{space}}! Якщо буде питання — пишіть сюди.</value>
   </data>
+  <data name="Templates.StarterBodyPerson" xml:space="preserve">
+    <value>Вітаю, {{name}}! Ласкаво просимо. Якщо буде питання — пишіть сюди.</value>
+  </data>
+  <data name="Templates.Empty" xml:space="preserve">
+    <value>Шаблонів ще немає. Створіть перший — він стане чернеткою повідомлення.</value>
+  </data>
   <data name="Templates.New" xml:space="preserve">
     <value>+ Новий шаблон</value>
   </data>

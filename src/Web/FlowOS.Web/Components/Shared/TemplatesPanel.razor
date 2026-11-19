@@ -57,14 +57,18 @@
     }
     else
     {
-        @if (_rows.Count == 0)
+        @if (_rows.Count == 0 && !Starter)
         {
-            @* D52-E14 (#10828, owner 19.11, board ConvoTpl): the one starter, «Ласкаво просимо», for an owner with none of their own — it is what «Привітати» on the old student sheet became. It is not stored and has no pencil. *@
+            <p class="tp-empty">@Localizer["Templates.Empty"]</p>
+        }
+        else if (_rows.Count == 0)
+        {
+            @* D52-E14 (#10828, owner 19.11, board ConvoTpl): the one starter, «Ласкаво просимо», for an owner with none of their own — it is what «Привітати» on the old student sheet became. It is offered only where the panel is told it fits (the one-to-one conversation); it is not stored and has no pencil. *@
             <ul class="tp-list">
                 <li class="tp-row tp-starter">
                     <button type="button" class="tp-pick" @onclick="ChooseStarterAsync">
                         <span class="tp-row-title">@Localizer["Templates.StarterTitle"]</span>
-                        <span class="tp-row-body">@FirstWords(Localizer["Templates.StarterBody"].Value)</span>
+                        <span class="tp-row-body">@FirstWords(StarterText)</span>
                     </button>
                 </li>
             </ul>
@@ -107,6 +111,10 @@
     [Parameter] public Func<DateTimeOffset, string> When { get; set; } = start => start.ToString("g");
 
     // The filled draft; the page puts it in its field. Nothing is sent.
+    // The built-in «Ласкаво просимо» for an owner with no template of their own. Off by default: it fits a conversation with a person, not the team chat or a
+    // message to everyone booked on a class.
+    [Parameter] public bool Starter { get; set; }
+
     [Parameter] public EventCallback<string> OnChosen { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
@@ -157,7 +165,10 @@
     }
 
     private async Task ChooseStarterAsync() =>
-        await OnChosen.InvokeAsync(TemplateDraft.Fill(Localizer["Templates.StarterBody"].Value, RecipientName, SpaceName, About, When));
+        await OnChosen.InvokeAsync(TemplateDraft.Fill(StarterText, RecipientName, SpaceName, About, When));
+
+    // As a space it says which space; as a person there is no space to name, and a raw {{space}} in the draft would read as a defect.
+    private string StarterText => string.IsNullOrWhiteSpace(SpaceName) ? Localizer["Templates.StarterBodyPerson"].Value : Localizer["Templates.StarterBody"].Value;
 
     private async Task ChooseAsync(UserTemplateRow row) =>
         await OnChosen.InvokeAsync(TemplateDraft.Fill(row.Body, RecipientName, SpaceName, About, When));
