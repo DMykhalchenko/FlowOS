@@ -246,17 +246,28 @@ public sealed class ProcessLiqPayCallbackHandler
             // MarkCompleted, not folded into it, because a Failed row already has consequences (seat
             // release, membership-purchase cancellation) that a plain Completed flip would contradict
             // rather than compensate.
+            var previous = payment.Status;
             if (payment.Status is PaymentStatus.Failed)
             {
-                payment.MarkCompletedByLiqPayAfterFailure(command.Data, now);
-                _logger.LogWarning(
-                    "LiqPay order {OrderId} completed AFTER payment {PaymentId} (order {OrderRef}, tenant {TenantId}) was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed. Failed at {FailedAt} with {SupersededFailureCode}.",
-                    command.OrderId, payment.Id, payment.OrderId, command.TenantId.Value, payment.FailedAt, payment.FailureCode);
-                return;
-            }
+                var failedAt = payment.FailedAt;
 
-            var previous = payment.Status;
-            payment.MarkCompleted(command.Data, now);
+                // #10908 — inside the failure grace window nothing the failure implied has been undone, so the success completes the
+                // payment and continues down the ordinary path below (voided-order and over-settlement guards included); only after
+                // the lapse does it go to RefundOwed.
+                if (!payment.MarkCompletedByLiqPayAfterFailure(command.Data, now))
+                {
+                    _logger.LogWarning(
+                        "LiqPay order {OrderId} completed AFTER payment {PaymentId} (order {OrderRef}, tenant {TenantId}) was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed. Failed at {FailedAt} with {SupersededFailureCode}.",
+                        command.OrderId, payment.Id, payment.OrderId, command.TenantId.Value, payment.FailedAt, payment.FailureCode);
+                    return;
+                }
+
+                _logger.LogWarning(
+                    "LiqPay order {OrderId} completed {SinceFailure} after payment {PaymentId} (order {OrderRef}, tenant {TenantId}) was marked Failed with {FailureCode}; the failure grace window had not elapsed, so the payment is Completed.",
+                    command.OrderId, failedAt is null ? null : now - failedAt, payment.Id, payment.OrderId, command.TenantId.Value, payment.FailureCode);
+            }
+            else
+                payment.MarkCompleted(command.Data, now);
 
             // #3699 — the callback can outlive the booking: a cancellation before the callback landed
             // already voided the Order (Order.Void refuses on a settled order, so a void here means

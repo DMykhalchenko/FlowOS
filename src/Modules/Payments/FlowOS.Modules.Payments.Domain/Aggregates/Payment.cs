@@ -426,17 +426,26 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     [ExemptFromMoneyTransitionCoverage(
         "lands the row in RefundOwed, not Completed/Accepted — money is real but immediately owed back, " +
         "not a first-time settlement, and it starts from Failed rather than ending an attempt there")]
-    public void MarkCompletedByMonobankAfterFailure(string callbackData, DateTimeOffset now)
+    // #10908 — returns true when the success landed INSIDE the grace window (FailureLapsedAt still null) and the row went
+    // Completed through the ordinary path; false when it went to RefundOwed (after the lapse) or was a replay that changed nothing.
+    public bool MarkCompletedByMonobankAfterFailure(string callbackData, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
 
         // Idempotent: a replay that finds the row already moved on (RefundOwed from this same call, or
         // anything else) is the ordinary at-least-once case, not an error.
         if (Status != PaymentStatus.Failed)
-            return;
+            return false;
 
         if (MonobankInvoiceId is null)
             throw new InvalidOperationException("payment.invalid_transition");
+
+        if (FailureLapsedAt is null)
+        {
+            ReopenWithinFailureGrace();
+            MarkCompletedByMonobank(callbackData, now);
+            return true;
+        }
 
         var supersededFailureCode = FailureCode ?? string.Empty;
 
@@ -447,6 +456,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         RefundOwedAt = now;
         _events.Add(new MonobankPaymentSettledAfterFailure(
             TenantId, Id, ProviderOrderRef, MonobankInvoiceId.Value, supersededFailureCode, now));
+        return false;
     }
 
     // #5886 — the LiqPay mirror of MarkCompletedByMonobankAfterFailure directly above, for the identical
@@ -457,14 +467,22 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     [ExemptFromMoneyTransitionCoverage(
         "lands the row in RefundOwed, not Completed/Accepted — money is real but immediately owed back, " +
         "not a first-time settlement, and it starts from Failed rather than ending an attempt there")]
-    public void MarkCompletedByLiqPayAfterFailure(string callbackData, DateTimeOffset now)
+    // #10908 — same contract as the Monobank mirror: true when completed inside the grace window, false for RefundOwed / a replay.
+    public bool MarkCompletedByLiqPayAfterFailure(string callbackData, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
 
         // Idempotent: a replay that finds the row already moved on (RefundOwed from this same call, or
         // anything else) is the ordinary at-least-once case, not an error.
         if (Status != PaymentStatus.Failed)
-            return;
+            return false;
+
+        if (FailureLapsedAt is null)
+        {
+            ReopenWithinFailureGrace();
+            MarkCompleted(callbackData, now);
+            return true;
+        }
 
         var supersededFailureCode = FailureCode ?? string.Empty;
 
@@ -475,6 +493,16 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         RefundOwedAt = now;
         _events.Add(new LiqPayPaymentSettledAfterFailure(
             TenantId, Id, ProviderOrderRef, supersededFailureCode, now));
+        return false;
+    }
+
+    // #10908 — inside the grace window nothing the failure implied has been undone (the seat release and the membership
+    // cancellation wait for PaymentAbandonmentLapsed, #6426), so a success is an ordinary success and goes through the ordinary
+    // Completed path with its guards (voided order, over-settlement). FailedAt and FailureCode stay as the record of the refusal.
+    private void ReopenWithinFailureGrace()
+    {
+        RequireChargeKind();
+        Status = PaymentStatus.Pending;
     }
 
     // #2872 — the in-person terminal charge (PrivatBank «Термінал», monobank Tap-to-Phone — #6407) is realtime
