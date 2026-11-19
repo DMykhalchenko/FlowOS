@@ -947,6 +947,47 @@ public sealed class PaymentApplicationTests
         Assert.Equal(expectedCode, payment.FailureCode);
     }
 
+    // #10905 (audit H5) — a refused terminal charge was never asked again: AlreadyResolved, no event, no log, no item. A bank that later reports the same operation paid
+    // moved real money, so the charge lands RefundOwed (not Completed over its refusal), exactly as a Monobank success after a failure does.
+    [Fact]
+    public async Task ConfirmTerminalCharge_BankReportsPaidAfterARefusal_LandsRefundOwed()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-t2p-paid-after-refusal");
+        await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("rejected", txn: null, internalId: null, responseCode: "05")))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Failed, (await payments.FindAsync(id, Tenant, CancellationToken.None))!.Status);
+
+        var outcome = await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("success")))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        Assert.Equal(TerminalChargeOutcome.Completed, outcome);
+        var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentStatus.RefundOwed, payment!.Status);
+        Assert.Equal(RefundOwedReason.LateSettlementAfterFailure, payment.RefundReason);
+        Assert.Equal("21255300123", payment.CallbackData);
+    }
+
+    [Fact]
+    public async Task ConfirmTerminalCharge_BankStillSaysRefused_LeavesTheFailedRowAndItsCodeAlone()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-t2p-refused-twice");
+        var refused = Found("rejected", txn: null, internalId: null, responseCode: "05");
+        await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(refused))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        var outcome = await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("rejected", txn: null, internalId: null, responseCode: "99")))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        Assert.Equal(TerminalChargeOutcome.AlreadyResolved, outcome);
+        var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentStatus.Failed, payment!.Status);
+        Assert.Equal("05", payment.FailureCode);
+    }
+
     // INV-PAY-023's point: a forged "success" POST only makes FlowOS ask the bank. The bank says pending (or has
     // never heard of it, or cannot be read, or says something undocumented) — and nothing moves.
     [Theory]
