@@ -19,6 +19,17 @@ public sealed class QueuedMonobankCallbackRepository : IQueuedMonobankCallbackRe
             q => q.TenantId == tenantId && q.MonobankInvoiceId == invoiceId && q.IsWalletCallback == isWalletCallback,
             cancellationToken);
 
+    public Task<int> CountAsync(TenantId tenantId, MonobankInvoiceId invoiceId, bool isWalletCallback, CancellationToken cancellationToken)
+        => _db.QueuedMonobankCallbacks.CountAsync(
+            q => q.TenantId == tenantId && q.MonobankInvoiceId == invoiceId && q.IsWalletCallback == isWalletCallback,
+            cancellationToken);
+
+    public Task<bool> ExistsAsync(
+        TenantId tenantId, MonobankInvoiceId invoiceId, bool isWalletCallback, string bodyHash, CancellationToken cancellationToken)
+        => _db.QueuedMonobankCallbacks.AnyAsync(
+            q => q.TenantId == tenantId && q.MonobankInvoiceId == invoiceId && q.IsWalletCallback == isWalletCallback && q.BodyHash == bodyHash,
+            cancellationToken);
+
     public async Task<bool> TryAddAsync(QueuedMonobankCallback callback, CancellationToken cancellationToken)
     {
         _db.QueuedMonobankCallbacks.Add(callback);
@@ -30,8 +41,8 @@ public sealed class QueuedMonobankCallbackRepository : IQueuedMonobankCallbackRe
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            // uq_queued_monobank_callbacks_tenant_invoice_kind tripped — a concurrent unresolvable
-            // delivery for the same (tenant, invoice, kind) committed first. Detach so the DbContext
+            // uq_queued_monobank_callbacks_tenant_invoice_kind_body tripped — a concurrent unresolvable
+            // delivery of the same body for the same (tenant, invoice, kind) committed first. Detach so the DbContext
             // isn't left tracking a half-added entity.
             _db.Entry(callback).State = EntityState.Detached;
             return false;

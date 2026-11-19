@@ -567,6 +567,14 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("BodyHash")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasDefaultValue("")
+                        .HasColumnName("body_hash");
+
                     b.Property<bool>("IsWalletCallback")
                         .HasColumnType("boolean")
                         .HasColumnName("is_wallet_callback");
@@ -613,9 +621,9 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                     b.HasIndex("Status", "ReceivedAt")
                         .HasDatabaseName("ix_queued_monobank_callbacks_status_received_at");
 
-                    b.HasIndex("TenantId", "MonobankInvoiceId", "IsWalletCallback")
+                    b.HasIndex("TenantId", "MonobankInvoiceId", "IsWalletCallback", "BodyHash")
                         .IsUnique()
-                        .HasDatabaseName("uq_queued_monobank_callbacks_tenant_invoice_kind");
+                        .HasDatabaseName("uq_queued_monobank_callbacks_tenant_invoice_kind_body");
 
                     b.ToTable("queued_monobank_callbacks", "payments");
                 });

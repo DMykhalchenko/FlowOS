@@ -16,7 +16,7 @@ public sealed class QueuedMonobankCallbackTests
         QueuedMonobankCallback.Received(
             new TenantId(Guid.Parse("11111111-1111-1111-1111-111111111111")),
             new MonobankInvoiceId("inv_1"), new PaymentId(Guid.Parse("22222222-2222-2222-2222-222222222222")),
-            isWalletCallback: true, rawBodyCipherText: "cipher-of-body-with-card-token", xSignBase64: "sig", ReceivedAt);
+            isWalletCallback: true, bodyHash: "hash-of-body", rawBodyCipherText: "cipher-of-body-with-card-token", xSignBase64: "sig", ReceivedAt);
 
     [Fact]
     public void Received_HoldsTheCiphertextAndSignatureAsPending()

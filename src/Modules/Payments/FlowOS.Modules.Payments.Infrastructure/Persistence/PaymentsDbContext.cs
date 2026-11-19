@@ -409,6 +409,8 @@ public sealed class PaymentsDbContext : DbContext
              .HasConversion(id => id.Value, raw => new PaymentId(raw))
              .HasColumnName("payment_id");
             b.Property(q => q.IsWalletCallback).HasColumnName("is_wallet_callback");
+            // #10905 (audit B1) — SHA-256 hex of the plaintext body; part of the uniqueness key so a distinct delivery is queued and a verbatim one is not.
+            b.Property(q => q.BodyHash).HasColumnName("body_hash").HasMaxLength(64).HasDefaultValue(string.Empty);
             // Ciphertext, at-rest encrypted via ICredentialEncryptionService — no max length, same
             // unconstrained shape as StoredPaymentMethod.ProviderToken and
             // PaymentProviderConnection.CredentialRef above.
@@ -419,13 +421,11 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(q => q.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32);
             b.Property(q => q.ResolvedAt).HasColumnName("resolved_at");
 
-            // The queue's own uniqueness rule (see QueuedMonobankCallback.MarkReceived): at most one
-            // row per (tenant, invoice, kind), so a repeat unresolvable delivery upserts instead of
-            // accumulating — the bound that keeps an unauthenticated replay of the same invoiceId from
-            // growing storage without limit.
-            b.HasIndex(nameof(QueuedMonobankCallback.TenantId), nameof(QueuedMonobankCallback.MonobankInvoiceId), nameof(QueuedMonobankCallback.IsWalletCallback))
+            // The queue's own uniqueness rule: one row per distinct body per (tenant, invoice, kind) — a verbatim redelivery is a no-op, and the handler caps
+            // how many distinct bodies one key may hold (#10905 B1), so an unauthenticated replay of an invoiceId still cannot grow storage without limit.
+            b.HasIndex(nameof(QueuedMonobankCallback.TenantId), nameof(QueuedMonobankCallback.MonobankInvoiceId), nameof(QueuedMonobankCallback.IsWalletCallback), nameof(QueuedMonobankCallback.BodyHash))
              .IsUnique()
-             .HasDatabaseName("uq_queued_monobank_callbacks_tenant_invoice_kind");
+             .HasDatabaseName("uq_queued_monobank_callbacks_tenant_invoice_kind_body");
             // The replay sweep's own query: oldest-first, filtered to Pending, mirrors
             // ix_payments_status_created_at's reasoning for the sibling stuck-payment sweep.
             b.HasIndex(nameof(QueuedMonobankCallback.Status), nameof(QueuedMonobankCallback.ReceivedAt))

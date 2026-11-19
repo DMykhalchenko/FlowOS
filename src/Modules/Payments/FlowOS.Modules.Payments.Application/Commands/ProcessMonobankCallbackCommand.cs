@@ -201,40 +201,46 @@ public sealed class ProcessMonobankCallbackHandler
         }
     }
 
-    // #5887 (review) — the FIRST unresolvable delivery for a given (tenant, invoice, kind) is
-    // captured; every later one is a no-op. Deliberately not an upsert: see QueuedMonobankCallback's
-    // own comment for why "latest delivery wins" is unsafe both against a redelivering attacker
-    // (this endpoint is unauthenticated pre-signature) and against Monobank's own unordered
-    // delivery (a stale `failure` must never overwrite an already-queued `success`). The existence
-    // check runs BEFORE encrypting so a flood of redeliveries against an already-queued or
-    // already-terminal row costs one lookup, not one DataProtection call each.
+    // #5887 (review) — a queued row is never an upsert: see QueuedMonobankCallback's own comment for why "latest delivery wins" is unsafe both against a
+    // redelivering attacker (this endpoint is unauthenticated pre-signature) and against Monobank's own unordered delivery (a stale `failure` must never
+    // overwrite an already-queued `success`).
+    //
+    // #10905 (audit B1) — and "first delivery wins" was unsafe the other way: a `success` arriving behind a queued `failure` or `processing` was dropped
+    // here, the replay applied only the failure, and the Pending-only sweep never asked Monobank again. So each DISTINCT body is queued (a verbatim
+    // redelivery is a no-op), up to QueuedMonobankCallback.MaxPerInvoiceKind per (tenant, invoice, kind): the cap keeps an unauthenticated caller who merely knows an invoice
+    // id from growing storage without limit, which is what the old one-row rule was for. The checks run BEFORE encrypting so a flood of redeliveries costs
+    // one lookup, not one DataProtection call each.
     private async Task QueueForReplayAsync(
         Payment payment, ConnectionOwner payee, ProcessMonobankCallbackCommand command, CancellationToken cancellationToken)
     {
         var invoiceId = new MonobankInvoiceId(command.InvoiceId);
         var isWalletCallback = MonobankCallbackApplier.IsWalletCreation(command.WalletStatus, command.WalletCardToken);
+        var bodyHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(command.RawBody)));
 
-        var existing = await _queuedCallbacks
-            .FindAsync(payment.TenantId, invoiceId, isWalletCallback, cancellationToken).ConfigureAwait(false);
-
-        if (existing is not null)
+        if (await _queuedCallbacks.ExistsAsync(payment.TenantId, invoiceId, isWalletCallback, bodyHash, cancellationToken).ConfigureAwait(false))
         {
-            // #10905 — dropped on purpose, but no longer silently: a `success` that arrives behind a queued `failure` is dropped HERE, and that is
-            // how a genuine settlement can be lost for good.
+            _logger.LogInformation(
+                "Monobank callback for invoice {InvoiceId} (status {Status}, payment {PaymentId}, tenant {TenantId}) was not queued: this exact body is already in the queue.",
+                command.InvoiceId, command.Status, payment.Id, payment.TenantId.Value);
+            return;
+        }
+
+        var held = await _queuedCallbacks.CountAsync(payment.TenantId, invoiceId, isWalletCallback, cancellationToken).ConfigureAwait(false);
+        if (held >= QueuedMonobankCallback.MaxPerInvoiceKind)
+        {
+            // Dropped on purpose, but never silently: past the cap a genuine delivery is indistinguishable from a flood, and it is how a settlement could still be lost.
             _logger.LogWarning(
-                "Monobank callback for invoice {InvoiceId} (status {Status}, payment {PaymentId}, tenant {TenantId}) was not queued: the queue already holds a callback for this invoice ({QueuedId}, state {QueuedState}).",
-                command.InvoiceId, command.Status, payment.Id, payment.TenantId.Value, existing.Id, existing.Status);
-            return; // already captured (Pending) or already resolved one way (terminal) — nothing to redo.
+                "Monobank callback for invoice {InvoiceId} (status {Status}, payment {PaymentId}, tenant {TenantId}) was not queued: the queue already holds {Held} deliveries for this invoice (cap {Cap}).",
+                command.InvoiceId, command.Status, payment.Id, payment.TenantId.Value, held, QueuedMonobankCallback.MaxPerInvoiceKind);
+            return;
         }
 
         var cipherText = _encryption.Encrypt(command.RawBody, payee);
         var queued = QueuedMonobankCallback.Received(
-            payment.TenantId, invoiceId, payment.Id, isWalletCallback, cipherText, command.XSignBase64, DateTimeOffset.UtcNow);
+            payment.TenantId, invoiceId, payment.Id, isWalletCallback, bodyHash, cipherText, command.XSignBase64, DateTimeOffset.UtcNow);
 
-        // Race with a concurrent first delivery for the same key is fine either way: whichever
-        // writer's insert commits first is the one the replay sweep will find, and the other's
-        // TryAddAsync simply returns false — there is nothing left to reconcile between two
-        // identical, unverified failures.
+        // Race with a concurrent delivery of the SAME body is fine either way: whichever writer's insert commits first is
+        // the one the replay sweep will find, and the other's TryAddAsync simply returns false.
         var added = await _queuedCallbacks.TryAddAsync(queued, cancellationToken).ConfigureAwait(false);
         _logger.LogInformation(
             "Monobank callback for invoice {InvoiceId} (status {Status}, payment {PaymentId}, tenant {TenantId}) queued for replay (added {Added}).",

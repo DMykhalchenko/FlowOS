@@ -410,9 +410,17 @@ file sealed class FakeQueuedMonobankCallbackRepository : IQueuedMonobankCallback
         => Task.FromResult(_store.FirstOrDefault(q =>
             q.TenantId == tenantId && q.MonobankInvoiceId == invoiceId && q.IsWalletCallback == isWalletCallback));
 
+    public Task<int> CountAsync(TenantId tenantId, MonobankInvoiceId invoiceId, bool isWalletCallback, CancellationToken ct)
+        => Task.FromResult(_store.Count(q => q.TenantId == tenantId && q.MonobankInvoiceId == invoiceId && q.IsWalletCallback == isWalletCallback));
+
+    public Task<bool> ExistsAsync(TenantId tenantId, MonobankInvoiceId invoiceId, bool isWalletCallback, string bodyHash, CancellationToken ct)
+        => Task.FromResult(_store.Any(q =>
+            q.TenantId == tenantId && q.MonobankInvoiceId == invoiceId && q.IsWalletCallback == isWalletCallback && q.BodyHash == bodyHash));
+
     public Task<bool> TryAddAsync(QueuedMonobankCallback callback, CancellationToken ct)
     {
-        if (_store.Any(q => q.TenantId == callback.TenantId && q.MonobankInvoiceId == callback.MonobankInvoiceId && q.IsWalletCallback == callback.IsWalletCallback))
+        if (_store.Any(q => q.TenantId == callback.TenantId && q.MonobankInvoiceId == callback.MonobankInvoiceId
+                            && q.IsWalletCallback == callback.IsWalletCallback && q.BodyHash == callback.BodyHash))
             return Task.FromResult(false);
 
         _store.Add(callback);
@@ -2971,6 +2979,77 @@ public sealed class PaymentApplicationTests
         var queued = await queuedCallbacks.FindAsync(Tenant, new MonobankInvoiceId("inv_replay"), isWalletCallback: true, CancellationToken.None);
         Assert.Equal(QueuedCallbackStatus.Replayed, queued!.Status);
         Assert.NotNull(queued.ResolvedAt);
+    }
+
+    // #10905 (audit B1) — the queue kept only the FIRST delivery per invoice, so a `success` arriving behind a queued `failure` was dropped, the replay applied the
+    // failure alone, and the Pending-only sweep never asked Monobank again. Every distinct body is queued now (up to the cap), a verbatim redelivery is not, and the
+    // replay applies them in arrival order exactly as the live path would have: a success after a failure is a late settlement, owed back — recorded, not lost.
+    private static async Task<(IPaymentRepository Repo, IOrderRepository Orders, IPaymentProviderCredentialResolver Credentials, IQueuedMonobankCallbackRepository Queue, ProcessMonobankCallbackHandler Live)>
+        AnUnresolvableMonobankInvoiceAsync(string invoice)
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = invoice };
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(orders), api, new FakePaymentProviderCredentialResolver(), Connections(), new FakeProEntitlementQuery()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, $"cb-{invoice}", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var credentials = new FakePaymentProviderCredentialResolver { Refusal = new InvalidOperationException("payment.provider_not_connected") };
+        var queue = new FakeQueuedMonobankCallbackRepository();
+        var live = new ProcessMonobankCallbackHandler(
+            repo, orders, credentials, new FakeMonobankSignatureService(),
+            new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()),
+            queue, new FakeCredentialEncryptionService(), NullLogger<ProcessMonobankCallbackHandler>.Instance);
+        return (repo, orders, credentials, queue, live);
+    }
+
+    private static Task DeliverAsync(ProcessMonobankCallbackHandler live, string invoice, string status, string body)
+        => live.HandleAsync(new ProcessMonobankCallbackCommand(invoice, status, status == "failure" ? "63" : null, body, "sig"), CancellationToken.None);
+
+    [Fact]
+    public async Task AQueuedFailure_DoesNotShutOutTheSuccessThatFollowsIt_AndReplayRecordsTheLateSettlement()
+    {
+        var (repo, orders, credentials, queue, live) = await AnUnresolvableMonobankInvoiceAsync("inv_b1");
+        await DeliverAsync(live, "inv_b1", "failure", "{\"invoiceId\":\"inv_b1\",\"status\":\"failure\",\"errCode\":\"63\"}");
+        await DeliverAsync(live, "inv_b1", "success", "{\"invoiceId\":\"inv_b1\",\"status\":\"success\"}");
+
+        Assert.Equal(2, ((FakeQueuedMonobankCallbackRepository)queue).All.Count);
+
+        ((FakePaymentProviderCredentialResolver)credentials).Refusal = null;
+        var replayed = await new ReconcileMonobankInvoicesHandler(
+                repo, orders, new FakeMonobankApiClient(), credentials, queue, new FakeCredentialEncryptionService(), new FakeMonobankSignatureService(),
+                new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()),
+                NullLogger<ReconcileMonobankInvoicesHandler>.Instance)
+            .HandleReplayAsync(new ReplayQueuedMonobankCallbacksCommand(new DateTimeOffset(2099, 1, 1, 0, 0, 0, TimeSpan.Zero), TimeSpan.FromDays(36_500)), CancellationToken.None);
+
+        Assert.Equal(2, replayed);
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_b1"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.RefundOwed, payment!.Status);
+        Assert.All(((FakeQueuedMonobankCallbackRepository)queue).All, q => Assert.Equal(QueuedCallbackStatus.Replayed, q.Status));
+    }
+
+    [Fact]
+    public async Task AVerbatimRedelivery_IsNotQueuedAgain()
+    {
+        var (_, _, _, queue, live) = await AnUnresolvableMonobankInvoiceAsync("inv_b1_dup");
+        var body = "{\"invoiceId\":\"inv_b1_dup\",\"status\":\"failure\",\"errCode\":\"63\"}";
+
+        await DeliverAsync(live, "inv_b1_dup", "failure", body);
+        await DeliverAsync(live, "inv_b1_dup", "failure", body);
+
+        Assert.Single(((FakeQueuedMonobankCallbackRepository)queue).All);
+    }
+
+    // The bound the old one-row rule gave: a caller who merely knows an invoice id cannot grow the table without limit.
+    [Fact]
+    public async Task DistinctDeliveries_AreQueuedOnlyUpToTheCap()
+    {
+        var (_, _, _, queue, live) = await AnUnresolvableMonobankInvoiceAsync("inv_b1_cap");
+
+        for (var i = 0; i < QueuedMonobankCallback.MaxPerInvoiceKind + 3; i++)
+            await DeliverAsync(live, "inv_b1_cap", "processing", $"{{\"invoiceId\":\"inv_b1_cap\",\"status\":\"processing\",\"n\":{i}}}");
+
+        Assert.Equal(QueuedMonobankCallback.MaxPerInvoiceKind, ((FakeQueuedMonobankCallbackRepository)queue).All.Count);
     }
 
     // #5887 review — a queued row must never be marked Replayed unless the payment write actually
