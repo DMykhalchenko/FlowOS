@@ -1,4 +1,5 @@
 using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -39,6 +40,19 @@ public sealed class StudioPlansSheetTests : FlowOSTestContext
         Assert.Contains("30", row.QuerySelector(".spl-terms")!.TextContent);
         Assert.Equal($"/s/{Slug}/buy/{plan.Id}", row.QuerySelector("a.spl-price")!.GetAttribute("href"));
         Assert.Contains("700", row.QuerySelector(".spl-price")!.TextContent);
+    }
+
+    // D19-M2 (#10466): the areas a plan covers are the small capitals line under its terms; a plan that covers none draws no line.
+    [Fact]
+    public void Row_SaysWhatThePlanCovers_AndDrawsNoLineWhenItCoversNothing()
+    {
+        var covering = Plan("Безліміт") with { Scope = PlanScope.Group | PlanScope.Online };
+        var none = Plan("Порожній") with { Scope = PlanScope.None };
+        var cut = Render(Home([covering, none]));
+
+        var rows = cut.FindAll(".spl-row");
+        Assert.Equal("group · online", rows[0].QuerySelector("[data-testid=plan-scope]")!.TextContent);
+        Assert.Null(rows[1].QuerySelector("[data-testid=plan-scope]"));
     }
 
     [Fact]

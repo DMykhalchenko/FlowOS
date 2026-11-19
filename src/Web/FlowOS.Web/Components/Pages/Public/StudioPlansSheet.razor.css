@@ -42,6 +42,10 @@
     color: var(--take-ink);
 }
 
+.spl-scope {
+    margin-top: 2px;
+}
+
 /* D19-B1 — an action in a sheet reads as a button: the tinted pill (the schedule sheet's `.shs-chip`). */
 .spl-price {
     display: flex;
