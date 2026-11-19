@@ -3684,6 +3684,28 @@ public sealed class PaymentApplicationTests
         Assert.Equal(1, expired);
     }
 
+    // #10905 (audit B, H3) — a refund attempt still Pending after the TTL has an UNKNOWN outcome (money may already have left); expiring it freed the
+    // pending-refund slot for a second refund and hid it from the reconcilers, which only select Pending. The sweep leaves it for them.
+    [Fact]
+    public async Task ExpireStalePayments_NeverExpiresAPendingRefundAttempt_ButStillExpiresChargesInTheSameBatch()
+    {
+        var repo = new FakePaymentRepository();
+        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-abandoned-charge");
+
+        var now = new DateTimeOffset(2026, 11, 19, 8, 30, 0, TimeSpan.Zero);
+        var original = Payment.Create(Tenant, OrderId.New(), Client, "order-refunded", 10000, "Plan", provider: PaymentProvider.LiqPay);
+        original.MarkCompleted("callback", now);
+        original.MarkRefundOwed(RefundOwedReason.BookingCancelled, now);
+        var attempt = Payment.CreateRefundAttempt(Tenant, original.OrderId, original, 10000, "order-refunded:refund:1", "host_settled", now);
+        await repo.AddAsync(attempt, CancellationToken.None);
+
+        var expired = await new ExpireStalePaymentsHandler(repo, NullLogger<ExpireStalePaymentsHandler>.Instance)
+            .HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None);
+
+        Assert.Equal(1, expired);
+        Assert.Equal(PaymentStatus.Pending, attempt.Status);
+    }
+
     // The control, and the one that would catch a TTL applied to the wrong field or a sweep that expires
     // everything it finds: a payment still inside its window must survive, and must still block.
     [Fact]
