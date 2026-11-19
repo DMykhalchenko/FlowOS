@@ -5,6 +5,7 @@ using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
@@ -25,9 +26,11 @@ public sealed class RecordOfflinePaymentHandler
 {
     private readonly IPaymentRepository _repository;
     private readonly OrderProvisioner _orders;
+    private readonly ILogger<RecordOfflinePaymentHandler>? _logger;
 
-    public RecordOfflinePaymentHandler(IPaymentRepository repository, OrderProvisioner orders)
+    public RecordOfflinePaymentHandler(IPaymentRepository repository, OrderProvisioner orders, ILogger<RecordOfflinePaymentHandler>? logger = null)
     {
+        _logger = logger;
         _repository = repository;
         _orders = orders;
     }
@@ -68,6 +71,11 @@ public sealed class RecordOfflinePaymentHandler
         // not be distinguishable to the caller. Same mechanism as #4612's on the monobank rail.
         if (!await _repository.TrySaveChangesAsync(payment, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException(DomainErrorCodes.Payment.OrderAlreadyRecorded);
+
+        // #10905 — money taken by hand: who took it (the acting party), how, how much, and under which provider reference.
+        _logger?.LogInformation(
+            "Offline payment {PaymentId} recorded for order {OrderId} (ref {ProviderOrderRef}, tenant {TenantId}) by {ActingParty}: {Amount} kopecks via {Method}, now {PaymentStatus} (trigger: host action).",
+            payment.Id, order.Id, providerOrderRef, command.TenantId.Value, command.ActingParty, command.AmountKopecks, command.Method, payment.Status);
 
         return payment.Id;
     }
