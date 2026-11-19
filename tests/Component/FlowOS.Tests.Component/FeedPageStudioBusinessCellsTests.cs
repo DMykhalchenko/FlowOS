@@ -128,6 +128,26 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
         Assert.Equal("Extend", cut.Find(".fsr-key").TextContent.Trim());
     }
 
+    // #10941 — the board Memberships ends the LIST with «Види абонементів ›»: a row of the scrolling list, not a line under it that stays put while the rows move.
+    [Fact]
+    public void MembershipsCell_KindsRowIsTheLastRowOfTheList_NotALineBelowIt()
+    {
+        var row = MembershipRow("Active", FarFuture);
+        Services.AddScoped(_ => Substitute.For<IMembershipAdminClient>());
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyFeedStore { MembershipRows = [row] });
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={FeedGroupPolicy.MembershipsId}");
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudioOwner())))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd .mkl")), Wait);
+        Assert.Single(cut.FindAll(".mkl"));
+        Assert.Empty(cut.FindAll(".mkl-where"));
+    }
+
     // A fixed term far ahead: whether a row has lapsed is the view's own flag, never the clock of the test.
     private static readonly DateTimeOffset FarFuture = new(2099, 1, 1, 0, 0, 0, TimeSpan.Zero);
 

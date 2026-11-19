@@ -817,6 +817,10 @@
                             .Select(m => MembershipExpiringRow.For(m, StudioTime.ToDisplay, DateOnly.FromDateTime(StudioTime.Today), Localizer["Feed.MembershipsOneVisit"].Value, System.Globalization.CultureInfo.CurrentCulture))
                             .ToList();
                         var rows = Visible.OfType<MembershipFeedItem>().Where(m => !m.Membership.IsExpiring).Cast<IEventFeedItem>().ToList();
+                        // The board Memberships ends the LIST with «Види абонементів ›»: it is a row of the drum and scrolls with it (#10941). Only a cell with no drum keeps it below.
+                        var hasDrum = !(rows.Count == 0 && expiring.Count > 0)
+                                      && !(rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
+                                      && _items.Count != 0;
                     }
                     @if (expiring.Count > 0)
                     {
@@ -860,9 +864,13 @@
                                 </div>
                             }
                             @PeriodLineAt(rows, end: true)
+                            <div role="listitem"><MembershipKindsLink Count="_membershipKinds" /></div>
                         </div>
                     }
-                    <MembershipKindsLink Count="_membershipKinds" />
+                    @if (!hasDrum)
+                    {
+                        <MembershipKindsLink Count="_membershipKinds" />
+                    }
                 </div>
             }
             else if (_active?.Role == FeedRole.Slots)

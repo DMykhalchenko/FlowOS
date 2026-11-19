@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Board Memberships (D52-M3): 52px, a strong rule above and a hairline below, label · count on the left, «у налаштуваннях» and the chevron on the right. */
+/* Board Memberships (D52-M3): 52px, a strong rule above and a hairline below, label · count on the left, the chevron on the right. */
 .mkl {
     display: flex;
     align-items: center;
@@ -22,9 +22,9 @@
     color: var(--sumi-2);
 }
 
-.mkl-where {
+.mkl-go {
+    display: inline-flex;
     margin-left: auto;
-    font-size: 13px;
     color: var(--sumi-2);
 }
 

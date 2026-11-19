@@ -1894,9 +1894,6 @@
   <data name="Feed.MembershipKinds" xml:space="preserve">
     <value>Види абонементів</value>
   </data>
-  <data name="Feed.MembershipKindsIn" xml:space="preserve">
-    <value>у налаштуваннях</value>
-  </data>
   <data name="Feed.MembershipsActive" xml:space="preserve">
     <value>Активні</value>
   </data>
