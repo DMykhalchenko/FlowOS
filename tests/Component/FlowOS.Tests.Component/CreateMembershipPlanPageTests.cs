@@ -423,6 +423,19 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         });
     }
 
+    // Review of #10882: the hint never shows a placeholder «N» while the field is empty.
+    [Fact]
+    public void FromTheFirstVisit_TheHintHasNoPlaceholderUntilTheLimitIsTyped()
+    {
+        var cut = RenderCreatePage(Guid.NewGuid());
+        cut.FindAll("[role=group][aria-labelledby=cmp-start-title] button, [role=group][aria-labelledby=cmp-start-title] [role=tab]")[1].Click();
+
+        Assert.DoesNotContain(" N ", cut.Find(".cmp-start .cmp-pause-hint").TextContent);
+
+        cut.Find("input[name=plan-first-visit-within]").Change("7");
+        Assert.Contains("7", cut.Find(".cmp-start .cmp-pause-hint").TextContent);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("0")]

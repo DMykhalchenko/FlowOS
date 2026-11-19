@@ -140,7 +140,7 @@
                                        Name="plan-first-visit-within"
                                        Type="number"
                                        @bind-Value="_model.FirstVisitWithinText" />
-                        <p class="cmp-pause-hint">@string.Format(CultureInfo.CurrentCulture, Localizer["CreateMembershipPlan.FirstVisitHint"].Value, string.IsNullOrWhiteSpace(_model.FirstVisitWithinText) ? "N" : _model.FirstVisitWithinText)</p>
+                        <p class="cmp-pause-hint">@(string.IsNullOrWhiteSpace(_model.FirstVisitWithinText) ? Localizer["CreateMembershipPlan.FirstVisitHintNoLimit"].Value : string.Format(CultureInfo.CurrentCulture, Localizer["CreateMembershipPlan.FirstVisitHint"].Value, _model.FirstVisitWithinText))</p>
                     }
                 </div>
 
