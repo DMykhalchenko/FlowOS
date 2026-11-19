@@ -30,6 +30,11 @@ public sealed class RefundSheetTests : FlowOSTestContext
             .Add(c => c.OnClose, () => { }));
     }
 
+    // #10944 — the action is the round main key of the sheet's own dock (D52-K20), not a button in the body.
+    private Task PressRefundKeyAsync() => Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys![0].OnClick.InvokeAsync();
+
+    private string RefundKeyLabel() => Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys![0].Label;
+
     [Fact]
     public void ShowsTheAmountAndWhoItIsFor()
     {
@@ -49,7 +54,7 @@ public sealed class RefundSheetTests : FlowOSTestContext
             .Returns(HostSettleRefundResult.Confirmed);
         var cut = RenderSheet(client, payment, () => settled = true);
 
-        await cut.Find("[data-testid=refund-sheet-confirm]").ClickAsync(new());
+        await cut.InvokeAsync(PressRefundKeyAsync);
 
         await client.Received(1).SettleRefundAsync(TenantGuid, payment.Id, null, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
         Assert.True(settled);
@@ -64,10 +69,10 @@ public sealed class RefundSheetTests : FlowOSTestContext
             .Returns(HostSettleRefundResult.Rejected);
         var cut = RenderSheet(client, Owed(), () => settled = true);
 
-        await cut.Find("[data-testid=refund-sheet-confirm]").ClickAsync(new());
+        await cut.InvokeAsync(PressRefundKeyAsync);
 
         Assert.Equal(AdminText.Get("Payments.RefundRejected"), cut.Find("[data-testid=refund-sheet-notice]").TextContent.Trim());
-        Assert.Equal(AdminText.Get("Payments.RefundSheet.Retry"), cut.Find("[data-testid=refund-sheet-confirm]").TextContent.Trim());
+        Assert.Equal(AdminText.Get("Payments.RefundSheet.Retry"), RefundKeyLabel());
         Assert.False(settled);
     }
 
@@ -79,7 +84,7 @@ public sealed class RefundSheetTests : FlowOSTestContext
             .Returns<HostSettleRefundResult>(_ => throw new InvalidOperationException("payment.refund_requires_refund_owed"));
         var cut = RenderSheet(client, Owed());
 
-        await cut.Find("[data-testid=refund-sheet-confirm]").ClickAsync(new());
+        await cut.InvokeAsync(PressRefundKeyAsync);
 
         Assert.NotEmpty(cut.Find("[data-testid=refund-sheet-notice]").TextContent.Trim());
         Assert.DoesNotContain("payment.refund_requires_refund_owed", cut.Markup);
@@ -97,7 +102,7 @@ public sealed class RefundSheetTests : FlowOSTestContext
         var cut = RenderSheet(client, Owed(), () => settled = true);
         var notices = Services.GetRequiredService<FlowOS.Web.Components.ShellNotices>();
 
-        await cut.Find("[data-testid=refund-sheet-confirm]").ClickAsync(new());
+        await cut.InvokeAsync(PressRefundKeyAsync);
 
         Assert.True(settled);
         Assert.Equal(string.Format(AdminText.Get(toastKey), FlowOS.Web.Payments.AdminMoneyDisplay.Format(25000)), notices.Toast!.Text);

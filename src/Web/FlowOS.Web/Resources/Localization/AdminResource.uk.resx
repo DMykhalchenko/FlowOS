@@ -8161,8 +8161,8 @@
   <data name="Payments.RefundSheet.Amount" xml:space="preserve">
     <value>Сума</value>
   </data>
-  <data name="Payments.RefundSheet.Confirm" xml:space="preserve">
-    <value>Повернути {0}</value>
+  <data name="Payments.RefundSheet.Key" xml:space="preserve">
+    <value>Повернути</value>
   </data>
   <data name="Payments.RefundSheet.Retry" xml:space="preserve">
     <value>Спробувати ще раз</value>

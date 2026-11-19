@@ -55,28 +55,3 @@
     line-height: 1.5;
     color: var(--ouchre-ink);
 }
-
-.rs-confirm {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    min-height: 48px;
-    border-radius: 14px;
-    border: 1px solid color-mix(in srgb, var(--ouchre-ink) 45%, transparent);
-    background: color-mix(in srgb, var(--ouchre-ink) 16%, transparent);
-    color: var(--ouchre-ink);
-    font: inherit;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.rs-confirm:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: 2px;
-}
-
-.rs-confirm:disabled {
-    cursor: default;
-}

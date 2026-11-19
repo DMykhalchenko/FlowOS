@@ -59,6 +59,7 @@ public sealed class ShellDockState
 
     public DockContext? Current { get; private set; }
     public bool ContextActive => Current is not null;
+
     public bool CanSave { get; private set; }
     public bool GuideOpen { get; private set; }
 

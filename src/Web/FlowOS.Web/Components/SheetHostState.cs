@@ -21,6 +21,9 @@ public sealed class SheetHostState
     /// SelectPhone / SelectPhoneMulti, PickerRules). An ACTION sheet keeps the dock and makes its keys the sheet's (RentRequest, HostingRequest) — that is ShellDockState.EnterOver.
     public bool DockHidden => _entries.Any(e => e.HidesDock);
 
+    /// <summary>#10944 — some sheet is up. A phone shows the dock under an open sheet only when a dock context (the sheet's own keys) has taken the app navigation's place (ShellDockState.ContextActive); otherwise FlowDock hides it.</summary>
+    public bool AnyOpen => _entries.Count > 0;
+
     public event Action? Changed;
 
     public void Attach()

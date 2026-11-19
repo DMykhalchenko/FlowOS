@@ -558,3 +558,8 @@ button.dka-plaque {
         width: calc(50vw + 75px);
     }
 }
+
+/* #10944 — see FlowDock.razor, UnderBareSheet: a phone shows no app navigation under an open sheet that brought no dock keys of its own. */
+@media (max-width: 599px) {
+    .dock--under-sheet { display: none; }
+}
