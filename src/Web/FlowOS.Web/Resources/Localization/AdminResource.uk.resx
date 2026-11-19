@@ -4832,16 +4832,16 @@
     <value>{0} контактів з {1}</value>
   </data>
   <data name="HostLease.RateLabel" xml:space="preserve">
-    <value>Ціна</value>
+    <value>Ставка</value>
   </data>
   <data name="HostLease.EndReasonLabel" xml:space="preserve">
-    <value>Причина завершення</value>
+    <value>Причина</value>
   </data>
   <data name="HostLease.EndReasonPlaceholder" xml:space="preserve">
-    <value>напишіть коротко</value>
+    <value>Наприклад: зал на ремонті з грудня</value>
   </data>
   <data name="HostLease.EndNote" xml:space="preserve">
-    <value>Після завершення нові заняття за цією орендою створювати не можна. Уже створені заняття залишаються за практиком.</value>
+    <value>Заняття, вже поставлені в межах дозволу, лишаються. Нові {0} поставити не зможе.</value>
   </data>
   <data name="HostLease.Withdraw" xml:space="preserve">
     <value>Відкликати</value>
@@ -4874,7 +4874,46 @@
     <value>Використання</value>
   </data>
   <data name="HostLease.UseClasses" xml:space="preserve">
-    <value>Занять в межах оренди</value>
+    <value>Занять за дозволом</value>
+  </data>
+  <data name="HostLease.StateLine.Active" xml:space="preserve">
+    <value>діє</value>
+  </data>
+  <data name="HostLease.StateLine.Expired" xml:space="preserve">
+    <value>строк минув</value>
+  </data>
+  <data name="HostLease.StateLine.AwaitingReply" xml:space="preserve">
+    <value>чекає відповіді</value>
+  </data>
+  <data name="HostLease.StateLine.OfferedToYou" xml:space="preserve">
+    <value>пропонують вам</value>
+  </data>
+  <data name="HostLease.StateLine.Declined" xml:space="preserve">
+    <value>відхилено</value>
+  </data>
+  <data name="HostLease.StateLine.Withdrawn" xml:space="preserve">
+    <value>відкликано</value>
+  </data>
+  <data name="HostLease.StateLine.Ended" xml:space="preserve">
+    <value>завершено</value>
+  </data>
+  <data name="HostLease.ProposedNote" xml:space="preserve">
+    <value>Відповіді від {0} ще немає. Поки дозвіл не прийнято, він нічого не відкриває.</value>
+  </data>
+  <data name="HostLease.OfferNote" xml:space="preserve">
+    <value>Прийнявши, ви зможете ставити свої заняття {0} в межах строку. За кожне заняття простір нарахує {1}.</value>
+  </data>
+  <data name="HostLease.OfferNoteFree" xml:space="preserve">
+    <value>Прийнявши, ви зможете ставити свої заняття {0} в межах строку. Це безкоштовно.</value>
+  </data>
+  <data name="HostLease.OfferInHall" xml:space="preserve">
+    <value>в цьому залі</value>
+  </data>
+  <data name="HostLease.OfferInAnyHall" xml:space="preserve">
+    <value>в будь-якому залі цього простору</value>
+  </data>
+  <data name="HostLease.TodayAt" xml:space="preserve">
+    <value>сьогодні, {0}</value>
   </data>
   <data name="HostLease.UseNone" xml:space="preserve">
     <value>Занять ще не було</value>
@@ -5186,7 +5225,7 @@
     <value>Завершено</value>
   </data>
   <data name="State.HostLease.WholeVenue" xml:space="preserve">
-    <value>усі кімнати</value>
+    <value>вся студія</value>
   </data>
   <data name="State.HostLease.Free" xml:space="preserve">
     <value>безкоштовно</value>

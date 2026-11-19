@@ -142,9 +142,9 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
         var cut = RenderDetail(new FakeHostLeaseClient(), lease, nowUtc: lease.EffectiveToUtc.AddDays(3));
 
         var expired = RowRight(cut, "Строк минув");
-        Assert.Equal("14.09.2026", expired);
-        Assert.EndsWith("14.09.2026", cut.Find(".hld-hero-sub").TextContent.Trim());
-        Assert.Equal("07.09.2026", RowRight(cut, "Прийнято"));
+        Assert.Equal("14 вересня", expired);
+        Assert.Equal("7 вер. — 14 вер. · строк минув", cut.Find(".hld-hero-sub").TextContent.Trim());
+        Assert.Equal("7 вересня", RowRight(cut, "Прийнято"));
     }
 
     // The spec keeps «Завершити» on an expired-but-Active lease: the domain still permits ending it, and
@@ -181,9 +181,11 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
     [Fact]
     public void HeroWindow_IsOnTheStudioClock()
     {
-        var cut = RenderDetail(new FakeHostLeaseClient(), KyivWindowLease(accepted: true));
+        using var culture = UiCultureScope.Use("uk");
+        var lease = KyivWindowLease(accepted: true);
+        var cut = RenderDetail(new FakeHostLeaseClient(), lease, nowUtc: lease.EffectiveFromUtc.AddHours(1));
 
-        Assert.Equal("07.09.2026 – 14.09.2026", cut.Find(".hld-hero-sub").TextContent.Trim());
+        Assert.Equal("7 вер. — 14 вер. · діє", cut.Find(".hld-hero-sub").TextContent.Trim());
     }
 
     [Fact]
@@ -192,7 +194,7 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
         using var culture = UiCultureScope.Use("uk");
         var cut = RenderDetail(new FakeHostLeaseClient(), Item("Active"));
 
-        Assert.Contains("за заняття", RowRight(cut, "Ціна"));
+        Assert.Contains("за заняття", RowRight(cut, "Ставка"));
     }
 
     [Fact]
@@ -231,7 +233,7 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
 
         var cut = RenderDetail(new FakeHostLeaseClient(), lease, charges: charges);
 
-        cut.WaitForAssertion(() => Assert.Equal("6", RowRight(cut, "Занять в межах оренди")));
+        cut.WaitForAssertion(() => Assert.Equal("6", RowRight(cut, "Занять за дозволом")));
         Assert.NotNull(RowRight(cut, "Нараховано"));
         Assert.NotNull(RowRight(cut, "Сплачено"));
         Assert.NotNull(RowRight(cut, "Очікує оплати"));
@@ -508,30 +510,70 @@ public sealed class HostLeaseDetailTests : FlowOSTestContext
     }
 
     // #6726 — the sheet grammar: the lease's state is ONE outlined badge under the record rows.
+    // Boards HostLeaseDetail* (D52-D1): the state is the last word of the hero's sub-line, not a badge under the rows.
     [Theory]
-    [InlineData("Proposed", "wait")]
-    [InlineData("Active", "ok")]
-    [InlineData("Declined", "term")]
-    [InlineData("Withdrawn", "term")]
-    [InlineData("Ended", "term")]
-    public void State_IsTheOneBadge_ToneFollowingTheState(string status, string tone)
+    [InlineData("Proposed", "awaiting a reply")]
+    [InlineData("Active", "active")]
+    [InlineData("Declined", "declined")]
+    [InlineData("Withdrawn", "withdrawn")]
+    [InlineData("Ended", "ended")]
+    public void State_IsTheLastWordOfTheHeroSubLine_AndThereIsNoBadge(string status, string word)
     {
         var cut = RenderDetail(new FakeHostLeaseClient(), Item(status));
 
-        var badge = Assert.Single(cut.FindAll(".hld-badge"));
-        Assert.Contains($"hld-badge--{tone}", badge.ClassList);
-        Assert.Equal(FlowOS.Web.Localization.AdminText.Get($"State.HostLease.{status}"), badge.TextContent.Trim());
+        Assert.EndsWith(" · " + word, cut.Find(".hld-hero-sub").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".hld-badge"));
     }
 
     [Fact]
-    public void AnActiveLeasePastItsWindow_ReadsExpired_InFullInk()
+    public void AnActiveLeasePastItsWindow_ReadsExpired_InTheSubLine()
     {
         var lease = Item("Active");
         var cut = RenderDetail(new FakeHostLeaseClient(), lease, nowUtc: lease.EffectiveToUtc.AddDays(1));
 
-        var badge = Assert.Single(cut.FindAll(".hld-badge"));
-        Assert.Contains("hld-badge--term", badge.ClassList);
-        Assert.Equal(FlowOS.Web.Localization.AdminText.Get("State.HostLease.Expired"), badge.TextContent.Trim());
+        Assert.EndsWith(" · expired", cut.Find(".hld-hero-sub").TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheGranteesOffer_ReadsOfferedToYou_AndSaysWhatAcceptingAllowsAndCosts()
+    {
+        var cut = RenderDetail(new FakeHostLeaseClient(), Item("Proposed", rateKopecks: 30000) with { StudioName = "Breath Space", GranteeDisplayName = string.Empty },
+            side: HostLeaseSide.Grantee, granteeActorId: Guid.NewGuid());
+
+        Assert.EndsWith(" · offered to you", cut.Find(".hld-hero-sub").TextContent.Trim());
+        var note = cut.Find(".hld-note").TextContent;
+        Assert.Contains("in this hall", note);
+        Assert.Contains("300", note);
+    }
+
+    [Fact]
+    public void AFreeOffer_SaysItIsFree_NotAPrice()
+    {
+        var cut = RenderDetail(new FakeHostLeaseClient(), Item("Proposed", rateKopecks: 0) with { HallName = null },
+            side: HostLeaseSide.Grantee, granteeActorId: Guid.NewGuid());
+
+        var note = cut.Find(".hld-note").TextContent;
+        Assert.Contains("any hall of this space", note);
+        Assert.EndsWith("It is free.", note.Trim());
+    }
+
+    [Fact]
+    public void AProposedLease_ToTheLandlord_SaysItOpensNothingUntilAccepted_ByTheGranteesFirstName()
+    {
+        var cut = RenderDetail(new FakeHostLeaseClient(), Item("Proposed"));
+
+        Assert.Contains("There is no reply from Марта yet", cut.Find(".hld-note").TextContent);
+        Assert.Equal("МД", cut.Find(".hld-av").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task TheEndStep_SaysTheOtherPartyCannotPlaceNewClasses_ByTheirFirstName()
+    {
+        var cut = RenderDetail(new FakeHostLeaseClient(), Item("Active"));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.Kind == DockKeyKind.Primary).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("Марта cannot place new ones.", cut.Find(".hld-note").TextContent));
     }
 
     // #5953 — the sheet takes the DTO plus the cell's captured clock, not either side's feed-item wrapper:
