@@ -131,6 +131,22 @@ public sealed class RefundByChosenWayTests
         Assert.Equal("payment.refund_requires_refund_owed", error.Message);
     }
 
+    // #10905 (audit B, H2) — a provider refund whose outcome is Unknown stays Pending; recording the same money as handed back in cash would let the
+    // reconciler later confirm the provider attempt too: the customer is paid back twice. SettleRefundHandler refuses on a Pending attempt; the cash path must too.
+    [Fact]
+    public async Task CashRefund_IsRefusedWhileAProviderRefundAttemptIsStillPending()
+    {
+        var f = new Fixture(RefundDestination.Cash, cashAccepted: true);
+        var pending = Payment.CreateRefundAttempt(Tenant, f.Order.Id, f.Original, 10000, $"{f.Original.ProviderOrderRef}:refund:x", "host_settled", Now);
+        f.Payments.GetByOrderAsync(f.Order.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<Payment>>([f.Original, pending]));
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => f.RefundAsync());
+
+        Assert.Equal("payment.refund_already_pending", error.Message);
+        Assert.Equal(PaymentStatus.RefundOwed, f.Original.Status);
+    }
+
     [Fact]
     public async Task CashRefund_IsRefusedForAnotherPayee()
     {

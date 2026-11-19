@@ -125,7 +125,9 @@ public sealed class PaymentRepository : IPaymentRepository
     public async Task<IReadOnlyList<Payment>> GetStalePendingAsync(
         DateTimeOffset createdBefore, int take, CancellationToken cancellationToken)
         => await _db.Payments
-            .Where(p => p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore)
+            // #10905 — never a Refund attempt: its outcome is unknown, not abandoned (see ExpireStalePaymentsHandler). Filtered here too so old refund
+            // rows, which stay Pending until a reconciler resolves them, cannot fill the batch and starve the charges behind them.
+            .Where(p => p.Status == PaymentStatus.Pending && p.Kind != SettlementKind.Refund && p.CreatedAt < createdBefore)
             .OrderBy(p => p.CreatedAt)
             .Take(take)
             .ToListAsync(cancellationToken);
