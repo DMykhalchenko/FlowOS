@@ -243,9 +243,9 @@ public sealed class ProcessLiqPayCallbackHandler
         if (command.Status is "success" or "sandbox")
         {
             // #5886 — mirrors MonobankInvoiceStatus.Apply's SettledAfterFailure branch: checked BEFORE
-            // MarkCompleted, not folded into it, because a Failed row already has consequences (seat
-            // release, membership-purchase cancellation) that a plain Completed flip would contradict
-            // rather than compensate.
+            // MarkCompleted, not folded into it, because AFTER THE GRACE LAPSE a Failed row already has consequences
+            // (seat release, membership-purchase cancellation) that a plain Completed flip would contradict rather
+            // than compensate; inside the grace nothing has been undone and the aggregate completes it (#10908).
             var previous = payment.Status;
             if (payment.Status is PaymentStatus.Failed)
             {

@@ -2266,6 +2266,64 @@ public sealed class PaymentApplicationTests
         Assert.Empty(payment.DomainEvents.OfType<LiqPayPaymentSettledAfterFailure>());
     }
 
+    // #10908 — the in-grace success runs the ORDINARY tail, so the guards of the ordinary path still apply to it: an order voided in between ends RefundOwed with its own reason,
+    // and a reported amount that differs from the row is flagged.
+    [Fact]
+    public async Task ProcessCallback_SuccessInsideTheGrace_OnAVoidedOrder_EndsRefundOwed()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-grace-voided", orders);
+        await LiqPayCallback(repo, sig, Connections(), orders).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "{}", "sig", "order-grace-voided", "failure", "card_declined"), CancellationToken.None);
+
+        var order = await orders.FindBySubjectRefAsync(Tenant, "order-grace-voided", CancellationToken.None);
+        var settlements = await repo.GetByOrderAsync(order!.Id, Tenant, CancellationToken.None);
+        order.Void(settlements.Select(SettlementLine.From), "booking.cancelled", new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero));
+        await orders.SaveChangesAsync(CancellationToken.None);
+
+        await LiqPayCallback(repo, sig, Connections(), orders).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-grace-voided", "success", null), CancellationToken.None);
+
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-grace-voided", CancellationToken.None);
+        Assert.Equal(PaymentStatus.RefundOwed, payment!.Status);
+        Assert.Equal(RefundOwedReason.SettledAfterOrderVoided, payment.RefundReason);
+        Assert.Single(payment.DomainEvents.OfType<PaymentCompleted>());
+    }
+
+    [Fact]
+    public async Task ProcessCallback_SuccessInsideTheGrace_WithADifferentReportedAmount_IsFlagged()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await ARefusedLiqPayPaymentAsync(repo, "order-grace-amount");
+
+        await LiqPayCallback(repo, sig, Connections()).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-grace-amount", "success", null, ReportedAmountKopecks: 9000L), CancellationToken.None);
+
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-grace-amount", CancellationToken.None);
+        Assert.Equal(PaymentStatus.RefundOwed, payment!.Status);
+        Assert.Equal(RefundOwedReason.AmountMismatch, payment.RefundReason);
+    }
+
+    [Fact]
+    public async Task ProcessCallback_SuccessInsideTheGrace_DeliveredTwice_CompletesOnce()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await ARefusedLiqPayPaymentAsync(repo, "order-grace-twice");
+        var handler = LiqPayCallback(repo, sig, Connections());
+        var success = new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-grace-twice", "success", null);
+
+        await handler.HandleAsync(success, CancellationToken.None);
+        await handler.HandleAsync(success, CancellationToken.None);
+
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-grace-twice", CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
+        Assert.Single(payment.DomainEvents.OfType<PaymentCompleted>());
+    }
+
     // #5890 — `reversed` after Completed used to hit the IsSettleable guard and vanish.
     [Fact]
     public async Task ProcessCallback_ReversedAfterCompleted_RecordsRefunded()

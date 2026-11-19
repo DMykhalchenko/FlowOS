@@ -416,7 +416,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // no-ops once the row is already terminal (IsSettleable false), so the genuine success vanished and
     // the client was charged with nothing to show. This is NOT that method widened to accept `Failed` as
     // a starting state, for the same reason `LapseAfterFailure` is not `Expire()` widened (see that
-    // comment above): a refusal already had CONSEQUENCES by the time a late success can arrive — the
+    // comment above). THE REST OF THIS COMMENT DESCRIBES THE ROW AFTER THE LAPSE (#10908: inside the grace window nothing has been
+    // undone and the success completes the payment, see below): by then a refusal already had CONSEQUENCES by the time a late success can arrive — the
     // seat was released or the membership purchase cancelled and its order voided — both, since #6426,
     // gated on the SAME grace window this row's own LapseAfterFailure raises
     // (SeatReleaseOnAbandonmentLapseHandler / MembershipPurchaseOnAbandonmentLapsedHandler) — and neither
@@ -424,8 +425,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // already be sold to someone else. The money is real, so the row goes to RefundOwed instead: settled, but owed
     // back, exactly like any other row this studio cannot honour (INV-PAY-016 addendum, DEC-112).
     [ExemptFromMoneyTransitionCoverage(
-        "lands the row in RefundOwed, not Completed/Accepted — money is real but immediately owed back, " +
-        "not a first-time settlement, and it starts from Failed rather than ending an attempt there")]
+        "after the grace lapse lands the row in RefundOwed, not Completed/Accepted — money is real but immediately owed back, " +
+        "not a first-time settlement; inside the grace it completes through MarkCompleted*, which carries the settlement coverage itself")]
     // #10908 — returns true when the success landed INSIDE the grace window (FailureLapsedAt still null) and the row went
     // Completed through the ordinary path; false when it went to RefundOwed (after the lapse) or was a replay that changed nothing.
     public bool MarkCompletedByMonobankAfterFailure(string callbackData, DateTimeOffset now)
@@ -465,8 +466,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // Failed row with no event, no log line, nothing — the mirror gap #5886 names. No MonobankInvoiceId
     // equivalent to null-check: LiqPay has no invoice concept distinct from ProviderOrderRef.
     [ExemptFromMoneyTransitionCoverage(
-        "lands the row in RefundOwed, not Completed/Accepted — money is real but immediately owed back, " +
-        "not a first-time settlement, and it starts from Failed rather than ending an attempt there")]
+        "after the grace lapse lands the row in RefundOwed, not Completed/Accepted — money is real but immediately owed back, " +
+        "not a first-time settlement; inside the grace it completes through MarkCompleted*, which carries the settlement coverage itself")]
     // #10908 — same contract as the Monobank mirror: true when completed inside the grace window, false for RefundOwed / a replay.
     public bool MarkCompletedByLiqPayAfterFailure(string callbackData, DateTimeOffset now)
     {

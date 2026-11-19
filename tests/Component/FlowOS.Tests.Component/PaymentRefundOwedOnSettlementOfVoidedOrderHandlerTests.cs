@@ -102,6 +102,32 @@ public sealed class PaymentRefundOwedOnSettlementOfVoidedOrderHandlerTests
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
     }
 
+    // #10908 — a Monobank success inside the failure grace completes the payment through the ordinary path and raises the ordinary MonobankPaymentCompleted, so this handler still turns it into
+    // RefundOwed when the order was voided in between.
+    [Fact]
+    public async Task AMonobankSuccessInsideTheFailureGrace_OnAVoidedOrder_EndsRefundOwed()
+    {
+        var at = new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero);
+        var (order, payment) = OrderWithPayment();
+        payment.AttachMonobankInvoice(new MonobankInvoiceId("inv_grace_voided"), "https://pay.monobank.ua/x", at);
+        payment.MarkFailedByMonobank("63", "{}", at);
+        order.Void([], "booking.cancelled", at);
+
+        Assert.True(payment.MarkCompletedByMonobankAfterFailure("{}", at.AddMinutes(4)));
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+
+        var eventType = typeof(MonobankPaymentCompleted).FullName!;
+        var message = OutboxMessage.For(
+            _tenant, eventType,
+            JsonSerializer.Serialize(new MonobankPaymentCompleted(_tenant, payment.Id, payment.ProviderOrderRef, new MonobankInvoiceId("inv_grace_voided"), at.AddMinutes(4))),
+            at.AddMinutes(4));
+
+        await HandlerFor(eventType, order, payment).HandleAsync(message, CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
+        Assert.Equal(RefundOwedReason.SettledAfterOrderVoided, payment.RefundReason);
+    }
+
     // A Comp or WriteOff settles the order with NOTHING changing hands, so "refunding" it would invent an
     // obligation to send someone money they never paid. Same rule as the #3699 twin.
     [Theory]
