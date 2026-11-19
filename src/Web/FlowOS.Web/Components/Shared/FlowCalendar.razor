@@ -21,7 +21,7 @@
      Mode=Week  → a feed-barrel day list of FlowFeedItem rows.
    Supersedes FlowMonthGrid + FlowCalendarGrid. *@
 
-<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") @(PhoneBoards ? "fcal-shell--phone" : "") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "") @(TextOn ? "fcal-shell--text" : "")">
+<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") fcal-shell--phone @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "") @(TextOn ? "fcal-shell--text" : "")">
     @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; below it a quiet
        period line names the month + year (e.g. «Липень 2026»), not just the year (§5, TRC-CALENDAR-001).
        The selected day's full date reads in the day-detail inspector, not repeated here (#2068). *@
@@ -129,7 +129,7 @@
             </div>
         }
     </div>
-        @if (PhoneBoards && _mode == CalendarMode.Week && !RangeMode)
+        @if (_mode == CalendarMode.Week && !RangeMode)
         {
             @* C6e (board Calendar): below 768 the week is a strip of its seven days — the weekday over the number, a dot where the day has classes, the picked day underlined — over the classes BY DAY. *@
             <div class="fcal-wstrip" role="group" aria-label="@Localizer["Calendar.WeekStrip"]">
@@ -147,7 +147,7 @@
         }
     </div>
 
-    @if (PhoneBoards && _mode == CalendarMode.Week && !RangeMode)
+    @if (_mode == CalendarMode.Week && !RangeMode)
     {
         @* Owner 2026-10-22 (1.6; boards CalendarWeekLoading / -Error / -Empty): the strip of the seven days stays above each of the three; they are drawn below 768 only (the stylesheet hides
            them from 768, where the week is the time grid and keeps its own states, and hides the old week skeleton, error and list of empty days below 768). *@
@@ -238,7 +238,7 @@
                 var isSelected = _panelDay?.Date == c.Date;
                 var rangeClass = RangeMode ? RangeCellClass(c.Date) : "";
                 var disabled = RangeMode && IsOutsideBounds(c.Date);
-                <div class="fcal-cell @(c.IsToday ? "fcal-cell--today" : "") @(c.IsCurrentMonth ? "" : "fcal-cell--other") @(isSelected ? "fcal-cell--selected" : "") @(PhoneBoards && PhoneDay?.Date == c.Date ? "fcal-cell--pick" : "") @(c.Date < cellToday ? "fcal-cell--past" : "") @rangeClass"
+                <div class="fcal-cell @(c.IsToday ? "fcal-cell--today" : "") @(c.IsCurrentMonth ? "" : "fcal-cell--other") @(isSelected ? "fcal-cell--selected" : "") @(PhoneDay?.Date == c.Date ? "fcal-cell--pick" : "") @(c.Date < cellToday ? "fcal-cell--past" : "") @rangeClass"
                      role="button"
                      tabindex="@(disabled ? "-1" : "0")"
                      aria-label="@c.Date.ToString("d MMMM")"
@@ -249,22 +249,19 @@
                      @onkeydown="@(async (e) => { if (e.Key == "Enter" || e.Key == " ") await OnCellClick(c); })">
                     <span class="fcal-cell-num @(c.IsToday ? "fcal-cell-num--today" : "")">@c.Date.Day</span>
 
-                    @if (PhoneBoards)
-                    {
-                        @* C6 (board CalendarMonth): below 768 the month is the numbers with a dot per role under each date; the event lines are not drawn there. The dots are the
-                           distinct roles of the day's events (C7: CalendarEventRole), in the legend's order. *@
-                        <span class="fcal-dots" aria-hidden="true">
-                            @foreach (var role in DotRoles(c))
-                            {
-                                <i class="fcal-dot fcal-dot--@role.ToString().ToLowerInvariant()"></i>
-                            }
-                            @if (c.IsCurrentMonth && HasRequestOn(c.Date))
-                            {
-                                @* Board MyRequestsCalendar: a hollow dot on the day of a request or an unsent draft of the author (#8266). *@
-                                <i class="fcal-dot fcal-dot--request"></i>
-                            }
-                        </span>
-                    }
+                    @* C6 (board CalendarMonth): below 768 the month is the numbers with a dot per role under each date; the event lines are not drawn there. The dots are the
+                       distinct roles of the day's events (C7: CalendarEventRole), in the legend's order. *@
+                    <span class="fcal-dots" aria-hidden="true">
+                        @foreach (var role in DotRoles(c))
+                        {
+                            <i class="fcal-dot fcal-dot--@role.ToString().ToLowerInvariant()"></i>
+                        }
+                        @if (c.IsCurrentMonth && HasRequestOn(c.Date))
+                        {
+                            @* Board MyRequestsCalendar: a hollow dot on the day of a request or an unsent draft of the author (#8266). *@
+                            <i class="fcal-dot fcal-dot--request"></i>
+                        }
+                    </span>
 
                     @if (c.Items.Count > 0)
                     {
@@ -394,7 +391,7 @@
             </div>
         }
 
-        @if (PhoneBoards && _mode == CalendarMode.Month && !RangeMode && _state == CalState.Loaded)
+        @if (_mode == CalendarMode.Month && !RangeMode && _state == CalState.Loaded)
         {
             @* The key of the dots sits between the grid and the day, in one line — «викладаю · організовую · відвідую · стежу» (board CalendarMonthCompact, D52-C9; before it was drawn only
                with «Стежу» on, CalendarMonthFollow). *@
@@ -406,7 +403,7 @@
             </div>
         }
 
-        @if (PhoneBoards && _state == CalState.Loaded && PhoneDay is { } pickedDay)
+        @if (_state == CalState.Loaded && PhoneDay is { } pickedDay)
         {
             @* Owner 2026-10-22 (1.1; boards CalendarMonth / CalendarMonthEmpty): under the grid there is ONE day, the selected one — the person is waiting for the classes of that day or for the move to
                make one, not for the list of the days after it. A day without classes says so and offers «+ Заняття на {date}» to whoever may create. The day sheet is not drawn there (CSS). *@
@@ -616,41 +613,19 @@
             {
                 var d = day;
                 <div id="fcal-wd-@d.Date.ToString("yyyy-MM-dd")" class="fcal-week-day @(d.IsToday ? "fcal-week-day--today" : "") @(IsWeekend(d.Date.DayOfWeek) ? "fcal-week-day--weekend" : "")">
-                    @if (PhoneBoards)
-                    {
-                        var (dayWord, dayDate) = ByDayParts(d.Date);
-                        <h3 class="fcal-byday-hdr fcal-week-byday-hdr"><span class="fcal-byday-word">@dayWord</span><span class="fcal-byday-date">@dayDate</span></h3>
-                    }
-                    else
-                    {
-                    <button type="button"
-                            class="fcal-week-dayhdr @(_selectedWeekDay == d.Date ? "fcal-week-dayhdr--sel" : "")"
-                            aria-label="@d.Date.ToString("d MMMM")"
-                            aria-pressed="@(_selectedWeekDay == d.Date)"
-                            @onclick="() => SelectWeekDay(d.Date)">
-                        <span class="fcal-week-dayname">@d.DayName</span>
-                        <span class="fcal-week-daynum">@d.DayNum</span>
-                    </button>
-                    }
                     @{
-                        var weekMixes = PhoneBoards && FeedEyebrowPolicy.MixesStudios(d.Items.Cast<IEventFeedItem>());
+                        var (dayWord, dayDate) = ByDayParts(d.Date);
+                    }
+                    <h3 class="fcal-byday-hdr fcal-week-byday-hdr"><span class="fcal-byday-word">@dayWord</span><span class="fcal-byday-date">@dayDate</span></h3>
+                    @{
+                        var weekMixes = FeedEyebrowPolicy.MixesStudios(d.Items.Cast<IEventFeedItem>());
                     }
                     @foreach (var item in d.Items)
                     {
                         var it = item;
                         <div class="fcal-week-item" data-fcal-week-now="@(it.Id == _weekNowItemId ? "true" : null)">
-                            @if (PhoneBoards)
-                            {
-                                @* #8258 (board Calendar): the phone week lists a day's classes as the one-line row, the same row the month's picked day draws. *@
-                                @DayRowOf(it, false, weekMixes, true, row => SelectWeekDayAndOpen(d.Date, row))
-                            }
-                            else
-                            {
-                            @* #6625 — BeltManaged: the drum's own view() timeline owns depth and the single «зараз» focus here,
-                                 exactly as in FeedPage. Without it every card renders fc-depth-0 + fc-focus, so all
-                                 rows wear the lit «active» title and none reads as past or ordinary. *@
-                            <FlowCard Item="@it" BeltManaged="true" ShowSource="@ShowSources" OnOpen="@(() => SelectWeekDayAndOpen(d.Date, it))" />
-                            }
+                            @* #8258 (board Calendar): the phone week lists a day's classes as the one-line row, the same row the month's picked day draws. *@
+                            @DayRowOf(it, false, weekMixes, true, row => SelectWeekDayAndOpen(d.Date, row))
                         </div>
                     }
                 </div>
@@ -819,7 +794,7 @@
     private bool CanCreateFromHeader => Role == CalendarRole.Creator && !RangeMode && !string.IsNullOrEmpty(CreateHref);
 
     // The phone's Loading / Error / Empty states (boards CalendarMonthLoading / -Error / -Empty) replace the list area under a grid that stays; the month only, and not the range picker.
-    private bool PhoneMonthStates => PhoneBoards && _mode == CalendarMode.Month && !RangeMode;
+    private bool PhoneMonthStates => _mode == CalendarMode.Month && !RangeMode;
 
     // The one day under the phone's grid (owner 2026-10-22, 1.1): the day the person picked; none picked yet — today when it is on screen, the first of the month otherwise. Only a day of the month
     // on screen can be it (the muted days of the neighbouring months are not selectable on the phone).
@@ -1083,9 +1058,8 @@
                     formatOptions, [.. formatOptions.Where(o => _formats.Contains(o.Key)).Select(o => o.Key)]));
             // «Статус» (DeskCalStatus, owner 2026-10-21): Майбутні · Завершені · Скасовані, several at once, the default «Майбутні» (nothing picked) — always drawn, it is a
             // property of every event, not of the window.
-            if (!OldPhoneScreen)
-                categories.Add(new("status", Localizer["Filter.Category.Status"].Value, "clock", FilterCategoryKind.Multi, StatusOptions,
-                    [.. _statuses], StatusUpcoming));
+            categories.Add(new("status", Localizer["Filter.Category.Status"].Value, "clock", FilterCategoryKind.Multi, StatusOptions,
+                [.. _statuses], StatusUpcoming));
             var options = DisciplineOptions;
             if (options.Count >= 2)
                 categories.Add(new("discipline", Localizer["Filter.Category.Discipline"].Value, "discipline-tag", FilterCategoryKind.Multi,
@@ -1108,11 +1082,8 @@
     private string StatusOf(TItem item) => item.IsCancelled ? StatusCancelled : item.EndUtc < StudioTime.UtcNow ? StatusPast : StatusUpcoming;
 
     // Range-pick has no filter row, so there is nothing to widen the default with — it shows every event.
-    // The old phone screen: below 768 px with Release.Calendar.PhoneBoards off, where no filter is drawn — so «Майбутні» would hide the ended classes with nothing to bring them back.
-    // The one predicate for both the category and its effect, and it goes with the flag (and with the width JS tells us in PhoneWidth).
+    // The width JS tells us in PhoneWidth: below 768 px the month picks a day and the week is the strip over the classes by day.
     private bool _narrow;
-
-    private bool OldPhoneScreen => _narrow && !PhoneBoards;
 
     [JSInvokable]
     public Task PhoneWidth(bool narrow) => InvokeAsync(() =>
@@ -1124,7 +1095,7 @@
         StateHasChanged();
     });
 
-    private bool MatchesStatus(TItem item) => RangeMode || OldPhoneScreen || (_statuses.Count == 0 ? StatusOf(item) == StatusUpcoming : _statuses.Contains(StatusOf(item)));
+    private bool MatchesStatus(TItem item) => RangeMode || (_statuses.Count == 0 ? StatusOf(item) == StatusUpcoming : _statuses.Contains(StatusOf(item)));
 
     private IReadOnlyList<FilterOption> FormatOptions => [.. _loaded
         .Select(i => i.ClassFormat)
@@ -1250,7 +1221,7 @@
     // ── #8266 — the author's requests and drafts (board MyRequestsCalendar) ───────────────────────────────
     private IReadOnlyList<MyRequestRow> _myRequests = [];
 
-    private bool MyRequestsOn => PhoneBoards && LoadMyRequests is not null && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarMyRequests);
+    private bool MyRequestsOn => LoadMyRequests is not null && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarMyRequests);
 
     private DateOnly StudioDay(DateTimeOffset utc) => DateOnly.FromDateTime(StudioTime.ToDisplay(utc).Date);
 
@@ -1353,9 +1324,6 @@
         var (word, date) = ByDayParts(day);
         return $"{word} · {date}";
     }
-
-    // C6 (#8201): the phone calendar by the boards, built in slices behind Release.Calendar.PhoneBoards — dark until its zones match CalendarMonth / Calendar.
-    private bool PhoneBoards => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarPhoneBoards);
 
     // The dots under a date: one per distinct role the day's events have, in the legend's order (● викладаю, ■ мій простір, ○ відвідую). An event with no role (a followed class
     // the person has not booked) draws none.
@@ -1656,8 +1624,6 @@
 
         await LoadAsync();
     }
-
-    private void SelectWeekDay(DateOnly date) => _selectedWeekDay = date;
 
     // The strip's picked day: the one chosen, else today when the week holds it, else the week's first day.
     private DateOnly? StripDay => _selectedWeekDay
@@ -2054,7 +2020,7 @@
     {
         // The phone (C6, owner 2026-10-22 1.3): a tap SELECTS the day — the list under the grid is that day's, there is no sheet to close, so a second tap does not unselect. A muted day of a neighbouring
         // month is not selectable.
-        if (PhoneBoards && _narrow && _mode == CalendarMode.Month)
+        if (_narrow && _mode == CalendarMode.Month)
         {
             if (!cell.IsCurrentMonth) return;
             _panelDay = cell;

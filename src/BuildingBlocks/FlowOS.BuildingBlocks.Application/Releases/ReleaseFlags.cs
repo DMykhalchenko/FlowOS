@@ -114,16 +114,6 @@ public static class ReleaseFlags
         purpose: "Tell the booked when a class's time, place or price changes (#8129): in-app + mandatory e-mail. On at staging (mail to the sink); dark in "
             + "production until the owner has read the letter on staging and says so.");
 
-    /// <summary>The «Календар» on a phone by the boards (owner 2026-10-21, #8201 / C6): the month as numbers with a dot per role under each date, the list of the day's classes beneath it
-    /// (the D13 class row), the board's header and the filter's button. It is built in slices and each merges dark: a half-built phone calendar must never replace the working one
-    /// in front of a person. Flipped on by the owner once the zones match the boards on staging; the old phone layout is then deleted with this flag.</summary>
-    public static readonly ReleaseFlag CalendarPhoneBoards = new(
-        name: "Release.Calendar.PhoneBoards",
-        owner: "DMykhalchenko",
-        removalDeadline: new DateOnly(2027, 1, 31),
-        purpose: "The phone «Календар» by the boards CalendarMonth / Calendar (#8201, C6) in place of the current phone layout. Dark until its zones match the boards on staging; "
-            + "then the old phone layout goes with the flag.");
-
     /// <summary>The detail of a class the person only FOLLOWS (board EventFollower, DEC-377 / #8350): the public view — time, place, who leads, «Є місця» with no count and no names, price —
     /// instead of the detail of a class they could book as a stranger, read through EventAccess. It is the first screen to be drawn from the stored person · occurrence relation, and the rest
     /// of the detail (the owner's combinations, the student's) follows it, so it merges dark: a half-moved detail must never replace the one a person reads today. Flipped on by the owner once
@@ -182,7 +172,7 @@ public static class ReleaseFlags
             + "then the settings categories and their ?active= branch go with the flag.");
 
     /// <summary>The author's own requests and drafts in the phone «Календар» (board MyRequestsCalendar, #8266 slices b / c, DEC-373): a hollow dot on the day of a request, the rows with the dashed chips
-    /// «чекає підтвердження» / «чернетка» and the group «Без дати». It lives inside the phone calendar, so it also needs <c>Release.Calendar.PhoneBoards</c>. It merges dark: a row that opens nothing yet
+    /// «чекає підтвердження» / «чернетка» and the group «Без дати». It lives inside the phone calendar. It merges dark: a row that opens nothing yet
     /// (the wizard on «Перевірка» is the next slice) must not reach a person. Flipped on by the owner once the tap leads somewhere and staging shows the real request.</summary>
     public static readonly ReleaseFlag CalendarMyRequests = new(
         name: "Release.Calendar.MyRequests",
@@ -344,5 +334,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The real air-alarm source: the platform poll of the provider, the held region state, then the space binding and the Scheduling consumer (#10378, DEC-409). Dark until the token is issued and the poll is read against the real provider.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarPhoneBoards, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceWhoCameSheet, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
 }

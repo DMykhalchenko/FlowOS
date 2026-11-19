@@ -531,7 +531,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderPhoneMonth(bool creator, params TestCalItem[] items)
     {
-        PhoneBoardsOn();
         var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p =>
         {
             p.Add(c => c.Mode, CalendarMode.Month)
@@ -682,14 +681,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     // ── #8201 C6d — the phone month's Loading / Error / Empty (boards CalendarMonthLoading / -Error / -Empty) ──
 
-    private void PhoneBoardsOn() =>
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarPhoneBoards));
-
     [Fact]
     public async Task PhoneMonth_WhileLoading_KeepsTheGrid_AndDrawsSixSkeletonRows()
     {
-        PhoneBoardsOn();
         var release = new TaskCompletionSource<IReadOnlyList<TestCalItem>>();
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
@@ -708,7 +702,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task PhoneMonth_WhenTheLoadFails_KeepsTheGrid_SaysSo_AndRetryLoadsAgain()
     {
-        PhoneBoardsOn();
         var calls = 0;
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
@@ -728,7 +721,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task PhoneMonth_WithAClass_IsNotEmpty()
     {
-        PhoneBoardsOn();
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([MakeItem("Class", StudioToday)])));
@@ -741,7 +733,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task PhoneMonth_DaysOutsideTheMonth_CarryNoDots_ADayInsideDoes()
     {
-        PhoneBoardsOn();
         var first = new DateOnly(StudioToday.Year, StudioToday.Month, 1);
         // The grid shows the days around the month only when the month does not fill whole weeks, so BOTH neighbours are offered and whichever is drawn must stay dotless.
         var before = first.AddDays(-1);
@@ -761,7 +752,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task PhoneMonth_DrawsTheFourKindLegend_WithoutFollowing()
     {
-        PhoneBoardsOn();
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
@@ -770,24 +760,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(4, cut.FindAll(".fcal-plegend .fcal-plegend-item").Count);
     }
 
-    // The control: with the flag off none of the three states is drawn — the old skeleton / error / grid stay as they were.
-    [Fact]
-    public async Task WithTheFlagOff_NoPhoneStateIsDrawn()
-    {
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
-            .Add(c => c.Mode, CalendarMode.Month)
-            .Add(c => c.LoadItems, (_, _) => Task.FromException<IReadOnlyList<TestCalItem>>(new InvalidOperationException("down"))));
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-empty").Count > 0);
-
-        Assert.Empty(cut.FindAll(".fcal-pstate"));
-        Assert.Empty(cut.FindAll(".fcal-pstate-skel"));
-    }
-
     // ── #8266 — the author's requests and drafts (board MyRequestsCalendar) ──
 
     private void MyRequestsOn() =>
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(ReleaseFlags.CalendarPhoneBoards, ReleaseFlags.CalendarMyRequests));
+            new OnlyReleaseFlagGate(ReleaseFlags.CalendarMyRequests));
 
     private static FlowOS.Web.Scheduling.MyRequestRow RequestRow(
         FlowOS.Web.Scheduling.MyRequestKind kind, string title, DateTimeOffset? start, DateTimeOffset updated, string studio = "Studio Rukh") =>
@@ -935,11 +912,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-req").Count == 0);
     }
 
-    // The control: PhoneBoards on, the request flag off — nothing of it is drawn and the reader is not even asked.
+    // The control: the request flag off — nothing of it is drawn and the reader is not even asked.
     [Fact]
     public async Task PhoneMonth_WithTheRequestFlagOff_DrawsNothing_AndDoesNotRead()
     {
-        PhoneBoardsOn();
         var reads = 0;
         var start = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 10, 0, 0, TimeSpan.Zero);
         var cut = RenderPhoneWithRequests(
@@ -958,7 +934,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     private void MyRequestsAndWizardOn() =>
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(ReleaseFlags.CalendarPhoneBoards, ReleaseFlags.CalendarMyRequests, ReleaseFlags.SchedulingEventWizard));
+            new OnlyReleaseFlagGate(ReleaseFlags.CalendarMyRequests, ReleaseFlags.SchedulingEventWizard));
 
     // #8266 c — a draft opens the wizard on «Перевірка»; a pending request opens nothing (the board draws no card for it) and so stays a plain row.
     [Fact]
@@ -1011,7 +987,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     private async Task<IRenderedComponent<FlowCalendar<TestCalItem>>> RenderPhoneWeek(params TestCalItem[] items)
     {
-        PhoneBoardsOn();
         var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Week)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>(items))));
@@ -1023,7 +998,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task PhoneWeek_ByDayList_IsTheOneLineClassRow_AndATapOpensTheClass()
     {
-        PhoneBoardsOn();
         TestCalItem? opened = null;
         var item = MakeItem("Class", StudioToday);
         var cut = ShowEveryStatus(Render<FlowCalendar<TestCalItem>>(p => p
@@ -1058,7 +1032,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task PhoneWeek_WhileLoading_KeepsTheStrip_AndDrawsTwoDaysOfSkeleton()
     {
-        PhoneBoardsOn();
         var release = new TaskCompletionSource<IReadOnlyList<TestCalItem>>();
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Week)
@@ -1078,7 +1051,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task PhoneWeek_WhenTheLoadFails_KeepsTheStrip_SaysSo_AndRetryLoadsAgain()
     {
-        PhoneBoardsOn();
         var calls = 0;
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Week)
@@ -1098,7 +1070,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task PhoneWeek_WithNoClasses_SaysSo_AndOffersAClassToACreator_OnTheFirstDayNotInThePast()
     {
-        PhoneBoardsOn();
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Week)
             .Add(c => c.Role, CalendarRole.Creator)
@@ -1120,7 +1091,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task PhoneWeek_WithNoClasses_ForSomeoneWhoCannotCreate_OnlySaysToGoToAnotherWeek()
     {
-        PhoneBoardsOn();
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Week)
             .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
@@ -1138,19 +1108,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-pstate--week"));
         Assert.Empty(cut.FindAll(".fcal-pstate-skel--week"));
         Assert.NotEmpty(cut.FindAll(".fcal-wstrip-dot--on"));
-    }
-
-    // The control: with the flag off none of the three phone week states is drawn and the strip is not either.
-    [Fact]
-    public async Task WithTheFlagOff_NoPhoneWeekStateIsDrawn()
-    {
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
-            .Add(c => c.Mode, CalendarMode.Week)
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([])));
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-dayhdr").Count > 0);
-
-        Assert.Empty(cut.FindAll(".fcal-pstate--week"));
-        Assert.Empty(cut.FindAll(".fcal-wstrip"));
     }
 
     private static DateOnly WeekMonday() => StudioToday.AddDays(-(((int)StudioToday.DayOfWeek + 6) % 7));
@@ -1195,19 +1152,6 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.False(string.IsNullOrWhiteSpace(hdr.QuerySelector(".fcal-byday-date")!.TextContent));
         Assert.Empty(cut.FindAll(".fcal-week-dayhdr"));
         Assert.Equal($"fcal-wd-{StudioToday:yyyy-MM-dd}", cut.Find(".fcal-week-day").Id);
-    }
-
-    // The control: with the flag off the week is the old one — no strip, the day's own button for a header.
-    [Fact]
-    public async Task WithTheFlagOff_TheWeekHasNoStrip_AndKeepsItsDayButton()
-    {
-        var cut = Render<FlowCalendar<TestCalItem>>(p => p
-            .Add(c => c.Mode, CalendarMode.Week)
-            .Add(c => c.LoadItems, (_, _) => Task.FromResult<IReadOnlyList<TestCalItem>>([MakeItem("A", StudioToday)])));
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-dayhdr").Count > 0);
-
-        Assert.Empty(cut.FindAll(".fcal-wstrip"));
-        Assert.Empty(cut.FindAll(".fcal-week-byday-hdr"));
     }
 
     private string Localize(string key) =>
@@ -2087,39 +2031,18 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     // ── Week feed-barrel ───────────────────────────────────────────────────────
 
     [Fact]
-    public async Task Week_RendersFeedBarrel_WithFlowFeedItemRows()
+    public async Task Week_RendersByDayRows_NotAGridOfSlots()
     {
         var today = StudioToday;
         var cut = RenderWeek([MakeItem("Yoga", today), MakeItem("Pilates", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
 
-        // The Week barrel composes FlowFeedItem (FlowCard) rows, not a 7-column slot grid.
+        // The week below 768 lists the classes as the one-line by-day rows of the board, not as a 7-column slot grid.
         Assert.NotEmpty(cut.FindAll(".fcal-week"));
         Assert.Empty(cut.FindAll(".fcal-grid"));
-        Assert.Equal(2, cut.FindAll(".fc-card").Count);
+        Assert.Equal(2, cut.FindAll(".fcal-week-item .cr").Count);
         Assert.NotEmpty(cut.FindAll(".fcal-week-day"));
-    }
-
-    // #6625 — the Week list is the feed's belt: the drum owns depth and the single «зараз» focus, so no
-    // card may carry fc-focus/fc-depth of its own (every row read as active), and a class that has
-    // ENDED carries the canon §6c past-mark.
-    [Fact]
-    public async Task Week_Cards_AreBeltManaged_AndAnEndedClassIsMarkedPast()
-    {
-        var noon = StudioNoonUtc();
-        var ended = new TestCalItem(Guid.NewGuid(), "Ended", noon.AddDays(-2), noon.AddDays(-2).AddHours(1), "Studio", "wood", 0, null, null, FeedItemKind.Schedule, InTime: true);
-        var ahead = new TestCalItem(Guid.NewGuid(), "Ahead", noon.AddDays(1), noon.AddDays(1).AddHours(1), "Studio", "wood", 0, null, null, FeedItemKind.Schedule, InTime: true);
-
-        var cut = RenderWeek([ended, ahead]);
-
-        await cut.WaitForStateAsync(() => cut.FindAll(".fc-card").Count > 0);
-
-        Assert.Empty(cut.FindAll(".fc-focus"));
-        Assert.Empty(cut.FindAll("[class*='fc-depth-']"));
-        var past = cut.FindAll(".fc-card--past");
-        Assert.All(past, c => Assert.DoesNotContain("Ahead", c.TextContent));
-        Assert.Equal(cut.FindAll(".fc-card").Count(c => c.TextContent.Contains("Ended")), past.Count);
     }
 
     // #3316 — the fallback CSS (@supports not (animation-timeline: view()), prefers-reduced-motion) has
@@ -2171,7 +2094,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
 
-        Assert.Equal(7, cut.FindAll(".fcal-week-dayhdr").Count);
+        Assert.Equal(7, cut.FindAll(".fcal-week-byday-hdr").Count);
         Assert.Empty(cut.FindAll(".fcal-week-item"));
     }
 
@@ -2183,7 +2106,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-item").Count > 0);
 
-        Assert.Single(cut.FindAll(".fcal-week-dayhdr"));
+        Assert.Single(cut.FindAll(".fcal-week-byday-hdr"));
     }
 
     // The control: a host that passes a message (SchedulePage) still gets it.
@@ -2213,64 +2136,30 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.OnItemSelected,
                 EventCallback.Factory.Create<TestCalItem>(this, i => selected = i)));
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fc-card").Count > 0);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-item .cr").Count > 0);
 
-        await cut.Find(".fc-card--clickable").ClickAsync(new());
+        await cut.Find(".fcal-week-item .cr").ClickAsync(new());
 
         Assert.NotNull(selected);
         Assert.Equal("Yoga", selected!.Title);
     }
 
-    // #2068 — the redundant selected-date header line was removed (the year now sits as a quiet corner
-    // label; the selected week day is shown by highlighting its day-header, not a text line).
     [Fact]
-    public async Task Week_ByDefault_NoDayHeaderIsSelected()
+    public async Task Week_OpeningAnItem_AlsoSelectsItsDayInTheStrip()
     {
-        var today = StudioToday;
-        var cut = RenderWeek([MakeItem("Yoga", today)]);
+        // A day that is not the default pick (today), so the assertion can fail: Monday, or Tuesday when today is Monday.
+        var monday = WeekMonday();
+        var day = StudioToday == monday ? monday.AddDays(1) : monday;
+        var cut = RenderWeek([MakeItem("Yoga", day)]);
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
-
-        Assert.Empty(cut.FindAll(".fcal-week-dayhdr--sel"));   // nothing selected until a day is picked
-    }
-
-    [Fact]
-    public async Task Week_ClickingDayHeader_SelectsThatDay_NotAnother()
-    {
-        // The week barrel renders a day-header only for days that have items, sorted by date — and the
-        // window is Monday-anchored. Anchor the two items to this week's Monday and Wednesday so
-        // headers[0]=Monday, headers[1]=Wednesday deterministically, every day of the week.
-        var today = StudioToday;
-        var monday = today.AddDays(-(((int)today.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7));
-        var wednesday = monday.AddDays(2);
-        var cut = RenderWeek([MakeItem("Yoga", monday), MakeItem("Pilates", wednesday)]);
-
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-dayhdr").Count > 1);
-        await cut.FindAll(".fcal-week-dayhdr")[1].ClickAsync(new());
-
-        // Only the clicked header (Wednesday) carries the selected highlight, not Monday.
-        cut.WaitForAssertion(() =>
-        {
-            var sel = cut.FindAll(".fcal-week-dayhdr--sel");
-            Assert.Single(sel);
-            Assert.Equal(wednesday.ToString("d MMMM"), sel[0].GetAttribute("aria-label"));
-        });
-    }
-
-    [Fact]
-    public async Task Week_OpeningAnItem_AlsoSelectsItsDay()
-    {
-        var today = StudioToday;
-        var cut = RenderWeek([MakeItem("Yoga", today)]);
-
-        await cut.WaitForStateAsync(() => cut.FindAll(".fc-card").Count > 0);
-        await cut.Find(".fc-card--clickable").ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-item .cr").Count > 0);
+        await cut.Find(".fcal-week-item .cr").ClickAsync(new());
 
         cut.WaitForAssertion(() =>
         {
-            var sel = cut.FindAll(".fcal-week-dayhdr--sel");
+            var sel = cut.FindAll(".fcal-wstrip-day--sel");
             Assert.Single(sel);
-            Assert.Equal(today.ToString("d MMMM"), sel[0].GetAttribute("aria-label"));
+            Assert.Equal(day.ToString("d MMMM"), sel[0].GetAttribute("aria-label"));
         });
     }
 
@@ -2280,15 +2169,20 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var today = StudioToday;
         var cut = RenderWeek([MakeItem("Yoga", today)]);
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-dayhdr").Count > 0);
-        await cut.Find(".fcal-week-dayhdr").ClickAsync(new());
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fcal-week-dayhdr--sel")));
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-wstrip-day").Count == 7);
+        await cut.FindAll(".fcal-wstrip-day")[6].ClickAsync(new());
+        cut.WaitForAssertion(() => Assert.Contains("fcal-wstrip-day--sel", cut.FindAll(".fcal-wstrip-day")[6].ClassList));
 
         await cut.FindAll(".fcal-nav-btn").Last().ClickAsync(new());
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
 
-        // Paging clears the previous week's stale selection.
-        Assert.Empty(cut.FindAll(".fcal-week-dayhdr--sel"));
+        // Paging clears the previous week's stale selection: the strip picks the new week's first day.
+        cut.WaitForAssertion(() =>
+        {
+            var sel = cut.FindAll(".fcal-wstrip-day").Select((d, i) => (d, i)).Where(x => x.d.ClassList.Contains("fcal-wstrip-day--sel")).ToList();
+            Assert.Single(sel);
+            Assert.Equal(0, sel[0].i);
+        });
     }
 
     // ── Header toggle ──────────────────────────────────────────────────────────
@@ -2545,18 +2439,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task StatusFilter_OnThePhoneWithTheFlagOff_IsNotApplied_AndHasNoPill()
-    {
-        var cut = await RenderWithAnEndedClassAsync(narrow: true);
-
-        Assert.Equal(2, cut.FindAll(".fcal-cell--today .fcal-line").Count);
-        Assert.Empty(cut.FindAll(".ff-pill[data-category='status']"));
-    }
-
-    [Fact]
     public async Task StatusFilter_OnThePhoneWithTheFlagOn_IsApplied()
     {
-        PhoneBoardsOn();
         var cut = await RenderWithAnEndedClassAsync(narrow: true);
 
         Assert.NotEmpty(cut.FindAll(".ff-pill[data-category='status']"));
@@ -2629,10 +2513,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".csm-shape"));
     }
 
-    // #7226 — the Week list's FlowCard rows carry the same chip, first in .fc-right (above the time); an own
-    // row carries none. The own row's time is the control: the right column rendered, the chip is absent.
+    // #7226 — the Week list's rows carry the source chip; an own row carries none (the control: its row is drawn, the chip is absent).
     [Fact]
-    public async Task Sources_WeekRows_CarryTheChipFirstInTheRightColumn_OwnRowsCarryNone()
+    public async Task Sources_WeekRows_CarryTheChip_OwnRowsCarryNone()
     {
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Week)
@@ -2645,11 +2528,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         Assert.Equal(["following", "following"], cut.FindAll(".fcal-week-item .csm").Select(c => c.TextContent).ToList());
 
-        var rights = cut.FindAll(".fcal-week-item .fc-right");
-        Assert.Equal(3, rights.Count);
-        var own = rights.Single(r => r.QuerySelector(".csm") is null);
-        Assert.NotNull(own.QuerySelector(".fc-rtime"));
-        Assert.All(rights.Where(r => r != own), r => Assert.True(r.FirstElementChild!.ClassList.Contains("csm")));
+        // The own row is the control: its row is drawn and carries no chip.
+        var rows = cut.FindAll(".fcal-week-item .cr");
+        Assert.Equal(3, rows.Count);
+        Assert.Single(rows, r => r.QuerySelector(".csm") is null);
     }
 
     [Fact]
