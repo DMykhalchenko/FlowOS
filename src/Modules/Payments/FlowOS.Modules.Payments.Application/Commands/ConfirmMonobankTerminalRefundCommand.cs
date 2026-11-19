@@ -35,6 +35,9 @@ public enum TerminalRefundOutcome
     NotFound = 6,
     /// <summary>No usable answer (transport, credential, rate limit, a success without a reference): ask again.</summary>
     Inconclusive = 7,
+    /// <summary>The attempt had been closed as never opened (<see cref="ConfirmMonobankTerminalRefundHandler.NeverOpenedCode"/>) and monobank now says the
+    /// refund WAS made: money left with no record that settles it. Nothing is changed here; an Error is logged for a person to reconcile.</summary>
+    PaidAfterClosed = 8,
 }
 
 public sealed class ConfirmMonobankTerminalRefundHandler
@@ -43,6 +46,10 @@ public sealed class ConfirmMonobankTerminalRefundHandler
     private const string PendingStatus = "pending";
     private const string NotCompletedSuffix = "_not_completed";
     private const int MaxFailureCodeLength = 128;
+
+    // #10905 — the failure code of an attempt closed because monobank never saw its link (see ReconcileTerminalRefundsHandler). It is a presumption, not the
+    // bank's refusal, so an attempt carrying it is still asked about when a callback or the operator's return reaches this handler.
+    public const string NeverOpenedCode = "terminal.link_never_used";
 
     private readonly IPaymentRepository _payments;
     private readonly IPaymentProviderCredentialResolver _credentials;
@@ -65,7 +72,8 @@ public sealed class ConfirmMonobankTerminalRefundHandler
         if (attempt is not { Kind: SettlementKind.Refund, Provider: PaymentProvider.MonobankTerminal, PosOperationToken: { } handle })
             return TerminalRefundOutcome.NotApplicable;
 
-        if (!attempt.IsSettleable)
+        var closedAsNeverOpened = attempt is { Status: PaymentStatus.RefundFailed, FailureCode: NeverOpenedCode };
+        if (!attempt.IsSettleable && !closedAsNeverOpened)
             return TerminalRefundOutcome.AlreadyResolved;
 
         string merchantToken;
@@ -90,6 +98,9 @@ public sealed class ConfirmMonobankTerminalRefundHandler
                 attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, command.TenantId.Value, attempt.Status);
             return TerminalRefundOutcome.Inconclusive;
         }
+
+        if (closedAsNeverOpened)
+            return ReadAfterClosure(attempt, answer, command);
 
         if (answer.Kind is MonobankTerminalStatusKind.NotFound)
         {
@@ -169,6 +180,24 @@ public sealed class ConfirmMonobankTerminalRefundHandler
             "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) confirmed: {Amount} kopecks of {Charge}; original now {OriginalStatus}.",
             attempt.Id, original.Id, attempt.OrderId, command.TenantId.Value, attempt.AmountKopecks, original.AmountKopecks, original.Status);
         return TerminalRefundOutcome.Completed;
+    }
+
+    // #10905 — an attempt closed as never opened is only a presumption, and the closed row can no longer be settled by this path. If the bank now says the
+    // refund was made (a very late first sync from the operator's phone), the money has left and the ledger still shows the charge RefundOwed: a host
+    // pressing «Повернути» again would pay it twice. Said at Error, which pages the incidents topic, with everything needed to reconcile by hand.
+    private TerminalRefundOutcome ReadAfterClosure(Payment attempt, MonobankTerminalStatusAnswer answer, ConfirmMonobankTerminalRefundCommand command)
+    {
+        if (answer.Kind is MonobankTerminalStatusKind.Found
+            && string.Equals(answer.Status, SuccessStatus, StringComparison.OrdinalIgnoreCase))
+        {
+            _logger.LogError(
+                "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) was closed as never opened at {ClosedAt}, but the bank now reports it succeeded "
+                + "(transaction {Transaction}, amount {Amount} kopecks): the money left and no row records it. Do not refund the charge again; settle the ledger by hand.",
+                attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, command.TenantId.Value, attempt.FailedAt, answer.TransactionId ?? answer.InternalPaymentId, answer.AmountKopecks);
+            return TerminalRefundOutcome.PaidAfterClosed;
+        }
+
+        return TerminalRefundOutcome.AlreadyResolved;
     }
 
     private static bool IsFailure(string status) =>
