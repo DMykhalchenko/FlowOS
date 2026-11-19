@@ -63,12 +63,12 @@ accounts use the `@demo.flowos.ua` domain, a phone from `SeedPhones`, and the pa
 | student with no booking on an open future class (`EventStudent`, not booked) | `vstand.crowd1…3` — linked clients with visits and no booking on the five classes of `verification-stand-classes` | `…StatesScenario` (crowd), `…ClassesScenario` | name it in the credentials reference; check on staging that none has booked since |
 | the class leader in a space she does not host (`EventTeacher`) | `vstand.active` (named teacher of the hall class) | `…StatesScenario`, collaborations of `verification-stand` | — |
 | a studio-less teacher with a priced class (venue-less page) | `vstand.solo` | `verification-stand-extras` | a booked and a not-booked student on that class |
-| **a person who only follows the teacher / space** (`EventFollower`) | — | — | **a follower account and the follow row** |
-| **the space owner booked on a class a teacher leads** (`EventOwnerBooked`, `EventOwnerBookedStudent`) | — | — | **the host booked on a teacher-led class (the host leads the others)** |
-| **an individual class** and a **studio-less class with a student** | — | — | **both classes and their bookings** |
+| a person who only follows the teacher / space (`EventFollower`) | `vstand.follower@vstand.flowos.ua` | `verification-stand-relations` (#10657): follows `vstand.active` and the space, no booking | — |
+| the space owner booked on a class a teacher leads (`EventOwnerBooked`, `EventOwnerBookedStudent`) | the stand host | `verification-stand-relations`: the host is booked on «Хатха · зал і ведуча · перевірка» (led by `vstand.active`) | — |
+| an individual class (one seat) and a studio-less class with a student | `vstand.student` (booked on «Хатха · індивідуальне · перевірка»; `vstand.crowd1…3` are not); `vstand.solostudent` (booked on `vstand.solo`'s class; the follower and the crowd are not) | `verification-stand-relations` | — |
 | **a class in each state a non-host meets: future, started, closed, cancelled** | future only | `…ClassesScenario`, `…StatesScenario` | **started, closed and cancelled, dated relative to the run** |
 
-The three rows in bold are the work left under #10657; the others are claimed from the code, so a pass that finds one absent on staging reopens the row.
+Built in #10657 and not yet run on staging (the first staging boot after the merge is the measurement); the last row, classes started / closed / cancelled for a non-host, is still open under #10657. A pass that finds a row absent on staging reopens it.
 
 **What the stand cannot reach yet (found by the staging verification run, #10039).** A priced slot of a **space** that accepts payment on site (the space page, not the studio-less guest page — that one is covered by `verification-stand-extras`); an **unclosed class** and an **empty list**; and removal of the data a pass creates through the product (a guest booking makes an account and a booking outside `vstand`; `verification-stand-cleanup.ps1` does not select them). Each is a state or a removal the stand should grow, not a reason to make the data by hand.
 
