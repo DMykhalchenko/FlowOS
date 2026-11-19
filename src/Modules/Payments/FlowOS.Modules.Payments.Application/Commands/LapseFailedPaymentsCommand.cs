@@ -18,11 +18,13 @@ public sealed record LapseFailedPaymentsCommand(DateTimeOffset Now, TimeSpan Gra
 public sealed class LapseFailedPaymentsHandler
 {
     private readonly IPaymentRepository _payments;
+    private readonly ReconcileMonobankInvoicesHandler _monobank;
     private readonly ILogger<LapseFailedPaymentsHandler> _logger;
 
-    public LapseFailedPaymentsHandler(IPaymentRepository payments, ILogger<LapseFailedPaymentsHandler> logger)
+    public LapseFailedPaymentsHandler(IPaymentRepository payments, ReconcileMonobankInvoicesHandler monobank, ILogger<LapseFailedPaymentsHandler> logger)
     {
         _payments = payments;
+        _monobank = monobank;
         _logger = logger;
     }
 
@@ -45,6 +47,17 @@ public sealed class LapseFailedPaymentsHandler
 
         foreach (var payment in lapsed)
         {
+            // #10905 (audit B2) — the lapse is a presumption ("no retry arrived"), so the provider is asked first: a payer who retried on the same
+            // invoice and whose success webhook was lost is found here instead of being lapsed and charged. An unusable answer defers the lapse a tick.
+            var check = await _monobank.CheckFailedAsync(payment, command.Now, cancellationToken).ConfigureAwait(false);
+            if (check is not FailedPaymentCheck.StillFailed)
+            {
+                _logger.LogInformation(
+                    "Payment {PaymentId} (tenant {TenantId}) not lapsed this tick: provider check says {Check}.",
+                    payment.Id, payment.TenantId.Value, check);
+                continue;
+            }
+
             payment.LapseAfterFailure(command.Now);
 
             if (await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))

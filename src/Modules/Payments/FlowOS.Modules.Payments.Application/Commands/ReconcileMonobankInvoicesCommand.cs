@@ -72,6 +72,13 @@ public sealed record ReconcileMonobankInvoicesCommand(DateTimeOffset Now, TimeSp
 // payee's queue entry is retried before it is dropped as Expired.
 public sealed record ReplayQueuedMonobankCallbacksCommand(DateTimeOffset Now, TimeSpan MaxAge, int BatchSize = 50);
 
+public enum FailedPaymentCheck
+{
+    StillFailed,
+    Superseded,
+    Unknown,
+}
+
 public sealed class ReconcileMonobankInvoicesHandler
 {
     private readonly IPaymentRepository _payments;
@@ -169,6 +176,60 @@ public sealed class ReconcileMonobankInvoicesHandler
         return refreshed.LastOrDefault(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, orderId));
     }
 
+    // #10905 (audit B2) — a Failed row is lapsed (seat released, membership purchase cancelled) after its grace
+    // WITHOUT asking monobank, and the status sweep reads Pending only. A payer who retried on the SAME invoice,
+    // whose `success` webhook was then lost, was charged with nothing finding it. The lapse sweep asks here first.
+    // Read-only apart from the one transition it exists for: only a provider `success` is applied, and it is
+    // applied by the same path a live `success` after a failure takes (SettledAfterFailure -> RefundOwed).
+    /// <returns>
+    /// <see cref="FailedPaymentCheck.StillFailed"/> when the provider confirms no payment (or nothing could be asked and
+    /// the lapse may proceed as before); <see cref="FailedPaymentCheck.Superseded"/> when monobank reports success and the
+    /// row has moved off Failed; <see cref="FailedPaymentCheck.Unknown"/> when the provider gave no usable answer or the
+    /// write lost a race — the caller must not lapse on an unknown.
+    /// </returns>
+    public async Task<FailedPaymentCheck> CheckFailedAsync(Payment payment, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (payment.Provider is not PaymentProvider.Monobank || payment.Kind is not SettlementKind.Charge)
+            return FailedPaymentCheck.StillFailed;
+
+        var query = await ResolveQueryAsync(payment, "lapse", cancellationToken).ConfigureAwait(false);
+        if (query is not var (invoiceId, credential))
+            return FailedPaymentCheck.StillFailed;
+
+        var result = await _api
+            .GetInvoiceStatusAsync(invoiceId.Value, credential.PlaintextCredential, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (result is null)
+        {
+            _logger.LogWarning(
+                "Monobank status query (lapse) for invoice {InvoiceId} (payment {PaymentId}, tenant {TenantId}) was inconclusive; the refused payment is not lapsed this tick.",
+                invoiceId.Value, payment.Id, payment.TenantId.Value);
+            return FailedPaymentCheck.Unknown;
+        }
+
+        if (result.Status != "success")
+        {
+            _logger.LogInformation(
+                "Monobank invoice {InvoiceId} reports {Status} for refused payment {PaymentId} (tenant {TenantId}); nothing paid, the lapse proceeds.",
+                invoiceId.Value, result.Status, payment.Id, payment.TenantId.Value);
+            return FailedPaymentCheck.StillFailed;
+        }
+
+        _logger.LogWarning(
+            "Monobank invoice {InvoiceId} reports success for payment {PaymentId} (tenant {TenantId}) that was refused at {FailedAt} with {FailureCode}: a retry on the same invoice was paid and its webhook never applied.",
+            invoiceId.Value, payment.Id, payment.TenantId.Value, payment.FailedAt, payment.FailureCode);
+
+        var previous = payment.Status;
+        var outcome = MonobankInvoiceStatus.Apply(payment, result.Status, result.FailureCode, result.RawBody, now);
+        if (outcome is not MonobankStatusOutcome.SettledAfterFailure)
+            return FailedPaymentCheck.Unknown;
+
+        return await CommitSettlementAsync(payment, previous, invoiceId, result, "lapse", now, cancellationToken).ConfigureAwait(false) == 1
+            ? FailedPaymentCheck.Superseded
+            : FailedPaymentCheck.Unknown;
+    }
+
     /// <returns>How many payments the provider's answer actually SETTLED (completed or failed).</returns>
     public async Task<int> HandleAsync(ReconcileMonobankInvoicesCommand command, CancellationToken cancellationToken)
     {
@@ -209,8 +270,8 @@ public sealed class ReconcileMonobankInvoicesHandler
         return settled;
     }
 
-    /// <returns>1 when the provider's answer settled the payment, 0 otherwise.</returns>
-    private async Task<int> ReconcileOneAsync(Payment payment, DateTimeOffset now, string trigger, CancellationToken cancellationToken)
+    private async Task<(MonobankInvoiceId InvoiceId, ResolvedProviderCredential Credential)?> ResolveQueryAsync(
+        Payment payment, string trigger, CancellationToken cancellationToken)
     {
         // The query guarantees this, but reading it off the row rather than asserting it keeps the
         // handler honest about what it is asking monobank BY.
@@ -219,7 +280,7 @@ public sealed class ReconcileMonobankInvoicesHandler
             _logger.LogWarning(
                 "Monobank re-query ({Trigger}) skipped for payment {PaymentId} (tenant {TenantId}): it carries no invoice id.",
                 trigger, payment.Id, payment.TenantId.Value);
-            return 0;
+            return null;
         }
 
         // The tenant-scoped read is safe inside a cross-tenant sweep for the same reason it is in
@@ -237,7 +298,7 @@ public sealed class ReconcileMonobankInvoicesHandler
             _logger.LogWarning(
                 "Monobank re-query ({Trigger}) skipped for invoice {InvoiceId}: payment {PaymentId} (tenant {TenantId}) names order {OrderId}, which was not found.",
                 trigger, invoiceId.Value, payment.Id, payment.TenantId.Value, payment.OrderId);
-            return 0;
+            return null;
         }
 
         // A studio may legally disconnect its provider once nothing is blocking-pending, and this
@@ -257,8 +318,18 @@ public sealed class ReconcileMonobankInvoicesHandler
             _logger.LogWarning(
                 ex, "Monobank invoice {InvoiceId} could not be re-queried ({Trigger}): the credential of payee {Payee} did not resolve (payment {PaymentId}, tenant {TenantId}).",
                 invoiceId.Value, trigger, order.Payee, payment.Id, payment.TenantId.Value);
-            return 0;
+            return null;
         }
+
+        return (invoiceId, credential);
+    }
+
+    /// <returns>1 when the provider's answer settled the payment, 0 otherwise.</returns>
+    private async Task<int> ReconcileOneAsync(Payment payment, DateTimeOffset now, string trigger, CancellationToken cancellationToken)
+    {
+        var query = await ResolveQueryAsync(payment, trigger, cancellationToken).ConfigureAwait(false);
+        if (query is not var (invoiceId, credential))
+            return 0;
 
         var result = await _api
             .GetInvoiceStatusAsync(invoiceId.Value, credential.PlaintextCredential, cancellationToken)
