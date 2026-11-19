@@ -231,7 +231,6 @@
 .fcal-line--closed { background: var(--sumi-3); --fcal-fill: var(--sumi-3); }
 
 .fcal-day-hdr--weekend { color: var(--rose-ink); }
-.fcal-week-day--weekend .fcal-week-dayname { color: var(--rose-ink); }
 
 /* Remainder beyond the visible line count → a small +N count. */
 .fcal-more {
@@ -611,68 +610,6 @@
     gap: var(--space-1);
 }
 
-/* Quiet day label — tone + a hairline, no filled band (§0). A <button> (selectable, #2014) reset to
-   the same plain-row look; clicking it (or an item within the day) is what "the selected day" means
-   for the header's date line, instead of always showing the week-window start. */
-.fcal-week-dayhdr {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    padding: 0 0 var(--space-1);
-    border: none;
-    border-bottom: 1px solid var(--line-1);
-    background: none;
-    width: 100%;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-.fcal-week-day--today .fcal-week-dayhdr {
-    border-bottom-color: var(--take);
-}
-
-/* Selected week day — its bottom line lights to the take line + the number takes colour (§5 lines,
-   no fill). The old visible-selection cue was the header date-line, now removed (#2068). */
-.fcal-week-dayhdr--sel {
-    border-bottom-color: var(--take);
-}
-
-.fcal-week-dayhdr--sel .fcal-week-daynum {
-    color: var(--take-ink);
-    font-weight: 700;
-}
-
-.fcal-week-dayhdr:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-inset);
-}
-
-.fcal-week-dayname {
-    font-family: var(--sans);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--sumi-3);
-}
-
-.fcal-week-day--today .fcal-week-dayname { color: var(--take-ink); }
-
-/* FlowOS#4238: flagged against the higher-specificity `.fcal-week-dayhdr--sel .fcal-week-daynum`
-   above (L574) — both set `color`/`font-weight`, but this is the standard base+override cascade, not
-   an accident: the selected-day rule is SUPPOSED to win on those two properties (take-ink/700 over
-   sumi-2/600), and specificity always decides per-property regardless of source order, so it does —
-   while font-family/font-size, which the override doesn't touch, still come from this rule either
-   way. Correct as written. */
-/* stylelint-disable-next-line no-descending-specificity */
-.fcal-week-daynum {
-    font-family: var(--num, var(--sans));
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--sumi-2);
-}
-
 /* Each item fades by OPACITY ALONE as it leaves the readable centre band — no rotateX, no scale, no
    translateZ (#2938). The 3D barrel distorted real content (the same reason the feed dropped its own in
    #2382); a flat opacity curve keeps every row upright and legible. Driven by the pure-CSS view()
@@ -872,7 +809,7 @@
     .flow-shell--rail .fcal-filter-row ::deep .ff-row { padding-inline: 0; }
 }
 
-/* ── C6 (#8201) — the phone calendar by the boards CalendarMonth / Calendar, behind Release.Calendar.PhoneBoards (.fcal-shell--phone). Values are the board's, read from its computed
+/* ── C6 (#8201) — the phone calendar by the boards CalendarMonth / Calendar (.fcal-shell--phone). Values are the board's, read from its computed
    styles at 390px: the title Cormorant 24px 600, the segment 14px 600 with the active one underlined, weekday names 11px 600, a date 14px 600 in a 28px disc (today = the take disc),
    a row 46px tall, a dot 5px with 3px between, three kinds — green filled (teaching), grey filled (own space), a ring (attending). Only below 768; from 768 the desktop slices own the
    calendar and the dots are not drawn. ── */
@@ -1049,7 +986,7 @@
     }
 }
 
-/* C6b (#8201) — the classes of the month BY DAY under the grid, behind Release.Calendar.PhoneBoards. Below 768 only: the list takes the place of the day sheet. */
+/* C6b (#8201) — the classes of the month BY DAY under the grid. Below 768 only: the list takes the place of the day sheet. */
 .fcal-bydays { display: none; }
 .fcal-plegend { display: none; }
 
@@ -1182,7 +1119,7 @@
     }
 }
 
-/* C6e (#8201) — the phone week by the board Calendar, behind Release.Calendar.PhoneBoards, below 768 only: a strip of the seven days (58px; weekday 11/600, number 16/600, a 4px dot where the day has
+/* C6e (#8201) — the phone week by the board Calendar, below 768 only: a strip of the seven days (58px; weekday 11/600, number 16/600, a 4px dot where the day has
    classes; the picked day underlined 2px in take) over the classes by day, whose header is C6b's two parts. Values are the board's own inline styles. */
 .fcal-wstrip { display: none; }
 .fcal-pin { display: contents; }
@@ -1245,7 +1182,7 @@
     .fcal-shell--phone .fcal-bydays ::deep .cr-s { font-weight: 700; }
 }
 
-/* Owner 2026-10-22 (1.6; boards CalendarWeekEmpty / -Loading / -Error), behind Release.Calendar.PhoneBoards, below 768 only: the strip stays and under it comes ONE of the three. They replace the
+/* Owner 2026-10-22 (1.6; boards CalendarWeekEmpty / -Loading / -Error), below 768 only: the strip stays and under it comes ONE of the three. They replace the
    old week skeleton, the old error line and the list of seven empty day headers, which are not drawn here. */
 .fcal-pwk-hdr { display: none; }
 
@@ -1271,7 +1208,7 @@
     /* The empty and the failed week sit well below the strip, centred, the one move under the text (the boards' own values). */
 }
 
-/* C6d (#8201) — the phone month's Loading / Error / Empty (boards CalendarMonthLoading / -Error / -Empty), behind Release.Calendar.PhoneBoards, below 768 only. Values are the boards' own inline
+/* C6d (#8201) — the phone month's Loading / Error / Empty (boards CalendarMonthLoading / -Error / -Empty), below 768 only. Values are the boards' own inline
    styles: the block 22px 20px 0; the title Cormorant 22/600; the hint 14px sumi-2; the buttons 36px pills, the take one 13/700 take-ink; the skeleton six rows of two 12px bars at 8 % of the ink. */
 .fcal-pstate,
 .fcal-pstate-skel { display: none; }
@@ -1351,7 +1288,7 @@
     .fcal-shell--phone .fcal-pstate-bar--title { width: 60%; }
 }
 
-/* C6c (#8201) — the phone filter is FlowFilter's FAB (board FeedFan, D13-F1), behind Release.Calendar.PhoneBoards: the row that is display:none below 768 is shown so the filter's own
+/* C6c (#8201) — the phone filter is FlowFilter's FAB (board FeedFan, D13-F1): the row that is display:none below 768 is shown so the filter's own
    phone half (the fixed FAB, the fan, the card) is drawn. The row's pills are hidden by FlowFilter's own rule below 768. */
 @media (max-width: 767.98px) {
     .fcal-shell--phone .fcal-filter-row { display: block; }

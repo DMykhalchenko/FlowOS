@@ -74,7 +74,7 @@ Summary: 2 MATCHES, 4 DIFFERS, 5 NO BOARD. For the NO BOARD and some DIFFERS row
 | /me/event/{SlotId} | Student/EventDetailPage → Shared/EventDetail.razor | EventOwner*, EventTeacher, EventQueue, EventStudent*, BookedSheet*, EventOwner Past/Started/Cancelled/Draft | none | old body is still the final `else` (L183–1644): person row, place block, «Вартість», «ПОЧАТОК/ТРИВАЛІСТЬ/ЗАПИСАНІ»; still old: booked student, individual class, studio-less class, started/cancelled/draft for a non-host, every step (see audit-eventdetail-steps-2026-11-18) | DIFFERS (partial) |
 | /me/feed | Student/FeedPage.razor | Actual*, Main, Feed*, DeskActual*, ActionItem boards | none | `FlowCard` (2026-07-09 person-focus layout) for every non-class item and for classes when `Release.Feed.ClassRow` is off; not compared block by block | UNSURE |
 | /settings (student «Дисципліни») | Settings/SettingsPage → *Body | Settings, SettingsPlace*, SettingsDiscLearn(+Dark) | ~~pages/me/settings/disciplines/mockup.html~~ removed (layer 6a) | flat chip cloud vs board «Обрано N з 10», search, «Обрані вами», folds; other bodies UNSURE; board-index L110 still says «ждёт доски» | DIFFERS / UNSURE |
-| /calendar | CalendarPage → FlowCalendar | Calendar, CalendarMonth, DeskCal* | none | `OldPhoneScreen` when `Release.Calendar.PhoneBoards` is off (on in prod) | UNSURE |
+| /calendar | CalendarPage → FlowCalendar | Calendar, CalendarMonth, DeskCal* | none | `OldPhoneScreen` and the flag deleted (layer 6d); `fcal-lines` + the calendar-text preference stay (owner's call) | UNSURE |
 | /practitioner/schedule, /admin/schedule, /admin/payments, /me/bookings | redirect pages | Main / DeskSpace / feed rows | none | no body of their own | MATCHES (redirects) |
 | /admin/clients | — | — | — | route does not exist | n/a |
 | /s/{slug} | Public/StudioPublicHomePage | SpacePublic, SpaceSched, SpaceTeachers, SpacePlans, SpaceCond, SpaceHalls, DeskSpacePublic* | none (spec) | below 48rem draws new `PublicHero` AND the old `.sh-shell` (inline «Про студію», gallery, «Абонементи», «Викладачі», «Сторінки», «Умови»); same content also as sheets | DIFFERS (phone) |
@@ -96,7 +96,7 @@ Summary: 2 MATCHES, 4 DIFFERS, 5 NO BOARD. For the NO BOARD and some DIFFERS row
 |---|---|---|---|
 | Release.Scheduling.EventWizard / EventWizardSelf | flat class form, flat venue-less form, EventCreateModeSwitch | CreateSlotPage, CreateVenuelessEventPage, EditVenuelessEventPage | on since 2026-11-08 |
 | Release.Spaces.PremisesWizard | flat hall form | CreateHallPage L28 | on |
-| Release.Calendar.PhoneBoards | OldPhoneScreen | FlowCalendar L1111-1115 | on |
+| Release.Calendar.PhoneBoards | OldPhoneScreen, old week header and FlowCard list | FlowCalendar L1111-1115 | on — flag and branches deleted (layer 6d) |
 | Release.Calendar.FollowerDetail / StudentDetail | old per-role EventDetail branches | EventDetail L183–1644 | on |
 | Release.Shell.DesktopRail / MenuBoard | old header+dock, tile-grid launcher | MainLayout, FlowDock, LauncherSheet, FlowRail | on |
 | Release.Menu.OwnPages | «Плани навчання», «Мої викладачі» as settings categories | LearningPathsPage, MyTeachersPage, SettingsPage | off |
