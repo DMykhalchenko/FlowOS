@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Board MembershipPlans: a 11px bold «‹ МЕНЮ» line over a 28px Cormorant h1, 16px from the edge. */
+/* Board MembershipPlans: a 11px bold «‹ МЕНЮ» line over a 28px Cormorant h1, on the same left edge as the rows below — the page body already carries the 16px inset (measured on staging: a 16px padding here put the head 16px further in). */
 .mpp-head {
-    padding: 10px 16px 6px;
+    padding: 10px 0 6px;
 }
 
 .mpp-back {
