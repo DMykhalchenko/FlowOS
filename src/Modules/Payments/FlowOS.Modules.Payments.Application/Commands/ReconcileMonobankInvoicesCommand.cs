@@ -129,7 +129,7 @@ public sealed class ReconcileMonobankInvoicesHandler
         if (attempt is not { Status: PaymentStatus.Pending, Provider: PaymentProvider.Monobank })
             return attempt is { Status: PaymentStatus.Pending };
 
-        await ReconcileOneAsync(attempt, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
+        await ReconcileOneAsync(attempt, DateTimeOffset.UtcNow, "checkout-resume", cancellationToken).ConfigureAwait(false);
 
         // Reload rather than trust `attempt`'s in-memory state: a lost concurrency race inside
         // ReconcileOneAsync applies the same provider fact to a RELOADED row, not to this instance.
@@ -163,7 +163,7 @@ public sealed class ReconcileMonobankInvoicesHandler
         if (attempt is not { Status: PaymentStatus.Pending, Provider: PaymentProvider.Monobank })
             return attempt;
 
-        await ReconcileOneAsync(attempt, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
+        await ReconcileOneAsync(attempt, DateTimeOffset.UtcNow, "reminder", cancellationToken).ConfigureAwait(false);
 
         var refreshed = await _payments.GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
         return refreshed.LastOrDefault(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, orderId));
@@ -192,7 +192,7 @@ public sealed class ReconcileMonobankInvoicesHandler
             // row already settled earlier in the batch is not discarded along with the failure.
             try
             {
-                settled += await ReconcileOneAsync(payment, command.Now, cancellationToken).ConfigureAwait(false);
+                settled += await ReconcileOneAsync(payment, command.Now, "sweep", cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -210,12 +210,17 @@ public sealed class ReconcileMonobankInvoicesHandler
     }
 
     /// <returns>1 when the provider's answer settled the payment, 0 otherwise.</returns>
-    private async Task<int> ReconcileOneAsync(Payment payment, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<int> ReconcileOneAsync(Payment payment, DateTimeOffset now, string trigger, CancellationToken cancellationToken)
     {
         // The query guarantees this, but reading it off the row rather than asserting it keeps the
         // handler honest about what it is asking monobank BY.
         if (payment.MonobankInvoiceId is not { } invoiceId)
+        {
+            _logger.LogWarning(
+                "Monobank re-query ({Trigger}) skipped for payment {PaymentId} (tenant {TenantId}): it carries no invoice id.",
+                trigger, payment.Id, payment.TenantId.Value);
             return 0;
+        }
 
         // The tenant-scoped read is safe inside a cross-tenant sweep for the same reason it is in
         // ReconcileStuckRefundsHandler: the row carries its own TenantId and every read and write
@@ -228,7 +233,12 @@ public sealed class ReconcileMonobankInvoicesHandler
         // invoice that genuinely failed.
         var order = await _orders.FindAsync(payment.OrderId, payment.TenantId, cancellationToken).ConfigureAwait(false);
         if (order is null)
+        {
+            _logger.LogWarning(
+                "Monobank re-query ({Trigger}) skipped for invoice {InvoiceId}: payment {PaymentId} (tenant {TenantId}) names order {OrderId}, which was not found.",
+                trigger, invoiceId.Value, payment.Id, payment.TenantId.Value, payment.OrderId);
             return 0;
+        }
 
         // A studio may legally disconnect its provider once nothing is blocking-pending, and this
         // sweep runs long after the checkout it is asking about — so the resolver refusing with
@@ -245,8 +255,8 @@ public sealed class ReconcileMonobankInvoicesHandler
         catch (InvalidOperationException ex)
         {
             _logger.LogWarning(
-                ex, "Monobank invoice {InvoiceId} could not be re-queried: the payee's credential did not resolve.",
-                invoiceId.Value);
+                ex, "Monobank invoice {InvoiceId} could not be re-queried ({Trigger}): the credential of payee {Payee} did not resolve (payment {PaymentId}, tenant {TenantId}).",
+                invoiceId.Value, trigger, order.Payee, payment.Id, payment.TenantId.Value);
             return 0;
         }
 
@@ -258,8 +268,14 @@ public sealed class ReconcileMonobankInvoicesHandler
         // invoice, and settling a payment on it is the one answer that cannot be walked back. Leave
         // the row Pending — the next sweep asks again, and a status query can never charge.
         if (result is null)
+        {
+            _logger.LogInformation(
+                "Monobank status query ({Trigger}) for invoice {InvoiceId} (payment {PaymentId}, tenant {TenantId}) was inconclusive: no usable answer from the provider; payment left {PaymentStatus}.",
+                trigger, invoiceId.Value, payment.Id, payment.TenantId.Value, payment.Status);
             return 0;
+        }
 
+        var previous = payment.Status;
         var outcome = MonobankInvoiceStatus.Apply(
             payment, result.Status, result.FailureCode, result.RawBody, now);
 
@@ -279,14 +295,14 @@ public sealed class ReconcileMonobankInvoicesHandler
             case MonobankStatusOutcome.Expired:
             case MonobankStatusOutcome.SettledAfterFailure:
             case MonobankStatusOutcome.ReversedAfterSettlement:
-                return await CommitSettlementAsync(payment, invoiceId, result, now, cancellationToken).ConfigureAwait(false);
+                return await CommitSettlementAsync(payment, previous, invoiceId, result, trigger, now, cancellationToken).ConfigureAwait(false);
 
             case MonobankStatusOutcome.AlreadySettled:
                 // Another path settled this row between the batch read and now. Not an error, and not a
                 // settlement THIS sweep made, so it is not counted.
                 _logger.LogInformation(
-                    "Monobank invoice {InvoiceId} reports expired, but the payment was already settled; left as it is.",
-                    invoiceId.Value);
+                    "Monobank invoice {InvoiceId} reports {Status} ({Trigger}), but payment {PaymentId} (tenant {TenantId}) is already {PaymentStatus}; left as it is.",
+                    invoiceId.Value, result.Status, trigger, payment.Id, payment.TenantId.Value, payment.Status);
                 return 0;
 
             case MonobankStatusOutcome.NonTerminal:
@@ -295,21 +311,22 @@ public sealed class ReconcileMonobankInvoicesHandler
                 // how long that continues (#5073; it named PaymentExpiryWorker's TTL until then, which is
                 // exactly the cross-file owner this issue removed from the sibling comment above).
                 _logger.LogInformation(
-                    "Monobank invoice {InvoiceId} is still {Status} past its validity window; left pending.",
-                    invoiceId.Value, result.Status);
+                    "Monobank invoice {InvoiceId} is still {Status} ({Trigger}, payment {PaymentId}, tenant {TenantId}); left pending.",
+                    invoiceId.Value, result.Status, trigger, payment.Id, payment.TenantId.Value);
                 return 0;
 
             default:
                 _logger.LogWarning(
-                    "Monobank status query for invoice {InvoiceId} returned an unrecognised status {Status}; payment left unchanged.",
-                    invoiceId.Value, result.Status);
+                    "Monobank status query ({Trigger}) for invoice {InvoiceId} returned an unrecognised status {Status}; payment {PaymentId} (tenant {TenantId}) left unchanged.",
+                    trigger, invoiceId.Value, result.Status, payment.Id, payment.TenantId.Value);
                 return 0;
         }
     }
 
     /// <returns>1 when this call committed the settlement, 0 otherwise (already settled by another writer, or lost the race twice).</returns>
     private async Task<int> CommitSettlementAsync(
-        Payment payment, MonobankInvoiceId invoiceId, MonobankInvoiceStatusResult result, DateTimeOffset now, CancellationToken cancellationToken)
+        Payment payment, PaymentStatus previous, MonobankInvoiceId invoiceId, MonobankInvoiceStatusResult result, string trigger,
+        DateTimeOffset now, CancellationToken cancellationToken)
     {
         // COMMITTED PER ROW, not once at the end of the batch — narrows the gap between this row's READ
         // and its WRITE to one round trip, so a concurrent authoritative writer (a webhook, the host's
@@ -317,8 +334,8 @@ public sealed class ReconcileMonobankInvoicesHandler
         if (await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false))
         {
             _logger.LogInformation(
-                "Monobank invoice {InvoiceId} was re-queried past its validity window and settled as {Status}.",
-                invoiceId.Value, result.Status);
+                "Monobank invoice {InvoiceId} re-queried by {Trigger}: provider says {Status} (errCode {ErrCode}); payment {PaymentId} (order {OrderId}, tenant {TenantId}) {PreviousStatus} -> {PaymentStatus}.",
+                invoiceId.Value, trigger, result.Status, result.FailureCode, payment.Id, payment.OrderId, payment.TenantId.Value, previous, payment.Status);
             return 1;
         }
 
@@ -329,7 +346,12 @@ public sealed class ReconcileMonobankInvoicesHandler
         // SettledAfterFailure, not a blind overwrite).
         var reloaded = await _payments.FindByMonobankInvoiceIdAsync(invoiceId, cancellationToken).ConfigureAwait(false);
         if (reloaded is null)
+        {
+            _logger.LogWarning(
+                "Monobank invoice {InvoiceId} ({Trigger}): payment {PaymentId} (tenant {TenantId}) was gone when the retry reloaded it; {Status} not applied.",
+                invoiceId.Value, trigger, payment.Id, payment.TenantId.Value, result.Status);
             return 0; // gone by the time we retried — nothing left to apply the result to.
+        }
 
         var retryOutcome = MonobankInvoiceStatus.Apply(reloaded, result.Status, result.FailureCode, result.RawBody, now);
 
@@ -347,14 +369,14 @@ public sealed class ReconcileMonobankInvoicesHandler
             // sweep tick — this row is still Pending-or-whatever-the-second-winner-left-it, and the sweep
             // itself is the retry mechanism at that point.
             _logger.LogWarning(
-                "Monobank invoice {InvoiceId} lost the concurrency race twice while being re-queried as {Status}; left for the next sweep tick.",
-                invoiceId.Value, result.Status);
+                "Monobank invoice {InvoiceId} ({Trigger}, payment {PaymentId}, tenant {TenantId}) lost the concurrency race twice while being re-queried as {Status}; left for the next sweep tick.",
+                invoiceId.Value, trigger, payment.Id, payment.TenantId.Value, result.Status);
             return 0;
         }
 
         _logger.LogInformation(
-            "Monobank invoice {InvoiceId} was re-queried past its validity window and settled as {Status} (after one concurrency retry).",
-            invoiceId.Value, result.Status);
+            "Monobank invoice {InvoiceId} re-queried by {Trigger} (after one concurrency retry): provider says {Status}; payment {PaymentId} (tenant {TenantId}) now {PaymentStatus}.",
+            invoiceId.Value, trigger, result.Status, reloaded.Id, reloaded.TenantId.Value, reloaded.Status);
         return 1;
     }
 
@@ -397,8 +419,8 @@ public sealed class ReconcileMonobankInvoicesHandler
             queued.MarkExpired(now);
             await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             _logger.LogWarning(
-                "Queued Monobank callback for invoice {InvoiceId} expired without its payee's credential ever resolving; dropped.",
-                queued.MonobankInvoiceId.Value);
+                "Queued Monobank callback {QueuedId} for invoice {InvoiceId} (payment {PaymentId}, tenant {TenantId}, received {ReceivedAt}) expired without its payee's credential ever resolving; dropped.",
+                queued.Id, queued.MonobankInvoiceId.Value, queued.PaymentId, queued.TenantId.Value, queued.ReceivedAt);
             return 0;
         }
 
@@ -409,6 +431,9 @@ public sealed class ReconcileMonobankInvoicesHandler
         {
             queued.MarkExpired(now); // gone — nothing left to apply this callback to.
             await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            _logger.LogWarning(
+                "Queued Monobank callback {QueuedId} for invoice {InvoiceId} (tenant {TenantId}) dropped: no payment carries this invoice any more.",
+                queued.Id, queued.MonobankInvoiceId.Value, queued.TenantId.Value);
             return 0;
         }
 
@@ -417,6 +442,9 @@ public sealed class ReconcileMonobankInvoicesHandler
         {
             queued.MarkExpired(now); // same reasoning as the live handler's own order-not-found branch: unverifiable, permanently.
             await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            _logger.LogWarning(
+                "Queued Monobank callback {QueuedId} for invoice {InvoiceId} (payment {PaymentId}, tenant {TenantId}) dropped: its order {OrderId} was not found, so it can never be verified.",
+                queued.Id, queued.MonobankInvoiceId.Value, payment.Id, payment.TenantId.Value, payment.OrderId);
             return 0;
         }
 
@@ -425,12 +453,28 @@ public sealed class ReconcileMonobankInvoicesHandler
         {
             credential = await _credentials.ResolveAsync(order.Payee, PaymentProvider.Monobank, cancellationToken).ConfigureAwait(false);
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException ex)
         {
+            _logger.LogInformation(
+                "Queued Monobank callback {QueuedId} for invoice {InvoiceId} (payment {PaymentId}, tenant {TenantId}): the credential of payee {Payee} still does not resolve ({Code}); left pending.",
+                queued.Id, queued.MonobankInvoiceId.Value, payment.Id, payment.TenantId.Value, order.Payee, ex.Message);
             return 0; // still unresolvable — try again next tick, until MaxAge above gives up on it.
         }
 
-        var rawBody = _encryption.Decrypt(queued.RawBodyCipherText, order.Payee);
+        string rawBody;
+        try
+        {
+            rawBody = _encryption.Decrypt(queued.RawBodyCipherText, order.Payee);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(
+                ex, "Queued Monobank callback {QueuedId} for invoice {InvoiceId} (payment {PaymentId}, tenant {TenantId}) could not be decrypted; discarding.",
+                queued.Id, queued.MonobankInvoiceId.Value, payment.Id, payment.TenantId.Value);
+            queued.MarkVerificationFailed(now);
+            await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return 0;
+        }
 
         // The queue defers verification, it never weakens it — same call, same arguments a live
         // delivery would have used. Only a payload that verifies against a NOW-resolvable credential
@@ -438,8 +482,8 @@ public sealed class ReconcileMonobankInvoicesHandler
         if (!await _signature.VerifySignatureAsync(rawBody, queued.XSignBase64, credential.PlaintextCredential, cancellationToken).ConfigureAwait(false))
         {
             _logger.LogWarning(
-                "Queued Monobank callback for invoice {InvoiceId} failed signature verification on replay; discarding as tampered or stale.",
-                queued.MonobankInvoiceId.Value);
+                "Queued Monobank callback {QueuedId} for invoice {InvoiceId} (payment {PaymentId}, tenant {TenantId}) failed signature verification on replay; discarding as tampered or stale.",
+                queued.Id, queued.MonobankInvoiceId.Value, payment.Id, payment.TenantId.Value);
             queued.MarkVerificationFailed(now);
             await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return 0;
@@ -481,6 +525,10 @@ public sealed class ReconcileMonobankInvoicesHandler
                 "Queued Monobank callback for invoice {InvoiceId} carried neither a payment status nor a wallet-created event on replay (WalletStatus={WalletStatus}); payment left unchanged.",
                 queued.MonobankInvoiceId.Value, payload.WalletStatus);
 
+        _logger.LogInformation(
+            "Replaying queued Monobank callback {QueuedId} for invoice {InvoiceId}: status {Status}, errCode {ErrCode}, payment {PaymentId} (order {OrderId}, tenant {TenantId}) is {PaymentStatus}, queued {QueuedAt}.",
+            queued.Id, queued.MonobankInvoiceId.Value, payload.Status, payload.FailureCode, payment.Id, payment.OrderId, payment.TenantId.Value, payment.Status, queued.ReceivedAt);
+
         MonobankCallbackApplier.ApplyPaymentStatus(payment, payload.Status, payload.FailureCode, rawBody, hasPaymentStatus, now, _logger, queued.MonobankInvoiceId.Value);
 
         var committed = await _payments.TrySaveConcurrentlyAsync(payment, cancellationToken).ConfigureAwait(false);
@@ -495,6 +543,9 @@ public sealed class ReconcileMonobankInvoicesHandler
                 // recovery mechanism, so there is no "again" once its target has vanished.
                 queued.MarkExpired(now);
                 await _queuedCallbacks.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                _logger.LogWarning(
+                    "Queued Monobank callback {QueuedId} for invoice {InvoiceId} (tenant {TenantId}) dropped: the payment was gone when the retry reloaded it.",
+                    queued.Id, queued.MonobankInvoiceId.Value, queued.TenantId.Value);
                 return 0;
             }
 

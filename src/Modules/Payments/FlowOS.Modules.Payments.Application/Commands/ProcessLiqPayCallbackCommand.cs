@@ -77,16 +77,32 @@ public sealed class ProcessLiqPayCallbackHandler
         catch (InvalidOperationException ex) when (payment is not null)
         {
             _logger.LogError(
-                ex, "LiqPay callback for order {OrderId} could not resolve the payee's credential; the callback cannot be verified and was ignored.",
-                command.OrderId);
+                ex, "LiqPay callback for order {OrderId} (status {Status}, payment {PaymentId}, tenant {TenantId}, payee {Payee}) could not resolve the payee's credential; the callback cannot be verified and was ignored. There is no replay queue on this rail: a genuine settlement landing here is not applied.",
+                command.OrderId, command.Status, payment.Id, command.TenantId.Value, payee);
             return PaymentDto.From(payment);
         }
 
         if (!_signatureService.VerifySignature(command.Data, command.Signature, credential.PlaintextCredential))
+        {
+            // #10905 — a refused callback left no trace, so a forgery and a genuine callback rejected after a key change read the same.
+            _logger.LogWarning(
+                "LiqPay callback for order {OrderId} (status {Status}, tenant {TenantId}) failed signature verification; payment {PaymentId}.",
+                command.OrderId, command.Status, command.TenantId.Value, payment?.Id);
             throw new InvalidOperationException("payment.invalid_signature");
+        }
 
         if (payment is null)
+        {
+            _logger.LogWarning(
+                "LiqPay callback for order {OrderId} (status {Status}, tenant {TenantId}) was correctly signed but no payment carries this order reference.",
+                command.OrderId, command.Status, command.TenantId.Value);
             throw new InvalidOperationException("payment.not_found");
+        }
+
+        // #10905 — what the verified callback carried and what it found: the line that tells, afterwards, in which order the provider's words arrived.
+        _logger.LogInformation(
+            "LiqPay callback verified for order {OrderId}: status {Status}, errCode {ErrCode}, payment {PaymentId} (order {OrderRef}, tenant {TenantId}) is {PaymentStatus}.",
+            command.OrderId, command.Status, command.FailureCode, payment.Id, payment.OrderId, command.TenantId.Value, payment.Status);
 
         var now = DateTimeOffset.UtcNow;
 
@@ -131,7 +147,12 @@ public sealed class ProcessLiqPayCallbackHandler
         // line, nothing (the "mirror gap" the bug names). ApplyPaymentStatusAsync now routes this shape to
         // MarkCompletedByLiqPayAfterFailure instead of the generic MarkCompleted.
         if (!payment.IsSettleable && !IsLateSuccessAfterFailure(payment, command) && !IsReversalOfSettled(payment, command))
+        {
+            _logger.LogInformation(
+                "LiqPay callback for order {OrderId} (status {Status}) ignored: payment {PaymentId} (tenant {TenantId}) is already {PaymentStatus} and this delivery changes nothing.",
+                command.OrderId, command.Status, payment.Id, command.TenantId.Value, payment.Status);
             return PaymentDto.From(payment);
+        }
 
         // #5064 — the card-token side effect runs BEFORE the payment transition below, not after:
         // SaveStoredPaymentMethodHandler.HandleAsync (via StoredPaymentMethodRepository.TryAddAsync) calls
@@ -177,8 +198,8 @@ public sealed class ProcessLiqPayCallbackHandler
                 // so silently dropping the client-visible result would be worse than reporting the current
                 // (post-race) truth — which is what the caller gets back either way.
                 _logger.LogWarning(
-                    "LiqPay callback for order {OrderId} lost the concurrency race twice; returning the payment's current state without a further retry.",
-                    command.OrderId);
+                    "LiqPay callback for order {OrderId} (status {Status}, payment {PaymentId}, tenant {TenantId}) lost the concurrency race twice; returning the payment's current state without a further retry.",
+                    command.OrderId, command.Status, payment.Id, command.TenantId.Value);
 
             return PaymentDto.From(reloaded);
         }
@@ -221,11 +242,12 @@ public sealed class ProcessLiqPayCallbackHandler
             {
                 payment.MarkCompletedByLiqPayAfterFailure(command.Data, now);
                 _logger.LogWarning(
-                    "LiqPay order {OrderId} completed AFTER payment {PaymentId} was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed.",
-                    command.OrderId, payment.Id);
+                    "LiqPay order {OrderId} completed AFTER payment {PaymentId} (order {OrderRef}, tenant {TenantId}) was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed. Failed at {FailedAt} with {SupersededFailureCode}.",
+                    command.OrderId, payment.Id, payment.OrderId, command.TenantId.Value, payment.FailedAt, payment.FailureCode);
                 return;
             }
 
+            var previous = payment.Status;
             payment.MarkCompleted(command.Data, now);
 
             // #3699 — the callback can outlive the booking: a cancellation before the callback landed
@@ -236,6 +258,11 @@ public sealed class ProcessLiqPayCallbackHandler
             var order = await _orders.FindAsync(payment.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
             if (order is { IsVoided: true })
                 payment.MarkRefundOwed(RefundOwedReason.SettledAfterOrderVoided, now);
+
+            _logger.LogInformation(
+                "LiqPay order {OrderId} reported {Status} for payment {PaymentId} (order {OrderRef}, tenant {TenantId}): {PreviousStatus} -> {PaymentStatus}{Voided}.",
+                command.OrderId, command.Status, payment.Id, payment.OrderId, command.TenantId.Value, previous, payment.Status,
+                order is { IsVoided: true } ? " (its order was already voided: owed back)" : string.Empty);
 
             // #5889 — after the void check so a voided order keeps its more specific reason (MarkRefundOwed
             // is a no-op on a row already RefundOwed); the mismatch is still logged as an Error either way.
@@ -249,7 +276,13 @@ public sealed class ProcessLiqPayCallbackHandler
                 command.OrderId, payment.Id);
         }
         else if (command.Status is "failure" or "error" or "reversed")
+        {
+            var previous = payment.Status;
             payment.MarkFailed(command.FailureCode ?? "payment.provider_failed", command.Data, now);
+            _logger.LogInformation(
+                "LiqPay order {OrderId} reported {Status} (errCode {ErrCode}) for payment {PaymentId} (order {OrderRef}, tenant {TenantId}): {PreviousStatus} -> {PaymentStatus}, stored failure code {FailureCode}.",
+                command.OrderId, command.Status, command.FailureCode, payment.Id, payment.OrderId, command.TenantId.Value, previous, payment.Status, payment.FailureCode);
+        }
         else
             _logger.LogWarning(
                 "LiqPay callback for order {OrderId} carried a non-terminal or unrecognised status {Status}; payment left unchanged.",

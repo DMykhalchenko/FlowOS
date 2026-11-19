@@ -60,7 +60,14 @@ public sealed class ProcessMonobankCallbackHandler
         // The lookup leaks no oracle either — an unknown invoice and a verified one both answer 200.
         var payment = await _repository.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId(command.InvoiceId), cancellationToken).ConfigureAwait(false);
         if (payment is null)
+        {
+            // #10905 — still 200 and still ignored, but no longer invisible: if an invoice was created and its id never saved on the payment,
+            // a real payment would otherwise vanish without a trace.
+            _logger.LogInformation(
+                "Monobank callback for unknown invoice {InvoiceId} (status {Status}, errCode {ErrCode}) ignored; no payment carries this invoice id.",
+                command.InvoiceId, command.Status, command.FailureCode);
             return; // Unknown invoice — monobank may send callbacks for invoices from other tools; safe to ignore.
+        }
 
         // The PAYEE, not the tenant: the callback must be validated against the very connection that
         // minted the invoice (DEC-094 rule 1, the same rule CreateMonobankInvoiceHandler follows when it
@@ -74,8 +81,8 @@ public sealed class ProcessMonobankCallbackHandler
             // would let one 500 the endpoint at will and would loop monobank's retries against a
             // condition no retry can fix (ADR-0009's IP-ban caveat). Say so and stop.
             _logger.LogError(
-                "monobank callback for invoice {InvoiceId} matched a payment whose order {OrderId} was not found; the callback cannot be verified and was ignored.",
-                command.InvoiceId, payment.OrderId);
+                "monobank callback for invoice {InvoiceId} (status {Status}) matched payment {PaymentId} on tenant {TenantId} whose order {OrderId} was not found; the callback cannot be verified and was ignored.",
+                command.InvoiceId, command.Status, payment.Id, payment.TenantId.Value, payment.OrderId);
             return;
         }
 
@@ -104,15 +111,27 @@ public sealed class ProcessMonobankCallbackHandler
         catch (InvalidOperationException ex)
         {
             _logger.LogError(
-                ex, "monobank callback for invoice {InvoiceId} could not resolve the payee's credential; queueing the callback for replay once it does.",
-                command.InvoiceId);
+                ex, "monobank callback for invoice {InvoiceId} (status {Status}, payment {PaymentId}, tenant {TenantId}, payee {Payee}) could not resolve the payee's credential; queueing the callback for replay once it does.",
+                command.InvoiceId, command.Status, payment.Id, payment.TenantId.Value, order.Payee);
             await QueueForReplayAsync(payment, order.Payee, command, cancellationToken).ConfigureAwait(false);
             return;
         }
 
         if (!await _signature.VerifySignatureAsync(
                 command.RawBody, command.XSignBase64, credential.PlaintextCredential, cancellationToken).ConfigureAwait(false))
+        {
+            // #10905 — a refusal that left no trace made a forged callback and a genuine one rejected by a rotated key look the same.
+            _logger.LogWarning(
+                "Monobank callback for invoice {InvoiceId} (status {Status}, errCode {ErrCode}, payment {PaymentId}, tenant {TenantId}) failed signature verification.",
+                command.InvoiceId, command.Status, command.FailureCode, payment.Id, payment.TenantId.Value);
             throw new InvalidOperationException(DomainErrorCodes.Payment.MonobankInvalidSignature);
+        }
+
+        // #10905 — what the verified callback carried, and what it found: the one line that says in which order the provider's words arrived
+        // (prod 19.11: a `failure`, then a `success` three minutes later, and nothing in the log said so).
+        _logger.LogInformation(
+            "Monobank callback verified for invoice {InvoiceId}: status {Status}, errCode {ErrCode}, payment {PaymentId} (order {OrderId}, tenant {TenantId}) is {PaymentStatus}.",
+            command.InvoiceId, command.Status, command.FailureCode, payment.Id, payment.OrderId, payment.TenantId.Value, payment.Status);
 
         var now = DateTimeOffset.UtcNow;
 
@@ -162,7 +181,12 @@ public sealed class ProcessMonobankCallbackHandler
                 .ConfigureAwait(false);
 
             if (reloaded is null)
+            {
+                _logger.LogWarning(
+                    "Monobank callback for invoice {InvoiceId} (status {Status}, payment {PaymentId}, tenant {TenantId}): the payment was gone when the retry reloaded it; the transition was not applied.",
+                    command.InvoiceId, command.Status, payment.Id, payment.TenantId.Value);
                 return; // gone by the time we retried — nothing left to apply the transition to.
+            }
 
             MonobankCallbackApplier.ApplyPaymentStatus(reloaded, command.Status, command.FailureCode, command.RawBody, hasPaymentStatus, now, _logger, command.InvoiceId);
 
@@ -172,8 +196,8 @@ public sealed class ProcessMonobankCallbackHandler
                 // (#5053) rather than retried again here — a 500 here risks ADR-0009's IP-ban caveat, so
                 // this returns normally (200) either way.
                 _logger.LogWarning(
-                    "Monobank callback for invoice {InvoiceId} lost the concurrency race twice; left for monobank's own retry delivery or the reconcile sweep.",
-                    command.InvoiceId);
+                    "Monobank callback for invoice {InvoiceId} (status {Status}, payment {PaymentId}, tenant {TenantId}) lost the concurrency race twice; left for monobank's own retry delivery or the reconcile sweep.",
+                    command.InvoiceId, command.Status, payment.Id, payment.TenantId.Value);
         }
     }
 
@@ -194,7 +218,14 @@ public sealed class ProcessMonobankCallbackHandler
             .FindAsync(payment.TenantId, invoiceId, isWalletCallback, cancellationToken).ConfigureAwait(false);
 
         if (existing is not null)
+        {
+            // #10905 — dropped on purpose, but no longer silently: a `success` that arrives behind a queued `failure` is dropped HERE, and that is
+            // how a genuine settlement can be lost for good.
+            _logger.LogWarning(
+                "Monobank callback for invoice {InvoiceId} (status {Status}, payment {PaymentId}, tenant {TenantId}) was not queued: the queue already holds a callback for this invoice ({QueuedId}, state {QueuedState}).",
+                command.InvoiceId, command.Status, payment.Id, payment.TenantId.Value, existing.Id, existing.Status);
             return; // already captured (Pending) or already resolved one way (terminal) — nothing to redo.
+        }
 
         var cipherText = _encryption.Encrypt(command.RawBody, payee);
         var queued = QueuedMonobankCallback.Received(
@@ -204,6 +235,9 @@ public sealed class ProcessMonobankCallbackHandler
         // writer's insert commits first is the one the replay sweep will find, and the other's
         // TryAddAsync simply returns false — there is nothing left to reconcile between two
         // identical, unverified failures.
-        await _queuedCallbacks.TryAddAsync(queued, cancellationToken).ConfigureAwait(false);
+        var added = await _queuedCallbacks.TryAddAsync(queued, cancellationToken).ConfigureAwait(false);
+        _logger.LogInformation(
+            "Monobank callback for invoice {InvoiceId} (status {Status}, payment {PaymentId}, tenant {TenantId}) queued for replay (added {Added}).",
+            command.InvoiceId, command.Status, payment.Id, payment.TenantId.Value, added);
     }
 }
