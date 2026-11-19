@@ -485,7 +485,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
             bool isUnlimited,
             CancellationToken cancellationToken,
             int? pauseDaysAllowed = null,
-            int? firstVisitStartWithinDays = null)
+            int? firstVisitStartWithinDays = null, Guid? sourcePlanId = null)
         {
             LastTenantId = tenantId.Value;
             CreatedClientId = clientId;
@@ -518,6 +518,8 @@ public sealed class MembershipPagesTests : FlowOSTestContext
 
             return Task.FromResult(membership with { Status = "Suspended" });
         }
+
+        public Task<IReadOnlyDictionary<Guid, int>> GetActiveCountsByPlanAsync(TenantId tenantId, DateTimeOffset notBefore, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyDictionary<Guid, int>>(new Dictionary<Guid, int>());
 
         public Task<IReadOnlyList<MembershipPlanDto>> GetPlansAsync(TenantId tenantId, bool activeOnly, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<MembershipPlanDto>>([]);

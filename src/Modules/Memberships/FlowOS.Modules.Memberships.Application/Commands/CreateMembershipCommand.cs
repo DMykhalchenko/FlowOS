@@ -15,7 +15,8 @@ public sealed record CreateMembershipCommand(
     DateTimeOffset ValidUntil,
     bool IsUnlimited = false,
     int? PauseDaysAllowed = null,
-    int? FirstVisitStartWithinDays = null);
+    int? FirstVisitStartWithinDays = null,
+    Guid? SourcePlanId = null);
 
 public sealed class CreateMembershipHandler
 {
@@ -40,7 +41,7 @@ public sealed class CreateMembershipHandler
         var membership = Membership.Create(
             command.TenantId, command.ClientId, command.PlanName,
             command.Visits, command.ValidFrom, validUntil, command.IsUnlimited,
-            pauseDaysAllowed: command.PauseDaysAllowed, termStartLatestOn: termStartLatestOn);
+            pauseDaysAllowed: command.PauseDaysAllowed, termStartLatestOn: termStartLatestOn, sourcePlanId: command.SourcePlanId);
         await _repository.AddAsync(membership, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return MembershipDto.From(membership);

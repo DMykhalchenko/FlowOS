@@ -43,7 +43,7 @@ public interface IMembershipAdminClient
 {
     Task<PagedResult<MembershipDto>> GetClientMembershipsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken);
     Task<MembershipEditDto?> GetMembershipForEditAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken);
-    Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken cancellationToken, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null);
+    Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken cancellationToken, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, Guid? sourcePlanId = null);
     Task<MembershipDto> UpdateMembershipAsync(TenantId tenantId, Guid membershipId, string planName, int visits, bool isUnlimited, DateTimeOffset validFrom, DateTimeOffset validUntil, CancellationToken cancellationToken);
     Task<MembershipDto> SuspendMembershipAsync(TenantId tenantId, Guid membershipId, string reasonCode, CancellationToken cancellationToken);
     Task<MembershipDto> ResumeMembershipAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken);
@@ -60,6 +60,9 @@ public interface IMembershipAdminClient
     // activeOnly=false is the admin catalog's own read: a withdrawn plan must stay visible to be edited or
     // re-activated, unlike the storefront's (#3739) active-only list.
     Task<IReadOnlyList<MembershipPlanDto>> GetPlansAsync(TenantId tenantId, bool activeOnly, CancellationToken cancellationToken);
+
+    // #10946 — «N активних» per kind: the Active memberships issued or bought from it, not past `notBefore` (the studio's today as a day label). A kind with none is absent.
+    Task<IReadOnlyDictionary<Guid, int>> GetActiveCountsByPlanAsync(TenantId tenantId, DateTimeOffset notBefore, CancellationToken cancellationToken);
     Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null);
     Task<MembershipPlanDto> UpdatePlanAsync(TenantId tenantId, Guid planId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, PlanPauseAllowanceEdit? pauseAllowance = null, PlanFirstVisitStartEdit? firstVisitStart = null);
     Task<MembershipPlanDto> SetPlanActiveAsync(TenantId tenantId, Guid planId, bool isActive, CancellationToken cancellationToken);
@@ -101,9 +104,9 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
         => InScopeAsync<GetMembershipForEditHandler, MembershipEditDto?>(
             h => h.HandleAsync(new GetMembershipForEditQuery(tenantId, new MembershipId(membershipId)), cancellationToken));
 
-    public Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken cancellationToken, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null)
+    public Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken cancellationToken, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, Guid? sourcePlanId = null)
         => InScopeAsync<CreateMembershipHandler, MembershipDto>(
-            h => h.HandleAsync(new CreateMembershipCommand(tenantId, new MembershipClientId(clientId), planName, visits, validFrom, validUntil, isUnlimited, pauseDaysAllowed, firstVisitStartWithinDays), cancellationToken));
+            h => h.HandleAsync(new CreateMembershipCommand(tenantId, new MembershipClientId(clientId), planName, visits, validFrom, validUntil, isUnlimited, pauseDaysAllowed, firstVisitStartWithinDays, sourcePlanId), cancellationToken));
 
     public Task<MembershipDto> UpdateMembershipAsync(TenantId tenantId, Guid membershipId, string planName, int visits, bool isUnlimited, DateTimeOffset validFrom, DateTimeOffset validUntil, CancellationToken cancellationToken)
         => InScopeAsync<UpdateMembershipHandler, MembershipDto>(
@@ -172,6 +175,10 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
     public Task<IReadOnlyList<MembershipPlanDto>> GetPlansAsync(TenantId tenantId, bool activeOnly, CancellationToken cancellationToken)
         => InScopeAsync<GetMembershipPlansHandler, IReadOnlyList<MembershipPlanDto>>(
             h => h.HandleAsync(new GetMembershipPlansQuery(tenantId, activeOnly), cancellationToken));
+
+    public Task<IReadOnlyDictionary<Guid, int>> GetActiveCountsByPlanAsync(TenantId tenantId, DateTimeOffset notBefore, CancellationToken cancellationToken)
+        => InScopeAsync<GetActiveMembershipCountsByPlanHandler, IReadOnlyDictionary<Guid, int>>(
+            h => h.HandleAsync(new GetActiveMembershipCountsByPlanQuery(tenantId, notBefore), cancellationToken));
 
     public Task<MembershipPlanDto> CreatePlanAsync(TenantId tenantId, string name, int visitCount, bool isUnlimited, int validityDays, long priceKopecks, CancellationToken cancellationToken, PlanScope scope = PlanScopes.Default, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null)
         => InScopeAsync<CreateMembershipPlanHandler, MembershipPlanDto>(

@@ -25,7 +25,7 @@ public sealed class MembershipIssueSheetTests : FlowOSTestContext
     public MembershipIssueSheetTests()
     {
         _client.GetPlansAsync(Tenant, true, Arg.Any<CancellationToken>()).Returns([Eight, Unlimited]);
-        _client.CreateMembershipAsync(default, default, default!, default, default, default, default, default, default, default).ReturnsForAnyArgs(call =>
+        _client.CreateMembershipAsync(default, default, default!, default, default, default, default, default, default, default, default).ReturnsForAnyArgs(call =>
             new MembershipDto(Guid.NewGuid(), call.ArgAt<Guid>(1), call.ArgAt<string>(2), call.ArgAt<int>(3), "Active", call.ArgAt<DateTimeOffset>(4), call.ArgAt<DateTimeOffset>(5)));
         Services.AddScoped(_ => _client);
     }
@@ -69,7 +69,7 @@ public sealed class MembershipIssueSheetTests : FlowOSTestContext
         await cut.InvokeAsync(() => Key("Issue").OnClick.InvokeAsync());
 
         await _client.Received(1).CreateMembershipAsync(
-            Tenant, Student.Id, "8 занять", 8, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), 14, 7);
+            Tenant, Student.Id, "8 занять", 8, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), 14, 7, Eight.Id);
         var call = _client.ReceivedCalls().Single(c => c.GetMethodInfo().Name == nameof(IMembershipAdminClient.CreateMembershipAsync));
         var from = (DateTimeOffset)call.GetArguments()[4]!;
         var until = (DateTimeOffset)call.GetArguments()[5]!;
@@ -88,7 +88,7 @@ public sealed class MembershipIssueSheetTests : FlowOSTestContext
         await cut.InvokeAsync(() => Key("Issue").OnClick.InvokeAsync());
 
         await _client.Received(1).CreateMembershipAsync(
-            Tenant, Student.Id, "8 занять", 8, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), 14, null);
+            Tenant, Student.Id, "8 занять", 8, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), 14, null, Eight.Id);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class MembershipIssueSheetTests : FlowOSTestContext
         await cut.InvokeAsync(() => Key("Issue").OnClick.InvokeAsync());
 
         await _client.Received(1).CreateMembershipAsync(
-            Tenant, Student.Id, "Для Катерини", 5, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), null, null);
+            Tenant, Student.Id, "Для Катерини", 5, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), false, Arg.Any<CancellationToken>(), null, null, null);
         await _client.DidNotReceiveWithAnyArgs().CreatePlanAsync(default, default!, default, default, default, default, default);
     }
 

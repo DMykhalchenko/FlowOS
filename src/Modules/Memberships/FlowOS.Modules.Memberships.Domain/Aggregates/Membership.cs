@@ -90,6 +90,9 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     // been consumed yet. The value is the latest day the term may start; the stored window is the widest it could end with.
     public DateOnly? TermStartLatestOn { get; private set; }
 
+    /// <summary>The kind (plan) this membership was issued from or bought as — a label for «N активних» on the kinds list, never a live link: the terms are copied, so changing or retiring the kind changes nothing here (#10946). Null for a membership with no kind (a typed «Свій варіант», a reward, a free class) and for every one stored before this existed.</summary>
+    public Guid? SourcePlanId { get; private set; }
+
     public bool IsTermOpen => TermStartLatestOn is not null;
 
     public int? PauseDaysRemaining => PauseDaysAllowed is { } allowed ? Math.Max(0, allowed - PauseDaysUsed) : null;
@@ -205,7 +208,8 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         PlanScope scope = PlanScopes.Default,
         Guid? sourceBookingId = null,
         int? pauseDaysAllowed = null,
-        DateOnly? termStartLatestOn = null)
+        DateOnly? termStartLatestOn = null,
+        Guid? sourcePlanId = null)
     {
         planName = EnsurePlanName(planName);
         if (pauseDaysAllowed is < 0 or > MembershipPlan.PauseDaysMax)
@@ -237,6 +241,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
             purchasedAt ?? DateTimeOffset.UtcNow, PlanScopes.Ensure(scope), sourceBookingId);
         membership.PauseDaysAllowed = pauseDaysAllowed;
         membership.TermStartLatestOn = termStartLatestOn;
+        membership.SourcePlanId = sourcePlanId;
         membership._events.Add(new MembershipActivated(
             tenantId, membership.Id, clientId, planName, initialVisits, validFrom, validUntil, DateTimeOffset.UtcNow));
         return membership;

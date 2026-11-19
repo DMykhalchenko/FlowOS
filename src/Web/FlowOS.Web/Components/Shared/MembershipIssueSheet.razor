@@ -290,7 +290,8 @@
             var created = await MembershipClient.CreateMembershipAsync(
                 TenantId, client.Id, terms.Name, terms.Visits, from, until, terms.Unlimited, CancellationToken.None,
                 pauseDaysAllowed: terms.PauseDays,
-                firstVisitStartWithinDays: StartsAtFirstVisit ? terms.FirstVisitWithinDays : null);
+                firstVisitStartWithinDays: StartsAtFirstVisit ? terms.FirstVisitWithinDays : null,
+                sourcePlanId: _custom ? null : _planId);
 
             var name = $"{client.FirstName} {client.LastName}".Trim();
             var amountUah = PaymentOn ? AmountKopecks / 100m : null;
