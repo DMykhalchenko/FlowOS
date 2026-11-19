@@ -202,6 +202,10 @@ Order, top to bottom:
      leg exists for this type. Two rows for two template keys: the 1h nudge and the 12h-before-class final
      notice are independent preferences a person may reasonably want split.
 
+## Second level — «Окремі сповіщення» (#7460 layer 2, boards `NotifSettingsMore`, `NotifTypes`)
+
+Account scope only (the Teacher and Space bodies keep their lists). The first screen carries no fine tuning (D24-N3, DEC-267 item 4): the device and channel rows, «Що нового», the team chat for a space member, «Тихі години», and one row at the end under «Ще» — «Окремі сповіщення · підсумок дня · вимкнути тип ›». It opens the second level inside the same body (`_typesOpen`, «‹ Сповіщення» on top; on 1440 the same content is the sub-step of the settings panel, D52-D1): a one-line rule (the urgency is FlowOS's, here a type can only be switched off — DEC-265, D22-R2), «Дайджест» (the daily digest switch moved here), then the types by topic, **one switch per type** — it switches the type off or on across its connected channels (disabled when no channel of the type is connected); a mandatory type says «обовʼязкове» and has no switch (DEC-267 item 3). The per-channel «⋯» menu stays for the Teacher and Space scopes. The «nothing to configure» note shows on the second level only.
+
 ## Rebuilt layout — facet filter, topic groups, channel indicators, row menu (#7055, epic #6941)
 
 Governed by page-canon §5b (rules 2–4: no help caption under a self-evident control, the control stays on the
