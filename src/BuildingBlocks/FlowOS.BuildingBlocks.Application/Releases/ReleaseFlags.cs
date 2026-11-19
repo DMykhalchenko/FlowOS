@@ -70,18 +70,6 @@ public static class ReleaseFlags
         purpose: "The sweeper opens an occurrence for a venue-less teacher's class (#7393, DEC-364). Dark until it is verified on staging with a real "
             + "venue-less class and the owner decides how the missing reminder and closed-class email are handled.");
 
-    /// <summary>The five-step premises wizard «Нове приміщення» (D16-S1…S6 = DEC-224, #7359) in place of the flat hall form at
-    /// <c>/practitioner/venues/new</c>. Built in slices — the host and the shell, then the rows of each step, the price step last — and each slice merges
-    /// dark: a half-built wizard must never replace a working form in front of a studio. Flipped on by the owner once the steps are done and the create flow
-    /// is verified on staging with the real action; the flat form goes with this flag. Replacing <c>/onboarding/host</c> is a separate, last slice behind the
-    /// same flag (owner, 2026-10-18).</summary>
-    public static readonly ReleaseFlag SpacesPremisesWizard = new(
-        name: "Release.Spaces.PremisesWizard",
-        owner: "DMykhalchenko",
-        removalDeadline: new DateOnly(2027, 3, 31),
-        purpose: "The five-step premises wizard (#7359, D16-S1…S6) in place of the flat hall form. Dark until the steps are built and the create flow is "
-            + "verified on staging with the real action; then the flat form goes with the flag.");
-
     /// <summary>«Знайти зал» (#7361): a practitioner's search for a hall to rent by the hour and the rental sheet that books it — the launcher tile, the page at
     /// <c>/practitioner/find-hall</c> and so the only way to reach the rental request. It merges dark because the sheet creates a real request and an action item for
     /// a host, and the duplicate Pending request and the server-side practitioner check are still open (#8008, P1). Flipped on at the owner's word once #8008 is merged.</summary>
@@ -326,5 +314,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The real air-alarm source: the platform poll of the provider, the held region state, then the space binding and the Scheduling consumer (#10378, DEC-409). Dark until the token is issued and the poll is read against the real provider.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, SpacesPremisesWizard, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
 }

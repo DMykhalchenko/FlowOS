@@ -24,14 +24,17 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         // what the crop returns.
         JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
         JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult("Y3JvcHBlZA==");
+
+        // bUnit keeps the page mounted after it navigates away, and with the returnUrl gone from the address the page then mounts the wizard — so its services are always there.
+        WizardServices();
     }
 
-    // #10644 (D16, slice 5b-5) — with the premises-wizard flag on, «Додати зал» is the hall mode of the wizard (it was built and linked from nowhere); with the flag off it is the
-    // flat form; and a form that sent the person here with a returnUrl keeps the flat form, because the wizard does not carry the person back.
+    // The flat form is drawn only for a person a form sent here with a returnUrl; the tests that exercise it start from such a link.
+    private const string ReturnLink = "/practitioner/venues/new?returnUrl=%2Fpractitioner%2Fevents%2Fnew";
+
+    // #10644 (D16, slice 5b-5) — «Додати зал» is the hall mode of the wizard; a form that sent the person here with a returnUrl keeps the flat form, because the wizard does not carry the person back.
     private void WizardServices()
     {
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SpacesPremisesWizard));
         Services.AddSingleton<FlowOS.Web.Admin.IPremisesClient>(new PremisesWizardHostTests.FakePremisesClient());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPremisesHallCreator>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IPremisesSpaceCreator>());
@@ -40,20 +43,9 @@ public sealed class CreateHallPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void PremisesWizardFlag_Off_ShowsTheFlatForm_AndNoWizard()
+    public void WithoutAReturnUrl_ShowsTheTwoStepHallWizard_NotTheFlatForm()
     {
-        var cut = RenderPage(_tenantId);
-
-        Assert.NotEmpty(cut.FindAll("input[name=hall-name]"));
-        Assert.Empty(cut.FindAll(".wiz"));
-    }
-
-    [Fact]
-    public void PremisesWizardFlag_On_ShowsTheTwoStepHallWizard_NotTheFlatForm()
-    {
-        WizardServices();
-
-        var cut = RenderPage(_tenantId);
+        var cut = RenderPage(_tenantId, "/practitioner/venues/new");
 
         Assert.NotEmpty(cut.FindAll(".wiz"));
         Assert.Equal(2, cut.FindAll(".wiz-seg").Count);
@@ -62,11 +54,8 @@ public sealed class CreateHallPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void PremisesWizardFlag_On_WithAReturnUrl_KeepsTheFlatForm()
+    public void WithAReturnUrl_KeepsTheFlatForm()
     {
-        WizardServices();
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/practitioner/venues/new?returnUrl=%2Fpractitioner%2Fevents%2Fnew");
-
         var cut = RenderPage(_tenantId);
 
         Assert.NotEmpty(cut.FindAll("input[name=hall-name]"));
@@ -133,7 +122,7 @@ public sealed class CreateHallPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Navigates_To_Venues_After_Successful_Create()
+    public void Navigates_Back_To_The_Form_It_Came_From_After_Successful_Create()
     {
         var cut = RenderPage(_tenantId);
 
@@ -142,13 +131,7 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         cut.Find("form").Submit();
 
         var nav = Services.GetRequiredService<NavigationManager>();
-        // #8849 / D52-C8 — it returns to the list naming the hall it made, so the list can highlight it.
-        cut.WaitForAssertion(() =>
-        {
-            var landed = new Uri(nav.Uri);
-            Assert.Equal("/practitioner/venues", landed.AbsolutePath);
-            Assert.Contains("created=", landed.Query);
-        });
+        cut.WaitForAssertion(() => Assert.Equal("/practitioner/events/new", new Uri(nav.Uri).AbsolutePath));
     }
 
     [Fact]
@@ -167,13 +150,7 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         cut.Find(".fge-retry").Click();
 
         var nav = Services.GetRequiredService<NavigationManager>();
-        // #8849 / D52-C8 — it returns to the list naming the hall it made, so the list can highlight it.
-        cut.WaitForAssertion(() =>
-        {
-            var landed = new Uri(nav.Uri);
-            Assert.Equal("/practitioner/venues", landed.AbsolutePath);
-            Assert.Contains("created=", landed.Query);
-        });
+        cut.WaitForAssertion(() => Assert.Equal("/practitioner/events/new", new Uri(nav.Uri).AbsolutePath));
         Assert.Equal(2, _client.CreateCalls);
     }
 
@@ -186,6 +163,7 @@ public sealed class CreateHallPageTests : FlowOSTestContext
             new Claim(ClaimTypes.Role, FlowOSRoles.Host),
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
+        Services.GetRequiredService<NavigationManager>().NavigateTo(ReturnLink);
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
@@ -195,8 +173,10 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         Assert.False(_client.CreateCalled);
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid tenantId)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid tenantId, string url = ReturnLink)
     {
+        Services.GetRequiredService<NavigationManager>().NavigateTo(url);
+
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Host"),

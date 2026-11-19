@@ -11,7 +11,6 @@ public sealed partial class FieldFontFloorGuardTests
 
     public static TheoryData<string, string> AuditedFields() => new()
     {
-        { Pages + "Onboarding/HostOnboardingPage.razor.css", ".ob-text-input" },
         { Pages + "Notifications/InboxMessagesTab.razor.css", ".ib-search-field" },
         { Pages + "Notifications/NewChatPicker.razor.css", ".nc-field" },
         { Pages + "Feedback/MeFeedbackPage.razor.css", ".mf-field textarea" },

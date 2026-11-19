@@ -14,7 +14,6 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<CreateHallPage> Logger
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 <PageTitle>@Localizer["CreateHall.PageTitle"] — FlowOS</PageTitle>
 
@@ -24,7 +23,7 @@
    CropShape.Wide pattern VenuesPage's edit sheet already uses, uploading via the existing
    Client.UploadHallPhotoAsync and carrying the returned /media/{ref} the same way UpdateHallAsync does. *@
 
-@* #10644 (D16, slice 5b-5) — with `Release.Spaces.PremisesWizard` on, «Додати зал» is the hall mode of the premises wizard (the hall step and «Умови оренди»); the wizard was built and flag-on but linked from nowhere.
+@* #10644 (D16, slice 5b-5) — «Додати зал» is the hall mode of the premises wizard (the hall step and «Умови оренди»); the wizard was built and flag-on but linked from nowhere.
    A form that sent the person here with a `returnUrl` (the create-class page's space-onboarding gate, #2763) keeps the flat form below: the wizard lands on /practitioner/venues and does not carry the person back. *@
 @if (UseWizard)
 {
@@ -135,8 +134,7 @@ else
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
 
-    private bool UseWizard => string.IsNullOrWhiteSpace(ReturnUrl)
-        && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SpacesPremisesWizard);
+    private bool UseWizard => string.IsNullOrWhiteSpace(ReturnUrl);
 
     protected override void OnInitialized() => _editContext = new EditContext(_model);
 
@@ -177,10 +175,10 @@ else
                     _tenantId.Value, _pendingPhotoContentType, ms, CancellationToken.None);
             }
 
-            var hallId = await Client.CreateHallAsync(_tenantId.Value, _model.Name!.Trim(), capacity, equipment, photoUrl, CancellationToken.None);
+            await Client.CreateHallAsync(_tenantId.Value, _model.Name!.Trim(), capacity, equipment, photoUrl, CancellationToken.None);
             _generalError = false;
-            // The list it began in names the hall; a form it came from (the event form, with what was typed) takes the person back as it always did.
-            Navigation.NavigateTo(string.IsNullOrWhiteSpace(ReturnUrl) ? CreatedItem.WithCreated("/practitioner/venues", hallId) : ReturnUrl);
+            // The flat form is drawn only for a person sent here by a form (the event form, with what was typed): it takes them back. The wizard names the hall on the list itself.
+            Navigation.NavigateTo(ReturnUrl!);
         }
         catch (InvalidOperationException ex)
         {
