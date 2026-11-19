@@ -240,6 +240,10 @@
         <div class="mp-eyebrow">@(_context?.StudioName) · @Localizer["Purchase.Eyebrow"]</div>
         <h1 class="mp-title">@PlanTitle(plan)</h1>
         <div class="mp-priceline">@PriceLine(plan)</div>
+        @if (StudioPlanTerms.ScopeLine(plan, Localizer) is { Length: > 0 } scope)
+        {
+            <div class="mp-priceline mp-scope" data-testid="plan-scope">@Localizer["Purchase.Scope", scope]</div>
+        }
     </div>;
 
     private string PlanTitle(MembershipPlanDto plan) => plan.IsUnlimited || plan.VisitCount <= 0

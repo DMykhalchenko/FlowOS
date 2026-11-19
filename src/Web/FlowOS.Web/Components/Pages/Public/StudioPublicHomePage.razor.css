@@ -390,3 +390,12 @@ a.sh-teacher:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
+
+/* D19-M2 — the areas a plan covers, the small capitals line under its terms (board SpacePlans). */
+.sh-plan-scope {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--take-ink);
+}

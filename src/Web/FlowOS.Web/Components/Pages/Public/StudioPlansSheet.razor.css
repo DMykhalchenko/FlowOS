@@ -33,6 +33,10 @@
     font-weight: 600;
 }
 
+.spl-scope {
+    margin-top: 2px;
+}
+
 .spl-terms {
     margin-top: 3px;
     font-size: 10px;
