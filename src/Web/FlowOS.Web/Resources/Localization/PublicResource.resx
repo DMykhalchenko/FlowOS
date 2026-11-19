@@ -8903,4 +8903,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Purchase.Scope" xml:space="preserve">
     <value>Covers: {0}</value>
   </data>
+  <data name="Detail.CancelBookingQuestion" xml:space="preserve">
+    <value>Cancel the booking?</value>
+  </data>
+  <data name="Detail.CancelBookingFreeConsequence" xml:space="preserve">
+    <value>Cancelling is free until {0} — the payment goes back to your card. Your place goes to the queue.</value>
+  </data>
+  <data name="Detail.CancelBookingLateConsequence" xml:space="preserve">
+    <value>Cancelling was free until {0} — now the payment is not returned. Your place goes to the queue.</value>
+  </data>
 </root>

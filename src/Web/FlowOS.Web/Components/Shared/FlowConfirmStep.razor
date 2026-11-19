@@ -74,6 +74,10 @@
     // «Назад» and Esc. The page leaves the step: it is not asked twice.
     [Parameter, EditorRequired] public EventCallback OnBack { get; set; }
 
+    /// <summary>#10945 (boards BookedCancel, DeskBookedCancel, D52-E2 / D52-K20): a step inside a SHEET carries no «Назад» key — its ONE key is the destructive one, alone in the middle cell; the way back is Esc, the scrim
+    /// and the swipe. Off only for such a step; the default keeps «Назад · destructive» of the other confirmation steps.</summary>
+    [Parameter] public bool ShowBack { get; set; } = true;
+
     [Parameter] public string? Notice { get; set; }
 
     private ElementReference _root;
@@ -93,18 +97,15 @@
 
     private void RefreshDock()
     {
-        var signature = $"{ConfirmLabel}|{ConfirmIcon}|{Ready}";
+        var signature = $"{ConfirmLabel}|{ConfirmIcon}|{Ready}|{ShowBack}";
         if (signature == _dockSignature)
             return;
         _dockSignature = signature;
 
-        var keys = new List<DockKey>
-        {
-            new(Localizer["Detail.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, BackAsync),
-                Role: DockRoles.Back),
-            new(ConfirmLabel, ConfirmIcon, EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Danger,
-                Enabled: Ready, Role: DockRoles.Confirm),
-        };
+        var keys = new List<DockKey>();
+        if (ShowBack)
+            keys.Add(new(Localizer["Detail.Back"].Value, "back-arrow", EventCallback.Factory.Create(this, BackAsync), Role: DockRoles.Back));
+        keys.Add(new(ConfirmLabel, ConfirmIcon, EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Danger, Enabled: Ready, Role: DockRoles.Confirm));
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
