@@ -84,7 +84,13 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
             .ConfigureAwait(false);
 
         if (purchase is null)
+        {
+            // #10905 — money for a membership purchase that no longer exists (or never did on this tenant): no grant, and nothing else would say so.
+            _logger.LogWarning(
+                "{EventType} for payment {PaymentId} (order {OrderId}, tenant {TenantId}) found no membership purchase {PurchaseId}; no membership granted.",
+                EventType, payload.PaymentId.Value, payload.OrderId, tenantId.Value, purchaseId);
             return;
+        }
 
         // The outbox delivers AT LEAST ONCE (ADR-0015), so this handler will see the same event twice and
         // the second delivery must not hand the client a second membership. The status is read here rather

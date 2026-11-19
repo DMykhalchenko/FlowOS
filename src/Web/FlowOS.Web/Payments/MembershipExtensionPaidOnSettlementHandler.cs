@@ -46,7 +46,12 @@ public abstract class MembershipExtensionPaidOnSettlementHandler : IOutboxEventH
         var tenantId = new TenantId(payload.TenantId.Value);
         var payment = await _payments.FindAsync(new PaymentId(payload.PaymentId.Value), tenantId, cancellationToken).ConfigureAwait(false);
         if (payment is null)
+        {
+            _logger.LogWarning(
+                "{EventType} for membership {MembershipId} extension {ExtensionId} (payment {PaymentId}, tenant {TenantId}) dropped: the payment was not found, so the extension was not recorded as paid.",
+                EventType, membershipId, extensionId, payload.PaymentId.Value, tenantId.Value);
             return;
+        }
 
         var recorded = await _record.HandleAsync(
             new RecordMembershipExtensionPaymentCommand(
