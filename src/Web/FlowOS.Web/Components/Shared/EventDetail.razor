@@ -1531,22 +1531,20 @@
                             </div>
                         </div>
                     }
-                    @if (WhoCameSheet)
+                    @* DEC-390, board AttendSealed: the line under the title says until when the list can be fixed. *@
+                    @if (SealedCorrection)
                     {
-                        @* DEC-390, board AttendSealed: the line under the title says until when the list can be fixed. *@
-                        @if (SealedCorrection)
-                        {
-                            <p class="ev-notice" role="status">@CorrectionNote()</p>
-                        }
-                        <WhoCameList Rows="@WhoCameRows" Payments="@_rosterPayments" NameOf="RosterRowName" Busy="@_conductBusy"
-                                     Locked="@(_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)" Correcting="@CorrectionEditing"
-                                     OnToggle="ToggleWhoCameAsync" OnAccept="AcceptWhoCameAsync" OnRemove="RemoveWalkInAfterSealAsync"
-                                     Host="@HostRow" HostName="@HostRowName" HostPresent="@HostPresentNow" HostSwitchable="@HostSwitchable" OnHostToggle="ToggleHostWord" />
+                        <p class="ev-notice" role="status">@CorrectionNote()</p>
                     }
+                    <WhoCameList Rows="@WhoCameRows" Payments="@_rosterPayments" NameOf="RosterRowName" Busy="@_conductBusy"
+                                 Locked="@(_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)" Correcting="@CorrectionEditing"
+                                 OnToggle="ToggleWhoCameAsync" OnAccept="AcceptWhoCameAsync" OnRemove="RemoveWalkInAfterSealAsync"
+                                 Host="@HostRow" HostName="@HostRowName" HostPresent="@HostPresentNow" HostSwitchable="@HostSwitchable" OnHostToggle="ToggleHostWord" />
+                
                     <ul class="ev-roster">
                         @foreach (var row in _roster.Rows)
                         {
-                            if (WhoCameSheet && (IsWhoCameRow(row) || row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host))
+                            if (IsWhoCameRow(row) || row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host)
                             {
                                 continue;
                             }
@@ -1556,19 +1554,6 @@
                                    in the aggregate, and dropping the row would take «Прибрати» with it. *@
                                 <span class="ev-roster-name">@RosterRowName(row)</span>
                                 <span class="ev-roster-badge ev-roster-badge--@RosterBadgeClass(row.Fulfilment)">@RosterBadgeLabel(row.Fulfilment)</span>
-                                @* #3932 — outlined, after the fulfilment badge, never instead of it: every row
-                                   in this list answers «did they come» first. This one adds «without a
-                                   booking», a fact about the RECORD (same law as #3126's «Без акаунта»). *@
-                                @if (row.CommitKind == FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn)
-                                {
-                                    <span class="ev-roster-badge ev-roster-badge--walkin">@Localizer["Detail.RosterWalkIn"]</span>
-                                }
-                                @* #6362 PR 4b — outlined like «Без запису»: a state of the RECORD (their order still owes money),
-                                   never a fulfilment badge. Only a walk-in who was asked to pay has an order at all. *@
-                                @if (WalkInOwes(row))
-                                {
-                                    <span class="ev-roster-badge ev-roster-badge--owes">@Localizer["Detail.WalkInPay.Owes"]</span>
-                                }
                                 @* The host's row has no buttons for ANOTHER viewer (the host's word is the host's), but the host themselves must be able to answer for their own part: an occurrence opened by the clock or
                                        by the teacher lays it Pending, and a Pending part refuses the seal (#8237). *@
                                 @if (row.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending && (row.Role != FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host || IsOwnRow(row)))
@@ -1576,35 +1561,6 @@
                                     <span class="ev-roster-actions">
                                         <button type="button" class="ev-roster-btn ev-roster-btn--present" disabled="@_conductBusy" @onclick="@(() => MarkPresentAsync(row))">@Localizer["Detail.RosterPresent"]</button>
                                         <button type="button" class="ev-roster-btn ev-roster-btn--absent" disabled="@_conductBusy" @onclick="@(() => MarkAbsentAsync(row))">@Localizer["Detail.RosterAbsent"]</button>
-                                    </span>
-                                }
-                                @* «Прибрати» on an uncorroborated walk-in row and nowhere else, and only while the
-                                   act is open. The aggregate refuses everything else: a BOOKED part is a real prior
-                                   fact (act.only_walk_in_removable) and a SELF-ATTESTED one is the person's own word
-                                   (act.corroborated_walk_in_not_removable) — both are retracted via «Неявка» →
-                                   NotFulfilled, never deleted. IsRemovableWalkIn asks the same two questions the
-                                   aggregate asks, in the same order, so the key cannot drift from the guard. *@
-                                @* #6362 PR 4b — «Оплата» on a walk-in the class is priced for and who has not settled: while it
-                                   runs, while it closes and after it is sealed (payment is not a roster edit). «Прибрати» only
-                                   while the walk-in may still be deleted; once asked to pay — or confirmed by their own code — a
-                                   Present walk-in is retracted with «Не з'явився» instead (HostResolvePresence, in place). *@
-                                @{ var payable = WalkInPayable(row);
-                                   var retractable = IsRetractableWalkIn(row); }
-                                @if (payable || (row.IsRemovableWalkIn && _roster.State == FlowOS.Web.Attendance.RosterStateKind.Open) || retractable)
-                                {
-                                    <span class="ev-roster-actions">
-                                        @if (payable)
-                                        {
-                                            <button type="button" class="ev-roster-btn ev-roster-btn--pay" disabled="@_conductBusy" @onclick="@(() => OpenWalkInPaymentFromRosterAsync(row))">@Localizer["Detail.WalkInPay.RosterPay"]</button>
-                                        }
-                                        @if (row.IsRemovableWalkIn && _roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
-                                        {
-                                            <button type="button" class="ev-roster-btn ev-roster-btn--remove" disabled="@_conductBusy" @onclick="@(() => RemoveWalkInAsync(row))">@Localizer["Detail.RosterRemoveWalkIn"]</button>
-                                        }
-                                        else if (retractable)
-                                        {
-                                            <button type="button" class="ev-roster-btn ev-roster-btn--absent" disabled="@_conductBusy" @onclick="@(() => RetractWalkInAsync(row))">@Localizer["Detail.RosterAbsent"]</button>
-                                        }
                                     </span>
                                 }
                             </li>
@@ -3004,7 +2960,7 @@ else if (payOptions.Length == 1)
                 if (_room is not null && JoinLinkRevealed)
                     keys.Add(new DockKey(Localizer["Detail.OpenRoom"].Value, "open_in_new", EventCallback.Factory.Create(this, ActivateJoinLinkAsync), Enabled: !_busy));
 
-                if (WhoCameSheet && _roster is not null && _roster.State != FlowOS.Web.Attendance.RosterStateKind.Sealed)
+                if (_roster is not null && _roster.State != FlowOS.Web.Attendance.RosterStateKind.Sealed)
                 {
                     if (AnyStudentPending)
                     {
@@ -3034,11 +2990,6 @@ else if (payOptions.Length == 1)
                             Enabled: !_conductBusy));
                         keys.Add(new DockKey(Localizer["Detail.WhoCame.Done"].Value, "check", EventCallback.Factory.Create(this, StopCorrection), DockKeyKind.Primary, Enabled: !_conductBusy));
                     }
-                }
-                else if (_roster is not null && _roster.State != FlowOS.Web.Attendance.RosterStateKind.Sealed)
-                {
-                    keys.Add(new DockKey(Localizer["Detail.FinishClass"].Value, "check", EventCallback.Factory.Create(this, SealFromConductAsync),
-                        DockKeyKind.Primary, Enabled: !_conductBusy));
                 }
             }
             else if (_step == Step.Reschedule)
@@ -4648,19 +4599,6 @@ else if (payOptions.Length == 1)
             await module.InvokeAsync<string>("shareOrCopy", url, _model?.Title ?? string.Empty);
     }
 
-    // The roster's «Оплата»: the same phase 3, for a walk-in already on the class — while it runs, while it closes and
-    // after it is sealed (payment is not a roster edit).
-    private async Task OpenWalkInPaymentFromRosterAsync(FlowOS.Web.Attendance.RosterRowDto row)
-    {
-        ResetPhoneAdd();
-        _phoneAddReturnStep = Step.Conduct;
-        _phoneAddPhase = PhoneAddPhase.Added;
-        _phoneAddAddedName = RosterRowName(row);
-        _payFromRoster = true;
-        _step = Step.AddByPhone;
-        await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.WalkIn(row.PartId));
-    }
-
     // The pay step of ONE booking of this class, reached from the host's row «Потребує дії» (not from the roster): the same phase 3 as the roster's «Оплата», with the booking as its subject.
     private async Task OpenBookingPaymentAsync(Guid bookingId)
     {
@@ -4837,18 +4775,6 @@ else if (payOptions.Length == 1)
 
     private static bool IsWalkIn(FlowOS.Web.Attendance.RosterRowDto row)
         => row.CommitKind == FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn && row.PartId != Guid.Empty;
-
-    private bool WalkInOwes(FlowOS.Web.Attendance.RosterRowDto row)
-        => IsWalkIn(row) && _rosterPayments.Owed.TryGetValue(row.PartId, out var owed) && owed > 0;
-
-    // Priced, and not settled: no order yet (never asked) or an order still owing.
-    private bool WalkInPayable(FlowOS.Web.Attendance.RosterRowDto row)
-        => IsWalkIn(row) && _rosterPayments.IsPriced && (!_rosterPayments.Owed.TryGetValue(row.PartId, out var owed) || owed > 0);
-
-    private bool IsRetractableWalkIn(FlowOS.Web.Attendance.RosterRowDto row)
-        => IsWalkIn(row) && !row.IsRemovableWalkIn
-           && row.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present
-           && _roster?.State == FlowOS.Web.Attendance.RosterStateKind.Open;
 
     private async Task RetractWalkInAsync(FlowOS.Web.Attendance.RosterRowDto row)
     {
@@ -5246,13 +5172,13 @@ else if (payOptions.Length == 1)
         // #6362 PR 4b — what each walk-in who was asked to pay still owes, for «Очікує оплату» / «Оплата».
         // #7351 — the sheet «Хто прийшов» draws the unpaid line under every present student, booked or not, so it asks for all of them.
         var walkInParts = _roster?.Rows
-            .Where(r => r.PartId != Guid.Empty && (WhoCameSheet ? IsWhoCameRow(r) : r.CommitKind == FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn))
+            .Where(r => r.PartId != Guid.Empty && IsWhoCameRow(r))
             .Select(r => r.PartId).ToList() ?? [];
         _rosterPayments = _actor is { } viewer && walkInParts.Count > 0
             ? await WalkInPayment.GetRosterAsync(SlotId, walkInParts, viewer, CancellationToken.None)
             : FlowOS.Web.Attendance.WalkInRosterPayments.None;
         _conductLoading = false;
-        if (_step == Step.Conduct && WhoCameSheet && _whoCameOpenPresent is null)
+        if (_step == Step.Conduct && _whoCameOpenPresent is null)
             _whoCameOpenPresent = PresentStudentIds();
         // The dock carries the seal key, and a sealed act has nothing left to confirm — so the dock must be
         // rebuilt whenever the roster changes, or «Завершити» would linger after the act was closed.
@@ -5286,9 +5212,7 @@ else if (payOptions.Length == 1)
             await OnBookingChanged.InvokeAsync();
     }
 
-    // #7351 (DEC-211) — «Хто прийшов»: the flag, the rows it draws (the students; the host's and the teacher's own parts keep the old rows) and its three actions.
-    private bool WhoCameSheet => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceWhoCameSheet);
-
+    // #7351 (DEC-211) — «Хто прийшов»: the rows it draws (the students; the host's and the teacher's own parts keep the old rows) and its three actions.
     private static bool IsWhoCameRow(FlowOS.Web.Attendance.RosterRowDto row)
         => row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student && row.ActorId is not null;
 
@@ -5314,7 +5238,7 @@ else if (payOptions.Length == 1)
     // «Готово» and the seal write the host's own part with the students; «Усі прийшли» never does. Only a Pending own part is written.
     private async Task<bool> WriteHostWordAsync()
     {
-        if (!WhoCameSheet || !HostSwitchable || _model is null || _roster?.OccurrenceId is not { } occurrenceId || HostRow?.ActorId is not { } hostActor)
+        if (!HostSwitchable || _model is null || _roster?.OccurrenceId is not { } occurrenceId || HostRow?.ActorId is not { } hostActor)
             return true;
         var result = HostPresentNow
             ? await AttendanceClient.ConfirmOwnPresenceAsync(_model.TenantId!.Value, occurrenceId, hostActor, CancellationToken.None)
@@ -5345,13 +5269,13 @@ else if (payOptions.Length == 1)
         RefreshDock();
     }
 
-    private bool CorrectionDoorOpen => _occurrenceSealed && _canConduct && WhoCameSheet && _model is { } m
+    private bool CorrectionDoorOpen => _occurrenceSealed && _canConduct && _model is { } m
         && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceSealedRosterCorrection)
         && CancelClockUtc <= m.EndUtc + FlowOS.Modules.Attendance.Domain.Entities.ActOccurrence.ReflectionWindow;
 
     // DEC-390 — the door to fixing the list of a class that is over: the flag, a viewer who conducts it, and the window the roster read named still open.
     // The sheet is where the boards draw it, so it rides on the sheet. The aggregate decides again on every key.
-    private bool SealedCorrection => WhoCameSheet && _canConduct
+    private bool SealedCorrection => _canConduct
         && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceSealedRosterCorrection)
         && _roster is { State: FlowOS.Web.Attendance.RosterStateKind.Sealed, CorrectionWindowEndsAt: { } windowEnd }
         && CancelClockUtc <= windowEnd;
@@ -5650,22 +5574,6 @@ else if (payOptions.Length == 1)
             _notice = sealedRecord ? CorrectionFailure(result.ErrorCode) : Localizer["Detail.RosterWalkInAddFailed"];
         else
             CloseWalkInPicker();
-        await LoadRosterAsync();
-    }
-
-    private async Task RemoveWalkInAsync(FlowOS.Web.Attendance.RosterRowDto row)
-    {
-        if (_model is null || _actor is null || _conductBusy || row.ActorId is not { } actorId || _roster?.OccurrenceId is not { } occurrenceId) return;
-        _conductBusy = true;
-        _notice = null;
-        StateHasChanged();
-        var result = await AttendanceClient.RemoveWalkInAsync(
-            _model.TenantId!.Value, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
-        _conductBusy = false;
-        // The key is offered only on a walk-in row of an open act, so a refusal here means the list is
-        // stale (someone else sealed or removed it) — say so rather than leaving the row apparently intact.
-        if (!result.IsSuccess)
-            _notice = Localizer["Detail.RosterWalkInRemoveFailed"];
         await LoadRosterAsync();
     }
 
