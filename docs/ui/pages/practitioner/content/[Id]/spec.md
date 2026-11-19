@@ -7,7 +7,7 @@
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | auth (gate) — `AuthorizationPolicies.Practitioner` |
 | **Archetype** | Tenant-Mobile/Desktop — editing surface (contextual dock + block editor) |
-| **Mockup** | [`mockup.html`](mockup.html) |
+| **Mockup** | removed (#10828 layer 6) — the board is the only visual source, see [`board-index.md`](../../../../redesign/board-index.md) |
 | **Эталон** | none dedicated — closest analog is the admin content editor pattern |
 | **Status** | scaffolded — spec pending → this pass |
 

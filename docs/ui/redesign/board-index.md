@@ -325,7 +325,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `SessionInterestDetail` | [`Demand`](canvas/Demand.html) | — | — | — | [spec](../components/SessionInterestDetail/spec.md) | — |
 | `SpaceDetail` | [`SpacePublic`](canvas/SpacePublic.html) | [`DeskSpacePublic`](canvas/DeskSpacePublic.html) | — | D51 | [spec](../components/SpaceDetail/spec.md) | — |
 | `LearningPathDetail` | [`Learning`](canvas/Learning.html) | — | — | — | [spec](../components/LearningPathDetail/spec.md) | — |
-| `HostLeaseDetail` | [`RentRequest`](canvas/RentRequest.html), [`RentLedger`](canvas/RentLedger.html) | — | — | — | [spec](../components/HostLeaseDetail/spec.md) | — |
+| `HostLeaseDetail` | **нет доски** | — | — | — | [spec](../components/HostLeaseDetail/spec.md) | `RentRequest` draws a rent REQUEST for a hall (a booking asked of the studio) and `RentLedger` the payments of rent; neither draws a lease (the standing permission), so the body is not drawn by them (#10828 layer 6; the owner may draw it) |
 | `RentChargeDetail` | [`RentLedger`](canvas/RentLedger.html), [`RentCancel`](canvas/RentCancel.html), [`RentChargeDetail`](canvas/RentChargeDetail.html), [`RentChargeDetailWaive`](canvas/RentChargeDetailWaive.html) | [`DeskRentChargeDetail`](canvas/DeskRentChargeDetail.html), [`DeskRentChargeDetailWaive`](canvas/DeskRentChargeDetailWaive.html) | — | — | [spec](../components/RentChargeDetail/spec.md) | — |
 | `CollaborationRequestDetail` | [`SpacePropose`](canvas/SpacePropose.html), [`LeaderSheet`](canvas/LeaderSheet.html) | — | — | — | [spec](../components/CollaborationRequestDetail/spec.md) | — |
 | `TerminalChargeSheet` | **нет доски** | — | — | — | [spec](../components/TerminalChargeSheet/spec.md) | — |

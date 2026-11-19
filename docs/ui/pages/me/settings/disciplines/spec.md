@@ -7,7 +7,7 @@
 | **Layout** | overrides to MainLayout |
 | **Auth** | auth |
 | **Archetype** | Tenant-Mobile (settings tab) |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Mockup** | removed (#10828 layer 6) — the board is the only visual source, see [`board-index.md`](../../../../redesign/board-index.md) |
 | **Эталон** | TRC-ONBOARDING-GATE-001 |
 | **Status** | scaffolded — spec pending |
 
