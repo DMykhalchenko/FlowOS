@@ -6,27 +6,7 @@ function readCookie(name) {
     return match ? decodeURIComponent(match[1]) : null;
 }
 
-// #7228 — text inside the Month day-cell indicator. A device setting like the theme:
-// '1' = on; absent / unreadable = off, the owner's default. Switched in Налаштування → Вигляд, read by FlowCalendar.
-const TEXT_KEY = 'flowos-calendar-text';
-
-export function getText() {
-    try {
-        return (localStorage.getItem(TEXT_KEY) ?? readCookie(TEXT_KEY)) === '1';
-    } catch {
-        return false;
-    }
-}
-
-export function setText(on) {
-    const value = on ? '1' : '0';
-    try {
-        localStorage.setItem(TEXT_KEY, value);
-    } catch { /* storage blocked: the cookie below still carries it */ }
-    document.cookie = TEXT_KEY + '=' + value + '; Path=/; Max-Age=31536000; SameSite=Lax';
-}
-
-// #8201 — the week grid's visible hours (board DeskCalWeekHours): 'auto' or 'from-to'. A device setting like the two above; absent / unreadable = auto, the owner's default.
+// #8201 — the week grid's visible hours (board DeskCalWeekHours): 'auto' or 'from-to'. A device setting like the theme; absent / unreadable = auto, the owner's default.
 const HOURS_KEY = 'flowos-calendar-hours';
 
 export function getHours() {
@@ -45,7 +25,7 @@ export function setHours(value) {
     document.cookie = HOURS_KEY + '=' + encodeURIComponent(value) + '; Path=/; Max-Age=31536000; SameSite=Lax';
 }
 
-// #8459 — the FlowFilter row's choices (role / format / status / discipline; the search text is not kept): one JSON object, a device setting like the three above.
+// #8459 — the FlowFilter row's choices (role / format / status / discipline; the search text is not kept): one JSON object, a device setting like the others.
 // Absent / unreadable = nothing chosen, the filter's own defaults.
 const FILTER_KEY = 'flowos-calendar-filter';
 

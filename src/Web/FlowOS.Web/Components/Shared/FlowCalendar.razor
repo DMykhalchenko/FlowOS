@@ -21,7 +21,7 @@
      Mode=Week  → a feed-barrel day list of FlowFeedItem rows.
    Supersedes FlowMonthGrid + FlowCalendarGrid. *@
 
-<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") fcal-shell--phone @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "") @(TextOn ? "fcal-shell--text" : "")">
+<div @ref="_shell" class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") fcal-shell--phone @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "")">
     @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; below it a quiet
        period line names the month + year (e.g. «Липень 2026»), not just the year (§5, TRC-CALENDAR-001).
        The selected day's full date reads in the day-detail inspector, not repeated here (#2068). *@
@@ -284,55 +284,6 @@
                                 var moreRef = MoreRef(c.Date);
                                 <button type="button" class="fcal-ev-more" @ref="moreRef.Element" aria-haspopup="dialog" aria-expanded="@(_popDay == c.Date ? "true" : "false")"
                                         @onclick="() => OpenDayPopover(c.Date)" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@Localizer["Calendar.MoreRows", c.Items.Count - DeskRowsMax]</button>
-                            }
-                        </div>
-                        @* Line count adapts to the client device via CSS breakpoint, not a C# check
-                           (layout law, page-canon §2): render up to DesktopMaxLines here, then CSS
-                           hides the tail beyond MobileMaxLines on narrow viewports. Two pre-computed
-                           "+N" labels (one per tier) so the remainder count always matches what's
-                           actually visible at the active breakpoint (#2014). *@
-                        <div class="fcal-lines" aria-hidden="true">
-                            @foreach (var it in c.Items.Take(DesktopMaxLines))
-                            {
-                                <span class="fcal-line @(LineClass(it) + (it.IsIndividual ? " fcal-line--individual" : "") + SourceLineClass(it) + PastLineClass(it) + ClosedLineClass(it) + (TextOn ? " fcal-line--text" : ""))">
-                                    @if (TextOn)
-                                    {
-                                        <span class="fcal-line-txt">@it.Title</span>
-                                    }
-                                </span>
-                            }
-                            @if (TextOn)
-                            {
-                                @* #7228 / #7280 — the cap follows the cell: one «+N» per tier (narrow / wide), CSS shows the one that matches. *@
-                                @* Cap 1 and 2 are what a short cell holds (a short phone): the cell's own height picks the live
-                                   one in CSS (container query, app.css marks the cell as the container). *@
-                                @if (c.Items.Count > 1)
-                                {
-                                    <span class="fcal-more fcal-more--t1">@Localizer["Calendar.MoreEvents", c.Items.Count - 1]</span>
-                                }
-                                @if (c.Items.Count > 2)
-                                {
-                                    <span class="fcal-more fcal-more--t2">@Localizer["Calendar.MoreEvents", c.Items.Count - 2]</span>
-                                }
-                                @if (c.Items.Count > TextNarrowMaxLines)
-                                {
-                                    <span class="fcal-more fcal-more--tn">@Localizer["Calendar.MoreEvents", c.Items.Count - TextNarrowMaxLines]</span>
-                                }
-                                @if (c.Items.Count > TextWideMaxLines)
-                                {
-                                    <span class="fcal-more fcal-more--tw">@Localizer["Calendar.MoreEvents", c.Items.Count - TextWideMaxLines]</span>
-                                }
-                            }
-                            else
-                            {
-                                @if (c.Items.Count > MobileMaxLines)
-                                {
-                                    <span class="fcal-more fcal-more--mobile">@Localizer["Calendar.MoreEvents", c.Items.Count - MobileMaxLines]</span>
-                                }
-                                @if (c.Items.Count > DesktopMaxLines)
-                                {
-                                    <span class="fcal-more fcal-more--desktop">@Localizer["Calendar.MoreEvents", c.Items.Count - DesktopMaxLines]</span>
-                                }
                             }
                         </div>
                     }
@@ -635,15 +586,7 @@
 </div>
 
 @code {
-    // Event-line count adapts to the client device (#2014) via the CSS breakpoint below, not a
-    // hardcoded count — mobile cells are too narrow for 5 legible lines at 70% width.
-    private const int MobileMaxLines = 3;
-    private const int DesktopMaxLines = 5;
     private const int DeskRowsMax = 3;   // the board's cell: three rows, then «+N ще»
-
-    // #7228 — with the title inside the indicator the cap is what the cell height holds, not a fixed 5.
-    private const int TextNarrowMaxLines = 3;
-    private const int TextWideMaxLines = 4;
 
     [Parameter]
     public CalendarMode Mode { get; set; } = CalendarMode.Month;
@@ -754,15 +697,12 @@
     private IReadOnlyList<TItem> _loaded = [];
     private IJSObjectReference? _prefsModule;
 
-    // #7228 — the device setting «Текст у календарі» (calendar-prefs.js, switched in Вигляд); read once per mount,
-    // a failed read means off.
-    private bool _showText;
-    private bool _textRead;
+    // The device settings (calendar-prefs.js) are read once per mount; a failed read means the owner's default.
+    private bool _prefsRead;
 
     // #7280 — the narrow day sheet's second position: raised to the header, the only one in which it scrolls.
     private bool _panelRaised;
 
-    private bool TextOn => _showText && !RangeMode && _mode == CalendarMode.Month;
 
     private static bool IsWeekend(DayOfWeek day) => day is DayOfWeek.Saturday or DayOfWeek.Sunday;
 
@@ -1006,10 +946,6 @@
         })];
     }
 
-    private static string ClosedLineClass(TItem item) => IsClosed(item) ? " fcal-line--closed" : "";
-
-    private static string PastLineClass(TItem item) => item.EndUtc < DateTimeOffset.UtcNow ? " fcal-line--past" : "";
-
     // ── #8201 C2 — the FlowFilter row's state ────────────────────────────────────────────────────────────────
     private string _query = string.Empty;
     private readonly HashSet<string> _disciplines = new(StringComparer.OrdinalIgnoreCase);
@@ -1191,13 +1127,6 @@
                 && (_formats.Count == 0 || _formats.Contains(i.ClassFormat.ToString().ToLowerInvariant()))
                 && FeedFilter.MatchesSources(i, _sources))];
     }
-
-    private static string SourceLineClass(TItem item) => item.CalendarSource switch
-    {
-        CalendarEventSource.FollowedTeacher => " fcal-line--src-teacher",
-        CalendarEventSource.FollowedStudio => " fcal-line--src-studio",
-        _ => "",
-    };
 
     // Re-derive the visible grid from _loaded and keep the open day-panel on the same date.
     private void Rebuild()
@@ -1798,10 +1727,9 @@
             await ReadHoursAsync();
         }
 
-        if (!_textRead && !RangeMode)
+        if (!_prefsRead && !RangeMode)
         {
-            _textRead = true;
-            await ReadTextPrefAsync();
+            _prefsRead = true;
             await ReadFilterPrefAsync();
         }
 
@@ -1860,22 +1788,6 @@
     private async Task<IJSObjectReference> PrefsModuleAsync() =>
         _prefsModule ??= await JS.InvokeAsync<IJSObjectReference>(
             "import", $"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-
-    // #7228 — a failed or blocked read means off, the owner's default; it never blocks the calendar.
-    private async Task ReadTextPrefAsync()
-    {
-        try
-        {
-            var module = await PrefsModuleAsync();
-            if (await module.InvokeAsync<bool>("getText"))
-            {
-                _showText = true;
-                StateHasChanged();
-            }
-        }
-        catch (JSException) { }
-        catch (JSDisconnectedException) { }
-    }
 
     // #8459 — the filter row's choices are a device setting: restored once per mount, saved on every change. A failed or blocked read means nothing chosen.
     private sealed record StoredFilter(string[]? Sources, string[]? Formats, string[]? Statuses, string[]? Disciplines);
@@ -2171,30 +2083,6 @@
             })
             .ToList();
     }
-
-    // One line per event, coloured PER FEED-TYPE per §5 (colour is the signal — §0):
-    //   Schedule (розклад) → --take · Payment (оплата) → --ouchre · Student (учні) → --ai.
-    // §5 dictates a type colour only for those three; for the rest (Content, Membership, Other) it
-    // says nothing, so we keep the discipline element accent (--wood/--fire/… falling back to --take).
-    private static string LineClass(TItem item) =>
-        item.Kind switch
-        {
-            FeedItemKind.Schedule => "fcal-line--take",
-            FeedItemKind.Payment  => "fcal-line--ouchre",
-            FeedItemKind.Student  => "fcal-line--ai",
-            _                     => ElementLineClass(item.AccentElement),
-        };
-
-    private static string ElementLineClass(string? element) =>
-        element?.ToLowerInvariant() switch
-        {
-            "wood"  => "fcal-line--wood",
-            "fire"  => "fcal-line--fire",
-            "earth" => "fcal-line--earth",
-            "metal" => "fcal-line--metal",
-            "water" => "fcal-line--water",
-            _       => "fcal-line--take",
-        };
 
     // #6495 — CalendarDayRow's essence/detail split mirrors FlowCard's own rule (person-focus, #2097):
     // with a named instructor, the instructor is the essence and the class name becomes part of Detail

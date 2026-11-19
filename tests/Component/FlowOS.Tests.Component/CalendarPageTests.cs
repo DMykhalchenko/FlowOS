@@ -41,7 +41,7 @@ public sealed class CalendarPageTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
 
         var todayCell = cut.FindAll(".fcal-cell--today").First();
-        Assert.Single(todayCell.QuerySelectorAll(".fcal-line"));
+        Assert.Single(todayCell.QuerySelectorAll(".fcal-ev"));
     }
 
     // #8849 / D52-C8 — a create form returns to /calendar with the class's date and id: one toast offers it, and a plain visit to the calendar shows none.
@@ -281,7 +281,7 @@ public sealed class CalendarPageTests : FlowOSTestContext
             .Add(p => p.Value, authState)
             .AddChildContent<CalendarPage>());
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count > 0);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-ev").Count > 0);
         Assert.Equal(1, store.Calls);
 
         // Two more renders of the page, changing nothing about the loader's scope. Blazor keeps the same

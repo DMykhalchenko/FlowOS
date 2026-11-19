@@ -185,154 +185,12 @@
 .fcal-cell--off { opacity: .4; cursor: default !important; }
 .fcal-cell--off .fcal-cell-num { color: var(--sumi-3); }
 
-/* Event lines — one thin line per event, stacked (§5). Coloured PER FEED-TYPE (§5): розклад→take,
-   оплата→ouchre, учні→ai; other kinds fall back to the discipline element accent (colour is the
-   signal, §0), a take line when no accent. */
-.fcal-lines {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-    width: 70%;
-    position: relative;
-    z-index: 1;
-}
-
-.fcal-line {
-    height: 2px;
-    border-radius: 2px;
-    background: var(--take);
-    --fcal-fill: var(--take);
-}
-
-.fcal-line--take   { background: var(--take); --fcal-fill: var(--take); }
-.fcal-line--ouchre { background: var(--ouchre); --fcal-fill: var(--ouchre); }
-.fcal-line--ai     { background: var(--ai); --fcal-fill: var(--ai); }
-.fcal-line--wood  { background: var(--wood); --fcal-fill: var(--wood); }
-.fcal-line--fire  { background: var(--fire); --fcal-fill: var(--fire); }
-.fcal-line--earth { background: var(--earth); --fcal-fill: var(--earth); }
-.fcal-line--metal { background: var(--metal); --fcal-fill: var(--metal); }
-.fcal-line--water { background: var(--water); --fcal-fill: var(--water); }
-
-/* #6767 — an individual session's spine is the same colour and a SHORT dash: the length is the type channel,
-   so the mark survives a reader who cannot tell the colours apart (§9). */
-.fcal-line--individual { width: 8px; align-self: center; }
-
-/* #6962 / #7180 — event source on the spine: every indicator is a SOLID fill (a dashed treatment is reserved for
-   drafts, which do not reach the calendar). The word + shape on the row carry the non-colour cue (§9). */
-.fcal-line--src-teacher { background: var(--sakura); --fcal-fill: var(--sakura); }
-.fcal-line--src-studio { background: var(--wave); --fcal-fill: var(--wave); }
-
-/* #7180 — Saturday / Sunday: only the day NAME is marked (red), never the cell. */
-/* #7180 — an event that has ended recedes by tone; the colour and the source word stay. */
-.fcal-line--past { opacity: .4; }
-
-/* #7180 — a class the viewer ran and has closed: neutral ink, so it reads as settled. */
-.fcal-line--closed { background: var(--sumi-3); --fcal-fill: var(--sumi-3); }
-
 .fcal-day-hdr--weekend { color: var(--rose-ink); }
 
-/* Remainder beyond the visible line count → a small +N count. */
-.fcal-more {
-    font-family: var(--num, var(--sans));
-    font-size: 9px;
-    font-weight: 700;
-    color: var(--sumi-3);
-    line-height: 1.2;
-    text-align: center;
-}
-
-/* Line count adapts to the client device (#2014): mobile cells are too narrow at 70% width for
-   5 legible lines, so only the first MobileMaxLines (3) show; the desktop tier (768px+, matching
-   this file's existing mobile/desktop split) shows the full DesktopMaxLines (5, canon §5 "up to 5").
-   Two "+N" labels are pre-rendered (one per tier) so the remainder always matches what's visible. */
-.fcal-line:nth-child(n+4) { display: none; }
-.fcal-more--desktop { display: none; }
-
 @media (min-width: 768px) {
-    .fcal-line:nth-child(n+4) { display: block; }
-    .fcal-more--mobile { display: none; }
-    .fcal-more--desktop { display: block; }
-}
-
-/* #7228 — text in the indicator (device setting «Текст у календарі», spec → Text in the day-cell indicator).
-   The spine grows into a short SOLID block holding the title, 2 lines then «…»; colour, fill and the #6767
-   individual length are unchanged. The cell trims its padding/gap to make room; the day number stays fixed. */
-.fcal-shell--text .fcal-cell { padding: 4px 1px; gap: 3px; }
-.fcal-shell--text .fcal-lines { width: 100%; gap: 1px; }
-
-.fcal-line--text {
-    height: auto;
-    padding: 1px 2px;
-    border-radius: 3px;
-    /* Ink follows the fill (#7228): dark on a light fill, light on a dark one, so the title clears AA on every
-       kind/source colour in both themes — a single ink cannot (the light-theme take fill is 3.8:1 under dark ink). */
-    color: oklch(from var(--fcal-fill) clamp(0, (.6 - l) * 999, 1) 0 0);
-    /* A mid-tone fill (.5–.6 lightness: the light theme's take/ai) is deepened to .5 so the light ink clears 4.5:1;
-       lighter and darker fills are untouched. Same hue and chroma — the kind colour still reads as itself. */
-    background: oklch(from var(--fcal-fill) calc(l - max(0, min(l - .5, (.6 - l) * 999))) c h);
-    min-width: 0;
-}
-
-/* A past block mutes its FILL by tone and keeps the text at full strength (never the text's own alpha, §6a-floor). */
-.fcal-line--text.fcal-line--past {
-    opacity: 1;
-    background: color-mix(in srgb, var(--fcal-fill) 40%, transparent);
-    color: var(--sumi);
-}
-
-.fcal-line-txt {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
-    font-family: var(--sans);
-    font-size: 9px;
-    font-weight: 600;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-    text-align: left;
-}
-
-/* An individual session stays the SHORT mark (the length is its type channel, §9): in text mode "short" is ~half
-   the block, so its title is clipped harder than a group class's. */
-.fcal-line--individual.fcal-line--text { width: 72%; }
-
-/* The cap per tier is what the cell holds: narrow 3 · wide 4 (#7280 — the cell is as tall as the screen allows, so
-   there is one narrow tier). One «+N» label per tier. */
-.fcal-shell--text .fcal-line:nth-child(n+4) { display: none; }
-.fcal-more--tn { display: block; }
-.fcal-more--tw, .fcal-more--t1, .fcal-more--t2 { display: none; }
-
-@media (min-width: 768px) {
-    .fcal-shell--text .fcal-line:nth-child(n+4) { display: block; }
-    .fcal-shell--text .fcal-line:nth-child(n+5) { display: none; }
-    .fcal-more--tn { display: none; }
-    .fcal-more--tw { display: block; }
-
     /* A cell on a 1440px screen must not become a billboard: the grid fills the height up to this ceiling and
        sits at the top of its row beyond it. */
     .fcal-shell--month .fcal-grid { max-height: 46rem; }
-}
-
-/* #7280 — on /calendar the cell is a size container (app.css), so its REAL height — the device's, divided by the
-   weeks of the month — decides how many blocks it holds: 4 need ~120px, 3 ~100px, 2 ~80px, 1 the 56px floor. Content-box heights below (the cell's 4px padding is already out). Outside that page there is no
-   container, none of these match, and the tiers above stand. */
-@container fcal-cell (max-height: 117px) {
-    .fcal-shell--text .fcal-line:nth-child(n+4) { display: none; }
-    .fcal-more--tw { display: none; }
-    .fcal-more--tn { display: block; }
-}
-@container fcal-cell (max-height: 94px) {
-    .fcal-shell--text .fcal-line:nth-child(n+3) { display: none; }
-    .fcal-more--tn { display: none; }
-    .fcal-more--t2 { display: block; }
-}
-@container fcal-cell (max-height: 70px) {
-    .fcal-shell--text .fcal-line:nth-child(n+2) { display: none; }
-    .fcal-more--t2 { display: none; }
-    .fcal-more--t1 { display: block; }
 }
 
 /* Clickable day cells */
@@ -816,7 +674,6 @@
 .fcal-dots { display: none; }
 
 @media (max-width: 767.98px) {
-    .fcal-shell--phone .fcal-lines { display: none; }
 
     .fcal-shell--phone .fcal-header {
         flex-direction: row;
@@ -1302,8 +1159,6 @@
 .fcal-roles { display: none; }
 
 @media (min-width: 768px) {
-    .fcal-lines { display: none; }
-
     .fcal-shell--has-panel { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
     .fcal-shell--has-panel .fcal-panel { display: none; }
 
