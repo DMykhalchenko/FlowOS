@@ -103,7 +103,7 @@ Summary: 2 MATCHES, 4 DIFFERS, 5 NO BOARD. For the NO BOARD and some DIFFERS row
 | ~~Release.Conversion.OwnerRequest~~ | ~~old form~~ | removed (layer 6b) | — |
 | Release.Attendance.WhoCameSheet | old Present/Absent rows | EventDetail ~L4945 | on |
 | Release.Feed.ClassRow | person-focus FlowCard for classes | FlowCard L13,L37 | on |
-| Release.Practitioner.DisciplinesBoard | flat chip list | SettingsPage L178 | on |
+| Release.Practitioner.DisciplinesBoard | flat chip list | SettingsPage L178 | on — flag and `TeacherDisciplinesSettingsBody` deleted (layer 6c) |
 
 ### mockup.html still present: 12 (was 19)
 The 7 that sat next to a spec whose route/component HAS a board — pages/account/phone-claim, pages/admin/content/new, pages/admin/content/[Id], pages/practitioner/content/new, pages/practitioner/content/[Id], pages/me/settings/disciplines, components/FlowUpload — were deleted in layer 6a (the board wins; a mockup is not a source).

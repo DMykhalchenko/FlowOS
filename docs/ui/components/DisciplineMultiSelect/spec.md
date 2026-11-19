@@ -46,7 +46,7 @@ Owner reference for the *interaction* shape (dropdown trigger, "select all" affo
 
 ## Cloud mode (#7150, owner ruling 2026-10-07 — SUPERSEDES the 2026-08-15 «rows ARE checkbox rows» ruling for the personal-role settings pages)
 
-**New owner ruling, recorded as such, for the two personal-role settings pages only** — `TeacherDisciplinesSettingsBody` and `StudentDisciplinesSettingsBody`. There the checkbox list gives way to a **tag cloud**: every discipline is a tag, tags wrap across the line, the search above them stays. The main criterion is **compactness**: the list grows one row per discipline (44px each, 10 disciplines ≈ 440px, 37 ≈ 1.6 screens) and takes the whole page, while a wrapping cloud holds three to five tags per line on a phone.
+**New owner ruling, recorded as such, for the two personal-role settings pages only** — `StudentDisciplinesSettingsBody` and, until layer 6c of #10828, the teacher's flat body (the teacher's page is the TeachDisc board, `TeacherDisciplinesBoard`; the flat body was deleted in #10828, layer 6c). There the checkbox list gives way to a **tag cloud**: every discipline is a tag, tags wrap across the line, the search above them stays. The main criterion is **compactness**: the list grows one row per discipline (44px each, 10 disciplines ≈ 440px, 37 ≈ 1.6 screens) and takes the whole page, while a wrapping cloud holds three to five tags per line on a phone.
 
 **What it supersedes, and what is on record about why.** The 2026-08-15 ruling (FlowOS#4118) replaced the element-toned plane + check-glyph chip row of #4104 with checkbox rows. #4118 recorded *the decision and its reversal of #4104/#4110*, not a defect found in chips — so there is no recorded failure to quote, and none is invented here. What is on record about chips is what the earlier work found and fixed, and the cloud is **required to keep each of those fixes**, because they are exactly how the chips design failed in practice:
 
@@ -74,7 +74,7 @@ Owner reference for the *interaction* shape (dropdown trigger, "select all" affo
 ## Composition
 
 - **Composes:** `FlowLineField`-equivalent search markup (inline, mirrors `DisciplineChips`'s toolbar), the canon Select trigger shape, `FlowCheckbox` (select-all and, since FlowOS#4118, every discipline row).
-- **Composed by, `Cloud` mode (#7150):** `TeacherDisciplinesSettingsBody` and `StudentDisciplinesSettingsBody`.
+- **Composed by, `Cloud` mode (#7150):** `StudentDisciplinesSettingsBody`.
 - **Composed by, `Inline` mode:** `DisciplineGate`, `AdminDisciplinesSettingsBody`, `HostOnboardingPage` step 3.
 - **Composed by, `Dropdown` mode:** `StudioSettingsBody`, and — since FlowOS#4118 — `PractitionerDirectoryPage`'s discipline filter (reversing #4110's earlier defer-not-migrate ruling).
 - **Supersedes:** `DisciplineChips` (spec retained, marked superseded — see [`../DisciplineChips/spec.md`](../DisciplineChips/spec.md)) and the onboarding-only `.ob-disc-row` markup (folded into this component's `Inline` mode, no longer a separate code path).

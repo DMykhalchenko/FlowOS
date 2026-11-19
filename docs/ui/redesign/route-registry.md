@@ -177,5 +177,5 @@ Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (п
 | `/s/{Slug}/buy/{PlanId:guid}` | `BuyPlan` | — | — | — | — | нет, доска есть | — | не проверено | `Public/MembershipPurchasePage.razor` |
 | `/s/{Slug}/classes` | `SpaceClasses`, `SpaceClassesBack`, `SpaceClassesFilter`, `SpaceSched` | `DeskSpaceClasses`, `DeskSpaceClassesMonth`, `DeskSpaceClassesBack` | — | — | `book-a-class` | нет, доска есть | — | не проверено | `Public/StudioClassesPage.razor` |
 | `/s/{Slug}/shop` | `SpaceShop`, `SpaceShopItem` | — | — | — | — | нет, доска есть | — | не проверено | `Public/StudioShopPage.razor` |
-| `/settings` | `MyTeachers` | `DeskMyTeachers` | `MyTeachersEmpty`, `DeskMyTeachersEmpty` | `MenuOwnPages`, `PractitionerDisciplinesBoard`, `ShellMenuBoard` | `find-your-page-in-search` | нет, доска есть | — | не проверено | `Settings/SettingsPage.razor` |
+| `/settings` | `MyTeachers` | `DeskMyTeachers` | `MyTeachersEmpty`, `DeskMyTeachersEmpty` | `MenuOwnPages`, `ShellMenuBoard` | `find-your-page-in-search` | нет, доска есть | — | не проверено | `Settings/SettingsPage.razor` |
 | `/terms` | `LegalDoc`, `PrivacyNext` | `LegalDesk` | — | — | — | нет, доска есть | — | не проверено | `Public/LegalDocumentPage.razor` |
