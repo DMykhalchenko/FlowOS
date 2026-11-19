@@ -72,7 +72,7 @@ These gaps were not covered by the registry; the epic delegates them to the team
 | **Профіль** — імʼя · фото · локація · соцмережі | `profile` | `PersonalInfoSettingsBody` extended with photo+location+social; absorbs profile-edit main/social (#6958) | **profile gate** via `?active=profile&gate=new-account` | always |
 | **Безпека** — «Способи входу» (телефон · ключ доступу · Telegram · Google · Facebook · e-mail і пароль) · рядок «Приватність ›» | `security` | `SecuritySettingsBody` + `SecurityPhoneChangeSheet` / `SecurityEmailChangeSheet` / `SecurityPasswordSheet` (#8354) | **key gate** (телефон) — forced category, all else locked (page-canon §5) | always |
 | **Сповіщення** — incoming only: учнівські сповіщення · блок «Сповіщення від просторів для навчання» (способи Telegram / FB-IG через «⋯») · тихі години · дайджест; **role-scoped** (#7117) | `notifications` | `NotificationsSettingsBody` (`Scope=Account`) | — | always |
-| ~~**Вигляд**~~ — **moved to «Профіль» (#7318, D13-N7, DEC-203):** theme, language and the calendar text switch (#7228) live on `/me/account` (`AppearanceSettingsBody`, `Segmented`); the row and the category are gone | `appearance` (redirects to `/me/account`) | `AppearanceSettingsBody` on `AccountPage` | — | — |
+| ~~**Вигляд**~~ — **moved to «Профіль» (#7318, D13-N7, DEC-203):** theme and language (the calendar text switch of #7228 was deleted, #10828) live on `/me/account` (`AppearanceSettingsBody`, `Segmented`); the row and the category are gone | `appearance` (redirects to `/me/account`) | `AppearanceSettingsBody` on `AccountPage` | — | — |
 
 ### Блок «Учень» — base facet (always)
 

@@ -127,9 +127,9 @@ Since #5943 the grid mixes three kinds of event, and a student cannot tell whose
 - **Past.** An event whose `EndUtc` is before now draws a muted spine (`fcal-line--past`, tone only — colour and source word stay) in the Month cell. Week rows already carry the §6c past-mark.
 - **Weekend.** Saturday and Sunday are marked **only by their day names** — Month: the column headers над the grid; Week: the day-name label (`fcal-week-day--weekend`) — painted red (`--rose-ink`, the AA-safe text twin). **The cells are NOT filled or tinted** (owner, 2026-10-08, said twice). No legend entry, no filter.
 
-### Text in the indicator — a device setting (#7228)
+### Text in the indicator — deleted (#10828, owner 2026-11-19)
 
-The Month cell can carry the class title inside its indicator, switched in **Налаштування → Вигляд → «Текст у календарі»** (off by default; per device, never the account). This page passes nothing: `FlowCalendar` reads the device setting itself, and Week is unaffected. Rules, caps and the contrast requirement (the mobile handle/expanded position was removed by #7280 — the grid fills the area instead; the day sheet scrolls only when raised): [`FlowCalendar` → Text in the day-cell indicator](../../components/FlowCalendar/spec.md).
+The device setting «Текст у календарі» (#7228) and the event lines of the month cell it drew into are gone; see `components/FlowCalendar/spec.md`.
 
 ## Component inventory
 

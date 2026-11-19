@@ -147,9 +147,6 @@ public abstract class FlowOSTestContext : BunitContext
         CalendarModule = JSInterop.SetupModule($"./js/flow-calendar.js?v={FlowOS.Web.AssetVersion.Current}");
         CalendarModule.Mode = JSRuntimeMode.Loose;
         var calendarPrefs = JSInterop.SetupModule($"./js/calendar-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-        // #7228 — the «Текст у календарі» device setting is off unless a test plans getText itself.
-        calendarPrefs.Setup<bool>("getText").SetResult(false);
-        calendarPrefs.SetupVoid("setText", _ => true).SetVoidResult();
         // #8201 — the week grid's visible hours are «auto» unless a test plans getHours itself.
         calendarPrefs.Setup<string?>("getHours").SetResult(null);
         calendarPrefs.SetupVoid("setHours", _ => true).SetVoidResult();
