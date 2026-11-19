@@ -12,9 +12,9 @@
    the old settings link of the kinds leaves for this page. *@
 
 <PageTitle>@Localizer["Feed.MembershipKinds"] — FlowOS</PageTitle>
-@* The head of the board MembershipPlans (#10985): a small «‹ МЕНЮ» line — it leads to the place the page belongs to — and the h1 in the serif. *@
+@* The head of the board MembershipPlans (#10985): a small «‹ МЕНЮ» line — it raises the «Меню» panel on the feed (D52-N12, as DemandPage and AnalyticsPage do) — and the h1 in the serif. *@
 <header class="mpp-head">
-    <a class="mpp-back" href="@SettingsRouteTable.Parent(SettingsPlace.Space)" data-testid="menu-back"><span aria-hidden="true">‹ </span>@Localizer["Membership.Plans.BackMenu"]</a>
+    <a class="mpp-back" href="@($"{FacetRoutes.Feed}?menu=1")" data-testid="menu-back"><span aria-hidden="true">‹ </span>@Localizer["Membership.Plans.BackMenu"]</a>
     <h1 class="mpp-title">@Localizer["Feed.MembershipKinds"]</h1>
 </header>
 <MembershipPlansSettingsBody Tenant="_tenantId" />
