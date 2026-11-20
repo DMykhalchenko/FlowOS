@@ -28,15 +28,22 @@ Hand-offs older than a week go to `ARCHIVE.md` (`docs/process/pair-mode.md`).
 ## What triggers it
 
 - **`handoff.py write`** — the before-`/clear` moment: it prints the procedure every time and the current line count.
-- **`handoff.py --nudge`** (`PostToolUse(Bash)`) — once per session, when `MEMORY.md` has reached `FLOWOS_MEMORY_LINES`
-  (default 150) lines; and, separately, once per session when the status line reports the context at
-  `FLOWOS_HANDOFF_PCT` (default 70) percent, with the request to write the hand-off.
+- **`handoff.py --nudge`** (`PostToolUse(Bash)`), two separate triggers, each once per session:
+  `MEMORY.md` at `FLOWOS_MEMORY_LINES` (default 150) lines raises the revision; the context at `FLOWOS_HANDOFF_PCT`
+  (default 70) percent of the window, as the status line reports it, asks for the hand-off and a `/clear`.
 - **The retrospective** (`retro-nudge`, flowos-ops#2874) asks the same questions at a stop.
 
 A hook cannot edit memory and cannot clear the context: it says what to do, the agent does it, and `/clear` stays the
 owner's command.
 
 ## Limits
+
+The hand-off is stored per project **and session name** (`FLOWOS_SESSION_NAME`, when set), mode 0600 in a 0700 directory,
+and a file that is not this user's or is group/world-writable is never injected: it reaches the next context as
+`additionalContext`, so it must be this user's alone. Pair mode is restored only from the owner's own `/pair-work`
+prompt (recorded on `UserPromptSubmit`), never from what an agent wrote. Two sessions without a session name in one
+checkout still share a key, and the first `clear` takes the hand-off.
+
 
 The revision criterion «confirmed more than once» is a judgement the agent makes from its own memory entries; no
 hook counts confirmations. The memory directory is per user and per machine (`~/.claude/projects/<project>/memory/`),
