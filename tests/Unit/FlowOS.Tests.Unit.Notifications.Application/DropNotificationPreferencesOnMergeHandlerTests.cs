@@ -161,6 +161,8 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests
             .Returns((PlatformQuietHours?)null);
         repos.Digest.FindAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns((PlatformDigestPreference?)null);
+        repos.HiddenBanners.GetByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<PlatformHiddenBanner>)[]);
     }
 
     private static (DropNotificationPreferencesOnMergeHandler Handler, Repos Repos) CreateHandler()
@@ -169,9 +171,10 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests
             Substitute.For<INotificationPreferenceRepository>(),
             Substitute.For<IPlatformNotificationPreferenceRepository>(),
             Substitute.For<IQuietHoursRepository>(),
-            Substitute.For<IDigestPreferenceRepository>());
+            Substitute.For<IDigestPreferenceRepository>(),
+            Substitute.For<IHiddenBannerRepository>());
         var handler = new DropNotificationPreferencesOnMergeHandler(
-            repos.TenantScoped, repos.Platform, repos.QuietHours, repos.Digest);
+            repos.TenantScoped, repos.Platform, repos.QuietHours, repos.Digest, repos.HiddenBanners);
         return (handler, repos);
     }
 
@@ -182,5 +185,6 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests
         INotificationPreferenceRepository TenantScoped,
         IPlatformNotificationPreferenceRepository Platform,
         IQuietHoursRepository QuietHours,
-        IDigestPreferenceRepository Digest);
+        IDigestPreferenceRepository Digest,
+        IHiddenBannerRepository HiddenBanners);
 }

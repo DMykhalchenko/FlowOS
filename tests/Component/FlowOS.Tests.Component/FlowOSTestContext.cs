@@ -239,11 +239,6 @@ public abstract class FlowOSTestContext : BunitContext
         swipeRow.SetupVoid("attach", _ => true).SetVoidResult();
         swipeRow.SetupVoid("detach", _ => true).SetVoidResult();
 
-        // #8762 — FeedPage reads the closed banners (js/banner-dismissed.js) once per circuit; nothing is closed in a fresh test.
-        var bannerDismissed = JSInterop.SetupModule($"./js/banner-dismissed.js?v={FlowOS.Web.AssetVersion.Current}");
-        bannerDismissed.Setup<string[]>("getHidden").SetResult([]);
-        bannerDismissed.SetupVoid("hide", _ => true);
-
         // TS-001 — OptionPicker imports js/opt-overflow.js for its Inline mode's chip-overflow probe
         // (component-canon §0a). Same reasoning as flow-ring.js above: registered once here rather than
         // per test class, since OptionPicker is the choice-control primitive and renders across most of
@@ -568,6 +563,7 @@ public abstract class FlowOSTestContext : BunitContext
         // FeedPage injects INotificationsAdminClient for the «Сповіщення» send sheet (#2514); register a
         // no-op stub so any test rendering FeedPage doesn't need the full Notifications client chain.
         Services.AddScoped<FlowOS.Web.Notifications.INotificationsAdminClient, NullNotificationsAdminClient>();
+        Services.AddScoped<FlowOS.Web.Notifications.IHiddenBannerClient, NullHiddenBannerClient>();
 
         // FeedPage injects IWaitlistClient for the «Черга» join sheet (#2517); same reason.
         Services.AddScoped<FlowOS.Web.Booking.IWaitlistClient, NullWaitlistClient>();
@@ -823,6 +819,16 @@ public abstract class FlowOSTestContext : BunitContext
     }
 
     // Renders nothing and sends nothing — a test that exercises the send sheet registers its own.
+    // #7477 — nothing is closed in a fresh test; a ✕ is accepted and forgotten.
+    private sealed class NullHiddenBannerClient : FlowOS.Web.Notifications.IHiddenBannerClient
+    {
+        public Task<IReadOnlyList<FlowOS.Modules.Notifications.Application.Queries.HiddenBannerDto>> GetAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<FlowOS.Modules.Notifications.Application.Queries.HiddenBannerDto>>([]);
+
+        public Task HideAsync(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actorId, FlowOS.Modules.Notifications.Domain.ValueObjects.HiddenBannerKind kind, Guid slotId, DateTimeOffset? alarmSinceUtc, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+    }
+
     private sealed class NullNotificationsAdminClient : FlowOS.Web.Notifications.INotificationsAdminClient
     {
         public Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPlatformPreferencesAsync(Guid actorId, CancellationToken ct)

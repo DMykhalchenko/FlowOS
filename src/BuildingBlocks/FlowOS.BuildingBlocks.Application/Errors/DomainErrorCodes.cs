@@ -323,6 +323,8 @@ public static class DomainErrorCodes
         public const string EmailAddressInvalid = "notification.email_address_invalid";
         public const string EmailPlaintextRequired = "notification.email_plaintext_required";
         public const string EmailReplyToInvalid = "notification.email_reply_to_invalid";
+        public const string HiddenBannerSlotRequired = "notifications.hidden_banner.slot_required";
+        public const string HiddenBannerAlarmEpisodeRequired = "notifications.hidden_banner.alarm_episode_required";
     }
 
     // #8653 — a Web Push endpoint is a URL the server later calls; one that is not https or names a non-public host is refused.

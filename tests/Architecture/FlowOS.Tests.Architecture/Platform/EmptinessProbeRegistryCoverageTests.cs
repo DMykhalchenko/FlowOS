@@ -91,6 +91,7 @@ public sealed class EmptinessProbeRegistryCoverageTests
 
         // #6078 — the remaining exclusions this task closed.
         ["FlowOS.Modules.Notifications.Domain.Aggregates.PlatformDigestPreference"] = "Notifications.PlatformDigestPreference",
+        ["FlowOS.Modules.Notifications.Domain.Aggregates.PlatformHiddenBanner"] = "Notifications.PlatformHiddenBanner",
         ["FlowOS.Modules.Notifications.Domain.Aggregates.PlatformNotificationPreference"] = "Notifications.PlatformNotificationPreference",
         ["FlowOS.Modules.Notifications.Domain.Aggregates.PushSubscription"] = "Notifications.PushSubscription",
         ["FlowOS.Modules.Notifications.Domain.Aggregates.PlatformQuietHours"] = "Notifications.PlatformQuietHours",

@@ -43,10 +43,13 @@ public static class ActualBannerPolicy
         return all.Count == 0 ? null : all.Min();
     }
 
+    // The alarm card is closed per EPISODE, not per class (DEC-273, D26-K1, #7477): the class plus the moment the alarm began, so a new alarm of the same class shows the card again.
+    public static (Guid SlotId, DateTimeOffset SinceUtc) EpisodeOf(FeedEventItemDto item) => (item.SlotId, item.AlarmSince ?? item.StartUtc);
+
     // A booked class that is in an alarm and has not ended: a slot left in `Alarm` after the class was over says nothing about now.
-    public static FeedEventItemDto? Alarm(IEnumerable<IFeedItem> items, DateTimeOffset now, IReadOnlySet<Guid> hiddenSlots) =>
+    public static FeedEventItemDto? Alarm(IEnumerable<IFeedItem> items, DateTimeOffset now, IReadOnlySet<(Guid SlotId, DateTimeOffset SinceUtc)> hiddenEpisodes) =>
         items.OfType<FeedEventItemDto>()
-            .Where(i => i.BookingId is not null && i.InAlarm && i.EndUtc > now && !hiddenSlots.Contains(i.SlotId))
+            .Where(i => i.BookingId is not null && i.InAlarm && i.EndUtc > now && !hiddenEpisodes.Contains(EpisodeOf(i)))
             .OrderBy(i => i.StartUtc)
             .FirstOrDefault();
 

@@ -42,6 +42,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<IPushSubscriptionRepository, PushSubscriptionRepository>();
         services.AddScoped<IQuietHoursRepository, QuietHoursRepository>();
         services.AddScoped<IDigestPreferenceRepository, DigestPreferenceRepository>();
+        services.AddScoped<IHiddenBannerRepository, HiddenBannerRepository>();
         services.AddScoped<IDigestDeliveryQuery, DigestDeliveryQuery>();
         services.AddScoped<RequestNotificationHandler>();
         services.AddScoped<DispatchByUrgencyHandler>();
@@ -73,12 +74,15 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<SetQuietHoursHandler>();
         services.AddScoped<SetQuietHoursExceptionsHandler>();
         services.AddScoped<SetDigestCadenceHandler>();
+        services.AddScoped<HideBannerHandler>();
+        services.AddScoped<GetHiddenBannersHandler>();
         services.AddScoped<ITenantNotificationDefaultsRepository, TenantNotificationDefaultsRepository>();
         services.AddScoped<SetTenantNotificationDefaultsHandler>();
         services.AddScoped<SetTenantDefaultQuietHoursHandler>();
         services.AddScoped<IPlatformAdminNotificationRepository, PlatformAdminNotificationRepository>();
         services.AddScoped<ListFailedNotificationsForOperatorHandler>();
         services.AddScoped<IEmptinessProbe, PlatformDigestPreferenceEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, PlatformHiddenBannerEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PlatformNotificationPreferenceEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PlatformQuietHoursEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PushSubscriptionEmptinessProbe>();

@@ -342,6 +342,13 @@ def run():
 
         good = "## Summary\nBoard: Settings.html, DeskSettings.html\nTable: #8226 · /settings · совпадает\n"
         check("PR gate: Board + matching Table → passes", verdict(good) is None)
+        bg.surface_of = lambda root, f, content="": (["/me/feed"], "FeedPage")
+        unchecked = "## Summary\nBoard: Feed.html\nTable: #8226 · /me/feed · —\n"
+        check(
+            "PR gate: a row not checked yet («—») can be named as it is",
+            verdict(unchecked) is None,
+        )
+        bg.surface_of = lambda root, f, content="": (["/settings"], "SettingsPage")
         check(
             "PR gate: no Board line → refused",
             "no `Board:`" in (verdict("## Summary\nx") or ""),
