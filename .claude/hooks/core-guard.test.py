@@ -8,6 +8,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent))
+import size_limits  # noqa: E402
+
 HOOK = Path(__file__).with_name("core-guard.py")
 
 
@@ -290,7 +293,10 @@ def run():
                 if text.startswith("---")
                 else True,
             )
-            check(f"{name} stays under its 8 KB cap", len(text.encode("utf-8")) <= 8192)
+            check(
+                f"{name} stays under its budget (size_limits.py)",
+                len(text.encode("utf-8")) <= size_limits.LIVING_ALWAYS["bytes"],
+            )
 
     print(f"{'FAILED' if failures else 'OK'}: {len(failures)} failure(s)")
     return 1 if failures else 0
