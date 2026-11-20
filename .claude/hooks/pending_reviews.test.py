@@ -52,6 +52,12 @@ def run():
     check(
         "my own PR («your PR») is never awaiting", all(r["pr"] != 11076 for r in rows)
     )
+    # flowos-ops#2904 follow-up: an author the daemon cannot name is not a partner (Brushka's own ops#2931 read «opened by unknown»).
+    unknown_table = TABLE.replace("Brushka", "unknown")
+    check(
+        "a row whose author reads «unknown» is not awaiting (the named author above is: the positive half)",
+        pr.awaiting_rows(unknown_table) == [] and len(rows) == 1,
+    )
     check(
         "an empty or unreadable table gives no rows",
         pr.awaiting_rows("") == [] and pr.awaiting_rows("nonsense") == [],

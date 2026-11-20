@@ -31,6 +31,7 @@ OWNER_LOGIN = "DMykhalchenko"
 CACHE_SECONDS = 90
 LIST_TIMEOUT = 8
 GH_TIMEOUT = 6
+UNKNOWN_AUTHORS = {"unknown", "?", "-", "—"}
 ROW_RE = re.compile(r"to review\s*·?\s*opened by\s+(\S+)", re.IGNORECASE)
 
 
@@ -73,7 +74,9 @@ def awaiting_rows(table_text):
     out = []
     for row in parse_review_table(table_text):
         m = ROW_RE.search(row["reviewer"])
-        if m:
+        # An author the daemon could not name (`unknown`) is not a partner: the list reads `your PR` only when it knows who opened it, so an
+        # unknown opener may well be this session's own — reported 2026-11-21 on flowos-ops#2931, the first PR to carry the unknown author.
+        if m and m.group(1).lower() not in UNKNOWN_AUTHORS:
             out.append({"repo": row["repo"], "pr": row["pr"], "author": m.group(1)})
     return out
 
