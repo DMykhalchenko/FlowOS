@@ -1,0 +1,59 @@
+---
+paths:
+  - "src/Web/**"
+  - "docs/ui/**"
+  - ".claude/skills/verify/**"
+---
+
+# Learned gotchas — Web UI: CSS, the circuit, the UI PR gates and the screenshot tooling
+
+Trace ID: TRC-PROC-LEARNED-RULES-001
+
+Scoped to the UI surface on purpose: loaded when a matching file is opened, not in every session. Same entry contract as `learned-gotchas.md`; the live-verification entries about release flags and the board-gate in a worktree are in `learned-web-verify.md`. The dates are those of the session notes these came from.
+
+## Entries
+
+### A colour literal in a component `.razor.css` reds CI only after the PR is open
+- **Symptom:** `DesignRuleRatchetGuardTests.ColorLiterals_OutsideTokens_NeverRiseAboveBaseline` failed on a PR whose build and component tests were green (a board's hex fill copied into `Avatar…razor.css`, #9735).
+- **Cause / check:** the baseline of literals outside the token file only shrinks (D44-A3 / DEC-345), and `dotnet build` and the component tests do not run it. Add a `--name` token to the theme-independent `:root` block of `src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css` and use `var(--name)`; before pushing any `src/Web` CSS: `dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter FullyQualifiedName~DesignRuleRatchetGuardTests`.
+- 2026-11-07 · Tesseract
+
+### Stylelint is the only thing that sees CSS formatting — run it, and read its exit code
+- **Symptom:** `font-size: 0.96875rem` merged and `main` went red on Lint for every open PR (#10401 → #10404); the build, Architecture and Component suites were all green.
+- **Cause / check:** `number-max-precision` refuses more than four decimals, and a board's 15.5px / 12.5px written as rem fractions is how they appear. Use the board's own px values; `npx --no-install stylelint <files you touched>` once with a control (the old content must exit non-zero), reading the real exit code, not `| tail`. The other guards only a linter or a guard test shows: `overflow-y` needs `overflow-x`, no `opacity` on `:disabled`.
+- 2026-11-14 · Tesseract
+
+### A value read from the request in `OnInitialized` is gone when the circuit starts
+- **Symptom:** a page showed an address and a resend countdown for a beat and then lost both (#7537 «Перевірте пошту»); `curl` on the server-rendered HTML showed them.
+- **Cause / check:** the app renders `InteractiveServer`, so a page initialises twice — prerender (the `HttpContext` cascading value exists) and again when the circuit starts (it is null) — and a plain field is wiped by the second pass. Put request-derived values on public properties with `[PersistentState]` (.NET 10), written only when `Http is not null`; verify with a browser flow that waits past circuit start, never with `curl` alone.
+- 2026-11-17 · Tesseract
+
+### A CSS-only change looks like it failed: the browser serves the cached stylesheet
+- **Symptom:** the container was rebuilt and the page still rendered the old rule.
+- **Cause / check:** `css/app.css` is not fingerprinted, so the loaded `<link rel=stylesheet>` stays cached after the rebuild. Reload with the cache ignored and confirm the served file: `fetch('/css/app.css',{cache:'no-store'})` and look for your rule. Do not probe with an injected `<style>` — the CSP (`style-src 'self'`) drops it silently; use `element.style.setProperty` or fix and cache-bust.
+- 2026-09-04 · Tesseract
+
+### `getComputedStyle(...).backgroundColor` is `color(srgb 0..1)` for anything built with `color-mix()`
+- **Symptom:** a contrast probe reported 3.98:1 on `rgb(200,190,172)`, a surface that exists nowhere in the palette, and a correct token was nearly retuned.
+- **Cause / check:** every tinted plane here is a `color-mix()`, which computes to `color(srgb 0.43 0.54 0.31 / 0.14)` with channels in 0..1; a regex that reads three numbers as 0..255 sees a near-black plane. Handle the `color(srgb …)` form before trusting a ratio — print the parsed channels once.
+- 2026-08-05 · Tesseract
+
+### `cdpshot.js` names a shot by route and theme only — a two-viewport loop overwrites the first
+- **Symptom:** a loop over `390x844` then `1440x900` into one directory left two files for «four shots»; both were real screenshots.
+- **Cause / check:** the viewport is not in the filename. Shoot each viewport into its own directory (`.tmp/shots/<vp>/`), then `find` and count before reading any of them.
+- 2026-09-04 · Tesseract
+
+### A stale `dotnet run` holding the dev port serves the OLD build, and the scoped-CSS bundle is NEW
+- **Symptom:** twelve screenshots and a «clean rebuild» recheck all showed three refactored sheets broken (#2964); they were fine.
+- **Cause / check:** the restart bound nothing (`pkill -f` exits 144 without killing, and the follow-up `dotnet run` cannot bind the taken port), so the old server kept serving old Razor markup next to regenerated CSS. Kill by the port owner's PID (`ss -ltnp | grep ':5000'`), assert the port is free, start ONE server and check its `etime` is short before trusting any screenshot.
+- 2026-07-18 · Tesseract
+
+### `claude-in-chrome` on `localhost:5000` may be another machine's server
+- **Symptom:** the tab showed a peer's build (a raw resource key, a different category list, a signed-in session) while this host's server held `:5000` with a different DLL; clicks acted on the peer's app.
+- **Cause / check:** the extension's browser is not necessarily on this host, so loopback can be elsewhere. Before using it against localhost, find a string only your change adds on the page; otherwise use the raw-CDP path (`/verify`, `_cdp.js`, the headless-shell container).
+- 2026-10-06 · Tesseract
+
+### The UI PR gate reads the body file BEFORE the command runs, wants a `Table:` line per route, and an override only as the first token
+- **Symptom:** `flowos issue finish` / `pr open` refused with «body cannot be read from the command» when the same Bash call had just written the body; or «no `Table:` line» for a route the change did not touch.
+- **Cause / check:** (1) write the body with the Write tool in an earlier call. (2) Every route the PR's files serve needs `Table: #8226 · <route> · <state>` (`CreateSlotPage.razor` serves two), the state exactly equal to the live #8226 row (сверяется / совпадает / дефект P# #N / нет доски); a `—` row is accepted by neither side. (3) `FLOWOS_BOARD_GATE_OFF=1` is read only as the FIRST token (not after `cd … &&`), is the owner's word to use, and the PR Notes say the gate was overridden and why. Never edit #8226's body whole — ask the row's holder (lost update).
+- 2026-10-25 · Tesseract
