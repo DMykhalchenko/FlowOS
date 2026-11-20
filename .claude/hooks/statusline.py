@@ -22,8 +22,11 @@ Fail-open: any malformed or missing input prints nothing and exits 0.
 """
 
 import json
+import os
+import re
 import subprocess
 import sys
+from pathlib import Path
 
 RESET = "\033[0m"
 DIM = "\033[2m"
@@ -98,6 +101,35 @@ def render(payload: dict) -> str:
     return "  ".join(parts)
 
 
+def record_context(payload: dict) -> None:
+    """Leave the context percentage where `handoff.py --nudge` can read it (flowos-ops#2873).
+
+    A PostToolUse hook's payload carries no context size, and this script is the one place that sees it.
+    Written only when the number changed, so the 300 ms debounce does not become a disk write per tick.
+    """
+    session = re.sub(r"[^A-Za-z0-9_.-]", "_", str(payload.get("session_id") or ""))
+    if not session:
+        return
+    try:
+        pct = int(
+            float((payload.get("context_window") or {}).get("used_percentage") or 0)
+        )
+        path = (
+            Path(os.environ.get("TMPDIR", "/tmp"))
+            / "flowos-context"
+            / f"{session}.json"
+        )
+        if (
+            path.exists()
+            and json.loads(path.read_text(encoding="utf-8")).get("pct") == pct
+        ):
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"pct": pct}), encoding="utf-8")
+    except Exception:
+        return
+
+
 def main() -> int:
     try:
         payload = json.load(sys.stdin)
@@ -109,6 +141,7 @@ def main() -> int:
         sys.stdout.write(render(payload))
     except Exception:
         return 0
+    record_context(payload)
     return 0
 
 
