@@ -54,7 +54,7 @@ TABLE_ISSUE = 8226
 NO_BOARD = "нет доски"
 ROUTE_BOARDS = "Маршруты:"
 UI_SUFFIXES = (".razor", ".razor.css", ".css", ".js")
-STATE_RE = re.compile(r"^(сверяется|совпадает|нет доски|дефект P\d #\d+)$")
+STATE_RE = re.compile(r"^(сверяется|совпадает|нет доски|—|дефект P\d #\d+)$")
 
 
 def is_ui_file(path):
@@ -518,7 +518,7 @@ def pr_verdict(root, cwd, command, tokens):
         )
     for route, state in claimed.items():
         if not STATE_RE.match(state):
-            return f"board-gate: `Table:` state «{state}» for {route} is not one of сверяется / совпадает / дефект P# #N / {NO_BOARD}."
+            return f"board-gate: `Table:` state «{state}» for {route} is not one of сверяется / совпадает / дефект P# #N / {NO_BOARD} / — (row not checked yet)."
         if route not in live:
             return f"board-gate: {route} has no row in #{TABLE_ISSUE} — add it before opening the PR."
         if live[route] != state:
