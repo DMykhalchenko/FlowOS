@@ -18,7 +18,9 @@
 [CmdletBinding()]
 param(
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path,
-    [string[]]$Path
+    [string[]]$Path,
+    # flowos-ops#2888: check the detector file's own `sample:` lines against its `scope` / `skip` mask and exit.
+    [switch]$CheckMask
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,6 +32,11 @@ $pattern = [regex]::new(
     (($detectorLines | Where-Object { $_.StartsWith('pattern: ') } | Select-Object -First 1).Substring(9)),
     [System.Text.RegularExpressions.RegexOptions]::CultureInvariant)
 $exempt = @($detectorLines | Where-Object { $_.StartsWith('exempt: ') } | ForEach-Object { $_.Substring(8) })
+$scope = [regex]::new(
+    (($detectorLines | Where-Object { $_.StartsWith('scope: ') } | Select-Object -First 1).Substring(7)),
+    [System.Text.RegularExpressions.RegexOptions]::CultureInvariant)
+$skips = @($detectorLines | Where-Object { $_.StartsWith('skip: ') } |
+    ForEach-Object { [regex]::new($_.Substring(6), [System.Text.RegularExpressions.RegexOptions]::CultureInvariant) })
 
 $baseline = @{}
 Get-Content -LiteralPath (Join-Path $architectureDir 'WallClockReadBaseline.txt') |
@@ -45,11 +52,24 @@ function Get-ReadCount([string]$Source) {
     $count
 }
 
+# Which files count is the detector file's mask (`scope` / `skip`), read here, by WallClockReadGuardTests and by the
+# author-time rule of flowos-edit-guard.py — one place, three engines (flowos-ops#2888).
+function Test-InMask([string]$Relative) {
+    $scope.IsMatch($Relative) -and -not (@($skips | Where-Object { $_.IsMatch($Relative) }).Count -gt 0)
+}
+
 function Test-Scanned([string]$Relative) {
-    ($Relative -like 'src/*' -or $Relative -like 'tests/*') -and
-    ($Relative -like '*.cs' -or $Relative -like '*.razor') -and
-    $Relative -notmatch '/(bin|obj)/' -and
-    $exempt -notcontains $Relative
+    (Test-InMask $Relative) -and $exempt -notcontains $Relative
+}
+
+if ($CheckMask) {
+    $wrong = foreach ($line in ($detectorLines | Where-Object { $_.StartsWith('sample: ') })) {
+        $parts = $line.Substring(8).Split(' ')
+        if ((Test-InMask $parts[0]) -ne ($parts[1] -eq 'in')) { "$($parts[0]) expected $($parts[1])" }
+    }
+    if ($wrong) { $wrong | ForEach-Object { Write-Host "[TIME-006] mask disagrees with its sample: $_" }; exit 2 }
+    Write-Host 'wall-clock mask: every sample agrees.'
+    exit 0
 }
 
 if ($Path) {

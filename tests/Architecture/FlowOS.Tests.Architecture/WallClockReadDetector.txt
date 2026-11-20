@@ -1,7 +1,22 @@
-# The ONE definition of a direct wall-clock read, read by WallClockReadGuardTests (TIME-003, #8541) and by the
-# pre-commit check scripts/tooling/wall-clock-read-check.ps1 (#9702). Change it here and both move together.
+# The ONE definition of a direct wall-clock read and of WHICH FILES COUNT, read by WallClockReadGuardTests (TIME-003, #8541),
+# by the pre-commit check scripts/tooling/wall-clock-read-check.ps1 (#9702) and by the author-time rule of
+# .claude/hooks/flowos-edit-guard.py (flowos-ops#2888). Change it here and all three move together.
 # A line is skipped when its trimmed text starts with // . Each line: <key>: <value>
 # pattern: a .NET regex; every match on a counted line is one read.
 # exempt: a repo-relative file that names the banned call on purpose (the guard's own text and probe).
+# scope / skip: the file MASK — .NET regexes over the repo-relative path with forward slashes. A file counts when it
+#   matches `scope` and no `skip`. Regexes, not globs, so every consumer (.NET, PowerShell, Python) means the same thing.
+# sample: <path> <in|out> — what the mask must say; each consumer's test checks the samples with its own regex engine,
+#   which is how three implementations are proven to agree.
 pattern: \bDateTime(Offset)?\s*\.\s*(UtcNow|Now|Today)\b
 exempt: tests/Architecture/FlowOS.Tests.Architecture/WallClockReadGuardTests.cs
+scope: ^(src|tests)/.*\.(cs|razor)$
+skip: /(bin|obj)/
+sample: src/Modules/Booking/FlowOS.Modules.Booking.Domain/Booking.cs in
+sample: tests/Unit/FlowOS.Tests.Unit.Booking/BookingTests.cs in
+sample: src/Web/FlowOS.Web/Components/Shared/CreditDetail.razor in
+sample: src/Web/FlowOS.Web/bin/Debug/net10.0/Generated.cs out
+sample: tests/Unit/FlowOS.Tests.Unit.Booking/obj/Debug/Gen.cs out
+sample: docs/process/quality-gates.md out
+sample: src/Web/FlowOS.Web/wwwroot/js/app.js out
+sample: scripts/tooling/helper.cs out

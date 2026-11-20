@@ -23,7 +23,6 @@ public sealed class WallClockReadGuardTests
     private static readonly string RepoRoot = FindRepoRoot();
     private const string DetectorFile = "WallClockReadDetector.txt";
     private static readonly string[] ScannedRoots = ["src", "tests"];
-    private static readonly string[] ScannedExtensions = [".cs", ".razor"];
 
     // The pattern and the exempt files live in WallClockReadDetector.txt, shared with the pre-commit check (#9702),
     // so the hook and this test cannot drift apart. The guard names the banned call in its own text, and the
@@ -33,6 +32,16 @@ public sealed class WallClockReadGuardTests
         .ToArray();
 
     private static readonly string[] ExemptFiles = DetectorValues("exempt");
+
+    // Which files count is the detector file's mask too (flowos-ops#2888): the same `scope` / `skip` regexes are read by
+    // the pre-commit script and the author-time rule, so the three cannot disagree about a path.
+    private static readonly Regex Scope = new(DetectorValues("scope").Single(), RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex[] Skips = DetectorValues("skip")
+        .Select(v => new Regex(v, RegexOptions.Compiled | RegexOptions.CultureInvariant))
+        .ToArray();
+
+    private static bool InScope(string relative) => Scope.IsMatch(relative) && !Skips.Any(r => r.IsMatch(relative));
 
     private static readonly Regex DirectRead = new(
         DetectorValues("pattern").Single(),
@@ -174,6 +183,23 @@ public sealed class WallClockReadGuardTests
         }
     }
 
+    // The detector file carries its own fixtures (`sample: <path> <in|out>`); the pre-commit script and the author-time
+    // rule check the same lines with their own regex engines, which is how three implementations are proven to agree.
+    [Fact]
+    public void TheMaskClassifiesItsOwnSamples()
+    {
+        var samples = DetectorValues("sample");
+        Assert.NotEmpty(samples);
+
+        var wrong = samples
+            .Select(v => v.Split(' '))
+            .Where(p => InScope(p[0]) != (p[1] == "in"))
+            .Select(p => $"{p[0]} expected {p[1]}")
+            .ToList();
+
+        Assert.True(wrong.Count == 0, "[TIME-006] The scope/skip mask disagrees with its samples:\n  " + string.Join("\n  ", wrong));
+    }
+
     [Fact]
     public void TheTreesAreActuallyWalked()
     {
@@ -201,10 +227,8 @@ public sealed class WallClockReadGuardTests
 
             foreach (var path in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
             {
-                if (!ScannedExtensions.Contains(Path.GetExtension(path))) continue;
-
                 var relative = Path.GetRelativePath(repoRoot, path).Replace('\\', '/');
-                if (relative.Contains("/bin/") || relative.Contains("/obj/")) continue;
+                if (!InScope(relative)) continue;
                 if (ExemptFiles.Contains(relative)) continue;
 
                 var count = CountReads(File.ReadAllText(path));
