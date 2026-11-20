@@ -50,6 +50,7 @@ character when `shlex.split` fails — the failure this guard exists to catch mu
 """
 
 import json
+import os
 import re
 import sys
 
@@ -78,6 +79,10 @@ _FILE_REMEDY = {
     "gh issue create": ["  • from a file:    gh issue create --body-file body.md"],
     "gh pr create": ["  • from a file:    gh pr create --body-file body.md"],
     "flowos issue create": [],  # no file-input flag; single-quote / escape are the remedies
+    "handoff.py write": [
+        "  • from a file:    python3 .claude/hooks/handoff.py write --next-file next.md [--note-file notes.md]",
+        "  • from stdin:     python3 .claude/hooks/handoff.py write --next-file - <<'EOF' … EOF",
+    ],
 }
 
 
@@ -153,6 +158,14 @@ def guarded_command(tokens):
         and rest[2] == "create"
     ):
         return f"gh {rest[1]} create"
+    # flowos-ops#2927: the hand-off that must survive a /clear carries free prose in --next / --note.
+    if (
+        os.path.basename(rest[0]).startswith("python")
+        and len(rest) >= 3
+        and os.path.basename(rest[1]) == "handoff.py"
+        and rest[2] == "write"
+    ):
+        return "handoff.py write"
     return None
 
 

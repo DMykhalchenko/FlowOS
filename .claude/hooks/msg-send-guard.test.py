@@ -96,6 +96,21 @@ CASES = [
         "flowos msg send 'markdown `code` and $(literal) are safe in single quotes'",
         False,
     ),
+    # --- flowos-ops#2927: the hand-off prose of `handoff.py write` is the same shape ---
+    (
+        'python3 .claude/hooks/handoff.py write --next "build `flowos project audit`"',
+        True,
+    ),
+    ('python3 .claude/hooks/handoff.py write --next "x" --note "got $(date)"', True),
+    (
+        "python3 .claude/hooks/handoff.py write --next 'build `flowos project audit`'",
+        False,
+    ),
+    ("python3 .claude/hooks/handoff.py write --next-file next.md", False),
+    ('python3 .claude/hooks/handoff.py write --next "plain one line"', False),
+    # the control: another subcommand of the same script carries no prose, and a non-python caller is not it
+    ('python3 .claude/hooks/handoff.py --report "`x`"', False),
+    ('echo "`date`" .claude/hooks/handoff.py write', False),
     ("flowos msg send --file message.md", False),
     ("flowos msg send --stdin", False),
     (

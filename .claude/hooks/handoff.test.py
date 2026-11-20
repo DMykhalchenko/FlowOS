@@ -27,7 +27,13 @@ def run():
         os.makedirs(mem)
         subprocess.run(["git", "init", "-q", project], check=True)
 
-        def call(args, payload=None, **env_extra):
+        def text_of_handoff(root):
+            files = sorted(
+                Path(root).glob("flowos-handoff/*.md"), key=lambda f: f.stat().st_mtime
+            )
+            return files[-1].read_text(encoding="utf-8") if files else ""
+
+        def call(args, payload=None, input_text=None, **env_extra):
             env = {
                 **os.environ,
                 "TMPDIR": tmp,
@@ -37,7 +43,9 @@ def run():
             }
             return subprocess.run(
                 [sys.executable, str(HOOK), *args],
-                input=json.dumps(payload) if payload is not None else "",
+                input=input_text
+                if input_text is not None
+                else (json.dumps(payload) if payload is not None else ""),
                 capture_output=True,
                 text=True,
                 env=env,
@@ -60,6 +68,55 @@ def run():
         # --- write
         r = call(["write"])
         check("write without --next is refused", r.returncode == 2)
+        # flowos-ops#2927 — the corruption, reproduced with the shell the agent really uses: a backtick inside a
+        # double-quoted --next is run by bash before the script starts, so the note is command output.
+        shell = subprocess.run(
+            [
+                "bash",
+                "-c",
+                f'{sys.executable} {HOOK} write --next "step `echo SUBSTITUTED`" --note "n1"',
+            ],
+            capture_output=True,
+            text=True,
+            env={
+                **os.environ,
+                "TMPDIR": tmp,
+                "CLAUDE_PROJECT_DIR": project,
+                "FLOWOS_MEMORY_DIR": mem,
+            },
+            cwd=project,
+        )
+        check(
+            "the double-quoted form really is mangled by bash (the defect)",
+            shell.returncode == 0 and "SUBSTITUTED" in text_of_handoff(tmp),
+        )
+        note_file = os.path.join(tmp, "next.md")
+        Path(note_file).write_text(
+            "build `flowos project audit` then $(date) stays literal\n"
+        )
+        lines_file = os.path.join(tmp, "notes.md")
+        Path(lines_file).write_text("first note\n\nsecond `note`\n")
+        r = call(["write", "--next-file", note_file, "--note-file", lines_file])
+        stored = text_of_handoff(tmp)
+        check(
+            "--next-file keeps a backtick and $( literal (the fix)",
+            r.returncode == 0
+            and "build `flowos project audit` then $(date) stays literal" in stored,
+        )
+        check(
+            "--note-file adds one note per non-empty line",
+            "- note: first note" in stored and "- note: second `note`" in stored,
+        )
+        r = call(["write", "--next-file", "-"], input_text="from stdin `x`")
+        check(
+            "--next-file - reads stdin",
+            r.returncode == 0 and "from stdin `x`" in text_of_handoff(tmp),
+        )
+        r = call(["write", "--next-file", os.path.join(tmp, "missing.md")])
+        check(
+            "an unreadable --next-file is refused, not written empty",
+            r.returncode == 2 and "cannot read" in r.stderr,
+        )
         r = call(["write", "--next", "open the PR for #2873", "--note", "CI pending"])
         check(
             "write stores the hand-off",
@@ -253,7 +310,7 @@ def run():
         rep = call(["--report"]).stdout
         check(
             "report counts written, carried and stale",
-            "hand-offs written: 9" in rep
+            "hand-offs written: 12" in rep
             and "carried a continuation: 12" in rep
             and "ignored as stale: 1" in rep,
         )
