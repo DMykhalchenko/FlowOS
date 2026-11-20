@@ -47,7 +47,7 @@ Temporary gaps in `flowos` coverage:
 - Planning reports: use `flowos metrics iteration` / `flowos drift` today; planning report command is planned.
 - Phase-specific readiness: use `flowos audit <N>` + issue/body/template review today.
 - Issue body generation: use `.github/ISSUE_TEMPLATE/*.yml` directly.
-- Iteration candidate activation: use `flowos plan next`; do not mutate iteration/project fields without explicit owner confirmation.
+- Candidate activation: use `flowos plan next`; do not mutate project fields without explicit owner confirmation. The board has no Iteration field (removed by the owner 2026-11-20); `flowos metrics iteration` and `current-iteration` are the daemon's own slice of time, not a field.
 
 ## Pre-Implementation Checks
 
@@ -99,7 +99,7 @@ Rules:
 Before PR creation/merge:
 - ensure PR closes exact implementation issue(s)
 - do not close parent epic unless all required children are complete
-- verify linked issue still has valid milestone, iteration, status, readiness, and trace IDs
+- verify linked issue still has valid milestone, status, readiness, and trace IDs
 - include test evidence and documentation impact summary
 
 ## What To Do When GitHub Project Data Is Unavailable
@@ -123,8 +123,8 @@ When any required field is missing or unverifiable, output:
 ### Blocked Output Example
 
 ```text
-Missing field: Iteration
-Why it matters: Active implementation without iteration breaks delivery scheduling and sprint-level traceability.
-Recommended correction: Assign the issue to the current 2-week iteration in the owning GitHub Project.
+Missing field: Readiness
+Why it matters: Active implementation without a readiness state cannot be told apart from work that still needs design.
+Recommended correction: Set Readiness to the value that matches the issue's Status in the owning GitHub Project.
 Implementation blocked: Yes
 ```

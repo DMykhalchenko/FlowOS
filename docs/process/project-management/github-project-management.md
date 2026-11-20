@@ -59,7 +59,8 @@ Use a GitHub Project with status values:
 - Size (`XS`, `S`, `M`, `L`, `XL`)
 - Domain (`CRM`, `Booking`, `Payments`, `Auth`, `UI`, etc.)
 - Target Milestone (text/select)
-- Risk (`Low`, `Medium`, `High`)
+
+The board also carries dates and cycle-time numbers the daemon writes (Start date, Close date, Hours to PR, Hours in review — `github-projects-governance.md`). Quarter, Iteration and Risk were removed by the owner on 2026-11-20; the `risk:*` labels are unrelated and stay.
 
 ## Mandatory issue relationships
 
@@ -72,8 +73,8 @@ Use a GitHub Project with status values:
 ## Delivery cadence
 
 - Weekly triage: backlog grooming, bug prioritization
-- Sprint planning: select Ready items
-- Mid-sprint review: risk and blocker check
+- Pick Ready items by priority (`flowos plan next`); there are no sprints
+- Blocker check on `Blocked` items
 - Release review: milestone burnup and carryover decisions
 
 ## Definition of Ready (DoR)

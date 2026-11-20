@@ -7,7 +7,6 @@ Define repository-level health checks for GitHub PM quality and delivery readine
 ## Health Checks
 
 - Missing Project
-- Missing Iteration
 - Missing Readiness
 - Missing Parent Relation
 - Missing Dependencies
@@ -19,21 +18,17 @@ Define repository-level health checks for GitHub PM quality and delivery readine
 - Parent epic closed while required children remain open
 - Missing local quality gate evidence in PR
 - PR Process Guard passed but GitHub Metadata fields are empty
-- Implementation PR opened before issue passes Project/Iteration/Readiness checks
+- Implementation PR opened before issue passes Project/Readiness checks
 - PR claims tests ran but command evidence is missing
 - PR closes parent Epic instead of exact implementation issue
 - Epic has implementation issues but no design/refinement issue when design is unstable
-- Active iteration contains Backlog or Needs Refinement items
 - Implementation issue is In Progress without Design Ready or Ready
 - PR opened for an issue still marked Design Needed
 - Closed issue has open required children
-- Iteration closeout has unfinished items without carry-over/defer/close decision
-- Monthly refinement backlog has items missing parent relation, traceability, milestone, or owner role
-- Quarter plan contains milestone outcomes with no mapped epics
 
 ## Target State
 
-- Zero active implementation issues missing Project, Iteration, Readiness, Trace IDs, or parent relation.
+- Zero active implementation issues missing Project, Readiness, Trace IDs, or parent relation.
 - Zero M1 implementation issues in `Ready`/`In Progress` before M0 gates pass.
 
 ## Operating Rule
@@ -54,7 +49,7 @@ When health checks fail, report for each failure:
 - Backlog normalization: `flowos sync` (re-normalizes project fields for every open issue every run)
 - Relation/governance drift audit: `flowos drift`
 - Issue metadata validation and advisory: `flowos issue validate <N>`
-- Missing Project / Iteration / Readiness (per issue): `flowos audit <N>`
+- Missing Project / Readiness (per issue): `flowos audit <N>`
 - Phase/pre-planning reports: `flowos preplan` (governance drift, metrics, TODO markers, CI health)
 
 ## References
