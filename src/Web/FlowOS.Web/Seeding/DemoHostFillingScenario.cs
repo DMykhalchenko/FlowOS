@@ -28,6 +28,8 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
     internal const string TenantSlug = "demo-s8";
     public const string HostEmail = "s8.host@demo.flowos.ua";
     public const string PractitionerEmail = "s8.practitioner@demo.flowos.ua";
+    // The three student bookers the scenario makes; the catalogue owns them so a reset archives them with the host (FlowOS#11048).
+    internal static readonly string[] StudentEmails = ["s8.student1@demo.flowos.ua", "s8.student2@demo.flowos.ua", "s8.student3@demo.flowos.ua"];
     public const string DemoPassword = "Demo!S8#2026";
 
     public string Name => "demo-host-filling";
@@ -135,7 +137,7 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
         // Three student bookers (platform users, past the gate). Reused across slots — a client may book
         // several distinct slots, and ResolveOrCreateLinkedClient is idempotent per (tenant, actor).
         var students = new List<(PlatformActorId ActorId, string Email)>();
-        foreach (var studentEmail in new[] { "s8.student1@demo.flowos.ua", "s8.student2@demo.flowos.ua", "s8.student3@demo.flowos.ua" })
+        foreach (var studentEmail in StudentEmails)
         {
             var studentUser = FlowOSUser.CreatePlatformUser(SeedPhones.For(studentEmail), studentEmail);
             studentUser.EmailConfirmed = true;
