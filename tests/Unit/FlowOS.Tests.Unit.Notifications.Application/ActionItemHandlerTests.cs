@@ -124,6 +124,23 @@ public sealed class ActionItemHandlerTests
     }
 
     [Fact]
+    public async Task Resolve_RecordsWhoClosedIt_TheEventByDefault_AndThePersonWhenTheCommandSaysSo()
+    {
+        await CreateAsync(Mark(Space, Actor(Teacher)));
+        await new ResolveActionItemsHandler(_items).HandleAsync(
+            new ResolveActionItemsCommand(ActionItemType.MarkAttendance, ActionItemSubjectKind.Occurrence, Occurrence, Now), default);
+        Assert.Equal(ActionItemClosedBy.Event, Assert.Single(_items.All).ClosedBy);
+
+        var other = Guid.NewGuid();
+        await CreateAsync(new CreateActionItemCommand(
+            Space, ActionItemRecipient.ForSpace(Space), ActionItemType.AlarmUnended, ActionItemSubjectKind.Space, other, Now, null, null, Now));
+        await new ResolveActionItemsHandler(_items).HandleAsync(
+            new ResolveActionItemsCommand(ActionItemType.AlarmUnended, ActionItemSubjectKind.Space, other, Now, ClosedBy: ActionItemClosedBy.Person), default);
+
+        Assert.Equal(ActionItemClosedBy.Person, _items.All.Single(i => i.Type == ActionItemType.AlarmUnended).ClosedBy);
+    }
+
+    [Fact]
     public async Task Resolve_AsExpired_LeavesAnAlreadyDoneItemDone()
     {
         await CreateAsync(Mark(Space, Actor(Teacher)));
@@ -328,6 +345,7 @@ public sealed class ActionItemHandlerTests
 
         Assert.Empty(await OpenAsync(reader));
         Assert.Equal(ActionItemStatus.Expired, Assert.Single(_items.All).Status);
+        Assert.Equal(ActionItemClosedBy.Person, Assert.Single(_items.All).ClosedBy);   // D52-T1: «Прибрати» is a person's doing, and the closed row says so
     }
 
     [Fact]

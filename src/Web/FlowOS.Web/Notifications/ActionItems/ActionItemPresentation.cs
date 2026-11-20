@@ -60,25 +60,32 @@ public static class ActionItemPresentation
         _ => "Actual.Actions.Verb.Open",
     };
 
-    // D52-T1 (#11005): a closed row is ONE sentence of what was DONE, in the past tense of the verb the open row carried («Відмітити» → «відмічено»); what it concerned goes on the second line,
-    // never glued to it with a dash. Every ActionItemType has its own; DoneOther is only the fallback no value reaches (a test walks the enum and fails when one does).
-    public static string DoneKey(ActionItemDto item) => item.Type switch
+    // D52-T1 (#11005): a closed row is ONE sentence of what happened, in the past tense of the verb the open row carried («Відмітити» → «відмічено»); what it concerned goes on the second line, never glued
+    // to it with a dash. Every ActionItemType has its own; DoneOther is only the fallback no value reaches (a test walks the enum and fails when one does). The status and who closed it decide what is TRUE:
+    // an item that ran out of time did not get its thing done (a freed seat nobody took is not «місце взято»), and an alarm the host ended is not one that ended by itself.
+    public static string DoneKey(ActionItemDto item)
     {
-        ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked => "MyNotifications.Action.DoneMark",
-        ActionItemType.RefundOwed => "MyNotifications.Action.DoneRefund",
-        ActionItemType.OverSettled => "MyNotifications.Action.DoneRecord",
-        ActionItemType.TakeSeat => "MyNotifications.Action.DoneTakeSeat",
-        ActionItemType.PaymentAwaiting => "MyNotifications.Action.DonePaid",
-        ActionItemType.HallRentalRequest or ActionItemType.SlotHostingRequest => "MyNotifications.Action.DoneConfirm",
-        ActionItemType.JoinOnline => "MyNotifications.Action.DoneJoinOnline",
-        ActionItemType.MovedClass => "MyNotifications.Action.DoneMoved",
-        ActionItemType.ClassPlace => "MyNotifications.Action.DonePlace",
-        ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest => "MyNotifications.Action.DoneReply",
-        ActionItemType.LeaderNeeded => "MyNotifications.Action.DoneLeaderFound",
-        ActionItemType.LeaderChanged => "MyNotifications.Action.DoneLeaderChanged",
-        ActionItemType.AlarmUnended => "MyNotifications.Action.DoneAlarm",
-        _ => "MyNotifications.Action.DoneOther",
-    };
+        if (item.Status == ActionItemStatus.Expired)
+            return item.ClosedBy == ActionItemClosedBy.Person ? "MyNotifications.Action.DoneDismissed" : "MyNotifications.Action.DoneExpired";
+
+        return item.Type switch
+        {
+            ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked => "MyNotifications.Action.DoneMark",
+            ActionItemType.RefundOwed => "MyNotifications.Action.DoneRefund",
+            ActionItemType.OverSettled => "MyNotifications.Action.DoneRecord",
+            ActionItemType.TakeSeat => "MyNotifications.Action.DoneTakeSeat",
+            ActionItemType.PaymentAwaiting => "MyNotifications.Action.DonePaid",
+            ActionItemType.HallRentalRequest or ActionItemType.SlotHostingRequest => "MyNotifications.Action.DoneConfirm",
+            ActionItemType.JoinOnline => "MyNotifications.Action.DoneJoinOnline",
+            ActionItemType.MovedClass => "MyNotifications.Action.DoneMoved",
+            ActionItemType.ClassPlace => "MyNotifications.Action.DonePlace",
+            ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest => "MyNotifications.Action.DoneReply",
+            ActionItemType.LeaderNeeded => "MyNotifications.Action.DoneLeaderFound",
+            ActionItemType.LeaderChanged => "MyNotifications.Action.DoneLeaderChanged",
+            ActionItemType.AlarmUnended => item.ClosedBy == ActionItemClosedBy.Person ? "MyNotifications.Action.DoneAlarmEnded" : "MyNotifications.Action.DoneAlarmClear",
+            _ => "MyNotifications.Action.DoneOther",
+        };
+    }
 
     // The moment the alarm an «відбій не надійшов» item is about began: the sweeper opens the item UnendedAfter later, so its visible-from is that moment plus the threshold.
     public static DateTimeOffset AlarmSinceOf(ActionItemDto item) => item.VisibleFromUtc - FlowOS.Web.Scheduling.AlarmConsumerSweeper.UnendedAfter;

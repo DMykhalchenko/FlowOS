@@ -35,6 +35,9 @@ public sealed class ActionItem : INullableTenantOwned, IHasDomainEvents
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset? ClosedAtUtc { get; private set; }
 
+    // Who closed it, once it is closed (D52-T1); Event for an open item and for everything closed before the field existed.
+    public ActionItemClosedBy ClosedBy { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     public void ClearDomainEvents() => _domainEvents.Clear();
@@ -88,26 +91,28 @@ public sealed class ActionItem : INullableTenantOwned, IHasDomainEvents
     public bool IsVisibleAt(DateTimeOffset now) => IsOpen && VisibleFromUtc <= now;
 
     // The resolution event arrived. False when the item was already closed, so a redelivery changes nothing.
-    public bool Resolve(DateTimeOffset now)
+    public bool Resolve(DateTimeOffset now, ActionItemClosedBy closedBy = ActionItemClosedBy.Event)
     {
         if (!IsOpen)
             return false;
 
         Status = ActionItemStatus.Done;
         ClosedAtUtc = now;
+        ClosedBy = closedBy;
         Raise(ActionItemChange.Resolved, now);
         return true;
     }
 
     // The event that says the time ran out arrived (a freed seat nobody took). Same terminal state as Expire, without
     // waiting for the sweep to notice the deadline; a closed item is untouched.
-    public bool CloseAsExpired(DateTimeOffset now)
+    public bool CloseAsExpired(DateTimeOffset now, ActionItemClosedBy closedBy = ActionItemClosedBy.Event)
     {
         if (!IsOpen)
             return false;
 
         Status = ActionItemStatus.Expired;
         ClosedAtUtc = now;
+        ClosedBy = closedBy;
         Raise(ActionItemChange.Expired, now);
         return true;
     }

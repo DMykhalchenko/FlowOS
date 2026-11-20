@@ -11,9 +11,10 @@ namespace FlowOS.Modules.Notifications.Application.Commands;
 // `RecipientRef` narrows it to one person's item, for a subject several people can hold at once. `AsExpired` closes the
 // item as Expired instead of Done, for the event that says the time ran out (a freed seat nobody took): it is then an
 // informational row that says so, not one that says the person did the thing.
+// `ClosedBy` says whether a person did it in the product (the host ending an alarm, clearing an unpaid booking) or the world moved (D52-T1, #11005).
 public sealed record ResolveActionItemsCommand(
     ActionItemType Type, ActionItemSubjectKind SubjectKind, Guid SubjectId, DateTimeOffset Now,
-    string? RecipientRef = null, bool AsExpired = false);
+    string? RecipientRef = null, bool AsExpired = false, ActionItemClosedBy ClosedBy = ActionItemClosedBy.Event);
 
 public sealed class ResolveActionItemsHandler
 {
@@ -27,7 +28,7 @@ public sealed class ResolveActionItemsHandler
             .GetOpenBySubjectAsync(command.Type, command.SubjectKind, command.SubjectId, command.RecipientRef, cancellationToken)
             .ConfigureAwait(false);
 
-        var closed = open.Count(item => command.AsExpired ? item.CloseAsExpired(command.Now) : item.Resolve(command.Now));
+        var closed = open.Count(item => command.AsExpired ? item.CloseAsExpired(command.Now, command.ClosedBy) : item.Resolve(command.Now, command.ClosedBy));
         if (closed > 0)
             await _items.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

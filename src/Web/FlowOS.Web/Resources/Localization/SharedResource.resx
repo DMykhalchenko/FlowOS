@@ -4877,11 +4877,20 @@ Submitted: {SubmittedAt}</value>
   <data name="MyNotifications.Action.DoneLeaderChanged" xml:space="preserve">
     <value>reviewed</value>
   </data>
-  <data name="MyNotifications.Action.DoneAlarm" xml:space="preserve">
-    <value>the alarm is over</value>
-  </data>
   <data name="MyNotifications.Action.AlarmFrom" xml:space="preserve">
     <value>alarm from {0}</value>
+  </data>
+  <data name="MyNotifications.Action.DoneAlarmEnded" xml:space="preserve">
+    <value>alarm ended</value>
+  </data>
+  <data name="MyNotifications.Action.DoneAlarmClear" xml:space="preserve">
+    <value>the all-clear came</value>
+  </data>
+  <data name="MyNotifications.Action.DoneExpired" xml:space="preserve">
+    <value>time ran out</value>
+  </data>
+  <data name="MyNotifications.Action.DoneDismissed" xml:space="preserve">
+    <value>cleared</value>
   </data>
   <data name="MyNotifications.Action.DoneOther" xml:space="preserve">
     <value>done</value>
