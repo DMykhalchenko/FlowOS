@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.Events;
@@ -213,6 +214,28 @@ public sealed class MembershipPurchaseCancellationHandlerTests
             .HandleAsync(Message(purchase), CancellationToken.None);
 
         Assert.Equal(MembershipPurchaseStatus.Cancelled, purchase.Status);
+        Assert.False(order.IsVoided);
+    }
+
+    // #10937 H4 — InitiatePosCharge expires the superseded Tap-to-Phone attempt in the same SaveChanges that
+    // creates its replacement, so PaymentExpired always drains with a Pending sibling on the order. Cancelling
+    // the purchase then would strand the payer of the new link in RefundOwed. The control is the first test of
+    // this class: the same event with no sibling cancels.
+    [Fact]
+    public async Task PurchaseIsLeftOpen_WhenTheExpiredAttemptWasSupersededByAPendingOne()
+    {
+        var purchase = Purchase();
+        var order = OrderFor(purchase);
+        var replacement = Payment.Create(
+            _tenant, order.Id, PaymentClientId.ForCrmClient(_clientId),
+            LiqPayAttemptReference.NewRetryRef(MembershipPurchaseOrderId.For(purchase.Id.Value)),
+            180000, purchase.PlanName, provider: PaymentProvider.MonobankTerminal);
+        var payments = Substitute.For<IPaymentRepository>();
+        payments.GetByOrderAsync(order.Id, _tenant, Arg.Any<CancellationToken>()).Returns([replacement]);
+
+        await Handler(purchase, order, payments: payments).HandleAsync(Message(purchase), CancellationToken.None);
+
+        Assert.Equal(MembershipPurchaseStatus.Requested, purchase.Status);
         Assert.False(order.IsVoided);
     }
 

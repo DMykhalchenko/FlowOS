@@ -28,4 +28,6 @@ public sealed class MembershipPurchaseOnPaymentExpiredHandler : MembershipPurcha
     public override string EventType => typeof(FlowOS.Modules.Payments.Domain.Events.PaymentExpired).FullName!;
 
     protected override string ReasonCode => "membership_purchase.payment_expired";
+
+    protected override bool DefersToLivePendingSibling => true;
 }
