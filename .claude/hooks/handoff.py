@@ -483,10 +483,11 @@ def nudge_main(payload):
     ):
         log("nudge", kind="context", pct=int(pct))
         parts.append(
-            f"🧹 Context is at {int(pct)}% — every further turn re-reads all of it. Write the "
-            'hand-off now: `python3 .claude/hooks/handoff.py write --next "<one line>"`, '
-            "then ask the owner to run /clear — you cannot clear your own context. The next context starts "
-            "with that hand-off (and the pair prompt)."
+            f"🧹 Context is at {int(pct)}% — every further turn re-reads all of it. The session budget is "
+            "running out: run `/garden` (memory and rules revision), write the hand-off "
+            '(`python3 .claude/hooks/handoff.py write --next "<one line>"`), then ask the owner to run /clear — '
+            "you cannot clear your own context. The next context starts with that hand-off (and the pair "
+            "prompt, if the owner started pair mode)."
         )
     lines_now = memory_lines()
     limit = int(_env_number("FLOWOS_MEMORY_LINES", DEFAULT_MEMORY_LINES))
