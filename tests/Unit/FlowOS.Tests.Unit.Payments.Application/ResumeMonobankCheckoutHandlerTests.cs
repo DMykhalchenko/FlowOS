@@ -44,4 +44,52 @@ public sealed class ResumeMonobankCheckoutHandlerTests
 
         Assert.Null(resumed);
     }
+
+    // #10937 B5 — a declined card is retried on the SAME hosted page: while the invoice still accepts a payment, a FAILED attempt hands its page back and no second invoice is minted.
+    [Theory]
+    [InlineData(10, false, true)]    // ten minutes in, not lapsed: the same page
+    [InlineData(120, false, false)]  // two hours in: the invoice is dead at the provider (validity 3600 s) — a fresh one may open
+    [InlineData(10, true, false)]    // lapsed (the seat is released): not offered again
+    public async Task FailedAttempt_IsResumedOnlyWhileItsInvoiceIsLive(int minutesAfterCreation, bool lapsed, bool expectResumed)
+    {
+        var payments = new SeedablePaymentRepository();
+        var orders = new SeedableOrderRepository();
+        await new CreateMonobankInvoiceHandler(
+                payments, new OrderProvisioner(orders), new FakeMonobankApiClient(),
+                new ResumeCredentialResolver(), new OnlineCheckoutConnectionRepository(), new ResumeAlwaysProEntitlement())
+            .HandleAsync(
+                new CreateMonobankInvoiceCommand(Tenant, Client, "mono-booking-failed-live", 10000, "Class", WebHookUrl, ReturnUrl),
+                CancellationToken.None);
+        var order = await orders.FindBySubjectRefAsync(Tenant, "mono-booking-failed-live", CancellationToken.None);
+        var attempt = (await payments.GetByOrderAsync(order!.Id, Tenant, CancellationToken.None)).Single();
+        var now = attempt.CreatedAt + TimeSpan.FromMinutes(minutesAfterCreation);
+        attempt.MarkFailedByMonobank("payment.provider_failed", "{}", attempt.CreatedAt + TimeSpan.FromMinutes(1));
+        if (lapsed)
+            attempt.LapseAfterFailure(attempt.CreatedAt + TimeSpan.FromMinutes(2));
+
+        var resumed = await new ResumeMonobankCheckoutHandler(payments, orders, new FixedTime(now))
+            .HandleAsync(new ResumeMonobankCheckoutQuery(Tenant, "mono-booking-failed-live"), CancellationToken.None);
+
+        Assert.Equal(expectResumed, resumed is not null);
+        if (expectResumed)
+            Assert.Equal(attempt.MonobankPageUrl, resumed!.PageUrl);
+    }
+
+    // The status view asks the same question: a live failed invoice is resumed, never re-opened (the money rule both Web call sites ask).
+    [Fact]
+    public void StatusView_LiveFailedInvoice_CanResume_AndCannotOpenASecondCheckout()
+    {
+        var live = new PaymentStatusView(PaymentStatus.Failed, 10000, "payment.provider_failed", 10000, PaymentStatus.Failed, 10000, FailedAttemptInvoiceLive: true);
+        var dead = live with { FailedAttemptInvoiceLive = false };
+
+        Assert.True(live.CanResumeCheckout);
+        Assert.False(live.CanOpenCheckout);
+        Assert.False(dead.CanResumeCheckout);
+        Assert.True(dead.CanOpenCheckout);
+    }
+
+    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
 }

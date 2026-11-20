@@ -35,11 +35,13 @@ public sealed class ResumeMonobankCheckoutHandler
 {
     private readonly IPaymentRepository _payments;
     private readonly IOrderRepository _orders;
+    private readonly TimeProvider _time;
 
-    public ResumeMonobankCheckoutHandler(IPaymentRepository payments, IOrderRepository orders)
+    public ResumeMonobankCheckoutHandler(IPaymentRepository payments, IOrderRepository orders, TimeProvider? time = null)
     {
         _payments = payments;
         _orders = orders;
+        _time = time ?? TimeProvider.System;
     }
 
     /// <returns>
@@ -64,7 +66,9 @@ public sealed class ResumeMonobankCheckoutHandler
 
         var attempt = settlements.LastOrDefault(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, query.OrderId));
 
-        return attempt is { Status: PaymentStatus.Pending, Provider: PaymentProvider.Monobank, MonobankPageUrl.Length: > 0 }
+        // #10937 B5 — a Pending attempt, or a FAILED one whose invoice still accepts a payment (a declined card is retried on the same hosted page): the same page is handed back and no second invoice is minted.
+        return attempt is { Provider: PaymentProvider.Monobank, MonobankPageUrl.Length: > 0 }
+               && (attempt.Status is PaymentStatus.Pending || attempt.IsMonobankInvoiceStillPayable(_time.GetUtcNow()))
             ? new MonobankResumeResult(attempt.Id.Value, attempt.MonobankPageUrl!)
             : null;
     }

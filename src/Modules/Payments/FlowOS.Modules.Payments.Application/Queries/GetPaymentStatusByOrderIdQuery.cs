@@ -44,7 +44,10 @@ public sealed record GetPaymentStatusByOrderIdQuery(TenantId TenantId, string Or
 public sealed record PaymentStatusView(
     PaymentStatus? Status, long AmountKopecks, string? FailureCode, long? OutstandingKopecks, PaymentStatus? AttemptUnderThisRefStatus, long? OrderAmountDueKopecks = null,
     // #8150 — the order's «Оплатіть до» moment (Order.PayByUtc); null = no deadline (an optional policy, nothing owed, or an order older than the field).
-    DateTimeOffset? PayByUtc = null)
+    DateTimeOffset? PayByUtc = null,
+    // #10937 B5 — the attempt under this reference is a FAILED Monobank charge whose invoice still accepts a payment (a declined card is retried on the same hosted page): a second checkout must not
+    // open beside it, and the same page is handed back instead (CanResumeCheckout).
+    bool FailedAttemptInvoiceLive = false)
 {
     // Kept as the name every caller already asks by, now derived rather than passed: two fields that must
     // agree about the same row are two chances for them to disagree.
@@ -62,14 +65,14 @@ public sealed record PaymentStatusView(
     // identically or the key becomes an affordance that refuses. `null or > 0` reads the unknown balance as
     // owed; it cannot collapse to `!= 0`, since an over-settled order is deliberately negative (Order.cs:88).
     public bool CanOpenCheckout =>
-        (AttemptUnderThisRefStatus is null or not PaymentStatus.Pending) && OutstandingKopecks is null or > 0;
+        (AttemptUnderThisRefStatus is null or not PaymentStatus.Pending) && !FailedAttemptInvoiceLive && OutstandingKopecks is null or > 0;
 
     // #3637 — money is owed and an unconsumed attempt already exists under this reference, so the payer can
     // be handed BACK that same checkout. Deliberately Pending-only: `Expired` is a presumption of abandonment
     // made by a 24h reaper, and while resuming one is no riskier here (same row, same order — `IsSettleable`
     // admits it), whether the provider still honours a day-old hosted checkout is not knowable from this
     // repository. Widening it is a separate, provider-verified decision.
-    public bool CanResumeCheckout => AttemptUnderThisRefStatus is PaymentStatus.Pending && OutstandingKopecks is null or > 0;
+    public bool CanResumeCheckout => (AttemptUnderThisRefStatus is PaymentStatus.Pending || FailedAttemptInvoiceLive) && OutstandingKopecks is null or > 0;
 
     // What a surface deciding whether to OFFER a pay key must ask — the two routes to a working checkout,
     // asked as one question so no caller can implement half of it. Opening and resuming are mutually
@@ -97,11 +100,13 @@ public sealed class GetPaymentStatusByOrderIdQueryHandler
 {
     private readonly IPaymentRepository _payments;
     private readonly IOrderRepository _orders;
+    private readonly TimeProvider _time;
 
-    public GetPaymentStatusByOrderIdQueryHandler(IPaymentRepository payments, IOrderRepository orders)
+    public GetPaymentStatusByOrderIdQueryHandler(IPaymentRepository payments, IOrderRepository orders, TimeProvider? time = null)
     {
         _payments = payments;
         _orders = orders;
+        _time = time ?? TimeProvider.System;
     }
 
     public async Task<PaymentStatusView> HandleAsync(GetPaymentStatusByOrderIdQuery query, CancellationToken cancellationToken)
@@ -118,8 +123,9 @@ public sealed class GetPaymentStatusByOrderIdQueryHandler
         // recognises both the first attempt and any retry under it, while excluding rows this order carries
         // under a PREVIOUS subject ref (#3443 — a reschedule) — those must not read as "an attempt exists"
         // for the NEW ref. `GetByOrderAsync` is ordered by CreatedAt, so the last matching element is newest.
-        var attemptUnderThisRef = settlements
-            .LastOrDefault(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, query.OrderId))?.Status;
+        var lastAttempt = settlements.LastOrDefault(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, query.OrderId));
+        var attemptUnderThisRef = lastAttempt?.Status;
+        var failedInvoiceLive = lastAttempt is { Status: PaymentStatus.Failed } && lastAttempt.IsMonobankInvoiceStillPayable(_time.GetUtcNow());
 
         // A settled row outranks a later unsettled one: an order that was paid and then had a second
         // attempt opened against it is paid, and a caller asking "did this go through?" must not be told
@@ -131,7 +137,7 @@ public sealed class GetPaymentStatusByOrderIdQueryHandler
         // An order with no settlement row at all still answers "nothing settled", but it can state what is
         // owed — the caller asked about money, and the amount due is the knowable part.
         return reported is null
-            ? new PaymentStatusView(null, order.AmountDueKopecks, null, outstanding, attemptUnderThisRef, order.AmountDueKopecks, order.PayByUtc)
-            : new PaymentStatusView(reported.Status, reported.AmountKopecks, reported.FailureCode, outstanding, attemptUnderThisRef, order.AmountDueKopecks, order.PayByUtc);
+            ? new PaymentStatusView(null, order.AmountDueKopecks, null, outstanding, attemptUnderThisRef, order.AmountDueKopecks, order.PayByUtc, failedInvoiceLive)
+            : new PaymentStatusView(reported.Status, reported.AmountKopecks, reported.FailureCode, outstanding, attemptUnderThisRef, order.AmountDueKopecks, order.PayByUtc, failedInvoiceLive);
     }
 }
