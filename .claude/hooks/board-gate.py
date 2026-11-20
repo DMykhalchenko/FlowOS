@@ -352,6 +352,10 @@ def pr_command(command):
     return None
 
 
+class BodyFileMissing(Exception):
+    """The command names a --body-file that does not exist yet (written in the same call, #2868)."""
+
+
 def body_of(command, tokens, cwd):
     """The PR body text the command passes, or None when it cannot be read from the command."""
     for i, tok in enumerate(tokens):
@@ -367,6 +371,8 @@ def body_of(command, tokens, cwd):
         try:
             with open(path, encoding="utf-8") as fh:
                 return fh.read()
+        except FileNotFoundError:
+            raise BodyFileMissing(val)
         except OSError:
             return None
     if "--body-stdin" in tokens:
@@ -385,11 +391,21 @@ def base_of(tokens):
     return "main"
 
 
-def changed_ui_files(cwd, base="main"):
+def head_of(tokens):
+    """The PR's head from `--branch`, or HEAD (the checked-out branch) when absent (#2868)."""
+    for i, tok in enumerate(tokens):
+        if tok.startswith("--branch="):
+            return tok.partition("=")[2] or "HEAD"
+        if tok == "--branch" and i + 1 < len(tokens):
+            return tokens[i + 1]
+    return "HEAD"
+
+
+def changed_ui_files(cwd, base="main", head="HEAD"):
     for ref in (f"origin/{base}", base):
         try:
             out = subprocess.run(
-                ["git", "diff", "--name-only", f"{ref}...HEAD"],
+                ["git", "diff", "--name-only", f"{ref}...{head}"],
                 cwd=cwd,
                 capture_output=True,
                 text=True,
@@ -467,10 +483,16 @@ def global_verdict(root, names):
 
 
 def pr_verdict(root, cwd, command, tokens):
-    files = changed_ui_files(cwd, base_of(tokens))
+    files = changed_ui_files(cwd, base_of(tokens), head_of(tokens))
     if files is None or not files:
         return None  # no UI file touched → no check (the stated exemption), or not measurable
-    body = body_of(command, tokens, cwd)
+    try:
+        body = body_of(command, tokens, cwd)
+    except BodyFileMissing as missing:
+        return (
+            f"board-gate: body file {missing} not found — write it in an earlier call, "
+            "not in the same Bash call as the command (the gate reads it before the call runs) (#2868)."
+        )
     if body is None:
         return (
             "board-gate: this PR touches src/Web UI files and its body cannot be read from the "
