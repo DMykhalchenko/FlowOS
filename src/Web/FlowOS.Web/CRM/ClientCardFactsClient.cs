@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -56,7 +57,9 @@ public sealed class ClientCardFactsClient : IClientCardFactsClient
         {
             null => (bool?)null,
             _ when viewer is null => false,
-            { } linked => await SafeValue(() => PhoneDisclosedAsync(sp, viewer.Value, new PlatformActorId(linked))),
+            { } linked => await SafeValue(async () => await IsSpaceHostAsync(sp, tenantId, viewer.Value, cancellationToken).ConfigureAwait(false)
+                ? !string.IsNullOrWhiteSpace(client.Phone)
+                : await PhoneDisclosedAsync(sp, viewer.Value, new PlatformActorId(linked)).ConfigureAwait(false)),
         };
         return new ClientCardFacts(next, payment, learning, phone);
     }
@@ -123,6 +126,12 @@ public sealed class ClientCardFactsClient : IClientCardFactsClient
         var done = current.Status == nameof(EnrollmentStatus.Completed);
         return new ClientLearning(path.Title, Math.Min(current.CompletedSteps + 1, current.TotalSteps), current.TotalSteps, done);
     }
+
+    // DEC-032: the space whose client this is sees the name and the phone from ITS OWN record, whatever the student shared with teachers — DEC-391 changed the
+    // rule for teachers only. So for the owner and the administrators the phone is «there» when the record holds one; the teacher-student edge below is the
+    // rule of a teacher's card and stays there (#11044: the edge a space owner never has hid 18 of 21 phones on prod).
+    private static Task<bool> IsSpaceHostAsync(IServiceProvider sp, TenantId tenantId, PlatformActorId viewer, CancellationToken ct) =>
+        sp.GetRequiredService<ISpaceAuthority>().IsOwnerOrAdminAsync(viewer, tenantId, ct);
 
     // «телефон розкрито»: the student shares the phone, the viewer holds an OPEN edge to them (and this edge's override leaves it on), and the account HAS a phone —
     // the same three conditions the student's own «Мої викладачі» sheet uses. Reading a permission is not a disclosure, so nothing is audited here (DEC-153 item 3
