@@ -148,6 +148,95 @@ def _rules(fp, content):
     return None
 
 
+# ---------------------------------------------------------------------------------------------------------
+# TIME-003 at the moment of editing (flowos-ops#2888). The wall-clock ratchet (a CI test, a pre-commit scan)
+# refused a direct `DateTime(Offset).UtcNow/Now/Today` read only at the commit; here it is refused where it is
+# written, with the fix named. The detector, the file mask (`scope` / `skip`) and the exempt files are the SAME
+# `WallClockReadDetector.txt` the two other layers read — never a copy. Net reads, not absolute reads: an edit
+# is refused only when it RAISES the file's count (the ratchet's own rule: a rewrite that keeps it passes).
+# ---------------------------------------------------------------------------------------------------------
+_DETECTOR_RELATIVE = (
+    "tests/Architecture/FlowOS.Tests.Architecture/WallClockReadDetector.txt"
+)
+_detector_cache = {}
+
+
+def _detector():
+    """(pattern, scope, skips, exempt) from the shared detector file, or None when it cannot be read."""
+    root = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+    if root in _detector_cache:
+        return _detector_cache[root]
+    result = None
+    try:
+        values = {}
+        with open(os.path.join(root, _DETECTOR_RELATIVE), encoding="utf-8") as fh:
+            for line in fh:
+                line = line.rstrip("\n")
+                if line and not line.startswith("#") and ": " in line:
+                    key, _, value = line.partition(": ")
+                    values.setdefault(key, []).append(value)
+        result = (
+            re.compile(values["pattern"][0]),
+            re.compile(values["scope"][0]),
+            [re.compile(v) for v in values.get("skip", [])],
+            set(values.get("exempt", [])),
+        )
+    except Exception:
+        result = None
+    _detector_cache[root] = result
+    return result
+
+
+def _clock_reads(text, pattern):
+    return sum(
+        len(list(pattern.finditer(line)))
+        for line in text.split("\n")
+        if not line.lstrip().startswith("//")
+    )
+
+
+TIME = """🚫 [TIME-003] this edit adds {n} direct wall-clock read(s) (`DateTime(Offset).UtcNow/Now/Today`) to {rel}.
+A test that reads the real clock passes today and fails when the clock moves (a DST edge, a later date), and
+production code that does it cannot be tested at a fixed instant. Inject `TimeProvider` (`FakeTimeProvider` in a
+test), use `StudioTime` for studio-local time, or pass the instant in as a parameter; in a test, a fixed instant
+from one anchor per class. The rule and examples: .claude/rules/time-and-clocks.md. A read that is deliberate:
+add the marker `flowos-guard:allow` to the edit and edit the baseline by hand so the review sees it."""
+
+
+def wall_clock(file_path, ti):
+    """A message when the edit raises the wall-clock read count of a file inside the detector's mask."""
+    if not file_path or "old_string" not in ti and "content" not in ti:
+        return None
+    det = _detector()
+    if det is None:
+        return None  # the detector file cannot be read: no claim, and a guard must never block on its own absence
+    pattern, scope, skips, exempt = det
+    root = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+    rel = os.path.relpath(file_path, root).replace("\\", "/")
+    if rel.startswith("..") or rel in exempt or not scope.search(rel):
+        return None
+    if any(skip.search(rel) for skip in skips):
+        return None
+    if "old_string" in ti:  # Edit: what it adds minus what it replaces
+        added = _clock_reads(ti.get("new_string") or "", pattern)
+        removed = _clock_reads(ti.get("old_string") or "", pattern)
+        net = added - removed
+        if net > 0 and ti.get("replace_all"):
+            try:
+                with open(file_path, encoding="utf-8") as fh:
+                    net *= max(1, fh.read().count(ti.get("old_string") or "\0"))
+            except OSError:
+                pass
+    else:  # Write: the new content minus the file it overwrites
+        try:
+            with open(file_path, encoding="utf-8") as fh:
+                before = _clock_reads(fh.read(), pattern)
+        except OSError:
+            before = 0
+        net = _clock_reads(ti.get("content") or "", pattern) - before
+    return TIME.format(n=net, rel=rel) if net > 0 else None
+
+
 def check(file_path, content):
     """Return a guidance message if the added content violates a rule, else None."""
     if not file_path or not content:
@@ -302,7 +391,7 @@ def main():
         return 0
 
     try:
-        message = check(file_path, content)
+        message = check(file_path, content) or wall_clock(file_path, ti)
     except Exception:
         return 0  # a bug in the guard's own regexes must never block a legit edit
     if message:
