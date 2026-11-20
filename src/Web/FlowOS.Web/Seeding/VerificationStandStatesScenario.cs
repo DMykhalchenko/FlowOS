@@ -111,7 +111,7 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
             return;
 
         var tenantId = new TenantId(tenant.Id.Value);
-        var context = new Context(services, tenantId, services.GetRequiredService<StudioTime>(), (services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow());
+        var context = new Context(services, tenantId, services.GetRequiredService<StudioTime>(), SeedClock.Now(services));
 
         await EnsureProviderAsync(services, tenantId, host.Id, cancellationToken).ConfigureAwait(false);
 

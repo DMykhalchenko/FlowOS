@@ -102,7 +102,7 @@ internal static class DemoPlaceholderCredential
         var plaintext = LiqPayCredential.Placeholder(placeholderLabel).Encode();
         var ciphertext = services.GetRequiredService<ICredentialEncryptionService>().Encrypt(plaintext, ConnectionOwner.Studio(tenantId));
 
-        connection.RotateCredential(new ProviderCredential(ciphertext), DateTimeOffset.UtcNow);
+        connection.RotateCredential(new ProviderCredential(ciphertext), SeedClock.Now(services));
         await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         services.GetRequiredService<ILoggerFactory>()

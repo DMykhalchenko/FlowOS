@@ -22,7 +22,7 @@ namespace FlowOS.Web.Seeding;
 // Idempotent: skips entirely if the demo-s1 tenant already exists.
 internal sealed class DemoStudentFirstContactScenario : ISeedScenario
 {
-    private const string TenantSlug = "demo-s1";
+    internal const string TenantSlug = "demo-s1";
     public const string StudentEmail = "s1.student@demo.flowos.ua";
     public const string TeacherEmail = "s1.teacher@demo.flowos.ua";
     public const string DemoPassword = "Demo!S1#2026";
@@ -91,7 +91,7 @@ internal sealed class DemoStudentFirstContactScenario : ISeedScenario
             .ConfigureAwait(false);
 
         // Future open slot — student discovers and books during walkthrough.
-        var now = DateTimeOffset.UtcNow;
+        var now = SeedClock.Now(services);
         var slotDto = await services.GetRequiredService<CreateScheduleSlotHandler>()
             .HandleAsync(new CreateScheduleSlotCommand(
                 tenantId,

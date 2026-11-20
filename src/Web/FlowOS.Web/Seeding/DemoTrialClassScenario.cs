@@ -41,7 +41,7 @@ namespace FlowOS.Web.Seeding;
 // Idempotent: skips entirely if the demo-s10 tenant already exists.
 internal sealed class DemoTrialClassScenario : ISeedScenario
 {
-    private const string TenantSlug = "demo-s10";
+    internal const string TenantSlug = "demo-s10";
     public const string HostEmail = "s10.host@demo.flowos.ua";
     public const string NewcomerStudentEmail = "s10.student.newcomer@demo.flowos.ua";
     public const string ReturningStudentEmail = "s10.student.returning@demo.flowos.ua";
@@ -99,7 +99,7 @@ internal sealed class DemoTrialClassScenario : ISeedScenario
 
         await SeedPaymentsSetupAsync(services, tenantId, host.Id, cancellationToken).ConfigureAwait(false);
 
-        var now = DateTimeOffset.UtcNow;
+        var now = SeedClock.Now(services);
 
         // The returning student's disqualifying class comes FIRST in the schedule but is still in the
         // FUTURE, and that is unavoidable rather than sloppy: Booking.Create refuses `nowUtc >=

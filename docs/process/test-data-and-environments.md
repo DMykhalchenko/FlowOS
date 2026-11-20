@@ -114,6 +114,27 @@ recognised and stay silent, which is why production (which sets nothing) cannot 
 | `demo-teacher-*`, `demo-host-*`, `demo-student-*` (S1–S8) | One tenant per verification scenario (`demo-s1`…`demo-s8`) with the exact actors/trust state each S-walkthrough needs, plus a single fixed-offset slot. See `docs/product/verification-scenarios-and-quality-matrix.md` (TRC-VERIFY-SCENARIOS-001). |
 | `demo-studios-with-schedule` | **Four** fully-configured studios (`demo-flow-kyiv`, `demo-prana-lviv`, `demo-sunrise-odesa`, `demo-lotus-dnipro`) — each with a host/practitioner, disciplines, a hall, an instructor, and a **month (~35 days)** of booking-open slots created as weekly `CreateSlotSeries` series (≈15–21 slots/studio). The believable demo stack (#1801). Idempotent per studio slug. |
 
+## Stand states — role × state (FlowOS#11048)
+
+A **stand state** is what a person walks to check one thing: a named unit with a role (`host`, `teacher`, `student`, `stand`), a one-line summary, the scenarios that provide its data, and the spaces and accounts those scenarios own. The catalogue is `src/Web/FlowOS.Web/Seeding/StandCatalog.cs`; `StandCatalogTests` holds it (every scenario is in exactly one state or named cross-cutting; every name is real; no two states claim the same space or account; a profile selects nothing the catalogue does not place; no scenario builds a date from a literal year).
+
+| Role | States with data today | Declared, data built in layer 2 of #11048 |
+|---|---|---|
+| host | `host-first-day`, `host-filling`, `host-membership-consumption`, `host-trial-class`, `host-clients`, `host-learning-plans`, `host-collaborations`, `host-bookable-stand`, `host-studios-with-schedule`, `host-reference-syntez`, `host-content-hub` | `host-evening-with-a-full-room`, `host-debts-and-refunds` |
+| teacher | `teacher-activation`, `teacher-pre-host`, `teacher-solo-regular-cycle`, `teacher-rents-a-room` | |
+| student | `student-new`, `student-returning` | `student-membership-ending`, `student-debt`, `student-google-sign-in-without-a-phone` |
+| stand | `stand-verification`, `stand-mockups`, `stand-help-capture` | |
+
+`demo-synthetic-phones` belongs to no state: it confirms the synthetic phone of every account the others made. `verification-stand-relations` (state `stand-verification`) is registered but selected by no profile today, so a boot never runs it (FlowOS#10657); `StandCatalog.InNoProfile` names it and the guard holds that list true.
+
+**What is planned on top of the catalogue** (the layers of #11048 and flowos-ops#2902): a reset that creates a new generation of a state instead of deleting rows, a lock so one agent holds a state at a time, a temporary state per agent session, the first prod-like state, the help-article capture reading its person from a state, and the demo stand on the same catalogue. Until they land a state is seeded once by its profile, as before. **Staging data is changed through the product or taken from a state — never by an SQL `INSERT`/`UPDATE`** (`AGENTS.md` → *Production*).
+
+### Add a state
+
+1. Add the scenario (below) or reuse one; add its name to a profile.
+2. Add a `StandState` to `StandCatalog.All` with the scenarios, and the spaces and accounts by reference to the scenario's constants (`internal const`), never as copied strings.
+3. `dotnet test tests/Unit/FlowOS.Tests.Unit.Web.Account --filter FullyQualifiedName~StandCatalogTests`.
+
 ### Run it
 
 ```sh
@@ -135,6 +156,7 @@ See [deployment → Demo](../architecture/deployment.md#demo).
 2. Register it: `builder.Services.AddScoped<ISeedScenario, YourScenario>();`.
 3. Add its name to the relevant profile in `SeedProfile.ScenariosFor`.
 4. Add a unit test (idempotency / selection) and, if it touches persistence, an integration test.
+5. Place it in a stand state (`StandCatalog`, above): `StandCatalogTests` fails for a scenario that belongs to none.
 
 ## The reference tenant's own facts live in configuration, not in the repository
 

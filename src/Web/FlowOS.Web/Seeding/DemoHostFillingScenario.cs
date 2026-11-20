@@ -25,7 +25,7 @@ namespace FlowOS.Web.Seeding;
 // Idempotent: skips entirely if the demo-s8 tenant already exists.
 internal sealed class DemoHostFillingScenario : ISeedScenario
 {
-    private const string TenantSlug = "demo-s8";
+    internal const string TenantSlug = "demo-s8";
     public const string HostEmail = "s8.host@demo.flowos.ua";
     public const string PractitionerEmail = "s8.practitioner@demo.flowos.ua";
     public const string DemoPassword = "Demo!S8#2026";
@@ -105,7 +105,7 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
             .ConfigureAwait(false);
 
         // Published slot — the practitioner can claim it during the walkthrough.
-        var now = DateTimeOffset.UtcNow;
+        var now = SeedClock.Now(services);
         var slotDto = await services.GetRequiredService<CreateScheduleSlotHandler>()
             .HandleAsync(new CreateScheduleSlotCommand(
                 tenantId,

@@ -40,7 +40,7 @@ internal sealed class VerificationStandMembershipsScenario : ISeedScenario
         if (await clients.FindByEmailAsync(tenantId, ActiveClientEmail, cancellationToken).ConfigureAwait(false) is not null)
             return;
 
-        var now = (services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        var now = SeedClock.Now(services);
         var createClient = services.GetRequiredService<CreateClientHandler>();
         var createMembership = services.GetRequiredService<CreateMembershipHandler>();
 

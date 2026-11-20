@@ -54,7 +54,7 @@ internal sealed class VerificationStandExtrasScenario : ISeedScenario
     private static async Task EnsureUpcomingPricedClassAsync(
         IServiceProvider services, PlatformActorId teacher, CancellationToken cancellationToken)
     {
-        var now = (services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        var now = SeedClock.Now(services);
         var upcoming = await services.GetRequiredService<IScheduleSlotRepository>()
             .GetOwnedOrLedInWindowAsync(teacher, [], now, now.AddDays(30), cancellationToken).ConfigureAwait(false);
         if (upcoming.Count > 0)

@@ -47,7 +47,7 @@ internal sealed class VerificationStandRelationsScenario : ISeedScenario
             return;
 
         var tenantId = new TenantId(tenant.Id.Value);
-        var now = (services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        var now = SeedClock.Now(services);
 
         await EnsureFollowerAsync(services, tenantId, new PlatformActorId(teacher.Id), cancellationToken).ConfigureAwait(false);
         await EnsureOwnerBookedAsync(services, tenantId, new PlatformActorId(host.Id), now, cancellationToken).ConfigureAwait(false);

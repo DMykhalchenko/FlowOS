@@ -17,7 +17,7 @@ namespace FlowOS.Web.Seeding;
 // Idempotent: skips entirely if the demo-collab tenant already exists.
 internal sealed class DemoCollaborationScenario : ISeedScenario
 {
-    private const string TenantSlug = "demo-collab";
+    internal const string TenantSlug = "demo-collab";
     public const string HostEmail = "collab.host@demo.flowos.ua";
     public const string ActiveTeacherEmail = "collab.active@demo.flowos.ua";
     public const string InvitedTeacherEmail = "collab.invited@demo.flowos.ua";

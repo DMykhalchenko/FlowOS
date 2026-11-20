@@ -32,7 +32,7 @@ namespace FlowOS.Web.Seeding;
 // by the same path, so the landlord's books keep a currently-owed row.
 internal sealed class DemoHotelingScenario : ISeedScenario
 {
-    private const string TenantSlug = "demo-hoteling";
+    internal const string TenantSlug = "demo-hoteling";
     private const long RatePerClassKopecks = 30_000;
     private const int ClassesPerRenter = 3;
     private const int UpcomingWindowDays = 30;
@@ -72,7 +72,7 @@ internal sealed class DemoHotelingScenario : ISeedScenario
         await DemoPeople.EnsureHostOnRosterAsync(services, tenantId, HostEmail, SeedImages.TeacherAvatars[1], cancellationToken)
             .ConfigureAwait(false);
 
-        var now = DateTimeOffset.UtcNow;
+        var now = SeedClock.Now(services);
         // Midnight UTC built explicitly: `.Date` on a DateTimeOffset hands back an unspecified-kind DateTime,
         // and converting that back stamps the HOST's offset on it, which Npgsql refuses to write.
         var today = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
@@ -172,7 +172,7 @@ internal sealed class DemoHotelingScenario : ISeedScenario
             return;
 
         var actor = new PlatformActorId(renter.Id);
-        var now = DateTimeOffset.UtcNow;
+        var now = SeedClock.Now(services);
         var upcoming = await services.GetRequiredService<IScheduleSlotRepository>()
             .GetOwnedOrLedInWindowAsync(actor, [], now, now.AddDays(UpcomingWindowDays), cancellationToken)
             .ConfigureAwait(false);

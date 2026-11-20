@@ -20,7 +20,7 @@ namespace FlowOS.Web.Seeding;
 // Idempotent: skips entirely if the demo-s6 tenant already exists.
 internal sealed class DemoTeacherPreHostScenario : ISeedScenario
 {
-    private const string TenantSlug = "demo-s6";
+    internal const string TenantSlug = "demo-s6";
     public const string TeacherEmail = "s6.teacher@demo.flowos.ua";
     public const string DemoPassword = "Demo!S6#2026";
 

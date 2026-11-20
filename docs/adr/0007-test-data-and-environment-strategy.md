@@ -99,6 +99,16 @@ layer permitted to span modules, like the existing cross-module adapters:
 | Staging | prod-like | Default intent: no synthetic seed (or a single smoke tenant); migration validation. **Temporary exception (#1801):** `compose.staging.yaml` sets `FLOWOS_SEED_PROFILE=demo` so staging carries the demo studios for stakeholder demos until a dedicated demo stand exists — revert to no-seed once the demo moves off staging. Production stays hard-disabled regardless (`SeedRunner` throws). |
 | Production | live | seeding **hard-disabled** |
 
+### 8. Stand states: a catalogue, reset by generation, take by one agent (amendment, 2026-11-20, FlowOS#11048)
+
+Seeding by scenario kept a stand alive but not honest: a scenario skips when its space exists, so a state is never rebuilt; data for a manual check is added by hand and its derived rows (action items, outbox, disclosures) outlive it; and nothing says which states exist, so a bug found on prod could not be reproduced on staging (FlowOS#11044, the phones of one studio). This amendment adds three rules on top of sections 1 and 6, which stay as they are.
+
+1. **A stand state is a named unit: role × state.** The catalogue (`src/Web/FlowOS.Web/Seeding/StandCatalog.cs`) names every state, says which role walks it, lists the scenarios that provide its data and the spaces and accounts those scenarios own. Every scenario is in exactly one state, or is named cross-cutting with its reason; `StandCatalogTests` fails when one is not. A state whose data does not exist yet is declared with the layer that builds it and is not taken or reset until then. Dates in states are relative to today, read from the clock the host was built with (`SeedClock`), never from a literal year or a direct wall-clock read.
+2. **Reset is a new generation, never a delete.** A reset creates a fresh space and fresh accounts with a new suffix; the old generation is hidden and purged on a schedule, by a worker that also removes the derived rows. There is no point delete in the database. It exists on staging and demo only, and not at all in Production. (Built in the layers after the catalogue; this section states the rule they implement.)
+3. **A state is taken by one agent, atomically, and only its holder resets it.** The lock lives in the daemon, like `TakenBy`, so another agent is refused by the machine and not by the chat; a session may also have a temporary state of its own. (flowos-ops#2902.)
+
+**No SQL `INSERT` or `UPDATE` on staging**, and none for a "throwaway" check: a state to verify on comes from the catalogue or from the app's own commands. A read-only `SELECT` stays fine. The reason and the measured case are in `.claude/rules/learned-gotchas.md`; the rule itself is in `AGENTS.md` → *Production* (owner `core-edit:ok`, 2026-11-20).
+
 ## Considered Options
 
 | Option | Verdict |

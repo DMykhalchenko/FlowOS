@@ -17,7 +17,7 @@ namespace FlowOS.Web.Seeding;
 // Idempotent: skips entirely if the demo-crm tenant already exists.
 internal sealed class DemoStudioClientsScenario : ISeedScenario
 {
-    private const string TenantSlug = "demo-crm";
+    internal const string TenantSlug = "demo-crm";
     public const string HostEmail = "crm.host@demo.flowos.ua";
     public const string UnlimitedClientEmail = "crm.unlimited@demo.flowos.ua";
     public const string CountedClientEmail = "crm.counted@demo.flowos.ua";
@@ -63,7 +63,7 @@ internal sealed class DemoStudioClientsScenario : ISeedScenario
             .ConfigureAwait(false);
         await DemoPeople.TopUpStudioClassesAsync(services, tenantId, instructor, Classes, cancellationToken).ConfigureAwait(false);
 
-        var now = DateTimeOffset.UtcNow;
+        var now = SeedClock.Now(services);
         var createMembership = services.GetRequiredService<CreateMembershipHandler>();
 
         var unlimitedActor = await DemoPeople.CreateStudentAsync(

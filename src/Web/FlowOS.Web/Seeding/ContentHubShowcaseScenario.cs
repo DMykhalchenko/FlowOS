@@ -18,7 +18,7 @@ namespace FlowOS.Web.Seeding;
 /// </summary>
 internal sealed class ContentHubShowcaseScenario : ISeedScenario
 {
-    private const string DemoTenantSlug = "demo-studio";
+    internal const string DemoTenantSlug = "demo-studio";
 
     public string Name => "content-hub-showcase";
 
@@ -35,7 +35,7 @@ internal sealed class ContentHubShowcaseScenario : ISeedScenario
             services, tenantId, "Demo Studio", DemoTenantSlug, cancellationToken).ConfigureAwait(false);
 
         var faker = new Faker("en") { Random = new Randomizer(20260101) };
-        var now = DateTimeOffset.UtcNow;
+        var now = SeedClock.Now(services);
         var pages = new[]
         {
             ("about", "About Demo Studio"),
