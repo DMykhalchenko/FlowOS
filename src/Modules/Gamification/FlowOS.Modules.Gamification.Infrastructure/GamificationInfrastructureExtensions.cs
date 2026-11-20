@@ -67,6 +67,8 @@ public static class GamificationInfrastructureExtensions
 
         // DEC-137 §4 — the account merge's step and the emptiness probe for the person references this module holds.
         services.AddScoped<MoveGamificationOnMergeHandler>();
+        services.AddScoped<IGamificationClientMergeStore, GamificationClientMergeStore>();
+        services.AddScoped<MoveGamificationOnClientsMergedHandler>();
         services.AddScoped<IEmptinessProbe, GamificationActorEmptinessProbe>();
 
         return services;

@@ -8,14 +8,19 @@ namespace FlowOS.Modules.LearningPaths.Application.Commands;
 
 public sealed record MoveEnrollmentsOnClientsMergedCommand(TenantId TenantId, Guid SurvivorClientId, Guid RetiredClientId);
 
-public sealed record MoveEnrollmentsOnClientsMergedResult(int Moved, int Skipped);
+public sealed record MoveEnrollmentsOnClientsMergedResult(int Moved, int Closed);
 
 // #7486 / DEC-277 item 5 — this module's step of the host's merge of two clients: every enrolment of the retired client in a plan of THIS studio
-// moves onto the survivor. One person must not be Active in one plan twice (FindActiveAsync answers one row), so when the survivor already has
-// an Active enrolment in the same plan the retired one is SKIPPED and keeps the retired id — the survivor's wins, the same trade the account-merge
-// step makes. It is deliberately not withdrawn: Withdraw raises EnrollmentWithdrawn, which reverses the points of that enrolment, and whether the
-// merged person loses them is a product choice nobody has made (to settle with the owner together with the gamification step).
-// Re-runnable: it reads the retired client's enrolments fresh; a skipped one is read again and skipped again.
+// moves onto the survivor. One person must not be Active in one plan twice (FindActiveAsync answers one row), so when the survivor already has an Active
+// enrolment in the same plan the retired one is CLOSED (withdrawn) and stays on the retired client — the owner's rule of 20.11: the survivor's enrolment stays, the
+// duplicate is closed, and what it earned is kept (the gamification step moves the points to the survivor FIRST).
+//
+// The order is load-bearing, twice. Withdraw raises EnrollmentWithdrawn, whose consumer gives back the points of the enrolment under the subject the event NAMES:
+// (1) this step runs after MoveGamificationOnClientsMergedHandler, so the points are already the survivor's and nothing is found under the retired client;
+// (2) the duplicate is withdrawn while it is still the retired client's and is NOT moved afterwards — moved first, the event would name the survivor and the
+// consumer would reverse the points of the enrolment the person keeps.
+// Re-runnable: it reads the retired client's enrolments fresh. A closed duplicate is no longer Active, so a redelivery does not close it twice — it moves it to the
+// survivor as history, which is safe because the withdrawal event it raised has already named the retired client.
 public sealed class MoveEnrollmentsOnClientsMergedHandler
 {
     private readonly IEnrollmentRepository _enrollments;
@@ -36,21 +41,21 @@ public sealed class MoveEnrollmentsOnClientsMergedHandler
 
         var survivor = EnrollmentSubject.OfClient(command.SurvivorClientId);
         var now = _clock.GetUtcNow();
-        var skipped = 0;
+        var closed = 0;
         foreach (var enrollment in rows)
         {
             if (enrollment.Status == EnrollmentStatus.Active
                 && await _enrollments.FindActiveAsync(enrollment.LearningPathId, survivor, cancellationToken).ConfigureAwait(false) is not null)
             {
-                skipped++;
+                enrollment.Withdraw(now);
+                closed++;
                 continue;
             }
 
             enrollment.MoveClientOnMerge(command.RetiredClientId, command.SurvivorClientId, now);
         }
 
-        if (skipped < rows.Count)
-            await _enrollments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return new MoveEnrollmentsOnClientsMergedResult(rows.Count - skipped, skipped);
+        await _enrollments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new MoveEnrollmentsOnClientsMergedResult(rows.Count - closed, closed);
     }
 }

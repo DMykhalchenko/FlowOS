@@ -17,6 +17,9 @@ using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Gamification.Application.Commands;
+using FlowOS.Modules.Gamification.Application.Queries;
+using FlowOS.Modules.Gamification.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Application.Commands;
 using FlowOS.Modules.LearningPaths.Application.Queries;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
@@ -81,6 +84,12 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         var actionItems = Substitute.For<IActionItemRepository>();
         actionItems.GetByRecipientAcrossTenantsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<ActionItem>)[]);
 
+        var gamificationStore = Substitute.For<IGamificationClientMergeStore>();
+        gamificationStore.GetAchievementsOfClientAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<Achievement>)[]);
+        gamificationStore.GetPointsOfClientAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PointTransaction>)[]);
+        gamificationStore.GetGrantsOfClientAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<RewardGrant>)[]);
+        gamificationStore.GetVisitsOfClientAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<AttendedVisit>)[]);
+
         var services = new ServiceCollection();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(bookings);
@@ -91,6 +100,11 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         services.AddSingleton(payments);
         services.AddSingleton(cards);
         services.AddSingleton(shopOrders);
+        services.AddSingleton(gamificationStore);
+        services.AddSingleton(Substitute.For<IAchievementRepository>());
+        services.AddSingleton(Substitute.For<IPointTransactionRepository>());
+        services.AddSingleton(Substitute.For<IRewardGrantRepository>());
+        services.AddSingleton(Substitute.For<IAttendedVisitRepository>());
         services.AddSingleton(enrollments);
         services.AddSingleton(subjects);
         services.AddSingleton(undelivered);
@@ -101,6 +115,7 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         services.AddScoped<RepointPaymentRecordsOnClientsMergedHandler>();
         services.AddScoped<MoveShopOrdersOnClientsMergedHandler>();
         services.AddScoped<MoveEnrollmentsOnClientsMergedHandler>();
+        services.AddScoped<MoveGamificationOnClientsMergedHandler>();
         services.AddScoped<MoveNotificationRecordsOnClientsMergedHandler>();
         await using var provider = services.BuildServiceProvider();
 
@@ -118,6 +133,13 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         await subjects.Received().GetBySubjectClientAsync(Tenant, Retired.Value, Arg.Any<int>(), Arg.Any<CancellationToken>());
         await undelivered.Received(1).GetUndeliveredByRecipientAsync(Tenant, RecipientRef.ForClient(Retired.Value).ToString(), Arg.Any<int>(), Arg.Any<CancellationToken>());
         await actionItems.Received(1).GetByRecipientAcrossTenantsAsync(RecipientRef.ForClient(Retired.Value).ToString(), Arg.Any<CancellationToken>());
+        await gamificationStore.Received(1).GetPointsOfClientAsync(Tenant, Retired.Value, Arg.Any<CancellationToken>());
+        // The order the points reversal depends on: the points are moved BEFORE a duplicate enrolment is withdrawn.
+        Received.InOrder(() =>
+        {
+            gamificationStore.GetPointsOfClientAsync(Tenant, Retired.Value, Arg.Any<CancellationToken>());
+            enrollments.GetBySubjectAsync(PlanOwner.Studio(Tenant), EnrollmentSubject.OfClient(Retired.Value), Arg.Any<CancellationToken>());
+        });
         await enrollments.Received(1).GetBySubjectAsync(PlanOwner.Studio(Tenant), EnrollmentSubject.OfClient(Retired.Value), Arg.Any<CancellationToken>());
     }
 

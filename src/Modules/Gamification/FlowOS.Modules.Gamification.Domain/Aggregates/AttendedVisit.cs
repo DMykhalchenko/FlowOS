@@ -116,6 +116,17 @@ public sealed class AttendedVisit : INullableTenantOwned
         return true;
     }
 
+    // #7486 / DEC-277 item 5 — see Achievement.MoveClientOnMerge. The key names the subject, so it follows it, as in MoveSubjectOnMerge.
+    public bool MoveClientOnMerge(Guid retiredClientId, Guid survivorClientId)
+    {
+        if (SubjectKind != GamificationSubjectKind.Client || SubjectId != retiredClientId)
+            return false;
+
+        SubjectId = survivorClientId;
+        Source = SourceOf(OccurrenceId, Subject);
+        return true;
+    }
+
     // A teacher's own class stays theirs under the survivor; a studio owner sharing the Guid is not this person.
     public bool MoveOwnerOnMerge(PlatformActorId retired, PlatformActorId survivor)
     {

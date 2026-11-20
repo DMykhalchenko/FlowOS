@@ -9,7 +9,7 @@ using Xunit;
 namespace FlowOS.Tests.Unit.LearningPaths.Application;
 
 // #7486 / DEC-277 item 5 — this module's step of the host's merge of two clients: every enrolment of the retired client in a plan of THIS studio moves
-// onto the survivor; when the survivor is already Active in the same plan, the retired one is skipped (never withdrawn: Withdraw reverses points).
+// onto the survivor; when the survivor is already Active in the same plan, the retired one is closed on the retired client (the owner's rule of 20.11) — and only after the points moved.
 public sealed class MoveEnrollmentsOnClientsMergedHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
@@ -52,7 +52,7 @@ public sealed class MoveEnrollmentsOnClientsMergedHandlerTests
     }
 
     [Fact]
-    public async Task WhenTheSurvivorIsAlreadyActiveInThePlan_TheRetiredEnrolmentIsSkipped_AndRaisesNoWithdrawal()
+    public async Task WhenTheSurvivorIsAlreadyActiveInThePlan_TheRetiredEnrolmentIsClosedOnTheRetiredClient_NotMoved()
     {
         var path = PublishedPath(Tenant);
         var theirs = Enrollment.Enrol(path, EnrollmentSubject.OfClient(SurvivorId), Now);
@@ -63,10 +63,29 @@ public sealed class MoveEnrollmentsOnClientsMergedHandlerTests
 
         Assert.Equal(new MoveEnrollmentsOnClientsMergedResult(0, 1), result);
         Assert.Equal(EnrollmentStatus.Active, theirs.Status);
-        Assert.Equal(EnrollmentStatus.Active, retired.Status);
+        Assert.Equal(EnrollmentStatus.Withdrawn, retired.Status);
+        // Not moved: the withdrawal event names the subject at the moment it is raised, and its consumer gives back the points under THAT subject. Withdrawn while still the
+        // retired client's, it names the retired client — where the points no longer are (the gamification step ran first) — so the person keeps them.
         Assert.Equal(EnrollmentSubject.OfClient(RetiredId), retired.Subject);
-        // EnrollmentWithdrawn has a consumer that reverses the enrolment's points — the merge must not raise it.
-        Assert.DoesNotContain(retired.DomainEvents, e => e is EnrollmentWithdrawn);
+        var withdrawn = Assert.Single(retired.DomainEvents.OfType<EnrollmentWithdrawn>());
+        Assert.Equal(EnrollmentSubject.OfClient(RetiredId), withdrawn.Subject);
+    }
+
+    // A redelivery finds the closed duplicate (no longer Active) and moves it as history; the event it raised has already named the retired client.
+    [Fact]
+    public async Task ARedelivery_MovesTheAlreadyClosedDuplicateAsHistory_AndClosesNothingTwice()
+    {
+        var path = PublishedPath(Tenant);
+        var theirs = Enrollment.Enrol(path, EnrollmentSubject.OfClient(SurvivorId), Now);
+        var retired = Enrollment.Enrol(path, EnrollmentSubject.OfClient(RetiredId), Now);
+        var handler = new MoveEnrollmentsOnClientsMergedHandler(new FakeEnrollmentRepository(theirs, retired), new FixedClock());
+
+        await handler.HandleAsync(Merge(Tenant), CancellationToken.None);
+        var second = await handler.HandleAsync(Merge(Tenant), CancellationToken.None);
+
+        Assert.Equal(new MoveEnrollmentsOnClientsMergedResult(1, 0), second);
+        Assert.Single(retired.DomainEvents.OfType<EnrollmentWithdrawn>());
+        Assert.Equal(EnrollmentSubject.OfClient(SurvivorId), retired.Subject);
     }
 
     [Fact]
