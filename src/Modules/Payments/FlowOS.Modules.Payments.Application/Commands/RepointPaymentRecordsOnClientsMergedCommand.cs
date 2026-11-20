@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Payments.Application.Commands;
+
+public sealed record RepointPaymentRecordsOnClientsMergedCommand(TenantId TenantId, Guid SurvivorClientId, Guid RetiredClientId);
+
+public sealed record RepointPaymentRecordsOnClientsMergedResult(int Orders, int Payments, int StoredMethods);
+
+// #7486 / DEC-277 item 5 — this module's step of the host's merge of two CRM clients, beside RepointPaymentRecordsOnMergeHandler (the operator's
+// ACCOUNT merge, a different identity space). Every order, settlement row and card on file billed under the retired client moves onto the
+// survivor; only the payer reference changes, so the studio's ledger keeps every amount and status. Re-runnable: it reads the retired client's rows fresh.
+// The books are cut to this tenant — GetByClientAsync is platform-wide, and a CRM client id belongs to one studio only by the id's own uniqueness, which
+// is the wrong thing to rest a rewrite of someone's ledger on.
+//
+// A card the survivor already holds (same provider, same token hash, both active) cannot be moved as active — the filtered unique index would refuse
+// it, and two copies of one card help nobody — so the retired copy is revoked first and its row moves as an audit record.
+public sealed class RepointPaymentRecordsOnClientsMergedHandler
+{
+    private readonly IOrderRepository _orders;
+    private readonly IPaymentRepository _payments;
+    private readonly IStoredPaymentMethodRepository _methods;
+    private readonly TimeProvider _clock;
+
+    public RepointPaymentRecordsOnClientsMergedHandler(
+        IOrderRepository orders, IPaymentRepository payments, IStoredPaymentMethodRepository methods, TimeProvider clock)
+    {
+        _orders = orders;
+        _payments = payments;
+        _methods = methods;
+        _clock = clock;
+    }
+
+    public async Task<RepointPaymentRecordsOnClientsMergedResult> HandleAsync(RepointPaymentRecordsOnClientsMergedCommand command, CancellationToken cancellationToken)
+    {
+        var retired = PaymentClientId.ForCrmClient(command.RetiredClientId);
+        var survivor = PaymentClientId.ForCrmClient(command.SurvivorClientId);
+        var now = _clock.GetUtcNow();
+
+        var orders = (await _orders.GetByClientAsync(retired, cancellationToken).ConfigureAwait(false))
+            .Where(o => o.TenantId == command.TenantId).ToList();
+        foreach (var order in orders)
+            order.RepointClientOnMerge(survivor, now);
+        if (orders.Count > 0)
+            await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        var payments = (await _payments.GetByClientAsync(retired, cancellationToken).ConfigureAwait(false))
+            .Where(p => p.TenantId == command.TenantId).ToList();
+        foreach (var payment in payments)
+            payment.RepointClientOnMerge(survivor, now);
+        if (payments.Count > 0)
+            await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        var methods = await _methods.GetByClientAsync(command.TenantId, retired, cancellationToken).ConfigureAwait(false);
+        if (methods.Count > 0)
+        {
+            var held = await _methods.GetByClientAsync(command.TenantId, survivor, cancellationToken).ConfigureAwait(false);
+            foreach (var method in methods)
+            {
+                if (method.Status == StoredPaymentMethodStatus.Active
+                    && held.Any(h => h.Status == StoredPaymentMethodStatus.Active && h.Provider == method.Provider && h.TokenHash == method.TokenHash))
+                    method.Revoke(now);
+                method.RepointClientOnMerge(survivor, now);
+            }
+
+            await _methods.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return new RepointPaymentRecordsOnClientsMergedResult(orders.Count, payments.Count, methods.Count);
+    }
+}
