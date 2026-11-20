@@ -238,20 +238,20 @@ def run():
             hook("--prompt", {"session_id": "x"}).returncode == 0,
         )
 
-    # --- the living layer's contract
+    # --- the living layer's contract (the always-loaded files)
     rules = Path(__file__).resolve().parents[1] / "rules"
-    living = rules / "learned-gotchas.md"
-    check("learned-gotchas.md exists", living.exists())
-    if living.exists():
-        text = living.read_text(encoding="utf-8")
-        check(
-            "learned-gotchas.md is always loaded (no `paths:` scope)",
-            "paths:" not in text.split("---")[1] if text.startswith("---") else True,
-        )
-        check(
-            "learned-gotchas.md stays under its 8 KB cap",
-            len(text.encode("utf-8")) <= 8192,
-        )
+    for name in ("learned-gotchas.md", "learned-patterns.md"):
+        living = rules / name
+        check(f"{name} exists", living.exists())
+        if living.exists():
+            text = living.read_text(encoding="utf-8")
+            check(
+                f"{name} is always loaded (no `paths:` scope)",
+                "paths:" not in text.split("---")[1]
+                if text.startswith("---")
+                else True,
+            )
+            check(f"{name} stays under its 8 KB cap", len(text.encode("utf-8")) <= 8192)
 
     print(f"{'FAILED' if failures else 'OK'}: {len(failures)} failure(s)")
     return 1 if failures else 0

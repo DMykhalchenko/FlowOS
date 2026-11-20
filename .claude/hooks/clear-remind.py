@@ -74,7 +74,9 @@ _MESSAGE = (
     "A fresh session re-reads a small context; a long-running one re-reads its whole "
     "accumulated context on every tool call — that cache-read is ~98% of token spend "
     "(the session-bootstrap usage line shows the running total). /clear is yours to run — "
-    "not automatic — so it only happens if you do it here."
+    "not automatic — so it only happens if you do it here. Before you do: write the hand-off "
+    '(`python3 .claude/hooks/handoff.py write --next "<one line>"`), take the closed ticket out of '
+    "MEMORY.md and put what you learned under `## Recent Findings` (docs/process/memory-hygiene.md)."
 )
 
 # ── the number the nudge is arguing from (FlowOS#3280 -> flowos-ops#956) ─────────────────────
