@@ -70,6 +70,7 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<GetOverSettledOrdersQueryHandler>();
         // #6293 — the Teacher facet's payee-scoped twins of the three tenant-scoped handlers above.
         services.AddScoped<GetPayeePaymentsInWindowQueryHandler>();
+        services.AddScoped<GetPersonPaymentsQueryHandler>();
         services.AddScoped<GetOutstandingOrdersByPayeeInWindowQueryHandler>();
         services.AddScoped<GetOverSettledOrdersByPayeeQueryHandler>();
         // #5797 — the retroactive half of #5739, invoked lazily from the Web-layer read path.

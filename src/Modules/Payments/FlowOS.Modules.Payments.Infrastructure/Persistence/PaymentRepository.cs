@@ -223,6 +223,22 @@ public sealed class PaymentRepository : IPaymentRepository
             .Where(p => p.ClientId == clientId)
             .ToListAsync(cancellationToken);
 
+    // #11061 — a person's rows: the client kind is matched WITH the id (a CRM client and a platform actor are both Guids), and the list holds plain Guids because a Contains over the
+    // converted value object translates only against a real database. The payee is read through the order, as GetByPayeeInWindowAsync does.
+    public async Task<IReadOnlyList<PersonSettlement>> GetByPersonAsync(
+        Guid personActorId, IReadOnlyCollection<Guid> crmClientIds, CancellationToken cancellationToken)
+    {
+        var crmIds = crmClientIds.ToList();
+        var rows = await _db.Payments
+            .Join(_db.Orders, payment => payment.OrderId, order => order.Id, (payment, order) => new { payment, order })
+            .Where(x => (x.payment.ClientId.Kind == PaymentClientKind.CrmClient && crmIds.Contains(x.payment.ClientId.Value))
+                     || (x.payment.ClientId.Kind == PaymentClientKind.PlatformActor && x.payment.ClientId.Value == personActorId))
+            .Select(x => new { x.payment, PayeeKind = x.order.Payee.Kind, PayeeId = x.order.Payee.Id })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return rows.Select(r => new PersonSettlement(r.payment, r.PayeeKind, r.PayeeId)).ToList();
+    }
+
     // #6293 — same join shape as CountBlockingPendingForPayeeAsync above: a Payment row carries only a
     // tenant, so "this payee's payments" has to be asked through the order it settles. Fluent Join, not
     // query syntax: this method's own parameters are named `from`/`to`, and `from` is also the query
