@@ -39,6 +39,7 @@ CORE_FILES = (
     ".claude/settings.json",
     ".claude/hooks/core-guard.py",
     ".claude/hooks/core-guard.sh",
+    ".claude/hooks/harness_turn.py",
 )
 CORE_DIRS = (".claude/skills/", ".claude/agents/")
 
@@ -57,7 +58,7 @@ _WRITE_ANYWHERE = re.compile(
 _COPY = re.compile(r"\b(?:cp|mv|install|rsync)\b")
 _REDIRECT_TO = re.compile(r"(?<![0-9&])>>?\s*['\"]?([^\s'\"`;|&<>()]+)")
 _PATHLIKE = re.compile(
-    r"""(?<![\w./-])((?:[\w./~-]*/)?(?:AGENTS\.md|CLAUDE\.md|\.claude/(?:settings\.json|hooks/core-guard\.(?:py|sh)|(?:skills|agents)/[^\s'"`;|&<>()]+)))(?![\w.-])"""
+    r"""(?<![\w./-])((?:[\w./~-]*/)?(?:AGENTS\.md|CLAUDE\.md|\.claude/(?:settings\.json|hooks/(?:core-guard\.(?:py|sh)|harness_turn\.py)|(?:skills|agents)/[^\s'"`;|&<>()]+)))(?![\w.-])"""
 )
 
 
@@ -187,15 +188,16 @@ def bash_main(payload, root):
     return 2
 
 
-# Markers of a harness-injected turn (a background-task or Monitor notification). Measured 2026-11-20,
-# Claude Code 2.1.318 (flowos-ops#2886): such turns DO reach UserPromptSubmit, so «only the user's own message
-# gets here» is false — and a Monitor event carries peer-controlled text at the start of its lines. A prompt
-# that wears the wrapper is never a grant or a revoke; unknown is not a yes.
-_HARNESS_TURN = ("<task-notification", "SYSTEM NOTIFICATION", "<event>")
-
-
 def harness_turn(text):
-    return any(marker in text for marker in _HARNESS_TURN)
+    """True for a prompt that wears the harness wrapper (a Monitor or background-task notification), and also
+    when the shared list cannot be loaded: a prompt that cannot be judged is never a grant (flowos-ops#2886)."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from harness_turn import is_harness_turn
+
+        return is_harness_turn(text)
+    except Exception:
+        return True
 
 
 def prompt_main(payload):
