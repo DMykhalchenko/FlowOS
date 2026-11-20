@@ -2999,7 +2999,13 @@
     <value>Причина</value>
   </data>
   <data name="Payments.CreditManualNote" xml:space="preserve">
-    <value>Простір отримав більше, ніж належало за цим замовленням. Якщо різницю вже повернено клієнтові (готівкою в просторі або переказом), запишіть це — переплата зникне з обліку. Зарахувати її як передоплату за наступне замовлення або залишити й записати причину тут поки не можна.</value>
+    <value>Якщо різницю вже повернули клієнтові — готівкою в залі чи переказом, — запишіть це. Зарахувати її в наступне заняття чи залишити з поясненням поки можна лише домовленістю, без кнопки.</value>
+  </data>
+  <data name="Payments.CreditWord" xml:space="preserve">
+    <value>переплата</value>
+  </data>
+  <data name="Payments.ContactLabel" xml:space="preserve">
+    <value>Зв’язатися</value>
   </data>
   <data name="Payments.RecordRefund" xml:space="preserve">
     <value>Записати повернення</value>

@@ -12,47 +12,80 @@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Web.Components
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Scheduling
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
 @inject ShellDockState Dock
 @inject IHostPaymentClient PaymentClient
 @inject ILogger<CreditDetail> Logger
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject StudioTime StudioTime
 @implements IDisposable
 
 <div class="cd-shell">
-    @* FOCUS = the amount collected TWICE, not either individual settlement. *@
-    <header class="cd-hero">
-        <div class="cd-hero-ctx">@(string.IsNullOrWhiteSpace(Credit.Credit.ClientDisplayName) ? AdminLocalizer["Payments.ClientFallback"].Value : Credit.Credit.ClientDisplayName)</div>
-        <h1 class="cd-hero-title">@AdminMoneyDisplay.Format(-Credit.Credit.OutstandingKopecks)</h1>
-        <div class="cd-hero-sub">@PaymentDescriptionFormatter.Localize(Credit.Credit.Description)</div>
+    @* Boards CreditDetail / DeskCreditDetail (D52-D1, layer 4d of #10828): the avatar and the name with the class under it, «Зв'язатися»
+       (phone · e-mail · the client's card, only what the card holds), the amount collected TWICE with «переплата» at the end of the line, the
+       facts, the next-move note. FOCUS = the amount collected twice, not either individual settlement. *@
+    <header class="cd-head">
+        <span class="cd-av" aria-hidden="true">@Initials</span>
+        <span class="cd-head-tx">
+            <h2 class="cd-name">@PayerName</h2>
+            <span class="cd-head-sub">@HeadSub</span>
+        </span>
     </header>
 
-    <div class="cd-rows">
+    @* The reach row resolves by this sheet's OWN fetch (the payer's contact is deliberately not on the feed row, #5698) and appears when it
+       arrives: a glyph that cannot be used is worse than none, so nothing is drawn for a payer without a card. *@
+    @if (_contact is { } contact)
+    {
+        <div class="cd-reach">
+            <span class="cd-reach-tx">@AdminLocalizer["Payments.ContactLabel"]</span>
+            @if (contact.Phone is { } phone)
+            {
+                <a class="cd-reach-btn" href="@($"tel:{phone}")" aria-label="@AdminLocalizer["Payments.CallClient", PayerName]">
+                    <FlowIcon Name="phone" Size="18" />
+                </a>
+            }
+            @if (contact.Email is { } email)
+            {
+                <a class="cd-reach-btn" href="@($"mailto:{email}")" aria-label="@AdminLocalizer["Payments.MailClient", PayerName]">
+                    <FlowIcon Name="mail" Size="18" />
+                </a>
+            }
+            <a class="cd-reach-btn" href="@($"/admin/crm/{contact.ClientId}")" aria-label="@AdminLocalizer["Payments.OpenClientCard", PayerName]">
+                <FlowIcon Name="profile" Size="18" />
+            </a>
+        </div>
+    }
+
+    <div class="cd-amount">
+        <span class="cd-amount-n">@AdminMoneyDisplay.Format(-Credit.Credit.OutstandingKopecks)</span>
+        @* #6726 — the state is ONE outlined badge, wait tone: an overpayment is money owed back and not yet recorded as returned. *@
+        <span class="cd-badge cd-badge--wait" role="status">@AdminLocalizer["Payments.CreditWord"]</span>
+    </div>
+
+    <div class="cd-facts">
         @* #6748 — whose credit this is, only where the list spans studios (a teacher's «Оплати»). *@
         @if (Credit.Credit.StudioName is { Length: > 0 } owningStudio)
         {
-            <div class="cd-row">
-                <span class="cd-row-tx">@AdminLocalizer["Payments.StudioLabel"]</span>
-                <span class="cd-row-rt">@owningStudio</span>
+            <div class="cd-fact">
+                <span class="cd-fact-tx">@AdminLocalizer["Payments.StudioLabel"]</span>
+                <span class="cd-fact-rt">@owningStudio</span>
             </div>
         }
-        <div class="cd-row">
-            <span class="cd-row-tx">@AdminLocalizer["Payments.CreditAccrued"]</span>
-            <span class="cd-row-rt">@AdminMoneyDisplay.Format(Credit.Credit.AmountDueKopecks)</span>
+        <div class="cd-fact">
+            <span class="cd-fact-tx">@AdminLocalizer["Payments.CreditAccrued"]</span>
+            <span class="cd-fact-rt">@AdminMoneyDisplay.Format(Credit.Credit.AmountDueKopecks)</span>
         </div>
-        <div class="cd-row">
-            <span class="cd-row-tx">@AdminLocalizer["Payments.CreditReceived"]</span>
-            <span class="cd-row-rt">@AdminMoneyDisplay.Format(Credit.Credit.SettledKopecks)</span>
+        <div class="cd-fact">
+            <span class="cd-fact-tx">@AdminLocalizer["Payments.CreditReceived"]</span>
+            <span class="cd-fact-rt">@AdminMoneyDisplay.Format(Credit.Credit.SettledKopecks)</span>
         </div>
     </div>
 
-    @* #6726 — the sheet grammar: the state («Переплата») is ONE outlined badge under the last fact, not hero text. *@
-    <div class="cd-badges">
-        <span class="cd-badge cd-badge--wait" role="status">@AdminLocalizer["State.Credit.Overpayment"]</span>
-    </div>
-
-    <p class="cd-note">@AdminLocalizer["Payments.CreditManualNote"]</p>
+    <p class="cd-note" role="note">@AdminLocalizer["Payments.CreditManualNote"]</p>
 
     @if (_notice is not null)
     {
@@ -77,6 +110,30 @@
     private Guid _loadedOrderId;
     private bool _busy;
     private string? _notice;
+    private HostClientContact? _contact;
+
+    private string PayerName => string.IsNullOrWhiteSpace(Credit.Credit.ClientDisplayName) ? AdminLocalizer["Payments.ClientFallback"].Value : Credit.Credit.ClientDisplayName!;
+
+    private string Initials
+    {
+        get
+        {
+            var parts = PayerName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return parts.Length == 0 ? string.Empty : string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+        }
+    }
+
+    // «Вечірня віньяса · ср, 4 жовт.» — the class the order is for and its day in the studio's own time; no day when the class is not known.
+    private string HeadSub
+    {
+        get
+        {
+            var description = PaymentDescriptionFormatter.Localize(Credit.Credit.Description);
+            return Credit.Credit.ClassEndUtc is { } end
+                ? $"{description} · {StudioTime.ToDisplay(end).ToString("ddd, d MMM", CultureInfo.CurrentUICulture)}"
+                : description;
+        }
+    }
 
     protected override void OnParametersSet()
     {
@@ -87,7 +144,40 @@
         _loadedOrderId = Credit.Credit.OrderId;
         _busy = false;
         _notice = null;
+        _contact = null;
         RefreshDock();
+        _ = LoadContactAsync(_loadedOrderId);
+    }
+
+    private async Task LoadContactAsync(Guid orderId)
+    {
+        try
+        {
+            var viewer = await ResolveViewerAsync();
+            if (viewer is null)
+                return;
+
+            var contact = await PaymentClient.GetOrderContactAsync(TenantId, orderId, viewer.Value, CancellationToken.None);
+            if (orderId != _loadedOrderId)
+                return; // superseded by a newer selection
+
+            _contact = contact;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            // The reach row is an extra: a failed lookup leaves the sheet without it rather than without its key.
+            Logger.LogWarning(ex, "Resolving the contact of over-settled order {OrderId} failed", orderId);
+        }
+    }
+
+    private async Task<PlatformActorId?> ResolveViewerAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return null;
+
+        var raw = (await AuthenticationStateTask).User.FindFirstValue(FlowClaimTypes.PlatformActorId);
+        return Guid.TryParse(raw, out var actorId) ? new PlatformActorId(actorId) : null;
     }
 
     private void RefreshDock()

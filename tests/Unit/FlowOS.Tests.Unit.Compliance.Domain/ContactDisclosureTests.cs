@@ -47,6 +47,19 @@ public sealed class ContactDisclosureTests
     }
 
     [Fact]
+    public void ForOrder_IsItsOwnKind_AppendedAfterPayment()
+    {
+        var id = Guid.NewGuid();
+        var order = DisclosedSubjectRef.ForOrder(id);
+
+        Assert.Equal(DisclosedSubjectKind.Order, order.Kind);
+        Assert.NotEqual(DisclosedSubjectRef.ForPayment(id), order);
+        // Persisted by ordinal: a value is appended, never reordered.
+        Assert.Equal(2, (int)DisclosedSubjectKind.Order);
+        Assert.Equal(1, (int)DisclosedSubjectKind.Payment);
+    }
+
+    [Fact]
     public void ForScheduleSlot_And_ForPayment_ProduceDistinctKinds()
     {
         var id = Guid.NewGuid();
