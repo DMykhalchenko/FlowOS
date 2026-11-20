@@ -22,6 +22,12 @@ public sealed class MembershipPurchaseRepository : IMembershipPurchaseRepository
             .OrderByDescending(p => p.RequestedAt)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<MembershipPurchase>> FindAllByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken cancellationToken)
+        => await _db.MembershipPurchases
+            .Where(p => p.TenantId == tenantId && p.ClientId == clientId)
+            .OrderBy(p => p.RequestedAt)
+            .ToListAsync(cancellationToken);
+
     public async Task<long?> FindSalePriceKopecksAsync(TenantId tenantId, MembershipId membershipId, CancellationToken cancellationToken)
         => await _db.MembershipPurchases
             .Where(p => p.TenantId == tenantId && p.MembershipId == membershipId && p.Status == MembershipPurchaseStatus.Completed)

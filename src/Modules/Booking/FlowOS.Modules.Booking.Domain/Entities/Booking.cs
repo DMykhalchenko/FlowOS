@@ -650,6 +650,25 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         AddEvent(new BookingSubjectReassignedOnMerge(Id, survivorActorId, retiredActorId, nowUtc));
     }
 
+    // #7486 / DEC-277 item 5 — the host merged two clients of the space: a booking of the retired client moves onto the survivor.
+    // The merge is re-runnable (at-least-once delivery), and a row that already points at the survivor is a no-op.
+    public void MoveSubjectToClient(ClientId survivorClientId, DateTimeOffset nowUtc)
+    {
+        if (SubjectKind != BookingSubjectKind.Client)
+        {
+            throw new InvalidOperationException("booking.subject_not_client");
+        }
+
+        var retiredClientId = new ClientId(SubjectId);
+        if (retiredClientId == survivorClientId)
+        {
+            return;
+        }
+
+        SubjectId = survivorClientId.Value;
+        AddEvent(new BookingSubjectReassignedOnClientMerge(Id, survivorClientId, retiredClientId, nowUtc));
+    }
+
     // The student's note (#7675). Empty or whitespace clears it. Allowed while the booking stands; a cancelled
     // booking takes none (the person has left, and a note nobody will read must not be a place to put data).
     public void SetStudentNote(string? note, DateTimeOffset nowUtc)

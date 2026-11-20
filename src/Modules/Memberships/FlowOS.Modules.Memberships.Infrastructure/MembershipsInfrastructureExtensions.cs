@@ -30,6 +30,7 @@ public static class MembershipsInfrastructureExtensions
         // DEC-417 (#9266) — a teacher's own packages; the repository is registered with its handlers, whose first caller is the
         // «Мої учні» row (layer 4 of the stack) and the teacher's package form.
         services.AddScoped<ITeacherMembershipRepository, TeacherMembershipRepository>();
+        services.AddScoped<MoveMembershipsOnClientsMergedHandler>();
         services.AddScoped<CreateTeacherMembershipPlanHandler>();
         services.AddScoped<SellTeacherMembershipHandler>();
         services.AddScoped<RedeemTeacherMembershipVisitHandler>();

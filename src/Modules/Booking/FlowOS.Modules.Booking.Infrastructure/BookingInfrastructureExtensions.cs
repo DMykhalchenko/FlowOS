@@ -92,6 +92,7 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<UpdateBookingWidgetSettingsHandler>();
         // #6092, DEC-137 §4/§6 — the account-merge re-point step.
         services.AddScoped<MoveBookingSubjectsOnMergeHandler>();
+        services.AddScoped<MoveBookingsOnClientsMergedHandler>();
 
         return services;
     }
