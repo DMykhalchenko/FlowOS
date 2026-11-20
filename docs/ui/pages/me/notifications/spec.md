@@ -6,6 +6,8 @@
 
 > **D22 + D24 (DEC-262, DEC-265, DEC-267, owner 2026-10-13):** «Вхідні» have the tabs «Повідомлення» and «Події»; the manual send by channel is replaced by a message in a conversation; the quiet hours carry exceptions by type.
 
+> **#7486 layer 8d (owner 2026-11-20):** the rows of «Потребує дії» here open the same sheet of «Подвійна оплата після злиття» as «Актуальне» does ([`CreditDetail` spec](../../../components/CreditDetail/spec.md#the-merge-variant--подвійна-оплата-після-злиття-7486-layer-8d)); a closed one reads «записано» like an over-settled order.
+
 > **D14 (DEC-210, DEC-208, DEC-214, owner 2026-10-12):** «Вхідні» is the history of events by day in the action row (one row, one action, a tinted pill, no second line); an action is shown only while it is current and then becomes an informational row; unread is a dot on the type mark, never bold; «Позначити все прочитаним» is in the title; opens from the header icon (phone) / the rail (from 768); the swipe is «Прочитано · Сховати». The source is the same `ActionItem` as «Потребує дії» (DEC-203 item 11). **In code since #7350 (layer 2/2): see *The action rows* below.**
 
 | field | value |
