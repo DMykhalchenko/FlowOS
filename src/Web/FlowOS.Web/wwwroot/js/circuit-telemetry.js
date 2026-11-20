@@ -12,8 +12,8 @@
 // Listens in the capture phase on document for the same reason circuit-reconnect.js does — the
 // framework's state-changed CustomEvent does not bubble.
 const REPORT_URL = '/api/telemetry/circuit';
-// #7504 — the band appears after a delay and not on a sub-second drop, so «the banner was shown» is what circuit-reconnect.js says it drew (BAND_EVENT), not the state names.
-const BAND_EVENT = 'flowos-reconnect-band';
+// #7504 — the band appears after a delay and not on a sub-second drop, so «the banner was shown» is what circuit-reconnect.js says it drew (the `flowos-reconnect-band` event), not the state names.
+const TELEMETRY_BAND_EVENT = 'flowos-reconnect-band';
 const TERMINAL = { 'rejected': 'rejected', 'resume-failed': 'resume-failed' };
 
 const PROBE_METHOD = 'FlowOS.CircuitProbe';
@@ -74,7 +74,7 @@ document.addEventListener('components-reconnect-state-changed', event => {
     }
 }, true);
 
-document.addEventListener(BAND_EVENT, () => {
+document.addEventListener(TELEMETRY_BAND_EVENT, () => {
     if (episode !== null && document.visibilityState === 'visible') {
         episode.bannerShown = true;
     }
