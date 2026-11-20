@@ -184,6 +184,13 @@ if [ -n "$me" ]; then
   if [ "${mine:-0}" -gt 0 ]; then
     emit "  ⚠ ${mine} issue(s) with a review assigned to YOU as '${me}' — 'flowos review list' (the row is the ISSUE; its PR is a different number). Someone is blocked on each; a requested review is not background work."
   fi
+  # The row above predates `to review · opened by <agent>` (flowos-ops#2906), which names no reviewer, so it stays
+  # at 0 for a partner's PR. pending_reviews.py reads that form and the age (flowos-ops#2904): a `/clear` or a
+  # resume shows the count again with the oldest age, after the owner's reminders had been the only trigger.
+  partner="$(timeout 12 python3 "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)/pending_reviews.py" --banner 2>/dev/null || true)"
+  if [ -n "$partner" ]; then
+    emit "$partner"
+  fi
   # WIP gate (docs/process/wip-limit.md): `issue start` refuses at MaxWipPerAgent (3) in_progress issues held.
   # Say it at 2 of 3, while avoiding it is still free; silent below that. Rows of `issue list` are boxed table
   # lines starting with the issue number; a wrapped title leaves a row with no number, which is not counted.

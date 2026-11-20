@@ -12,7 +12,8 @@ flight. Modes, one file:
                 plus who: `FLOWOS_SESSION_NAME` when set, else the pid of the nearest `claude` ancestor
                 (the process survives a `/clear`; the session id does not), so two sessions in one
                 checkout do not consume each other's hand-off.
-  --prompt      UserPromptSubmit. Records PAIR MODE from a user's `/pair-work [partner=…]` prompt, so the
+  --prompt      UserPromptSubmit. Prints the partner PRs awaiting this session's review while pair mode
+                stands (`pending_reviews.py`, flowos-ops#2904). Records PAIR MODE from a user's `/pair-work [partner=…]` prompt, so the
                 record is the owner's word and not something an agent wrote (the rule of
                 `docs/process/pair-mode.md`). NOT every turn that reaches this event is a user's — a Monitor
                 event and a background-task notification do too (measured, flowos-ops#2886) — so a prompt
@@ -348,6 +349,26 @@ def record_pair(payload):
     return 0
 
 
+def prompt_main(payload):
+    """UserPromptSubmit: record pair mode, then — while the owner's `/pair-work` stands — say which partner
+    PRs wait for this session's review (flowos-ops#2904). Printed for a harness turn too: a Monitor event
+    saying a review was requested is exactly the moment the agent has to look, and a line that only came
+    with the owner's own prompts would miss it. Silent when none are pending."""
+    record_pair(payload)
+    pair = read_pair()
+    if pair is None or pair[1] > MAX_AGE_SECONDS:
+        return 0
+    try:
+        import pending_reviews  # noqa: E402
+
+        lines = pending_reviews.prompt_lines(pending_reviews.load_pending())
+    except Exception:
+        return 0
+    if lines:
+        print("\n".join(lines))
+    return 0
+
+
 def read_pair():
     """(partner, age_seconds) of the owner's recorded `/pair-work`, or None."""
     path = pair_path()
@@ -556,7 +577,7 @@ def main(argv=None):
     return {
         "--inject": inject_main,
         "--nudge": nudge_main,
-        "--prompt": record_pair,
+        "--prompt": prompt_main,
         "--session-end": session_end_main,
     }.get(mode, lambda p: 0)(payload)
 
