@@ -63,6 +63,26 @@ public sealed class ClientsMergedMoveRowsHandler : IOutboxEventHandler
                 kept, retired, survivor);
         }
 
+        // A kept booking is one the survivor also holds for the class: one of the two is cancelled as the duplicate, and the bookings step then runs AGAIN so a retired
+        // booking that now has the slot to itself moves too (layer 8b).
+        if (bookings.Kept.Count > 0)
+        {
+            var resolved = await sp.GetRequiredService<MergedDuplicateBookingResolver>()
+                .ResolveAsync(tenant, new BookingClientId(survivor), bookings.Kept, cancellationToken)
+                .ConfigureAwait(false);
+            if (resolved.Cancelled > 0)
+            {
+                var again = await sp.GetRequiredService<MoveBookingsOnClientsMergedHandler>()
+                    .HandleAsync(new MoveBookingsOnClientsMergedCommand(tenant, new BookingClientId(survivor), new BookingClientId(retired)), cancellationToken)
+                    .ConfigureAwait(false);
+                bookings = new MoveBookingsOnClientsMergedResult(bookings.Moved + again.Moved, again.Kept);
+            }
+
+            _logger.LogInformation(
+                "Merge of {RetiredClientId} into {SurvivorClientId}: {Cancelled} duplicate booking(s) cancelled, {DoublePaid} class(es) paid twice.",
+                retired, survivor, resolved.Cancelled, resolved.DoublePaid.Count);
+        }
+
         var parts = await sp.GetRequiredService<ReassignAttendanceParticipantsOnClientsMergedHandler>()
             .HandleAsync(new ReassignAttendanceParticipantsOnClientsMergedCommand(tenant, new AttendanceClientId(survivor), new AttendanceClientId(retired)), cancellationToken)
             .ConfigureAwait(false);

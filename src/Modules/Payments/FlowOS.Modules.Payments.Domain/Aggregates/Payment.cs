@@ -767,6 +767,23 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PosRefundInitiated(TenantId, Id, ProviderOrderRef, now));
     }
 
+    // #7486 / DEC-277 item 5 — the settlement of a booking that a client merge cancelled as a duplicate moves onto the order of the booking that stays. Only a row that holds real money moves
+    // (a settled Charge or Cash: a Comp or WriteOff moves nothing a person paid, and a Pending or Failed attempt is not a settlement), and only its order reference changes — amount, status, kind,
+    // provider and the provider-facing reference (never rewritten, DEC-070) stay, so an in-flight callback still finds it. Idempotent: a row already on that order does nothing.
+    [ExemptFromMoneyTransitionCoverage("re-points the order reference of a settled row on a client merge; touches no money state")]
+    public void MoveToOrderOnMerge(OrderId newOrderId, DateTimeOffset now)
+    {
+        if (OrderId == newOrderId)
+            return;
+
+        if (Kind is not (SettlementKind.Charge or SettlementKind.Cash) || Status is not (PaymentStatus.Completed or PaymentStatus.Accepted))
+            throw new InvalidOperationException("payment.move_requires_settled_money");
+
+        var previous = OrderId;
+        OrderId = newOrderId;
+        _events.Add(new PaymentMovedToOrderOnMerge(TenantId, Id, previous, newOrderId, now));
+    }
+
     // #6093, DEC-137 §4/§6 — this module's step of an operator-initiated account merge (#5975): every
     // settlement row billed under the retired actor's PaymentClientId moves onto the survivor's.
     // Idempotent — a pure re-delivery that finds ClientId already repointed is a no-op. Amount, status
