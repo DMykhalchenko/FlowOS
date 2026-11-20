@@ -8,6 +8,8 @@ using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Payments;
@@ -30,6 +32,9 @@ public sealed class PaymentReminderRequestedHandlerTests
     private readonly Guid _bookingGuid = Guid.NewGuid();
     private readonly Guid _slotGuid = Guid.NewGuid();
     private readonly List<NotificationRequest> _requests = [];
+
+    private readonly IOrderRepository _orders = Substitute.For<IOrderRepository>();
+    private readonly IPaymentRepository _payments = Substitute.For<IPaymentRepository>();
 
     private (PaymentReminderRequestedHandler Handler, IBookingRepository Bookings) Build(bool duplicate = false)
     {
@@ -54,7 +59,7 @@ public sealed class PaymentReminderRequestedHandlerTests
             Substitute.For<ITenantNotificationDefaultsRepository>(),
             TimeProvider.System);
 
-        return (new PaymentReminderRequestedHandler(bookings, request, NullLogger<PaymentReminderRequestedHandler>.Instance), bookings);
+        return (new PaymentReminderRequestedHandler(bookings, _orders, _payments, request, NullLogger<PaymentReminderRequestedHandler>.Instance), bookings);
     }
 
     private void Holds(IBookingRepository bookings, bool confirmed = true, bool cancelled = false)
@@ -70,12 +75,64 @@ public sealed class PaymentReminderRequestedHandlerTests
         bookings.FindAsync(Arg.Any<BookingBookingId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(booking);
     }
 
-    private PaymentReminderRequested Asked(PaymentClientId? client = null, string? subject = null, DateTimeOffset? at = null) =>
-        new(Studio, OrderId.New(), client ?? PaymentClientId.ForCrmClient(Guid.NewGuid()),
+    private PaymentReminderRequested Asked(PaymentClientId? client = null, string? subject = null, DateTimeOffset? at = null, OrderId? order = null) =>
+        new(Studio, order ?? OrderId.New(), client ?? PaymentClientId.ForCrmClient(Guid.NewGuid()),
             subject ?? $"booking-{_bookingGuid}", 30000, PlatformActorId.New(), at ?? Now);
 
     private static OutboxMessage Message(PaymentReminderRequested e) =>
         OutboxMessage.For(Studio, typeof(PaymentReminderRequested).FullName!, JsonSerializer.Serialize(e), Now);
+
+    // #10937 L2 — the order is asked again when the request is delivered: the outbox drains after the request, and the payer may have paid (or the host recorded cash, or voided the order) in between.
+    private Order OpenOrder(PaymentClientId client)
+    {
+        var order = Order.Create(Studio, ConnectionOwner.Studio(Studio), client, $"booking-{_bookingGuid}", 30000, "Хатха-йога", Now.AddDays(-1));
+        _orders.FindAsync(order.Id, Studio, Arg.Any<CancellationToken>()).Returns(order);
+        _payments.GetByOrderAsync(order.Id, Studio, Arg.Any<CancellationToken>()).Returns([]);
+        return order;
+    }
+
+    [Fact]
+    public async Task AnOrderStillOwingItsAmount_IsRemindedOf_TheControl()
+    {
+        var (handler, bookings) = Build();
+        Holds(bookings);
+        var client = PaymentClientId.ForCrmClient(Guid.NewGuid());
+        var order = OpenOrder(client);
+
+        await handler.HandleAsync(Message(Asked(client: client, order: order.Id)), default);
+
+        Assert.Single(_requests);
+    }
+
+    [Fact]
+    public async Task AnOrderPaidBetweenTheRequestAndTheDelivery_IsNotRemindedOf()
+    {
+        var (handler, bookings) = Build();
+        Holds(bookings);
+        var client = PaymentClientId.ForCrmClient(Guid.NewGuid());
+        var order = OpenOrder(client);
+        var cash = Payment.Create(Studio, order.Id, client, "manual:1", 30000, order.Description, SettlementKind.Cash);
+        cash.Accept("cash", Now);
+        _payments.GetByOrderAsync(order.Id, Studio, Arg.Any<CancellationToken>()).Returns([cash]);
+
+        await handler.HandleAsync(Message(Asked(client: client, order: order.Id)), default);
+
+        Assert.Empty(_requests);
+    }
+
+    [Fact]
+    public async Task AnOrderVoidedBetweenTheRequestAndTheDelivery_IsNotRemindedOf()
+    {
+        var (handler, bookings) = Build();
+        Holds(bookings);
+        var client = PaymentClientId.ForCrmClient(Guid.NewGuid());
+        var order = OpenOrder(client);
+        order.Void([], "host.voided", Now);
+
+        await handler.HandleAsync(Message(Asked(client: client, order: order.Id)), default);
+
+        Assert.Empty(_requests);
+    }
 
     [Fact]
     public async Task APayerOfAHeldBooking_IsTold_WithTheAmountAndTheClassToOpen()

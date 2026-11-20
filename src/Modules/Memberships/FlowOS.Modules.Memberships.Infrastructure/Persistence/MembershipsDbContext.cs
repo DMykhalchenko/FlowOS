@@ -236,6 +236,10 @@ public sealed class MembershipsDbContext : DbContext
         {
             b.ToTable("membership_purchases", "memberships");
             b.HasKey(p => p.Id);
+            // ADR-0029 / #10937 L3 — xmin-backed optimistic concurrency, as Membership has it. Two settlement events of ONE purchase (cash accepted and the online payment settling) are in different outbox
+            // batches (SKIP LOCKED), both read `Requested`, both grant: the status guard in MembershipGrantOnSettlementHandler is a plain read and cannot see the other writer. With the row version the second
+            // SaveChanges is refused, its membership dies with its transaction, and its retry reads `Completed` and returns.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
             b.Property(p => p.Id)
              .HasConversion(id => id.Value, raw => new MembershipPurchaseId(raw))
              .HasColumnName("id");

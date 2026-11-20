@@ -7,6 +7,8 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.Events;
 using Microsoft.Extensions.Logging;
 
@@ -28,13 +30,18 @@ public sealed class PaymentReminderRequestedHandler : IOutboxEventHandler
     public const string TemplateKey = "payment.client_payment_reminder";
 
     private readonly IBookingRepository _bookings;
+    private readonly IOrderRepository _orders;
+    private readonly IPaymentRepository _payments;
     private readonly RequestNotificationHandler _requestNotification;
     private readonly ILogger<PaymentReminderRequestedHandler> _logger;
 
     public PaymentReminderRequestedHandler(
-        IBookingRepository bookings, RequestNotificationHandler requestNotification, ILogger<PaymentReminderRequestedHandler> logger)
+        IBookingRepository bookings, IOrderRepository orders, IPaymentRepository payments,
+        RequestNotificationHandler requestNotification, ILogger<PaymentReminderRequestedHandler> logger)
     {
         _bookings = bookings;
+        _orders = orders;
+        _payments = payments;
         _requestNotification = requestNotification;
         _logger = logger;
     }
@@ -54,6 +61,21 @@ public sealed class PaymentReminderRequestedHandler : IOutboxEventHandler
             .ConfigureAwait(false);
         if (booking is null || booking.Status != BookingStatus.Confirmed)
             return;
+
+        // #10937 L2 — the order is asked AGAIN at delivery, with the question the request was asked with (Order.ReminderRefusal, the one source of the answer): the outbox drains after the request, and in
+        // between the payer may have paid, the host may have recorded cash, the order may have been voided or refunded. A «pay X» e-mail about an order that no longer owes X is the one reminder that must
+        // not be sent. The sweeper does the same for its own reminders (it asks IsSettled before sending).
+        var order = await _orders.FindAsync(reminder.OrderId, reminder.TenantId, cancellationToken).ConfigureAwait(false);
+        if (order is not null)
+        {
+            var settlements = await _payments.GetByOrderAsync(order.Id, reminder.TenantId, cancellationToken).ConfigureAwait(false);
+            if (order.ReminderRefusal(settlements.Select(SettlementLine.From)) is { } refusal)
+            {
+                _logger.LogInformation(
+                    "The payment reminder for order {OrderId} is not sent: {Refusal} (the order changed between the request and its delivery).", reminder.OrderId.Value, refusal);
+                return;
+            }
+        }
 
         var recipient = PaymentPayerRecipient.Of(reminder.ClientId);
         if (recipient is null)
