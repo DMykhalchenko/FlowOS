@@ -13,6 +13,11 @@ public static class BookingCancellationReasons
     // DEC-255 D21-S5/K10 / #7427 — the leader the student booked with was replaced and they no longer want the class. Same family as MovedOnline: «заняття змінено хостом».
     public const string LeaderReplaced = "leader_replaced";
 
+    // #7486 / DEC-277 item 5 — the host merged two clients of a space and both held an active booking for the same class: the one that does not stay is cancelled by the
+    // merge, not by a person. A system code, so no consumer reads it as «a person chose to leave»; the payment of that booking is KEPT (it moves onto the booking that stays),
+    // so the refund consumer skips it.
+    public const string MergeDuplicate = "merge_duplicate";
+
     // #8669 — what BookingCancelled carries when the reason is text a person typed: the outbox log is never
     // edited, so the text stays on the booking and in the personal-data projection, and the event says only
     // that someone chose to leave. Consumers already treat an unrecognised code as «a person cancelled».
@@ -20,7 +25,7 @@ public static class BookingCancellationReasons
 
     private static readonly HashSet<string> SystemCodes = new(StringComparer.Ordinal)
     {
-        ClassCancelled, WalkInAdmissionFailed, MovedOnline, LeaderReplaced, Other,
+        ClassCancelled, WalkInAdmissionFailed, MovedOnline, LeaderReplaced, MergeDuplicate, Other,
         "client_request", "reschedule", "host_transfer", "host_added_in_error",
         "payment_expired", "payment_failed", "payment_never_started",
     };

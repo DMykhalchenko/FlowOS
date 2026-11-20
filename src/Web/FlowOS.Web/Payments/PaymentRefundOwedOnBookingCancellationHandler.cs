@@ -101,6 +101,16 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
             return;
         }
 
+        // #7486 / DEC-277 item 5 — the merge of two clients cancelled the duplicate of a class the person is still coming to: the payment is KEPT, no obligation is recorded. The
+        // merge step moves it onto the booking that stays; whatever order of this booking nothing settled was voided above, as for any cancellation.
+        if (payload.ReasonCode == BookingCancellationReasons.MergeDuplicate)
+        {
+            _logger.LogInformation(
+                "Booking {BookingId} cancelled as a duplicate of a client merge: the payment on order {OrderId} (tenant {TenantId}) is kept, no refund owed (#7486).",
+                payload.BookingId.Value, order.Id.Value, tenantId.Value);
+            return;
+        }
+
         // DEC-274 item 2 (#7474) — the participant cancelled after the window: the payment is KEPT, so no
         // obligation is recorded. An order nothing ever settled was voided above, which is no refund either.
         if (payload.WithoutRefund)

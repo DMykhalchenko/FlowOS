@@ -121,6 +121,34 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         await payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
     }
 
+    // #7486 / DEC-277 item 5 — the merge of two clients cancelled the duplicate of a class the person is still coming to: the payment is kept (the merge step moves it onto the
+    // booking that stays), so nothing is owed back. The first test of this file (the same settled order, owing, under an ordinary reason) is the control: the skip is the
+    // reason code's doing and not the handler having stopped working.
+    [Fact]
+    public async Task ACancellationBecauseOfAClientMerge_KeepsThePayment_AndOwesNothing()
+    {
+        var payment = CompletedPayment();
+        var (payments, orders) = RepositoriesReturning(payment);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+            .HandleAsync(CancellationMessage(reasonCode: "merge_duplicate"), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+        await payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+    }
+
+    // An order nothing ever settled is voided for ANY cancellation, the merge's included: it must not be left as a debt nobody owes.
+    [Fact]
+    public async Task ACancellationBecauseOfAClientMerge_StillVoidsAnOrderNothingSettled()
+    {
+        var (payments, orders) = RepositoriesReturning();
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+            .HandleAsync(CancellationMessage(reasonCode: "merge_duplicate"), CancellationToken.None);
+
+        Assert.True(_order.IsVoided);
+    }
+
     // DEC-405 / #10302 — the person cancelling the class chose a one-class membership (1) or a move (2): the money
     // is kept and becomes that, so nothing is owed back. Outcome 0 (refund) and no choice owe it, as before.
     [Theory]

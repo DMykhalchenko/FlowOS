@@ -116,6 +116,10 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
         if (payload.ReasonCode == FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.ClassCancelled)
             return;
 
+        // #7486 — the host's own merge of two clients cancelled the duplicate: telling them «someone gave back a seat» would report their own action back to them as news.
+        if (payload.ReasonCode == FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.MergeDuplicate)
+            return;
+
         // #7328 — a walk-in admission that failed after its booking: the host is the one who just tried to admit them and was
         // told so on the spot; the withdrawn booking is not news.
         if (payload.ReasonCode == FlowOS.Modules.Booking.Domain.Entities.BookingCancellationReasons.WalkInAdmissionFailed)
