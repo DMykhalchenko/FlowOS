@@ -846,6 +846,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentRefundedManuallyActionItemHandler>();
 // #10937 H6 — the over-settled order's item closes when its balance reads zero again (a refund recorded for the difference).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentRefundConfirmedOverSettledActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentMovedToOrderOnMergeActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.WaitlistPromotedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.WaitlistPromotionExpiredActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.WaitlistPromotionAcceptedActionItemHandler>();

@@ -44,8 +44,12 @@ internal sealed class PaymentRefundConfirmedOverSettledActionItemHandler : Actio
         if (order.OutstandingKopecks(settlements.Select(SettlementLine.From)) < 0)
             return;
 
-        await _resolve.HandleAsync(
-            new ResolveActionItemsCommand(ActionItemType.OverSettled, ActionItemSubjectKind.Order, order.Id.Value, _time.GetUtcNow()),
-            cancellationToken).ConfigureAwait(false);
+        // #7486 layer 8c — the order of a client merge that held the money twice is closed by the same fact: its balance reads zero again.
+        foreach (var type in new[] { ActionItemType.OverSettled, ActionItemType.MergeDoublePaid })
+        {
+            await _resolve.HandleAsync(
+                new ResolveActionItemsCommand(type, ActionItemSubjectKind.Order, order.Id.Value, _time.GetUtcNow()),
+                cancellationToken).ConfigureAwait(false);
+        }
     }
 }

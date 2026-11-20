@@ -294,6 +294,55 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
     }
 
+    // #7486 layer 8c — a payment moved onto another order by a client merge opens ONE item for the space, on the order that now holds the money twice; a second payment moved onto it
+    // or a redelivered message changes nothing.
+    [Fact]
+    public async Task APaymentMovedOntoAnOrderByAMerge_OpensOneItemForTheSpace_OnThatOrder()
+    {
+        var kept = OrderId.New();
+        var handler = new PaymentMovedToOrderOnMergeActionItemHandler(Create(), _time);
+
+        await SendAsync(handler, new PaymentMovedToOrderOnMerge(Studio, PaymentId.New(), OrderId.New(), kept, Now));
+        await SendAsync(handler, new PaymentMovedToOrderOnMerge(Studio, PaymentId.New(), OrderId.New(), kept, Now));
+
+        var item = Assert.Single(await AllAsync());
+        Assert.Equal(ActionItemType.MergeDoublePaid, item.Type);
+        Assert.Equal(ActionItemSubjectKind.Order, item.SubjectKind);
+        Assert.Equal(kept.Value, item.SubjectId);
+        Assert.Equal(ActionItemRecipient.ForSpace(Studio).Value, item.RecipientRef);
+        Assert.Equal(Studio, item.TenantId);
+        Assert.True(item.IsOpen);
+    }
+
+    [Fact]
+    public async Task AMergeDoublePaidItem_ClosesWhenTheRecordedRefundBringsTheBalanceBackToZero()
+    {
+        var order = Order.Create(Studio, ConnectionOwner.Studio(Studio), PaymentClientId.ForCrmClient(Guid.NewGuid()), "booking-1", 50000, "Yoga class", Now);
+        Payment Cash()
+        {
+            var payment = Payment.Create(Studio, order.Id, PaymentClientId.ForCrmClient(Guid.NewGuid()), Guid.NewGuid().ToString(), 50000, "Yoga class", SettlementKind.Cash);
+            payment.Accept("cash", Now);
+            return payment;
+        }
+
+        var first = Cash();
+        var second = Cash();
+        var refund = Payment.CreateRecordedRefund(Studio, order.Id, second, 50000, "ref-1", "returned_by_host", "actor", Now);
+
+        var orders = Substitute.For<IOrderRepository>();
+        orders.FindAsync(order.Id, Studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Order?>(order));
+        var payments = Substitute.For<IPaymentRepository>();
+        payments.FindAsync(refund.Id, Studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Payment?>(refund));
+        payments.GetByOrderAsync(order.Id, Studio, Arg.Any<CancellationToken>()).Returns([first, second, refund]);
+
+        await SendAsync(new PaymentMovedToOrderOnMergeActionItemHandler(Create(), _time), new PaymentMovedToOrderOnMerge(Studio, second.Id, OrderId.New(), order.Id, Now));
+        Assert.True(Assert.Single(await AllAsync()).IsOpen);
+
+        await SendAsync(new PaymentRefundConfirmedOverSettledActionItemHandler(payments, orders, Resolve(), _time), new PaymentRefundConfirmed(Studio, refund.Id, "ref-1", second.Id, Now));
+
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+    }
+
     private static WaitlistPromoted Promoted(BookingClientId client, BookingSlotId slot, DateTimeOffset until) =>
         new(Studio, WaitlistEntryId.New(), client, slot, Now, until);
 
