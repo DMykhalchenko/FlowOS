@@ -5,11 +5,11 @@ role: learning
 section: Оплата
 route: /me/payments
 minutes: 1
-updated: 2026-11-20
+updated: 2026-11-21
 related: [pay-by-link, book-a-class]
 steps:
   - title: Відкрийте «Мої оплати»
-    text: "Тут усе, що ви сплатили: у просторах і викладачам."
+    text: "Меню → «Навчання» → «Усе про навчання» → «Мої оплати». Тут усе, що ви сплатили: у просторах і викладачам."
     selector: ".mp"
     at: /me/payments
   - title: Знайдіть оплату за місяцем
