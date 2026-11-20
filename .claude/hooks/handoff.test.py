@@ -174,6 +174,7 @@ def run():
         check(
             "context at 72% → one nudge naming the hand-off and /clear",
             "72%" in context(r)
+            and "/garden" in context(r)
             and "handoff.py write" in context(r)
             and "/clear" in context(r),
         )

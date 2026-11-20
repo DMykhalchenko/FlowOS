@@ -40,6 +40,7 @@ CORE_FILES = (
     ".claude/hooks/core-guard.py",
     ".claude/hooks/core-guard.sh",
     ".claude/hooks/harness_turn.py",
+    ".claude/hooks/size_limits.py",
 )
 CORE_DIRS = (".claude/skills/", ".claude/agents/")
 
@@ -58,7 +59,7 @@ _WRITE_ANYWHERE = re.compile(
 _COPY = re.compile(r"\b(?:cp|mv|install|rsync)\b")
 _REDIRECT_TO = re.compile(r"(?<![0-9&])>>?\s*['\"]?([^\s'\"`;|&<>()]+)")
 _PATHLIKE = re.compile(
-    r"""(?<![\w./-])((?:[\w./~-]*/)?(?:AGENTS\.md|CLAUDE\.md|\.claude/(?:settings\.json|hooks/(?:core-guard\.(?:py|sh)|harness_turn\.py)|(?:skills|agents)/[^\s'"`;|&<>()]+)))(?![\w.-])"""
+    r"""(?<![\w./-])((?:[\w./~-]*/)?(?:AGENTS\.md|CLAUDE\.md|\.claude/(?:settings\.json|hooks/(?:core-guard\.(?:py|sh)|harness_turn\.py|size_limits\.py)|(?:skills|agents)/[^\s'"`;|&<>()]+)))(?![\w.-])"""
 )
 
 
