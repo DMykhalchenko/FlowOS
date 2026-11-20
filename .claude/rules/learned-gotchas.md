@@ -24,6 +24,11 @@ dropped at the weekly review.
 
 ## Entries
 
+### A merge step that uses a domain transition inherits every consumer of its event
+- **Symptom:** the client-merge step withdrew a duplicate enrolment; review found `EnrollmentWithdrawn` reverses its points (#11051 → #11052).
+- **Cause / check:** an outbox event has handlers wherever `IOutboxEventHandler` names its `EventType`: `grep -rn "typeof(<Event>).FullName" src` before using a transition (Withdraw, Cancel) in a step; move or skip instead.
+- 2026-11-20 · Tesseract (review), Brushka
+
 ### A PR can merge before its CI reports — run the CI gate locally before `pr open`
 - **Symptom:** `main` went red after PRs merged within minutes of opening (2026-11-16 ×2, 11-18, 11-10, 11-09); fix PRs followed each time.
 - **Cause / check:** native auto-merge is armed at open and CI builds with `-p:FlowOsStrictWarnings=true`, so a plain `dotnet test` misses what it refuses (xUnit1031, CA5394, a test project that cannot resolve a new dependency). The floor before `pr open` is the one in `docs/process/pair-mode.md` → *Minimum before a push* — this entry does not restate it; it adds what that floor does not say: the strict SOLUTION build is owed whenever a DI registration or a constructor changed (the test projects that build their own containers) or a member was removed or renamed; run the WHOLE Component suite, not a filter, when a handler or a `DomainErrorCodes.*` changed; gate the chain on exit codes, not on a grep of the output. A new handler needs `HandlerScopeAllowlist.txt`, `KnownOrphans` if it has no caller yet, and `typeof(...).FullName!` in Web/Privacy subscribers; a new error code needs `DomainErrorCodes`, uk+en in `DomainErrorLocalizer` AND `DomainErrorFields` (`DomainErrorFields…EveryDomainErrorCode_HasADecision…`).

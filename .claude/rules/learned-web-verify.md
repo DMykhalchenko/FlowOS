@@ -20,6 +20,11 @@ it; no duplicate of the core; no host, address or token).
 - **Cause / check:** reads are recorded against the MAIN checkout's absolute path. Re-Read `<main checkout>/docs/ui/redesign/canvas/<Board>.html` and `board-index.md` with the Read tool; the state file then appears. Never fake a hook payload or use `FLOWOS_BOARD_GATE_OFF` to get around it.
 - 2026-11-05 · Brushka
 
+### Through the staging tunnel a route that redirects sends the browser to an absolute `https://127.0.0.1:18080` it cannot open
+- **Symptom:** `ERR_SSL_PROTOCOL_ERROR` on `/admin/crm/{id}`; `stand-session.ps1` also prints the session cookie.
+- **Cause / check:** `curl -s -o /dev/null -w "%{redirect_url}" -H "Cookie: …" http://127.0.0.1:18080/<route>` names the final URL (`/me/feed?group=clients&client=…`); open that directly in a host Chrome on its own CDP port, and send the script's output to a file, not the terminal.
+- 2026-11-20 · Brushka
+
 ### A local dev server has the release flags OFF; staging has them ON
 - **Symptom:** at 1440 px a local server showed no rail and a centred column; staging shows a rail and a body to the right edge. A wrong claim («the shell has no rail») reached a PR and a peer's re-measurement overturned a defect.
 - **Cause / check:** `appsettings.Staging.json` → `Release` turns 25 flags on (`Shell.DesktopRail`, `Shell.MenuBoard`, `Calendar.PhoneBoards`, …); a plain `dotnet run` has them off. Before a 1440 / menu / calendar measurement, flatten `Release` of that file into `Release__<Group>__<Key>=true` env vars (skip `//` keys and `false` ones) and start the server with them (`.claude/skills/verify`, `staging-flags.js`); say in the PR which flag state the numbers are from.
