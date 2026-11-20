@@ -105,6 +105,11 @@ What went wrong more than once while moving a change from a working tree to `mai
 - **Cause / check:** the alert describes `flowos pr merge`; `main` does not require «up to date». Rebase only for a PR that is approved and green and blocked solely on staleness — read the live protection (`gh api repos/…/branches/main --jq .protection`) when it matters, the owner can flip it.
 - 2026-10-19 · Tesseract
 
+### Merging a lower layer of a stack closes the PR stacked on it
+- **Symptom:** after the squash-merge of layer N, the PR of layer N+1 was closed on its own and its diff was gone from the page (#7363).
+- **Cause / check:** the lower layer's branch was deleted on merge, and a PR whose base branch vanishes is closed rather than retargeted. Retarget the next PR's base to `main` BEFORE merging the one below, then `git rebase --onto origin/main <old lower tip>` and check `gh pr view N --json state,baseRefName`.
+- 2026-11-18 · Brushka
+
 ### A squash-merge erases every constituent subject and sha — grep CONTENT
 - **Symptom:** «commit c389dee is not in main» was said as fact from `git log --grep='<subject>'`; it was in main, and acting on the warning would have duplicated 32 lines.
 - **Cause / check:** a squash creates one new commit with the PR title, so neither the subject nor `git merge-base --is-ancestor <sha>` survives. Ask the content: `git grep` a distinctive line at `origin/main`, or compare the file at the PR's merge commit.

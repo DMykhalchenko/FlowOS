@@ -57,3 +57,13 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 - **Symptom:** `flowos issue finish` / `pr open` refused with «body file … not found — write it in an earlier call» (older: «body cannot be read from the command») when the same Bash call had just written the body; or «no `Table:` line» for a route the change did not touch.
 - **Cause / check:** (1) write the body with the Write tool in an earlier call. (2) Every route the PR's files serve needs `Table: #8226 · <route> · <state>` (`CreateSlotPage.razor` serves two), the state exactly equal to the live #8226 row (сверяется / совпадает / дефект P# #N / нет доски, and `—` for a row not checked yet — accepted since #11000; if the row says `—` the PR says `—`). (3) `FLOWOS_BOARD_GATE_OFF=1` is read only as the FIRST token (not after `cd … &&`), is the owner's word to use, and the PR Notes say the gate was overridden and why. Never edit #8226's body whole — ask the row's holder (lost update).
 - 2026-10-25 · Tesseract
+
+### Blazor renders `aria-checked="@bool"` as an empty attribute
+- **Symptom:** a custom checkbox row passed every test and a screen reader (and a DOM read) saw `aria-checked=""`.
+- **Cause / check:** a `bool` binds as a boolean attribute (present or absent), not as the strings ARIA needs. Write `aria-checked="@(x ? "true" : "false")"` and read the rendered attribute in the browser, not the markup.
+- 2026-11-04 · Brushka
+
+### An `EnterOver` sheet has no action dock from 768 px up unless it brings its own
+- **Symptom:** the sheet's primary action was invisible on desktop and tablet widths while the phone looked right (#9482).
+- **Cause / check:** from 768 px the shared dock is not drawn (`body:has(.fpa)`), so a sheet that relied on it has no foot. Put `<FlowPanelActions />` inside the sheet and check the foot at 390 px AND 1440 px.
+- 2026-11-04 · Brushka
