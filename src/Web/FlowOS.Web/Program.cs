@@ -1252,6 +1252,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStuden
 // #7481 — the teacher's one-time copy of the client's first name goes with the client (INV-REL-004).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.TeacherClientProfileErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Crm.ClientsMergedMoveRowsHandler>();
+builder.Services.AddScoped<FlowOS.Web.Crm.MergedDuplicateBookingResolver>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.BookingStudentNoteAccountErasureHandler>();
 // #7845 — a deleted account takes its messages: the texts are redacted and the threads become read-only (D24-Q7, D38-D1).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Conversations.ConversationsAccountErasureHandler>();
