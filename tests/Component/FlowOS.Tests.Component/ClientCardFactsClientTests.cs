@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -201,6 +202,45 @@ public sealed class ClientCardFactsClientTests
         Assert.False(facts.PhoneDisclosed);
     }
 
+    // #11044, DEC-032: the space sees the phone from its own record — the owner or an administrator has no teacher-student edge and needs none.
+    [Fact]
+    public async Task PhoneDisclosed_IsTrue_ForTheSpaceHost_WhenTheRecordHoldsAPhone_WithoutAnyTeacherEdge()
+    {
+        var student = PlatformActorId.New();
+        var host = PlatformActorId.New();
+        var client = Client(student, phone: "+380501112233");
+
+        var facts = await Reader(client, hostViewer: host).GetAsync(Tenant, client, host, CancellationToken.None);
+
+        Assert.True(facts.PhoneDisclosed);
+    }
+
+    [Fact]
+    public async Task PhoneDisclosed_IsFalse_ForTheSpaceHost_WhenTheRecordHoldsNoPhone()
+    {
+        var student = PlatformActorId.New();
+        var host = PlatformActorId.New();
+        var client = Client(student);
+
+        var facts = await Reader(client, profile: StudentProfile.Provision(student, "Анна"), accountPhone: "+380501112233", hostViewer: host)
+            .GetAsync(Tenant, client, host, CancellationToken.None);
+
+        Assert.False(facts.PhoneDisclosed);
+    }
+
+    // The same student on a teacher's card: the record's phone is the space's, not the teacher's — without an open channel there is nothing to show.
+    [Fact]
+    public async Task PhoneDisclosed_IsFalse_ForATeacherWhoIsNotTheSpaceHost_WithoutAnOpenChannel()
+    {
+        var student = PlatformActorId.New();
+        var client = Client(student, phone: "+380501112233");
+
+        var facts = await Reader(client, profile: StudentProfile.Provision(student, "Анна"), accountPhone: "+380501112233")
+            .GetAsync(Tenant, client, PlatformActorId.New(), CancellationToken.None);
+
+        Assert.False(facts.PhoneDisclosed);
+    }
+
     // A person with no account has no disclosure to speak of: no status at all, not «не розкрито».
     [Fact]
     public async Task PhoneDisclosed_IsAbsent_ForAPersonWithNoAccount()
@@ -223,8 +263,8 @@ public sealed class ClientCardFactsClientTests
         Assert.False(facts.PhoneDisclosed);
     }
 
-    private static ClientDto Client(PlatformActorId? linkedActor) =>
-        new(Guid.NewGuid(), "Анна", "Шевчук", null, null, "Active", GdprConsentGiven: true, IsErased: false,
+    private static ClientDto Client(PlatformActorId? linkedActor, string? phone = null) =>
+        new(Guid.NewGuid(), "Анна", "Шевчук", null, phone, "Active", GdprConsentGiven: true, IsErased: false,
             LinkedActorId: linkedActor?.Value, RelationshipStartedAt: Now.AddDays(-90));
 
     private static ScheduleSlot Slot(DateTimeOffset start, Guid? hallId = null)
@@ -261,7 +301,8 @@ public sealed class ClientCardFactsClientTests
         bool bookingsThrow = false,
         TeacherStudentEdge? edge = null,
         StudentProfile? profile = null,
-        string? accountPhone = null)
+        string? accountPhone = null,
+        PlatformActorId? hostViewer = null)
     {
         var bookings = Substitute.For<IBookingRepository>();
         var booked = bookedSlots ?? [];
@@ -299,7 +340,12 @@ public sealed class ClientCardFactsClientTests
         var users = Substitute.For<UserManager<FlowOSUser>>(Substitute.For<IUserStore<FlowOSUser>>(), null, null, null, null, null, null, null, null);
         users.FindByIdAsync(Arg.Any<string>()).Returns(Account(accountPhone));
 
+        var authority = Substitute.For<ISpaceAuthority>();
+        authority.IsOwnerOrAdminAsync(Arg.Any<PlatformActorId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(call => hostViewer is { } host && call.ArgAt<PlatformActorId>(0) == host && call.ArgAt<TenantId>(1) == Tenant);
+
         var services = new ServiceCollection();
+        services.AddSingleton(authority);
         services.AddSingleton(edges);
         services.AddSingleton(profiles);
         services.AddSingleton(users);
