@@ -24,3 +24,8 @@ it; no duplicate of the core; no host, address or token).
 - **Symptom:** at 1440 px a local server showed no rail and a centred column; staging shows a rail and a body to the right edge. A wrong claim («the shell has no rail») reached a PR and a peer's re-measurement overturned a defect.
 - **Cause / check:** `appsettings.Staging.json` → `Release` turns 25 flags on (`Shell.DesktopRail`, `Shell.MenuBoard`, `Calendar.PhoneBoards`, …); a plain `dotnet run` has them off. Before a 1440 / menu / calendar measurement, flatten `Release` of that file into `Release__<Group>__<Key>=true` env vars (skip `//` keys and `false` ones) and start the server with them (`.claude/skills/verify`, `staging-flags.js`); say in the PR which flag state the numbers are from.
 - 2026-11-11 · Brushka
+
+### The over-settled («Переплата») sheet is not opened by `?item=`, and opening it writes audit rows
+- **Symptom:** `/me/feed?group=payments&item=<order id>` listed the credit row but opened no sheet; after the live pass `compliance.contact_disclosures` and `notifications.action_items` held rows for the scratch order that deleting the order and its payments did not remove.
+- **Cause / check:** `?item=` is honoured only by some cells; for a credit, tag the row by its text (`Переплата` + the class) and use a real click (`_harness.js` `s.click`). Each open of the sheet writes one `Order`-kind disclosure row, and a worker adds an action item: after the pass `select count(*) from compliance.contact_disclosures where subject_id=<order>` and the same on `notifications.action_items.subject_id` must be 0.
+- 2026-11-20 · Tesseract
