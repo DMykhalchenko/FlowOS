@@ -96,6 +96,22 @@ public sealed class GetPersonPaymentsQueryHandlerTests
         Assert.Equal(PersonPaymentStatus.BeingRefunded, rows.Single(r => r.PaymentId == other.Id.Value).Status);
     }
 
+    // The shape layer 8d of the client merge produces: one booking, two settled payments, the later one owed back. The refund attempt names the charge it reverses, so the other,
+    // untouched payment of the same order stays paid.
+    [Fact]
+    public async Task TwoChargesOnOneOrder_APendingRefundOfTheSecond_MarksOnlyTheSecond()
+    {
+        var order = OrderId.New();
+        var first = Completed(order, 35_000, 1);
+        var second = Completed(order, 35_000, 5);
+        var attempt = Payment.CreateRefundAttempt(Studio, order, second, 35_000, $"refund-{Guid.NewGuid():N}", "booking.cancelled", Anchor.AddDays(1));
+
+        var rows = await ReadAsync(first, second, attempt);
+
+        Assert.Equal(PersonPaymentStatus.Paid, rows.Single(r => r.PaymentId == first.Id.Value).Status);
+        Assert.Equal(PersonPaymentStatus.BeingRefunded, rows.Single(r => r.PaymentId == second.Id.Value).Status);
+    }
+
     [Fact]
     public async Task AnAttemptThatMovedNoMoney_IsNotAPayment()
     {

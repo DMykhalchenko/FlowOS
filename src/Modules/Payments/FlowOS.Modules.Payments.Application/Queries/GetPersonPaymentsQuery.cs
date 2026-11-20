@@ -56,8 +56,8 @@ public sealed class GetPersonPaymentsQueryHandler
     internal static IReadOnlyList<PersonPaymentDto> Fold(IReadOnlyList<PersonSettlement> settlements)
     {
         var refundInFlight = settlements
-            .Where(s => s.Payment.Kind is SettlementKind.Refund && s.Payment.Status is PaymentStatus.Pending)
-            .Select(s => s.Payment.OrderId)
+            .Where(s => s.Payment.Kind is SettlementKind.Refund && s.Payment.Status is PaymentStatus.Pending && s.Payment.RefundOfPaymentId is not null)
+            .Select(s => s.Payment.RefundOfPaymentId!.Value)
             .ToHashSet();
 
         return settlements
@@ -70,12 +70,12 @@ public sealed class GetPersonPaymentsQueryHandler
             .ToList();
     }
 
-    private static PersonPaymentStatus? StatusOf(Payment payment, HashSet<OrderId> refundInFlight) => payment.Status switch
+    private static PersonPaymentStatus? StatusOf(Payment payment, HashSet<PaymentId> refundInFlight) => payment.Status switch
     {
         PaymentStatus.Refunded => PersonPaymentStatus.Refunded,
         PaymentStatus.RefundOwed => PersonPaymentStatus.BeingRefunded,
         PaymentStatus.Completed or PaymentStatus.Accepted =>
-            refundInFlight.Contains(payment.OrderId) ? PersonPaymentStatus.BeingRefunded : PersonPaymentStatus.Paid,
+            refundInFlight.Contains(payment.Id) ? PersonPaymentStatus.BeingRefunded : PersonPaymentStatus.Paid,
         _ => null,
     };
 

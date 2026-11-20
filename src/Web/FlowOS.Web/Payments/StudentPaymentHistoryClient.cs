@@ -7,6 +7,7 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -42,8 +43,11 @@ public sealed record StudentPaymentRowDto(
 
 public sealed record StudentPaymentMonth(DateOnly Month, IReadOnlyList<StudentPaymentRowDto> Rows);
 
-// EarlierBefore is the cursor of «Показати раніше»: pass it back as BeforeMonth to get the next months. Null when nothing older exists.
-public sealed record StudentPaymentHistoryPage(IReadOnlyList<StudentPaymentMonth> Months, DateOnly? EarlierBefore);
+// What the person still owes for a class they are booked on: the row opens that class, where the existing pay step is.
+public sealed record StudentDebtRowDto(Guid SlotId, Guid BookingId, string Title, string SpaceName, long DueKopecks, DateTimeOffset StartUtc);
+
+// EarlierBefore is the cursor of «Показати раніше»: pass it back as BeforeMonth to get the next months. Null when nothing older exists. Debts come with the first page only.
+public sealed record StudentPaymentHistoryPage(IReadOnlyList<StudentPaymentMonth> Months, DateOnly? EarlierBefore, IReadOnlyList<StudentDebtRowDto> Debts);
 
 public interface IStudentPaymentHistoryClient
 {
@@ -97,11 +101,30 @@ public sealed class StudentPaymentHistoryClient : IStudentPaymentHistoryClient
                 Provider: null, AcceptedMethod: null, AmountKopecks: 0, Status: null, RefundedAtUtc: null, RefundReason: null, OrderId: null, b.MembershipId));
         }
 
-        return Page(rows, beforeMonth, studioTime);
+        var debts = beforeMonth is null
+            ? await DebtsAsync(sp, person, cancellationToken).ConfigureAwait(false)
+            : [];
+        return Page(rows, beforeMonth, studioTime, debts);
+    }
+
+    // The same reading as the feed's «Потребує дії» (#8215): a booking the person holds for a class that is not over, whose order still has something outstanding. A booking drawn from a
+    // membership owes nothing, and a class that is already over is the space's to chase (its own action item), not a debt the student pays from here.
+    private static async Task<IReadOnlyList<StudentDebtRowDto>> DebtsAsync(IServiceProvider sp, PlatformActorId person, CancellationToken cancellationToken)
+    {
+        var upcoming = await sp.GetRequiredService<IStudentBookingClient>().GetUpcomingBookingsAsync(person, cancellationToken).ConfigureAwait(false);
+        if (upcoming.Count == 0)
+            return [];
+        var read = await sp.GetRequiredService<IBookingPaymentMarkClient>()
+            .ReadManyAsync([.. upcoming.Select(b => (new TenantId(b.TenantId), b.BookingId, b.MembershipId.HasValue))], cancellationToken).ConfigureAwait(false);
+        return upcoming
+            .Where(b => read.Marks.GetValueOrDefault(b.BookingId) == BookingPaymentMark.AwaitingPayment && read.Dues.TryGetValue(b.BookingId, out var due) && due.OutstandingKopecks > 0)
+            .Select(b => new StudentDebtRowDto(b.SlotId, b.BookingId, b.SlotTitle, b.TenantName, read.Dues[b.BookingId].OutstandingKopecks, b.StartUtc))
+            .OrderBy(d => d.StartUtc)
+            .ToList();
     }
 
     // Whole months, newest first; a month with no row does not appear. «Before» is exclusive: the next page starts at the month before the last one shown.
-    internal static StudentPaymentHistoryPage Page(IEnumerable<StudentPaymentRowDto> rows, DateOnly? beforeMonth, StudioTime studioTime)
+    internal static StudentPaymentHistoryPage Page(IEnumerable<StudentPaymentRowDto> rows, DateOnly? beforeMonth, StudioTime studioTime, IReadOnlyList<StudentDebtRowDto> debts)
     {
         var byMonth = rows
             .OrderByDescending(r => r.AtUtc).ThenBy(r => r.Id)
@@ -112,7 +135,7 @@ public sealed class StudentPaymentHistoryClient : IStudentPaymentHistoryClient
 
         var page = byMonth.Take(MonthsPerPage).Select(g => new StudentPaymentMonth(g.Key, g.ToList())).ToList();
         var earlier = byMonth.Count > MonthsPerPage ? page[^1].Month : (DateOnly?)null;
-        return new StudentPaymentHistoryPage(page, earlier);
+        return new StudentPaymentHistoryPage(page, earlier, debts);
     }
 
     private static DateOnly MonthOf(DateTimeOffset local) => new(local.Year, local.Month, 1);

@@ -1,0 +1,65 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Мої оплати» (#11061) — values from the boards MyPayments, MyPaymentsEmpty, MyPaymentDetail, MyPaymentDetailRefund, DeskMyPayments. Based on «Мої викладачі» (MyTeachersSettingsBody.razor.css). */
+
+.mp { padding: 14px 0 0; }
+
+.mp-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }
+.mp-title { margin: 6px 0 0; font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.1; color: var(--sumi); }
+.mp-muted { margin: 12px 0 0; font-size: 14px; color: var(--sumi-3); }
+
+/* A debt: what is still owed for a class they are booked on, first, and the way to pay it. */
+.mp-debt { display: flex; align-items: center; gap: 12px; min-height: 56px; margin-top: 14px; padding: 0 14px; border-radius: 16px; background: var(--rose-lo); border: 1px solid var(--rose-line); color: var(--sumi); text-decoration: none; }
+.mp-debt:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.mp-debt-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.mp-debt-sum { font-size: 15px; font-weight: 600; color: var(--rose-ink); }
+.mp-debt-what { font-size: 13px; color: var(--sumi-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-pay { flex: none; display: flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 18px; background: var(--take-pill-bg); border: 1px solid var(--take-pill-line); font-size: 13px; font-weight: 700; color: var(--take-ink); }
+
+.mp-head { margin: 20px 0 2px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-3); }
+
+.mp-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 0; border: 0; border-bottom: 1px solid var(--line-1); background: none; color: var(--sumi); text-align: left; font: inherit; cursor: pointer; }
+.mp-row:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+@media (hover: hover) { .mp-row:hover { background: var(--state-hover); } }
+
+.mp-day { width: 44px; flex: none; font-size: 13px; color: var(--sumi-3); font-variant-numeric: tabular-nums; }
+.mp-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.mp-what { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-where { font-size: 13px; color: var(--sumi-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-amt { flex: none; display: flex; flex-direction: column; text-align: right; }
+.mp-sum { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mp-sum--struck { text-decoration: line-through; color: var(--sumi-3); }
+.mp-status { font-size: 12px; color: var(--sumi-3); }
+.mp-status--take { color: var(--take-ink); }
+.mp-status--rose { color: var(--rose-ink); }
+
+.mp-text-key { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--take-ink); cursor: pointer; }
+.mp-text-key:disabled { cursor: default; color: var(--sumi-3); }
+.mp-text-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.mp-earlier { margin-top: 14px; }
+
+/* The empty state of MyPaymentsEmpty: one heading and one line, no key. */
+.mp-empty { margin-top: 80px; text-align: center; color: var(--sumi-3); }
+.mp-empty-title { margin: 0; font-family: var(--display); font-size: 22px; font-weight: 600; color: var(--sumi); }
+.mp-empty-line { margin: 8px 24px 0; font-size: 14px; line-height: 1.45; }
+
+/* The sheet (MyPaymentDetail, MyPaymentDetailRefund). */
+.mp-sheet { padding: 4px 0 24px; }
+.mp-sheet-title { margin: 0; font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.1; color: var(--sumi); }
+.mp-sheet-sub { margin: 2px 0 0; font-size: 14px; color: var(--sumi-3); }
+.mp-sheet-amount { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; padding: 10px 0; border-top: 1px solid var(--line-1); border-bottom: 1px solid var(--line-1); }
+.mp-sheet-sum { flex: 1 1 0; font-family: var(--display); font-size: 30px; font-weight: 600; color: var(--sumi); }
+.mp-badge { flex: none; padding: 3px 10px; border-radius: 10px; border: 1px solid var(--take-ink); font-size: 12px; font-weight: 700; color: var(--take-ink); }
+.mp-badge--rose { border-color: var(--rose-ink); color: var(--rose-ink); }
+
+.mp-line { display: flex; align-items: baseline; gap: 12px; min-height: 46px; border-bottom: 1px solid var(--line-1); }
+.mp-line-label { width: 104px; flex: none; font-size: 13px; color: var(--sumi-3); }
+.mp-line-value { flex: 1 1 0; font-size: 15px; color: var(--sumi); }
+.mp-sheet-foot { margin: 12px 0 0; font-size: 13px; line-height: 1.4; color: var(--sumi-3); }
+.mp-link { font-weight: 600; color: var(--take-ink); }
+.mp-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+@media (min-width: 1024px) {
+    .mp-title { font-size: 28px; }
+    .mp { max-width: 540px; }
+    .mp-sheet-title { font-size: 26px; }
+}

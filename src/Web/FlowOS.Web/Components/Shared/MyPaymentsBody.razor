@@ -1,0 +1,309 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* «Мої оплати» (#11061, owner 20.11, D52) — the student's own history of what they paid. Boards: MyPayments / MyPaymentsEmpty (list), MyPaymentDetail / MyPaymentDetailRefund (the sheet),
+   DeskMyPayments (1440: the sheet is the panel on the right, FlowSheet does that from 1024 px). Based on «Мої викладачі» (MyTeachersSettingsBody). The sheet is a URL place: ?payment=<id>. *@
+
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Payments.Application.Queries
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Scheduling
+@implements IDisposable
+@inject IStudentPaymentHistoryClient Client
+@inject NavigationManager Nav
+@inject StudioTime Studio
+@inject TimeProvider Clock
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+<div class="mp">
+    <div class="mp-eyebrow">@Localizer["MyPayments.Eyebrow"]</div>
+    <h1 class="mp-title">@Localizer["MyPayments.Title"]</h1>
+
+    @if (_loading)
+    {
+        <p class="mp-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+    }
+    else if (_failed)
+    {
+        <p class="mp-muted" role="alert">@Localizer["MyPayments.LoadFailed"]</p>
+        <button type="button" class="mp-text-key" data-action="retry" @onclick="LoadAsync">@Localizer["MyPayments.Retry"]</button>
+    }
+    else
+    {
+        @foreach (var debt in _debts)
+        {
+            <a class="mp-debt" href="/me/event/@debt.SlotId" data-debt="@debt.BookingId">
+                <span class="mp-debt-main">
+                    <span class="mp-debt-sum">@Localizer["MyPayments.Debt", Sum(debt.DueKopecks)]</span>
+                    <span class="mp-debt-what">@debt.Title · @debt.SpaceName</span>
+                </span>
+                <span class="mp-pay">@Localizer["MyPayments.Debt.Pay"]</span>
+            </a>
+        }
+
+        @if (_months.Count == 0)
+        {
+            <section class="mp-empty" aria-label="@Localizer["MyPayments.Empty.Title"]">
+                <h2 class="mp-empty-title">@Localizer["MyPayments.Empty.Title"]</h2>
+                <p class="mp-empty-line">@Localizer["MyPayments.Empty.Line"]</p>
+            </section>
+        }
+
+        @foreach (var month in _months)
+        {
+            <div class="mp-head"><span>@MonthName(month.Month)</span><span>@month.Rows.Count</span></div>
+            @foreach (var row in month.Rows)
+            {
+                <button type="button" class="mp-row" data-payment="@row.Id" @onclick="() => Open(row)">
+                    <span class="mp-day">@Day(row)</span>
+                    <span class="mp-main">
+                        <span class="mp-what">@row.What</span>
+                        <span class="mp-where">@Where(row)</span>
+                    </span>
+                    <span class="mp-amt">
+                        @if (row.Kind is StudentPaymentRowKind.MembershipUse)
+                        {
+                            <span class="mp-sum">@Localizer["MyPayments.OneClass"]</span>
+                            <span class="mp-status">@Localizer["MyPayments.Membership"]</span>
+                        }
+                        else
+                        {
+                            <span class="@(row.Status is PersonPaymentStatus.Refunded ? "mp-sum mp-sum--struck" : "mp-sum")">@Sum(row.AmountKopecks)</span>
+                            <span class="@StatusClass(row.Status)">@StatusText(row.Status)</span>
+                        }
+                    </span>
+                    <FlowIcon Name="chevron-right" Size="16" />
+                </button>
+            }
+        }
+
+        @if (_earlierBefore is not null)
+        {
+            <button type="button" class="mp-text-key mp-earlier" data-action="earlier" disabled="@_moreBusy" @onclick="LoadEarlierAsync">@Localizer["MyPayments.ShowEarlier"]</button>
+        }
+    }
+</div>
+
+@if (Selected is { } selected)
+{
+    <FlowSheet OnClose="CloseAsync" Label="@selected.What">
+        <div class="mp-sheet" data-sheet="payment">
+            <h2 class="mp-sheet-title">@selected.What</h2>
+            <p class="mp-sheet-sub">@selected.PayeeName · @When(selected)</p>
+            <div class="mp-sheet-amount">
+                @if (selected.Kind is StudentPaymentRowKind.MembershipUse)
+                {
+                    <span class="mp-sheet-sum">@Localizer["MyPayments.OneClass"]</span>
+                    <span class="mp-badge">@Localizer["MyPayments.Membership"]</span>
+                }
+                else
+                {
+                    <span class="mp-sheet-sum">@Sum(selected.AmountKopecks)</span>
+                    <span class="@(selected.Status is PersonPaymentStatus.BeingRefunded ? "mp-badge mp-badge--rose" : "mp-badge")">@StatusText(selected.Status)</span>
+                }
+            </div>
+            @foreach (var (label, value) in SheetRows(selected))
+            {
+                <div class="mp-line"><span class="mp-line-label">@label</span><span class="mp-line-value">@value</span></div>
+            }
+            <p class="mp-sheet-foot">
+                @(selected.PayeeIsTeacher ? Localizer["MyPayments.Sheet.QuestionTeacher"] : Localizer["MyPayments.Sheet.QuestionSpace"])
+                <a class="mp-link" data-action="write" href="@WriteHref(selected)">@Localizer["MyPayments.Sheet.Write"]</a>
+            </p>
+        </div>
+    </FlowSheet>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [SupplyParameterFromQuery(Name = "payment")]
+    private Guid? PaymentParam { get; set; }
+
+    private PlatformActorId? _person;
+    private readonly List<StudentPaymentMonth> _months = [];
+    private IReadOnlyList<StudentDebtRowDto> _debts = [];
+    private DateOnly? _earlierBefore;
+    private bool _loading = true;
+    private bool _failed;
+    private bool _moreBusy;
+
+    private StudentPaymentRowDto? Selected =>
+        PaymentParam is { } id ? _months.SelectMany(m => m.Rows).FirstOrDefault(r => r.Id == id) : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        _person = await GetActorIdAsync();
+        await LoadAsync();
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        _ = InvokeAsync(StateHasChanged);
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _failed = false;
+        try
+        {
+            if (_person is { } person)
+            {
+                var page = await Client.GetAsync(person, null, CancellationToken.None);
+                _months.Clear();
+                _months.AddRange(page.Months);
+                _debts = page.Debts;
+                _earlierBefore = page.EarlierBefore;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _failed = true;
+        }
+
+        _loading = false;
+    }
+
+    private async Task LoadEarlierAsync()
+    {
+        if (_person is not { } person || _earlierBefore is not { } before || _moreBusy)
+            return;
+
+        _moreBusy = true;
+        try
+        {
+            var page = await Client.GetAsync(person, before, CancellationToken.None);
+            _months.AddRange(page.Months);
+            _earlierBefore = page.EarlierBefore;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _failed = true;
+        }
+
+        _moreBusy = false;
+    }
+
+    private void Open(StudentPaymentRowDto row) => Nav.NavigateTo(Nav.GetUriWithQueryParameter("payment", row.Id));
+
+    private Task CloseAsync()
+    {
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("payment", (Guid?)null));
+        return Task.CompletedTask;
+    }
+
+    private static CultureInfo Culture => CultureInfo.CurrentUICulture;
+
+    private string Sum(long kopecks) => $"{ClassMoneyText.Sum(kopecks, Culture)} ₴";
+
+    private string Day(StudentPaymentRowDto row) => Studio.ToDisplay(row.AtUtc).Day.ToString("00", Culture);
+
+    private string MonthName(DateOnly month)
+    {
+        var name = Culture.DateTimeFormat.GetMonthName(month.Month);
+        return month.Year == Studio.ToDisplay(Clock.GetUtcNow()).Year ? name : $"{name} {month.Year}";
+    }
+
+    private string When(StudentPaymentRowDto row) => Studio.ToDisplay(row.AtUtc).ToString("d MMMM, HH:mm", Culture);
+
+    // «Простір Дихання · картка»: whoever was paid, then the short way. A membership class names only the space.
+    private string Where(StudentPaymentRowDto row)
+    {
+        var way = row.Kind is StudentPaymentRowKind.MembershipUse ? null : MethodShort(row);
+        return way is null ? row.PayeeName : $"{row.PayeeName} · {way}";
+    }
+
+    // A stored code never reaches the screen raw: a way that is not recognised is left out, not printed.
+    private string? MethodShort(StudentPaymentRowDto row) => (row.AcceptedMethod, row.Provider) switch
+    {
+        ("cash", _) => Localizer["MyPayments.Method.Cash"].Value,
+        ("pos", _) => Localizer["MyPayments.Method.Terminal"].Value,
+        ("online", _) => Localizer["MyPayments.Method.Card"].Value,
+        (null, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)) => Localizer["MyPayments.Method.Card"].Value,
+        (null, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay)) => Localizer["MyPayments.Method.Card"].Value,
+        (null, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.PrivatBankTerminal)) => Localizer["MyPayments.Method.Terminal"].Value,
+        (null, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal)) => Localizer["MyPayments.Method.Terminal"].Value,
+        _ => null,
+    };
+
+    private string? MethodLong(StudentPaymentRowDto row) => (row.AcceptedMethod, row.Provider) switch
+    {
+        (null, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)) => Localizer["MyPayments.Method.Monobank"].Value,
+        (null, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay)) => Localizer["MyPayments.Method.LiqPay"].Value,
+        (null, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.PrivatBankTerminal)) => Localizer["MyPayments.Method.TerminalPrivat"].Value,
+        (null, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal)) => Localizer["MyPayments.Method.TerminalMonobank"].Value,
+        _ => MethodShort(row),
+    };
+
+    private string StatusText(PersonPaymentStatus? status) => status switch
+    {
+        PersonPaymentStatus.BeingRefunded => Localizer["MyPayments.Status.BeingRefunded"].Value,
+        PersonPaymentStatus.Refunded => Localizer["MyPayments.Status.Refunded"].Value,
+        _ => Localizer["MyPayments.Status.Paid"].Value,
+    };
+
+    private static string StatusClass(PersonPaymentStatus? status) => status switch
+    {
+        PersonPaymentStatus.BeingRefunded => "mp-status mp-status--rose",
+        PersonPaymentStatus.Refunded => "mp-status mp-status--take",
+        _ => "mp-status",
+    };
+
+    // The rows under the amount, as the boards show them: a payment says the way; a refund adds when and why; a membership class says what it was.
+    private IEnumerable<(string Label, string Value)> SheetRows(StudentPaymentRowDto row)
+    {
+        if (row.Kind is StudentPaymentRowKind.MembershipUse)
+        {
+            yield return (Localizer["MyPayments.Sheet.Method"].Value, Localizer["MyPayments.Membership"].Value);
+            yield return (Localizer["MyPayments.Sheet.For"].Value, Localizer["MyPayments.UseFor"].Value);
+            yield break;
+        }
+
+        if (MethodLong(row) is { } method)
+            yield return (Localizer["MyPayments.Sheet.Method"].Value, method);
+
+        if (row.Status is PersonPaymentStatus.Refunded or PersonPaymentStatus.BeingRefunded && RefundWay(row) is { } way)
+            yield return (Localizer["MyPayments.Sheet.Refund"].Value, way);
+
+        if (row.Status is PersonPaymentStatus.Refunded or PersonPaymentStatus.BeingRefunded && RefundReason(row.RefundReason) is { } reason)
+            yield return (Localizer["MyPayments.Sheet.Reason"].Value, reason);
+    }
+
+    // «10 листопада · готівкою в залі» once it is done, «на картку, зазвичай 1–3 дні» while the provider has not confirmed. A way the boards do not say is left out.
+    private string? RefundWay(StudentPaymentRowDto row)
+    {
+        var card = row.AcceptedMethod is null or "online";
+        if (row.Status is PersonPaymentStatus.BeingRefunded)
+            return card ? Localizer["MyPayments.Sheet.RefundCardPending"].Value : null;
+
+        var done = row.RefundedAtUtc is { } at ? Studio.ToDisplay(at).ToString("d MMMM", Culture) : null;
+        if (done is null)
+            return null;
+        return card ? Localizer["MyPayments.Sheet.RefundCardDone", done].Value : Localizer["MyPayments.Sheet.RefundCashDone", done].Value;
+    }
+
+    private string? RefundReason(string? code) => code switch
+    {
+        FlowOS.Modules.Payments.Domain.Aggregates.RefundOwedReason.BookingCancelled => Localizer["MyPayments.Reason.BookingCancelled"].Value,
+        FlowOS.Modules.Payments.Domain.Aggregates.RefundOwedReason.ShopOrderCancelled => Localizer["MyPayments.Reason.ShopOrderCancelled"].Value,
+        "host_settled" or "returned_by_host" => Localizer["MyPayments.Reason.HostSettled"].Value,
+        _ => null,
+    };
+
+    // The conversation with whoever was paid: a teacher by person, a space as themselves.
+    private static string WriteHref(StudentPaymentRowDto row) => row.PayeeIsTeacher && row.PayeeActorId is { } teacher
+        ? $"/me/messages/c/new?with={teacher}"
+        : $"/me/messages/c/new?space={row.TenantId}";
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}

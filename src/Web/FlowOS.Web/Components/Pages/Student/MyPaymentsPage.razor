@@ -1,0 +1,11 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/me/payments"
+@layout MainLayout
+@attribute [Authorize]
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* «Мої оплати» of a student (#11061, owner 20.11; boards MyPayments, MyPaymentsEmpty, MyPaymentDetail, MyPaymentDetailRefund, DeskMyPayments): what they paid, in every space and to teachers.
+   Entered from «Усе про навчання» in «Меню» (D52-X3, layer 3 of #11061, after its board merges). No release flag (owner 20.11: a flag that is going to be removed buys nothing); the whole page lands in one PR. *@
+
+<PageTitle>@Localizer["MyPayments.Title"] — FlowOS</PageTitle>
+<MyPaymentsBody />
