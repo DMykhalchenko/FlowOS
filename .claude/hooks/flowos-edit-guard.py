@@ -262,6 +262,7 @@ _DEBT_EXTENSIONS = (
     ".yaml",
 )
 _DEBT_MARKER = re.compile(r"\b(?:TODO|FIXME|HACK)\b|\bWorkaround:")
+_COMMENT_OPENER = re.compile(r"//|/\*|#|<!--|@\*|^\s*\*")
 _ISSUE_REFERENCE = re.compile(r"(?:[A-Za-z0-9._-]+/[A-Za-z0-9._-]+)?#\d+")
 _DEBT_EXEMPT_PREFIXES = (
     ".claude/hooks/flowos-edit-guard",
@@ -286,18 +287,20 @@ def untracked_debt(file_path, ti):
         return None
     if "old_string" in ti:
         added = (ti.get("new_string") or "").split("\n")
-        before = set((ti.get("old_string") or "").split("\n"))
+        before = {ln.strip() for ln in (ti.get("old_string") or "").split("\n")}
     else:
         added = (ti.get("content") or "").split("\n")
         try:
             with open(file_path, encoding="utf-8") as fh:
-                before = set(fh.read().split("\n"))
+                before = {ln.strip() for ln in fh.read().split("\n")}
         except OSError:
             before = set()
     for line in added:
+        marker = _DEBT_MARKER.search(line)
         if (
-            line in before
-            or not _DEBT_MARKER.search(line)
+            line.strip() in before  # a moved or re-indented line is not new debt
+            or not marker
+            or not _COMMENT_OPENER.search(line[: marker.start()])  # a word in a string
             or _ISSUE_REFERENCE.search(line)
         ):
             continue

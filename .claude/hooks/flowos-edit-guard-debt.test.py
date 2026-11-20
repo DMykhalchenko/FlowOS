@@ -173,6 +173,25 @@ def run():
             == 0,
         )
 
+        check(
+            "re-indenting a line that already has a TODO is not new debt (review of #11034)",
+            edit(
+                "src/Old.cs",
+                "    x(); // TODO: later",
+                "        x(); // TODO: later",
+            ).returncode
+            == 0,
+        )
+        check(
+            "a TODO word inside a string literal is not a debt comment",
+            edit("src/Old.cs", "var a = 1;", 'var a = "TODO list";').returncode == 0,
+        )
+        check(
+            "a real comment marker after code is still refused",
+            edit("src/Old.cs", "var a = 1;", 'var a = "x"; // TODO list').returncode
+            == 2,
+        )
+
     print(f"{'FAILED' if failures else 'OK'}: {len(failures)} failure(s)")
     return 1 if failures else 0
 
