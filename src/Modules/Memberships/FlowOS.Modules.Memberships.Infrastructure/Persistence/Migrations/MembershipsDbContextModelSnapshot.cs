@@ -474,6 +474,12 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("validity_days");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<int>("VisitCount")
                         .HasColumnType("integer")
                         .HasColumnName("visit_count");

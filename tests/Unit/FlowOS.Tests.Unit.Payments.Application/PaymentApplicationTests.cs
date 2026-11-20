@@ -1111,7 +1111,8 @@ public sealed class PaymentApplicationTests
         var result = await SweepHandler(payments, connections, new ScriptedTerminalStatus(Found("rejected", responseCode: "05")))
             .HandleAsync(SweepAt(TimeSpan.FromMinutes(3)), CancellationToken.None);
 
-        Assert.Equal(new TerminalChargesReconciled(1, 0), result);
+        // #10937 L5 — a decline is resolved but settles nothing: it is counted as failed, not as settled.
+        Assert.Equal(new TerminalChargesReconciled(0, 0, 1), result);
         Assert.Equal(PaymentStatus.Failed, (await payments.FindAsync(id, Tenant, CancellationToken.None))!.Status);
     }
 

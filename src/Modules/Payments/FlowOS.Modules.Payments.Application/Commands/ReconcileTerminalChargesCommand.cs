@@ -52,7 +52,9 @@ public sealed record ReconcileTerminalChargesCommand(
         : throw new ArgumentOutOfRangeException(nameof(MaxAge), MaxAge, $"MaxAge must be greater than RecentHorizon ({RecentHorizon}).");
 }
 
-public sealed record TerminalChargesReconciled(int Settled, int Expired);
+// #10937 L5 — `Settled` is money that landed (Completed); `Failed` is a charge the bank declined or never completed, which the sweep also resolves but which settles nothing: counting it as settled made the
+// log say «settled 1» for a declined payment.
+public sealed record TerminalChargesReconciled(int Settled, int Expired, int Failed = 0);
 
 public sealed class ReconcileTerminalChargesHandler
 {
@@ -79,6 +81,7 @@ public sealed class ReconcileTerminalChargesHandler
 
         var settled = 0;
         var expired = 0;
+        var failed = 0;
 
         foreach (var payment in recent.Concat(older))
         {
@@ -93,8 +96,11 @@ public sealed class ReconcileTerminalChargesHandler
 
                 switch (outcome)
                 {
-                    case TerminalChargeOutcome.Completed or TerminalChargeOutcome.Failed:
+                    case TerminalChargeOutcome.Completed:
                         settled++;
+                        break;
+                    case TerminalChargeOutcome.Failed:
+                        failed++;
                         break;
                     case TerminalChargeOutcome.NotFound when command.Now - payment.CreatedAt >= command.NotFoundExpiry:
                         if (await ExpireNeverStartedAsync(payment, command.Now, cancellationToken).ConfigureAwait(false))
@@ -108,7 +114,7 @@ public sealed class ReconcileTerminalChargesHandler
             }
         }
 
-        return new TerminalChargesReconciled(settled, expired);
+        return new TerminalChargesReconciled(settled, expired, failed);
     }
 
     private async Task<bool> ExpireNeverStartedAsync(Payment payment, DateTimeOffset now, CancellationToken cancellationToken)

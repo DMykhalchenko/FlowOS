@@ -42,7 +42,6 @@ LeasingDbContext.HostLease	unclassified - no token, no mechanism named yet
 LeasingDbContext.RentCharge	unclassified - no token, no mechanism named yet
 LeasingDbContext.RentalTerms	held by the rentable-halls advisory lock (ADR-0029 row 9)
 MembershipsDbContext.MembershipPlan	unclassified - no token, no mechanism named yet
-MembershipsDbContext.MembershipPurchase	grant-once by unique index, owed by #8679 (ADR-0029 row 5b)
 MessengerDbContext.MessengerIdentityBinding	unclassified - no token, no mechanism named yet
 MessengerDbContext.MessengerPageConnection	unclassified - no token, no mechanism named yet
 MessengerDbContext.PractitionerInstagramConnection	held by unique indexes IX_practitioner_instagram_connections_actor (one row per person) and IX_practitioner_instagram_connections_ig_user_connected (one live connection per Instagram account); the rest is last-write of the person's own consent (#10243)

@@ -57,9 +57,9 @@ internal sealed class TerminalChargeReconciliationWorker : PeriodicWorker
             .HandleAsync(new ReconcileTerminalChargesCommand(DateTimeOffset.UtcNow, Grace, NotFoundExpiry, RecentHorizon, MaxAge), cancellationToken)
             .ConfigureAwait(false);
 
-        if (result.Settled > 0 || result.Expired > 0)
+        if (result.Settled > 0 || result.Expired > 0 || result.Failed > 0)
             _logger.LogInformation(
-                "T2P reconciliation settled {Settled} and expired {Expired} payment(s) against monobank's status read.",
-                result.Settled, result.Expired);
+                "T2P reconciliation settled {Settled}, failed {Failed} and expired {Expired} payment(s) against monobank's status read.",
+                result.Settled, result.Failed, result.Expired);
     }
 }
