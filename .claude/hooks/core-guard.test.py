@@ -283,7 +283,7 @@ def run():
 
     # --- the living layer's contract (the always-loaded files)
     rules = Path(__file__).resolve().parents[1] / "rules"
-    for name in ("learned-gotchas.md", "learned-patterns.md"):
+    for name in ("learned-gotchas.md", "learned-patterns.md", "flowos-cli.md"):
         living = rules / name
         check(f"{name} exists", living.exists())
         if living.exists():

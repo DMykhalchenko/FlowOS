@@ -260,6 +260,8 @@ So «посмотри 1411» is not an instruction until it names a repo, and a 
 
 **Findings of the self-improvement loop carry labels (flowos-ops#2883).** An ops issue filed from a retro — `retro-nudge`, `/retro`, `/garden`, the retro-improver's drafts — gets `self-improve` plus exactly ONE category: `cli-gap` (code or a `flowos` flag can supply it), `instruction-gap` (an instruction, doc or hook message that is missing, wrong or misleading) or `tool-bug` (a tooling defect). The labels exist so the backlog can be counted by kind: **five open issues of one kind make `/garden` due** (a SessionStart line from `garden-due.py`; `docs/process/memory-hygiene.md`). A parity task for the CLI also gets `cli-parity`.
 
+**A gap of the `flowos` CLI is retired where it is fixed (flowos-ops#2885).** The gaps an agent hits while working are listed in `.claude/rules/flowos-cli.md` → *Known gaps*, one line each — symptom → workaround → the ops issue that fixes it. The PR that closes an issue labelled `cli-parity` removes that issue's line from the file (the FlowOS PR that does it is named on the closing PR as `Retires: <owner/repo>#N`; `flowos pr validate` warns when the line is still there). A gap that is not listed is added with its issue; a line whose issue is closed is a prompt describing a defect that no longer exists.
+
 Procedural reference lives in on-demand skills — load the one that matches the task:
 
 - **`flowos-build`** — build/test commands (`./dev.ps1 fast|ci|coverage|integration`), coverage report path, and the build-stamp cache.
