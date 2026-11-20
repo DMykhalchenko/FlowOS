@@ -47,9 +47,12 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import size_limits  # noqa: E402
+
 MAX_AGE_SECONDS = 24 * 3600
 DEFAULT_PCT = 70
-DEFAULT_MEMORY_LINES = 150
+DEFAULT_MEMORY_LINES = size_limits.MEMORY["revision"]
 SKILL = Path(__file__).resolve().parents[1] / "skills" / "pair-work" / "SKILL.md"
 
 
