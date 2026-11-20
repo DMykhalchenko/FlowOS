@@ -106,6 +106,16 @@ public abstract class MembershipPurchaseCancellationHandler : IOutboxEventHandle
     /// </summary>
     protected virtual bool GuardsAgainstLiveSiblingOrSettledOrder => false;
 
+    /// <summary>
+    /// #10937 H4 — the narrower half of the guard above: only a LIVE (Pending) sibling attempt defers the
+    /// cancellation, a settled order does not. <c>PaymentExpired</c> needs exactly this and no more: a
+    /// superseded Tap-to-Phone attempt is expired by <c>InitiatePosCharge</c> in the same SaveChanges that
+    /// creates its replacement, so the event always drains with a Pending sibling on the order, and cancelling
+    /// the purchase then strands the payer of the new link in RefundOwed. A settled order still falls through
+    /// to the #3821 refund-owed path.
+    /// </summary>
+    protected virtual bool DefersToLivePendingSibling => false;
+
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
         if (!TryReadPurchase(message.Payload, out var tenantId, out var purchaseId))
@@ -142,9 +152,9 @@ public abstract class MembershipPurchaseCancellationHandler : IOutboxEventHandle
         Order? preloadedOrder = null;
         IReadOnlyList<Payment>? preloadedAttempts = null;
 
-        if (GuardsAgainstLiveSiblingOrSettledOrder)
+        if (GuardsAgainstLiveSiblingOrSettledOrder || DefersToLivePendingSibling)
         {
-            var (defer, order, attempts) = await EvaluateLiveSiblingOrSettledOrderAsync(tenantId, purchaseId, cancellationToken)
+            var (defer, order, attempts) = await EvaluateLiveSiblingOrSettledOrderAsync(tenantId, purchaseId, GuardsAgainstLiveSiblingOrSettledOrder, cancellationToken)
                 .ConfigureAwait(false);
 
             if (defer)
@@ -182,7 +192,7 @@ public abstract class MembershipPurchaseCancellationHandler : IOutboxEventHandle
     /// them to <see cref="VoidOrderAsync"/> instead of that method reading them a second time.
     /// </remarks>
     private async Task<(bool Defer, Order? Order, IReadOnlyList<Payment> Attempts)> EvaluateLiveSiblingOrSettledOrderAsync(
-        TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken)
+        TenantId tenantId, Guid purchaseId, bool deferWhenSettled, CancellationToken cancellationToken)
     {
         var subjectRef = MembershipPurchaseOrderId.For(purchaseId);
         var order = await _orders.FindBySubjectRefAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false);
@@ -192,7 +202,7 @@ public abstract class MembershipPurchaseCancellationHandler : IOutboxEventHandle
 
         var attempts = await _payments.GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
 
-        if (order.IsSettled(attempts.Select(SettlementLine.From)))
+        if (deferWhenSettled && order.IsSettled(attempts.Select(SettlementLine.From)))
         {
             _logger.LogInformation(
                 "Ignoring {EventType} for membership purchase {PurchaseId}: its order is already settled.",
