@@ -258,6 +258,8 @@ So «посмотри 1411» is not an instruction until it names a repo, and a 
 
 **Fix the process at its source — don't route around it.** When the tooling or process *itself* is broken or has a gap — a daemon/CLI bug, a CI-pipeline gap, a false stuck-agent dispatch, a misbehaving or missing hook, a `flowos` command that fails — **file it on the flowos-ops board** (`gh issue create --repo DMykhalchenko/flowos-ops`, `type:bug`/`type:task`) and fix it there, not with a silent workaround. A quiet workaround hides the defect and lets it recur for everyone; a tracked fix improves the shared tool for the whole team. Documented fallbacks (e.g. the [Daemon unavailable fallback](#implementation-lifecycle)) are explicit, stated exceptions — mark the output accordingly — not workarounds.
 
+**A gap of the `flowos` CLI is retired where it is fixed (flowos-ops#2885).** The gaps an agent hits while working are listed in `.claude/rules/flowos-cli.md` → *Known gaps*, one line each — symptom → workaround → the ops issue that fixes it. The PR that closes an issue labelled `cli-parity` removes that issue's line from the file (the FlowOS PR that does it is named on the closing PR as `Retires: <owner/repo>#N`; `flowos pr validate` warns when the line is still there). A gap that is not listed is added with its issue; a line whose issue is closed is a prompt describing a defect that no longer exists.
+
 Procedural reference lives in on-demand skills — load the one that matches the task:
 
 - **`flowos-build`** — build/test commands (`./dev.ps1 fast|ci|coverage|integration`), coverage report path, and the build-stamp cache.

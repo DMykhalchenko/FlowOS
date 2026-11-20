@@ -41,6 +41,10 @@ def run():
         L.classify("/r/.claude/rules/learned-patterns.md") == "living-always",
     )
     check(
+        "flowos-cli.md (the known gaps) is living-always: in every context",
+        L.classify("/r/.claude/rules/flowos-cli.md") == "living-always",
+    )
+    check(
         "another learned-*.md is living-scoped",
         L.classify("/r/.claude/rules/learned-web-ui-traps.md") == "living-scoped",
     )

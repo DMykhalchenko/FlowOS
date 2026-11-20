@@ -8,7 +8,7 @@ Classes, and why each has the limit it has (measured on origin/main, 2026-11-20)
   memory          `MEMORY.md`, per user, outside the repository, loaded WHOLE every session. The revision
                   ends at `target`, the hook warns at `warn`, the hand-off nudge calls the revision due at
                   `revision` (the owner's 150-line rule).
-  living-always   `learned-gotchas.md`, `learned-patterns.md`: no `paths:` scope, so in every context.
+  living-always   `learned-gotchas.md`, `learned-patterns.md`, `flowos-cli.md`: no `paths:` scope, so in every context.
   living-scoped   every other `learned-*.md`: loaded only where its `paths:` match.
   reference       `hooks.md`, `config-audit.md`: path-scoped reference documents with one very long line per
                   hook (hooks.md: 187 lines, 72 KB). A line count says nothing about them — exempt from lines,
@@ -22,7 +22,7 @@ LIVING_ALWAYS = {"lines": 80, "bytes": 8 * 1024}
 LIVING_SCOPED = {"lines": 100, "bytes": 10 * 1024}
 REFERENCE = {"bytes": 100 * 1024}
 
-ALWAYS_LOADED = ("learned-gotchas.md", "learned-patterns.md")
+ALWAYS_LOADED = ("learned-gotchas.md", "learned-patterns.md", "flowos-cli.md")
 REFERENCE_FILES = ("hooks.md", "config-audit.md")
 
 
