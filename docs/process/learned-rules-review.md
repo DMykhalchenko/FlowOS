@@ -48,3 +48,9 @@ Also read the override log the guard keeps (`$TMPDIR/flowos-core-guard/override.
 The owner starts a line of a message with `core-edit:ok` (a quoted or mid-sentence mention does not count — a pasted log or a quoted peer message must not open the core); the `UserPromptSubmit` half of `core-guard` opens
 the core for that session for four hours. `core-edit:off` closes it. Only the user's own prompt reaches
 that event, which is why it is not an environment variable an agent could set for itself.
+
+## What a learned-only change costs
+
+Nothing a pipeline can notice: a pull request that changes only `.claude/rules/learned-*.md` runs CI at scope
+`none` (lint and secret scan, ~35 s; `docs/process/quality-gates.md`), and its merge is meant to start no stand deploy (the flowos-ops half of #2878, not built yet).
+A change that adds a hook, a doc or any other file alongside it gets that file's scope.

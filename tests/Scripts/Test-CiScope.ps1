@@ -49,6 +49,16 @@ Assert-True ((Scope @(".github/ISSUE_TEMPLATE/bug.yml", ".github/pull_request_te
 Assert-True ((Scope @("LICENSE", "NOTICE")) -eq "light") "LICENSE and NOTICE are light"
 Assert-True ((Scope @("docs\\ui\\a.md")) -eq "light") "a Windows-style path is normalised"
 
+# --- the `none` scope (flowos-ops#2878) --------------------------------------------------------------
+Assert-True ((Scope @(".claude/rules/learned-gotchas.md")) -eq "none") "a learned-*.md file alone is none"
+Assert-True ((Scope @(".claude/rules/learned-gotchas.md", ".claude/rules/learned-flowos-cli.md")) -eq "none") "several learned-*.md files are none"
+Assert-True ((Scope @(".claude/rules/learned-gotchas.md", "docs/process/x.md")) -eq "light") "a learned file plus a docs file stays light"
+Assert-True ((Scope @(".claude/rules/learned-gotchas.md", "src/Web/FlowOS.Web/Program.cs")) -eq "full") "a learned file plus code stays full"
+Assert-True ((Scope @(".claude/rules/hooks.md")) -eq "light") "hooks.md is a path-scoped rule, not a living file: light"
+Assert-True ((Scope @(".claude/rules/learned-x.txt")) -eq "light") "only .md under learned- counts"
+Assert-True ((Scope @(".claude/rules/sub/learned-x.md")) -eq "light") "a nested learned file does not count"
+Assert-True ((Scope @(".claude/hooks/learned-x.md")) -eq "light") "learned-*.md elsewhere in .claude/ does not count"
+
 # --- everything else is full -------------------------------------------------------------------------
 foreach ($path in @(
         "src/Web/FlowOS.Web/Pages/Index.razor", "tests/Unit/X/YTests.cs", "pro/Billing/A.cs", "FlowOS.sln",
