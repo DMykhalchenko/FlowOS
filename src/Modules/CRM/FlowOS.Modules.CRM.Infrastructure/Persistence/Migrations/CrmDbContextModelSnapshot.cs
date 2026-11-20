@@ -269,6 +269,12 @@ namespace FlowOS.Modules.CRM.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("phone");
 
+                    b.Property<bool>("PhoneFromAccount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("phone_from_account");
+
                     b.Property<string>("PrivateNote")
                         .HasColumnType("text");
 

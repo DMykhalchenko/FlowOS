@@ -9,7 +9,9 @@ namespace FlowOS.Modules.CRM.Application.Commands;
 
 // DEC-032: the platform actor's own action (booking) constitutes consent to the tenant link.
 // Resolution strategy:
-//   1. Find existing Client by (tenant, LinkedActorId) → return Id (idempotent re-booking).
+//   1. Find existing Client by (tenant, LinkedActorId) → hand it the account's confirmed phone (#11044: Client.SyncAccountPhone fills a blank
+//      one and follows the account to its newest number when the number came from the account; a number the space typed is never touched) →
+//      return Id (idempotent re-booking). Saved only when the record changed.
 //   2. Find by (tenant, email) → call Link(actorId) → save → return Id (binds pre-existing record).
 //      DEC-133 (#5894) — skipped when there is no email (a phone-keyed account, DEC-116 (ruling 3 is DEC-117's)). Matching by
 //      phone instead is deliberately NOT done here: the phone handed in may be the unverified account
@@ -51,7 +53,12 @@ public sealed class ResolveOrCreateLinkedClientHandler
             .ConfigureAwait(false);
 
         if (byActor is not null)
+        {
+            if (byActor.SyncAccountPhone(command.Phone))
+                await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
             return byActor.Id;
+        }
 
         // 2 — existing tenant-local client with same email (link it with consent)
         var byEmail = string.IsNullOrWhiteSpace(command.Email)

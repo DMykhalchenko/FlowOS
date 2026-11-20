@@ -14,7 +14,8 @@ namespace FlowOS.Tests.Architecture.Tenancy;
 // reachable from nowhere but the Web composition root's startup path — not from any request; and
 // CrmClientPhoneNormalization (#5795), the same shape for crm.clients.phone — every existing row
 // across every tenant, same confinement, same startup-only reach; and ClientOriginBackfillJob (#8286 step 2b), the one-time fill of crm.clients.origin from the
-// bookings and purchases of every tenant, the same confinement and reach, with a mark that stops the second start.
+// bookings and purchases of every tenant, the same confinement and reach, with a mark that stops the second start. And ClientAccountPhoneBackfillJob (#11044), the one-time fill of a blank crm.clients.phone
+// from the confirmed phone of the linked account, for every tenant, the same confinement, reach and mark.
 public sealed class TenantScopeGlobalGuardTests
 {
     private static readonly string RepoRoot = FindRepoRoot();
@@ -26,6 +27,7 @@ public sealed class TenantScopeGlobalGuardTests
         "src/Web/FlowOS.Web/Privacy/PersonalDataProjectionBackfillJob.cs",
         "src/Web/FlowOS.Web/CRM/CrmClientPhoneNormalization.cs",
         "src/Web/FlowOS.Web/CRM/ClientOriginBackfillJob.cs",
+        "src/Web/FlowOS.Web/CRM/ClientAccountPhoneBackfillJob.cs",
     };
 
     [Fact]
