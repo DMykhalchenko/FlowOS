@@ -1,9 +1,14 @@
+using System.Globalization;
+using System.Security.Claims;
 using Bunit;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
@@ -17,6 +22,7 @@ public sealed class CreditDetailTests : FlowOSTestContext
 {
     private static readonly Guid TenantGuid = Guid.NewGuid();
     private static readonly Guid OrderGuid = Guid.NewGuid();
+    private static readonly DateTimeOffset Created = new(2026, 10, 3, 9, 0, 0, TimeSpan.Zero);
 
     private readonly IHostPaymentClient _client = Substitute.For<IHostPaymentClient>();
 
@@ -40,9 +46,9 @@ public sealed class CreditDetailTests : FlowOSTestContext
         Services.AddScoped(_ => _client);
         var cut = Render<CreditDetail>(p => p.Add(c => c.Credit, item).Add(c => c.TenantId, TenantGuid));
 
-        var first = cut.Find(".cd-rows .cd-row");
-        Assert.Equal(AdminText.Get("Payments.StudioLabel"), first.QuerySelector(".cd-row-tx")!.TextContent.Trim());
-        Assert.Equal("Сакура", first.QuerySelector(".cd-row-rt")!.TextContent.Trim());
+        var first = cut.Find(".cd-facts .cd-fact");
+        Assert.Equal(AdminText.Get("Payments.StudioLabel"), first.QuerySelector(".cd-fact-tx")!.TextContent.Trim());
+        Assert.Equal("Сакура", first.QuerySelector(".cd-fact-rt")!.TextContent.Trim());
         Assert.Equal("Сакура", ((IEventFeedItem)item).Location);
     }
 
@@ -51,7 +57,7 @@ public sealed class CreditDetailTests : FlowOSTestContext
     {
         var cut = RenderDetail();
 
-        Assert.DoesNotContain(cut.FindAll(".cd-row-tx"), e => e.TextContent.Trim() == AdminText.Get("Payments.StudioLabel"));
+        Assert.DoesNotContain(cut.FindAll(".cd-fact-tx"), e => e.TextContent.Trim() == AdminText.Get("Payments.StudioLabel"));
     }
 
     private DockKey RefundKey() => Assert.Single(
@@ -100,13 +106,129 @@ public sealed class CreditDetailTests : FlowOSTestContext
 
     // #6726 — the sheet grammar: two labelled facts (accrued, received) and the state as ONE outlined badge.
     [Fact]
-    public void ShowsAccruedAndReceivedAsLabelledFacts_AndTheOverpaymentBadge()
+    public void ShowsAccruedAndReceivedAsLabelledFacts_AndTheOverpaymentBadgeBesideTheAmount()
     {
         var cut = RenderDetail();
 
-        Assert.Equal(2, cut.FindAll(".cd-row").Count);
-        Assert.Equal(AdminText.Get("Payments.CreditAccrued"), cut.FindAll(".cd-row-tx")[0].TextContent.Trim());
-        Assert.Equal(AdminText.Get("Payments.CreditReceived"), cut.FindAll(".cd-row-tx")[1].TextContent.Trim());
-        Assert.Equal(AdminText.Get("State.Credit.Overpayment"), Assert.Single(cut.FindAll(".cd-badge")).TextContent.Trim());
+        Assert.Equal(2, cut.FindAll(".cd-fact").Count);
+        Assert.Equal(AdminText.Get("Payments.CreditAccrued"), cut.FindAll(".cd-fact-tx")[0].TextContent.Trim());
+        Assert.Equal(AdminText.Get("Payments.CreditReceived"), cut.FindAll(".cd-fact-tx")[1].TextContent.Trim());
+
+        var amount = cut.Find(".cd-amount");
+        Assert.Equal(AdminText.Get("Payments.CreditWord"), Assert.Single(cut.FindAll(".cd-badge")).TextContent.Trim());
+        Assert.NotNull(amount.QuerySelector(".cd-badge"));
+        Assert.NotNull(amount.QuerySelector(".cd-amount-n"));
+    }
+
+    // Boards CreditDetail / DeskCreditDetail: the avatar and the name, the class under it — the day only when the class is known.
+    [Fact]
+    public void TheHead_IsTheAvatarTheNameAndTheClass()
+    {
+        var cut = RenderDetail();
+
+        Assert.Equal("DK", cut.Find(".cd-av").TextContent.Trim());
+        Assert.Equal("Daria Koval", cut.Find(".cd-name").TextContent.Trim());
+        Assert.Equal("Хатха-йога", cut.Find(".cd-head-sub").TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheHeadSubLine_NamesTheDayOfTheClass_WhenItIsKnown()
+    {
+        var item = new CreditFeedItem(new HostCreditView(
+            OrderGuid, "booking-1", Guid.NewGuid(), "Хатха-йога", 30000, 50000, -20000, Created, "Daria Koval",
+            ClassEndUtc: new DateTimeOffset(2026, 10, 4, 12, 0, 0, TimeSpan.Zero)));
+        Services.AddScoped(_ => _client);
+        var cut = Render<CreditDetail>(p => p.Add(c => c.Credit, item).Add(c => c.TenantId, TenantGuid));
+
+        Assert.StartsWith("Хатха-йога · ", cut.Find(".cd-head-sub").TextContent.Trim());
+        Assert.Contains("4", cut.Find(".cd-head-sub").TextContent);
+    }
+
+    // The board writes the day in the product's language: «нд, 4 жовт.», not the invariant «Sun, 4 Oct».
+    [Fact]
+    public void TheHeadSubLine_WritesTheDayInUkrainian_UnderTheUkrainianCulture()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = new CultureInfo("uk-UA");
+        try
+        {
+            var item = new CreditFeedItem(new HostCreditView(
+                OrderGuid, "booking-1", Guid.NewGuid(), "Хатха-йога", 30000, 50000, -20000, Created, "Daria Koval",
+                ClassEndUtc: new DateTimeOffset(2026, 10, 4, 12, 0, 0, TimeSpan.Zero)));
+            Services.AddScoped(_ => _client);
+            var cut = Render<CreditDetail>(p => p.Add(c => c.Credit, item).Add(c => c.TenantId, TenantGuid));
+
+            Assert.Equal("Хатха-йога · нд, 4 жовт.", cut.Find(".cd-head-sub").TextContent.Trim());
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, PlatformActorId Viewer) RenderWithViewer()
+    {
+        Services.AddScoped(_ => _client);
+        var viewer = PlatformActorId.New();
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, viewer.Value.ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<CreditDetail>(p => p
+                .Add(c => c.Credit, new CreditFeedItem(new HostCreditView(
+                    OrderGuid, "booking-1", Guid.NewGuid(), "Хатха-йога", 30000, 50000, -20000, Created, "Daria Koval")))
+                .Add(c => c.TenantId, TenantGuid)));
+
+        return (cut, viewer);
+    }
+
+    // The reach row is the payer's contact, fetched by the sheet itself as the viewer (the disclosure audit is written by that read).
+    [Fact]
+    public void TheReachRow_DrawsThePhoneTheMailAndTheCard_WhenTheClientHoldsThem()
+    {
+        var clientId = Guid.NewGuid();
+        _client.GetOrderContactAsync(TenantGuid, OrderGuid, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns(new HostClientContact(clientId, "+380501112233", "daria@example.com"));
+
+        var (cut, viewer) = RenderWithViewer();
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".cd-reach-btn").Count));
+        Assert.Equal("tel:+380501112233", cut.FindAll(".cd-reach-btn")[0].GetAttribute("href"));
+        Assert.Equal("mailto:daria@example.com", cut.FindAll(".cd-reach-btn")[1].GetAttribute("href"));
+        Assert.Equal($"/admin/crm/{clientId}", cut.FindAll(".cd-reach-btn")[2].GetAttribute("href"));
+        Assert.Equal(AdminText.Get("Payments.ContactLabel"), cut.Find(".cd-reach-tx").TextContent.Trim());
+        _ = _client.Received(1).GetOrderContactAsync(TenantGuid, OrderGuid, viewer, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void TheReachRow_DrawsOnlyWhatTheCardHolds()
+    {
+        _client.GetOrderContactAsync(TenantGuid, OrderGuid, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns(new HostClientContact(Guid.NewGuid(), null, null));
+
+        var (cut, _) = RenderWithViewer();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cd-reach-btn")));
+    }
+
+    [Fact]
+    public void ThePayerWithNoCard_GetsNoReachRow()
+    {
+        _client.GetOrderContactAsync(TenantGuid, OrderGuid, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns((HostClientContact?)null);
+
+        var (cut, _) = RenderWithViewer();
+
+        cut.WaitForAssertion(() => _ = _client.Received(1).GetOrderContactAsync(TenantGuid, OrderGuid, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()));
+        Assert.Empty(cut.FindAll(".cd-reach"));
+    }
+
+    [Fact]
+    public void WithNoViewer_NothingIsFetched_AndNoReachRowIsDrawn()
+    {
+        var cut = RenderDetail();
+
+        Assert.Empty(cut.FindAll(".cd-reach"));
+        _ = _client.DidNotReceiveWithAnyArgs().GetOrderContactAsync(default, default, default, default);
     }
 }

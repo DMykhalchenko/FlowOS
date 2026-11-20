@@ -2999,7 +2999,13 @@
     <value>Reason</value>
   </data>
   <data name="Payments.CreditManualNote" xml:space="preserve">
-    <value>The studio received more than this order required. If the difference has already been returned to the client (cash at the studio or a transfer), record it — the overpayment then disappears from the ledger. Applying it as a prepayment for a later order, or keeping it with a reason, is not available here yet.</value>
+    <value>If the difference has already been returned to the client, in cash at the studio or by transfer, record it. Applying it to a later class, or keeping it with an explanation, can only be agreed for now; there is no button for it.</value>
+  </data>
+  <data name="Payments.CreditWord" xml:space="preserve">
+    <value>overpaid</value>
+  </data>
+  <data name="Payments.ContactLabel" xml:space="preserve">
+    <value>Get in touch</value>
   </data>
   <data name="Payments.RecordRefund" xml:space="preserve">
     <value>Record refund</value>
