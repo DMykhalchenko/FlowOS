@@ -66,6 +66,15 @@ internal sealed class FakeBookingRepository : IBookingRepository
             b.Subject.Kind == BookingSubjectKind.PlatformActor && b.Subject.Id == actorId.Value
             && b.SlotId == slotId && b.Status != BookingStatus.Cancelled));
 
+    public Task<IReadOnlyList<BookingAggregate>> FindAllByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<BookingAggregate>>(
+            _store.Where(b => b.TenantId == tenantId && b.Subject.Kind == BookingSubjectKind.Client && b.Subject.Id == clientId.Value).ToList());
+
+    public Task<bool> HasActiveBookingForSlotByClientAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken)
+        => Task.FromResult(_store.Any(b =>
+            b.TenantId == tenantId && b.Subject.Kind == BookingSubjectKind.Client && b.Subject.Id == clientId.Value
+            && b.SlotId == slotId && b.Status != BookingStatus.Cancelled));
+
     public Task<IReadOnlyList<BookingAggregate>> FindByActorSubjectAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(
             _store.Where(b => b.Subject.Kind == BookingSubjectKind.PlatformActor && b.Subject.Id == actorId.Value)

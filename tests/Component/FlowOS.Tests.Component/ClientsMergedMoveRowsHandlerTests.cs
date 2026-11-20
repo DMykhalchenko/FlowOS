@@ -1,0 +1,83 @@
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Attendance.Application.Commands;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Events;
+using FlowOS.Modules.Memberships.Application.Commands;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Web.Crm;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
+using MembershipClientId = FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId;
+
+namespace FlowOS.Tests.Component;
+
+// #7486 / DEC-277 item 5 — the outbox row of a real ClientsMerged reaches each module's step with the right tenant and the right two clients.
+// The payload is produced by SERIALIZING THE REAL event, so a rename of one of its fields breaks this and not only the live drain.
+public sealed class ClientsMergedMoveRowsHandlerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly CrmClientId Survivor = new(Guid.NewGuid());
+    private static readonly CrmClientId Retired = new(Guid.NewGuid());
+    private static readonly DateTimeOffset At = new(2026, 11, 20, 9, 0, 0, TimeSpan.Zero);
+
+    private static OutboxMessage Message() =>
+        OutboxMessage.For(
+            Tenant,
+            typeof(ClientsMerged).FullName!,
+            JsonSerializer.Serialize(new ClientsMerged(Tenant, Survivor, Retired, At, null)),
+            At);
+
+    [Fact]
+    public async Task EachModulesStep_IsAskedForTheRetiredClientsRows_InTheRightTenant()
+    {
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.FindAllByClientAsync(Arg.Any<TenantId>(), Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>()).Returns([]);
+        var occurrences = Substitute.For<IActOccurrenceRepository>();
+        occurrences.FindOpenOrClosingByParticipantSubjectAsync(Arg.Any<TrustSubjectRef>(), Arg.Any<CancellationToken>()).Returns([]);
+        var memberships = Substitute.For<IMembershipRepository>();
+        memberships.GetByClientAsync(Arg.Any<TenantId>(), Arg.Any<MembershipClientId>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
+        var purchases = Substitute.For<IMembershipPurchaseRepository>();
+        purchases.FindAllByClientAsync(Arg.Any<TenantId>(), Arg.Any<MembershipClientId>(), Arg.Any<CancellationToken>()).Returns([]);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(bookings);
+        services.AddSingleton(occurrences);
+        services.AddSingleton(memberships);
+        services.AddSingleton(purchases);
+        services.AddScoped<MoveBookingsOnClientsMergedHandler>();
+        services.AddScoped<ReassignAttendanceParticipantsOnClientsMergedHandler>();
+        services.AddScoped<MoveMembershipsOnClientsMergedHandler>();
+        await using var provider = services.BuildServiceProvider();
+
+        await new ClientsMergedMoveRowsHandler(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<ClientsMergedMoveRowsHandler>.Instance)
+            .HandleAsync(Message(), CancellationToken.None);
+
+        await bookings.Received(1).FindAllByClientAsync(Tenant, new BookingClientId(Retired.Value), Arg.Any<CancellationToken>());
+        await occurrences.Received(1).FindOpenOrClosingByParticipantSubjectAsync(TrustSubjectRef.From(Tenant, new AttendanceClientId(Retired.Value)), Arg.Any<CancellationToken>());
+        await memberships.Received(1).GetByClientAsync(Tenant, new MembershipClientId(Retired.Value), 0, int.MaxValue, Arg.Any<CancellationToken>());
+        await purchases.Received(1).FindAllByClientAsync(Tenant, new MembershipClientId(Retired.Value), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AnUnreadablePayload_IsLoud_NotSkipped()
+    {
+        var message = OutboxMessage.For(Tenant, typeof(ClientsMerged).FullName!, "{}", At);
+        await using var provider = new ServiceCollection().BuildServiceProvider();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ClientsMergedMoveRowsHandler(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<ClientsMergedMoveRowsHandler>.Instance)
+                .HandleAsync(message, CancellationToken.None));
+
+        Assert.Equal("outbox.clients_merged_unreadable", ex.Message);
+    }
+}

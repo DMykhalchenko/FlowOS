@@ -71,6 +71,9 @@ public interface IBookingRepository
     // for the account-merge re-point. No TenantId parameter, same reasoning as
     // HasActiveBookingForSlotByActorAsync: these rows have none. Client-subject bookings are never
     // returned — their person reference lives on the CRM Client (#6091), not here.
+    // #7486 — every booking of one client of the space, whatever its state: the merge moves history too.
+    Task<IReadOnlyList<BookingAggregate>> FindAllByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken);
+    Task<bool> HasActiveBookingForSlotByClientAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken);
     Task<IReadOnlyList<BookingAggregate>> FindByActorSubjectAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
     // Batch of CountConfirmedForSlotAsync for the feed's booked-count enrichment (#3191), keyed by slot.

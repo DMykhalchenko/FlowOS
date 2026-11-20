@@ -1038,8 +1038,13 @@ public sealed class ActOccurrence : INullableTenantOwned, IHasDomainEvents
         if (owned.Count == 0)
             return;
 
-        _domainEvents.Add(new ParticipantSubjectReassignedOnMerge(
-            Id, TenantIdOrNull, PlatformActorId.From(survivorSubject.Opaque), PlatformActorId.From(retiredSubject.Opaque), DateTimeOffset.UtcNow));
+        // #7486 — a tenant-surrogate subject is a CRM Client without an account, so its move is the host's merge of two clients, not an
+        // account merge: the event says so, and never carries a client id under the name of an actor.
+        var at = DateTimeOffset.UtcNow;
+        _domainEvents.Add(retiredSubject.Kind == TrustSubjectKind.TenantSurrogate
+            ? new ParticipantSubjectReassignedOnClientMerge(Id, TenantIdOrNull, new ClientId(survivorSubject.Opaque), new ClientId(retiredSubject.Opaque), at)
+            : new ParticipantSubjectReassignedOnMerge(
+                Id, TenantIdOrNull, PlatformActorId.From(survivorSubject.Opaque), PlatformActorId.From(retiredSubject.Opaque), at));
     }
 
     // DEC-147 (#6362) — the conductor closes the class («Завершити заняття»). Refused for anyone else.

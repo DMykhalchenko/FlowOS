@@ -27,6 +27,9 @@ public interface IMembershipPurchaseRepository
     /// </summary>
     Task<long?> FindSalePriceKopecksAsync(TenantId tenantId, MembershipId membershipId, CancellationToken cancellationToken);
 
+    /// <summary>#7486 — every purchase of one client of the space, whatever its status: the merge of two clients moves them all.</summary>
+    Task<IReadOnlyList<MembershipPurchase>> FindAllByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken cancellationToken);
+
     Task AddAsync(MembershipPurchase purchase, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

@@ -84,6 +84,9 @@ file sealed class FakeBookingRepository : IBookingRepository
     // booking" would let a future wiring change reach here and pass.
     public Task<bool> HasActiveBookingForSlotByActorAsync(PlatformActorId actorId, BkgSlotId slotId, CancellationToken ct)
         => throw new NotSupportedException();
+    // #7486 — the merge of two clients moves every booking of the retired one; unexercised in this suite.
+    public Task<IReadOnlyList<BookingAggregate>> FindAllByClientAsync(TenantId tenantId, BkgClientId clientId, CancellationToken ct) => throw new NotSupportedException();
+    public Task<bool> HasActiveBookingForSlotByClientAsync(TenantId tenantId, BkgClientId clientId, BkgSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
     // #6092, DEC-137 §4 — the account-merge re-point step, unexercised in this suite.
     public Task<IReadOnlyList<BookingAggregate>> FindByActorSubjectAsync(PlatformActorId actorId, CancellationToken ct)
         => throw new NotSupportedException();
@@ -125,6 +128,8 @@ file sealed class FakeMembershipPurchaseRepository : IMembershipPurchaseReposito
             .Where(p => p.TenantId == tenantId && p.ClientId == clientId && p.PlanId == planId)
             .OrderByDescending(p => p.RequestedAt)
             .FirstOrDefault());
+    public Task<IReadOnlyList<MembershipPurchase>> FindAllByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<MembershipPurchase>>(_store.Where(p => p.TenantId == tenantId && p.ClientId == clientId).ToList());
     public Task<long?> FindSalePriceKopecksAsync(TenantId tenantId, MembershipId membershipId, CancellationToken ct)
         => Task.FromResult(_store
             .Where(p => p.TenantId == tenantId && p.MembershipId == membershipId && p.Status == MembershipPurchaseStatus.Completed)
@@ -1135,5 +1140,78 @@ public sealed class MembershipApplicationTests
         Assert.Equal(
             new[] { onSale.Id.Value, withdrawn.Id.Value }.Order(),
             admin.Select(p => p.Id).Order());
+    }
+}
+
+// #7486 / DEC-277 item 5 — the host's merge of two clients moves every membership and every purchase of the retired client onto the survivor.
+public sealed class MoveMembershipsOnClientsMergedHandlerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly DateTimeOffset Now = new(2026, 11, 20, 9, 0, 0, TimeSpan.Zero);
+    private readonly MembershipClientId _survivor = new(Guid.NewGuid());
+    private readonly MembershipClientId _retired = new(Guid.NewGuid());
+
+    private static Membership MembershipOf(MembershipClientId client) =>
+        Membership.Create(Tenant, client, "10 visits", 10, Now, Now.AddDays(60), isUnlimited: false, purchasedAt: Now);
+
+    private static MembershipPurchase PurchaseOf(MembershipClientId client) =>
+        MembershipPurchase.Request(MembershipPlan.Create(Tenant, "Unlimited", 0, isUnlimited: true, validityDays: 30, priceKopecks: 180000), client, Now);
+
+    [Fact]
+    public async Task EveryMembershipAndPurchaseOfTheRetiredClient_MovesToTheSurvivor()
+    {
+        var memberships = new FakeMembershipRepository();
+        var purchases = new FakeMembershipPurchaseRepository();
+        var held = MembershipOf(_retired);
+        var bystander = MembershipOf(new MembershipClientId(Guid.NewGuid()));
+        var purchase = PurchaseOf(_retired);
+        await memberships.AddAsync(held, CancellationToken.None);
+        await memberships.AddAsync(bystander, CancellationToken.None);
+        await purchases.AddAsync(purchase, CancellationToken.None);
+
+        var result = await new MoveMembershipsOnClientsMergedHandler(memberships, purchases, new FixedClock(Now))
+            .HandleAsync(new MoveMembershipsOnClientsMergedCommand(Tenant, _survivor, _retired), CancellationToken.None);
+
+        Assert.Equal(new MoveMembershipsOnClientsMergedResult(1, 1), result);
+        Assert.Equal(_survivor, held.ClientId);
+        Assert.Equal(_survivor, purchase.ClientId);
+        Assert.NotEqual(_survivor, bystander.ClientId);
+        Assert.Equal(_retired, Assert.Single(held.DomainEvents.OfType<MembershipMovedOnClientMerge>()).RetiredClientId);
+    }
+
+    [Fact]
+    public async Task AMembershipKeepsItsVisitsAndValidity_OnlyTheOwnerChanges()
+    {
+        var memberships = new FakeMembershipRepository();
+        var held = MembershipOf(_retired);
+        var validUntilBefore = held.ValidUntil;
+        await memberships.AddAsync(held, CancellationToken.None);
+
+        await new MoveMembershipsOnClientsMergedHandler(memberships, new FakeMembershipPurchaseRepository(), new FixedClock(Now))
+            .HandleAsync(new MoveMembershipsOnClientsMergedCommand(Tenant, _survivor, _retired), CancellationToken.None);
+
+        Assert.Equal(10, held.RemainingVisits);
+        Assert.Equal(validUntilBefore, held.ValidUntil);
+    }
+
+    [Fact]
+    public async Task ARerunFindsNothingLeft_AndAnotherSpaceIsNotTouched()
+    {
+        var memberships = new FakeMembershipRepository();
+        var purchases = new FakeMembershipPurchaseRepository();
+        await memberships.AddAsync(MembershipOf(_retired), CancellationToken.None);
+        var handler = new MoveMembershipsOnClientsMergedHandler(memberships, purchases, new FixedClock(Now));
+
+        await handler.HandleAsync(new MoveMembershipsOnClientsMergedCommand(Tenant, _survivor, _retired), CancellationToken.None);
+        var again = await handler.HandleAsync(new MoveMembershipsOnClientsMergedCommand(Tenant, _survivor, _retired), CancellationToken.None);
+        var elsewhere = await handler.HandleAsync(new MoveMembershipsOnClientsMergedCommand(TenantId.New(), _survivor, _survivor), CancellationToken.None);
+
+        Assert.Equal(new MoveMembershipsOnClientsMergedResult(0, 0), again);
+        Assert.Equal(new MoveMembershipsOnClientsMergedResult(0, 0), elsewhere);
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 }
