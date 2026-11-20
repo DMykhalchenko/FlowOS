@@ -16,7 +16,11 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import size_limits  # noqa: E402
+
+try:
+    import size_limits  # noqa: E402
+except ImportError:  # fail-open: without the limits there is nothing to compare with
+    size_limits = None
 
 
 def state_dir():
@@ -40,6 +44,8 @@ def log(event, **extra):
 
 
 def check(payload):
+    if size_limits is None:
+        return 0
     ti = payload.get("tool_input") or {}
     path = ti.get("file_path") or ti.get("notebook_path") or ""
     cls = size_limits.classify(path)

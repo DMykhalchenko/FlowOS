@@ -120,6 +120,7 @@ def run():
             "core-guard itself is core",
             edit("s3", ".claude/hooks/core-guard.py").returncode == 2
             and edit("s3", ".claude/hooks/core-guard.sh").returncode == 2
+            and edit("s3", ".claude/hooks/size_limits.py").returncode == 2
             and edit("s3", ".claude/hooks/core-guard.test.py").returncode == 0,
         )
         check(

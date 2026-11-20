@@ -26,7 +26,11 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import size_limits  # noqa: E402
+
+try:
+    import size_limits  # noqa: E402
+except ImportError:  # unknown is silent here: no size trigger, the backlog trigger and the nudges still stand
+    size_limits = None
 
 CATEGORIES = ("cli-gap", "instruction-gap", "tool-bug")
 REPO = "DMykhalchenko/flowos-ops"
@@ -53,6 +57,8 @@ def memory_file():
 
 def size_reasons():
     reasons = []
+    if size_limits is None:
+        return reasons
     memory = memory_file()
     paths = sorted((project_root() / ".claude" / "rules").glob("*.md")) + [memory]
     for path in paths:
