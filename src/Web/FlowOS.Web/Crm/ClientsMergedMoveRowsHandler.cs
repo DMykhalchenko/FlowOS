@@ -82,8 +82,8 @@ public sealed class ClientsMergedMoveRowsHandler : IOutboxEventHandler
             .ConfigureAwait(false);
 
         _logger.LogInformation(
-            "Clients merged in tenant {TenantId}: {Bookings} booking(s), {Parts} roster part(s), {Memberships} membership(s), {Purchases} purchase(s), {Orders} order(s), {Payments} payment(s), {Methods} card(s) on file, {ShopOrders} shop order(s) and {Enrollments} enrolment(s) ({Withdrawn} withdrawn as a duplicate) moved from {RetiredClientId} to {SurvivorClientId}.",
-            tenant.Value, bookings.Moved, parts, memberships.Memberships, memberships.Purchases, payments.Orders, payments.Payments, payments.StoredMethods, shopOrders, enrollments.Moved, enrollments.Withdrawn, retired, survivor);
+            "Clients merged in tenant {TenantId}: {Bookings} booking(s), {Parts} roster part(s), {Memberships} membership(s), {Purchases} purchase(s), {Orders} order(s), {Payments} payment(s), {Methods} card(s) on file, {ShopOrders} shop order(s) and {Enrollments} enrolment(s) moved ({Skipped} enrolment(s) left on the retired client: the survivor is already active in that plan) from {RetiredClientId} to {SurvivorClientId}.",
+            tenant.Value, bookings.Moved, parts, memberships.Memberships, memberships.Purchases, payments.Orders, payments.Payments, payments.StoredMethods, shopOrders, enrollments.Moved, enrollments.Skipped, retired, survivor);
     }
 
     private sealed record GuidValue(Guid Value);

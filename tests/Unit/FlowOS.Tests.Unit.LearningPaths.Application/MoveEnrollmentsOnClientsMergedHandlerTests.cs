@@ -9,7 +9,7 @@ using Xunit;
 namespace FlowOS.Tests.Unit.LearningPaths.Application;
 
 // #7486 / DEC-277 item 5 — this module's step of the host's merge of two clients: every enrolment of the retired client in a plan of THIS studio moves
-// onto the survivor; when the survivor is already Active in the same plan, the retired one is withdrawn first.
+// onto the survivor; when the survivor is already Active in the same plan, the retired one is skipped (never withdrawn: Withdraw reverses points).
 public sealed class MoveEnrollmentsOnClientsMergedHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
@@ -52,7 +52,7 @@ public sealed class MoveEnrollmentsOnClientsMergedHandlerTests
     }
 
     [Fact]
-    public async Task WhenTheSurvivorIsAlreadyActiveInThePlan_TheRetiredEnrolmentIsWithdrawn_ThenMoved()
+    public async Task WhenTheSurvivorIsAlreadyActiveInThePlan_TheRetiredEnrolmentIsSkipped_AndRaisesNoWithdrawal()
     {
         var path = PublishedPath(Tenant);
         var theirs = Enrollment.Enrol(path, EnrollmentSubject.OfClient(SurvivorId), Now);
@@ -61,10 +61,12 @@ public sealed class MoveEnrollmentsOnClientsMergedHandlerTests
 
         var result = await new MoveEnrollmentsOnClientsMergedHandler(repository, new FixedClock()).HandleAsync(Merge(Tenant), CancellationToken.None);
 
-        Assert.Equal(new MoveEnrollmentsOnClientsMergedResult(1, 1), result);
+        Assert.Equal(new MoveEnrollmentsOnClientsMergedResult(0, 1), result);
         Assert.Equal(EnrollmentStatus.Active, theirs.Status);
-        Assert.Equal(EnrollmentStatus.Withdrawn, retired.Status);
-        Assert.Equal(EnrollmentSubject.OfClient(SurvivorId), retired.Subject);
+        Assert.Equal(EnrollmentStatus.Active, retired.Status);
+        Assert.Equal(EnrollmentSubject.OfClient(RetiredId), retired.Subject);
+        // EnrollmentWithdrawn has a consumer that reverses the enrolment's points — the merge must not raise it.
+        Assert.DoesNotContain(retired.DomainEvents, e => e is EnrollmentWithdrawn);
     }
 
     [Fact]
