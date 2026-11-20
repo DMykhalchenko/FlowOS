@@ -639,6 +639,7 @@ builder.Services.AddScoped<FlowOS.Web.Notifications.ParticipantReminderSweeper>(
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ParticipantReminderService>(
     "notifications-participant-reminder", FlowOS.Web.Notifications.ParticipantReminderService.SweepInterval);
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
+builder.Services.AddScoped<IHiddenBannerClient, HiddenBannerClient>();
 builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
 builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IActionItemsClient, FlowOS.Web.Notifications.ActionItems.ActionItemsClient>();
 builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.IClassMoneyClient, FlowOS.Web.Notifications.ActionItems.ClassMoneyClient>();

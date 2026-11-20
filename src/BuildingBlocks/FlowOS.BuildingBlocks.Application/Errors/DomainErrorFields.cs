@@ -316,6 +316,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Notification.EmailAddressInvalid] = Names.General,
         [DomainErrorCodes.Notification.EmailPlaintextRequired] = Names.General,
         [DomainErrorCodes.Notification.EmailReplyToInvalid] = Names.General,
+        [DomainErrorCodes.Notification.HiddenBannerSlotRequired] = Names.General,
+        [DomainErrorCodes.Notification.HiddenBannerAlarmEpisodeRequired] = Names.General,
         [DomainErrorCodes.ActionItem.RecipientRequired] = Names.General,
         [DomainErrorCodes.ActionItem.SubjectRequired] = Names.General,
         [DomainErrorCodes.ActionItem.DeadlineBeforeVisible] = Names.General,

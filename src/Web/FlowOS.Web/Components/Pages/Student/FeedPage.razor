@@ -39,6 +39,7 @@
 @inject IFeedReadState ReadState
 @inject IFeedAssistProvider AssistProvider
 @inject ILogger<FeedPage> Logger
+@inject FlowOS.Web.Notifications.IHiddenBannerClient HiddenBanners
 @inject IPractitionerScheduleClient ScheduleClient
 @inject IHostPaymentClient PaymentClient
 @inject FlowOS.Web.Memberships.IMembershipAdminClient MembershipsAdmin
@@ -200,7 +201,7 @@
         @* #8762 (board ActualAlarm, DEC-266) — a quiet card while a booked class is in an alarm; the «Скоро» strip stands below it. *@
         @if (AlarmClass is { } alarmed)
         {
-            <ActualAlarmBanner Line="@AlarmLine(alarmed)" RouteUrl="@AlarmRoute(alarmed)" OnHide="() => HideBannerAsync(true, alarmed.SlotId)" />
+            <ActualAlarmBanner Line="@AlarmLine(alarmed)" RouteUrl="@AlarmRoute(alarmed)" OnHide="() => HideBannerAsync(alarmed)" />
         }
         @* #10378 (board ActualAlarmNear) — the same yellow line under the title of «Актуальне», when no class of the person is in an alarm itself. *@
         else if (NearRegionOn(FeedGroupPolicy.ActualId) is { } actualNear)
@@ -212,7 +213,7 @@
         {
             <ActualSoonBanner Minutes="SoonMinutes(soon)" Title="@soon.Title" Sub="@SoonSub(soon)" RouteUrl="@SoonRoute(soon)"
                               JoinOpen="ActualBannerPolicy.JoinIsOpen(soon, Clock.GetUtcNow())" JoinOpensLine="@SoonJoinOpensLine(soon)"
-                              OnOpen="() => OpenClassFromDetail(soon.SlotId)" OnJoin="() => OpenClassFromDetail(soon.SlotId, EventDetailIntent.Join)" OnHide="() => HideBannerAsync(false, soon.SlotId)" />
+                              OnOpen="() => OpenClassFromDetail(soon.SlotId)" OnJoin="() => OpenClassFromDetail(soon.SlotId, EventDetailIntent.Join)" OnHide="() => HideBannerAsync(soon)" />
         }
         @if (_actionsLoaded)
         {
@@ -2165,10 +2166,9 @@
 
     // #8762 (board ActualSoon, DEC-273) — the student's next booked class when it begins within the threshold (60 minutes, the default of DEC-273 K12). ✕ hides that class
     // only: the next one brings the strip back.
-    // ✕ is kept per class in the browser (js/banner-dismissed.js, DEC-273): read once per circuit, written at each ✕. Without storage a closed banner shows again.
+    // ✕ is kept on the person (#7477, DEC-273): the strip per class, the alarm card per episode — IHiddenBannerClient, read once after the first render, written at each ✕.
     private readonly HashSet<Guid> _soonHidden = [];
-    private readonly HashSet<Guid> _alarmHidden = [];
-    private IJSObjectReference? _bannerModule;
+    private readonly HashSet<(Guid SlotId, DateTimeOffset SinceUtc)> _alarmHidden = [];
 
     private FeedEventItemDto? SoonClass => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.FeedSoonBanner)
         ? ActualBannerPolicy.Soon(_items, Clock.GetUtcNow(), _soonHidden)
@@ -2261,33 +2261,51 @@
             ? FlowOS.Web.Scheduling.StudioDirections.BuildAddressUrl(string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Alarm.ShelterQuery"].Value, place))
             : null;
 
-    private async Task HideBannerAsync(bool alarm, Guid slotId)
+    // #7477 — the ✕ is kept on the person, not in the browser: a closed countdown strip stays closed per class, an alarm card per episode, on every device. A failed save leaves
+    // the banner closed on this screen and shows it again on the next load, which is the safe direction.
+    private async Task HideBannerAsync(FeedEventItemDto item)
     {
-        (alarm ? _alarmHidden : _soonHidden).Add(slotId);
-        if (_bannerModule is not null)
-            await OptionalJsModule.InvokeVoidAsync(_bannerModule, Logger, "hide", $"{(alarm ? "alarm" : "soon")}:{slotId}");
-    }
+        var alarm = item.InAlarm;
+        if (alarm)
+            _alarmHidden.Add(ActualBannerPolicy.EpisodeOf(item));
+        else
+            _soonHidden.Add(item.SlotId);
 
-    private async Task LoadHiddenBannersAsync()
-    {
-        _bannerModule ??= await OptionalJsModule.ImportAsync(JS, "banner-dismissed", Logger);
-        if (_bannerModule is null)
+        if (_actorId is not { } actor)
             return;
 
         try
         {
-            foreach (var key in await _bannerModule.InvokeAsync<string[]>("getHidden"))
+            await HiddenBanners.HideAsync(
+                actor, alarm ? HiddenBannerKind.AlarmCard : HiddenBannerKind.CountdownStrip, item.SlotId,
+                alarm ? ActualBannerPolicy.EpisodeOf(item).SinceUtc : null, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Could not keep the closed banner of class {SlotId}", item.SlotId);
+        }
+    }
+
+    private async Task LoadHiddenBannersAsync()
+    {
+        if (_actorId is not { } actor)
+            return;
+
+        try
+        {
+            foreach (var hidden in await HiddenBanners.GetAsync(actor, CancellationToken.None))
             {
-                var parts = key.Split(':', 2);
-                if (parts.Length == 2 && Guid.TryParse(parts[1], out var id))
-                    (parts[0] == "alarm" ? _alarmHidden : _soonHidden).Add(id);
+                if (hidden is { Kind: HiddenBannerKind.AlarmCard, AlarmSinceUtc: { } since })
+                    _alarmHidden.Add((hidden.SlotId, since));
+                else if (hidden.Kind == HiddenBannerKind.CountdownStrip)
+                    _soonHidden.Add(hidden.SlotId);
             }
+
+            StateHasChanged();
         }
-        catch (JSException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-        }
-        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException)
-        {
+            Logger.LogWarning(ex, "Could not read the closed banners");
         }
     }
 
@@ -2925,8 +2943,6 @@
             await JsInteropTeardown.DisposeQuietlyAsync(() => _feedPrefsModule.DisposeAsync());
         if (_shareModule is not null)
             await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
-        if (_bannerModule is not null)
-            await JsInteropTeardown.DisposeQuietlyAsync(() => _bannerModule.DisposeAsync());
     }
 
     private async Task ActivateAsync(string id)

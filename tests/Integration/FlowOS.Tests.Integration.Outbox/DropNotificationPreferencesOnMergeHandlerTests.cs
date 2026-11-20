@@ -51,7 +51,8 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests : IClassFixtu
                 new NotificationPreferenceRepository(write),
                 new PlatformNotificationPreferenceRepository(write),
                 new QuietHoursRepository(write),
-                new DigestPreferenceRepository(write));
+                new DigestPreferenceRepository(write),
+                new HiddenBannerRepository(write));
             await handler.HandleAsync(
                 new DropNotificationPreferencesOnMergeCommand(survivorActorId.Value, retiredActorId.Value), CancellationToken.None);
         }
@@ -89,7 +90,8 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests : IClassFixtu
                 new NotificationPreferenceRepository(write),
                 new PlatformNotificationPreferenceRepository(write),
                 new QuietHoursRepository(write),
-                new DigestPreferenceRepository(write));
+                new DigestPreferenceRepository(write),
+                new HiddenBannerRepository(write));
             await handler.HandleAsync(
                 new DropNotificationPreferencesOnMergeCommand(survivorActorId.Value, retiredActorId.Value), CancellationToken.None);
         }
@@ -131,7 +133,8 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests : IClassFixtu
                 new NotificationPreferenceRepository(firstCall),
                 new PlatformNotificationPreferenceRepository(firstCall),
                 new QuietHoursRepository(firstCall),
-                new DigestPreferenceRepository(firstCall));
+                new DigestPreferenceRepository(firstCall),
+                new HiddenBannerRepository(firstCall));
             await handler.HandleAsync(command, CancellationToken.None);
         }
 
@@ -141,7 +144,8 @@ public sealed class DropNotificationPreferencesOnMergeHandlerTests : IClassFixtu
                 new NotificationPreferenceRepository(secondCall),
                 new PlatformNotificationPreferenceRepository(secondCall),
                 new QuietHoursRepository(secondCall),
-                new DigestPreferenceRepository(secondCall));
+                new DigestPreferenceRepository(secondCall),
+                new HiddenBannerRepository(secondCall));
             // No exception on the redelivery — everything on the retired side is already gone.
             await handler.HandleAsync(command, CancellationToken.None);
         }

@@ -330,6 +330,33 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                     b.ToTable("platform_digest_preferences", "notifications");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Notifications.Domain.Aggregates.PlatformHiddenBanner", b =>
+                {
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("SlotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("slot_id");
+
+                    b.Property<long>("EpisodeTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("episode_ticks");
+
+                    b.Property<DateTimeOffset>("HiddenAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hidden_at_utc");
+
+                    b.HasKey("ActorId", "Kind", "SlotId", "EpisodeTicks");
+
+                    b.ToTable("platform_hidden_banners", "notifications");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Notifications.Domain.Aggregates.PlatformNotificationPreference", b =>
                 {
                     b.Property<Guid>("Id")
