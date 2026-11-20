@@ -9,8 +9,9 @@ flight. Modes, one file:
                 "<one line>" [--note "<line>"]…`. Stores the continuation — work context (branch, dirty
                 files, last commits, the branch's PR) plus what the agent says — under
                 `$TMPDIR/flowos-handoff/<key>.md`, mode 0600 in a 0700 directory. The key is the project
-                plus the session name (`FLOWOS_SESSION_NAME`, when set), so two sessions in one checkout do
-                not consume each other's hand-off.
+                plus who: `FLOWOS_SESSION_NAME` when set, else the pid of the nearest `claude` ancestor
+                (the process survives a `/clear`; the session id does not), so two sessions in one
+                checkout do not consume each other's hand-off.
   --prompt      UserPromptSubmit. Records PAIR MODE from the owner's own `/pair-work [partner=…]` prompt —
                 only a real user prompt reaches this event, so the record is the owner's word and not
                 something an agent wrote (the rule of `docs/process/pair-mode.md`). Valid for a day.
@@ -92,9 +93,52 @@ def project_slug():
     )
 
 
+def _ppid_comm(pid):
+    """(parent pid, command name) of `pid`, from /proc when there is one, else from `ps`."""
+    try:
+        raw = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+        head, _, tail = raw.rpartition(")")
+        return int(tail.split()[1]), head.partition("(")[2]
+    except (OSError, ValueError, IndexError):
+        pass
+    try:
+        out = subprocess.run(
+            ["ps", "-o", "ppid=,comm=", "-p", str(pid)],
+            capture_output=True,
+            text=True,
+            timeout=2,
+        ).stdout.split(None, 1)
+        return int(out[0]), out[1].strip()
+    except Exception:
+        return None
+
+
+def _claude_pid():
+    """The pid of the nearest `claude` ancestor, or "" — the same walk as `watch-ownership.sh`.
+
+    A `/clear` keeps the process and changes only the session id, which is why this, and not the session
+    id, is what identifies "this session" across a clear. `FLOWOS_CLAUDE_PID` is the test seam."""
+    override = os.environ.get("FLOWOS_CLAUDE_PID")
+    if override is not None:
+        return _safe(override)
+    pid = os.getpid()
+    for _ in range(12):
+        step = _ppid_comm(pid)
+        if step is None or step[0] <= 1:
+            return ""
+        pid, comm = step
+        if "claude" in comm:
+            return str(pid)
+    return ""
+
+
 def _key():
-    name = _safe(os.environ.get("FLOWOS_SESSION_NAME", ""))
-    return project_slug() + (f"--{name}" if name else "")
+    """project + who: the session name when set, else the nearest claude process. Two sessions in one
+    checkout then keep separate hand-offs even when `FLOWOS_SESSION_NAME` is unset."""
+    who = _safe(os.environ.get("FLOWOS_SESSION_NAME", "")) or (
+        f"p{_claude_pid()}" if _claude_pid() else ""
+    )
+    return project_slug() + (f"--{who}" if who else "")
 
 
 def memory_file():

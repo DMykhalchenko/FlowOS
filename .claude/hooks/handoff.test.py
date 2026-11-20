@@ -203,6 +203,29 @@ def run():
             ),
         )
 
+        # --- the key is the nearest claude process when no session name is set
+        call(["write", "--next", "for pid one"], FLOWOS_CLAUDE_PID="111")
+        call(["write", "--next", "for pid two"], FLOWOS_CLAUDE_PID="222")
+        check(
+            "two claude processes in one checkout keep separate hand-offs",
+            "for pid one" in context(inject(FLOWOS_CLAUDE_PID="111"))
+            and "for pid two" in context(inject(FLOWOS_CLAUDE_PID="222")),
+        )
+        call(
+            ["write", "--next", "named wins"],
+            FLOWOS_CLAUDE_PID="111",
+            FLOWOS_SESSION_NAME="gamma",
+        )
+        check(
+            "a session name still wins over the pid",
+            "named wins"
+            in context(inject(FLOWOS_CLAUDE_PID="999", FLOWOS_SESSION_NAME="gamma")),
+        )
+        check(
+            "a different process does not see another's hand-off",
+            inject(FLOWOS_CLAUDE_PID="333").stdout == "",
+        )
+
         # --- SessionEnd removes only this session's own files
         call(["--nudge"], {"session_id": "n1"})
         Path(tmp, "flowos-context", "other.json").write_text("{}", encoding="utf-8")
@@ -218,8 +241,8 @@ def run():
         rep = call(["--report"]).stdout
         check(
             "report counts written, carried and stale",
-            "hand-offs written: 6" in rep
-            and "carried a continuation: 8" in rep
+            "hand-offs written: 9" in rep
+            and "carried a continuation: 11" in rep
             and "ignored as stale: 1" in rep,
         )
         check("report says what it cannot measure", "not measurable" in rep)
