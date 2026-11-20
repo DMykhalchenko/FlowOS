@@ -2896,6 +2896,9 @@
   <data name="Payments.RefundReason.PurchaseCancelled" xml:space="preserve">
     <value>paid after the membership purchase was cancelled</value>
   </data>
+  <data name="Payments.RefundReason.MergeDuplicate" xml:space="preserve">
+    <value>Duplicate payment after a client merge</value>
+  </data>
   <data name="Payments.RefundReason.LateSettlement" xml:space="preserve">
     <value>payment arrived after it had failed</value>
   </data>
@@ -3003,6 +3006,36 @@
   </data>
   <data name="Payments.CreditWord" xml:space="preserve">
     <value>overpaid</value>
+  </data>
+  <data name="Payments.MergePay.Twice" xml:space="preserve">
+    <value>{0} twice</value>
+  </data>
+  <data name="Payments.MergePay.OneRecord" xml:space="preserve">
+    <value>one booking</value>
+  </data>
+  <data name="Payments.MergePay.Sub" xml:space="preserve">
+    <value>paid twice after a merge</value>
+  </data>
+  <data name="Payments.MergePay.FromDuplicate" xml:space="preserve">
+    <value>from the duplicate</value>
+  </data>
+  <data name="Payments.MergePay.Payment" xml:space="preserve">
+    <value>Payment {0}</value>
+  </data>
+  <data name="Payments.MergePay.ReturnOne" xml:space="preserve">
+    <value>Return one</value>
+  </data>
+  <data name="Payments.MergePay.Keep" xml:space="preserve">
+    <value>Keep as overpayment</value>
+  </data>
+  <data name="Payments.MergePay.ReturnOneShort" xml:space="preserve">
+    <value>Return</value>
+  </data>
+  <data name="Payments.MergePay.KeepShort" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="Payments.MergePay.Note" xml:space="preserve">
+    <value>Two client records of one person were merged: one booking is left, and it is paid twice. Return one payment, or keep it as an overpayment — crediting it to the next class is possible by agreement.</value>
   </data>
   <data name="Payments.ContactLabel" xml:space="preserve">
     <value>Get in touch</value>

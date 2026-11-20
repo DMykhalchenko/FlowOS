@@ -5426,4 +5426,10 @@ Email: {Email}
   <data name="Actual.Actions.Overpaid" xml:space="preserve">
     <value>переплата {0}</value>
   </data>
+  <data name="Actual.Actions.MergeDuplicate" xml:space="preserve">
+    <value>з дубля · після об’єднання</value>
+  </data>
+  <data name="Actual.Actions.DoublePaid" xml:space="preserve">
+    <value>оплачено двічі {0}</value>
+  </data>
 </root>

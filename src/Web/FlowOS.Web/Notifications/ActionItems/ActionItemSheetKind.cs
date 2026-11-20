@@ -44,6 +44,9 @@ public enum ActionItemSheetKind
 
     /// <summary>«Переплата» (#10937 H6, board ActualHostOverpaid): an order the studio settled twice — the sheet is the payments cell's own CreditDetail, whose key is «Записати повернення».</summary>
     OverSettled,
+
+    /// <summary>«Подвійна оплата після злиття» (#7486 layer 8d, boards MergeDoublePay / DeskMergeDoublePay): a client merge left one booking paid twice — the sheet is the credit's own CreditDetail with the two payments and the keys «Повернути одну» / «Залишити як переплату».</summary>
+    MergeDoublePaid,
 }
 
 // Which half of a page a host instance stands in: over the page, or as the detail of its master-detail.
@@ -61,6 +64,7 @@ public static class ActionItemSheets
         { Item: { Type: ActionItemType.AlarmUnended, TenantId: not null } } => ActionItemSheetKind.AlarmUnended,
         { Item: { Type: ActionItemType.RefundOwed, SubjectKind: ActionItemSubjectKind.Payment, TenantId: not null } } => ActionItemSheetKind.RefundOwed,
         { Item: { Type: ActionItemType.OverSettled, SubjectKind: ActionItemSubjectKind.Order, TenantId: not null } } => ActionItemSheetKind.OverSettled,
+        { Item: { Type: ActionItemType.MergeDoublePaid, SubjectKind: ActionItemSubjectKind.Order, TenantId: not null } } => ActionItemSheetKind.MergeDoublePaid,
         { SlotId: not null, Item.Type: ActionItemType.ClassPlace } => ActionItemSheetKind.ClassPlace,
         { SlotId: not null, Item: { Type: ActionItemType.PaymentAwaiting, TenantId: not null } } => ActionItemSheetKind.UnpaidBooking,
         { Item.Type: ActionItemType.ClassInvitation } => ActionItemSheetKind.ClassInvitation,

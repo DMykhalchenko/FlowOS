@@ -74,7 +74,7 @@
 @code {
     private RenderFragment Inner(ActionItemRow row) =>@<text>
         <span class="na-disc na-disc--@Tone(row.Item)" aria-hidden="true">
-            @if (row.Item.Type is ActionItemType.PaymentAwaiting or ActionItemType.OverSettled)
+            @if (row.Item.Type is ActionItemType.PaymentAwaiting or ActionItemType.OverSettled or ActionItemType.MergeDoublePaid)
             {
                 @* D17-L2 / DEC-208: the word of money on a disc is ₴, not a card — a card reads as a payment that arrived (bug #9021). *@
                 <span class="na-glyph">₴</span>
@@ -221,6 +221,20 @@
             var over = string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Actions.Overpaid"].Value, AdminMoneyDisplay.FormatCompact(overpaid));
             return string.IsNullOrWhiteSpace(row.PayerName) ? over : $"{row.PayerName} · {over}";
         }
+
+        if (row.Item.Type == ActionItemType.MergeDoublePaid)
+        {
+            // #7486 layer 8d: «Оксана Т. · оплачено двічі 350 ₴» — the amount is the one collected twice; the sheet names the two payments.
+            if (row.OverpaidKopecks is not { } doubled)
+                return null;
+
+            var twice = string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Actions.DoublePaid"].Value, AdminMoneyDisplay.FormatCompact(doubled));
+            return string.IsNullOrWhiteSpace(row.PayerName) ? twice : $"{row.PayerName} · {twice}";
+        }
+
+        // #7486 layer 8d: the one refund item that follows «Повернути одну» says where the money came from (owner 20.11).
+        if (row.Item.Type == ActionItemType.RefundOwed && row.Note is { Length: > 0 } fromDuplicate)
+            return fromDuplicate;
 
         if (row.Item.Type != ActionItemType.PaymentAwaiting)
             return null;

@@ -63,6 +63,18 @@ It operates on the order and not on a payment because an over-settled order is n
 
 **Why a recording and not a provider refund.** Monobank aggregates every acquiring payment into one lump-sum payout and gives the studio no per-payment information, so FlowOS's ledger is the only per-payment record there is: a refund made outside FlowOS must be recorded here or it exists nowhere. A refund *through* the provider on an over-settled order is a different case — before the payout it reduces the payout, after it it comes out of money already received, and it cannot be assumed to land the same day — and is deliberately not offered here (see *Open*).
 
+## The merge variant — «Подвійна оплата після злиття» (#7486 layer 8d)
+
+Boards [`MergeDoublePay`](../../redesign/canvas/MergeDoublePay.html) / [`DeskMergeDoublePay`](../../redesign/canvas/DeskMergeDoublePay.html). A client merge can leave ONE booking paid twice (both records held a paid booking for the same class); the merge raises a `MergeDoublePaid` action item for the space, subject = the kept booking's order, and the row opens `MergeDoublePaidSheet`, which hands the credit and the order's two settled payments to this sheet. It is the same component with `MergePayments` set (plus `MergeReturnOne`, `MergeKeep`: each answers the notice of a failure, null on success) — the head, «Зв'язатися» and the error line are unchanged.
+
+- **Head sub** — «подвійна оплата після злиття · Вечірня віньяса · ср, 4 жовт.».
+- **Amount** — the excess followed by «двічі» («350 ₴ двічі»); the badge says **«один запис»** (the booking that stayed), not «переплата».
+- **Facts** — one row per settled payment, the one settled first first: «Оплата 1 · картка, 1 жовт.» / «Оплата 2 · з дубля, готівка, 2 жовт.». **The duplicate is the payment settled LATER** (`AcceptedAt ?? CompletedAt ?? CreatedAt`), whatever kind each is (owner 20.11); the kind is the lower-cased `PaymentRecordFormatter.Method`.
+- **Keys** (dock: «Закрити», then these two) —
+  - **«Повернути одну»** — `MarkMergeDuplicateRefundOwedHandler` marks the later payment `RefundOwed` under `RefundOwedReason.MergeDuplicate`, and the `MergeDoublePaid` item is closed **at once** (by the person): two open items about the same money are never shown. The sheet then becomes the ordinary `RefundSheet` of that payment (the provider for a card, cash for cash), and the one `RefundOwed` item that follows reads **«з дубля · після об'єднання»**. The usual «refund owed» message to the host is not sent for this reason (they are in the sheet). A second press finds the row already owed and only closes the item.
+  - **«Залишити як переплату»** — closes the item itself (`ResolveActionItemsHandler`, closed by the person); the money stays on the order by agreement — there is no client credit balance.
+- An order that holds no excess any more (a return was recorded in the meantime) has nothing to ask: the page takes the row off.
+
 ## What this sheet deliberately does not offer
 
 - **No provider refund.** See above and *Open*.

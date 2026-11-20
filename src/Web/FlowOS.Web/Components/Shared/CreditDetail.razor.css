@@ -4,6 +4,8 @@
    shell; a Blazor stylesheet applies only to the component that owns it, so a borrowed class name inherits the name and none of the rules —
    ScopedCssBorrowGuardTests keeps the next borrow from being silent). */
 .cd-shell {
+    width: 100%;
+    min-width: 0;
     max-width: 560px;
     margin: 0 auto;
     padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));

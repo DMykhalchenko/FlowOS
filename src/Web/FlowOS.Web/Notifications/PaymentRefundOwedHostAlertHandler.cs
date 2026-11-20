@@ -98,6 +98,10 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
             return;
         }
 
+        // #7486 layer 8d — the host pressed «Повернути одну» a moment ago and the refund sheet is open under their hands: telling them by message that a refund is owed is noise.
+        if (payment.RefundReason == RefundOwedReason.MergeDuplicate)
+            return;
+
         var actorId = await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (actorId is null)
         {

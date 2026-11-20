@@ -166,6 +166,24 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Telegram);
     }
 
+    // #7486 layer 8d — «Повернути одну» marks the payment owed back under the host's own hands and opens the refund sheet at once: a message that a refund is owed would only repeat it.
+    [Fact]
+    public async Task HandleAsync_AMergeDuplicateRefund_NotifiesNobody()
+    {
+        var tenantId = TenantId.New();
+        var payment = Payment.Create(tenantId, OrderId.New(), PaymentClientId.ForCrmClient(Guid.NewGuid()), Guid.NewGuid().ToString(), 50000, "Yoga class");
+        var settledAt = new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
+        payment.MarkCompleted("callback", settledAt);
+        payment.MarkRefundOwed(RefundOwedReason.MergeDuplicate, settledAt.AddMinutes(5));
+
+        var built = Build(Route.BookingCancellation, payment, new PlatformActorId(Guid.NewGuid()));
+
+        await built.Handler.HandleAsync(
+            ARefundOwedMessage(Route.BookingCancellation, tenantId, payment.Id.Value), CancellationToken.None);
+
+        Assert.Empty(built.Attempted);
+    }
+
     [Fact]
     public async Task HandleAsync_HostWithNoTelegramBinding_RequestsEmailOnly()
     {

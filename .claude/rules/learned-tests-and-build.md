@@ -14,6 +14,11 @@ Scoped to tests, projects and migrations on purpose: loaded when a matching file
 
 ## Entries
 
+### A Component test cannot use `Microsoft.Extensions.Time.Testing`, and a past-dated slot cannot be created
+- **Symptom:** `CS0234: 'Time' does not exist in the namespace 'Microsoft.Extensions'` on `using Microsoft.Extensions.Time.Testing;`, as `time-and-clocks.md` tells you to write; and `ScheduleSlot.Create` throwing `schedule.slot_start_in_past` for a «class that has started» test (#7486 8b).
+- **Cause / check:** `tests/Component` does not reference that package — its tests declare a private `FakeTimeProvider`/clock class (`ClassMoneyTests.cs`); `grep -rn "FakeTimeProvider" tests/Component`. `ScheduleSlot.Create` reads the REAL clock, so build the slot far ahead (year 2100) and move the code under test's own `TimeProvider` past its start; a started slot made by the aggregate cannot be built in the past.
+- 2026-11-20 · Brushka
+
 ### A strict build after a plain build reports `0 Warning(s)` without recompiling
 - **Symptom:** the strict solution build printed 0/0 and CI then failed on `CA5394` / `RCS1075` in a test that was just written.
 - **Cause / check:** an incremental strict build skips a project already compiled without the flag, so strict-only analyzers stay invisible. `dotnet build FlowOS.sln -c Debug --no-incremental -p:FlowOsStrictWarnings=true` (about 3 min); read the `Warning(s)` line — a cached 0/0 is not a measurement.
