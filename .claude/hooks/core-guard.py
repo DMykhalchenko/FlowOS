@@ -65,11 +65,11 @@ def log_override(what):
         pass
 
 
-def is_core(path, root):
-    """True when `path` (absolute or relative to `root`) is a protected core file."""
+def is_core(path, root, base=None):
+    """True when `path` is a protected core file; a relative one is read against `base` (default `root`)."""
     if not path:
         return False
-    p = os.path.normpath(os.path.join(root, os.path.expanduser(path)))
+    p = os.path.normpath(os.path.join(base or root, os.path.expanduser(path)))
     rel = os.path.relpath(p, root).replace(os.sep, "/")
     if rel.startswith("../") or rel == "..":
         return False
@@ -124,8 +124,19 @@ def edit_main(payload, root):
     return 2
 
 
-def bash_write_targets(command, root):
+_CD = re.compile(r"(?:^|&&|;|\n)\s*cd\s+(?:--\s+)?(['\"]?)([^\s'\"&;|]+)\1")
+
+
+def effective_cwd(command, cwd):
+    """The directory the write runs in: the payload's cwd, moved by each `cd <dir>` of the command."""
+    for m in _CD.finditer(command):
+        cwd = os.path.normpath(os.path.join(cwd, os.path.expanduser(m.group(2))))
+    return cwd
+
+
+def bash_write_targets(command, root, cwd=None):
     """Core files a Bash command writes by a literal path (heuristic, see the module docstring)."""
+    cwd = effective_cwd(command, cwd or root)
     targets = []
     redirected = {m.group(1) for m in _REDIRECT_TO.finditer(command)}
     writes = bool(_WRITE_ANYWHERE.search(command))
@@ -141,7 +152,7 @@ def bash_write_targets(command, root):
                 or path in redirected
                 or (copy_last is not None and path == copy_last)
             )
-            if hit and is_core(path, root) and path not in targets:
+            if hit and is_core(path, root, cwd) and path not in targets:
                 targets.append(path)
     return targets
 
@@ -150,7 +161,7 @@ def bash_main(payload, root):
     command = (payload.get("tool_input") or {}).get("command")
     if not isinstance(command, str):
         return 0
-    targets = bash_write_targets(command, root)
+    targets = bash_write_targets(command, root, str(payload.get("cwd") or root))
     if not targets:
         return 0
     if granted(str(payload.get("session_id") or "")):

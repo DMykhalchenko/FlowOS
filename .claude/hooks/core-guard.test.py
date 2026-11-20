@@ -152,6 +152,30 @@ def run():
                 f"Bash read / unrelated write passes: {cmd[:50]}",
                 bash("b1", cmd).returncode == 0,
             )
+        elsewhere = os.path.join(tmp, "scratch")
+        os.makedirs(elsewhere)
+        check(
+            "a relative core name in another directory (cd) is not the repo's core",
+            bash("c1", f"cd {elsewhere} && echo x > .claude/settings.json").returncode
+            == 0,
+        )
+        check(
+            "…and the payload cwd counts too",
+            hook(
+                "--bash-gate",
+                {
+                    "session_id": "c1",
+                    "cwd": elsewhere,
+                    "tool_input": {"command": "echo x > AGENTS.md"},
+                },
+            ).returncode
+            == 0,
+        )
+        check(
+            "…but a cd back into the repo is core again",
+            bash("c1", f"cd {elsewhere} && cd {root} && echo x > AGENTS.md").returncode
+            == 2,
+        )
         check(
             "the Bash refusal says it is gated like an Edit",
             "like an Edit" in bash("b1", "echo x >> AGENTS.md").stderr,
