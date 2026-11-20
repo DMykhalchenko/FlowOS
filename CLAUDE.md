@@ -99,6 +99,10 @@ time a message or issue body is composed:
   safe and normal in markdown; `--file`/`--body-file`/heredoc forms are always safe. A `PreToolUse`
   guard blocks the unsafe shape, but it deliberately does not inspect a non-first-in-chain command.
 
+## Protected Core and Living Rules
+
+`AGENTS.md`, `CLAUDE.md`, `.claude/skills/**`, `.claude/agents/**` and `.claude/settings.json` are the **protected core**: the `core-guard` hook refuses an agent's edit of them unless the owner's message said `core-edit:ok`. What you learn while working — a gotcha, a measured trap, a corrected assumption — goes to **`.claude/rules/learned-gotchas.md`** (always loaded, 8 KB cap, entry contract in its header), or to a `flowos-ops` issue when it is a tooling gap. The owner promotes the best entries weekly: `docs/process/learned-rules-review.md`.
+
 ## Session Memory and Bootstrap
 
 - **Operating procedure (not optional)** — the tool-first workflow is the shared **FlowOS Operating Procedure**, synced copy at [`docs/process/flowos-operating-procedure.md`](docs/process/flowos-operating-procedure.md) (canonical in `flowos-ops`). Its mandatory session-start block + the flowos-first rule + the docs/ui canon-check hard gate are in `AGENTS.md` → *How to Start Any Task*. Use `flowos` (not raw `gh`/API) for issue/PR/planning ops; load a task with `flowos issue get <N> --diff --pr-comments` (the other flags are default-on — see `AGENTS.md` → *How to Start Any Task*).
