@@ -232,6 +232,13 @@ def _pr_of_branch(branch):
         return ""
 
 
+def _read_text(path):
+    if path == "-":
+        return sys.stdin.read()
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
 def write_main(argv):
     nxt, notes = "", []
     i = 0
@@ -250,11 +257,25 @@ def write_main(argv):
             else:
                 notes.append(v)
             i += 2
+        elif a in ("--next-file", "--note-file") and i + 1 < len(argv):
+            # flowos-ops#2927: prose that carries a backtick or `$(` must not travel inside a double-quoted
+            # argument, where bash runs it before this script starts and the note arrives as command output.
+            # A file (or `-` for stdin, one of the two) is the form no shell touches.
+            try:
+                text = _read_text(argv[i + 1])
+            except OSError as exc:
+                sys.stderr.write(f"handoff write: cannot read {argv[i + 1]}: {exc}\n")
+                return 2
+            if a == "--next-file":
+                nxt = text.strip()
+            else:
+                notes.extend(line.strip() for line in text.splitlines() if line.strip())
+            i += 2
         else:
             i += 1
     if not nxt.strip():
         sys.stderr.write(
-            'handoff write: --next "<the next step, one line>" is required\n'
+            'handoff write: --next "<the next step, one line>" (or --next-file <file>) is required\n'
         )
         return 2
     branch = _git("branch", "--show-current")
@@ -514,7 +535,7 @@ def nudge_main(payload):
         parts.append(
             f"🧹 Context is at {int(pct)}% — every further turn re-reads all of it. The session budget is "
             "running out: run `/garden` (memory and rules revision), write the hand-off "
-            '(`python3 .claude/hooks/handoff.py write --next "<one line>"`), then ask the owner to run /clear — '
+            "(`python3 .claude/hooks/handoff.py write --next-file <file>`; prose with a backtick never goes in a double-quoted `--next`, bash runs it), then ask the owner to run /clear — "
             "you cannot clear your own context. The next context starts with that hand-off (and the pair "
             "prompt, if the owner started pair mode)."
         )

@@ -76,7 +76,7 @@ _MESSAGE = (
     "(the session-bootstrap usage line shows the running total). /clear is yours to run — "
     "not automatic — so it only happens if you do it here. Before you do: run `/garden` (the revision of "
     "memory and rules, docs/process/memory-hygiene.md) — on a short session just the hand-off "
-    '(`python3 .claude/hooks/handoff.py write --next "<one line>"`) and the closed ticket out of MEMORY.md, '
+    "(`python3 .claude/hooks/handoff.py write --next-file <file>` — the note in a file, not in a double-quoted `--next`) and the closed ticket out of MEMORY.md, "
     "what you learned under `## Recent Findings` — then ask the owner for `/clear`."
 )
 
