@@ -131,7 +131,10 @@ def hint(stage: str, n):
         return (
             f"Next: open the PR — `flowos pr open --issue {num} --title … --body-file …` (sections Summary / "
             f"Related Issues / Scope / Validation / Traceability / Notes; `Closes #N` only if the issue's "
-            f"definition of done is complete). A UI diff also needs `Board:` and `Table:` lines."
+            f"definition of done is complete). A UI diff also needs `Board:` and `Table:` lines. Before it: anything "
+            f"found along the way — a bug, tech debt, a flaky test? In scope (do it here) or filed "
+            f"(`flowos issue create`, or `gh issue create --repo DMykhalchenko/flowos-ops` for tooling): the PR "
+            f"body's `## Found along the way` names each one, or says `none`."
         )
     return (
         "PR open. Do not poll: CI and review arrive in the chat watch; `flowos pr checks <PR>` once when it "

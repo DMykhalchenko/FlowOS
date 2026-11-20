@@ -69,6 +69,13 @@ r = sh.handle(
 )
 check("push hint says open the PR", r is not None and "flowos pr open" in text(r))
 check(
+    "push hint asks what was found along the way: in scope or filed (flowos-ops#2887)",
+    r is not None
+    and "found along the way" in text(r)
+    and "`## Found along the way`" in text(r)
+    and "filed" in text(r),
+)
+check(
     "a rejected push is silent",
     sh.handle(payload("git push", "! [rejected] ✗ failed"), {}) is None,
 )
