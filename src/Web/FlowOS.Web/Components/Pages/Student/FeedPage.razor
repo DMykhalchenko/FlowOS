@@ -1518,7 +1518,7 @@
     [SupplyParameterFromQuery(Name = "item")]
     public Guid? RequestedItem { get; set; }
 
-    // #8254 (layer 2, behind Release.Calendar.StudentDetail) — `/me/event/{id}` opens the class as a sheet over the feed, the way the board Detail draws it: this is the link it becomes. The slot id is
+    // #8254 (layer 2) — `/me/event/{id}` opens the class as a sheet over the feed, the way the board Detail draws it: this is the link it becomes. The slot id is
     // the class itself, not a row of a cell, so it opens whatever the active cell is; honoured once per link, as `?item=` is, so closing the sheet does not re-open it on the next load.
     [SupplyParameterFromQuery(Name = "event")]
     public Guid? RequestedEvent { get; set; }

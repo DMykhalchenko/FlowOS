@@ -162,7 +162,7 @@
     }
     else if (QueueViewShown && _myQueueEntry is { } queued)
     {
-        @* #10655 (board EventQueue), behind Release.Calendar.StudentDetail — a student who WAITS for this class reads the sheet the board draws: the place, the rule of the hold, how the offer will reach them and what is
+        @* #10655 (board EventQueue), a student who WAITS for this class reads the sheet the board draws: the place, the rule of the hold, how the offer will reach them and what is
            charged. The dock («Вийти з черги») is EventDetail's own. A step of the sheet has the body below to itself. *@
         <PageTitle>@_model.Title</PageTitle>
         <EventQueueView Title="@_model.Title"
@@ -174,7 +174,7 @@
     }
     else if (StudentViewShown)
     {
-        @* #8254, behind Release.Calendar.StudentDetail — a student who has not booked this class reads the sheet the board Detail draws. A step of the sheet (the pay step, the cancel reason)
+        @* #8254, a student who has not booked this class reads the sheet the board Detail draws. A step of the sheet (the pay step, the cancel reason)
            and every other relation have the body below to themselves; this view comes back when the step is left. *@
         <PageTitle>@_model.Title</PageTitle>
         <EventStudentView Title="@_model.Title"
@@ -1760,16 +1760,15 @@
 
     // #8254 — the not-booked student's sheet (board Detail). Only a person who could be a plain student of this class sees it: not the host or the leader, not a follower (their own view), not
     // one who already holds a booking or a place in the queue, and only for a class that is open, not a draft, not cancelled and not begun.
-    private bool _studentView;
     private bool StudentRole =>
-        _studentView && _model is { TenantId: not null, Status: not ("Draft" or "Cancelled") } m && !m.IsIndividual
+        _model is { TenantId: not null, Status: not ("Draft" or "Cancelled") } m && !m.IsIndividual
         && !FollowerRole && !OwnerRole && !_canEdit && !_ownsThisClass
         && _myBookingId is null && !_joinedQueue && _myQueueEntry is null && !TimeStateShown;
     private bool StudentViewShown => StudentRole && _step == Step.None;
 
     // #10655 (board EventQueue) — the sheet of a student who waits for this class: not the host or the leader, not a follower, holding no booking, in a class that is open and has not begun.
     private bool QueueRole =>
-        _studentView && _myQueueEntry is not null && _model is { TenantId: not null, Status: not ("Draft" or "Cancelled") }
+        _myQueueEntry is not null && _model is { TenantId: not null, Status: not ("Draft" or "Cancelled") }
         && !FollowerRole && !OwnerRole && !_canEdit && !_ownsThisClass
         && _myBookingId is null && !TimeStateShown;
     private bool QueueViewShown => QueueRole && _step == Step.None;
@@ -2824,7 +2823,6 @@ else if (payOptions.Length == 1)
                 _alarmAddress = alarmAddress;
             }
 
-            _studentView =ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarStudentDetail);
             _followedIsTeacher = followedIsTeacher;
             _ownerRoster = null;
             _model = model;
@@ -2850,7 +2848,7 @@ else if (payOptions.Length == 1)
 
             RecomputeIdentityDerived(model);
 
-            if (_myQueueEntry is not null && _studentView && model is not null && _actor is { } queueViewer)
+            if (_myQueueEntry is not null && model is not null && _actor is { } queueViewer)
             {
                 await LoadQueueExtrasAsync(model, queueViewer);
                 if (gen != _gen) return; // a newer load superseded this one

@@ -8,7 +8,6 @@ Release.Attendance.StudioLessOccurrence
 Release.Leasing.FindHall
 Release.Notifications.ClassTermsChanged
 Release.Feed.ClassRow
-Release.Calendar.StudentDetail
 Release.Shell.DesktopRail
 Release.Shell.MenuBoard
 Release.Calendar.MyRequests

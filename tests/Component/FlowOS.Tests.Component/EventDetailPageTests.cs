@@ -101,18 +101,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ], "test"));
 
     [Fact]
-    public void Free_RendersPersonFocusHeroCapacity_AndBookKeyOnDock()
+    public void Free_NamesTheClass_AndOffersTheBookKeyOnTheDock()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
-        // Focus = the person: hero leads with the teacher, class is the sub-line (#1987).
-        Assert.Equal("Олена", cut.Find(".ev-hero-title").TextContent.Trim());
+        // The class sheet of the board names the class (the old person-focus hero and the dots meter went with their release flag, #10947).
         Assert.Contains("Ранкова Hatha", cut.Markup);
-        Assert.Contains("My Studio", cut.Markup);
-        Assert.Equal(3, cut.FindAll(".ffd-dot--on").Count);   // 4/8 → ceil(6 × 4/8) = 3 of six dots lit (the feed card's rule)
         // «Записатися» is a contextual-dock key, not page markup.
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -291,7 +288,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -313,7 +310,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -336,7 +333,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Contains("ev-banner--warn", cut.Markup));
     }
@@ -355,7 +352,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -375,7 +372,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -393,7 +390,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // A Host — but of a DIFFERENT tenant than the class's.
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -414,7 +411,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         // The owner edits — a dock key beside «Назад»…
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -439,7 +436,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         // Wait for the loaded hero (the studio name is present once resolved), then assert the affordance
         // is gone rather than racing an as-yet-unresolved dock.
@@ -464,7 +461,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         // Revision 3 — «Стежити» moved to /p/{slug} and /s/{slug}: the header is identity only, for everyone.
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -488,7 +485,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Duplicate"));
@@ -505,7 +502,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Edit"));
@@ -525,7 +522,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
@@ -543,7 +540,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
     }
 
     [Fact]
@@ -729,7 +726,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.Intent, EventDetailIntent.Resume)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true).Add(p => p.Intent, EventDetailIntent.Resume)));
 
         ScheduleAdminFake().Received(1).ResumeSlotAsync(Arg.Any<TenantId>(), id, Arg.Any<CancellationToken>());
     }
@@ -759,7 +756,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current));
@@ -778,7 +775,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
     }
 
     private async Task OpenTheCancelStepAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
@@ -799,7 +796,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.Intent, EventDetailIntent.CancelClass)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true).Add(p => p.Intent, EventDetailIntent.CancelClass)));
 
         Assert.Equal(1, DockKeys.Count(k => k.Role == DockRoles.Confirm));
         Assert.Empty(_fake!.CancelledClasses);
@@ -816,7 +813,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.Intent, EventDetailIntent.AddStudent)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true).Add(p => p.Intent, EventDetailIntent.AddStudent)));
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("button.ev-phone-line").Count));
     }
@@ -831,7 +828,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Role == DockRoles.ConfirmOpener));
         Assert.DoesNotContain(DockKeys, k => k.Role == DockRoles.Confirm);
@@ -971,7 +968,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         // The dock rendered keys (the positive half), so the absence below is not an empty dock.
         cut.WaitForAssertion(() => Assert.NotEmpty(DockKeys));
@@ -996,7 +993,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Run the class"));
         Assert.Equal(["Broadcast", "Run the class", "Duplicate"], DockKeys.Select(k => k.Label));
@@ -1013,7 +1010,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Duplicate"));
         Assert.Equal("Cancelled", cut.Find(".ev-cancelled-eyebrow").TextContent.Trim());
@@ -1036,7 +1033,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
     }
 
     [Fact]
@@ -1065,7 +1062,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.Intent, EventDetailIntent.Publish)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true).Add(p => p.Intent, EventDetailIntent.Publish)));
 
         var opened = Assert.Single(_fake!.OpenedClasses);
         Assert.Equal((new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(tenantId), id), opened);
@@ -1102,7 +1099,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Contains(DockKeys, k => k.Label == "Open booking"));
         Assert.Equal(["Edit", "Open booking"], DockKeys.Select(k => k.Label));
@@ -1119,7 +1116,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         // The dock is loaded (its own «Назад» is there) before the absence means anything.
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -1137,7 +1134,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Duplicate"));
@@ -1159,7 +1156,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Duplicate"));
@@ -1181,7 +1178,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotEmpty(dock.Current?.Keys ?? []));
@@ -1206,7 +1203,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -1237,7 +1234,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -1254,7 +1251,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAs(Guid slotId, ClaimsPrincipal user) =>
         Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, slotId)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, slotId).Add(p => p.AsPage, true)));
 
     [Fact]
     public void PublicLink_HostOfThisTenant_PointsAtTheStudiosBookingPage()
@@ -1381,7 +1378,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -1419,7 +1416,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
     }
 
     [Fact]
@@ -1559,10 +1556,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero").InnerHtml));
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current?.Keys ?? [], k => k.Label == "Book"));   // the positive half: the dock is drawn, and still no write-to-booked key
         Assert.DoesNotContain(dock.Current?.Keys ?? [], k => k.Label == "Broadcast");
     }
 
@@ -1574,10 +1571,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero").InnerHtml));
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current?.Keys ?? [], k => k.Label == "Book"));   // the positive half: the dock is drawn, and still no write-to-booked key
         Assert.DoesNotContain(dock.Current?.Keys ?? [], k => k.Label == "Broadcast");
     }
 
@@ -1664,7 +1661,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero").InnerHtml));
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -1693,7 +1690,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         await PressAddBookingAsync(cut);
@@ -1728,7 +1725,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         return (cut, phoneAdd);
     }
 
@@ -2064,7 +2061,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         await PressAddBookingAsync(cut);
@@ -2102,7 +2099,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         await PressAddBookingAsync(cut);
@@ -2258,7 +2255,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             var id = Guid.NewGuid();
             UseClient(new EventDetailViewModel(id, "Практика 1:1", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 1, 1, "BookingOpen", null, null, EventType: "Individual"));
 
-            var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+            var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
             var dock = Services.GetRequiredService<ShellDockState>();
             cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -2280,7 +2277,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             var id = Guid.NewGuid();
             UseClient(new EventDetailViewModel(id, "Практика 1:1", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 1, 0, "BookingOpen", null, null, EventType: "Individual"));
 
-            var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+            var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
             var dock = Services.GetRequiredService<ShellDockState>();
             cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -2301,10 +2298,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             UseClient(
                 new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", null, 1, 1, "BookingOpen", null, null),
                 myQueueEntry: new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "My Studio", id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), 2));
+            JSInterop.Setup<string>("flowosPushPermission").SetResult("default");
 
             var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
                 .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-                .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+                .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
             var dock = Services.GetRequiredService<ShellDockState>();
             cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -2320,27 +2318,28 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         var entry = new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "My Studio", id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), 2);
-        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", null, 1, 1, "BookingOpen", null, null), myQueueEntry: entry);
+        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", Guid.NewGuid(), 1, 1, "BookingOpen", "Світлий зал", 30000), myQueueEntry: entry);
+        JSInterop.Setup<string>("flowosPushPermission").SetResult("default");
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.IconName == "close"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Leave the queue"));
 
-        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.IconName == "close").OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Leave the queue").OnClick.InvokeAsync());
 
         var notices = Services.GetRequiredService<ShellNotices>();
         Assert.NotNull(notices.Toast);
         Assert.Empty(_fake!.LeftQueues);
-        Assert.DoesNotContain(dock.AllKeys(), k => k.IconName is "close" or "waitlist");
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Leave the queue" or "Join the waitlist");
 
         var toast = notices.Toast!;
         notices.DismissToast(toast, commit: false);
         await cut.InvokeAsync(() => toast.Undo!());
 
         Assert.Empty(_fake.LeftQueues);
-        Assert.Contains(dock.AllKeys(), k => k.IconName == "close");
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Leave the queue");
     }
 
     // A leave that fails must not leave the sheet without its key for good: when the held command ends in an error the sheet is read again, so the person sees they are still in the queue.
@@ -2350,37 +2349,36 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         var entry = new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "My Studio", id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), 2);
-        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", null, 1, 1, "BookingOpen", null, null), myQueueEntry: entry, leaveQueueThrows: true);
+        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", Guid.NewGuid(), 1, 1, "BookingOpen", "Світлий зал", 30000), myQueueEntry: entry, leaveQueueThrows: true);
+        JSInterop.Setup<string>("flowosPushPermission").SetResult("default");
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.IconName == "close"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Leave the queue"));
 
-        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.IconName == "close").OnClick.InvokeAsync());
-        Assert.DoesNotContain(dock.AllKeys(), k => k.IconName == "close");
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Leave the queue").OnClick.InvokeAsync());
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Leave the queue");
 
         Services.GetRequiredService<ShellNotices>().DismissToast();
 
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.IconName == "close"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Leave the queue"));
     }
 
     // The control for the two above: the SAME one-seat numbers on a GROUP class keep the meter and the label.
     [Fact]
-    public void GroupClass_WithOneSeat_KeepsItsMeter_NotTheParticipantRow()
+    public void GroupClass_WithOneSeat_OffersTheQueueKey()
     {
         InUkrainian(() =>
         {
             var id = Guid.NewGuid();
             UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Марія", null, 1, 1, "BookingOpen", null, null));
 
-            var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+            var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
             var dock = Services.GetRequiredService<ShellDockState>();
             cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-            Assert.Equal("Записані", cut.Find(".fef-row--fill .fef-label").TextContent.Trim());
-            Assert.Single(cut.FindAll(".ffd-full"));
             Assert.Contains(dock.AllKeys(), k => k.Label == "Стати в чергу");
         });
     }
@@ -2398,7 +2396,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             ActivateHostFacet();
             var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
                 .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-                .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+                .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
             cut.WaitForAssertion(() => Assert.Equal("Марія Лис", ParticipantRowValue(cut.Find(".fef-row--fill"))));
             Assert.Empty(cut.FindAll(".ffd-dot"));
@@ -2419,7 +2417,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
             var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
                 .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-                .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+                .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
             cut.WaitForAssertion(() => Assert.Equal("Зайнято", ParticipantRowValue(cut.Find(".fef-row--fill"))));
             Assert.DoesNotContain("Марія Лис", cut.Markup);
@@ -2432,58 +2430,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Марія", null, 6, 6, "BookingOpen", null, null));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Contains(dock.AllKeys(), k => k.Label == "Join the waitlist");
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Book");
-        Assert.Single(cut.FindAll(".ffd-full"));   // a full class draws the «Full» tag, not six dots
-        Assert.Empty(cut.FindAll(".ffd-dot"));
     }
 
-    // Owner review 2026-09-30 — the pay-timing choice is ON SCREEN from the start, not behind the first tap of
-    // «Записатися»: the dock key books in one tap with the selected option.
-    [Fact]
-    public void PayChoice_IsAFieldsetOfNativeRadios_OnScreenFromTheStart_WithPayNowSelected_AndOnePrimaryDockKey()
-    {
-        var id = Guid.NewGuid();
-        // #3176 — a PRICED class (25000 kopecks), so the pay-timing choice has options.
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000));
-
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-
-        // No tap has happened, and the choice is already there — a labelled fieldset of NATIVE radios (component-canon §1),
-        // never pills, never a nested sheet.
-        // Revision 4 — no visible «Payment» label; the fieldset is named for assistive technology only, and the price
-        // block above it («Price») is what frames it.
-        Assert.Equal("Payment", cut.Find("fieldset.ev-pay").GetAttribute("aria-label"));
-        Assert.Empty(cut.FindAll("fieldset.ev-pay legend"));
-        Assert.Contains("Price", cut.Find(".ev-price-label").TextContent);
-        var radios = cut.FindAll(".ev-pay-opt input[type=radio]");
-        Assert.Equal(2, radios.Count);
-        Assert.Empty(cut.FindAll(".ev-pay button"));
-        // #3172 — this viewer holds no membership (the default fake), so «Visit from membership» is NOT offered.
-        Assert.DoesNotContain("Visit from membership", cut.Markup);
-        // The default is «зараз» — Choice is only returned when an online provider is Connected — not «the first».
-        Assert.True(radios[0].HasAttribute("checked"));
-        Assert.False(radios[1].HasAttribute("checked"));
-        Assert.Contains("Pay now", cut.FindAll(".ev-pay-opt")[0].TextContent);
-
-        // ONE Primary in the dock, and its text repeats the choice. The amount is never in the key (#5178).
-        var keys = dock.AllKeys();
-        Assert.Single(keys, k => k.Kind == DockKeyKind.Primary);
-        Assert.Contains(keys, k => k.Label == "Book" && k.Enabled);
-        Assert.DoesNotContain("ev-step", cut.Markup);
-
-        // Picking «після» moves the selection, the dock text, and shows the one hint.
-        cut.FindAll(".ev-pay-opt input")[1].Change(true);
-        Assert.Contains(dock.AllKeys(), k => k.Label == "Book" && k.Kind == DockKeyKind.Primary);
-        Assert.Single(dock.AllKeys(), k => k.Kind == DockKeyKind.Primary);
-        Assert.Contains("Booking requires no payment", cut.Find(".ev-pay-note").TextContent);
-    }
 
     [Fact]
     public void PayChoice_WithAMembership_IsAOneLineFact_NotARadio()
@@ -2495,7 +2449,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -2519,7 +2473,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -2537,7 +2491,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
             var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
                 .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-                .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+                .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
             var dock = Services.GetRequiredService<ShellDockState>();
             cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -2563,7 +2517,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -2593,7 +2547,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
         Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
@@ -2630,7 +2584,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
@@ -2663,7 +2617,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
@@ -2702,7 +2656,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
@@ -2748,7 +2702,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
@@ -2776,7 +2730,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
@@ -2795,7 +2749,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
@@ -2811,7 +2765,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         Assert.Contains("ev-row--price", cut.Markup);
         // #5803 — PublicPriceDisplay ("250 ₴"), not Money.ToDisplay's internal "250.00 UAH": this price
@@ -2827,7 +2781,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Пробний клас", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 10, 0, "BookingOpen", null, 0));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         Assert.Contains("ev-row--price", cut.Markup);
         Assert.Contains("Free", cut.Markup);
@@ -2839,7 +2793,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         Assert.DoesNotContain("ev-row--price", cut.Markup);
     }
@@ -2854,7 +2808,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Contains("ev-trial-badge", cut.Markup));
     }
@@ -2867,7 +2821,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Contains("ev-row--price", cut.Markup));
         Assert.DoesNotContain("ev-trial-badge", cut.Markup);
@@ -2888,7 +2842,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Contains("ev-trial-badge", cut.Markup));
     }
@@ -2905,7 +2859,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             trialDiscountedPriceKopecks: trialPrice, paymentState: paymentState);
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
     }
 
     [Fact]
@@ -2962,7 +2916,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".ev-trial-badge"), b => b.TextContent.Trim() == "Discounted first class"));
         Assert.DoesNotContain(cut.FindAll(".ev-trial-badge"), b => b.TextContent.Trim() == "Free trial");
@@ -2981,7 +2935,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Contains(cut.FindAll(".ev-trial-badge"), b => b.TextContent.Trim() == "Discounted first class"));
     }
@@ -2993,7 +2947,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null, "A gentle morning practice."));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         Assert.Contains("ev-desc", cut.Markup);
         Assert.Contains("A gentle morning practice.", cut.Markup);
@@ -3005,7 +2959,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         Assert.DoesNotContain("ev-desc", cut.Markup);
     }
@@ -3023,39 +2977,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         Assert.Contains("Class has finished", cut.Markup);
     }
 
-    // #6692 — the teacher's face is the photo when one exists, the initial otherwise.
-    [Fact]
-    public void TeacherRow_ShowsThePhoto_WhenTheTeacherHasOne()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null,
-            TeacherAvatarRef: "avatars/olena.png"));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
-
-        var teacherRow = cut.FindAll(".ev-hero .ev-person")[0];
-        Assert.Contains("/media/avatars/olena.png", teacherRow.InnerHtml);
-    }
-
-    [Fact]
-    public void TeacherRow_FallsBackToTheInitial_WhenThereIsNoPhoto()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
-
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
-
-        var teacherRow = cut.FindAll(".ev-hero .ev-person")[0];
-        Assert.Empty(teacherRow.QuerySelectorAll("img"));
-        Assert.Contains("О", teacherRow.TextContent);
-    }
 
     // #6692 — the time-state badge sits in the price-head badge column, under the discount badge.
     [Fact]
@@ -3066,7 +2993,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", started, started.AddHours(1), "My Studio",
             Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 35000));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         Assert.Single(cut.FindAll(".ev-state"));
         Assert.Single(cut.FindAll(".ev-group .ev-badges .ev-state"));
@@ -3081,7 +3008,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", started, started.AddHours(1), "My Studio",
             Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         Assert.Single(cut.FindAll(".ev-where .ev-state"));
         Assert.Empty(cut.FindAll(".ev-price-head"));
@@ -3095,7 +3022,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
             Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 35000));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         Assert.Empty(cut.FindAll(".ev-state"));
     }
@@ -3110,7 +3037,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", started, started.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         Assert.Contains("Class in progress", cut.Markup);
         Assert.DoesNotContain("Class has finished", cut.Markup);
@@ -3122,7 +3049,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         Assert.DoesNotContain("Class in progress", cut.Markup);
         Assert.DoesNotContain("Class has finished", cut.Markup);
@@ -3140,7 +3067,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         Assert.Contains("Class has finished", cut.Markup);
     }
@@ -3163,24 +3090,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Book");
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Join the waitlist");
-        // The storefront's own wording for the same gate (#3745/#3763) — reused, not re-phrased, so the
-        // two surfaces cannot state two different dates for one studio.
-        Assert.Contains("The space opens", cut.Markup);
-        // Caught in review on PR #3818 (Tesseract): a bare text assertion missed that the line first
-        // shipped with the withheld key's OWN pill class (`ev-banner`, the --take-filled confirmation
-        // style «Ви записані» uses) instead of the passive `ev-banner--own` variant #2939 exists for
-        // exactly this reason — a withheld-key explanation that looks tappable reads as the same broken
-        // button #3812 was filed over, one element lower. Asserting the class, not just the text, is
-        // what would have caught it.
-        var gateLine = cut.Find(".ev-banner--own");
-        Assert.Contains("The space opens 28 August", gateLine.TextContent);
-        Assert.Empty(cut.FindAll(".ev-banner:not(.ev-banner--own)"));
+        // The student sheet (board EventStudent) draws no gate line: the withheld key is the whole answer there. A closed gate with no sentence saying why is filed as its own gap.
+        Assert.Single(cut.FindAll(".esv"));   // the positive half: the sheet WAS drawn, so the missing key is the gate's doing
     }
 
     [Fact]
@@ -3193,7 +3110,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -3225,7 +3142,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped<FlowOS.Web.Profile.IPastClassClient>(_ => _pastClient);
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
     }
 
     private FakePastClassClient? _pastClient;
@@ -3286,7 +3203,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var row = Assert.Single(cut.WaitForElements(".ev-signup-row"));
         Assert.Equal(Unnamed(), row.QuerySelector(".ev-signup-name")!.TextContent.Trim());
@@ -3318,9 +3235,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(3, []), start: DateTimeOffset.UtcNow.AddHours(24));
 
-        cut.WaitForAssertion(() => Assert.Equal("4 of 8", cut.Find(".ffd-ratio").TextContent.Trim()));
+        cut.WaitForElement(".esv");   // the class is still ahead: the student sheet, and no attendance read
         Assert.Equal(0, _pastClient!.Calls);
-        Assert.DoesNotContain("Present", cut.Find(".ffd").GetAttribute("aria-label")); // booked, not attendance
     }
 
     // ── «Хто записався» (#3111) ──────────────────────────────────────────────
@@ -3357,7 +3273,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ev-signup-row").Count));
         Assert.Equal("Source: instagram · blogger_x", cut.FindAll(".ev-signup-src").Single().TextContent.Trim());
@@ -3377,7 +3293,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         // No tap: the rows appear on open.
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ev-signup-row").Count));
@@ -3402,7 +3318,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() =>
         {
@@ -3430,7 +3346,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(nonHost)))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -3452,7 +3368,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row")));
         Assert.True(_signUpClient!.Calls >= 1);
@@ -3478,7 +3394,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             : new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, leader.ToString())], "test"));
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         return (id, fake, cut);
     }
 
@@ -3524,9 +3440,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ffd, h1")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".esv")));
         Assert.Empty(cut.FindAll("button.ev-signup-add"));
         Assert.Equal(0, fake.RefusalCalls);
     }
@@ -3639,7 +3555,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
         UseSignUps(Person("Олена Коваль"));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -3661,7 +3577,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row")));
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -3682,7 +3598,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         // #3298 — the list auto-loads, no tap.
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ev-signup-row").Count));
@@ -3719,7 +3635,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         // #3298 — the empty list auto-loads and reads as empty (not a failure), no tap.
         // #6611/#6692 — an empty list is a divider and nothing else; the fill figure above already says «4 of 8».
@@ -3753,7 +3669,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         // #3298 — auto-loaded, no tap. Its own labelled section, distinct from «Signed up» — two queued,
         // one confirmed.
@@ -3808,7 +3724,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
     }
 
     private Guid _transferSlotId;
@@ -3849,7 +3765,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row--toggle")));
         cut.Find(".ev-signup-row--toggle").Click();
@@ -3876,7 +3792,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         UseSignUps(Person("Олена Коваль", bookingId: Guid.NewGuid()));
         UseTransfer([]);
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -3993,7 +3909,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -4028,7 +3944,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(stranger)))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Book"));
@@ -4039,7 +3955,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         UseClient(null);
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, Guid.NewGuid()));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, Guid.NewGuid()).Add(p => p.AsPage, true));
 
         // #2557 — this message is localized now; under the invariant/EN test culture it renders in English.
         Assert.Contains("not found", cut.Markup);
@@ -4061,7 +3977,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
         Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         Assert.Contains("ev-skel--facts", cut.Markup);
         Assert.Contains("ev-skel--where", cut.Markup);
@@ -4074,66 +3990,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("ev-skel--facts", cut.Markup);
     }
 
-
-    // ── #7776 / D16-A1 — the place's conditions strip ──
-
-    private static EventDetailViewModel ModelWithConditions(Guid id, IReadOnlyList<string>? names, int total) =>
-        new(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null,
-            ConditionBadges: names, ConditionsTotal: total);
-
-    [Fact]
-    public void ConditionsStrip_NamesTheFirstFour_AndSaysHowManyMore()
-    {
-        var id = Guid.NewGuid();
-        UseClient(ModelWithConditions(id, ["Генератор", "Укриття", "Душ", "Без сходинок"], total: 7));
-
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
-
-        cut.WaitForAssertion(() =>
-        {
-            var pills = cut.FindAll(".ev-conds .ev-cond");
-            Assert.Equal(5, pills.Count);
-            Assert.Equal(["Генератор", "Укриття", "Душ", "Без сходинок"], pills.Take(4).Select(p => p.TextContent.Trim()));
-            Assert.Equal("+3", pills[4].TextContent.Trim());
-            Assert.Contains("ev-cond--more", pills[4].ClassName);
-            // «+3» alone reads as «plus three» to a screen reader: it carries its own words.
-            Assert.Contains("3", pills[4].GetAttribute("aria-label"));
-            Assert.True(
-                pills[4].GetAttribute("aria-label")!.Contains("ще") || pills[4].GetAttribute("aria-label")!.Contains("more"));
-            Assert.Empty(cut.FindAll(".ev-conds button, .ev-conds a"));
-        });
-    }
-
-    [Fact]
-    public void ConditionsStrip_AllShown_HasNoMorePill()
-    {
-        var id = Guid.NewGuid();
-        UseClient(ModelWithConditions(id, ["Генератор", "Душ"], total: 2));
-
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal(2, cut.FindAll(".ev-conds .ev-cond").Count);
-            Assert.Empty(cut.FindAll(".ev-cond--more"));
-        });
-    }
-
-    [Fact]
-    public void ConditionsStrip_NothingDeclared_DrawsNoStrip_ButTheSheetIsThere()
-    {
-        var id = Guid.NewGuid();
-        UseClient(ModelWithConditions(id, null, total: 0));
-
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
-
-        cut.WaitForAssertion(() =>
-        {
-            // Control: the place block rendered, so «no strip» is the rule's doing and not an empty page.
-            Assert.NotEmpty(cut.FindAll(".ev-where"));
-            Assert.Empty(cut.FindAll(".ev-conds"));
-        });
-    }
 
     // ── DEC-255 D21-S1 (#10431, boards EventTeacher / EventTeacherFind) — the leader of a class in a space she does not host tells the space she cannot come.
 
@@ -4163,7 +4019,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             : new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, leader.ToString())], "test"));
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         return (id, leader, tenantId, api, cut);
     }
 
@@ -4386,7 +4242,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [InlineData(PersonOccurrenceRoles.None)]
     [InlineData(PersonOccurrenceRoles.Attending)]
     [InlineData(PersonOccurrenceRoles.Following | PersonOccurrenceRoles.Attending)]
-    public void ANonFollowOnlyRelation_KeepsTheOldBody_EvenWithTheFlagOn(PersonOccurrenceRoles roles)
+    public void ANonFollowOnlyRelation_IsShownTheStudentSheet_NotTheFollowerView(PersonOccurrenceRoles roles)
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", null, 12, 9, "BookingOpen", null, null));
@@ -4394,9 +4250,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudent(id);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".esv")));
         Assert.Empty(cut.FindAll(".efv"));
-        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked, and its answer is what kept the old body
+        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked, and its answer is what kept the follower view away
     }
 
     // The stored relation is written by the outbox AFTER a booking, so right after the viewer's own action it still says «only a follow». The follower view must not outlive their own booking:
@@ -4433,7 +4289,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var sheet = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<FlowOS.Web.Components.Shared.EventDetail>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<FlowOS.Web.Components.Shared.EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, false)));
         sheet.WaitForAssertion(() => Assert.Single(sheet.FindAll(".efv")));
         Assert.Equal(["Book"], dock.AllKeys().Select(k => k.Label));
 
@@ -4491,7 +4347,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<FlowOS.Web.Components.Shared.EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.OnClose, EventCallback.Factory.Create(this, () => closed++))));
+            .AddChildContent<FlowOS.Web.Components.Shared.EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true).Add(p => p.OnClose, EventCallback.Factory.Create(this, () => closed++))));
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".efv-unfollow")));
         // The link names the KIND of follow, never the person (a name is not declined by code; «Веде» above says who).
         Assert.Contains("teacher", cut.Find(".efv-unfollow").TextContent);
@@ -4703,7 +4559,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAsStudentWithIntent(Guid slotId, EventDetailIntent intent) =>
         Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, slotId).Add(p => p.Intent, intent)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, slotId).Add(p => p.AsPage, true).Add(p => p.Intent, intent)));
 
     // #8762 (D15-W5, boards SwipeStudent) — a swipe key opens the sheet INTO the step its own dock key opens, under the same guards.
     [Fact]
@@ -4861,7 +4717,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAsStudent(Guid slotId) =>
         Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, slotId)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, slotId).Add(p => p.AsPage, true)));
 
     [Fact]
     public void OnlineClass_InsideTheJoinWindow_OffersJoinOnTheDock_AndOpensTheRoomThroughAHiddenLink()
@@ -5032,7 +4888,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
                 FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(OnlineRoom)));
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Open"));
         var joinKey = dock.AllKeys().Single(k => k.Label == "Open");
@@ -5569,9 +5425,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
 
         ActivateHostFacet();
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .Add(p => p.SlotId, id));
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Run the class"));
@@ -5593,9 +5449,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
                 FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(OnlineRoom)),
             onlineRoom: new FlowOS.Web.Booking.OnlineRoomView(InRoom: 2, Booked: 3));
         ActivateHostFacet();
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .Add(p => p.SlotId, id));
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Run the class"));
         Assert.Empty(cut.FindAll(".ev-room"));
@@ -5627,9 +5483,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", begun, begun.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null),
             onlineRoom: new FlowOS.Web.Booking.OnlineRoomView(InRoom: 2, Booked: 3));
         ActivateHostFacet();
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .Add(p => p.SlotId, id));
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Run the class"));
 
@@ -5646,7 +5502,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -5659,9 +5515,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
 
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), Guid.NewGuid()))))
-            .Add(p => p.SlotId, id));
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -5681,9 +5537,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.OccurrenceStatuses[id] = FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus.Sealed;
 
         ActivateHostFacet();
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .Add(p => p.SlotId, id));
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         // #8251 (EventOwnerPast) — the board's dock of a finished class is «Розсилка · Дублювати»: no permanently disabled «Проведено», and no key that would reopen a sealed roster.
@@ -5703,9 +5559,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.OccurrenceStatuses[id] = FlowOS.Modules.Attendance.Domain.ValueObjects.OccurrenceStatus.Closing;
 
         ActivateHostFacet();
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .Add(p => p.SlotId, id));
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Run the class"));
@@ -5720,12 +5576,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // when a host is on a host route.
     private void ActivateHostFacet() => ViewAs(AppFacet.Host);
 
-    private IRenderedComponent<EventDetailPage> OpenConductSheet(Guid id, Guid tenantId, Guid? viewerActor = null)
+    private IRenderedComponent<EventDetail> OpenConductSheet(Guid id, Guid tenantId, Guid? viewerActor = null)
     {
         ActivateHostFacet();
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(viewerActor ?? Guid.NewGuid(), tenantId))))
-            .Add(p => p.SlotId, id));
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Run the class"));
@@ -5765,9 +5621,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var future = DateTimeOffset.UtcNow.AddDays(2);
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", future, future.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
 
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .Add(p => p.SlotId, id));
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -5911,7 +5767,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     // «Хто прийшов» is the only list of students, and it fixes a class that is over — never deletes from one that is open (a Present walk-in is switched off,
     // which retracts it in place). So «Без запису» and «Прибрати» are the sheet's correction state: DEC-390, behind the same door as the edit key.
-    private IRenderedComponent<EventDetailPage> OpenSealedClassForCorrection(params FlowOS.Web.Attendance.RosterRowDto[] rows)
+    private IRenderedComponent<EventDetail> OpenSealedClassForCorrection(params FlowOS.Web.Attendance.RosterRowDto[] rows)
     {
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
             new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AttendanceSealedRosterCorrection));
@@ -5925,7 +5781,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         return cut;
     }
 
-    private async Task PressEditAsync(IRenderedComponent<EventDetailPage> cut)
+    private async Task PressEditAsync(IRenderedComponent<EventDetail> cut)
     {
         var dock = Services.GetRequiredService<ShellDockState>();
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Edit").OnClick.InvokeAsync());
@@ -6151,7 +6007,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present,
             FlowOS.Modules.Attendance.Domain.ValueObjects.CommitKind.WalkIn, PartId: partId, OwnPaymentRequested: requested);
 
-    private (IRenderedComponent<EventDetailPage> Cut, FakeWalkInPaymentClient Pay) ConductWithWalkIns(
+    private (IRenderedComponent<EventDetail> Cut, FakeWalkInPaymentClient Pay) ConductWithWalkIns(
         FlowOS.Web.Attendance.WalkInRosterPayments payments, params FlowOS.Web.Attendance.RosterRowDto[] rows)
     {
         var id = Guid.NewGuid();
@@ -6165,7 +6021,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         return (cut, pay);
     }
 
-    private static AngleSharp.Dom.IElement RowOf(IRenderedComponent<EventDetailPage> cut, string name)
+    private static AngleSharp.Dom.IElement RowOf(IRenderedComponent<EventDetail> cut, string name)
         => cut.FindAll(".wcl-row").Single(r => r.TextContent.Contains(name));
 
     private static IEnumerable<string> ButtonsIn(AngleSharp.Dom.IElement row)
@@ -6260,7 +6116,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
             .AddChildContent<EventDetail>(cps => cps
-                .Add(p => p.SlotId, id)
+                .Add(p => p.SlotId, id).Add(p => p.AsPage, true)
                 .Add(p => p.Intent, EventDetailIntent.AcceptPayment)
                 .Add(p => p.IntentBookingId, booking)));
         return (cut, booking);
@@ -6752,9 +6608,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.NextCandidates.Add(new(Guid.NewGuid(), "Оксана Лисенко"));
 
         ActivateHostFacet();
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(hostActorId, tenantId))))
-            .Add(p => p.SlotId, id));
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Run the class"));
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Run the class").OnClick.InvokeAsync());
@@ -7281,7 +7137,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(viewerActor ?? Guid.NewGuid(), tenantId))))
             .AddChildContent<FlowOS.Web.Components.Shared.EventDetail>(cps => cps
-                .Add(p => p.SlotId, id)
+                .Add(p => p.SlotId, id).Add(p => p.AsPage, true)
                 .Add(p => p.OnBookingChanged, EventCallback.Factory.Create(this, () => _bookingChangedCalls++))));
 
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -7414,9 +7270,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // Booked state needs an authenticated actor for the booking lookup to resolve.
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
-            .Add(p => p.SlotId, id));
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -7440,9 +7296,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
-            .Add(p => p.SlotId, id));
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -7493,9 +7349,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
-            .Add(p => p.SlotId, id));
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -7519,19 +7375,19 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("Cancellation closes 24 hours before the class starts", cut.Markup, StringComparison.Ordinal);
     }
 
-    private IRenderedComponent<EventDetailPage> RenderBooked(EventDetailViewModel model)
+    private IRenderedComponent<EventDetail> RenderBooked(EventDetailViewModel model)
     {
         UseClient(model, myBooking: Guid.NewGuid());
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
             .Add(p => p.SlotId, model.SlotId));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-facts']")));
         return cut;
     }
 
-    private IRenderedComponent<EventDetailPage> RenderBookedWithLeaderOffer(LeaderReplacedOffer? offer)
+    private IRenderedComponent<EventDetail> RenderBookedWithLeaderOffer(LeaderReplacedOffer? offer)
     {
         var id = Guid.NewGuid();
         var start = Upcoming;
@@ -7539,7 +7395,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             CancellationWindow: TimeSpan.FromHours(4));
         UseClient(model, myBooking: Guid.NewGuid(), leaderOffer: offer);
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
             .Add(p => p.SlotId, model.SlotId));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='ev-booked-facts']")));
@@ -7893,9 +7749,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             myBooking: booking);
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
-            .Add(p => p.SlotId, id));
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel booking"));
@@ -7928,9 +7784,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
-        var cut = Render<EventDetailPage>(ps => ps
+        var cut = Render<EventDetail>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
-            .Add(p => p.SlotId, id));
+            .Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
         cut.WaitForAssertion(() => Assert.Contains("Class has finished", cut.Markup));
         Assert.DoesNotContain("Cancellation closes", cut.Markup);
@@ -7961,7 +7817,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -8006,7 +7862,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -8040,7 +7896,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Contains("ev-payment-label--membership", cut.Markup));
         // #5803 — PublicPriceDisplay's shape ("250 ₴"), not the internal "250.00 UAH" this row
@@ -8076,7 +7932,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -8110,7 +7966,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -8130,7 +7986,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         UseClient(null);
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, Guid.NewGuid()));
+        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, Guid.NewGuid()).Add(p => p.AsPage, true));
 
         // #2557 — this message is localized now; under the invariant/EN test culture it renders in English.
         Assert.Contains("not found", cut.Markup);
@@ -8140,75 +7996,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Book" or "Cancel" or "Join the waitlist");
     }
 
-    // #3304 — the hero falls back to the HALL's photo when the class has no cover of its own. A class
-    // always happens somewhere, and the room is a truer picture of it than a grey glyph. Three states,
-    // asserted together because each is the others' control: with only the fallback case, a hero that
-    // ignored CoverImageUrl entirely would pass.
-    [Theory]
-    [InlineData("/media/slots/own.jpg", "/media/halls/sakura.jpg", "/media/slots/own.jpg")]   // own cover wins
-    [InlineData(null, "/media/halls/sakura.jpg", "/media/halls/sakura.jpg")]                  // inherits the room
-    public void Hero_PrefersTheSlotsOwnCover_AndFallsBackToTheHallPhoto(
-        string? coverImageUrl, string? hallPhotoUrl, string expectedSrc)
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null, null, coverImageUrl, hallPhotoUrl));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
-        Assert.Equal(expectedSrc, cut.Find(".ev-where-img img").GetAttribute("src"));
-    }
 
-    // #6611 — with no cover AND no hall photo the thumbnail is simply not drawn (it used to be a grey
-    // placeholder tile, #2095's «always rendered»): the text column takes the width and nothing is reserved.
-    [Fact]
-    public void Hero_OmitsTheThumbnail_WhenNeitherACoverNorAHallPhotoExists()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null, null, null, null));
-
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
-
-        Assert.Empty(cut.FindAll(".ev-where-img"));
-        Assert.Empty(cut.FindAll(".ev-hero-photo"));
-        Assert.Contains("Ранкова Hatha", cut.Find(".ev-where-title").TextContent); // the place block still names the class
-    }
-
-    // #6611 — the people pair: the teacher first and the <h1>, the studio on its own row of the same grammar,
-    // and the studio's LOGO in the face slot when the studio has one (an <img>, else the initial).
-    [Fact]
-    public void PeoplePair_ShowsTeacherFirstAsTheHeading_AndTheStudioWithItsLogo()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null, StudioLogoRef: "logos/my.png"));
-
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
-
-        var rows = cut.FindAll(".ev-hero .ev-person");
-        Assert.Equal(2, rows.Count);
-        Assert.Contains("Олена", rows[0].TextContent);
-        Assert.Equal("H1", rows[0].QuerySelector(".ev-hero-title")!.ParentElement!.QuerySelector("h1")!.TagName);
-        Assert.Contains("My Studio", rows[1].TextContent);
-        Assert.Contains("/media/logos/my.png", rows[1].InnerHtml);
-        Assert.Single(cut.FindAll("h1"));
-    }
-
-    // #6611 — no logo → the studio's initial in the same squircle, never a broken image.
-    [Fact]
-    public void PeoplePair_FallsBackToTheStudiosInitial_WhenThereIsNoLogo()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
-
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
-
-        var studioRow = cut.FindAll(".ev-hero .ev-person")[1];
-        Assert.Empty(studioRow.QuerySelectorAll("img"));
-        Assert.Contains("M", studioRow.QuerySelector(".ev-face--sq")!.TextContent);
-    }
 
     // #6842 — the enrolled people are listed in ONE place, the sign-up list: the fill row stays the indicator, even
     // for the host who sees the list, so a name is never printed twice.
@@ -8224,7 +8014,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         cut.WaitForAssertion(() => Assert.Contains("Олена Коваль", cut.Markup));
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(cut.Markup, "Олена Коваль"));
@@ -8232,86 +8022,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-facts img"));
     }
 
-    // Revision 4 (owner review 2026-09-30) — beside the picture, four rows fill its height: the TITLE, the DAY and
-    // time (the date a muted companion), the duration, and the FILL. The date is never above the title, and the
-    // hall's name is not printed. The TIME is the value of its row; duration reads «1.5 h (90 min)» — hours as a
-    // decimal, minutes in brackets.
-    [Fact]
-    public void PlaceBlock_IsFourRows_TitleDayAndTimeDurationFill_AndPrintsNoHallName()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddMinutes(90), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", "Sakura Hall", null));
 
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
-        var text = cut.Find(".ev-where-tx");
-        Assert.Equal(new[] { "ev-where-head", "fef" },
-            text.Children.Select(e => e.ClassName!.Split(' ')[0]).ToArray());
-        Assert.Equal("Ранкова Hatha", text.QuerySelector(".ev-where-head .ev-where-title")!.TextContent.Trim());   // the title is on the head row (#6705)
-        Assert.Equal(new[] { "Starts", "Duration", "Enrolled" }, text.QuerySelectorAll(".fef-label").Select(l => l.TextContent.Trim()).ToArray());   // #6712 — labelled rows
-        Assert.Matches(@"^\d{2}:\d{2}$", text.QuerySelector(".fef-when-time")!.TextContent.Trim());
-        Assert.Empty(text.QuerySelectorAll(".ev-where-day"));   // #6743 — the weekday name is not printed
-        Assert.Equal(new[] { "fef-when-date", "fef-when-time" },   // the time is the last thing on the row: flush right
-            text.QuerySelector(".fef-when")!.Children.Select(e => e.ClassName!).ToArray());
-        Assert.Contains("1.5 h (90 min)", text.QuerySelector(".fef-dur")!.TextContent);
-        Assert.Equal("4 of 8", text.QuerySelector(".ffd-ratio")!.TextContent.Trim());   // the fill is IN this column
-        Assert.DoesNotContain("Sakura Hall", cut.Find(".ev-shell").TextContent);
-        Assert.Empty(cut.FindAll(".ev-where-place"));
-        Assert.Empty(cut.FindAll(".ev-facts"));                                            // the fill-and-price line is gone
-    }
 
-    // Revision 4 — price, discount and the pay controls are ONE group under the second divider; the fill is no
-    // longer beside the price.
-    [Fact]
-    public void Price_OpensThePriceAndPaymentGroup_UnderTheSecondDivider_WithThePayChoiceInIt()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddMinutes(90), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000));
-
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
-
-        var group = cut.Find(".ev-group");
-        Assert.NotNull(group.PreviousElementSibling);
-        Assert.Equal("ev-sdiv", group.PreviousElementSibling!.ClassName);              // the divider sits directly above the group
-        Assert.Equal("ev-row ev-row--price", group.Children[0].ClassName);             // the price is its first row
-        Assert.Contains("250", group.Children[0].TextContent);
-        Assert.NotEmpty(group.QuerySelectorAll("fieldset.ev-pay"));                    // …and the pay choice is in the same group
-        Assert.Empty(cut.FindAll(".ev-where-tx .ev-row--price"));                      // never beside the picture
-    }
-
-    // #6611 — under an hour the duration is just minutes; on the hour, «1 h (60 min)».
-    [Theory]
-    [InlineData(45, "45 min")]
-    [InlineData(60, "1 h (60 min)")]
-    [InlineData(120, "2 h (120 min)")]
-    public void Duration_ReadsHoursWithMinutesInBrackets_AndPlainMinutesUnderAnHour(int minutes, string expected)
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddMinutes(minutes), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
-
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
-
-        Assert.Equal(expected, cut.Find(".fef-dur").TextContent.Trim());
-    }
-
-    // Owner review 2026-09-30 — the studio is the quieter row under the teacher; both follow keys are labels.
-    [Fact]
-    public void PeoplePair_StudioRowIsSecondary_WhenATeacherRowLeadsIt()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
-
-        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
-
-        var rows = cut.FindAll(".ev-hero .ev-person");
-        Assert.Equal(2, rows.Count);
-        Assert.DoesNotContain("ev-person--sub", rows[0].ClassName);
-        Assert.Contains("ev-person--sub", rows[1].ClassName);
-    }
 
     // Revision 2 (#6668) — ONE status line for ONE fact: «✓ You're booked · <mark>». It replaces the filled
     // banner, the success notice and the mark that used to sit in the price column.
@@ -8335,7 +8048,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var status = cut.WaitForElement(".ev-status");
         Assert.Contains("ev-payment-label--paid", status.InnerHtml);
@@ -8370,7 +8083,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var rows = cut.WaitForElements(".ev-signup-row");
         var row = Assert.Single(rows);
@@ -8396,9 +8109,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
-        cut.WaitForElement(".ffd");
+        cut.WaitForElement(".esv");
         Assert.Empty(cut.FindAll(".ev-signup-row"));
     }
 
@@ -8418,7 +8131,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
@@ -8447,7 +8160,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
@@ -8475,35 +8188,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-pay-fact")));
 
         Assert.DoesNotContain("Demo space", cut.Markup);
     }
 
-    // Revision 3 — the two identity rows share ONE avatar axis: every row has a 44px face slot (the studio's 28px
-    // squircle is centred inside it), and neither row carries a control.
-    [Fact]
-    public void IdentityRows_ShareOneFaceSlot_AndCarryNoControls()
-    {
-        var id = Guid.NewGuid();
-        var user = StudentUser(Guid.NewGuid());
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(),
-            "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
-
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
-
-        var rows = cut.WaitForElements(".ev-hero .ev-person");
-        Assert.Equal(2, rows.Count);
-        foreach (var row in rows)
-        {
-            Assert.Single(row.QuerySelectorAll(".ev-face-slot"));      // one slot per row → one shared axis
-            Assert.Empty(row.QuerySelectorAll("button, input"));        // identity only
-        }
-        Assert.NotNull(rows[1].QuerySelector(".ev-face-slot .ev-face--sq")); // the studio squircle sits INSIDE the slot
-    }
 
     // D52-N1 / #9332 — no active role: the owner of a space is the host of every class of their own tenant, so one who also BOOKED a class of it
     // sees the host screen with the roster. The student's view of it (board EventOwnerBookedStudent, DEC-377 / #8350) is carried by the role filter «Відвідую» once it exists.
@@ -8518,7 +8208,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Edit"));
@@ -8536,31 +8226,26 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains("Ірина Шевчук", cut.Markup));
         Assert.Contains(dock.AllKeys(), k => k.Label == "Edit");
     }
 
-    // ── #8254 — the not-booked student's sheet (board Detail), behind Release.Calendar.StudentDetail ──────────────────────────────────────
+    // ── #8254 — the not-booked student's sheet (board Detail) ──────────────────────────────────────
 
     // Behind the flag the route `/me/event/{id}` is a link to the feed with the sheet open, so the sheet itself is the component the feed draws: EventDetail, not the page.
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderSheetAsStudent(Guid slotId) =>
         Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, slotId)));
-
-    private void UseStudentDetail(bool flagOn) =>
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            flagOn ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarStudentDetail) : new OffReleaseFlagGate());
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, slotId).Add(p => p.AsPage, true)));
 
     [Fact]
     public void ANotBookedStudent_SeesTheBoardSheet_AndNotTheOldPlaceBlock()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 30000));
-        UseStudentDetail(flagOn: true);
 
         var cut = RenderSheetAsStudent(id);
 
@@ -8571,30 +8256,16 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-where, .ev-hero, .ev-sdiv"));
     }
 
-    [Fact]
-    public void TheFlagOff_TheOldNotBookedBodyIsDrawn()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 30000));
-        UseStudentDetail(flagOn: false);
-
-        var cut = RenderSheetAsStudent(id);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-where")));
-        Assert.Empty(cut.FindAll(".esv"));
-    }
-
     // ── #10655 (board EventQueue, owner 17.11) — the sheet of a student who WAITS for the class.
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderQueued(
-        long? price = 30000, bool telegram = false, string push = "default", FlowOS.Web.Booking.MembershipVisitsLeft? membership = null, bool flagOn = true)
+        long? price = 30000, bool telegram = false, string push = "default", FlowOS.Web.Booking.MembershipVisitsLeft? membership = null)
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(
             new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Марія", Guid.NewGuid(), 1, 1, "BookingOpen", "Світлий зал", price),
             myQueueEntry: new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "Простір Дихання", id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), 2));
-        UseStudentDetail(flagOn);
         var connect = Substitute.For<FlowOS.Web.Telegram.ITelegramConnectClient>();
         connect.GetAsync(tenantId, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new FlowOS.Web.Telegram.TelegramConnectionDto(telegram, null));
         Services.AddScoped(_ => connect);
@@ -8656,20 +8327,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheQueueSheet_BehindTheFlag_TheOldBodyWhenOff()
-    {
-        var cut = RenderQueued(flagOn: false);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-where")));
-        Assert.Empty(cut.FindAll(".eqv"));
-    }
-
-    [Fact]
-    public void ADraftClass_KeepsTheOldBody_EvenWithTheFlagOn()
+    public void ADraftClass_KeepsTheOldBody()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 0, "Draft", "Зал 2", 30000));
-        UseStudentDetail(flagOn: true);
 
         var cut = RenderSheetAsStudent(id);
 
@@ -8677,31 +8338,19 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".esv"));
     }
 
-    // #8254 layer 2 — the deep link is the feed with the sheet open (the board draws the class as a sheet over the feed), only behind the flag.
+    // #8254 layer 2 — the deep link is the feed with the sheet open (the board draws the class as a sheet over the feed); the route has no page of its own since the flag went (#10947).
     [Fact]
-    public void TheClassRoute_BehindTheFlag_LandsOnTheFeedWithTheSheetNamed()
+    public void TheClassRoute_LandsOnTheFeedWithTheSheetNamed()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 30000));
-        UseStudentDetail(flagOn: true);
 
-        var cut = RenderAsStudent(id);
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         Assert.EndsWith($"/me/feed?event={id}", Services.GetRequiredService<NavigationManager>().Uri);
         Assert.Empty(cut.FindAll(".ev-shell"));
-    }
-
-    [Fact]
-    public void TheClassRoute_WithTheFlagOff_IsStillThePage()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 30000));
-        UseStudentDetail(flagOn: false);
-
-        var cut = RenderAsStudent(id);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-shell")));
-        Assert.DoesNotContain("/me/feed", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     // ── DEC-377 / #8350 — the host who LEADS her own class (board EventOwnerLeads) ──────────────────
@@ -8731,7 +8380,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAsHost(Guid slotId, Guid tenantId) =>
         Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, slotId)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, slotId).Add(p => p.AsPage, true)));
 
     private EventDetailViewModel OwnerLeadsModel(Guid id, Guid tenantId)
         => new(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Олена Коваль", null, 12, 2, "BookingOpen", "Світлий зал", 30000);
@@ -8771,7 +8420,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ANonHost_KeepsTheOldBody_AndTheRosterIsNotAsked()
+    public void ANonHost_IsShownNoHostView_AndTheRosterIsNotAsked()
     {
         Services.AddScoped<FlowOS.Web.Security.IClientPermissionCheck, ClaimsRolePermissionCheck>();
         var id = Guid.NewGuid();
@@ -8786,11 +8435,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(nonHost)))
-            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".esv")));
         Assert.Empty(cut.FindAll(".eov"));
-        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked, and not holding Host is what kept the old body
+        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked, and not holding Host is what kept the host view away
         Assert.Equal(0, roster.Calls);
     }
 
