@@ -853,6 +853,28 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             ClassCancelOutcome: ClassCancelOutcome));
     }
 
+    // #7486 / DEC-277 item 5 — the host merged two clients and this booking is the one of the two for the same class that does NOT stay (the paid one stays; both or neither
+    // paid: the survivor's). Window-free like CancelBecauseClassCancelled, because nobody chose to leave. Only a client's booking can be a merge duplicate. Idempotent. The
+    // event carries the system code MergeDuplicate, which the consumers read: the seat goes to the waitlist, the payment is kept (it moves to the booking that stays) and
+    // nobody is told that «someone gave back a seat».
+    public void CancelBecauseMergeDuplicate(DateTimeOffset nowUtc)
+    {
+        if (Status == BookingStatus.Cancelled)
+        {
+            return;
+        }
+
+        if (SubjectKind != BookingSubjectKind.Client)
+        {
+            throw new InvalidOperationException("booking.merge_duplicate_needs_client");
+        }
+
+        Status = BookingStatus.Cancelled;
+        CancelledAtUtc = nowUtc;
+        CancellationReasonCode = BookingCancellationReasons.MergeDuplicate;
+        AddEvent(new BookingCancelled(TenantIdOrNull, Id, Subject, SlotId, nowUtc, BookingCancellationReasons.MergeDuplicate));
+    }
+
     // #7328 — the compensation for a walk-in admission that failed after its booking was made (the presence
     // mark was refused). Window-free like CancelBecauseClassCancelled, because the walk-in's own moment is
     // past any cancellation deadline — and for that reason NOT a general bypass: it answers only for a

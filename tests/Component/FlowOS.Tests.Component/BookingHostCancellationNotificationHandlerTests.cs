@@ -144,6 +144,7 @@ public sealed class BookingHostCancellationNotificationHandlerTests
     // beside it, the same recipient with an ordinary reason, proves the silence is the reason and not a broken setup.
     [Theory]
     [InlineData("walk_in_admission_failed", 0)]
+    [InlineData("merge_duplicate", 0)]
     [InlineData("client_request", 2)]
     public async Task HandleAsync_WalkInAdmissionFailed_TellsTheHostNothing_AnOrdinaryCancellationStillDoes(string reasonCode, int expectedRequests)
     {
