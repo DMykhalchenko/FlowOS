@@ -160,6 +160,11 @@
           },
           {
             "type": "command",
+            "if": "Bash(python3 *handoff.py write *)",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/msg-send-guard.sh"
+          },
+          {
+            "type": "command",
             "if": "Bash(flowos *)",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/watch-gate.sh"
           },
