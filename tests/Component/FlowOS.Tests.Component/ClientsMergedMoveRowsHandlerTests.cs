@@ -9,6 +9,14 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Events;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.LearningPaths.Application.Commands;
+using FlowOS.Modules.LearningPaths.Application.Queries;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
+using FlowOS.Modules.Shop.Application.Commands;
+using ShopOrderRepository = FlowOS.Modules.Shop.Application.Queries.IOrderRepository;
 using FlowOS.Web.Crm;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -17,6 +25,7 @@ using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientI
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
 using MembershipClientId = FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId;
+using ShopClientId = FlowOS.Modules.Shop.Domain.ValueObjects.ShopClientId;
 
 namespace FlowOS.Tests.Component;
 
@@ -48,15 +57,35 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         var purchases = Substitute.For<IMembershipPurchaseRepository>();
         purchases.FindAllByClientAsync(Arg.Any<TenantId>(), Arg.Any<MembershipClientId>(), Arg.Any<CancellationToken>()).Returns([]);
 
+        var orders = Substitute.For<IOrderRepository>();
+        orders.GetByClientAsync(Arg.Any<PaymentClientId>(), Arg.Any<CancellationToken>()).Returns([]);
+        var payments = Substitute.For<IPaymentRepository>();
+        payments.GetByClientAsync(Arg.Any<PaymentClientId>(), Arg.Any<CancellationToken>()).Returns([]);
+        var cards = Substitute.For<IStoredPaymentMethodRepository>();
+        cards.GetByClientAsync(Arg.Any<TenantId>(), Arg.Any<PaymentClientId>(), Arg.Any<CancellationToken>()).Returns([]);
+
+        var shopOrders = Substitute.For<ShopOrderRepository>();
+        shopOrders.GetByClientAsync(Arg.Any<TenantId>(), Arg.Any<ShopClientId>(), Arg.Any<CancellationToken>()).Returns([]);
+        var enrollments = Substitute.For<IEnrollmentRepository>();
+        enrollments.GetBySubjectAsync(Arg.Any<PlanOwner>(), Arg.Any<EnrollmentSubject>(), Arg.Any<CancellationToken>()).Returns([]);
+
         var services = new ServiceCollection();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(bookings);
         services.AddSingleton(occurrences);
         services.AddSingleton(memberships);
         services.AddSingleton(purchases);
+        services.AddSingleton(orders);
+        services.AddSingleton(payments);
+        services.AddSingleton(cards);
+        services.AddSingleton(shopOrders);
+        services.AddSingleton(enrollments);
         services.AddScoped<MoveBookingsOnClientsMergedHandler>();
         services.AddScoped<ReassignAttendanceParticipantsOnClientsMergedHandler>();
         services.AddScoped<MoveMembershipsOnClientsMergedHandler>();
+        services.AddScoped<RepointPaymentRecordsOnClientsMergedHandler>();
+        services.AddScoped<MoveShopOrdersOnClientsMergedHandler>();
+        services.AddScoped<MoveEnrollmentsOnClientsMergedHandler>();
         await using var provider = services.BuildServiceProvider();
 
         await new ClientsMergedMoveRowsHandler(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<ClientsMergedMoveRowsHandler>.Instance)
@@ -66,6 +95,11 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         await occurrences.Received(1).FindOpenOrClosingByParticipantSubjectAsync(TrustSubjectRef.From(Tenant, new AttendanceClientId(Retired.Value)), Arg.Any<CancellationToken>());
         await memberships.Received(1).GetByClientAsync(Tenant, new MembershipClientId(Retired.Value), 0, int.MaxValue, Arg.Any<CancellationToken>());
         await purchases.Received(1).FindAllByClientAsync(Tenant, new MembershipClientId(Retired.Value), Arg.Any<CancellationToken>());
+        await orders.Received(1).GetByClientAsync(PaymentClientId.ForCrmClient(Retired.Value), Arg.Any<CancellationToken>());
+        await payments.Received(1).GetByClientAsync(PaymentClientId.ForCrmClient(Retired.Value), Arg.Any<CancellationToken>());
+        await cards.Received(1).GetByClientAsync(Tenant, PaymentClientId.ForCrmClient(Retired.Value), Arg.Any<CancellationToken>());
+        await shopOrders.Received(1).GetByClientAsync(Tenant, new ShopClientId(Retired.Value), Arg.Any<CancellationToken>());
+        await enrollments.Received(1).GetBySubjectAsync(PlanOwner.Studio(Tenant), EnrollmentSubject.OfClient(Retired.Value), Arg.Any<CancellationToken>());
     }
 
     [Fact]

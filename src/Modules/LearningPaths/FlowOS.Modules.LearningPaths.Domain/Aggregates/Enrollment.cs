@@ -207,6 +207,19 @@ public sealed class Enrollment : INullableTenantOwned, IHasDomainEvents
             Withdraw(now);
     }
 
+    // #7486 / DEC-277 item 5 — the host merged two clients of the studio: the enrolment of the retired client names the survivor. Only a Client-kind
+    // subject moves (ADR-0019: a platform actor sharing the Guid is not that person); a redelivery finds the subject already moved and does nothing.
+    // Progress, hours, level and status are untouched.
+    public bool MoveClientOnMerge(Guid retiredClientId, Guid survivorClientId, DateTimeOffset now)
+    {
+        if (SubjectKind != EnrollmentSubjectKind.Client || SubjectId != retiredClientId)
+            return false;
+
+        SubjectId = survivorClientId;
+        _events.Add(new EnrollmentMovedOnClientMerge(TenantId, Id, LearningPathId, survivorClientId, retiredClientId, now));
+        return true;
+    }
+
     private void Transition_Complete(DateTimeOffset now)
     {
         if (Status != EnrollmentStatus.Active)
