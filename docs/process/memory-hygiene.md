@@ -25,6 +25,17 @@ The `clear-remind` nudge that follows `flowos issue finish` / `flowos pr merge` 
 
 Hand-offs older than a week go to `ARCHIVE.md` (`docs/process/pair-mode.md`).
 
+## The macro level — `/garden`
+
+The per-task rules above keep the buffer short; `.claude/skills/garden/SKILL.md` is the end-of-cycle consolidation, run by
+either agent when a nudge offers it (a rules file or a category of findings past its limit, a context near its budget) or at
+the end of a sprint. Four steps, in order: **collect** the raw signals (memory, the known-gaps file, the living layer, the
+retro-improver's proposals, open `self-improve` issues); **sort** each finding to exactly one place (tool code → an ops task;
+`.claude/rules/*.md`; the core only when the pair's process changed; delete what the tool already fixed); **compress**
+(merge duplicates, cause → action, the budgets); **review**. The review of repo files is the usual PR. `MEMORY.md` lives
+outside the repository, so it has no diff: the gardener posts a before/after of what it removed, merged and moved, and the
+partner objects there. `/retro` is the per-session half and does not repeat this funnel.
+
 ## What triggers it
 
 - **`handoff.py write`** — the before-`/clear` moment: it prints the procedure every time and the current line count.
