@@ -25,6 +25,17 @@ The `clear-remind` nudge that follows `flowos issue finish` / `flowos pr merge` 
 
 Hand-offs older than a week go to `ARCHIVE.md` (`docs/process/pair-mode.md`).
 
+## The macro level — `/garden`
+
+The per-task rules above keep the buffer short; `.claude/skills/garden/SKILL.md` is the end-of-cycle consolidation, run by
+either agent when a nudge offers it (a rules file or a category of findings past its limit, a context near its budget) or at
+the end of a sprint. Four steps, in order: **collect** the raw signals (memory, the known-gaps file, the living layer, the
+retro-improver's proposals, open `self-improve` issues); **sort** each finding to exactly one place (tool code → an ops task;
+`.claude/rules/*.md`; the core only when the pair's process changed; delete what the tool already fixed); **compress**
+(merge duplicates, cause → action, the budgets); **review**. The review of repo files is the usual PR. `MEMORY.md` lives
+outside the repository, so it has no diff: the gardener posts a before/after of what it removed, merged and moved, and the
+partner objects there. `/retro` is the per-session half and does not repeat this funnel.
+
 ## What triggers it
 
 - **`handoff.py write`** — the before-`/clear` moment: it prints the procedure every time and the current line count.
@@ -35,6 +46,23 @@ Hand-offs older than a week go to `ARCHIVE.md` (`docs/process/pair-mode.md`).
 
 A hook cannot edit memory and cannot clear the context: it says what to do, the agent does it, and `/clear` stays the
 owner's command.
+
+## Size limits — one table
+
+The numbers live once, in `.claude/hooks/size_limits.py`; `size-guard.py` (a `PostToolUse` hook on `Edit|Write`),
+`handoff.py` and `core-guard.test.py` read them, and `size-guard.test.py` fails when this table and that file disagree.
+
+| Class | Files | Limit | Why this one |
+|---|---|---|---|
+| memory | `MEMORY.md` (per user, outside the repository) | target 100 · warn 120 · revision 150 lines | loaded whole every session; the revision ends at the target, the hook warns at the warning line, the hand-off nudge calls the revision due at the last |
+| living-always | `learned-gotchas.md`, `learned-patterns.md` | 80 lines · 8 KB | no `paths:` scope, so in every context |
+| living-scoped | every other `.claude/rules/learned-*.md` | 100 lines · 10 KB | loaded only where its `paths:` match |
+| reference | `hooks.md`, `config-audit.md` | no line budget · 100 KB | path-scoped reference documents with one very long line per hook (`hooks.md`: 187 lines, 72 KB): a line count says nothing about them |
+
+Measured on origin/main, 2026-11-20: every rules file is inside its class today (`learned-tests-and-build.md`, 90 lines,
+is why a scoped topic file may have 100). The guard **warns**, it does not fail a build: a lesson that pushes a file over
+its limit is a reason to compress, not a red `main`. The warning reaches the agent as `additionalContext`, once per file
+per session; a plain stderr line would never arrive (a `PostToolUse` hook's stdout and stderr do not).
 
 ## Limits
 
