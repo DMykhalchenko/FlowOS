@@ -17,7 +17,7 @@ Specialized FlowOS subagents live in `.claude/agents/`. Delegate to them for sub
 - PR authoring → `flowos-pr-author`
 - PR review → `flowos-pr-reviewer`
 - Critic of a finished session → `retro-improver` — started in the background by the `SessionEnd` hook (`retro-improve.py`, flowos-ops#2876), never delegated by hand; `Read, Grep, Glob` only, so it proposes and acts on nothing
-- Next layer of a stack → `layer-scout` — started in the background while layer N is written (`.claude/rules/pr-chaining.md`); `Read, Grep, Glob` only, so it reports and changes nothing (flowos-ops#2907)
+- Next layer of a stack → `layer-scout` — when you start writing layer N of a stack, start it for layer N+1 in the same turn and read `.claude/rules/pr-chaining.md` (it runs in the background and notifies); `Read, Grep, Glob` only, so it reports and changes nothing (flowos-ops#2907)
 - Product promotion, channels, funnel measurement → `flowos-marketing` — reads and drafts; **never publishes and never spends**, and its material lives in the private marketing repo
 - UI/UX structure, flow-step reduction, canon propagation audits → `flowos-ux-designer` (the tool special-cases `domain:ui` to print this Subagent directly, per flowos-ops#1500 — see `docs/process/context-routing.md`)
 - Public-surface copy (landing, pricing, discover, legal) → `flowos-content-author` — the only agent here that WRITES; marketing material about the product belongs in its own private repo, not this one
