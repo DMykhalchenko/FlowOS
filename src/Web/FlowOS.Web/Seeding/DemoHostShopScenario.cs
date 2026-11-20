@@ -19,7 +19,7 @@ namespace FlowOS.Web.Seeding;
 // Create-once per studio by the presence of any product: a host who edited the catalogue is never overwritten.
 internal sealed class DemoHostShopScenario : ISeedScenario
 {
-    private const string TenantSlug = "demo-s7";
+    internal const string TenantSlug = "demo-s7";
     private const string Category = "Інвентар";
     private const string MatName = "Килимок 4 мм";
     private const int LowStockThreshold = 3;

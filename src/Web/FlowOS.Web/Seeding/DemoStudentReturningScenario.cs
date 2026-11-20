@@ -24,7 +24,7 @@ namespace FlowOS.Web.Seeding;
 // Idempotent: skips entirely if the demo-s3 tenant already exists.
 internal sealed class DemoStudentReturningScenario : ISeedScenario
 {
-    private const string TenantSlug = "demo-s3";
+    internal const string TenantSlug = "demo-s3";
     public const string StudentEmail = "s3.student@demo.flowos.ua";
     public const string TeacherEmail = "s3.teacher@demo.flowos.ua";
     public const string DemoPassword = "Demo!S3#2026";
@@ -125,7 +125,7 @@ internal sealed class DemoStudentReturningScenario : ISeedScenario
             .ConfigureAwait(false);
 
         // Upcoming slot — the "next step" the returning student navigates to.
-        var now = DateTimeOffset.UtcNow;
+        var now = SeedClock.Now(services);
         var slotDto = await services.GetRequiredService<CreateScheduleSlotHandler>()
             .HandleAsync(new CreateScheduleSlotCommand(
                 tenantId,

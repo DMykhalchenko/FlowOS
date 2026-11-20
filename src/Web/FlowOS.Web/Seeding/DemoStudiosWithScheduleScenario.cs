@@ -70,7 +70,7 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
 
     public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = SeedClock.Now(services);
         var index = 0;
         foreach (var studio in Studios)
             await SeedStudioAsync(services, studio, now, index++, cancellationToken).ConfigureAwait(false);
@@ -222,6 +222,11 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
             throw new InvalidOperationException(
                 $"Demo seed failed ({label}): {string.Join("; ", result.Errors.Select(e => e.Description))}");
     }
+
+    // The catalogue's declaration of what this scenario owns (FlowOS#11048): read from the specs, so it cannot drift from what is seeded.
+    internal static IReadOnlyList<string> StudioSlugs => Studios.Select(s => s.Slug).ToList();
+
+    internal static IReadOnlyList<string> StudioHostEmails => Studios.Select(s => s.HostEmail).ToList();
 
     private sealed record StudioSpec(
         string Slug,

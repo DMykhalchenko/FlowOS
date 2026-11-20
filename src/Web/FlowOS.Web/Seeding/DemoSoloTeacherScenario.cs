@@ -70,7 +70,7 @@ internal sealed class DemoSoloTeacherScenario : ISeedScenario
     private static async Task CreateUpcomingClassAsync(
         IServiceProvider services, PlatformActorId teacher, CancellationToken cancellationToken)
     {
-        var start = new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero).AddDays(3).AddHours(18);
+        var start = new DateTimeOffset(SeedClock.Now(services).UtcDateTime.Date, TimeSpan.Zero).AddDays(3).AddHours(18);
         await services.GetRequiredService<CreateScheduleSlotHandler>()
             .HandleAsync(new CreateScheduleSlotCommand(
                 TenantId: null, "Yin та розслаблення", start, start.AddHours(1).AddMinutes(15), 10, "Yin",
@@ -81,7 +81,7 @@ internal sealed class DemoSoloTeacherScenario : ISeedScenario
     private static async Task TopUpUpcomingClassAsync(
         IServiceProvider services, PlatformActorId teacher, CancellationToken cancellationToken)
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = SeedClock.Now(services);
         var upcoming = await services.GetRequiredService<IScheduleSlotRepository>()
             .GetOwnedOrLedInWindowAsync(teacher, [], now, now.AddDays(30), cancellationToken).ConfigureAwait(false);
         if (upcoming.Count == 0)

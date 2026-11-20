@@ -41,7 +41,7 @@ namespace FlowOS.Web.Seeding;
 // Idempotent: skips entirely if the demo-s5 tenant already exists.
 internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
 {
-    private const string TenantSlug = "demo-s5";
+    internal const string TenantSlug = "demo-s5";
     public const string TeacherEmail = "s5.teacher@demo.flowos.ua";
     // The studio's own human (#2599). The act's Host part is the SPACE's side of the contract — conditions
     // and safety — and it is a distinct edge from the teacher's (knowledge and practice). Without a host
@@ -194,7 +194,7 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
             .ConfigureAwait(false);
 
         // Upcoming slot — the third cycle that opens the gate during the walkthrough.
-        var now = DateTimeOffset.UtcNow;
+        var now = SeedClock.Now(services);
         var slotDto = await services.GetRequiredService<CreateScheduleSlotHandler>()
             .HandleAsync(new CreateScheduleSlotCommand(
                 tenantId,
@@ -358,7 +358,7 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
         // one the walkthrough can act on. The repair used to restore only the first, so the only teacher in
         // the demo who actually teaches opened «Розклад» — a forward-looking cell — and found nothing.
         var upcoming = await services.GetRequiredService<GetPublicOpenSlotsHandler>()
-            .HandleAsync(new GetPublicOpenSlotsQuery(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(7)), cancellationToken)
+            .HandleAsync(new GetPublicOpenSlotsQuery(SeedClock.Now(services), SeedClock.Now(services).AddDays(7)), cancellationToken)
             .ConfigureAwait(false);
         if (!upcoming.Any(slot => slot.InstructorActorId == teacher.Id))
         {
@@ -366,7 +366,7 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
             // then never cancelled — Booking.Cancel refuses inside the window, correctly — so a fixture
             // sitting on the boundary hands every book→cancel walkthrough (and the claim that guards it)
             // a refusal that looks like a defect.
-            var soon = DateTimeOffset.UtcNow.AddDays(3);
+            var soon = SeedClock.Now(services).AddDays(3);
             var created = await services.GetRequiredService<CreateScheduleSlotHandler>()
                 .HandleAsync(new CreateScheduleSlotCommand(
                     tenantId,
@@ -388,7 +388,7 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
 
         var student1Subject = ActSubject.From(new PlatformActorId(student1.Id));
         var pending = await services.GetRequiredService<GetPendingReflectionsForSubjectQueryHandler>()
-            .HandleAsync(new GetPendingReflectionsForSubjectQuery(student1Subject, DateTimeOffset.UtcNow), cancellationToken)
+            .HandleAsync(new GetPendingReflectionsForSubjectQuery(student1Subject, SeedClock.Now(services)), cancellationToken)
             .ConfigureAwait(false);
         if (pending.Count > 0)
             return;
@@ -403,7 +403,7 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
             new PlatformActorId(host.Id),
             new PlatformActorId(teacher.Id),
             [new PlatformActorId(student1.Id), new PlatformActorId(student2.Id)],
-            DateTimeOffset.UtcNow,
+            SeedClock.Now(services),
             cancellationToken).ConfigureAwait(false);
     }
 

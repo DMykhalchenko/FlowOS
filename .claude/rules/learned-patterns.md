@@ -16,4 +16,7 @@ entries into the core at the weekly review (`docs/process/learned-rules-review.m
 
 ## Entries
 
-_none yet — the first revision fills this._
+### A background Bash call that detaches its own job completes at once
+- **Held:** twice on 2026-11-20 (strict build + Architecture before two PRs): the «completed (exit 0)» notice came seconds after launch while the build ran on; reading it as the result would have meant opening a PR on an unmeasured build.
+- **Why / check:** `( … ) &` inside a `run_in_background` call ends the launcher, and the harness reports the launcher. Put the chain itself in the background call (no inner `&`) so its exit is the result; if it must detach, a second background call waits on a done-file and prints the results. A done-file still missing when the notice arrives means the notice was the launcher's.
+- 2026-11-20 · Tesseract

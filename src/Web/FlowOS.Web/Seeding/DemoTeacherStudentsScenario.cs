@@ -49,7 +49,7 @@ internal sealed class DemoTeacherStudentsScenario : ISeedScenario
         var teacherId = new PlatformActorId(teacher.Id);
 
         var faker = new Faker("uk") { Random = new Randomizer(20261005) };
-        var window = new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero).AddDays(5).AddHours(17);
+        var window = new DateTimeOffset(SeedClock.Now(services).UtcDateTime.Date, TimeSpan.Zero).AddDays(5).AddHours(17);
 
         var request = services.GetRequiredService<RequestSessionInterestHandler>();
         async Task<(PlatformActorId Student, SessionInterestRequestId Request)> SendAsync(string email, SessionFormat format, string note)

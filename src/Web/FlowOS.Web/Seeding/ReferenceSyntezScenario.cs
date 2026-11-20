@@ -38,7 +38,7 @@ namespace FlowOS.Web.Seeding;
 internal sealed class ReferenceSyntezScenario : ISeedScenario
 {
     private const string Password = "Syntez!Ref#2026";
-    private const string HostEmail = "flowos-syntez@flowos.org";
+    internal const string HostEmail = "flowos-syntez@flowos.org";
 
     public string Name => "reference-syntez";
 

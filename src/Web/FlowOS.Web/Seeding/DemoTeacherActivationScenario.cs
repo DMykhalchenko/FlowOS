@@ -18,7 +18,7 @@ namespace FlowOS.Web.Seeding;
 // Idempotent: skips entirely if the demo-s4 tenant already exists.
 internal sealed class DemoTeacherActivationScenario : ISeedScenario
 {
-    private const string TenantSlug = "demo-s4";
+    internal const string TenantSlug = "demo-s4";
     public const string TeacherEmail = "s4.teacher@demo.flowos.ua";
     public const string DemoPassword = "Demo!S4#2026";
 

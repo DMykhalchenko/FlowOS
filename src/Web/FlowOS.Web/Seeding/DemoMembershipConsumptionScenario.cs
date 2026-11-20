@@ -43,7 +43,7 @@ namespace FlowOS.Web.Seeding;
 // Idempotent: skips entirely if the demo-s9 tenant already exists.
 internal sealed class DemoMembershipConsumptionScenario : ISeedScenario
 {
-    private const string TenantSlug = "demo-s9";
+    internal const string TenantSlug = "demo-s9";
     public const string HostEmail = "s9.host@demo.flowos.ua";
     public const string TeacherEmail = "s9.teacher@demo.flowos.ua";
     public const string MemberStudentEmail = "s9.student.member@demo.flowos.ua";
@@ -101,7 +101,7 @@ internal sealed class DemoMembershipConsumptionScenario : ISeedScenario
         // Validity spans the slot generously in both directions: the draw checks the STUDIO's today
         // (Membership.TryConsumeVisit -> IsValidOn), not the slot's UTC instant, so a window that only
         // just covers the slot would turn a timezone into a flaky seed.
-        var now = DateTimeOffset.UtcNow;
+        var now = SeedClock.Now(services);
         var membership = await services.GetRequiredService<CreateMembershipHandler>()
             .HandleAsync(
                 new CreateMembershipCommand(

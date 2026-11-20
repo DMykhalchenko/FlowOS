@@ -48,7 +48,7 @@ namespace FlowOS.Web.Seeding;
 //    removed. Offsets are relative to TODAY, so there is no absolute date anywhere that can go stale.
 internal sealed class DemoBookableStandScenario : ISeedScenario
 {
-    private const string TenantSlug = "demo-stand";
+    internal const string TenantSlug = "demo-stand";
     private const string StudioName = "Демо-стенд · перевірка бронювання";
     public const string HostEmail = "stand.host@demo.flowos.ua";
     public const string StudentEmail = "stand.student@demo.flowos.ua";
