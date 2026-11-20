@@ -478,6 +478,24 @@ def run():
             "pr_command: ignores other flowos verbs",
             bg.pr_command("flowos issue get 8412") is None,
         )
+        # flowos-ops#2913 — a help call is not a PR open; each negative has its positive half above.
+        check(
+            "pr_command: `flowos pr open --help` is not an open",
+            bg.pr_command("flowos pr open --help") is None,
+        )
+        check(
+            "pr_command: `flowos issue finish -h` is not an open",
+            bg.pr_command("flowos issue finish 8412 -h") is None,
+        )
+        check(
+            "pr_command: a --help inside a quoted title does not exempt the open",
+            bg.pr_command('flowos pr open --title "explain --help output"') is not None,
+        )
+        check(
+            "pr_command: `--help` chained after a real open still finds the open",
+            bg.pr_command("flowos pr open --help && flowos pr open --title x")
+            is not None,
+        )
 
     # #9318 — the CLI box wraps at 80 columns; a wrap between two words of the state cell joined with a space
     # and left «P2  #9309» (two spaces), which STATE_RE refuses, so no PR body could match that row.
