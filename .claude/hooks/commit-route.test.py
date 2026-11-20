@@ -167,6 +167,57 @@ def main():
         )
         (repo / ".git" / "rebase-merge").rmdir()
 
+        # --- the directory the commit ran in (QA's review of #11038): a `cd` first
+        other = tmp / "other"
+        other.mkdir()
+        git(other, "init", "-q", "-b", "elsewhere")
+        git(other, "config", "commit.gpgsign", "false")
+        (other / "o.txt").write_text("o", encoding="utf-8")
+        git(other, "add", "o.txt")
+        git(other, "commit", "-q", "-m", "unsigned in the other repo")  # no -s
+        # the main repo's HEAD is signed; the payload cwd is the MAIN repo, the command commits in OTHER
+        run(f'cd {other} && git commit -m "unsigned in the other repo"', cwd=repo)
+        last = rows()[-1]
+        check(
+            "cd <other> && git commit with the payload cwd elsewhere: signoff comes from the OTHER repo (unsigned), not HEAD of the cwd",
+            last.get("signoff") is False
+            and last.get("repo") == "other"
+            and last.get("cwd") == "cd",
+        )
+        check(
+            "... and the context cut is read against that repo's branch (stale), not the cwd's",
+            last.get("ctx") == "stale",
+        )
+
+        run(f'cd "{repo}" && git commit -s -m "back"', cwd=other)
+        last = rows()[-1]
+        check(
+            "a quoted cd back to the first repo: its own sign-off, repo repo",
+            last.get("repo") == "repo"
+            and last.get("signoff") is True
+            and last.get("cwd") == "cd",
+        )
+
+        run("cd ../does-not-exist && git commit -s -m x", cwd=repo)
+        last = rows()[-1]
+        check(
+            "a cd that does not resolve: no claim — signoff, ctx and kind are None, cwd unknown",
+            last.get("signoff") is None
+            and last.get("ctx") is None
+            and last.get("kind") is None
+            and last.get("cwd") == "unknown",
+        )
+        run("cd $SOMEWHERE && git commit -s -m x", cwd=repo)
+        check(
+            "a cd through a variable: unknown too", rows()[-1].get("cwd") == "unknown"
+        )
+
+        run('git commit -s -m "plain"')
+        check(
+            "no cd: the payload cwd is used and the repo is named",
+            rows()[-1].get("cwd") == "payload" and rows()[-1].get("repo") == "repo",
+        )
+
         # --- what is NOT a commit
         before = len(rows())
         run("git status")
@@ -175,6 +226,15 @@ def main():
         run("git commit-graph write")
         run("ls && flowos commits-list")
         check("commands that are not a commit add no row", len(rows()) == before)
+
+        before = len(rows())
+        run("git commit --dry-run -s -m x")
+        run("git commit -s --dry-run")
+        run("git commit --help")
+        run("flowos commit --help")
+        check(
+            "--dry-run and --help make no commit and add no row", len(rows()) == before
+        )
 
         heredoc = (
             "cat > /tmp/m <<'EOF'\nrun: git commit -m \"quoted in a message\"\nEOF\nls"
@@ -197,6 +257,19 @@ def main():
         check(
             "git -C <dir> commit is a raw commit",
             rows()[-1].get("route") == "raw" and len(rows()) == before + 2,
+        )
+
+        commit("tenth", signoff=True)
+        run('git commit -s -m "docs: explain why --amend is avoided"')
+        check(
+            "a message that merely mentions --amend is not an amend",
+            rows()[-1].get("kind") == "normal",
+        )
+        commit("eleventh", signoff=True)
+        run("git commit -s -F - <<'EOF'\nuse --amend later\nEOF")
+        check(
+            "--amend inside a heredoc message is not an amend either",
+            rows()[-1].get("kind") == "normal",
         )
 
         # --- unknown is unknown

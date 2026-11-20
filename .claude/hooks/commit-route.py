@@ -42,14 +42,50 @@ _GIT_COMMIT = re.compile(
 )
 
 
+def stripped(command):
+    """The command without heredoc bodies: a commit message that quotes a command is text, in every cut below."""
+    return _HEREDOC.sub("", command or "")
+
+
+# `git commit --dry-run` and `--help` exit 0 and make no commit; recording them would read the PREVIOUS commit's
+# sign-off as this one's (QA's review of #11038).
+_NO_COMMIT = re.compile(r"(?:^|\s)(?:--dry-run|--help|-h)(?=\s|$)")
+
+
 def route_of(command):
-    """`flowos`, `raw` or None. Heredoc bodies are removed first: a commit message that quotes a command is text."""
-    text = _HEREDOC.sub("", command or "")
-    if _FLOWOS_COMMIT.search(text):
-        return "flowos"
-    if _GIT_COMMIT.search(text):
-        return "raw"
+    """`flowos`, `raw` or None."""
+    text = stripped(command)
+    for segment in re.split(r"&&|\|\||;|\n|\|", text):
+        if _NO_COMMIT.search(segment) and (
+            _FLOWOS_COMMIT.search(segment) or _GIT_COMMIT.search(segment)
+        ):
+            continue
+        if _FLOWOS_COMMIT.search(segment):
+            return "flowos"
+        if _GIT_COMMIT.search(segment):
+            return "raw"
     return None
+
+
+_CD = re.compile(r"""(?:^|[;&|(]\s*|\n\s*)cd\s+(?P<dir>"[^"]+"|'[^']+'|[^\s;&|]+)""")
+
+
+def effective_cwd(command, payload_cwd):
+    """(directory, how) the commit ran in. A command that `cd`s first commits in THAT directory, and the payload's cwd may
+    be the one the session started in: the last `cd` before the commit wins when it resolves to a directory. `cd` is
+    unresolvable (a variable, a missing directory) -> ("", "unknown"): no claim, so sign-off and context read None
+    rather than the sign-off of a different repository (QA's review of #11038)."""
+    base = payload_cwd or os.getcwd()
+    text = stripped(command)
+    found = None
+    for m in _CD.finditer(text):
+        found = m.group("dir").strip("\"'")
+    if found is None:
+        return base, "payload"
+    if "$" in found or "`" in found:
+        return "", "unknown"
+    target = os.path.normpath(os.path.join(base, os.path.expanduser(found)))
+    return (target, "cd") if os.path.isdir(target) else ("", "unknown")
 
 
 def _git(cwd, *args):
@@ -62,8 +98,18 @@ def _git(cwd, *args):
     return out.stdout if out.returncode == 0 else None
 
 
+_QUOTED = re.compile(r"\"[^\"]*\"|'[^']*'")
+
+
+def is_amend(command):
+    """`--amend` as a flag of the command: not inside a quoted message, not inside a heredoc body."""
+    return bool(
+        re.search(r"(?:^|\s)--amend(?=\s|$)", _QUOTED.sub('""', stripped(command)))
+    )
+
+
 def kind_of(command, cwd):
-    if re.search(r"--amend\b", command or ""):
+    if is_amend(command):
         return "amend"
     parents = _git(cwd, "rev-list", "--parents", "-n", "1", "HEAD")
     if parents is not None and len(parents.split()) > 2:
@@ -98,6 +144,11 @@ def context_of(cwd):
     return "match" if branch and ctx.get("branch") == branch else "stale"
 
 
+def repo_of(cwd):
+    top = _git(cwd, "rev-parse", "--show-toplevel") if cwd else None
+    return os.path.basename(top.strip()) if top else None
+
+
 def record(payload):
     command = (payload.get("tool_input") or {}).get("command")
     if not isinstance(command, str):
@@ -105,14 +156,18 @@ def record(payload):
     route = route_of(command)
     if route is None:
         return
-    cwd = payload.get("cwd") or os.getcwd()
+    cwd, how = effective_cwd(command, payload.get("cwd"))
     row = {
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "session": str(payload.get("session_id") or "")[:12],
         "route": route,
-        "kind": kind_of(command, cwd),
-        "ctx": context_of(cwd),
-        "signoff": signoff_of(cwd),
+        "kind": kind_of(command, cwd)
+        if cwd
+        else ("amend" if is_amend(command) else None),
+        "ctx": context_of(cwd) if cwd else None,
+        "signoff": signoff_of(cwd) if cwd else None,
+        "repo": repo_of(cwd),
+        "cwd": how,
     }
     directory = rb.state_dir(HOOK_NAME)
     os.makedirs(directory, exist_ok=True)
@@ -151,6 +206,9 @@ def report():
     print(f"  raw by context: {count(raw, 'ctx')}")
     print(f"  raw sign-off:   {count(raw, 'signoff')}   (None = could not read)")
     print(f"  flowos sign-off: {count(tool, 'signoff')}")
+    print(
+        f"  by repo: {count(rows, 'repo')}   cwd: {count(rows, 'cwd')}   (unknown = a `cd` that could not be resolved, so no claim)"
+    )
     # What the tool could take over once it has --amend, --issue and a no-context mode (layer 2): everything raw
     # except a merge or a rebase commit. What it could take over TODAY: only a normal commit on the branch the
     # work context names.
