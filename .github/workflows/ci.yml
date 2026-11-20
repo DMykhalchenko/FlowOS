@@ -71,7 +71,7 @@ jobs:
         # flowos-ops#2537 (A1). Decides how much of `dev.ps1 ci` this change needs. The job must start
         # and report either way — `ci` is main's required context, so a workflow-level `paths-ignore`
         # would leave a docs-only PR waiting forever for a status that never comes. The decision itself
-        # lives in scripts/tooling/ci-scope.ps1 (allowlist of light paths, everything else full; push to
+        # lives in scripts/tooling/ci-scope.ps1 (`none` for living-rules files only, an allowlist of light paths, everything else full; push to
         # main, workflow_dispatch and any failure to read the diff are full) and is not repeated here.
         id: scope
         shell: pwsh

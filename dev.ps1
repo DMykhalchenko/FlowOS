@@ -11,9 +11,10 @@ param(
     [string]$Name,
 
     # Used only by the "ci" stage (flowos-ops#2537, A1). `light` skips the integration test suites and
-    # the Release publish check; scripts/tooling/ci-scope.ps1 decides when a pull request qualifies. The
+    # the Release publish check; `none` (flowos-ops#2878) runs only lint and the secret scan, for a change
+    # made only of living-rules files. scripts/tooling/ci-scope.ps1 decides when a pull request qualifies. The
     # default is `full`, so every local run, the pre-push gate and the daemon pipeline are unchanged.
-    [ValidateSet("full", "light")]
+    [ValidateSet("full", "light", "none")]
     [string]$ChangeScope = "full"
 )
 
@@ -1767,6 +1768,18 @@ switch ($Stage) {
         Invoke-E2ETest -NoBuild
     }
     "ci" {
+        if ($ChangeScope -eq "none") {
+            # flowos-ops#2878: only living-rules files changed (scripts/tooling/ci-scope.ps1). No build, test,
+            # format or publish can notice them (NoTestReadsALivingRulesFileTests), but a file that ships with
+            # the repository still goes through lint and the secret scan. No build stamp: this proved nothing
+            # about the tree a later push would build.
+            Invoke-Lint
+            Invoke-SecretScan
+            foreach ($skipped in @("Build", "Test suites", "Format check", "Release publish")) {
+                Write-SkippedStep -Name $skipped -Reason "change scope none"
+            }
+            break
+        }
         Invoke-Restore
         # FlowOS#4204: the cheap non-.NET checks run first, same reasoning as `format` running right
         # after `restore` (#797/#803) — a lint finding should fail before a full build+test, not after.

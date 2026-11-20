@@ -1,9 +1,9 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-    Decides how much of `dev.ps1 ci` a change needs (flowos-ops#2537, A1).
+    Decides how much of `dev.ps1 ci` a change needs (flowos-ops#2537, A1; the `none` scope flowos-ops#2878).
 .DESCRIPTION
-    Dot-source this file. `Get-CiScope` classifies a list of changed paths as `light` or `full`;
+    Dot-source this file. `Get-CiScope` classifies a list of changed paths as `none`, `light` or `full`;
     `Resolve-CiScope` reads the list from git for a pull request.
 
     `light` skips exactly two things: every `FlowOS.Tests.Integration.*` test (the Integration.*
@@ -34,6 +34,16 @@ $script:LightPathPatterns = @(
     '^\.github/ISSUE_TEMPLATE/'
     '^\.github/pull_request_template\.md$'
     '^(LICENSE|NOTICE)$'
+)
+
+# Files no build, no test and no stand can notice (flowos-ops#2878). A change made ONLY of these is
+# scope `none`: `dev.ps1 ci` keeps its cheap checks (lint, secret scan) and skips build, tests, format
+# and the publish check, and the deploy has nothing to ship. The living layer of the instructions
+# (flowos-ops#2875) is read by an agent at session start, never by code: the guard test
+# NoTestReadsALivingRulesFileTests keeps that true for every test project, which is what makes skipping
+# ALL suites sound rather than hopeful. Anchored like the light list.
+$script:NonePathPatterns = @(
+    '^\.claude/rules/learned-[^/]+\.md$'
 )
 
 # `docs/` is NOT wholly light: FlowOS.Web.csproj embeds docs/changelog/*.md and the Containerfile COPYs
@@ -85,6 +95,14 @@ function Get-CiScope {
 
     if ($files.Count -eq 0) {
         return [pscustomobject]@{ Scope = "full"; Reason = "no changed paths to classify"; Heavy = @() }
+    }
+
+    $beyondNone = @($files | Where-Object {
+            $path = $_
+            -not ($script:NonePathPatterns | Where-Object { $path -match $_ })
+        })
+    if ($beyondNone.Count -eq 0) {
+        return [pscustomobject]@{ Scope = "none"; Reason = "all $($files.Count) path(s) are living-rules files no build, test or stand reads"; Heavy = @() }
     }
 
     $heavy = @($files | Where-Object {
