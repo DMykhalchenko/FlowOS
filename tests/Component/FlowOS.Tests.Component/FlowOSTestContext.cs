@@ -688,10 +688,10 @@ public abstract class FlowOSTestContext : BunitContext
         // registers its own after base setup (last registration wins).
         Services.AddScoped<FlowOS.Web.Student.IFollowClient, NullFollowClientBase>();
 
-        // EventDetail asks what the viewer may see of a class only behind Release.Calendar.FollowerDetail (#8350), but it injects the client always: the default is «no relation».
+        // EventDetail asks what the viewer may see of a class (#8350); the default is «no relation».
         Services.AddScoped<FlowOS.Web.Scheduling.IEventAccessClient>(_ => new FakeEventAccessClient());
 
-        // EventDetail asks the roster of a class its viewer leads and owns the space of (EventOwnerLeads, #8350) only behind the same flag; the default is «not the leader, not the host»: null.
+        // EventDetail asks the roster of a class its viewer leads and owns the space of (EventOwnerLeads, #8350); the default is «not the leader, not the host»: null.
         Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => new FakeClassRosterClient());
 
         // EventDetail asks, of a leader who is not the host of the space, why they could not add a booking (D52-E10, #9904); the default is «nothing in the way, nobody to add».

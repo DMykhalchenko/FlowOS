@@ -4152,7 +4152,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var api = Substitute.For<ISubstitutionClient>();
         api.GetLeaderReportAsync(Arg.Any<PlatformActorId>(), tenantId, id, Arg.Any<CancellationToken>()).Returns(reportedAt);
         Services.AddSingleton(api);
-        UseFollowerDetail(flagOn: true, access ?? LeaderAccess);
+        UseFollowerDetail(access ?? LeaderAccess);
         Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => new FakeClassRosterClient(roster));
         JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
 
@@ -4318,17 +4318,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-testid=leader-cannot-come]"));
     }
 
-    // ── DEC-377 / #8350 — the detail of a class the person only FOLLOWS (board EventFollower), behind Release.Calendar.FollowerDetail ──────
+    // ── DEC-377 / #8350 — the detail of a class the person only FOLLOWS (board EventFollower) ──────
 
     private static readonly EventAccessResult FollowsOnly = new(
         PersonOccurrenceRoles.Following, EventAccess.For(new PersonOccurrence(Guid.NewGuid(), DateTimeOffset.UtcNow, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.None, false, true), new EventFacts(), PersonOccurrenceRoles.Following));
 
-    private FakeEventAccessClient UseFollowerDetail(bool flagOn, EventAccessResult answer)
+    private FakeEventAccessClient UseFollowerDetail(EventAccessResult answer)
     {
         var access = new FakeEventAccessClient(answer);
         Services.AddScoped<IEventAccessClient>(_ => access);
-        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
-            flagOn ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarFollowerDetail) : new OffReleaseFlagGate());
         return access;
     }
 
@@ -4337,7 +4335,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 30000));
-        UseFollowerDetail(flagOn: true, FollowsOnly);
+        UseFollowerDetail(FollowsOnly);
 
         var cut = RenderAsStudent(id);
 
@@ -4359,7 +4357,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", "Зал 2", 30000, Description: description));
-        UseFollowerDetail(flagOn: true, FollowsOnly);
+        UseFollowerDetail(FollowsOnly);
 
         var cut = RenderAsStudent(id);
 
@@ -4374,7 +4372,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", null, 12, 12, "BookingOpen", null, null));
-        UseFollowerDetail(flagOn: true, FollowsOnly);
+        UseFollowerDetail(FollowsOnly);
 
         var cut = RenderAsStudent(id);
 
@@ -4382,20 +4380,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var seats = cut.FindAll(".efv-value")[0].TextContent;
         Assert.True(seats.Contains("No places left") || seats.Contains("Місць немає"));
         Assert.DoesNotContain("12", seats);
-    }
-
-    [Fact]
-    public void TheFlagOff_TheOldBodyIsDrawn_AndTheAccessClientIsNotEvenAsked()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", null, 12, 9, "BookingOpen", null, null));
-        var access = UseFollowerDetail(flagOn: false, FollowsOnly);
-
-        var cut = RenderAsStudent(id);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
-        Assert.Empty(cut.FindAll(".efv"));
-        Assert.Equal(0, access.Calls);
     }
 
     [Theory]
@@ -4406,7 +4390,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", null, 12, 9, "BookingOpen", null, null));
-        var access = UseFollowerDetail(flagOn: true, new EventAccessResult(roles, EventView.Hidden));
+        var access = UseFollowerDetail(new EventAccessResult(roles, EventView.Hidden));
 
         var cut = RenderAsStudent(id);
 
@@ -4424,7 +4408,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000));
-        UseFollowerDetail(flagOn: true, FollowsOnly);
+        UseFollowerDetail(FollowsOnly);
 
         var cut = RenderAsStudent(id);
 
@@ -4444,7 +4428,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", null, 12, 3, "BookingOpen", null, null));
-        UseFollowerDetail(flagOn: true, FollowsOnly);
+        UseFollowerDetail(FollowsOnly);
         var dock = Services.GetRequiredService<ShellDockState>();
 
         var sheet = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
@@ -4464,7 +4448,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", null, 12, 9, "BookingOpen", null, null),
             myBooking: Guid.NewGuid());
-        var access = UseFollowerDetail(flagOn: true, FollowsOnly);
+        var access = UseFollowerDetail(FollowsOnly);
 
         var cut = RenderAsStudent(id);
 
@@ -4478,7 +4462,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", null, 12, 12, "BookingOpen", null, null));
-        UseFollowerDetail(flagOn: true, FollowsOnly);
+        UseFollowerDetail(FollowsOnly);
 
         var cut = RenderAsStudent(id);
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -4500,7 +4484,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var teacher = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", teacher, 12, 9, "BookingOpen", null, null));
-        UseFollowerDetail(flagOn: true, FollowsOnly);
+        UseFollowerDetail(FollowsOnly);
         var follows = new RecordingFollowClient { FollowsTeacher = true };
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => follows);
         var closed = 0;
@@ -4529,7 +4513,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var space = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", space, "Олена Коваль", Guid.NewGuid(), 12, 9, "BookingOpen", null, null));
-        UseFollowerDetail(flagOn: true, FollowsOnly);
+        UseFollowerDetail(FollowsOnly);
         var follows = new RecordingFollowClient { FollowsTeacher = false };
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => follows);
 
@@ -4915,7 +4899,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
                 OwnerActorId: Guid.NewGuid(), Format: "Online"),
             onlineJoin: new FlowOS.Web.Booking.OnlineJoinResult(
                 FlowOS.Web.Booking.OnlineJoinState.Revealed, FlowOS.BuildingBlocks.Domain.Online.MeetingLink.Create(OnlineRoom)));
-        UseFollowerDetail(flagOn: true, FollowsOnly);
+        UseFollowerDetail(FollowsOnly);
 
         var cut = RenderAsStudent(id);
 
@@ -8720,7 +8704,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("/me/feed", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
-    // ── DEC-377 / #8350 — the host who LEADS her own class (board EventOwnerLeads), behind Release.Calendar.FollowerDetail ──────────────────
+    // ── DEC-377 / #8350 — the host who LEADS her own class (board EventOwnerLeads) ──────────────────
 
     private static EventAccessResult AccessFor(PersonOccurrenceRoles roles, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags personal, bool inOwnSpace)
         => new(roles, EventAccess.For(new PersonOccurrence(Guid.NewGuid(), DateTimeOffset.UtcNow, personal, inOwnSpace, false), new EventFacts()));
@@ -8736,9 +8720,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ],
         [new FlowOS.Web.Booking.ClassRosterQueueRow(1, Guid.NewGuid(), "Ольга Мельник")]);
 
-    private (FakeEventAccessClient Access, FakeClassRosterClient Roster) UseOwnerLeadsDetail(bool flagOn, EventAccessResult access, FlowOS.Web.Booking.ClassRosterView? roster)
+    private (FakeEventAccessClient Access, FakeClassRosterClient Roster) UseOwnerLeadsDetail(EventAccessResult access, FlowOS.Web.Booking.ClassRosterView? roster)
     {
-        var accessClient = UseFollowerDetail(flagOn, access);
+        var accessClient = UseFollowerDetail(access);
         var rosterClient = new FakeClassRosterClient(roster);
         Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => rosterClient);
         return (accessClient, rosterClient);
@@ -8758,7 +8742,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
-        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
 
         var cut = RenderAsHost(id, tenantId);
 
@@ -8777,7 +8761,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
-        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
 
         var cut = RenderAsHost(id, tenantId);
 
@@ -8787,29 +8771,13 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheFlagOff_TheOldBodyIsDrawn_AndNeitherClientIsAsked()
-    {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(OwnerLeadsModel(id, tenantId));
-        var (access, roster) = UseOwnerLeadsDetail(flagOn: false, LeadsOwnClass, OwnerLeadsRoster());
-
-        var cut = RenderAsHost(id, tenantId);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
-        Assert.Empty(cut.FindAll(".eov"));
-        Assert.Equal(0, access.Calls);
-        Assert.Equal(0, roster.Calls);
-    }
-
-    [Fact]
     public void ANonHost_KeepsTheOldBody_AndTheRosterIsNotAsked()
     {
         Services.AddScoped<FlowOS.Web.Security.IClientPermissionCheck, ClaimsRolePermissionCheck>();
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
-        var (access, roster) = UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        var (access, roster) = UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
         var nonHost = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
@@ -8834,7 +8802,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
-        var (access, roster) = UseOwnerLeadsDetail(flagOn: true, new EventAccessResult(roles, EventAccess.For(
+        var (access, roster) = UseOwnerLeadsDetail(new EventAccessResult(roles, EventAccess.For(
             new PersonOccurrence(Guid.NewGuid(), DateTimeOffset.UtcNow, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Leads | FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Booked,
                 roles.HasFlag(PersonOccurrenceRoles.OwnSpace), false), new EventFacts())), OwnerLeadsRoster());
 
@@ -8853,7 +8821,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
-        var (_, roster) = UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster(role));
+        var (_, roster) = UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster(role));
 
         var cut = RenderAsHost(id, tenantId);
 
@@ -8868,7 +8836,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
-        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
 
         var cut = RenderAsHost(id, tenantId);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-add")));
@@ -8888,7 +8856,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
-        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
 
         var cut = RenderAsHost(id, tenantId);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-add")));
@@ -8912,7 +8880,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
-        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
         var cut = RenderAsHost(id, tenantId);
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
@@ -8936,7 +8904,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         var begins = Upcoming.AddDays(-30);
         UseClient(new EventDetailViewModel(id, "Вечірня віньяса", begins, begins.AddHours(1), "Простір Дихання", tenantId, "Олена Коваль", null, 12, 2, "BookingOpen", "Світлий зал", 30000));
-        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
         _pastClient = new FakePastClassClient(new FlowOS.Web.Profile.PastClassDto(1, [new FlowOS.Web.Profile.PastClassAttendeeDto(Guid.NewGuid(), "Ірина Шевчук", null)]));
         Services.AddScoped<FlowOS.Web.Profile.IPastClassClient>(_ => _pastClient);
 
@@ -8946,28 +8914,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-hero"));
         Assert.Single(cut.FindAll("[data-testid=eov-came-row]"));
         Assert.Contains("Ірина Шевчук", cut.Find("[data-testid=eov-came-row]").TextContent);
-    }
-
-    // The role without a new view keeps the body: a class the owner view does not claim (the flag off) draws the old body in a step as before.
-    [Fact]
-    public void ARoleWithNoNewView_KeepsTheOldBodyInAStep()
-    {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(OwnerLeadsModel(id, tenantId));
-        UseOwnerLeadsDetail(flagOn: false, LeadsOwnClass, OwnerLeadsRoster());
-        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
-        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
-        Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => new FakeSendToBooked(withAccount: 1, withoutAccount: 0));
-
-        var cut = RenderAsHost(id, tenantId);
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
-        cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Broadcast").OnClick.InvokeAsync());
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wtb-to-count")));
-        Assert.NotEmpty(cut.FindAll(".ev-hero"));
-        Assert.Empty(cut.FindAll("[data-testid=ev-step-context]"));
     }
 
     // ── DEC-255 D21-S1 (#7432, #10377, board EventOwner) — the host's «Замінити» in the leader row, only where ScheduleSlot.ReplaceLeader would accept it ──────────
@@ -8983,7 +8929,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
-        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
 
         var cut = RenderAsHost(id, tenantId);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-replace")));
@@ -9012,7 +8958,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
-        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
         var cut = RenderAsHost(id, tenantId);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-replace")));
         cut.Find(".eov-replace").Click();
@@ -9030,7 +8976,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
-        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
         var cut = RenderAsHost(id, tenantId);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-replace")));
         cut.Find(".eov-replace").Click();
@@ -9050,7 +8996,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
-        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
         var cut = RenderAsHost(id, tenantId);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-replace")));
 
@@ -9071,7 +9017,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
         var ownsSpaceAlone = AccessFor(PersonOccurrenceRoles.OwnSpace, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.None, inOwnSpace: true);
-        UseOwnerLeadsDetail(flagOn: true, ownsSpaceAlone, null);
+        UseOwnerLeadsDetail(ownsSpaceAlone, null);
 
         var cut = RenderAsHost(id, tenantId);
 
@@ -9090,7 +9036,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         UseClient(OwnerLeadsModel(id, tenantId));
         var teachesOnly = AccessFor(PersonOccurrenceRoles.Teaching, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Leads, inOwnSpace: false);
-        UseOwnerLeadsDetail(flagOn: true, teachesOnly, null);
+        UseOwnerLeadsDetail(teachesOnly, null);
 
         var cut = RenderAsHost(id, tenantId);
 
@@ -9111,7 +9057,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         var start = started ? Upcoming.AddDays(-30) : Upcoming;
         UseClient(OwnerLeadsModel(id, tenantId) with { Status = status, StartUtc = start, EndUtc = start.AddHours(1) });
-        UseOwnerLeadsDetail(flagOn: true, LeadsOwnClass, OwnerLeadsRoster());
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
 
         var cut = RenderAsHost(id, tenantId);
 
@@ -9145,7 +9091,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         var booking = Guid.NewGuid();
         UseClient(OwnerBookedModel(id, tenantId), myBooking: booking);
-        UseOwnerLeadsDetail(flagOn: true, OwnsSpaceAndBooked, OwnerBookedRoster(booking));
+        UseOwnerLeadsDetail(OwnsSpaceAndBooked, OwnerBookedRoster(booking));
 
         var cut = RenderAsHost(id, tenantId);
 
@@ -9165,7 +9111,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         var booking = Guid.NewGuid();
         UseClient(OwnerBookedModel(id, tenantId), myBooking: booking);
-        UseOwnerLeadsDetail(flagOn: true, OwnsSpaceAndBooked, OwnerBookedRoster(booking));
+        UseOwnerLeadsDetail(OwnsSpaceAndBooked, OwnerBookedRoster(booking));
 
         var cut = RenderAsHost(id, tenantId);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-own-cancel")));
@@ -9184,7 +9130,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(OwnerBookedModel(id, tenantId));
-        var (access, roster) = UseOwnerLeadsDetail(flagOn: true, AccessFor(PersonOccurrenceRoles.OwnSpace, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.None, inOwnSpace: true), OwnerBookedRoster(Guid.NewGuid()));
+        var (access, roster) = UseOwnerLeadsDetail(AccessFor(PersonOccurrenceRoles.OwnSpace, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.None, inOwnSpace: true), OwnerBookedRoster(Guid.NewGuid()));
 
         var cut = RenderAsHost(id, tenantId);
 
@@ -9203,7 +9149,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         var booking = Guid.NewGuid();
         UseClient(OwnerBookedModel(id, tenantId), myBooking: booking);
-        UseOwnerLeadsDetail(flagOn: true, AccessFor(PersonOccurrenceRoles.OwnSpace, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.None, inOwnSpace: true), OwnerBookedRoster(booking));
+        UseOwnerLeadsDetail(AccessFor(PersonOccurrenceRoles.OwnSpace, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.None, inOwnSpace: true), OwnerBookedRoster(booking));
 
         var cut = RenderAsHost(id, tenantId);
 
