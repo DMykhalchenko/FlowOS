@@ -48,11 +48,17 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import size_limits  # noqa: E402
+
+try:
+    import size_limits  # noqa: E402
+except (
+    ImportError
+):  # a missing limits module must not take the hand-off down with it (review of #11027)
+    size_limits = None
 
 MAX_AGE_SECONDS = 24 * 3600
 DEFAULT_PCT = 70
-DEFAULT_MEMORY_LINES = size_limits.MEMORY["revision"]
+DEFAULT_MEMORY_LINES = size_limits.MEMORY["revision"] if size_limits else 150
 SKILL = Path(__file__).resolve().parents[1] / "skills" / "pair-work" / "SKILL.md"
 
 
@@ -485,10 +491,11 @@ def nudge_main(payload):
     ):
         log("nudge", kind="context", pct=int(pct))
         parts.append(
-            f"🧹 Context is at {int(pct)}% — every further turn re-reads all of it. Write the "
-            'hand-off now: `python3 .claude/hooks/handoff.py write --next "<one line>"`, '
-            "then ask the owner to run /clear — you cannot clear your own context. The next context starts "
-            "with that hand-off (and the pair prompt)."
+            f"🧹 Context is at {int(pct)}% — every further turn re-reads all of it. The session budget is "
+            "running out: run `/garden` (memory and rules revision), write the hand-off "
+            '(`python3 .claude/hooks/handoff.py write --next "<one line>"`), then ask the owner to run /clear — '
+            "you cannot clear your own context. The next context starts with that hand-off (and the pair "
+            "prompt, if the owner started pair mode)."
         )
     lines_now = memory_lines()
     limit = int(_env_number("FLOWOS_MEMORY_LINES", DEFAULT_MEMORY_LINES))

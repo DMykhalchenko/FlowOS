@@ -166,6 +166,62 @@ def run():
             "warnings raised: 3" in rep and "memory" in rep,
         )
 
+    # --- a missing limits module takes no hook down (review of #11027)
+    import shutil
+
+    with tempfile.TemporaryDirectory() as tmp:
+        lone = Path(tmp, "hooks")
+        lone.mkdir()
+        for name in ("size-guard.py", "garden-due.py", "handoff.py"):
+            shutil.copy(HERE / name, lone / name)
+        mem = Path(tmp, "memory")
+        mem.mkdir()
+        mem.joinpath("MEMORY.md").write_text("- a\n" * 160, encoding="utf-8")
+        env = {
+            **os.environ,
+            "TMPDIR": tmp,
+            "CLAUDE_PROJECT_DIR": tmp,
+            "FLOWOS_MEMORY_DIR": str(mem),
+        }
+        guard = subprocess.run(
+            [sys.executable, str(lone / "size-guard.py")],
+            input=json.dumps(
+                {"session_id": "x", "tool_input": {"file_path": str(mem / "MEMORY.md")}}
+            ),
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        check(
+            "size-guard without size_limits.py exits 0 and says nothing",
+            guard.returncode == 0 and guard.stdout == "",
+        )
+        due = subprocess.run(
+            [sys.executable, str(lone / "garden-due.py")],
+            input="{}",
+            capture_output=True,
+            text=True,
+            env={**env, "FLOWOS_GH_BIN": str(Path(tmp, "nope"))},
+        )
+        check(
+            "garden-due without size_limits.py exits 0 (the size trigger is silent)",
+            due.returncode == 0,
+        )
+        os.makedirs(Path(tmp, "flowos-context"), exist_ok=True)
+        hand = subprocess.run(
+            [sys.executable, str(lone / "handoff.py"), "--nudge"],
+            input=json.dumps({"session_id": "x"}),
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        check(
+            "handoff without size_limits.py still nudges the revision at 150 lines (the fallback)",
+            hand.returncode == 0
+            and "160 lines" in hand.stdout
+            and "150" in hand.stdout,
+        )
+
     print(f"{'FAILED' if failures else 'OK'}: {len(failures)} failure(s)")
     return 1 if failures else 0
 

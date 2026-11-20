@@ -1,97 +1,105 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Mirrors PaymentDetail.razor.css's .pd-shell/.pd-hero rhythm under this component's own prefix, the
-   same precedent HostLeaseDetail set (component-canon §6b — each family member declares its own scoped
-   shell; a Blazor stylesheet applies only to the component that owns it, so a borrowed class name
-   inherits the name and none of the rules — DebtDetail/RentChargeDetail predate this being written down
-   borrowed .pd-* unstyled until #5176 fixed them — this comment named the mechanism and both victims
-   and changed nothing for months, because a note inside a third component's stylesheet is not a place
-   anyone reads; the rule is now in the canon and in ScopedCssBorrowGuardTests). */
+/* CreditDetail's own scoped shell, drawn by the boards CreditDetail / DeskCreditDetail (D52-D1, layer 4d of #10828). Mirrors DebtDetail.razor.css
+   under this component's own prefix, the same precedent HostLeaseDetail set (component-canon §6b — each family member declares its own scoped
+   shell; a Blazor stylesheet applies only to the component that owns it, so a borrowed class name inherits the name and none of the rules —
+   ScopedCssBorrowGuardTests keeps the next borrow from being silent). */
 .cd-shell {
     max-width: 560px;
     margin: 0 auto;
     padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: 0;
 }
 
-.cd-hero {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding-bottom: var(--space-3);
-    position: relative;
-}
+/* The avatar (a plain initials circle) and the name with the class and its day under it. */
+.cd-head { display: flex; align-items: center; gap: 12px; }
 
-.cd-hero::after {
-    content: '';
-    position: absolute;
-    left: 0; right: 0; bottom: 0;
-    height: 1px;
-    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
-}
-
-.cd-hero-ctx {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--sumi-3);
-}
-
-/* FOCUS = the amount collected TWICE. Plain ink, same as PaymentDetail/DebtDetail's hero figure — the
-   row's own eyebrow (CreditStateFormatter, «переплата») already carries the state; inventing a third
-   contrast-checked colour token (after --take/--ouchre) for one sheet's headline is not this task's
-   scope. */
-.cd-hero-title {
-    font-family: var(--num);
-    font-size: 32px;
+.cd-av {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+    font-size: 12px;
     font-weight: 700;
     color: var(--sumi);
-    margin: 0;
-    line-height: 1.1;
 }
 
-.cd-hero-sub {
-    font-size: 13px;
-    color: var(--sumi-2);
-}
+.cd-head-tx { display: flex; flex-direction: column; min-width: 0; }
+.cd-name { margin: 0; font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.1; color: var(--sumi); overflow-wrap: anywhere; }
+.cd-head-sub { font-size: 14px; color: var(--sumi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.cd-rows { display: flex; flex-direction: column; }
+/* «Зв'язатися» and up to three round buttons; the circle is the board's 36 px, the hit area is 44. */
+.cd-reach { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.cd-reach-tx { flex: 1; font-size: 13px; color: var(--sumi-2); }
 
-.cd-row {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    padding: 13px 2px;
+.cd-reach-btn {
     position: relative;
-    font-size: 14px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--line-1);
+    color: var(--sumi-2);
+    text-decoration: none;
 }
 
-.cd-row::after {
-    content: '';
-    position: absolute;
-    left: 2px; right: 2px; bottom: 0;
-    height: 1px;
-    background: var(--line);
+.cd-reach-btn::after { content: ''; position: absolute; inset: -4px; }
+
+@media (hover: hover) {
+    .cd-reach-btn:hover { background: var(--paper-2); color: var(--sumi); }
 }
 
-.cd-row:last-child::after { display: none; }
+.cd-reach-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-inset); }
+.cd-reach-btn:active { background: var(--paper-deep); }
 
-/* #6726 — the sheet grammar (DetailSheet/spec.md → The sheet grammar): label LEFT in the caption tone
-   (11px, uppercase, --sumi-3), value RIGHT (14px, --sumi). Copied per member, not shared (owner, 2026-10-01; #5176). */
-.cd-row-tx { flex: none; font-size: 11px; line-height: 18px; letter-spacing: .05em; text-transform: uppercase; color: var(--sumi-3); }
-.cd-row-rt { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); text-align: right; overflow-wrap: anywhere; }
-
-.cd-note {
-    margin: 14px 4px 0;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--sumi-3);
+/* FOCUS = the amount collected TWICE, with «переплата» — the one state badge, wait tone — at the end of the line. */
+.cd-amount {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line-1);
+    border-bottom: 1px solid var(--line-1);
 }
 
-/* ONE right-aligned wrapping badge row (grammar rule 5): 11px/600 pills, an inset outline in the badge's own
-   colour, never filled. 4px above, 8px below, so a lone badge sits centred in its band. */
-.cd-badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; margin: 4px 0 8px; }
-.cd-badge { display: inline-flex; font-size: 11px; font-weight: 600; line-height: 1; padding: 3px 9px; border-radius: 999px; white-space: nowrap; background: transparent; }
-.cd-badge--wait { color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre-ink); }
+.cd-amount-n { flex: 1; min-width: 0; font-family: var(--display); font-size: 32px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--sumi); }
+
+.cd-badge {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    background: transparent;
+    box-sizing: border-box;
+}
+
+.cd-badge--wait { color: var(--ouchre-ink); border: 1px dashed var(--ouchre-ink); }
+
+/* The facts: label left (15 px), value right in the muted tone (14 px), a hairline under each. */
+.cd-facts { display: flex; flex-direction: column; }
+
+.cd-fact {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.cd-fact-tx { flex: 1; min-width: 0; font-size: 15px; color: var(--sumi); overflow-wrap: anywhere; }
+.cd-fact-rt { flex: none; max-width: 60%; font-size: 14px; color: var(--sumi-2); text-align: right; overflow-wrap: anywhere; }
+
+.cd-note { margin: 14px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--sumi-2); }

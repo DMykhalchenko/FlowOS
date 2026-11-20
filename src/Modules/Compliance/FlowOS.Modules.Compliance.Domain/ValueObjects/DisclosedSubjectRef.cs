@@ -9,4 +9,5 @@ public readonly record struct DisclosedSubjectRef(DisclosedSubjectKind Kind, Gui
 {
     public static DisclosedSubjectRef ForScheduleSlot(Guid slotId) => new(DisclosedSubjectKind.ScheduleSlot, slotId);
     public static DisclosedSubjectRef ForPayment(Guid paymentId) => new(DisclosedSubjectKind.Payment, paymentId);
+    public static DisclosedSubjectRef ForOrder(Guid orderId) => new(DisclosedSubjectKind.Order, orderId);
 }

@@ -43,6 +43,10 @@ partner objects there. `/retro` is the per-session half and does not repeat this
   `MEMORY.md` at `FLOWOS_MEMORY_LINES` (default 150) lines raises the revision; the context at `FLOWOS_HANDOFF_PCT`
   (default 70) percent of the window, as the status line reports it, asks for the hand-off and a `/clear`.
 - **The retrospective** (`retro-nudge`, flowos-ops#2874) asks the same questions at a stop.
+- **`garden-due.py`** (`SessionStart`, flowos-ops#2883) — one line when `/garden` is owed: a living rules file or `MEMORY.md`
+  over its limit (the table above), or **five open `self-improve` issues of one kind** (`cli-gap`, `instruction-gap`,
+  `tool-bug`) in the ops backlog. Silent otherwise, and each set of reasons at most once a day. The nudges before a `/clear`
+  (`clear-remind`, `handoff --nudge`) say «run `/garden`, then `/clear`».
 
 A hook cannot edit memory and cannot clear the context: it says what to do, the agent does it, and `/clear` stays the
 owner's command.

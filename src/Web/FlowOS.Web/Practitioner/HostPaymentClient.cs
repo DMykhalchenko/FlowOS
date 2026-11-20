@@ -53,7 +53,9 @@ public sealed record HostCreditView(
     DateTimeOffset CreatedAt,
     string? ClientDisplayName,
     // #6748 — as HostDebtView.StudioName.
-    string? StudioName = null);
+    string? StudioName = null,
+    // #10828 layer 4d — as HostDebtView.ClassEndUtc: the day of the class the order is for, the sub-line of the sheet's head.
+    DateTimeOffset? ClassEndUtc = null);
 
 // #5098 — Kind carries the settlement's OWN kind (Charge/Refund/etc.), never to be confused with Status: a
 // Refund-kind row reads Status "Completed" once MarkRefundConfirmed runs, identically to an ordinary
@@ -134,6 +136,14 @@ public interface IHostPaymentClient
     // undetected in the ledger does not become less real for being old), and this client must not impose
     // a window the query was built to reject.
     Task<IReadOnlyList<HostCreditView>> GetOverSettledAsync(Guid tenantId, CancellationToken cancellationToken);
+
+    // #10828 layer 4d — the credit sheet's contact row («Зв'язатися»: phone, e-mail, the client card), the same disclosure as
+    // GetAsync's but for an ORDER, because an over-settled order has no single payment to name. Null when the payer is not a
+    // live CRM client (a person without a card, an erased or missing one): the row is then not drawn. Writes the disclosure audit
+    // only when a contact was returned, exactly like GetAsync. Default null so a fake of this interface needs no stub.
+    Task<HostClientContact?> GetOrderContactAsync(Guid tenantId, Guid orderId, PlatformActorId viewer, CancellationToken cancellationToken) =>
+        Task.FromResult<HostClientContact?>(null);
+
     Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken);
 
     // #6424 — the desk record sheet's T2P method: unlike RecordOfflineAsync this does not settle immediately,
@@ -203,6 +213,9 @@ public enum HostSettleRefundResult
 
 // #6424 — the Start command's own new attempt, for the sheet's poll to watch.
 public sealed record HostTerminalChargeResult(Guid PaymentId, string DeeplinkUrl);
+
+// A payer's CRM card id and the contact the card holds; either contact may be absent, and the row draws only what is there.
+public sealed record HostClientContact(Guid ClientId, string? Phone, string? Email);
 
 // Each operation resolves its handlers/repository from a fresh DI child scope instead of
 // constructor-injecting them, so overlapping calls from a page and its children never share
@@ -286,9 +299,13 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var dtos = await handler.HandleAsync(
             new GetOverSettledOrdersQuery(new TenantId(tenantId)), cancellationToken).ConfigureAwait(false);
 
+        var classEnds = await DebtClassEnds.ResolveAsync(
+            scope.ServiceProvider, new TenantId(tenantId), [.. dtos.Select(d => d.SubjectRef)], cancellationToken).ConfigureAwait(false);
+
         return dtos.Select(d => new HostCreditView(
             d.OrderId, d.SubjectRef, d.ClientId, d.Description,
-            d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, d.ClientDisplayName)).ToList();
+            d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, d.ClientDisplayName,
+            ClassEndUtc: classEnds.TryGetValue(d.SubjectRef, out var classEnd) ? classEnd : null)).ToList();
     }
 
     public async Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, PlatformActorId viewer, CancellationToken cancellationToken)
@@ -341,6 +358,31 @@ public sealed class HostPaymentClient : IHostPaymentClient
         }
 
         return view;
+    }
+
+    public async Task<HostClientContact?> GetOrderContactAsync(Guid tenantId, Guid orderId, PlatformActorId viewer, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var tenant = new TenantId(tenantId);
+        var order = await scope.ServiceProvider.GetRequiredService<IOrderRepository>()
+            .FindAsync(new OrderId(orderId), tenant, cancellationToken).ConfigureAwait(false);
+        if (order?.ClientId.AsCrmClientId is not { } crmClientId)
+            return null;
+
+        var client = await scope.ServiceProvider.GetRequiredService<ICrmAdminClient>()
+            .GetClientAsync(tenant, crmClientId, cancellationToken).ConfigureAwait(false);
+        if (client is null || client.IsErased)
+            return null;
+
+        // Written by the read that returns the data, as in GetAsync; a refusal above writes nothing.
+        await scope.ServiceProvider.GetRequiredService<RecordContactDisclosureHandler>().HandleAsync(
+            new RecordContactDisclosureCommand(tenant, viewer, DisclosedSubjectRef.ForOrder(orderId)),
+            cancellationToken).ConfigureAwait(false);
+
+        return new HostClientContact(
+            client.Id,
+            string.IsNullOrWhiteSpace(client.Phone) ? null : client.Phone,
+            string.IsNullOrWhiteSpace(client.Email) ? null : client.Email);
     }
 
     // #6441 — the sheet's own bounded poll: the payment aggregate's own fields, nothing joined in. No

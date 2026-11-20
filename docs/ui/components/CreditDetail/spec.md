@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
 | **Family** | [`EventDetail`](../EventDetail/spec.md) · [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) · [`RentChargeDetail`](../RentChargeDetail/spec.md) · **CreditDetail** |
 | **Vocabulary** | FeedItem (expanded) — **credit** kind |
-| **Board** | `canvas/Payments.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/CreditDetail.html`, `canvas/DeskCreditDetail.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done — read-only shipped (#4904); «Записати повернення» next-move added (#5883, parent epic #4150) |
 
 The **expanded view of one over-settled order** — the drill-in of a credit row in Стрічка's «Оплати» cell (`pages/me/feed`, teacher/host facet, no window — see feed spec → «Оплати», fourth kind).
@@ -35,18 +35,18 @@ Credit rows are **merged into the same list** as payment/debt/rent-charge rows, 
 
 ## Content
 
-- **Hero** — the client's display name as the ctx eyebrow; the **credit amount as the focus** (`AdminMoneyDisplay.Format()` of `-OutstandingKopecks`, e.g. «300,00 ₴», numeral face — **not** `Money.ToDisplay()`, #5803: this has no public twin, same operator-surface shape as `DebtDetail`); the order description as the sub-line.
-- **Settlement breakdown** — two labelled facts, **Нараховано** `AmountDueKopecks` and **Отримано** `SettledKopecks` (#6726, *Sheet grammar* below), so the sheet shows *how* the order came to be over-settled, not only that it is.
-- **Next-move note** — a plain-text line: if the difference has already been returned to the client (cash at the studio, a transfer), record it with the key below; applying it to a future order, or keeping it and recording why, are named as options with no button.
+Drawn by the boards [`CreditDetail`](../../redesign/canvas/CreditDetail.html) (phone sheet) and [`DeskCreditDetail`](../../redesign/canvas/DeskCreditDetail.html) (1440 panel), D52-D1, layer 4d of #10828.
+
+- **Head** — the payer's avatar (initials) and name; under the name the class the order is for and its day in the studio's time («Вечірня віньяса · ср, 4 жовт.»; no day when the class is not known — `HostCreditView.ClassEndUtc`, resolved as a debt's).
+- **«Зв'язатися»** — a label and up to three round buttons: call (`tel:`), mail (`mailto:`), the client's card (`/admin/crm/{id}`). The sheet fetches the payer's contact itself (`IHostPaymentClient.GetOrderContactAsync`) and draws only what the card holds; a payer without a live CRM card (a person without one, an erased or missing client) gets no row at all. The read writes a contact-disclosure audit row (`DisclosedSubjectRef.ForOrder`, `DisclosedSubjectKind.Order = 2`, appended — the enum is persisted by ordinal) only when a contact was returned, as `PaymentDetail`'s does.
+- **Amount** — the credit (`AdminMoneyDisplay.Format()` of `-OutstandingKopecks`, numeral face — **not** `Money.ToDisplay()`, #5803) with **«переплата»**, the one state badge (wait tone, a dashed outline), at the end of the line.
+- **Facts** — **Нараховано** `AmountDueKopecks` and **Отримано** `SettledKopecks`, label left, amount right (#6726), so the sheet shows *how* the order came to be over-settled; where the list spans studios a **«Студія»** fact comes first (#6748).
+- **Next-move note** — «Якщо різницю вже повернули клієнтові — готівкою в залі чи переказом, — запишіть це. Зарахувати її в наступне заняття чи залишити з поясненням поки можна лише домовленістю, без кнопки.» The two options named without a button are the board's words.
 - **Error** — a localized domain error under the note (`flow-inline-message-error`) when the record is refused.
 
 ## Sheet grammar (#6726)
 
-Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) as read for [Money sheets](../DetailSheet/spec.md#money-sheets--the-amount-stays-the-hero-6726): the credit amount stays the hero.
-
-- **The breakdown is two labelled facts**, not one sentence — **Нараховано** and **Отримано**, each with its amount at the right. The old single line «Нараховано N / отримано M» had no value column to align to.
-- **The state is ONE badge**, «Переплата» (`State.Credit.Overpayment`), **wait** tone — an overpayment is money owed back and not yet recorded as returned — under the last fact row, above the next-move note.
-- The next-move note and the error are prose, unchanged.
+Follows [The sheet grammar](../DetailSheet/spec.md#the-sheet-grammar--labelled-facts-one-amount-line-one-badge-row-6721) as read for [Money sheets](../DetailSheet/spec.md#money-sheets--the-amount-stays-the-hero-6726): the credit amount stays the hero, and the state is the ONE badge at its end.
 
 ## Dock
 
