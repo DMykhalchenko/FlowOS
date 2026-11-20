@@ -38,12 +38,11 @@ owner's command.
 
 ## Limits
 
-The hand-off is stored per project **and session name** (`FLOWOS_SESSION_NAME`, when set), mode 0600 in a 0700 directory,
+The hand-off is stored per project **and who** — `FLOWOS_SESSION_NAME` when set, else the pid of the nearest `claude`
+ancestor (a `/clear` keeps the process) — mode 0600 in a 0700 directory,
 and a file that is not this user's or is group/world-writable is never injected: it reaches the next context as
 `additionalContext`, so it must be this user's alone. Pair mode is restored only from the owner's own `/pair-work`
-prompt (recorded on `UserPromptSubmit`), never from what an agent wrote. Two sessions without a session name in one
-checkout still share a key, and the first `clear` takes the hand-off.
-
+prompt (recorded on `UserPromptSubmit`), never from what an agent wrote.
 
 The revision criterion «confirmed more than once» is a judgement the agent makes from its own memory entries; no
 hook counts confirmations. The memory directory is per user and per machine (`~/.claude/projects/<project>/memory/`),
