@@ -194,6 +194,35 @@ def run():
             "ended due but never asked: 1" in rep,
         )
 
+        # --- the questions have one source, and the /retro skill reads it
+        q = subprocess.run(
+            [sys.executable, str(HOOK), "--questions"], capture_output=True, text=True
+        )
+        check(
+            "--questions prints the retro questions",
+            q.returncode == 0
+            and "Which error or wrong turn happened more than once" in q.stdout,
+        )
+        skill = HOOK.parents[1] / "skills" / "retro" / "SKILL.md"
+        text = skill.read_text(encoding="utf-8") if skill.exists() else ""
+        check(
+            "the /retro skill exists, short, and points at --questions",
+            text.startswith("---")
+            and "name: retro" in text
+            and "retro-nudge.py --questions" in text
+            and len(text.splitlines()) <= 35,
+        )
+        check(
+            "…and does not copy the questions (no second copy to drift)",
+            "Which error or wrong turn" not in text and "Which new pattern" not in text,
+        )
+        check(
+            "…it ends with the hand-off and the request for /clear, and says the agent cannot clear",
+            "handoff.py write" in text
+            and "cannot clear your own context" in text
+            and "Ask the owner for `/clear`" in text,
+        )
+
         # --- fail-open
         check(
             "unparseable payload → fail-open",

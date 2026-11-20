@@ -66,3 +66,14 @@ dropped at the weekly review.
   prints that warning). `git branch --show-current` after the call names the tree that got the branch.
   Stand in the repo where the code lands before `issue start`.
 - 2026-11-20 · Brushka
+
+### A replace-by-string script against a file `ruff format` just touched fails its own assertion
+- **Symptom:** `assert old in s` failed on text that was in the file a minute earlier (four times in one session, on hooks and tests).
+- **Cause / check:** `ruff format` re-wraps long calls and conditions, so the text a script remembers no longer matches. Read the formatted lines first (`grep -n` the anchor), or use the Edit tool; never `open(p,'w')` after a failed assert without checking the file was not half-written.
+- 2026-11-20 · Brushka (from the first `/retro` run)
+
+### gitleaks blocks a doc line that spells a password assignment
+- **Symptom:** the pre-commit secret scan refused a commit whose only match was prose in `hooks.md` listing the secret shapes a scrubber removes (`flowos-connection-string-password`).
+- **Cause / check:** the rule reads any password assignment followed by text, quotes or not. Describe the shape in words («password and key assignments») and rerun `gitleaks protect --staged --redact -v` to see the rule and line.
+- 2026-11-20 · Brushka
+

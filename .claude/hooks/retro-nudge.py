@@ -18,6 +18,7 @@ flowos-ops; personal or in-flight state → the memory file. Never `CLAUDE.md` /
                 is worth keeping before the loss. Never blocks (compact-skill-guard's contract).
   --session-end SessionEnd. Cannot ask anything; logs whether a retro was due and went unasked.
   --report      How many retros were asked, and how many produced a rule or an issue.
+  --questions   Print the retro questions — the single source `/retro` reads.
 
 The hook type is `command`, not `prompt`: the settings schema accepts `type: "prompt"` on Stop,
 PreCompact and SessionEnd (CLI 2.1.318), but a prompt hook calls a model on every firing and fails
@@ -259,6 +260,11 @@ def main(argv=None):
     mode = argv[1] if len(argv) > 1 else ""
     if mode == "--report":
         return report()
+    if mode == "--questions":
+        # The one source of the retro questions: the Stop hook blocks with them and the `/retro` skill
+        # prints them from here, so the two can never drift (flowos-ops#2884).
+        print(QUESTIONS)
+        return 0
     try:
         payload = json.load(sys.stdin)
     except Exception:
