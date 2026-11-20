@@ -99,15 +99,50 @@ public sealed class MoveNotificationRecordsOnClientsMergedHandlerTests
     public async Task ARequestTheSurvivorAlreadyHoldsUnderTheSameKey_IsLeft_NotMoved()
     {
         var pending = To(FromRef);
-        var theirs = To(ToRef);
         _requests.GetUndeliveredByRecipientAsync(Tenant, FromRef, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<NotificationRequest>)[pending]);
-        _requests.GetUndeliveredByRecipientAsync(Tenant, ToRef, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<NotificationRequest>)[theirs]);
+        _requests.HoldsUndeliveredAsync(Tenant, ToRef, "c1", NotificationChannel.Email, "class.reminder", Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await Handler().HandleAsync(Merge(), CancellationToken.None);
 
         Assert.Equal(new MoveNotificationRecordsOnClientsMergedResult(0, 0, 1, 0, 0), result);
         Assert.Equal(FromRef, pending.RecipientRef);
         await _requests.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // Tesseract's review of #11056: a request Failed with a retry coming also moves, and a retry resets it to Requested — so the collision is asked of the survivor's
+    // undelivered rows by key whatever the moving row's own status is, and it is asked per row, not against a capped list.
+    [Fact]
+    public async Task AFailedRequestWithARetryComing_IsLeftToo_WhenTheSurvivorHoldsTheSameKey()
+    {
+        var retrying = To(FromRef);
+        retrying.MarkFailed("a1", "smtp_timeout", Now, willRetry: true);
+        _requests.GetUndeliveredByRecipientAsync(Tenant, FromRef, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<NotificationRequest>)[retrying]);
+        _requests.HoldsUndeliveredAsync(Tenant, ToRef, "c1", NotificationChannel.Email, "class.reminder", Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await Handler().HandleAsync(Merge(), CancellationToken.None);
+
+        Assert.Equal(1, result.RequestsSkipped);
+        Assert.Equal(FromRef, retrying.RecipientRef);
+    }
+
+    // More undelivered requests than one batch: the loop reads the next batch until one moves nothing, and a collision left behind is counted once.
+    [Fact]
+    public async Task MoreThanOneBatchOfRequests_AreAllMoved_AndACollisionIsCountedOnce()
+    {
+        var first = To(FromRef, correlation: "c1");
+        var second = To(FromRef, correlation: "c2");
+        var stuck = To(FromRef, correlation: "c3");
+        _requests.GetUndeliveredByRecipientAsync(Tenant, FromRef, Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<NotificationRequest>)[first, stuck], (IReadOnlyList<NotificationRequest>)[second, stuck], (IReadOnlyList<NotificationRequest>)[stuck]);
+        _requests.HoldsUndeliveredAsync(Tenant, ToRef, "c3", NotificationChannel.Email, "class.reminder", Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await Handler().HandleAsync(Merge(), CancellationToken.None);
+
+        Assert.Equal(2, result.RequestsMoved);
+        Assert.Equal(1, result.RequestsSkipped);
+        Assert.Equal(ToRef, first.RecipientRef);
+        Assert.Equal(ToRef, second.RecipientRef);
+        Assert.Equal(FromRef, stuck.RecipientRef);
     }
 
     [Fact]

@@ -25,5 +25,12 @@ public sealed class NotificationClientMergeStore : INotificationClientMergeStore
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public Task<bool> HoldsUndeliveredAsync(
+        TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken)
+        => _db.Notifications.AnyAsync(
+            n => n.TenantIdOrNull == tenantId && n.RecipientRef == recipientRef && n.CorrelationKey == correlationKey && n.Channel == channel && n.TemplateKey == templateKey
+                 && (n.Status == NotificationDeliveryStatus.Requested || (n.Status == NotificationDeliveryStatus.Failed && n.WillRetry)),
+            cancellationToken);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
 }

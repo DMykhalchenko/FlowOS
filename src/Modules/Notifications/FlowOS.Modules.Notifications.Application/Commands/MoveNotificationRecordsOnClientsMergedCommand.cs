@@ -13,8 +13,8 @@ public sealed record MoveNotificationRecordsOnClientsMergedResult(int SubjectsRe
 // #7486 / DEC-277 item 5 — this module's step of the host's merge of two clients. Three things in this module name a client:
 //   · host-addressed notifications ABOUT the retired client (the SubjectClientId parameter) now name the survivor, so the erasure of the survivor still finds them;
 //   · requests still to be SENT to the retired client (`client:<id>`) go to the survivor — the tombstone has no address, so the delivery would fail. A request the
-//     survivor already has under the same (correlation, channel, template) while both are still `Requested` is left, because the filtered unique index would refuse a
-//     second one and the survivor's own is the same fact;
+//     survivor already holds under the same (correlation, channel, template) is left, because a retry resets a row to `Requested` and the filtered unique index would
+//     refuse a second one — and the survivor's own is the same fact;
 //   · action items addressed to the retired client move to the survivor, and a duplicate the survivor already holds is dropped (its wins) — the account-merge step's rule.
 // Delivered requests are history and stay as they were; an in-app row has no dispatcher and stays too. Re-runnable: it reads the retired client's rows fresh, so a
 // redelivery finds nothing left (a skipped request is read again and skipped again).
@@ -52,26 +52,30 @@ public sealed class MoveNotificationRecordsOnClientsMergedHandler
         var from = RecipientRef.ForClient(command.RetiredClientId).ToString();
         var to = RecipientRef.ForClient(command.SurvivorClientId).ToString();
 
-        var undelivered = await _requests.GetUndeliveredByRecipientAsync(command.TenantId, from, BatchSize, cancellationToken).ConfigureAwait(false);
+        // Batches until one moves nothing: a request left on the retired client (a collision) is read again, so it is counted once, by id, and the loop ends on it.
         var moved = 0;
-        var skipped = 0;
-        if (undelivered.Count > 0)
+        var skippedIds = new HashSet<Guid>();
+        while (true)
         {
-            var held = await _requests.GetUndeliveredByRecipientAsync(command.TenantId, to, BatchSize, cancellationToken).ConfigureAwait(false);
+            var undelivered = await _requests.GetUndeliveredByRecipientAsync(command.TenantId, from, BatchSize, cancellationToken).ConfigureAwait(false);
+            var movedHere = 0;
             foreach (var request in undelivered)
             {
-                if (held.Any(h => Collides(h, request)))
+                if (await _requests.HoldsUndeliveredAsync(command.TenantId, to, request.CorrelationKey, request.Channel, request.TemplateKey, cancellationToken).ConfigureAwait(false))
                 {
-                    skipped++;
+                    skippedIds.Add(request.Id.Value);
                     continue;
                 }
 
                 if (request.MoveUndeliveredRecipient(from, to))
-                    moved++;
+                    movedHere++;
             }
 
-            if (moved > 0)
-                await _requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            if (movedHere == 0)
+                break;
+
+            await _requests.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            moved += movedHere;
         }
 
         var itemsMoved = 0;
@@ -96,11 +100,6 @@ public sealed class MoveNotificationRecordsOnClientsMergedHandler
         if (retiredItems.Count > 0)
             await _items.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        return new MoveNotificationRecordsOnClientsMergedResult(repointed, moved, skipped, itemsMoved, itemsDropped);
+        return new MoveNotificationRecordsOnClientsMergedResult(repointed, moved, skippedIds.Count, itemsMoved, itemsDropped);
     }
-
-    // The filtered unique index (tenant, recipient, correlation, channel, template) covers rows still `Requested`; a Failed-with-retry row is outside it.
-    private static bool Collides(NotificationRequest held, NotificationRequest moving) =>
-        held.Status == NotificationDeliveryStatus.Requested && moving.Status == NotificationDeliveryStatus.Requested
-        && held.CorrelationKey == moving.CorrelationKey && held.Channel == moving.Channel && held.TemplateKey == moving.TemplateKey;
 }
