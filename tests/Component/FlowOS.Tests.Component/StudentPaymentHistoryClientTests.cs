@@ -12,6 +12,7 @@ using FlowOS.Modules.Practitioner.Application.Hiding;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Configuration;
@@ -35,6 +36,7 @@ public sealed class StudentPaymentHistoryClientTests
     private readonly ITenantRepository _tenants = Substitute.For<ITenantRepository>();
     private readonly IPractitionerProfileRepository _practitioners = Substitute.For<IPractitionerProfileRepository>();
     private readonly IStudentBookingClient _bookings = Substitute.For<IStudentBookingClient>();
+    private readonly IBookingPaymentMarkClient _marks = Substitute.For<IBookingPaymentMarkClient>();
     private readonly FakeTimeProvider _clock = new(Now);
 
     private IStudentPaymentHistoryClient Sut()
@@ -46,6 +48,7 @@ public sealed class StudentPaymentHistoryClientTests
         services.AddSingleton(_payments);
         services.AddSingleton(_tenants);
         services.AddSingleton(_bookings);
+        services.AddSingleton(_marks);
         services.AddSingleton(_practitioners);
         services.AddSingleton<IPractitionerHiddenActors, AllVisiblePractitionerHiddenActors>();
         services.AddScoped<GetPersonPaymentsQueryHandler>();
@@ -173,6 +176,54 @@ public sealed class StudentPaymentHistoryClientTests
         var page = await Sut().GetAsync(Person, null, CancellationToken.None);
 
         Assert.Equal(new DateOnly(2026, 11, 1), Assert.Single(page.Months).Month);
+    }
+
+    [Fact]
+    public async Task ADebt_IsAnUpcomingBookingAwaitingPayment_AndOpensThatClass()
+    {
+        Names();
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        Settlements();
+        _bookings.GetBookingHistoryAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        var owed = Booking(Now.AddDays(2), title: "Майстер-клас: стійки");
+        var paid = Booking(Now.AddDays(3));
+        var covered = Booking(Now.AddDays(4), membership: Guid.NewGuid());
+        var nothingDue = Booking(Now.AddDays(5));
+        _bookings.GetUpcomingBookingsAsync(Person, Arg.Any<CancellationToken>()).Returns([owed, paid, covered, nothingDue]);
+        _marks.ReadManyAsync(Arg.Any<IReadOnlyList<(TenantId, Guid, bool)>>(), Arg.Any<CancellationToken>()).Returns(new BookingPaymentRead(
+            new Dictionary<Guid, BookingPaymentMark>
+            {
+                [owed.BookingId] = BookingPaymentMark.AwaitingPayment,
+                [paid.BookingId] = BookingPaymentMark.Paid,
+                [nothingDue.BookingId] = BookingPaymentMark.AwaitingPayment,
+            },
+            new Dictionary<Guid, BookingPaymentDue>
+            {
+                [owed.BookingId] = new(35_000, null),
+                [nothingDue.BookingId] = new(0, null),
+            }));
+
+        var page = await Sut().GetAsync(Person, null, CancellationToken.None);
+
+        var debt = Assert.Single(page.Debts);
+        Assert.Equal((owed.SlotId, owed.BookingId, "Майстер-клас: стійки", "Простір Дихання", 35_000L), (debt.SlotId, debt.BookingId, debt.Title, debt.SpaceName, debt.DueKopecks));
+    }
+
+    [Fact]
+    public async Task TheDebts_ComeWithTheFirstPageOnly()
+    {
+        Names();
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        Settlements();
+        _bookings.GetBookingHistoryAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        var owed = Booking(Now.AddDays(2));
+        _bookings.GetUpcomingBookingsAsync(Person, Arg.Any<CancellationToken>()).Returns([owed]);
+        _marks.ReadManyAsync(Arg.Any<IReadOnlyList<(TenantId, Guid, bool)>>(), Arg.Any<CancellationToken>()).Returns(new BookingPaymentRead(
+            new Dictionary<Guid, BookingPaymentMark> { [owed.BookingId] = BookingPaymentMark.AwaitingPayment },
+            new Dictionary<Guid, BookingPaymentDue> { [owed.BookingId] = new(35_000, null) }));
+
+        Assert.Single((await Sut().GetAsync(Person, null, CancellationToken.None)).Debts);
+        Assert.Empty((await Sut().GetAsync(Person, new DateOnly(2026, 11, 1), CancellationToken.None)).Debts);
     }
 
     [Fact]
