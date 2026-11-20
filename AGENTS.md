@@ -300,6 +300,11 @@ about the wrong environment, and a rule that was never written down.
 - **Prod holds real tenant data.** No seeding (hard-disabled there), no scratch writes, no "just to
   test" mutation, and nothing that a staging measurement could have answered instead. If a task seems
   to require touching prod data, that is the point to stop and ask, not to proceed carefully.
+- **Staging data is changed through the product, never by an SQL `INSERT`/`UPDATE`.** Workers read
+  tables, not events, so a row inserted by hand is picked up and leaves derived rows behind that its
+  own delete does not reach (`.claude/rules/learned-gotchas.md`). A state to verify on comes from the
+  seed-state catalogue — taken, reset to a new generation, released (FlowOS#11048, flowos-ops#2902) —
+  or from the app's own commands; a read-only `SELECT` stays fine (owner `core-edit:ok`, 2026-11-20).
 - **Promotion is manual, by digest, and is the owner's call.** Staging auto-deploys on every merge to
   `main`; production does not, deliberately — a human decides that what ran on staging is good enough
   to serve real tenants. Promote by **content digest, never by a moving tag**, and only after a
