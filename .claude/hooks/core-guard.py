@@ -10,7 +10,8 @@ The protected core is `AGENTS.md`, `CLAUDE.md`, `.claude/skills/**`, `.claude/ag
   --bash-gate PreToolUse(Bash). The same verdict for a write through Bash by a literal path
               (`sed -i`, `tee`, a redirect, `cp`/`mv` INTO a core file, a python/PowerShell write).
               Heuristic, stated as one: a path assembled at run time is not seen.
-  --prompt    UserPromptSubmit. The grant: a real user prompt containing `core-edit:ok` opens the core
+  --prompt    UserPromptSubmit. The grant: a real user prompt with a line starting `core-edit:ok` (a
+              quoted or mid-sentence mention does not count) opens the core
               for this session (4 hours), `core-edit:off` closes it. Only the user's own message
               reaches this event, so an agent cannot grant itself the edit the way it could set an
               environment variable.
@@ -31,11 +32,21 @@ OVERRIDE_ENV = "FLOWOS_CORE_GUARD_OFF"
 GRANT_SECONDS = 4 * 3600
 LIVING_FILE = ".claude/rules/learned-gotchas.md"
 
-CORE_FILES = ("AGENTS.md", "CLAUDE.md", ".claude/settings.json")
+CORE_FILES = (
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".claude/settings.json",
+    ".claude/hooks/core-guard.py",
+    ".claude/hooks/core-guard.sh",
+)
 CORE_DIRS = (".claude/skills/", ".claude/agents/")
 
-_GRANT = re.compile(r"(?<![\w-])core-edit\s*:\s*(ok|yes|allow)(?![\w-])", re.I)
-_REVOKE = re.compile(r"(?<![\w-])core-edit\s*:\s*(off|no|deny)(?![\w-])", re.I)
+_GRANT = re.compile(
+    r"^[ \t]*core-edit[ \t]*:[ \t]*(ok|yes|allow)(?![\w-])", re.I | re.M
+)
+_REVOKE = re.compile(
+    r"^[ \t]*core-edit[ \t]*:[ \t]*(off|no|deny)(?![\w-])", re.I | re.M
+)
 
 _WRITE_ANYWHERE = re.compile(
     r"\bsed\b[^|;&\n]*\s-[A-Za-z]*i|\bperl\b[^|;&\n]*\s-[A-Za-z]*i|\btee\b"
@@ -45,7 +56,7 @@ _WRITE_ANYWHERE = re.compile(
 _COPY = re.compile(r"\b(?:cp|mv|install|rsync)\b")
 _REDIRECT_TO = re.compile(r"(?<![0-9&])>>?\s*['\"]?([^\s'\"`;|&<>()]+)")
 _PATHLIKE = re.compile(
-    r"""(?<![\w./-])((?:[\w./~-]*/)?(?:AGENTS\.md|CLAUDE\.md|\.claude/(?:settings\.json|(?:skills|agents)/[^\s'"`;|&<>()]+)))(?![\w.-])"""
+    r"""(?<![\w./-])((?:[\w./~-]*/)?(?:AGENTS\.md|CLAUDE\.md|\.claude/(?:settings\.json|hooks/core-guard\.(?:py|sh)|(?:skills|agents)/[^\s'"`;|&<>()]+)))(?![\w.-])"""
 )
 
 

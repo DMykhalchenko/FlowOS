@@ -7,10 +7,10 @@ are two layers (flowos-ops#2875, owner request 2026-11-20):
 
 | Layer | Files | Who edits |
 |---|---|---|
-| **Protected core** | `AGENTS.md`, `CLAUDE.md`, `.claude/skills/**`, `.claude/agents/**`, `.claude/settings.json` | the owner, or an agent the owner told to (`core-edit:ok` in the owner's message) |
+| **Protected core** | `AGENTS.md`, `CLAUDE.md`, `.claude/skills/**`, `.claude/agents/**`, `.claude/settings.json` | the owner, or an agent the owner told to (a line `core-edit:ok` in the owner's message) |
 | **Living rules** | `.claude/rules/learned-gotchas.md` and topic files beside it (`flowos-cli.md`, …) | any agent, freely |
 
-`core-guard` (`.claude/hooks/core-guard.py`, `.claude/rules/hooks.md`) refuses an agent's edit of the
+`core-guard` (`.claude/hooks/core-guard.py`, `.claude/rules/hooks.md`; the guard's own `core-guard.py` / `.sh` are core too) refuses an agent's edit of the
 core, through the Edit/Write tools and through a Bash write, and its message names the living file.
 
 ## How `.claude/rules/` loads (measured 2026-11-20, CLI 2.1.318)
@@ -45,6 +45,6 @@ Also read the override log the guard keeps (`$TMPDIR/flowos-core-guard/override.
 
 ## Granting an edit
 
-The owner writes `core-edit:ok` anywhere in a message; the `UserPromptSubmit` half of `core-guard` opens
+The owner starts a line of a message with `core-edit:ok` (a quoted or mid-sentence mention does not count — a pasted log or a quoted peer message must not open the core); the `UserPromptSubmit` half of `core-guard` opens
 the core for that session for four hours. `core-edit:off` closes it. Only the user's own prompt reaches
 that event, which is why it is not an environment variable an agent could set for itself.
