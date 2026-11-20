@@ -27,8 +27,17 @@
         <p class="mis-sub">@Localizer["Membership.Issue.Sub"]</p>
     </header>
 
-    <div class="mis-block">
-        <FlowClientPicker TenantId="TenantId" Selected="_client" SelectedChanged="OnClientChanged" Label="@Localizer["Membership.Issue.Student"].Value" />
+    @* Board MembershipIssue: «Учень · Катерина К. ›» is ONE row; the picker opens from it (and is open from the start while no student is chosen). *@
+    <div class="mis-block mis-student">
+        <button type="button" class="mis-row" aria-expanded="@(PickerOpen ? "true" : "false")" @onclick="TogglePicker">
+            <span class="mis-row-k">@Localizer["Membership.Issue.Student"]</span>
+            <span class="mis-row-v">@(_client is { } c ? $"{c.FirstName} {c.LastName}".Trim() : Localizer["Membership.Issue.StudentPick"].Value)</span>
+            <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
+        </button>
+        @if (PickerOpen)
+        {
+            <FlowClientPicker TenantId="TenantId" Selected="_client" SelectedChanged="OnClientChanged" Label="@Localizer["Membership.Issue.StudentFind"].Value" />
+        }
     </div>
 
     <div class="mis-block">
@@ -38,14 +47,16 @@
             {
                 var current = plan;
                 <button type="button" role="radio" class="mis-opt" aria-checked="@(!_custom && _planId == current.Id ? "true" : "false")" @onclick="@(() => PickPlan(current))">
+                    <span class="mis-dot" aria-hidden="true"></span>
                     <span class="mis-opt-main">
-                        <span class="mis-opt-name">@(current.IsUnlimited ? Localizer["Membership.Issue.Unlimited"].Value : string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Issue.Visits"].Value, current.VisitCount))</span>
+                        <span class="mis-opt-name">@(current.IsUnlimited ? Localizer["Membership.Issue.Unlimited"].Value : VisitsWord(current.VisitCount))</span>
                         <span class="mis-opt-terms">@Terms(current)</span>
                     </span>
                     <span class="mis-opt-price">@Money(current.PriceKopecks)</span>
                 </button>
             }
             <button type="button" role="radio" class="mis-opt" aria-checked="@(_custom ? "true" : "false")" @onclick="PickCustom">
+                <span class="mis-dot" aria-hidden="true"></span>
                 <span class="mis-opt-main">
                     <span class="mis-opt-name">@Localizer["Membership.Issue.Custom"]</span>
                     <span class="mis-opt-terms">@Localizer["Membership.Issue.CustomHint"]</span>
@@ -198,6 +209,22 @@
 
     private bool CanConfirm => !_busy && _client is not null && Chosen is not null && (!PaymentOn || AmountKopecks is not null);
 
+    // «1 заняття · 3 заняття · 8 занять» (uk) and «1 visit · 8 visits» (en): the count and the word of the language it is written in.
+    private string VisitsWord(int count)
+    {
+        var key = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "uk"
+            ? (count % 10 is >= 1 and <= 4 && count % 100 is not (>= 11 and <= 14) ? "Few" : "Many")
+            : (count == 1 ? "One" : "Many");
+        return string.Format(CultureInfo.CurrentCulture, Localizer[$"Membership.Issue.Visits.{key}"].Value, count);
+    }
+
+    // Open while no student is chosen, and on a tap of the row to change the choice.
+    private bool _pickingStudent;
+
+    private bool PickerOpen => _client is null || _pickingStudent;
+
+    private void TogglePicker() => _pickingStudent = !_pickingStudent;
+
     private string Terms(MembershipPlanDto plan)
     {
         var parts = new List<string> { string.Format(CultureInfo.CurrentCulture, Localizer["Membership.Issue.Term"].Value, plan.ValidityDays) };
@@ -251,6 +278,7 @@
     private void OnClientChanged(ClientDto? client)
     {
         _client = client;
+        _pickingStudent = false;
         _error = null;
         RefreshDock();
     }

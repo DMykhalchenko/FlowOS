@@ -8963,9 +8963,6 @@
   <data name="Membership.Issue.Confirm" xml:space="preserve">
     <value>Видати</value>
   </data>
-  <data name="Membership.Issue.Visits" xml:space="preserve">
-    <value>Занять: {0}</value>
-  </data>
   <data name="Membership.Issue.Unlimited" xml:space="preserve">
     <value>Безліміт</value>
   </data>
@@ -9019,5 +9016,20 @@
   </data>
   <data name="Membership.Plans.BackMenu" xml:space="preserve">
     <value>Меню</value>
+  </data>
+  <data name="Membership.Issue.Visits.One" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="Membership.Issue.Visits.Few" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="Membership.Issue.Visits.Many" xml:space="preserve">
+    <value>{0} занять</value>
+  </data>
+  <data name="Membership.Issue.StudentPick" xml:space="preserve">
+    <value>Оберіть</value>
+  </data>
+  <data name="Membership.Issue.StudentFind" xml:space="preserve">
+    <value>Знайти учня</value>
   </data>
 </root>

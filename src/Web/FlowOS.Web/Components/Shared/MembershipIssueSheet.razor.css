@@ -58,7 +58,7 @@
 }
 
 .mis-opt-terms {
-    font-size: 13px;
+    font-size: 12.5px;
     color: var(--sumi-2);
 }
 
@@ -73,9 +73,56 @@
     font-weight: 700;
 }
 
-.mis-opt[aria-checked="true"] {
-    box-shadow: inset 2px 0 0 var(--take-ink);
-    padding-inline-start: 12px;
+/* The radio of the board: a 20px ring, filled with a 10px dot on the chosen kind. */
+.mis-dot {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--take-ink);
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mis-opt[aria-checked="true"] .mis-dot::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--take-ink);
+}
+
+/* «Учень · Катерина К. ›» — one row, the value on the right. */
+.mis-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    color: var(--sumi);
+    text-align: start;
+    cursor: pointer;
+}
+
+.mis-row-k {
+    flex: 1;
+}
+
+.mis-row-v {
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.mis-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .mis-opt:focus-visible,
