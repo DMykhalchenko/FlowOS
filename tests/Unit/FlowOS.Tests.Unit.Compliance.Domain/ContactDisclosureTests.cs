@@ -47,6 +47,21 @@ public sealed class ContactDisclosureTests
     }
 
     [Fact]
+    public void Record_ForAnOrderSubject_KeepsTheOrderSubjectAndNoClient()
+    {
+        var tenant = ATenant();
+        var viewer = AnActor();
+        var subject = DisclosedSubjectRef.ForOrder(Guid.NewGuid());
+
+        var disclosure = ContactDisclosure.Record(tenant, viewer, subject);
+
+        Assert.Equal(DisclosedSubjectKind.Order, disclosure.Subject.Kind);
+        Assert.Equal(subject.Id, disclosure.Subject.Id);
+        Assert.Equal(tenant, disclosure.TenantId);
+        Assert.Equal(viewer, disclosure.ViewerActorId);
+    }
+
+    [Fact]
     public void ForOrder_IsItsOwnKind_AppendedAfterPayment()
     {
         var id = Guid.NewGuid();

@@ -104,6 +104,80 @@ public sealed class HostPaymentClientContactDisclosureScenario
         Assert.Empty(await ReadDisclosuresAsync(tenant));
     }
 
+    // #10828 layer 4d — the credit sheet's contact row: the same disclosure as GetAsync, keyed on the ORDER.
+    [Fact]
+    public async Task GetOrderContactAsync_ForACrmClient_ReturnsTheContact_AndRecordsOneOrderDisclosure()
+    {
+        var tenant = TenantId.New();
+        var viewer = PlatformActorId.New();
+        var clientId = await AClientExistsAsync(tenant, "Дарʼя", "Коваль", "+380671112233", "darya@example.test");
+        var orderId = await AnOrderExistsAsync(tenant, clientId);
+
+        await using var services = BuildServices();
+        var hostPayments = new HostPaymentClient(services.GetRequiredService<IServiceScopeFactory>());
+
+        var contact = await hostPayments.GetOrderContactAsync(tenant.Value, orderId.Value, viewer, CancellationToken.None);
+
+        Assert.NotNull(contact);
+        Assert.Equal(clientId.Value, contact!.ClientId);
+        Assert.Equal("+380671112233", contact.Phone);
+        Assert.Equal("darya@example.test", contact.Email);
+
+        var row = Assert.Single(await ReadDisclosuresAsync(tenant));
+        Assert.Equal(viewer, row.ViewerActorId);
+        Assert.Equal(orderId.Value, row.SubjectId);
+        Assert.Equal(FlowOS.Modules.Compliance.Domain.ValueObjects.DisclosedSubjectKind.Order, row.Subject.Kind);
+    }
+
+    [Fact]
+    public async Task GetOrderContactAsync_ForAnErasedClient_ReturnsNull_AndRecordsNoDisclosure()
+    {
+        var tenant = TenantId.New();
+        var clientId = await AClientExistsAsync(tenant, "Ганна", "Бойко", "+380671110000", "hanna@example.test");
+        await EraseClientAsync(tenant, clientId);
+        var orderId = await AnOrderExistsAsync(tenant, clientId);
+
+        await using var services = BuildServices();
+        var hostPayments = new HostPaymentClient(services.GetRequiredService<IServiceScopeFactory>());
+
+        var contact = await hostPayments.GetOrderContactAsync(tenant.Value, orderId.Value, PlatformActorId.New(), CancellationToken.None);
+
+        Assert.Null(contact);
+        Assert.Empty(await ReadDisclosuresAsync(tenant));
+    }
+
+    [Fact]
+    public async Task GetOrderContactAsync_ForAnOrderOfAnotherTenant_ReturnsNull_AndRecordsNoDisclosure()
+    {
+        var owner = TenantId.New();
+        var other = TenantId.New();
+        var clientId = await AClientExistsAsync(owner, "Олена", "Шевченко", "+380671119999", "olena@example.test");
+        var orderId = await AnOrderExistsAsync(owner, clientId);
+
+        await using var services = BuildServices();
+        var hostPayments = new HostPaymentClient(services.GetRequiredService<IServiceScopeFactory>());
+
+        var contact = await hostPayments.GetOrderContactAsync(other.Value, orderId.Value, PlatformActorId.New(), CancellationToken.None);
+
+        Assert.Null(contact);
+        Assert.Empty(await ReadDisclosuresAsync(other));
+        Assert.Empty(await ReadDisclosuresAsync(owner));
+    }
+
+    private async Task<OrderId> AnOrderExistsAsync(TenantId tenant, FlowOS.Modules.CRM.Domain.ValueObjects.ClientId clientId)
+    {
+        await using var db = new PaymentsDbContext(_world.OptionsFor<PaymentsDbContext>());
+        var orders = new OrderRepository(db);
+
+        var order = Order.Create(
+            tenant, ConnectionOwner.Studio(tenant), PaymentClientId.ForCrmClient(clientId.Value),
+            $"booking-{Guid.NewGuid():N}", 30000, "Vinyasa drop-in", _world.Clock.Now);
+        await orders.AddAsync(order, CancellationToken.None);
+        await orders.SaveChangesAsync(CancellationToken.None);
+
+        return order.Id;
+    }
+
     private async Task<FlowOS.Modules.CRM.Domain.ValueObjects.ClientId> AClientExistsAsync(
         TenantId tenant, string firstName, string lastName, string phone, string email)
     {

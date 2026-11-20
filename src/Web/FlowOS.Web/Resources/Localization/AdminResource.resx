@@ -2999,7 +2999,7 @@
     <value>Reason</value>
   </data>
   <data name="Payments.CreditManualNote" xml:space="preserve">
-    <value>If the difference has already been returned to the client — cash at the studio or a transfer — record it. Applying it to a later class, or keeping it with an explanation, can only be agreed for now; there is no button for it.</value>
+    <value>If the difference has already been returned to the client, in cash at the studio or by transfer, record it. Applying it to a later class, or keeping it with an explanation, can only be agreed for now; there is no button for it.</value>
   </data>
   <data name="Payments.CreditWord" xml:space="preserve">
     <value>overpaid</value>

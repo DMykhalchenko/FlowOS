@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -141,6 +142,28 @@ public sealed class CreditDetailTests : FlowOSTestContext
 
         Assert.StartsWith("Хатха-йога · ", cut.Find(".cd-head-sub").TextContent.Trim());
         Assert.Contains("4", cut.Find(".cd-head-sub").TextContent);
+    }
+
+    // The board writes the day in the product's language: «нд, 4 жовт.», not the invariant «Sun, 4 Oct».
+    [Fact]
+    public void TheHeadSubLine_WritesTheDayInUkrainian_UnderTheUkrainianCulture()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = new CultureInfo("uk-UA");
+        try
+        {
+            var item = new CreditFeedItem(new HostCreditView(
+                OrderGuid, "booking-1", Guid.NewGuid(), "Хатха-йога", 30000, 50000, -20000, Created, "Daria Koval",
+                ClassEndUtc: new DateTimeOffset(2026, 10, 4, 12, 0, 0, TimeSpan.Zero)));
+            Services.AddScoped(_ => _client);
+            var cut = Render<CreditDetail>(p => p.Add(c => c.Credit, item).Add(c => c.TenantId, TenantGuid));
+
+            Assert.Equal("Хатха-йога · нд, 4 жовт.", cut.Find(".cd-head-sub").TextContent.Trim());
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, PlatformActorId Viewer) RenderWithViewer()
