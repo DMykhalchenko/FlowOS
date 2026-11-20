@@ -346,13 +346,13 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
     // Each provider reason keeps its own code rather than collapsing into DeliveryFailed, because the
     // remedies differ (see DomainErrorCodes.Messenger).
     //
-    // WillRetry is reported the same way for all of them, and it is NOT a policy choice: it states
-    // whether another attempt will actually happen. GetDueForDeliveryAsync now honours it (#3862) — a row
-    // marked `willRetry: false` is not re-polled. But every call site above passes
-    // `willRetryOnTransientFailure`, which is computed from the retry ceiling alone (`RetryCount + 1 <
-    // MaxRetryCount`) and not from whether the failure reason is inherently permanent — so PageNotConnected
-    // and TemplateNotApproved are still reported as retryable while the ceiling allows it, even though no
-    // retry can fix either. Making these codes genuinely terminal needs a change here, filed separately.
+    // WillRetry states whether another attempt will actually happen, and it is not a policy choice.
+    // GetDueForDeliveryAsync honours it (#3862) — a row marked `willRetry: false` is not re-polled. Every call
+    // site passes `willRetryOnTransientFailure`, computed from the retry ceiling alone (`RetryCount + 1 <
+    // MaxRetryCount`); FailAsync then lowers it for a code that no retry within minutes can fix (IsFinal).
+    // `outside_messaging_window` is the one decided so far (#10938); PageNotConnected and TemplateNotApproved
+    // are still reported as retryable while the ceiling allows it — a studio can connect a Page, or a deploy
+    // can approve a template, inside the retry window — and are not decided here.
     private static string MapFailure(MessengerSendFailureReason? reason) => reason switch
     {
         MessengerSendFailureReason.PageNotConnected => DomainErrorCodes.Messenger.PageNotConnected,
@@ -361,6 +361,11 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         MessengerSendFailureReason.RecipientUnreachable => DomainErrorCodes.Messenger.RecipientUnreachable,
         _ => DomainErrorCodes.Notification.DeliveryFailed,
     };
+
+    // #10938 — Meta refuses a message outside the messaging window until the person writes again, so a retry a few minutes later
+    // cannot succeed: the first attempt is the last (prod 2026-11-19, flowos-ops#2855: three attempts in a minute, the first two
+    // logged willRetry=true).
+    private static bool IsFinal(string failureCode) => failureCode == DomainErrorCodes.Messenger.OutsideMessagingWindow;
 
     private static async Task<bool> FailAsync(
         MarkNotificationFailedHandler markFailed,
@@ -372,6 +377,7 @@ internal sealed class MessengerNotificationDispatchWorker : PeriodicWorker
         CancellationToken cancellationToken,
         TimeProvider? clock = null)
     {
+        willRetry = willRetry && !IsFinal(failureCode);
         logger.LogInformation(
             "Messenger notification {NotificationId} failed: {FailureCode} (willRetry={WillRetry})",
             notification.Id, failureCode, willRetry);

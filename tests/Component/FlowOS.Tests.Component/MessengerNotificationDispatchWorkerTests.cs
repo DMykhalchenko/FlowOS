@@ -342,16 +342,16 @@ public sealed class MessengerNotificationDispatchWorkerTests
         Assert.Equal("provider-msg-tagged", notification.ProviderMessageId);
     }
 
-    // Each provider reason keeps its own code. WillRetry is uniform on purpose: the due-query retries on
-    // RetryCount alone and never reads the flag, so reporting false here would promise a finality the
-    // persistence layer does not deliver.
+    // Each provider reason keeps its own code. WillRetry follows the code (#10938): the due-query reads the flag (#3862),
+    // so `false` is a finality it delivers — and only a closed messaging window is final on the first attempt; the others
+    // can still be fixed (a Page connected, a template approved) inside the retry window.
     [Theory]
-    [InlineData(MessengerSendFailureReason.OutsideWindow, DomainErrorCodes.Messenger.OutsideMessagingWindow)]
-    [InlineData(MessengerSendFailureReason.PageNotConnected, DomainErrorCodes.Messenger.PageNotConnected)]
-    [InlineData(MessengerSendFailureReason.TemplateNotApproved, DomainErrorCodes.Messenger.TemplateNotApproved)]
-    [InlineData(MessengerSendFailureReason.ProviderError, DomainErrorCodes.Notification.DeliveryFailed)]
+    [InlineData(MessengerSendFailureReason.OutsideWindow, DomainErrorCodes.Messenger.OutsideMessagingWindow, false)]
+    [InlineData(MessengerSendFailureReason.PageNotConnected, DomainErrorCodes.Messenger.PageNotConnected, true)]
+    [InlineData(MessengerSendFailureReason.TemplateNotApproved, DomainErrorCodes.Messenger.TemplateNotApproved, true)]
+    [InlineData(MessengerSendFailureReason.ProviderError, DomainErrorCodes.Notification.DeliveryFailed, true)]
     public async Task ProcessOneAsync_AdapterFailure_MapsToItsOwnCode(
-        MessengerSendFailureReason reason, string expectedCode)
+        MessengerSendFailureReason reason, string expectedCode, bool expectedWillRetry)
     {
         var actor = new PlatformActorId(Guid.NewGuid());
         var (outcome, notification) = await RunAsync(
@@ -361,7 +361,23 @@ public sealed class MessengerNotificationDispatchWorkerTests
         Assert.False(outcome);
         Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
         Assert.Equal(expectedCode, notification.FailureCode);
-        Assert.True(notification.WillRetry);
+        Assert.Equal(expectedWillRetry, notification.WillRetry);
+    }
+
+    // #10938 — the control: a closed window on the LAST retry that the ceiling allows is still final, and a closed window is
+    // not re-selected by the due-query afterwards (the row says Failed with no retry).
+    [Fact]
+    public async Task ProcessOneAsync_ClosedWindow_IsFinalOnTheFirstAttempt()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var (_, notification) = await RunAsync(
+            MakeRequest($"actor:{actor.Value}"), MakeBinding(actor, insideWindow: false), MakeConnection(),
+            TaggedTemplate, client: null, MessengerSendResult.Failed(MessengerSendFailureReason.OutsideWindow));
+
+        Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
+        Assert.Equal(DomainErrorCodes.Messenger.OutsideMessagingWindow, notification.FailureCode);
+        Assert.False(notification.WillRetry);
+        Assert.Equal(1, notification.RetryCount);
     }
 
     // #5024 — ProviderError is the one failure reason that means "the connection itself just misbehaved",
