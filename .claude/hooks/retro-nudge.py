@@ -211,6 +211,8 @@ def precompact_main(payload):
 
 
 def session_end_main(payload):
+    if os.environ.get("FLOWOS_RETRO_WORKER"):
+        return 0  # the retro-improver's own session is not a session of the owner's (flowos-ops#2876)
     session = str(payload.get("session_id") or "")
     st = load(session)
     log(

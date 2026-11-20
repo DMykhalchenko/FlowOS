@@ -32,7 +32,8 @@ def run():
             "#!/usr/bin/env python3\n"
             "import json,os,sys\n"
             f"json.dump({{'argv': sys.argv[1:], 'worker': os.environ.get('FLOWOS_RETRO_WORKER'), 'cwd': os.getcwd()}}, open({record!r}, 'w'))\n"
-            "print(json.dumps({'result': os.environ.get('FAKE_RESULT', '1. Rule proposals\\n- entry'), 'total_cost_usd': 0.12}))\n",
+            "if os.environ.get('FAKE_JSON'):\n    print(os.environ['FAKE_JSON'])\nelse:\n    print(json.dumps({'result': os.environ.get('FAKE_RESULT', '1. Rule proposals\\n- entry'), 'total_cost_usd': 0.12}))\n"
+            "sys.exit(int(os.environ.get('FAKE_EXIT', '0')))\n",
             encoding="utf-8",
         )
         os.chmod(fake, os.stat(fake).st_mode | stat.S_IEXEC)
@@ -86,7 +87,6 @@ def run():
         def tool_error(text):
             return {
                 "type": "user",
-                "timestamp": "2023-11-14T22:30:00Z",
                 "message": {
                     "content": [
                         {"type": "tool_result", "is_error": True, "content": text}
@@ -103,7 +103,6 @@ def run():
         def tool_use(command):
             return {
                 "type": "assistant",
-                "timestamp": "2023-11-14T22:31:00Z",
                 "message": {
                     "content": [
                         {
@@ -130,11 +129,6 @@ def run():
 
         # --- gates
         for name, payload, extra in (
-            (
-                "a short session (minutes) does nothing",
-                {"session_id": "a", "transcript_path": short_minutes},
-                {},
-            ),
             (
                 "a small transcript does nothing",
                 {"session_id": "b", "transcript_path": tiny},
@@ -177,21 +171,48 @@ def run():
             "--agent" in argv and argv[argv.index("--agent") + 1] == "retro-improver",
         )
         check(
-            "tools are exactly Read Grep Glob on the command line",
-            "--allowedTools" in argv
-            and argv[argv.index("--allowedTools") + 1] == "Read Grep Glob",
+            "the built-in tools are exactly Read, Grep, Glob",
+            "--tools" in argv and argv[argv.index("--tools") + 1] == "Read,Grep,Glob",
+        )
+        allowed = (
+            argv[argv.index("--allowedTools") + 1].split()
+            if "--allowedTools" in argv
+            else []
         )
         check(
-            "no write-capable tool anywhere in the arguments",
-            not re.search(
-                r"\b(Edit|Write|Bash|NotebookEdit)\b",
-                " ".join(
-                    argv[
-                        argv.index("--allowedTools") : argv.index("--allowedTools") + 2
-                    ]
-                ),
+            "every allow rule is scoped to a path: there is NO bare Read, Grep or Glob",
+            bool(allowed)
+            and all("(" in rule for rule in allowed)
+            and not any(rule in ("Read", "Grep", "Glob") for rule in allowed),
+        )
+        check(
+            "the permission mode is dontAsk (the inherited `auto` mode allowed a Read of /etc/os-release)",
+            "--permission-mode" in argv
+            and argv[argv.index("--permission-mode") + 1] == "dontAsk",
+        )
+        check(
+            "the digest directory and the repo rules are what may be read, nothing outside",
+            any("/s1/**" in r for r in allowed)
+            and any(".claude/rules/**" in r for r in allowed)
+            and not any("/etc" in r or "~" in r for r in allowed),
+        )
+        check(
+            "--add-dir opens only this session's digest directory",
+            "--add-dir" in argv
+            and argv[argv.index("--add-dir") + 1].endswith("/s1")
+            and os.path.isfile(
+                os.path.join(argv[argv.index("--add-dir") + 1], "digest.md")
             ),
         )
+        check(
+            "the write-capable tools are denied on the command line",
+            "--disallowedTools" in argv
+            and all(
+                t in argv[argv.index("--disallowedTools") + 1]
+                for t in ("Bash", "Edit", "Write")
+            ),
+        )
+        check("a turn limit is set", "--max-turns" in argv)
         check(
             "a dollar ceiling and a model are set",
             "--max-budget-usd" in argv
@@ -233,7 +254,7 @@ def run():
         ]
         rich_noise = transcript("noise.jsonl", 45, pad + noise)
         call("--worker", {"session_id": "s5", "transcript_path": rich_noise})
-        noise_digest = next(project_state().glob("*/s5.digest.md")).read_text(
+        noise_digest = next(project_state().glob("*/s5/digest.md")).read_text(
             encoding="utf-8"
         )
         check(
@@ -245,7 +266,7 @@ def run():
             and "--no-verify" not in noise_digest.split("`--no-verify` used")[1],
         )
         call("--worker", {"session_id": "s2", "transcript_path": rich})
-        digests = list(project_state().glob("*/s2.digest.md"))
+        digests = list(project_state().glob("*/s2/digest.md"))
         digest = digests[0].read_text(encoding="utf-8") if digests else ""
         check(
             "the digest lists an error that repeated, with its count",
@@ -270,6 +291,120 @@ def run():
         check(
             "«Nothing worth recording.» saves no proposal",
             not list(project_state().glob("*/s3.proposal.md")),
+        )
+
+        # --- the duration check runs in the worker (the launcher never parses the transcript)
+        os.remove(record)
+        call("--worker", {"session_id": "m1", "transcript_path": short_minutes})
+        check(
+            "a short session (minutes) is skipped IN THE WORKER and says so",
+            not os.path.exists(record)
+            and "short (minutes)"
+            in (
+                next(project_state().glob("*/events.jsonl")).read_text(encoding="utf-8")
+            ),
+        )
+
+        # --- a run that did not finish is never logged as a clean one (review of #11026, must 1)
+        def last_run():
+            rows = [
+                json.loads(line)
+                for line in next(project_state().glob("*/events.jsonl"))
+                .read_text(encoding="utf-8")
+                .splitlines()
+            ]
+            return [r for r in rows if r["event"] == "run"][-1]
+
+        call("--worker", {"session_id": "f1", "transcript_path": long_t}, FAKE_EXIT="3")
+        check(
+            "a non-zero exit is ok=False with the code",
+            last_run().get("ok") is False and last_run().get("why") == "exit 3",
+        )
+        call(
+            "--worker",
+            {"session_id": "f2", "transcript_path": long_t},
+            FAKE_JSON=json.dumps(
+                {
+                    "is_error": True,
+                    "subtype": "error_max_budget_usd",
+                    "total_cost_usd": 0.87,
+                }
+            ),
+        )
+        check(
+            "the budget ceiling is ok=False with its subtype, the cost and over_budget",
+            last_run().get("ok") is False
+            and last_run().get("why") == "error_max_budget_usd"
+            and last_run().get("cost") == 0.87
+            and last_run().get("over_budget") is True,
+        )
+        call(
+            "--worker",
+            {"session_id": "f3", "transcript_path": long_t},
+            FAKE_JSON=json.dumps(
+                {"subtype": "success", "result": "", "total_cost_usd": 0.01}
+            ),
+        )
+        check(
+            "an empty result is ok=False («empty result»), not «found nothing»",
+            last_run().get("ok") is False and last_run().get("why") == "empty result",
+        )
+        call(
+            "--worker",
+            {"session_id": "f4", "transcript_path": long_t},
+            FAKE_JSON="this is not json",
+        )
+        check("output that is not JSON is ok=False", last_run().get("ok") is False)
+        call(
+            "--worker",
+            {"session_id": "d1", "transcript_path": long_t},
+            FAKE_JSON=json.dumps(
+                {
+                    "subtype": "success",
+                    "result": "1. x",
+                    "total_cost_usd": 0.05,
+                    "permission_denials": [
+                        {
+                            "tool_name": "Read",
+                            "tool_input": {"file_path": "/etc/hostname"},
+                        }
+                    ],
+                }
+            ),
+        )
+        check(
+            "a read the boundary refused is counted in the run's log",
+            last_run().get("denied") == 1,
+        )
+        call(
+            "--worker",
+            {"session_id": "f5", "transcript_path": long_t},
+            FAKE_RESULT="Nothing worth recording.",
+        )
+        check(
+            "only the literal answer is ok=True produced=False",
+            last_run().get("ok") is True and last_run().get("produced") is False,
+        )
+
+        # --- one worker at a time (note 5)
+        import fcntl
+
+        state = next(project_state().glob("*/.lock"))
+        holder = open(state, "w")
+        fcntl.flock(holder, fcntl.LOCK_EX)
+        call("--worker", {"session_id": "b1", "transcript_path": long_t})
+        fcntl.flock(holder, fcntl.LOCK_UN)
+        check(
+            "a second worker while one runs logs `busy` and does not call claude again",
+            "busy"
+            in next(project_state().glob("*/events.jsonl")).read_text(encoding="utf-8"),
+        )
+
+        # --- the worker's own SessionStart/SessionEnd must not consume state (note 4)
+        check(
+            "the pointer is silent inside the worker's own session even with a proposal waiting",
+            call("--pointer", {"session_id": "w"}, FLOWOS_RETRO_WORKER="1").stdout
+            == "",
         )
 
         # --- pointer: one line, once
