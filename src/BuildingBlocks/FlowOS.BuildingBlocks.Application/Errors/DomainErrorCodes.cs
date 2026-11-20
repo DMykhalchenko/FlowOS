@@ -283,6 +283,11 @@ public static class DomainErrorCodes
         public const string MarketingConsentChannelInvalid = "crm.marketing_consent_channel_invalid";
         public const string ClientDuplicate = "crm.client_duplicate";
         public const string ClientPhoneDuplicate = "crm.client_phone_duplicate";
+        public const string MergeSameClient = "crm.merge_same_client";
+        public const string MergeActorsDiffer = "crm.merge_actors_differ";
+        public const string MergeSurvivorNotLinked = "crm.merge_survivor_not_linked";
+        public const string MergeBlockedIntoActive = "crm.merge_blocked_into_active";
+        public const string ClientAlreadyMerged = "crm.client_already_merged";
 
         // Google v2 G1 (#10255) — the student import review: problems a row carries before it is created.
         public const string ImportPhoneExists = "crm.import.phone_exists";

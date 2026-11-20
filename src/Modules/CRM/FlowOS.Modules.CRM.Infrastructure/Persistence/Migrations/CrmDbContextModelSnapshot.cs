@@ -255,6 +255,10 @@ namespace FlowOS.Modules.CRM.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("marketing_consent");
 
+                    b.Property<Guid?>("MergedIntoClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("merged_into_client_id");
+
                     b.Property<string>("Origin")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
