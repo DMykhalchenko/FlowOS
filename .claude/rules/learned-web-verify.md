@@ -22,7 +22,7 @@ it; no duplicate of the core; no host, address or token).
 
 ### `flowos pr open` / `issue finish` on a UI diff is refused when the body is not a file
 - **Symptom:** `board-gate: this PR touches src/Web UI files and its body cannot be read from the command. Pass --body-file <file>` (2× in one session).
-- **Cause / check:** the gate must read the `Board:` and `Table: #8226 · …` lines and cannot see an inline body or a `$(…)`/heredoc one. Write the body to a file in an EARLIER call, then `--body-file <file>`; a retry must change the form, not retype the command.
+- **Cause / check:** the gate must read the `Board:` and `Table: #8226 · …` lines and cannot see an inline body or a `$(…)`/heredoc one. Write the body to a file in an EARLIER call, then `--body-file <literal path>` — a `$VAR` in the path is not expanded by the gate and reads as «file not found»; a retry must change the form, not retype the command.
 - 2026-11-21 · retro-improver proposal, 2× in one session
 
 ### Through the staging tunnel a route that redirects sends the browser to an absolute `https://127.0.0.1:18080` it cannot open

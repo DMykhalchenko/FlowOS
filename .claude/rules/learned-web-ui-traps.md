@@ -67,3 +67,9 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 - **Symptom:** the sheet's primary action was invisible on desktop and tablet widths while the phone looked right (#9482).
 - **Cause / check:** from 768 px the shared dock is not drawn (`body:has(.fpa)`), so a sheet that relied on it has no foot. Put `<FlowPanelActions />` inside the sheet and check the foot at 390 px AND 1440 px.
 - 2026-11-04 · Brushka
+
+### A row added to a place's «Усе про …» also becomes a tile when the place has fewer than six
+- **Symptom:** after adding the row «Мої оплати» the existing test «has no MyPayments tile» went red (`Assert.DoesNotContain` matched a `.dp-tile`), though the row was never in the tile list (#11061 layer 3).
+- **Cause / check:** `LauncherSheet.TileFallback` fills the tiles from the rows of `AllOf(place)`. A row that must stay a row is created with `NotATile: true` (`MenuRow`) and the fallback skips it; keep the no-tile assertion next to the positive one (the row is there, last) — the red run without the flag is the proof the guard discriminates.
+- 2026-11-21 · Tesseract
+
