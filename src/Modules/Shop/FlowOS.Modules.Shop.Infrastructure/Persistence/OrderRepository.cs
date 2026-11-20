@@ -25,6 +25,9 @@ public sealed class OrderRepository : IOrderRepository
             .OrderByDescending(o => o.PlacedAt)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Order>> GetByClientAsync(TenantId tenantId, ShopClientId clientId, CancellationToken ct)
+        => await _db.Orders.Include(o => o.LineItems).Where(o => o.TenantId == tenantId && o.ClientId == clientId).ToListAsync(ct);
+
     public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
         => _db.Orders.CountAsync(o => o.TenantId == tenantId, ct);
 

@@ -5,17 +5,20 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.CRM.Domain.Events;
+using FlowOS.Modules.LearningPaths.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Shop.Application.Commands;
 using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using MembershipClientId = FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId;
+using ShopClientId = FlowOS.Modules.Shop.Domain.ValueObjects.ShopClientId;
 
 namespace FlowOS.Web.Crm;
 
 // #7486 / DEC-277 item 5 — the host merged two clients of a space (CRM ClientsMerged): every row the other modules hold for the retired client
 // moves onto the survivor. Lives in the composition root because none of these modules may reference CRM. Layer 3a is Booking, Attendance and
-// Memberships; Payments joins in layer 3b, and Shop, Gamification, LearningPaths and Notifications follow it there.
+// Memberships; Payments joined in layer 3b, Shop and LearningPaths in 3c; Gamification and Notifications follow.
 //
 // Each module's step is re-runnable (it reads the retired client's rows fresh), so a failure part-way is finished by the redelivery of the
 // same outbox row — at-least-once, ADR-0015 — and the steps share no transaction on purpose. The CRM record is already a tombstone by
@@ -70,9 +73,17 @@ public sealed class ClientsMergedMoveRowsHandler : IOutboxEventHandler
             .HandleAsync(new RepointPaymentRecordsOnClientsMergedCommand(tenant, survivor, retired), cancellationToken)
             .ConfigureAwait(false);
 
+        var shopOrders = await sp.GetRequiredService<MoveShopOrdersOnClientsMergedHandler>()
+            .HandleAsync(new MoveShopOrdersOnClientsMergedCommand(tenant, new ShopClientId(survivor), new ShopClientId(retired)), cancellationToken)
+            .ConfigureAwait(false);
+
+        var enrollments = await sp.GetRequiredService<MoveEnrollmentsOnClientsMergedHandler>()
+            .HandleAsync(new MoveEnrollmentsOnClientsMergedCommand(tenant, survivor, retired), cancellationToken)
+            .ConfigureAwait(false);
+
         _logger.LogInformation(
-            "Clients merged in tenant {TenantId}: {Bookings} booking(s), {Parts} roster part(s), {Memberships} membership(s), {Purchases} purchase(s), {Orders} order(s), {Payments} payment(s) and {Methods} card(s) on file moved from {RetiredClientId} to {SurvivorClientId}.",
-            tenant.Value, bookings.Moved, parts, memberships.Memberships, memberships.Purchases, payments.Orders, payments.Payments, payments.StoredMethods, retired, survivor);
+            "Clients merged in tenant {TenantId}: {Bookings} booking(s), {Parts} roster part(s), {Memberships} membership(s), {Purchases} purchase(s), {Orders} order(s), {Payments} payment(s), {Methods} card(s) on file, {ShopOrders} shop order(s) and {Enrollments} enrolment(s) ({Withdrawn} withdrawn as a duplicate) moved from {RetiredClientId} to {SurvivorClientId}.",
+            tenant.Value, bookings.Moved, parts, memberships.Memberships, memberships.Purchases, payments.Orders, payments.Payments, payments.StoredMethods, shopOrders, enrollments.Moved, enrollments.Withdrawn, retired, survivor);
     }
 
     private sealed record GuidValue(Guid Value);

@@ -14,6 +14,8 @@ public interface IOrderRepository
     // Status must not be filtered — it is what places the row on the axis (pending above «зараз», confirmed
     // and cancelled below).
     Task<IReadOnlyList<Order>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+    // #7486 — every order of one client in this tenant, any status: the merge step reads the retired client's rows fresh.
+    Task<IReadOnlyList<Order>> GetByClientAsync(TenantId tenantId, ShopClientId clientId, CancellationToken cancellationToken);
     Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task AddAsync(Order order, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);

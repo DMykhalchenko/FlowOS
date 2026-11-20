@@ -56,6 +56,18 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         _events.Add(new OrderIssued(TenantId, Id, now));
     }
 
+    // #7486 / DEC-277 item 5 — the host merged two clients: the order follows its buyer onto the survivor. Idempotent (a redelivery finds the
+    // client already moved). Only the buyer changes — status, lines, total and timestamps are untouched, whatever the order's state.
+    public void MoveToClient(ShopClientId newClientId, DateTimeOffset now)
+    {
+        if (ClientId == newClientId)
+            return;
+
+        var previous = ClientId;
+        ClientId = newClientId;
+        _events.Add(new OrderMovedOnClientMerge(TenantId, Id, previous, newClientId, now));
+    }
+
     public void Cancel(DateTimeOffset now)
     {
         if (Status == OrderStatus.Cancelled) return;

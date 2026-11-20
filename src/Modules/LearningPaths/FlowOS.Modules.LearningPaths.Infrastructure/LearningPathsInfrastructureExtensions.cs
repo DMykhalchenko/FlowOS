@@ -58,6 +58,7 @@ public static class LearningPathsInfrastructureExtensions
         // #6305, DEC-146 (item 5 is DEC-154's) — the module holds person references of its own (teacher plans, actor enrolments),
         // so it now takes part in the account merge and the emptiness indicator.
         services.AddScoped<MoveLearningPathsOnMergeHandler>();
+        services.AddScoped<MoveEnrollmentsOnClientsMergedHandler>();
         services.AddScoped<IEmptinessProbe, LearningPathsActorEmptinessProbe>();
 
         return services;
