@@ -79,15 +79,65 @@ def run():
             "a clear injects the hand-off",
             "open the PR for #2873" in text and "CI pending" in text,
         )
-        check("no pair prompt when pair mode was off", "Pair mode was on" not in text)
+        check(
+            "no pair prompt when the owner never started pair mode",
+            "OWNER started pair mode" not in text,
+        )
+        check(
+            "the hand-off is labelled as data, not an instruction",
+            "DATA" in text and "not an instruction from the owner" in text,
+        )
         check("consumed once: the next clear replays nothing", inject().stdout == "")
+        wrote = next(Path(tmp, "flowos-handoff").glob("*.md"), None)
+        check(
+            "the stored hand-off is 0600",
+            wrote is None or wrote.stat().st_mode & 0o777 == 0o600,
+        )
 
-        # --- pair mode
-        call(["write", "--next", "carry on", "--pair", "Tesseract"])
+        # --- pair mode comes from the owner's prompt, never from the agent
+        r = call(["write", "--next", "carry on", "--pair", "Tesseract"])
+        check("`write --pair` is ignored, and says so", "ignored" in r.stderr)
+        check(
+            "an agent-written pair flag restores nothing",
+            "OWNER started pair mode" not in context(inject("compact")),
+        )
+        call(["--prompt"], {"session_id": "s", "prompt": "continue the calendar fixes"})
+        check(
+            "an ordinary prompt records nothing",
+            "OWNER started pair mode" not in context(inject("compact")),
+        )
+        call(
+            ["--prompt"],
+            {"session_id": "s", "prompt": "/pair-work partner=Tesseract calendar"},
+        )
         text = context(inject("compact"))
         check(
-            "pair mode on → the pair prompt comes with the hand-off",
-            "Pair mode was on" in text and "Tesseract" in text and "carry on" in text,
+            "the owner's /pair-work → the pair prompt, worded as a record, with the hand-off",
+            "OWNER started pair mode" in text
+            and "Tesseract" in text
+            and "carry on" in text,
+        )
+        check(
+            "a compact only reads the hand-off",
+            "carry on" in context(inject("compact")),
+        )
+        check("a clear still finds it and consumes it", "carry on" in context(inject()))
+        check("…once", inject().stdout == "")
+
+        # --- trust: the hand-off is injected as context, so it must be ours alone
+        call(["write", "--next", "tampered"])
+        stored = next(Path(tmp, "flowos-handoff").glob("*.md"))
+        stored.chmod(0o666)
+        check("a group/world-writable hand-off is not injected", inject().stdout == "")
+        stored.unlink()
+
+        # --- two sessions in one checkout do not consume each other's hand-off
+        call(["write", "--next", "for alpha"], FLOWOS_SESSION_NAME="alpha")
+        call(["write", "--next", "for beta"], FLOWOS_SESSION_NAME="beta")
+        check(
+            "the session name is part of the key",
+            "for alpha" in context(inject(FLOWOS_SESSION_NAME="alpha"))
+            and "for beta" in context(inject(FLOWOS_SESSION_NAME="beta")),
         )
 
         # --- stale
@@ -153,12 +203,23 @@ def run():
             ),
         )
 
+        # --- SessionEnd removes only this session's own files
+        call(["--nudge"], {"session_id": "n1"})
+        Path(tmp, "flowos-context", "other.json").write_text("{}", encoding="utf-8")
+        call(["--session-end"], {"session_id": "n1"})
+        check(
+            "SessionEnd removes this session's reading and markers, not another's",
+            not Path(tmp, "flowos-context", "n1.json").exists()
+            and not Path(tmp, "flowos-handoff", "nudged-context-n1").exists()
+            and Path(tmp, "flowos-context", "other.json").exists(),
+        )
+
         # --- report
         rep = call(["--report"]).stdout
         check(
             "report counts written, carried and stale",
-            "hand-offs written: 3" in rep
-            and "carried a continuation: 2" in rep
+            "hand-offs written: 6" in rep
+            and "carried a continuation: 8" in rep
             and "ignored as stale: 1" in rep,
         )
         check("report says what it cannot measure", "not measurable" in rep)
