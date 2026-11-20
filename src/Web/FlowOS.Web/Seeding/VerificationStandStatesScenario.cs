@@ -77,12 +77,17 @@ internal sealed class VerificationStandStatesScenario : ISeedScenario
 
     private sealed record Spec(string Title, int DayOffset, int HourLocal, long? PriceKopecks, int Capacity, bool OwnHall);
 
+    // One hour for each of the six, never shared: a slot is found again by title only while it is upcoming, so once it has started the next boot creates it anew a few days further on,
+    // and two specs that share an hour (with the same instructor, or the same hall) meet on the same date sooner or later and the guard refuses the second (#11067: Tomorrow at 10:00
+    // landed on Venue at 10:00 and cut the rest of the scenario on every boot after it). The rest of the stand keeps 09:00 (the rented class) and 18:00 (the classes).
     private static readonly Spec Venue = new("Хатха · зал і ведуча · перевірка", 2, 10, null, HallCapacity, true);
-    private static readonly Spec Tomorrow = new("Хатха · завтра · перевірка", 1, 10, null, 10, false);
+    private static readonly Spec Tomorrow = new("Хатха · завтра · перевірка", 1, 8, null, 10, false);
     private static readonly Spec Paid = new("Хатха · оплачено · перевірка", 3, 11, PriceKopecks, 10, false);
-    private static readonly Spec Unpaid = new("Хатха · не оплачено · перевірка", 4, 11, PriceKopecks, 10, false);
+    private static readonly Spec Unpaid = new("Хатха · не оплачено · перевірка", 4, 16, PriceKopecks, 10, false);
     private static readonly Spec Waitlist = new("Хатха · черга · перевірка", 5, 12, PriceKopecks, 1, false);
     private static readonly Spec Moved = new("Хатха · перенесено · перевірка", 6, 14, null, 10, false);
+
+    internal static IReadOnlyList<int> SlotHoursLocal => [Venue.HourLocal, Tomorrow.HourLocal, Paid.HourLocal, Unpaid.HourLocal, Waitlist.HourLocal, Moved.HourLocal];
 
     private const string MarkTitle = "Хатха · відмітьте · перевірка";
     private const string VisitedEarlierTitle = "Хатха · відвідано · перевірка";
