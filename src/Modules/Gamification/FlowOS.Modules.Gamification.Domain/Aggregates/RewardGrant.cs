@@ -114,4 +114,14 @@ public sealed class RewardGrant : INullableTenantOwned, IHasDomainEvents
         SubjectId = survivor.Value;
         return true;
     }
+
+    // #7486 / DEC-277 item 5 — see Achievement.MoveClientOnMerge.
+    public bool MoveClientOnMerge(Guid retiredClientId, Guid survivorClientId)
+    {
+        if (SubjectKind != GamificationSubjectKind.Client || SubjectId != retiredClientId)
+            return false;
+
+        SubjectId = survivorClientId;
+        return true;
+    }
 }

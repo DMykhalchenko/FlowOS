@@ -75,4 +75,15 @@ public sealed class PointTransaction : INullableTenantOwned, IHasDomainEvents
         SubjectId = survivor.Value;
         return true;
     }
+
+    // #7486 / DEC-277 item 5 — see Achievement.MoveClientOnMerge. The ledger stays append-only: only whose entry it is changes, and the source stays what it was, so a
+    // reversal that names it still finds it.
+    public bool MoveClientOnMerge(Guid retiredClientId, Guid survivorClientId)
+    {
+        if (SubjectKind != GamificationSubjectKind.Client || SubjectId != retiredClientId)
+            return false;
+
+        SubjectId = survivorClientId;
+        return true;
+    }
 }
