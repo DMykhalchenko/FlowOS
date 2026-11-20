@@ -29,6 +29,10 @@
 - Trace IDs:
 - Design sources reviewed:
 
+## Found along the way
+
+<!-- A bug or tech debt you noticed while doing this task is either done in THIS PR or filed — never left in prose or in a TODO. Write `none`, or one bullet per finding: `in scope: <what, and where this PR does it>` or `filed: <owner/repo>#N`. A finding with neither is the defect (AGENTS.md → A task is finished by its PR). Leave this comment and nothing else and `flowos pr validate` asks you. -->
+
 ## Notes
 
 <!-- Optional: risks, rollback plan, follow-up work -->

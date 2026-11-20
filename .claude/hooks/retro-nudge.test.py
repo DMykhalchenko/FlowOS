@@ -61,10 +61,12 @@ def run():
             out.get("decision") == "block",
         )
         check(
-            "the block carries the three questions and the living file",
+            "the block carries the four questions (the fourth: found along the way) and the living file",
             "learned-gotchas.md" in out.get("reason", "")
             and "1." in out["reason"]
-            and "3." in out["reason"],
+            and "3." in out["reason"]
+            and "4." in out["reason"]
+            and "along the way" in out["reason"],
         )
         check("the second Stop passes", stop("b").stdout == "")
 

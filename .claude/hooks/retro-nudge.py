@@ -43,6 +43,8 @@ QUESTIONS = (
     "2. Which instruction (AGENTS.md / CLAUDE.md / a skill / a hook message) was missing, wrong or "
     "misleading?\n"
     "3. Which new pattern is worth keeping?\n"
+    "4. What did you notice along the way — a bug, tech debt, a flaky test — and is each one in scope here or "
+    "filed as an issue?\n"
     "Answer in a few lines, then act on each: a lesson about the repo → `.claude/rules/learned-gotchas.md` "
     "(symptom, cause, the check that proves it, date, who found it); a process or tooling gap → "
     "`gh issue create --repo DMykhalchenko/flowos-ops`; personal or in-flight state → the memory file. "

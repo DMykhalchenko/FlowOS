@@ -217,16 +217,22 @@ def wall_clock(file_path, ti):
         return None
     if any(skip.search(rel) for skip in skips):
         return None
-    if "old_string" in ti:  # Edit: what it adds minus what it replaces
-        added = _clock_reads(ti.get("new_string") or "", pattern)
-        removed = _clock_reads(ti.get("old_string") or "", pattern)
-        net = added - removed
-        if net > 0 and ti.get("replace_all"):
-            try:
-                with open(file_path, encoding="utf-8") as fh:
-                    net *= max(1, fh.read().count(ti.get("old_string") or "\0"))
-            except OSError:
-                pass
+    if "old_string" in ti:  # Edit: the whole file after the edit minus the file now
+        old_s, new_s = ti.get("old_string") or "", ti.get("new_string") or ""
+        try:
+            with open(file_path, encoding="utf-8") as fh:
+                text = fh.read()
+        except OSError:
+            text = None
+        if text is not None and old_s and old_s in text:
+            after = (
+                text.replace(old_s, new_s)
+                if ti.get("replace_all")
+                else text.replace(old_s, new_s, 1)
+            )
+            net = _clock_reads(after, pattern) - _clock_reads(text, pattern)
+        else:  # the file cannot be simulated: count the slices
+            net = _clock_reads(new_s, pattern) - _clock_reads(old_s, pattern)
     else:  # Write: the new content minus the file it overwrites
         try:
             with open(file_path, encoding="utf-8") as fh:
@@ -235,6 +241,71 @@ def wall_clock(file_path, ti):
             before = 0
         net = _clock_reads(ti.get("content") or "", pattern) - before
     return TIME.format(n=net, rel=rel) if net > 0 else None
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Tech debt found along the way is either done in the task or filed (flowos-ops#2887). A `TODO` / `FIXME` /
+# `HACK` / `Workaround:` comment that carries no issue reference is debt nobody tracks: the prose rule («a
+# discovered problem gets its own issue», AGENTS.md → A task is finished by its PR) had no check at all.
+# Only ADDED lines count — a pre-existing marker on a line the edit leaves alone is not this edit's debt.
+# ---------------------------------------------------------------------------------------------------------
+_DEBT_EXTENSIONS = (
+    ".cs",
+    ".razor",
+    ".py",
+    ".ps1",
+    ".sh",
+    ".js",
+    ".ts",
+    ".css",
+    ".yml",
+    ".yaml",
+)
+_DEBT_MARKER = re.compile(r"\b(?:TODO|FIXME|HACK)\b|\bWorkaround:")
+_COMMENT_OPENER = re.compile(r"//|/\*|#|<!--|@\*|^\s*\*")
+_ISSUE_REFERENCE = re.compile(r"(?:[A-Za-z0-9._-]+/[A-Za-z0-9._-]+)?#\d+")
+_DEBT_EXEMPT_PREFIXES = (
+    ".claude/hooks/flowos-edit-guard",
+)  # the guard's own text and tests name the markers
+
+DEBT = """🚫 a `TODO` / `FIXME` / `HACK` / `Workaround:` comment without an issue reference — tech debt that nobody tracks
+({rel}: `{line}`). Do it in THIS task, or file it first (`flowos issue create …`; `gh issue create --repo
+DMykhalchenko/flowos-ops` for tooling) and put `#N` (or `owner/repo#N`) on the line; the PR body's
+`## Found along the way` names each finding or says `none`. A marker that is genuinely not debt: add
+`flowos-guard:allow` to the edit."""
+
+
+def untracked_debt(file_path, ti):
+    """A message when the edit ADDS a debt marker line that carries no issue reference."""
+    if not file_path or "old_string" not in ti and "content" not in ti:
+        return None
+    if not file_path.lower().endswith(_DEBT_EXTENSIONS):
+        return None
+    root = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+    rel = os.path.relpath(file_path, root).replace("\\", "/")
+    if rel.startswith(_DEBT_EXEMPT_PREFIXES):
+        return None
+    if "old_string" in ti:
+        added = (ti.get("new_string") or "").split("\n")
+        before = {ln.strip() for ln in (ti.get("old_string") or "").split("\n")}
+    else:
+        added = (ti.get("content") or "").split("\n")
+        try:
+            with open(file_path, encoding="utf-8") as fh:
+                before = {ln.strip() for ln in fh.read().split("\n")}
+        except OSError:
+            before = set()
+    for line in added:
+        marker = _DEBT_MARKER.search(line)
+        if (
+            line.strip() in before  # a moved or re-indented line is not new debt
+            or not marker
+            or not _COMMENT_OPENER.search(line[: marker.start()])  # a word in a string
+            or _ISSUE_REFERENCE.search(line)
+        ):
+            continue
+        return DEBT.format(rel=rel, line=line.strip()[:100])
+    return None
 
 
 def check(file_path, content):
@@ -391,7 +462,11 @@ def main():
         return 0
 
     try:
-        message = check(file_path, content) or wall_clock(file_path, ti)
+        message = (
+            check(file_path, content)
+            or wall_clock(file_path, ti)
+            or untracked_debt(file_path, ti)
+        )
     except Exception:
         return 0  # a bug in the guard's own regexes must never block a legit edit
     if message:
