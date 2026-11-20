@@ -6,6 +6,7 @@ using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.CRM.Domain.Events;
 using FlowOS.Modules.Memberships.Application.Commands;
+using FlowOS.Modules.Payments.Application.Commands;
 using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using MembershipClientId = FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId;
@@ -14,7 +15,7 @@ namespace FlowOS.Web.Crm;
 
 // #7486 / DEC-277 item 5 — the host merged two clients of a space (CRM ClientsMerged): every row the other modules hold for the retired client
 // moves onto the survivor. Lives in the composition root because none of these modules may reference CRM. Layer 3a is Booking, Attendance and
-// Memberships; the modules that follow (Payments, Shop, Gamification, LearningPaths, Notifications) join in layer 3b.
+// Memberships; Payments joins in layer 3b, and Shop, Gamification, LearningPaths and Notifications follow it there.
 //
 // Each module's step is re-runnable (it reads the retired client's rows fresh), so a failure part-way is finished by the redelivery of the
 // same outbox row — at-least-once, ADR-0015 — and the steps share no transaction on purpose. The CRM record is already a tombstone by
@@ -65,9 +66,13 @@ public sealed class ClientsMergedMoveRowsHandler : IOutboxEventHandler
             .HandleAsync(new MoveMembershipsOnClientsMergedCommand(tenant, new MembershipClientId(survivor), new MembershipClientId(retired)), cancellationToken)
             .ConfigureAwait(false);
 
+        var payments = await sp.GetRequiredService<RepointPaymentRecordsOnClientsMergedHandler>()
+            .HandleAsync(new RepointPaymentRecordsOnClientsMergedCommand(tenant, survivor, retired), cancellationToken)
+            .ConfigureAwait(false);
+
         _logger.LogInformation(
-            "Clients merged in tenant {TenantId}: {Bookings} booking(s), {Parts} roster part(s), {Memberships} membership(s) and {Purchases} purchase(s) moved from {RetiredClientId} to {SurvivorClientId}.",
-            tenant.Value, bookings.Moved, parts, memberships.Memberships, memberships.Purchases, retired, survivor);
+            "Clients merged in tenant {TenantId}: {Bookings} booking(s), {Parts} roster part(s), {Memberships} membership(s), {Purchases} purchase(s), {Orders} order(s), {Payments} payment(s) and {Methods} card(s) on file moved from {RetiredClientId} to {SurvivorClientId}.",
+            tenant.Value, bookings.Moved, parts, memberships.Memberships, memberships.Purchases, payments.Orders, payments.Payments, payments.StoredMethods, retired, survivor);
     }
 
     private sealed record GuidValue(Guid Value);

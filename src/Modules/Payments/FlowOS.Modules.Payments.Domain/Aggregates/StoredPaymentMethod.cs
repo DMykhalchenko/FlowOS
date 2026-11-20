@@ -79,6 +79,19 @@ public sealed class StoredPaymentMethod : ITenantOwned, IHasDomainEvents
         _events.Add(new StoredPaymentMethodRevoked(TenantId, Id, ClientId, Provider, now));
     }
 
+    // #7486 / DEC-277 item 5 — the host merged two clients: the card on file follows its person onto the survivor. Idempotent (a redelivery finds
+    // ClientId already moved). Only the owner changes — token, hash, mask and status are untouched; whether the survivor already holds the same
+    // active card is the caller's question (the filtered unique index would refuse a second active row), answered by Revoke before the move.
+    public void RepointClientOnMerge(PaymentClientId newClientId, DateTimeOffset now)
+    {
+        if (ClientId == newClientId)
+            return;
+
+        var previous = ClientId;
+        ClientId = newClientId;
+        _events.Add(new StoredPaymentMethodClientRepointedOnMerge(TenantId, Id, previous, newClientId, now));
+    }
+
     // GDPR ERASURE (#2369, DEC-067). Revoking a method stops it being CHARGED; it does not stop the
     // ciphertext being HELD. Those are different promises, and only the second is what a person asks for
     // when they ask to be erased.
