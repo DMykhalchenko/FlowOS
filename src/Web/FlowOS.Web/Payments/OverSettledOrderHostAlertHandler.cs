@@ -51,6 +51,7 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
     private readonly ITenantHostResolver _hostResolver;
     private readonly RequestNotificationHandler _requestNotification;
     private readonly IClientRepository _clients;
+    private readonly OverSettledOrderActionItemWriter _actionItems;
     private readonly ILogger _logger;
 
     protected OverSettledOrderHostAlertHandler(
@@ -59,6 +60,7 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
         ITenantHostResolver hostResolver,
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
+        OverSettledOrderActionItemWriter actionItems,
         ILogger logger)
     {
         _payments = payments;
@@ -66,6 +68,7 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
         _hostResolver = hostResolver;
         _requestNotification = requestNotification;
         _clients = clients;
+        _actionItems = actionItems;
         _logger = logger;
     }
 
@@ -112,6 +115,9 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
         if (remaining >= 0)
             return;
 
+        // #10937 H6 — the row of «Потребує дії» comes first and needs no host actor: it is the space's, and it is what stays after the notification is read.
+        await _actionItems.EnsureOpenAsync(tenantId, order.Id.Value, cancellationToken).ConfigureAwait(false);
+
         var actorId = await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (actorId is null)
         {
@@ -156,7 +162,7 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
         }
 
         // #10905 — the same silence prod 19.11 showed for a refund owed, on the over-settled alert: a studio holding money it must give back and
-        // told through no channel. There is no action item for over-settlement, so this line is the only trace; it pages through FlowOSProdAppErrors.
+        // told through no channel. The action item of the order (#10937 H6) is the other trace; this line pages through FlowOSProdAppErrors for the case where no channel reached anyone.
         if (reached == 0)
         {
             _logger.LogError(

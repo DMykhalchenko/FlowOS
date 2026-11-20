@@ -15,7 +15,7 @@ public static class ActionItemPresentation
     public static string Icon(ActionItemType type) => type switch
     {
         ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked => "check",
-        ActionItemType.RefundOwed => "refund",
+        ActionItemType.RefundOwed or ActionItemType.OverSettled => "refund",
         ActionItemType.TakeSeat => "spots",
         ActionItemType.HallRentalRequest => "room",
         ActionItemType.SlotHostingRequest => "schedule",
@@ -34,7 +34,7 @@ public static class ActionItemPresentation
     public static string Tone(ActionItemDto item, DateTimeOffset now) => item.Type switch
     {
         ActionItemType.TakeSeat => ToneOffer,
-        ActionItemType.ClassPlace or ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked or ActionItemType.MovedClass or ActionItemType.LeaderNeeded or ActionItemType.AlarmUnended => ToneUrgent,
+        ActionItemType.ClassPlace or ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked or ActionItemType.MovedClass or ActionItemType.LeaderNeeded or ActionItemType.AlarmUnended or ActionItemType.OverSettled => ToneUrgent,
         _ when item.DeadlineUtc is { } deadline && deadline - now < TimeSpan.FromDays(1) => ToneUrgent,
         _ => ToneNeutral,
     };
@@ -44,6 +44,7 @@ public static class ActionItemPresentation
     {
         ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked => "Actual.Actions.Verb.Mark",
         ActionItemType.RefundOwed => "Actual.Actions.Verb.Refund",
+        ActionItemType.OverSettled => "Actual.Actions.Verb.Record",
         ActionItemType.TakeSeat => "Actual.Actions.Verb.TakeSeat",
         ActionItemType.PaymentAwaiting => "Actual.Actions.Verb.Remind",
         ActionItemType.HallRentalRequest => "Actual.Actions.Verb.Confirm",
@@ -63,7 +64,7 @@ public static class ActionItemPresentation
     public static string DoneKey(ActionItemDto item) => item.Type switch
     {
         ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked => "MyNotifications.Action.DoneMark",
-        ActionItemType.RefundOwed => "MyNotifications.Action.DoneRefund",
+        ActionItemType.RefundOwed or ActionItemType.OverSettled => "MyNotifications.Action.DoneRefund",
         ActionItemType.TakeSeat => "MyNotifications.Action.DoneTakeSeat",
         ActionItemType.HallRentalRequest or ActionItemType.SlotHostingRequest => "MyNotifications.Action.DoneConfirm",
         ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest => "MyNotifications.Action.DoneReply",

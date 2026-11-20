@@ -1,0 +1,46 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Practitioner
+@inject IHostPaymentClient PaymentClient
+@inject ILogger<OverSettledSheet> Logger
+
+@* #10937 H6 (board ActualHostOverpaid) — the sheet of a «Потребує дії» row for an over-settled order: the row names the order only by id, so this loads its credit and hands it to the payments
+   cell's own CreditDetail («Записати повернення»). An order that holds no excess any more (the refund was recorded in the meantime) has nothing to ask: the page takes the row off. *@
+@if (_credit is { } credit)
+{
+    <CreditDetail Credit="credit" TenantId="TenantId" OnClose="OnClose" OnRefunded="OnRecorded" />
+}
+
+@code {
+    private CreditFeedItem? _credit;
+
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    [Parameter, EditorRequired] public Guid OrderId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The return was recorded, or the order holds no excess any more: the page drops the row.</summary>
+    [Parameter] public EventCallback OnRecorded { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var credits = await PaymentClient.GetOverSettledAsync(TenantId, CancellationToken.None);
+            var credit = credits.FirstOrDefault(c => c.OrderId == OrderId);
+            if (credit is null)
+            {
+                await OnRecorded.InvokeAsync();
+                return;
+            }
+
+            _credit = new CreditFeedItem(credit);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading the credit of order {OrderId} for its sheet failed", OrderId);
+            await OnClose.InvokeAsync();
+        }
+    }
+}

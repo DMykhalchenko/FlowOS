@@ -16,8 +16,9 @@ public sealed class OverSettledOrderOnPosChargeCompletedHandler : OverSettledOrd
         ITenantHostResolver hostResolver,
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
+        OverSettledOrderActionItemWriter actionItems,
         ILogger<OverSettledOrderOnPosChargeCompletedHandler> logger)
-        : base(payments, orders, hostResolver, requestNotification, clients, logger)
+        : base(payments, orders, hostResolver, requestNotification, clients, actionItems, logger)
     {
     }
 

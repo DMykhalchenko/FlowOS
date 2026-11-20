@@ -68,4 +68,9 @@ public enum ActionItemType
     // (WalkInAdmissionClient) and there is no automatic rollback, because money may already be involved. Opened by the clock, closed by the mark, by the booking being cancelled, or by the
     // lapse of its deadline (the end of the class). Addressed to the space; the subject is the BOOKING. Appended — the type is persisted.
     WalkInUnmarked,
+
+    // «Вечірня віньяса · Оксана Т. · переплата 300 ₴ · Записати» (#10937 H6, owner 2026-11-20, board ActualHostOverpaid): an order the studio has settled TWICE — its balance is below zero and the
+    // difference is money the studio holds and has to give back. Opened by the settlement that tips the order negative (the same handlers that tell the host by notification), closed when the
+    // difference is recorded as a refund and the balance reads zero again. Addressed to the space; the subject is the ORDER. No deadline: nothing lapses, the money waits. Appended — the type is persisted.
+    OverSettled,
 }

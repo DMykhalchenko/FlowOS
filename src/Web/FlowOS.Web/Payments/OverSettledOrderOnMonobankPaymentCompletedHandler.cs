@@ -16,8 +16,9 @@ public sealed class OverSettledOrderOnMonobankPaymentCompletedHandler : OverSett
         ITenantHostResolver hostResolver,
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
+        OverSettledOrderActionItemWriter actionItems,
         ILogger<OverSettledOrderOnMonobankPaymentCompletedHandler> logger)
-        : base(payments, orders, hostResolver, requestNotification, clients, logger)
+        : base(payments, orders, hostResolver, requestNotification, clients, actionItems, logger)
     {
     }
 

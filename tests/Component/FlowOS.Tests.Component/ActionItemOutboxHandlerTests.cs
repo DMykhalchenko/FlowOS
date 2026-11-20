@@ -10,10 +10,13 @@ using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Notifications.ActionItems;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 using Xunit;
 using AttendanceSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -251,6 +254,44 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         await SendAsync(new PaymentRefundOwedActionItemHandler(Create(), _time), new PaymentRefundOwed(Studio, payment, "order-1", "payment.late_settlement_after_failure", Now));
 
         Assert.Single(await AllAsync());
+    }
+
+    // #10937 H6 (board ActualHostOverpaid) — an over-settled order's item closes when the LEDGER of the order reads zero again, not because a refund happened: a refund of only part of the
+    // excess leaves it open, the refund that brings the balance back closes it.
+    [Fact]
+    public async Task AnOverSettledOrdersItem_ClosesOnlyWhenTheRecordedRefundsBringTheBalanceBackToZero()
+    {
+        var order = Order.Create(Studio, ConnectionOwner.Studio(Studio), PaymentClientId.ForCrmClient(Guid.NewGuid()), "booking-1", 50000, "Yoga class", Now);
+        Payment Cash()
+        {
+            var payment = Payment.Create(Studio, order.Id, PaymentClientId.ForCrmClient(Guid.NewGuid()), Guid.NewGuid().ToString(), 50000, "Yoga class", SettlementKind.Cash);
+            payment.Accept("cash", Now);
+            return payment;
+        }
+
+        var first = Cash();
+        var second = Cash();
+        var partial = Payment.CreateRecordedRefund(Studio, order.Id, second, 20000, "ref-1", "returned_by_host", "actor", Now);
+        var rest = Payment.CreateRecordedRefund(Studio, order.Id, second, 30000, "ref-2", "returned_by_host", "actor", Now);
+
+        var orders = Substitute.For<IOrderRepository>();
+        orders.FindAsync(order.Id, Studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Order?>(order));
+        var payments = Substitute.For<IPaymentRepository>();
+        payments.FindAsync(partial.Id, Studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Payment?>(partial));
+        payments.FindAsync(rest.Id, Studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Payment?>(rest));
+        var handler = new PaymentRefundConfirmedOverSettledActionItemHandler(payments, orders, Resolve(), _time);
+
+        await Create().HandleAsync(
+            new CreateActionItemCommand(Studio, ActionItemRecipient.ForSpace(Studio), ActionItemType.OverSettled, ActionItemSubjectKind.Order, order.Id.Value, Now, null, null, Now),
+            CancellationToken.None);
+
+        payments.GetByOrderAsync(order.Id, Studio, Arg.Any<CancellationToken>()).Returns([first, second, partial]);
+        await SendAsync(handler, new PaymentRefundConfirmed(Studio, partial.Id, "ref-1", second.Id, Now));
+        Assert.True(Assert.Single(await AllAsync()).IsOpen);
+
+        payments.GetByOrderAsync(order.Id, Studio, Arg.Any<CancellationToken>()).Returns([first, second, partial, rest]);
+        await SendAsync(handler, new PaymentRefundConfirmed(Studio, rest.Id, "ref-2", second.Id, Now));
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
     }
 
     private static WaitlistPromoted Promoted(BookingClientId client, BookingSlotId slot, DateTimeOffset until) =>

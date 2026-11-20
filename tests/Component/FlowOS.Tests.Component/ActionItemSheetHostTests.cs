@@ -37,6 +37,28 @@ public sealed class ActionItemSheetHostTests : FlowOSTestContext
     }
 
     // Bug #10301 — a refund owed after a cancelled class resolves to a slot through its payment's booking, and used to open that (cancelled) class, which has no refund on it.
+    // #10937 H6 (board ActualHostOverpaid) — an over-settled order of a booking leads to its class, and opens the credit sheet, never the class.
+    [Fact]
+    public void AnOverSettledOrder_OpensTheCreditSheet_EvenThoughItsOrderLeadsToAClass()
+    {
+        var withStudio = Row(ActionItemType.OverSettled, ActionItemSubjectKind.Order, Guid.NewGuid(), tenantId: Guid.NewGuid());
+
+        Assert.Equal(ActionItemSheetKind.OverSettled, ActionItemSheets.KindOf(withStudio));
+        Assert.True(withStudio.IsControl);
+        Assert.True((withStudio with { SlotId = null }).IsControl);
+    }
+
+    [Fact]
+    public void AnOverSettledOrder_IsRecordedWithAVerb_ATone_AndADoneWord_OfItsOwn()
+    {
+        var item = Row(ActionItemType.OverSettled, ActionItemSubjectKind.Order, null, tenantId: Guid.NewGuid()).Item;
+
+        Assert.Equal("Actual.Actions.Verb.Record", ActionItemPresentation.VerbKey(item));
+        Assert.Equal("MyNotifications.Action.DoneRefund", ActionItemPresentation.DoneKey(item));
+        Assert.Equal(ActionItemPresentation.ToneUrgent, ActionItemPresentation.Tone(item, Now));
+        Assert.Equal("refund", ActionItemPresentation.Icon(item.Type));
+    }
+
     [Fact]
     public void ARefundOwed_OpensTheRefundSheet_EvenThoughItsPaymentLeadsToAClass()
     {

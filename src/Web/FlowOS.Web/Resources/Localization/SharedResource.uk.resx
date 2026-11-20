@@ -5384,4 +5384,10 @@ Email: {Email}
   <data name="Notifications.Types.Mandatory" xml:space="preserve">
     <value>обовʼязкове</value>
   </data>
+  <data name="Actual.Actions.Verb.Record" xml:space="preserve">
+    <value>Записати</value>
+  </data>
+  <data name="Actual.Actions.Overpaid" xml:space="preserve">
+    <value>переплата {0}</value>
+  </data>
 </root>
