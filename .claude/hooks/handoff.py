@@ -262,7 +262,14 @@ def read_handoff():
 def record_pair(payload):
     """UserPromptSubmit: remember pair mode from the owner's own `/pair-work` prompt."""
     prompt = payload.get("prompt")
-    if not isinstance(prompt, str) or not re.match(r"^\s*/pair-work\b", prompt):
+    if (
+        not isinstance(prompt, str)
+        or any(
+            m in prompt
+            for m in ("<task-notification", "SYSTEM NOTIFICATION", "<event>")
+        )
+        or not re.match(r"^\s*/pair-work\b", prompt)
+    ):
         return 0
     partner = re.search(r"\bpartner=(\S+)", prompt)
     d = _private_dir()

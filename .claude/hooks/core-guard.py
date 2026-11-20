@@ -10,8 +10,9 @@ The protected core is `AGENTS.md`, `CLAUDE.md`, `.claude/skills/**`, `.claude/ag
   --bash-gate PreToolUse(Bash). The same verdict for a write through Bash by a literal path
               (`sed -i`, `tee`, a redirect, `cp`/`mv` INTO a core file, a python/PowerShell write).
               Heuristic, stated as one: a path assembled at run time is not seen.
-  --prompt    UserPromptSubmit. The grant: a real user prompt with a line starting `core-edit:ok` (a
-              quoted or mid-sentence mention does not count) opens the core
+  --prompt    UserPromptSubmit. The grant: a user prompt with a line starting `core-edit:ok` (a
+              quoted or mid-sentence mention does not count; a harness notification turn, which also
+              reaches this event, never counts) opens the core
               for this session (4 hours), `core-edit:off` closes it. Only the user's own message
               reaches this event, so an agent cannot grant itself the edit the way it could set an
               environment variable.
@@ -186,9 +187,20 @@ def bash_main(payload, root):
     return 2
 
 
+# Markers of a harness-injected turn (a background-task or Monitor notification). Measured 2026-11-20,
+# Claude Code 2.1.318 (flowos-ops#2886): such turns DO reach UserPromptSubmit, so «only the user's own message
+# gets here» is false — and a Monitor event carries peer-controlled text at the start of its lines. A prompt
+# that wears the wrapper is never a grant or a revoke; unknown is not a yes.
+_HARNESS_TURN = ("<task-notification", "SYSTEM NOTIFICATION", "<event>")
+
+
+def harness_turn(text):
+    return any(marker in text for marker in _HARNESS_TURN)
+
+
 def prompt_main(payload):
     text = payload.get("prompt")
-    if not isinstance(text, str):
+    if not isinstance(text, str) or harness_turn(text):
         return 0
     session = str(payload.get("session_id") or "")
     path = state_path(session)
