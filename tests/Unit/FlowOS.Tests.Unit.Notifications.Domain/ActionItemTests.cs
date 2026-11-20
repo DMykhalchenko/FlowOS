@@ -33,6 +33,34 @@ public sealed class ActionItemTests
         Assert.Null(item.ClosedAtUtc);
     }
 
+    // D52-T1 (#11005): how an item was closed is stored with the closing, never changed by a later close, and the default for what the world did.
+    [Fact]
+    public void Resolve_StoresWhoClosedIt_AndALaterCloseChangesNothing()
+    {
+        var byPerson = Item();
+        var byEvent = Item();
+
+        Assert.Equal(ActionItemClosedBy.Event, byEvent.ClosedBy);
+        Assert.True(byPerson.Resolve(Now, ActionItemClosedBy.Person));
+        Assert.True(byEvent.Resolve(Now));
+
+        Assert.Equal(ActionItemClosedBy.Person, byPerson.ClosedBy);
+        Assert.Equal(ActionItemClosedBy.Event, byEvent.ClosedBy);
+        Assert.False(byPerson.Resolve(Now.AddHours(1)));
+        Assert.Equal(ActionItemClosedBy.Person, byPerson.ClosedBy);
+    }
+
+    [Fact]
+    public void CloseAsExpired_StoresWhoClosedIt()
+    {
+        var item = Item();
+
+        Assert.True(item.CloseAsExpired(Now, ActionItemClosedBy.Person));
+
+        Assert.Equal(ActionItemStatus.Expired, item.Status);
+        Assert.Equal(ActionItemClosedBy.Person, item.ClosedBy);
+    }
+
     [Fact]
     public void Create_AcceptsAPersonWithNoStudio()
     {

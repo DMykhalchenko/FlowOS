@@ -4,6 +4,8 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Application.AirAlarm;
 using FlowOS.Modules.Integrations.Domain.Enums;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Platform.Application.Tenants;
 
 namespace FlowOS.Web.Integrations;
@@ -88,6 +90,12 @@ public sealed class SpaceAlarmSourceClient(IServiceScopeFactory scopeFactory) : 
 
         var name = await NameOfAsync(services, actorId, cancellationToken).ConfigureAwait(false);
         await services.GetRequiredService<EndSpaceAlarmHandler>().HandleAsync(new EndSpaceAlarmCommand(tenantId, name), cancellationToken).ConfigureAwait(false);
+
+        // D52-T1 (#11005): the host ended it, and the closed row says so — «Тривогу завершено», not «Відбій надійшов». The alarm is ended FIRST: the sweeper opens the item again for a space still in an alarm, so closing
+        // it before would bring it back. If the sweeper closes it in the moment between the two calls it reads as the all-clear, which is also true.
+        await services.GetRequiredService<ResolveActionItemsHandler>().HandleAsync(
+            new ResolveActionItemsCommand(ActionItemType.AlarmUnended, ActionItemSubjectKind.Space, tenantId.Value, services.GetRequiredService<TimeProvider>().GetUtcNow(), ClosedBy: ActionItemClosedBy.Person),
+            cancellationToken).ConfigureAwait(false);
         return true;
     }
 

@@ -28,7 +28,7 @@ public sealed class DismissActionItemHandler
             return false;
 
         return await _resolve
-            .HandleAsync(new ResolveActionItemsCommand(item.Type, item.SubjectKind, item.SubjectId, command.Now, AsExpired: true), cancellationToken)
+            .HandleAsync(new ResolveActionItemsCommand(item.Type, item.SubjectKind, item.SubjectId, command.Now, AsExpired: true, ClosedBy: ActionItemClosedBy.Person), cancellationToken)
             .ConfigureAwait(false) > 0;
     }
 }

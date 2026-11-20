@@ -4850,11 +4850,20 @@ Email: {Email}
   <data name="MyNotifications.Action.DoneLeaderChanged" xml:space="preserve">
     <value>розглянуто</value>
   </data>
-  <data name="MyNotifications.Action.DoneAlarm" xml:space="preserve">
-    <value>тривога минула</value>
-  </data>
   <data name="MyNotifications.Action.AlarmFrom" xml:space="preserve">
     <value>тривога з {0}</value>
+  </data>
+  <data name="MyNotifications.Action.DoneAlarmEnded" xml:space="preserve">
+    <value>тривогу завершено</value>
+  </data>
+  <data name="MyNotifications.Action.DoneAlarmClear" xml:space="preserve">
+    <value>відбій надійшов</value>
+  </data>
+  <data name="MyNotifications.Action.DoneExpired" xml:space="preserve">
+    <value>час минув</value>
+  </data>
+  <data name="MyNotifications.Action.DoneDismissed" xml:space="preserve">
+    <value>прибрано</value>
   </data>
   <data name="MyNotifications.Action.DoneOther" xml:space="preserve">
     <value>виконано</value>
