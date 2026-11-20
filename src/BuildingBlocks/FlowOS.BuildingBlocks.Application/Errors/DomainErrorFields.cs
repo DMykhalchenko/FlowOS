@@ -279,6 +279,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Crm.MarketingConsentVersionInvalid] = Names.General,
         [DomainErrorCodes.Crm.MarketingConsentChannelInvalid] = Names.General,
         [DomainErrorCodes.Crm.ClientDuplicate] = Names.Email,
+        [DomainErrorCodes.Crm.ClientPhoneDuplicate] = Names.Phone,
         [DomainErrorCodes.Crm.ImportPhoneExists] = Names.General,
         [DomainErrorCodes.Crm.ImportEmailExists] = Names.General,
         [DomainErrorCodes.Crm.ImportTooManyRows] = Names.General,

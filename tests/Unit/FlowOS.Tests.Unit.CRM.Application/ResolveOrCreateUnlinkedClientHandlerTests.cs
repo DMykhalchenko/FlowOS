@@ -107,16 +107,15 @@ public sealed class ResolveOrCreateUnlinkedClientHandlerTests
         var duplicateEntry = new ResolveOrCreateUnlinkedClientCommand(Tenant, "Олена", "Коваль", "+380501234567", GdprConsentGiven: true);
 
         var studioTypedDuplicateOne = await handler.HandleAsync(duplicateEntry, CancellationToken.None);
-        // Simulate a second, studio-entered record sharing the same phone by creating one directly.
-        var studioTypedDuplicateTwo = await new CreateClientHandler(clients).HandleAsync(
-            new CreateClientCommand(Tenant, "Олена", "Коваль", null, "+380501234567", GdprConsentGiven: true),
-            CancellationToken.None);
-        Assert.NotEqual(studioTypedDuplicateOne.Value, studioTypedDuplicateTwo.Id);
+        // A second record sharing the phone, as already stored before the host's phone rule (#7486) — made directly, because the create handler now refuses it.
+        var studioTypedDuplicateTwo = FlowOS.Modules.CRM.Domain.Aggregates.Client.Create(Tenant, "Олена", "Коваль", null, "+380501234567", gdprConsentGiven: true);
+        await clients.AddAsync(studioTypedDuplicateTwo, CancellationToken.None);
+        Assert.NotEqual(studioTypedDuplicateOne.Value, studioTypedDuplicateTwo.Id.Value);
 
         var resolved = await handler.HandleAsync(duplicateEntry, CancellationToken.None);
 
         Assert.NotEqual(studioTypedDuplicateOne, resolved);
-        Assert.NotEqual(studioTypedDuplicateTwo.Id, resolved.Value);
+        Assert.NotEqual(studioTypedDuplicateTwo.Id, resolved);
     }
 
     // DEC-282 item 5 / DEC-133 — «Записатися без облікового запису»: the phone was typed and nothing proved it, so the
