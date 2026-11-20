@@ -100,7 +100,7 @@
     }
     else if (FollowerViewShown)
     {
-        @* DEC-377 / #8350, behind Release.Calendar.FollowerDetail — a person who only FOLLOWS this class is shown the public view the board EventFollower draws, and nothing the
+        @* DEC-377 / #8350, a person who only FOLLOWS this class is shown the public view the board EventFollower draws, and nothing the
            old body would add (a count of the booked, a roster): EventAccess gave a follow `Public` fields only. Every other relation still reads the body below. *@
         <PageTitle>@_model.Title</PageTitle>
         <EventFollowerView Title="@_model.Title"
@@ -123,7 +123,7 @@
     }
     else if (OwnerViewShown)
     {
-        @* DEC-377 / #8350, behind Release.Calendar.FollowerDetail — the host of this space who LEADS the class herself is shown the one detail the board EventOwnerLeads draws: the leader's set
+        @* DEC-377 / #8350, the host of this space who LEADS the class herself is shown the one detail the board EventOwnerLeads draws: the leader's set
            (the booked list with the students' notes) united with the space's (the sum). Read through EventAccess and the roster the roster client composed for exactly that role. A step of the sheet
            (writing to the booked, editing, adding a booking, cancelling the class) has the old body to itself and this view comes back when it is left. *@
         <PageTitle>@_model.Title</PageTitle>
@@ -1722,7 +1722,7 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    // DEC-377 / #8350 — the viewer's ONLY relation to this class is a follow (and Release.Calendar.FollowerDetail is on): the body is the public view. `_followedIsTeacher` says who
+    // DEC-377 / #8350 — the viewer's ONLY relation to this class is a follow : the body is the public view. `_followedIsTeacher` says who
     // the follow is of — the teacher when the viewer follows them, otherwise the space — so «Не стежити» stops the follow that put the class here.
     private bool _followerView;
     private bool _followedIsTeacher;
@@ -2800,7 +2800,7 @@ else if (payOptions.Length == 1)
             var leadsOwnClass = false;
             var ownsSpaceNotLeading = false;
             FlowOS.Web.Scheduling.EventAccessResult? accessResult = null;
-            if (model is not null && _actor is { } viewerForAccess && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarFollowerDetail))
+            if (model is not null && _actor is { } viewerForAccess)
             {
                 var access = await EventAccessClient.GetAsync(viewerForAccess, SlotId, CancellationToken.None);
                 accessResult = access;
@@ -2883,10 +2883,9 @@ else if (payOptions.Length == 1)
             }
 
             // #10655 (board EventTeacher, DEC-377) — the leader of a class in a space she does NOT host gets the owner view in its leader's form: the roster client answers role Leader for exactly her
-            // and null for anyone else, so a refusal leaves the old body. Behind the same flag as the other relation bodies; the host (whose roster is asked above) is not asked twice.
+            // and null for anyone else, so a refusal leaves the old body. the host (whose roster is asked above) is not asked twice.
             _ownerLeaderOnly = false;
-            if (_ownerRoster is null && !_canEdit && model is { TenantId: not null } leaderModel && _actor is { } leaderRosterViewer && leaderModel.InstructorActorId == leaderRosterViewer.Value
-                && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarFollowerDetail))
+            if (_ownerRoster is null && !_canEdit && model is { TenantId: not null } leaderModel && _actor is { } leaderRosterViewer && leaderModel.InstructorActorId == leaderRosterViewer.Value)
             {
                 var leaderRoster = await RosterClient.GetAsync(leaderModel.TenantId.Value, SlotId, leaderRosterViewer, CancellationToken.None);
                 if (gen != _gen) return; // a newer load superseded this one

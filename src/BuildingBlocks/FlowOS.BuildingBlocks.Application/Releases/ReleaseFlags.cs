@@ -102,17 +102,6 @@ public static class ReleaseFlags
         purpose: "Tell the booked when a class's time, place or price changes (#8129): in-app + mandatory e-mail. On at staging (mail to the sink); dark in "
             + "production until the owner has read the letter on staging and says so.");
 
-    /// <summary>The detail of a class the person only FOLLOWS (board EventFollower, DEC-377 / #8350): the public view — time, place, who leads, «Є місця» with no count and no names, price —
-    /// instead of the detail of a class they could book as a stranger, read through EventAccess. It is the first screen to be drawn from the stored person · occurrence relation, and the rest
-    /// of the detail (the owner's combinations, the student's) follows it, so it merges dark: a half-moved detail must never replace the one a person reads today. Flipped on by the owner once
-    /// the detail reads every relation through EventAccess and is verified on staging with the real action; the old per-role branches of the detail are then deleted with this flag.</summary>
-    public static readonly ReleaseFlag CalendarFollowerDetail = new(
-        name: "Release.Calendar.FollowerDetail",
-        owner: "DMykhalchenko",
-        removalDeadline: new DateOnly(2027, 1, 31),
-        purpose: "The class detail for a follower by the board EventFollower, read through EventAccess (#8350, DEC-377). Dark until the detail reads every relation through "
-            + "EventAccess and is verified on staging; then the old per-role branches of EventDetail go with the flag.");
-
     /// <summary>The class detail of a student who has not booked it (board Detail, #8254): a sheet body — hero with the space chip, the class name in the serif with its day · time · hall line, the strip
     /// of three (places · price · format), the teacher and space rows, the place's conditions, what is near, and the cancellation line — in place of the page-shaped body with a label table. It changes
     /// what every not-booked student reads, so it merges dark and the owner flips it once the zones match the board on staging; the old not-booked body is deleted with this flag.</summary>
@@ -314,5 +303,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The real air-alarm source: the platform poll of the provider, the held region state, then the space binding and the Scheduling consumer (#10378, DEC-409). Dark until the token is issued and the poll is read against the real provider.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarFollowerDetail, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, CalendarStudentDetail, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource];
 }
