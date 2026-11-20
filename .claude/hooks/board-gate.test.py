@@ -301,7 +301,9 @@ def run():
     root2 = "/nonexistent"
     cmd = "flowos issue finish 8412 --body-file {f}"
     with tempfile.TemporaryDirectory() as tmp:
-        bg.changed_ui_files = lambda cwd, base="main": [f"{WEB}/SettingsPage.razor"]
+        bg.changed_ui_files = lambda cwd, base="main", head="HEAD": [
+            f"{WEB}/SettingsPage.razor"
+        ]
         bg.surface_of = lambda root, f, content="": (["/settings"], "SettingsPage")
         bg.fetch_table = lambda cwd: {"/settings": "совпадает", "/me/feed": "—"}
 
@@ -310,7 +312,7 @@ def run():
             with open(f, "w", encoding="utf-8") as fh:
                 fh.write(body)
             if files is not None:
-                bg.changed_ui_files = lambda cwd, base="main": files
+                bg.changed_ui_files = lambda cwd, base="main", head="HEAD": files
             c = cmd.format(f=f)
             return bg.pr_verdict(root2, tmp, c, bg.pr_command(c))
 
@@ -328,7 +330,9 @@ def run():
             == "task/layer-4",
         )
         seen = []
-        bg.changed_ui_files = lambda cwd, base="main": seen.append(base) or []
+        bg.changed_ui_files = lambda cwd, base="main", head="HEAD": (
+            seen.append(base) or []
+        )
         stacked = os.path.join(tmp, "stacked.md")
         with open(stacked, "w", encoding="utf-8") as fh:
             fh.write("## Summary\nx\n")
@@ -338,7 +342,38 @@ def run():
             "PR gate: diff is taken against the PR's own --base",
             seen == ["task/layer-4"],
         )
-        bg.changed_ui_files = lambda cwd, base="main": [f"{WEB}/SettingsPage.razor"]
+        check(
+            "head_of: no --branch → HEAD",
+            bg.head_of(["flowos", "pr", "open"]) == "HEAD",
+        )
+        check(
+            "head_of: --branch X and --branch=X → X",
+            bg.head_of(["flowos", "pr", "open", "--branch", "docs/x"]) == "docs/x"
+            and bg.head_of(["flowos", "pr", "open", "--branch=docs/x"]) == "docs/x",
+        )
+        heads = []
+        bg.changed_ui_files = lambda cwd, base="main", head="HEAD": (
+            heads.append(head) or []
+        )
+        c3 = f"flowos pr open --branch docs/canvas-x --body-file {stacked}"
+        bg.pr_verdict(root2, tmp, c3, bg.pr_command(c3))
+        check(
+            "PR gate: the diff is the PR's --branch, not the checked-out one (#2868)",
+            heads == ["docs/canvas-x"],
+        )
+        bg.changed_ui_files = lambda cwd, base="main", head="HEAD": [
+            f"{WEB}/SettingsPage.razor"
+        ]
+        c4 = f"flowos pr open --body-file {os.path.join(tmp, 'not-yet.md')}"
+        msg = bg.pr_verdict(root2, tmp, c4, bg.pr_command(c4)) or ""
+        check(
+            "PR gate: a body file not written yet says so, not «no Board line» (#2868)",
+            "not found" in msg and "no `Board:`" not in msg,
+        )
+
+        bg.changed_ui_files = lambda cwd, base="main", head="HEAD": [
+            f"{WEB}/SettingsPage.razor"
+        ]
 
         good = "## Summary\nBoard: Settings.html, DeskSettings.html\nTable: #8226 · /settings · совпадает\n"
         check("PR gate: Board + matching Table → passes", verdict(good) is None)
@@ -417,7 +452,9 @@ def run():
             "PR gate: no UI file touched → no check",
             verdict("anything", files=[]) is None,
         )
-        bg.changed_ui_files = lambda cwd, base="main": [f"{WEB}/SettingsPage.razor"]
+        bg.changed_ui_files = lambda cwd, base="main", head="HEAD": [
+            f"{WEB}/SettingsPage.razor"
+        ]
 
         def boom(cwd):
             raise RuntimeError("daemon down")
