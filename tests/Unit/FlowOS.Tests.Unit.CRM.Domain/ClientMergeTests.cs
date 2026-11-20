@@ -59,7 +59,7 @@ public sealed class ClientMergeTests
         survivor.MergeFrom(retired, Now);
 
         Assert.StartsWith("alergic to nuts", survivor.PrivateNote);
-        Assert.Contains("Оля Коваль, 2026-11-20: prefers mornings", survivor.PrivateNote);
+        Assert.Contains("Оля Коваль <olya@example.com>, 2026-11-20: prefers mornings", survivor.PrivateNote);
         Assert.Null(retired.PrivateNote);
     }
 
@@ -146,7 +146,7 @@ public sealed class ClientMergeTests
     }
 
     [Fact]
-    public void MarketingConsent_IsTaken_OnlyWhenTheSurvivorHasNone()
+    public void MarketingConsent_IsNeverCarriedOver_BecauseNoConsentAlsoMeansWithdrawn()
     {
         var survivor = Plain("Олена", "olena@example.com");
         var retired = Plain("Оля", "olya@example.com");
@@ -154,6 +154,33 @@ public sealed class ClientMergeTests
 
         survivor.MergeFrom(retired, Now);
 
-        Assert.NotNull(survivor.MarketingConsent);
+        Assert.Null(survivor.MarketingConsent);
+    }
+
+    [Fact]
+    public void ThePhoneTheSurvivorLacks_MovesWithItsUnconfirmedFlag()
+    {
+        var survivor = Plain("Олена", "olena@example.com");
+        var retired = Client.Create(Tenant, "Оля", string.Empty, null, "+380501234567", gdprConsentGiven: true,
+            lastNameOptional: true, origin: ClientOrigin.Guest, phoneUnconfirmed: true);
+
+        survivor.MergeFrom(retired, Now);
+
+        Assert.Equal("+380501234567", survivor.Phone);
+        Assert.True(survivor.IsPhoneUnconfirmed);
+        Assert.Null(retired.Phone);
+    }
+
+    [Fact]
+    public void APhoneTheSurvivorHas_IsKept_AndTheRetiredEmailIsKeptInTheNote()
+    {
+        var survivor = Client.Create(Tenant, "Олена", "Коваль", "olena@example.com", "+380501111111", gdprConsentGiven: true);
+        var retired = Client.Create(Tenant, "Оля", "Коваль", "olya@example.com", "+380672222222", gdprConsentGiven: true);
+
+        survivor.MergeFrom(retired, Now);
+
+        Assert.Equal("+380501111111", survivor.Phone);
+        Assert.False(survivor.IsPhoneUnconfirmed);
+        Assert.Contains("<olya@example.com>, 2026-11-20", survivor.PrivateNote);
     }
 }

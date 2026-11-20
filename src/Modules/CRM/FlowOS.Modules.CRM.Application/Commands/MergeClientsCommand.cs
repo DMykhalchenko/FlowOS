@@ -27,14 +27,7 @@ public sealed class MergeClientsHandler
         var retired = await _repository.FindAsync(command.RetiredId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("crm.client_not_found");
 
-        var (email, phone) = (retired.Email, retired.Phone);
-
         survivor.MergeFrom(retired, _clock.GetUtcNow());
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        // After the tombstone is saved: the retired email was unique in the tenant until then, so the survivor can
-        // only take it now. A field the survivor already has is never overwritten.
-        survivor.FillEmptyContact(email, phone);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return ClientDto.From(survivor);

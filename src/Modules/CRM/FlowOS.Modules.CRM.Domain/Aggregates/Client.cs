@@ -470,10 +470,11 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     // deleted: it becomes an anonymised tombstone pointing here, because a consumer that was slow to move its rows
     // must still resolve the id. A merge is not reversible, so every refusal happens BEFORE anything changes.
     //
-    // What the survivor takes from the retired record: its private note (appended, with the retired name and the
-    // date, so nothing is silently lost), its marketing consent only when the survivor has none, and the earlier of
-    // the two relationship starts. Contact fields are filled by the caller afterwards (FillEmptyContact) because the
-    // retired email is unique in the tenant until the tombstone is saved.
+    // What the survivor takes from the retired record, all in this one change so a failed save loses nothing: a phone it lacks
+    // (with the retired record's «not confirmed» flag, DEC-282 item 5), the earlier relationship start, and a line in its
+    // private note with the retired name, email, date and note — the email lives there because it is unique in the tenant
+    // until the tombstone is saved, so it cannot move onto the survivor in the same save. Marketing consent is NOT carried:
+    // «no consent» means both never asked and withdrawn, so copying one would revive what a person took back.
     public void MergeFrom(Client retired, DateTimeOffset now)
     {
         if (retired.TenantId != TenantId)
@@ -499,13 +500,20 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         if (retired.Status == ClientStatus.Blocked && Status != ClientStatus.Blocked)
             throw new InvalidOperationException("crm.merge_blocked_into_active");
 
-        if (!string.IsNullOrWhiteSpace(retired.PrivateNote))
+        var contact = string.IsNullOrWhiteSpace(retired.Email) ? string.Empty : $" <{retired.Email}>";
+        if (!string.IsNullOrWhiteSpace(retired.PrivateNote) || contact.Length > 0)
         {
-            var line = $"{retired.FirstName} {retired.LastName}".Trim() + $", {now:yyyy-MM-dd}: {retired.PrivateNote}";
+            var line = $"{retired.FirstName} {retired.LastName}".Trim() + contact + $", {now:yyyy-MM-dd}"
+                + (string.IsNullOrWhiteSpace(retired.PrivateNote) ? string.Empty : $": {retired.PrivateNote}");
             PrivateNote = string.IsNullOrWhiteSpace(PrivateNote) ? line : PrivateNote + "\n\n" + line;
         }
 
-        MarketingConsent ??= retired.MarketingConsent;
+        if (Phone is null && retired.Phone is not null)
+        {
+            Phone = retired.Phone;
+            IsPhoneUnconfirmed = retired.IsPhoneUnconfirmed;
+        }
+
         if (retired.RelationshipStartedAt < RelationshipStartedAt)
             RelationshipStartedAt = retired.RelationshipStartedAt;
 

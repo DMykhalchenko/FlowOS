@@ -25,7 +25,7 @@ public sealed class MergeClientsHandlerTests
     }
 
     [Fact]
-    public async Task TheSurvivorTakesAPhoneItLacks_AndKeepsTheEmailItHas()
+    public async Task TheSurvivorTakesAPhoneItLacks_KeepsItsEmail_AndTheRetiredEmailIsInTheNote()
     {
         var (repo, survivor, retired) = await SeedAsync(null, "+380671234567");
 
@@ -34,6 +34,7 @@ public sealed class MergeClientsHandlerTests
 
         Assert.Equal("+380671234567", survivor.Phone);
         Assert.Equal("olena@example.com", survivor.Email);
+        Assert.Contains("<olya@example.com>", survivor.PrivateNote);
         Assert.Equal(survivor.Id.Value, dto.Id);
         Assert.Equal(survivor.Id, retired.MergedIntoClientId);
     }
