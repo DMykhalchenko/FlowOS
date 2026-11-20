@@ -62,6 +62,8 @@ public sealed class CrmDbContext : DbContext
             b.Property(c => c.Origin).HasColumnName("origin").HasConversion<string>().HasMaxLength(32).IsRequired(false);
             // DEC-282 item 5 — the visitor typed this phone and nothing proved it; false for every earlier row.
             b.Property(c => c.IsPhoneUnconfirmed).HasColumnName("is_phone_unconfirmed").HasDefaultValue(false);
+            // #11044 — the phone is the linked account's, kept in step with it; false for every earlier row (nothing recorded where those came from) and for a number the space typed.
+            b.Property(c => c.PhoneFromAccount).HasColumnName("phone_from_account").HasDefaultValue(false);
 
             // The roster's only honest axis (#2542) — «who joined, and when». Indexed because that is
             // exactly how it will be read: a tenant's clients, newest first, in a window.

@@ -1708,6 +1708,18 @@ if (applyMigrations)
         sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.CRM.ClientOriginBackfillJob"),
         CancellationToken.None);
 
+    // #11044 — a linked client whose record holds no phone gets the account's CONFIRMED one, once (a mark in crm.backfill_runs stops the second start). The Identity read stays here, in the
+    // composition root; from now on Client.SyncAccountPhone keeps it current on every booking.
+    await FlowOS.Web.CRM.ClientAccountPhoneBackfillJob.RunAsync(
+        sp.GetRequiredService<CrmDbContext>(),
+        async (accountIds, ct) => await sp.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<FlowOSUser>>().Users
+            .Where(u => accountIds.Contains(u.Id) && u.PhoneNumberConfirmed && u.PhoneNumber != null && u.PhoneNumber != string.Empty)
+            .ToDictionaryAsync(u => u.Id, u => u.PhoneNumber!, ct),
+        sp.GetRequiredService<FlowOS.BuildingBlocks.Application.Tenancy.ITenantContextAccessor>(),
+        sp.GetRequiredService<TimeProvider>(),
+        sp.GetRequiredService<ILoggerFactory>().CreateLogger("FlowOS.Web.CRM.ClientAccountPhoneBackfillJob"),
+        CancellationToken.None);
+
     // Dev convenience only — never seed a Host in staging/production.
     if (isLocalEnvironment)
         await DevAdminSeeder.SeedHostAsync(sp, builder.Configuration);

@@ -88,6 +88,12 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     // row that predates the flag: those phones were proven by a code, an account or the host's own hand.
     public bool IsPhoneUnconfirmed { get; private set; }
 
+    // #11044 — where Phone came from: true when it is the linked account's confirmed number, copied onto the record and kept in step with the
+    // account on every booking (SyncAccountPhone); false when a person at the space typed it, or when there is none. A studio-typed number is
+    // never overwritten (the #5503 rule); only a number the account itself supplied follows the account. False for every row that predates the
+    // mark — nothing recorded where those phones came from, so they are treated as the space's own and are not rewritten.
+    public bool PhoneFromAccount { get; private set; }
+
     // #7486 — set on the RETIRED side of a merge and nowhere else: the tombstone keeps its id so a late consumer can
     // still resolve it, and this says where to. Null for every client that was never merged away.
     public ClientId? MergedIntoClientId { get; private set; }
@@ -236,6 +242,9 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         FirstName = firstName.Trim();
         LastName = lastName.Trim();
         Email = parsedEmail;
+        // A number the space typed or changed is the space's own from here on; the same number left as it was keeps its source.
+        if (normalizedPhone != Phone)
+            PhoneFromAccount = false;
         Phone = normalizedPhone;
     }
 
@@ -373,7 +382,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             GdprConsentAt = DateTimeOffset.UtcNow,
             RelationshipStartedAt = DateTimeOffset.UtcNow,
             LinkedActorId = actorId,
-            Origin = origin
+            Origin = origin,
+            PhoneFromAccount = normalizedPhone is not null
         };
 
         client._events.Add(new ClientCreated(
@@ -405,8 +415,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     // when this Client has none of its own — a self-registered client usually has nothing here, since
     // nobody at the studio ever typed a number in. A studio-entered Phone is left untouched: it is the
     // studio's field to edit from here on (see ResolveOrCreateLinkedClientCommand), and a stale platform
-    // number is worse than a field this fix declines to touch. Not re-synced on every re-link, deliberately
-    // — see the issue for why a live read-through was rejected in favour of a one-time copy.
+    // number is worse than a field this fix declines to touch. Link itself copies once; keeping a number that
+    // CAME from the account current is SyncAccountPhone's job (#11044), which a read-through was rejected for.
     public void Link(PlatformActorId actorId, string? phone = null)
     {
         if (IsErased)
@@ -421,7 +431,36 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         LinkedActorId = actorId;
 
         if (string.IsNullOrWhiteSpace(Phone) && !string.IsNullOrWhiteSpace(phone))
+        {
             Phone = NormalizePhone(phone);
+            PhoneFromAccount = Phone is not null;
+        }
+    }
+
+    // #11044 — the account's confirmed phone, handed in on EVERY booking of an already linked client (ResolveOrCreateLinkedClientHandler step 1):
+    // a person who booked first without a phone and added and confirmed one in the account since would otherwise stay phone-less on the record
+    // for good. A blank Phone is filled; a number that came from the account earlier (PhoneFromAccount) follows the account to its newest one;
+    // a number the space typed is never touched, and an unconfirmed one is not handed in at all (DEC-133). Returns whether the record changed,
+    // so the caller saves only then. A value that does not parse changes nothing: it is not guessed at.
+    public bool SyncAccountPhone(string? confirmedAccountPhone)
+    {
+        if (IsErased || LinkedActorId is null || string.IsNullOrWhiteSpace(confirmedAccountPhone))
+            return false;
+
+        if (!PhoneNumber.TryCreate(confirmedAccountPhone, out var parsed))
+            return false;
+
+        var normalized = parsed.Value;
+        if (normalized == Phone)
+            return false;
+
+        if (!string.IsNullOrWhiteSpace(Phone) && !PhoneFromAccount)
+            return false;
+
+        Phone = normalized;
+        PhoneFromAccount = true;
+        IsPhoneUnconfirmed = false;
+        return true;
     }
 
     // #8596, INV-CRM-004 — the rules for issuing a student invitation (#2168), kept with the aggregate they
@@ -459,6 +498,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         // Per-client: uq_clients_tenant_email is unique on (tenant_id, email), so a shared literal fails the second erase.
         Email = $"erased+{Id.Value:N}@flowos.invalid";
         Phone = null;
+        PhoneFromAccount = false;
         LinkedActorId = null;
         PrivateNote = null;
         MarketingConsent = null;
@@ -512,6 +552,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         {
             Phone = retired.Phone;
             IsPhoneUnconfirmed = retired.IsPhoneUnconfirmed;
+            PhoneFromAccount = retired.PhoneFromAccount;
         }
 
         if (retired.RelationshipStartedAt < RelationshipStartedAt)
@@ -529,6 +570,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         // Per-client for the same reason as Erase: uq_clients_tenant_email is unique on (tenant_id, email).
         Email = $"merged+{Id.Value:N}@flowos.invalid";
         Phone = null;
+        PhoneFromAccount = false;
         LinkedActorId = null;
         PrivateNote = null;
         MarketingConsent = null;
