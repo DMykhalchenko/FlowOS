@@ -73,4 +73,10 @@ public enum ActionItemType
     // difference is money the studio holds and has to give back. Opened by the settlement that tips the order negative (the same handlers that tell the host by notification), closed when the
     // difference is recorded as a refund and the balance reads zero again. Addressed to the space; the subject is the ORDER. No deadline: nothing lapses, the money waits. Appended — the type is persisted.
     OverSettled,
+
+    // «Подвійна оплата після злиття» (#7486 layer 8c, owner 20.11, boards MergeDoublePay / DeskMergeDoublePay): the host merged two clients and BOTH had paid for the same class — the payment of the booking that
+    // did not stay moved onto the order of the one that did, so that order now holds the money twice. Opened by PaymentMovedToOrderOnMerge (committed WITH the move, so a redelivery after a partial
+    // failure cannot lose it), closed when a refund brings the order's balance back to zero or when the host keeps the difference as an overpayment (layer 8d). Addressed to the space; the
+    // subject is the kept booking's ORDER. No deadline: the money waits. Appended — the type is persisted.
+    MergeDoublePaid,
 }

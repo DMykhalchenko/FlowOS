@@ -72,7 +72,7 @@ public static class ActionItemPresentation
         {
             ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked => "MyNotifications.Action.DoneMark",
             ActionItemType.RefundOwed => "MyNotifications.Action.DoneRefund",
-            ActionItemType.OverSettled => "MyNotifications.Action.DoneRecord",
+            ActionItemType.OverSettled or ActionItemType.MergeDoublePaid => "MyNotifications.Action.DoneRecord",
             ActionItemType.TakeSeat => "MyNotifications.Action.DoneTakeSeat",
             ActionItemType.PaymentAwaiting => "MyNotifications.Action.DonePaid",
             ActionItemType.HallRentalRequest or ActionItemType.SlotHostingRequest => "MyNotifications.Action.DoneConfirm",
