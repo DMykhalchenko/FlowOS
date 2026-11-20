@@ -179,4 +179,71 @@ public sealed class MembershipIssueSheetTests : FlowOSTestContext
         Assert.False(Key("Issue").Enabled);
         Assert.NotEmpty(cut.FindAll(".mis-error"));
     }
+
+    // #10989 — the board's student row: «Учень · Катерина К. ›» is ONE row; the picker is closed while a student is chosen, opens from the row, and is open from the start when none is.
+    [Fact]
+    public void TheStudentIsOneRow_AndThePickerOpensFromIt()
+    {
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+
+        Assert.Contains("Катерина Кравець", cut.Find(".mis-row-v").TextContent);
+        Assert.Empty(cut.FindAll(".flow-client-picker"));
+
+        cut.Find(".mis-row").Click();
+
+        Assert.NotEmpty(cut.FindAll(".flow-client-picker"));
+        Assert.Equal("true", cut.Find(".mis-row").GetAttribute("aria-expanded"));
+    }
+
+    [Fact]
+    public void WithNoStudent_ThePickerIsOpenFromTheStart_AndTheRowSaysChoose()
+    {
+        var cut = Render<MembershipIssueSheet>(p => p.Add(c => c.TenantId, Tenant));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+
+        Assert.NotEmpty(cut.FindAll(".flow-client-picker"));
+        Assert.Equal("Choose", cut.Find(".mis-row-v").TextContent.Trim());
+    }
+
+    // The board's kind rows carry a radio ring; the chosen one is filled (the ring is `.mis-dot`, the fill its `aria-checked` parent).
+    [Fact]
+    public void EachKindHasARadioRing_AndTheCustomOneToo()
+    {
+        var cut = Render();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".mis-opt").Count));
+
+        Assert.Equal(3, cut.FindAll(".mis-opt .mis-dot").Count);
+        cut.FindAll(".mis-opt")[1].Click();
+        Assert.Equal("true", cut.FindAll(".mis-opt")[1].GetAttribute("aria-checked"));
+        Assert.Equal("false", cut.FindAll(".mis-opt")[0].GetAttribute("aria-checked"));
+    }
+
+    // «8 занять», not «Занять: 8»: the count and the word of the language, with the Ukrainian forms 1 / 2–4 / 5–20 / 21.
+    [Theory]
+    [InlineData("uk", 1, "1 заняття")]
+    [InlineData("uk", 3, "3 заняття")]
+    [InlineData("uk", 8, "8 занять")]
+    [InlineData("uk", 12, "12 занять")]
+    [InlineData("uk", 21, "21 заняття")]
+    [InlineData("en", 1, "1 visit")]
+    [InlineData("en", 8, "8 visits")]
+    public void TheKindNameIsTheCountAndTheWordOfTheLanguage(string culture, int visits, string expected)
+    {
+        var previous = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo(culture);
+        try
+        {
+            var plan = new MembershipPlanDto(Guid.NewGuid(), "x", visits, false, 30, 100_000, true);
+            _client.GetPlansAsync(Tenant, true, Arg.Any<CancellationToken>()).Returns([plan]);
+
+            var cut = Render();
+
+            cut.WaitForAssertion(() => Assert.Equal(expected, cut.Find(".mis-opt-name").TextContent.Trim()));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = previous;
+        }
+    }
 }

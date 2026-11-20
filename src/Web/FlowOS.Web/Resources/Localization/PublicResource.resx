@@ -8960,9 +8960,6 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Membership.Issue.Confirm" xml:space="preserve">
     <value>Issue</value>
   </data>
-  <data name="Membership.Issue.Visits" xml:space="preserve">
-    <value>Visits: {0}</value>
-  </data>
   <data name="Membership.Issue.Unlimited" xml:space="preserve">
     <value>Unlimited</value>
   </data>
@@ -9016,5 +9013,20 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Membership.Plans.BackMenu" xml:space="preserve">
     <value>Menu</value>
+  </data>
+  <data name="Membership.Issue.Visits.One" xml:space="preserve">
+    <value>{0} visit</value>
+  </data>
+  <data name="Membership.Issue.Visits.Few" xml:space="preserve">
+    <value>{0} visits</value>
+  </data>
+  <data name="Membership.Issue.Visits.Many" xml:space="preserve">
+    <value>{0} visits</value>
+  </data>
+  <data name="Membership.Issue.StudentPick" xml:space="preserve">
+    <value>Choose</value>
+  </data>
+  <data name="Membership.Issue.StudentFind" xml:space="preserve">
+    <value>Find a student</value>
   </data>
 </root>
