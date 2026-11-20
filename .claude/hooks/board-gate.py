@@ -348,6 +348,10 @@ def pr_command(command):
             tokens.pop(0)
         if len(tokens) >= 3 and os.path.basename(tokens[0]) == "flowos":
             if tokens[1:3] in (["issue", "finish"], ["pr", "open"]):
+                # A help page is not an open (flowos-ops#2913). Compared as WHOLE tokens, so a body or a title
+                # that merely says `--help` inside its quoted value is still one token and still gated.
+                if any(t in ("--help", "-h", "-?") for t in tokens[3:]):
+                    continue
                 return tokens
     return None
 
