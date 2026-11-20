@@ -26,6 +26,7 @@ public sealed class ErasePersonNotificationsHandlerTests
     private readonly IPlatformNotificationPreferenceRepository _platformPrefs = Substitute.For<IPlatformNotificationPreferenceRepository>();
     private readonly IQuietHoursRepository _quiet = Substitute.For<IQuietHoursRepository>();
     private readonly IDigestPreferenceRepository _digest = Substitute.For<IDigestPreferenceRepository>();
+    private readonly IHiddenBannerRepository _hidden = Substitute.For<IHiddenBannerRepository>();
     private readonly ErasePersonNotificationsHandler _handler;
 
     public ErasePersonNotificationsHandlerTests()
@@ -35,7 +36,8 @@ public sealed class ErasePersonNotificationsHandlerTests
         _push.GetByActorAsync(Person, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PushSubscription>)[]);
         _tenantPrefs.GetByRecipientAcrossTenantsAsync(PersonRef, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<NotificationPreference>)[]);
         _platformPrefs.GetByActorAsync(Person, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PlatformNotificationPreference>)[]);
-        _handler = new ErasePersonNotificationsHandler(_notifications, _items, _push, _tenantPrefs, _platformPrefs, _quiet, _digest);
+        _hidden.GetByActorAsync(Person, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PlatformHiddenBanner>)[]);
+        _handler = new ErasePersonNotificationsHandler(_notifications, _items, _push, _tenantPrefs, _platformPrefs, _quiet, _digest, _hidden);
     }
 
     private Task RunAsync() => _handler.HandleAsync(new ErasePersonNotificationsCommand(Person), CancellationToken.None);

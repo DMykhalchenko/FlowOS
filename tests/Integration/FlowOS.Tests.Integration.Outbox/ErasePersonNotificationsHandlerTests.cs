@@ -31,7 +31,7 @@ public sealed class ErasePersonNotificationsHandlerTests : IClassFixture<OutboxF
     private static ErasePersonNotificationsHandler HandlerOn(NotificationsDbContext db) =>
         new(new NotificationErasureStore(db), new ActionItemRepository(db), new PushSubscriptionRepository(db),
             new NotificationPreferenceRepository(db), new PlatformNotificationPreferenceRepository(db),
-            new QuietHoursRepository(db), new DigestPreferenceRepository(db));
+            new QuietHoursRepository(db), new DigestPreferenceRepository(db), new HiddenBannerRepository(db));
 
     private static Task EraseAsync(NotificationsDbContext db, PlatformActorId person) =>
         HandlerOn(db).HandleAsync(new ErasePersonNotificationsCommand(person), CancellationToken.None);

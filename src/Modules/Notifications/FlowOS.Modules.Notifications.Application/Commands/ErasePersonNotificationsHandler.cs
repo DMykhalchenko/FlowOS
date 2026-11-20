@@ -15,6 +15,7 @@ public sealed class ErasePersonNotificationsHandler
     private readonly IPlatformNotificationPreferenceRepository _platformPreferences;
     private readonly IQuietHoursRepository _quietHours;
     private readonly IDigestPreferenceRepository _digestPreferences;
+    private readonly IHiddenBannerRepository _hiddenBanners;
 
     public ErasePersonNotificationsHandler(
         INotificationErasureStore notifications,
@@ -23,7 +24,8 @@ public sealed class ErasePersonNotificationsHandler
         INotificationPreferenceRepository tenantScopedPreferences,
         IPlatformNotificationPreferenceRepository platformPreferences,
         IQuietHoursRepository quietHours,
-        IDigestPreferenceRepository digestPreferences)
+        IDigestPreferenceRepository digestPreferences,
+        IHiddenBannerRepository hiddenBanners)
     {
         _notifications = notifications;
         _actionItems = actionItems;
@@ -32,6 +34,7 @@ public sealed class ErasePersonNotificationsHandler
         _platformPreferences = platformPreferences;
         _quietHours = quietHours;
         _digestPreferences = digestPreferences;
+        _hiddenBanners = hiddenBanners;
     }
 
     // The outbox delivers at least once (ADR-0015). Every read here finds only what is still to do, so a redelivery finds nothing
@@ -81,6 +84,10 @@ public sealed class ErasePersonNotificationsHandler
         var digest = await _digestPreferences.FindAsync(command.ActorId, cancellationToken).ConfigureAwait(false);
         if (digest is not null)
             await _digestPreferences.RemoveAsync(digest, cancellationToken).ConfigureAwait(false);
+
+        var hiddenBanners = await _hiddenBanners.GetByActorAsync(command.ActorId, cancellationToken).ConfigureAwait(false);
+        if (hiddenBanners.Count > 0)
+            await _hiddenBanners.RemoveRangeAsync(hiddenBanners, cancellationToken).ConfigureAwait(false);
 
         // One DbContext per outbox-handler scope: one save flushes every removal above.
         await _actionItems.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

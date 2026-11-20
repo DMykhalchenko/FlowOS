@@ -8,6 +8,7 @@ namespace FlowOS.Tests.Component;
 public sealed class ActualBannerPolicyTests
 {
     private static readonly IReadOnlySet<Guid> NoneHidden = new HashSet<Guid>();
+    private static readonly IReadOnlySet<(Guid, DateTimeOffset)> NoneHiddenEpisodes = new HashSet<(Guid, DateTimeOffset)>();
 
     private static readonly DateTimeOffset Now = new(2026, 10, 29, 12, 0, 0, TimeSpan.Zero);
 
@@ -65,9 +66,21 @@ public sealed class ActualBannerPolicyTests
     {
         var running = Item("Running", Now.AddMinutes(-10), inAlarm: true);
 
-        Assert.Same(running, ActualBannerPolicy.Alarm([running, Item("Plain", Now.AddMinutes(-10))], Now, NoneHidden));
-        Assert.Null(ActualBannerPolicy.Alarm([Item("Over", Now.AddHours(-3), inAlarm: true)], Now, NoneHidden));
-        Assert.Null(ActualBannerPolicy.Alarm([running], Now, new HashSet<Guid> { running.SlotId }));
+        Assert.Same(running, ActualBannerPolicy.Alarm([running, Item("Plain", Now.AddMinutes(-10))], Now, NoneHiddenEpisodes));
+        Assert.Null(ActualBannerPolicy.Alarm([Item("Over", Now.AddHours(-3), inAlarm: true)], Now, NoneHiddenEpisodes));
+        Assert.Null(ActualBannerPolicy.Alarm([running], Now, new HashSet<(Guid, DateTimeOffset)> { ActualBannerPolicy.EpisodeOf(running) }));
+    }
+
+    [Fact]
+    public void Alarm_ANewEpisodeOfAClassWhoseCardWasClosed_ShowsTheCardAgain()
+    {
+        var slot = Guid.NewGuid();
+        var first = Item("Running", Now.AddMinutes(-40), inAlarm: true, slot: slot) with { AlarmSince = Now.AddMinutes(-30) };
+        var next = first with { AlarmSince = Now.AddMinutes(-5) };
+        var closed = new HashSet<(Guid, DateTimeOffset)> { ActualBannerPolicy.EpisodeOf(first) };
+
+        Assert.Null(ActualBannerPolicy.Alarm([first], Now, closed));
+        Assert.Same(next, ActualBannerPolicy.Alarm([next], Now, closed));
     }
 
     [Fact]

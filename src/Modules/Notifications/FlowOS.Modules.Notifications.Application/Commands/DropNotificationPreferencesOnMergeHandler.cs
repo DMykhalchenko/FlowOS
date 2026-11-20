@@ -14,17 +14,20 @@ public sealed class DropNotificationPreferencesOnMergeHandler
     private readonly IPlatformNotificationPreferenceRepository _platformPreferenceRepository;
     private readonly IQuietHoursRepository _quietHoursRepository;
     private readonly IDigestPreferenceRepository _digestPreferenceRepository;
+    private readonly IHiddenBannerRepository _hiddenBannerRepository;
 
     public DropNotificationPreferencesOnMergeHandler(
         INotificationPreferenceRepository tenantScopedRepository,
         IPlatformNotificationPreferenceRepository platformPreferenceRepository,
         IQuietHoursRepository quietHoursRepository,
-        IDigestPreferenceRepository digestPreferenceRepository)
+        IDigestPreferenceRepository digestPreferenceRepository,
+        IHiddenBannerRepository hiddenBannerRepository)
     {
         _tenantScopedRepository = tenantScopedRepository;
         _platformPreferenceRepository = platformPreferenceRepository;
         _quietHoursRepository = quietHoursRepository;
         _digestPreferenceRepository = digestPreferenceRepository;
+        _hiddenBannerRepository = hiddenBannerRepository;
     }
 
     // Reads every retired-side row fresh on every call and deletes exactly what is still there, so a
@@ -67,6 +70,13 @@ public sealed class DropNotificationPreferencesOnMergeHandler
         if (digestPreference is not null)
         {
             await _digestPreferenceRepository.RemoveAsync(digestPreference, cancellationToken).ConfigureAwait(false);
+            anyChange = true;
+        }
+
+        var hiddenBanners = await _hiddenBannerRepository.GetByActorAsync(retiredActorId, cancellationToken).ConfigureAwait(false);
+        if (hiddenBanners.Count > 0)
+        {
+            await _hiddenBannerRepository.RemoveRangeAsync(hiddenBanners, cancellationToken).ConfigureAwait(false);
             anyChange = true;
         }
 
