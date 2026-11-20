@@ -15,7 +15,7 @@ public static class ActionItemPresentation
     public static string Icon(ActionItemType type) => type switch
     {
         ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked => "check",
-        ActionItemType.RefundOwed or ActionItemType.OverSettled => "refund",
+        ActionItemType.RefundOwed or ActionItemType.OverSettled or ActionItemType.MergeDoublePaid => "refund",
         ActionItemType.TakeSeat => "spots",
         ActionItemType.HallRentalRequest => "room",
         ActionItemType.SlotHostingRequest => "schedule",
@@ -34,7 +34,7 @@ public static class ActionItemPresentation
     public static string Tone(ActionItemDto item, DateTimeOffset now) => item.Type switch
     {
         ActionItemType.TakeSeat => ToneOffer,
-        ActionItemType.ClassPlace or ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked or ActionItemType.MovedClass or ActionItemType.LeaderNeeded or ActionItemType.AlarmUnended or ActionItemType.OverSettled => ToneUrgent,
+        ActionItemType.ClassPlace or ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked or ActionItemType.MovedClass or ActionItemType.LeaderNeeded or ActionItemType.AlarmUnended or ActionItemType.OverSettled or ActionItemType.MergeDoublePaid => ToneUrgent,
         _ when item.DeadlineUtc is { } deadline && deadline - now < TimeSpan.FromDays(1) => ToneUrgent,
         _ => ToneNeutral,
     };

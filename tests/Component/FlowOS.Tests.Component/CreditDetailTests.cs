@@ -104,6 +104,67 @@ public sealed class CreditDetailTests : FlowOSTestContext
         Assert.True(RefundKey().Enabled);
     }
 
+    // #7486 layer 8d (boards MergeDoublePay / DeskMergeDoublePay) — the merge variant: «350 ₴ двічі», «один запис», the two payments with the later one named the duplicate, and the two keys.
+    private IRenderedComponent<CreditDetail> RenderMerge(Func<Task<string?>>? returnOne = null, Func<Task<string?>>? keep = null)
+    {
+        Services.AddScoped(_ => _client);
+
+        return Render<CreditDetail>(p => p
+            .Add(c => c.Credit, new CreditFeedItem(new HostCreditView(
+                OrderGuid, "booking-1", Guid.NewGuid(), "Хатха-йога", 35000, 70000, -35000, Created, "Daria Koval")))
+            .Add(c => c.TenantId, TenantGuid)
+            .Add(c => c.MergePayments, new[]
+            {
+                new FlowOS.Web.Notifications.ActionItems.MergeDoublePayment(Guid.NewGuid(), 35000, null, "Monobank", new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero), false),
+                new FlowOS.Web.Notifications.ActionItems.MergeDoublePayment(Guid.NewGuid(), 35000, "cash", null, new DateTimeOffset(2026, 10, 2, 9, 0, 0, TimeSpan.Zero), true),
+            })
+            .Add(c => c.MergeReturnOne, returnOne ?? (() => Task.FromResult<string?>(null)))
+            .Add(c => c.MergeKeep, keep ?? (() => Task.FromResult<string?>(null))));
+    }
+
+    [Fact]
+    public void TheMergeVariant_ShowsTheAmountTwice_TheTwoPayments_AndTheDuplicateNamed()
+    {
+        var cut = RenderMerge();
+
+        Assert.Contains(AdminText.Get("Payments.MergePay.OneRecord"), cut.Find(".cd-badge").TextContent);
+        Assert.Contains(AdminText.Get("Payments.MergePay.Twice").Replace("{0}", string.Empty).Trim(), cut.Find(".cd-amount-n").TextContent);
+        var rows = cut.FindAll(".cd-facts .cd-fact .cd-fact-tx").Select(e => e.TextContent).ToList();
+        Assert.Equal(2, rows.Count);
+        Assert.DoesNotContain(AdminText.Get("Payments.MergePay.FromDuplicate"), rows[0]);
+        Assert.Contains(AdminText.Get("Payments.MergePay.FromDuplicate"), rows[1]);
+    }
+
+    [Fact]
+    public async Task TheMergeKeys_AreReturnOneAndKeep_AndEachRunsItsOwnAction()
+    {
+        var returned = 0;
+        var kept = 0;
+        var cut = RenderMerge(() => { returned++; return Task.FromResult<string?>(null); }, () => { kept++; return Task.FromResult<string?>(null); });
+        var keys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+
+        var returnOne = Assert.Single(keys, k => k.Label == AdminText.Get("Payments.MergePay.ReturnOne"));
+        var keep = Assert.Single(keys, k => k.Label == AdminText.Get("Payments.MergePay.Keep"));
+        await cut.InvokeAsync(() => returnOne.OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => keep.OnClick.InvokeAsync());
+
+        Assert.Equal(1, returned);
+        Assert.Equal(1, kept);
+        Assert.DoesNotContain(keys, k => k.Label == AdminText.Get("Payments.RecordRefund"));
+    }
+
+    [Fact]
+    public async Task AFailedMergeKey_ShowsItsNotice_AndLeavesBothKeysEnabled()
+    {
+        var cut = RenderMerge(returnOne: () => Task.FromResult<string?>("Could not return"));
+        var returnOne = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.Label == AdminText.Get("Payments.MergePay.ReturnOne"));
+
+        await cut.InvokeAsync(() => returnOne.OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("Could not return", cut.Markup));
+        Assert.All(Services.GetRequiredService<ShellDockState>().Current!.Keys!.Where(k => k.IconName is "refund" or "check"), k => Assert.True(k.Enabled));
+    }
+
     // #6726 — the sheet grammar: two labelled facts (accrued, received) and the state as ONE outlined badge.
     [Fact]
     public void ShowsAccruedAndReceivedAsLabelledFacts_AndTheOverpaymentBadgeBesideTheAmount()

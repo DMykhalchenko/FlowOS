@@ -1,0 +1,76 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Notifications.ActionItems
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Practitioner
+@using FlowOS.Modules.Payments.Application.Queries
+@inject IHostPaymentClient PaymentClient
+@inject IMergeDoublePaidClient MergeClient
+@inject ILogger<MergeDoublePaidSheet> Logger
+
+@* #7486 layer 8d (boards MergeDoublePay / DeskMergeDoublePay) — the sheet of a «Подвійна оплата після злиття» row: a client merge left one booking paid twice. The row names the order only by
+   id, so this loads its credit and its two payments and hands them to the payments cell's own CreditDetail in its merge variant.
+   «Залишити як переплату» closes the item. «Повернути одну» marks the payment settled later owed back, closes the item at once, and the sheet becomes the ordinary «Повернути кошти?» of that
+   payment — the one open item about this money from then on. An order that holds no excess any more (a return was recorded in the meantime) has nothing to ask: the page takes the row off. *@
+@if (_refund is { } refund)
+{
+    <RefundSheet Payment="refund" TenantId="TenantId" OnClose="OnClose" OnSettled="OnResolved" />
+}
+else if (_credit is { } credit)
+{
+    <CreditDetail Credit="credit" TenantId="TenantId" OnClose="OnClose" MergePayments="_payments" MergeReturnOne="ReturnOneAsync" MergeKeep="KeepAsync" />
+    @* From 768 px the dock is not drawn, so the two keys are the foot of the panel (D52-K1, learned-web-traps: an EnterOver sheet brings its own). *@
+    <FlowPanelActions />
+}
+
+@code {
+    private CreditFeedItem? _credit;
+    private IReadOnlyList<MergeDoublePayment>? _payments;
+    private PaymentDto? _refund;
+
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    [Parameter, EditorRequired] public Guid OrderId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The host answered (kept the money, or paid one back), or the order holds no excess any more: the page drops the row.</summary>
+    [Parameter] public EventCallback OnResolved { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var credits = await PaymentClient.GetOverSettledAsync(TenantId, CancellationToken.None);
+            var credit = credits.FirstOrDefault(c => c.OrderId == OrderId);
+            if (credit is null)
+            {
+                await OnResolved.InvokeAsync();
+                return;
+            }
+
+            _payments = await MergeClient.GetPaymentsAsync(TenantId, OrderId, CancellationToken.None);
+            _credit = new CreditFeedItem(credit);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading the double payment of order {OrderId} for its sheet failed", OrderId);
+            await OnClose.InvokeAsync();
+        }
+    }
+
+    private async Task<string?> KeepAsync()
+    {
+        await MergeClient.KeepAsOverpaymentAsync(TenantId, OrderId, CancellationToken.None);
+        await OnResolved.InvokeAsync();
+        return null;
+    }
+
+    private async Task<string?> ReturnOneAsync()
+    {
+        _refund = await MergeClient.ReturnOneAsync(TenantId, OrderId, CancellationToken.None);
+
+        // The key lives in CreditDetail, not in an EventCallback of this component, so nothing redraws this one by itself.
+        await InvokeAsync(StateHasChanged);
+        return null;
+    }
+}

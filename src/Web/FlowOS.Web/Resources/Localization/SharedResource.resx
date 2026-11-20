@@ -5453,4 +5453,10 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.Overpaid" xml:space="preserve">
     <value>overpaid {0}</value>
   </data>
+  <data name="Actual.Actions.MergeDuplicate" xml:space="preserve">
+    <value>from the duplicate · after the merge</value>
+  </data>
+  <data name="Actual.Actions.DoublePaid" xml:space="preserve">
+    <value>paid twice {0}</value>
+  </data>
 </root>

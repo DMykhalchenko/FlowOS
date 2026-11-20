@@ -59,6 +59,29 @@ public sealed class ActionItemSheetHostTests : FlowOSTestContext
         Assert.Equal("refund", ActionItemPresentation.Icon(item.Type));
     }
 
+    // #7486 layer 8d (boards MergeDoublePay / DeskMergeDoublePay) — a booking a client merge left paid twice opens its own sheet, never the class and never the plain credit sheet.
+    [Fact]
+    public void AMergeDoublePaidOrder_OpensItsOwnSheet_EvenThoughItsOrderLeadsToAClass()
+    {
+        var withStudio = Row(ActionItemType.MergeDoublePaid, ActionItemSubjectKind.Order, Guid.NewGuid(), tenantId: Guid.NewGuid());
+        var personal = Row(ActionItemType.MergeDoublePaid, ActionItemSubjectKind.Order, Guid.NewGuid());
+
+        Assert.Equal(ActionItemSheetKind.MergeDoublePaid, ActionItemSheets.KindOf(withStudio));
+        Assert.True(withStudio.IsControl);
+        Assert.True((withStudio with { SlotId = null }).IsControl);
+        Assert.Equal(ActionItemSheetKind.Class, ActionItemSheets.KindOf(personal));
+    }
+
+    [Fact]
+    public void AMergeDoublePaidOrder_IsDrawnAsMoney_ATone_AndADoneWord_OfItsOwn()
+    {
+        var item = Row(ActionItemType.MergeDoublePaid, ActionItemSubjectKind.Order, null, tenantId: Guid.NewGuid()).Item;
+
+        Assert.Equal("MyNotifications.Action.DoneRecord", ActionItemPresentation.DoneKey(item));
+        Assert.Equal(ActionItemPresentation.ToneUrgent, ActionItemPresentation.Tone(item, Now));
+        Assert.Equal("refund", ActionItemPresentation.Icon(item.Type));
+    }
+
     [Fact]
     public void ARefundOwed_OpensTheRefundSheet_EvenThoughItsPaymentLeadsToAClass()
     {
