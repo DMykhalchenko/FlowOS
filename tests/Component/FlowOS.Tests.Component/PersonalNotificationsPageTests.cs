@@ -778,6 +778,51 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         Assert.EndsWith($"/me/event/{slot}", nav.Uri);
     }
 
+    // D52-T1 (#11005): a closed row is one sentence of what was done, and what it concerned on the line under it — never «<open title> — done».
+    [Fact]
+    public void AClosedAction_SaysWhatWasDone_AndWhatItConcerned_WithNoDash()
+    {
+        var actorId = Guid.NewGuid();
+        var slot = Guid.NewGuid();
+        _actions.Closed = [ActionRow(ActionItemType.TakeSeat, "Mat Pilates", slot, closed: true)];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mn-row--closed")));
+
+        var names = cut.Find(".mn-row--closed .mn-what").Children.Select(c => c.TextContent.Trim()).ToArray();
+        Assert.Equal(["Seat taken", "Mat Pilates"], names);
+        Assert.DoesNotContain("—", cut.Find(".mn-row--closed").TextContent);
+
+        cut.Find(".mn-row--closed button").Click();
+        cut.WaitForAssertion(() =>
+        {
+            var detail = cut.Find("[data-testid=event-detail]").TextContent;
+            Assert.Contains("Seat taken", detail);
+            Assert.Contains("Mat Pilates", detail);
+            Assert.DoesNotContain("—", detail);
+        });
+    }
+
+    [Fact]
+    public void AnAlarmThatPassed_IsClosedWithItsSpaceAndWhenItBegan_NotWithTheOpenTitle()
+    {
+        var actorId = Guid.NewGuid();
+        var since = new DateTimeOffset(2026, 11, 20, 12, 5, 0, TimeSpan.Zero);
+        var closedAt = since + FlowOS.Web.Scheduling.AlarmConsumerSweeper.UnendedAfter + TimeSpan.FromMinutes(20);
+        var item = new ActionItemDto(
+            Guid.NewGuid(), ActionItemType.AlarmUnended, ActionItemSubjectKind.Space, Guid.NewGuid(), null,
+            since + FlowOS.Web.Scheduling.AlarmConsumerSweeper.UnendedAfter, null, ActionItemStatus.Done, closedAt, true, null);
+        _actions.Closed = [new ActionItemRow(item, "Відбій не надійшов", null, Note: "Простір Дихання")];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mn-row--closed")));
+
+        var studioTime = Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>();
+        var names = cut.Find(".mn-row--closed .mn-what").Children.Select(c => c.TextContent.Trim()).ToArray();
+        Assert.Equal(["The alarm is over", $"Простір Дихання · alarm from {studioTime.ToDisplay(since):HH:mm}"], names);
+        Assert.DoesNotContain("Відбій не надійшов", cut.Find(".mn-row--closed").TextContent);
+    }
+
     [Fact]
     public void TappingAClosedAction_OpensItsDetail_WithTheFullTextAndTheClassKey()
     {

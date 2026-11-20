@@ -4829,6 +4829,33 @@ Email: {Email}
   <data name="MyNotifications.Action.DoneReply" xml:space="preserve">
     <value>відповідь надіслано</value>
   </data>
+  <data name="MyNotifications.Action.DoneRecord" xml:space="preserve">
+    <value>записано</value>
+  </data>
+  <data name="MyNotifications.Action.DonePaid" xml:space="preserve">
+    <value>оплату отримано</value>
+  </data>
+  <data name="MyNotifications.Action.DoneJoinOnline" xml:space="preserve">
+    <value>заняття завершилось</value>
+  </data>
+  <data name="MyNotifications.Action.DoneMoved" xml:space="preserve">
+    <value>новий час обрано</value>
+  </data>
+  <data name="MyNotifications.Action.DonePlace" xml:space="preserve">
+    <value>адресу додано</value>
+  </data>
+  <data name="MyNotifications.Action.DoneLeaderFound" xml:space="preserve">
+    <value>заміну знайдено</value>
+  </data>
+  <data name="MyNotifications.Action.DoneLeaderChanged" xml:space="preserve">
+    <value>розглянуто</value>
+  </data>
+  <data name="MyNotifications.Action.DoneAlarm" xml:space="preserve">
+    <value>тривога минула</value>
+  </data>
+  <data name="MyNotifications.Action.AlarmFrom" xml:space="preserve">
+    <value>тривога з {0}</value>
+  </data>
   <data name="MyNotifications.Action.DoneOther" xml:space="preserve">
     <value>виконано</value>
   </data>

@@ -4856,6 +4856,33 @@ Submitted: {SubmittedAt}</value>
   <data name="MyNotifications.Action.DoneReply" xml:space="preserve">
     <value>replied</value>
   </data>
+  <data name="MyNotifications.Action.DoneRecord" xml:space="preserve">
+    <value>recorded</value>
+  </data>
+  <data name="MyNotifications.Action.DonePaid" xml:space="preserve">
+    <value>payment received</value>
+  </data>
+  <data name="MyNotifications.Action.DoneJoinOnline" xml:space="preserve">
+    <value>class is over</value>
+  </data>
+  <data name="MyNotifications.Action.DoneMoved" xml:space="preserve">
+    <value>new time chosen</value>
+  </data>
+  <data name="MyNotifications.Action.DonePlace" xml:space="preserve">
+    <value>address added</value>
+  </data>
+  <data name="MyNotifications.Action.DoneLeaderFound" xml:space="preserve">
+    <value>replacement found</value>
+  </data>
+  <data name="MyNotifications.Action.DoneLeaderChanged" xml:space="preserve">
+    <value>reviewed</value>
+  </data>
+  <data name="MyNotifications.Action.DoneAlarm" xml:space="preserve">
+    <value>the alarm is over</value>
+  </data>
+  <data name="MyNotifications.Action.AlarmFrom" xml:space="preserve">
+    <value>alarm from {0}</value>
+  </data>
   <data name="MyNotifications.Action.DoneOther" xml:space="preserve">
     <value>done</value>
   </data>
