@@ -362,6 +362,16 @@
             "type": "command",
             "if": "Bash(git push *)",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stage-hint.sh"
+          },
+          {
+            "type": "command",
+            "if": "Bash(git commit *)",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/commit-route.sh"
+          },
+          {
+            "type": "command",
+            "if": "Bash(flowos commit *)",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/commit-route.sh"
           }
         ]
       },
