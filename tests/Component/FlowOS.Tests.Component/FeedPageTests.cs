@@ -67,8 +67,8 @@ public sealed class FeedPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fmd.fmd-detail-open")));
         Assert.NotEmpty(cut.FindAll(".ev-shell"));
         Assert.DoesNotContain($"/me/event/{slotId}", nav.Uri);
-        // Focus = the person: the hero leads with the teacher's name, not the class title (#1987).
-        Assert.Equal("Olena Focus", cut.Find(".ev-hero-title").TextContent.Trim());
+        // The student sheet names the teacher (board EventStudent).
+        Assert.Contains("Olena Focus", cut.Find("[data-testid=esv-teacher]").TextContent);
     }
 
     // #7320 (boards TabletSplit / DeskActual) — the row whose detail is open is marked aria-current on its wrapper, so the

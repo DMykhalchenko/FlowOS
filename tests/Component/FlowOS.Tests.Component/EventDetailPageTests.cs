@@ -101,18 +101,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         ], "test"));
 
     [Fact]
-    public void Free_RendersPersonFocusHeroCapacity_AndBookKeyOnDock()
+    public void Free_NamesTheClass_AndOffersTheBookKeyOnTheDock()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
 
         var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
-        // Focus = the person: hero leads with the teacher, class is the sub-line (#1987).
-        Assert.Equal("Олена", cut.Find(".ev-hero-title").TextContent.Trim());
+        // The class sheet of the board names the class (the old person-focus hero and the dots meter went with Release.Calendar.StudentDetail, #10947).
         Assert.Contains("Ранкова Hatha", cut.Markup);
-        Assert.Contains("My Studio", cut.Markup);
-        Assert.Equal(3, cut.FindAll(".ffd-dot--on").Count);   // 4/8 → ceil(6 × 4/8) = 3 of six dots lit (the feed card's rule)
         // «Записатися» is a contextual-dock key, not page markup.
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
@@ -1562,7 +1559,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero").InnerHtml));
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current?.Keys ?? [], k => k.Label == "Book"));   // the positive half: the dock is drawn, and still no write-to-booked key
         Assert.DoesNotContain(dock.Current?.Keys ?? [], k => k.Label == "Broadcast");
     }
 
@@ -1577,7 +1574,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero").InnerHtml));
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current?.Keys ?? [], k => k.Label == "Book"));   // the positive half: the dock is drawn, and still no write-to-booked key
         Assert.DoesNotContain(dock.Current?.Keys ?? [], k => k.Label == "Broadcast");
     }
 
@@ -2301,6 +2298,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             UseClient(
                 new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", null, 1, 1, "BookingOpen", null, null),
                 myQueueEntry: new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "My Studio", id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), 2));
+            JSInterop.Setup<string>("flowosPushPermission").SetResult("default");
 
             var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
                 .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
@@ -2320,27 +2318,28 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         var entry = new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "My Studio", id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), 2);
-        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", null, 1, 1, "BookingOpen", null, null), myQueueEntry: entry);
+        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", Guid.NewGuid(), 1, 1, "BookingOpen", "Світлий зал", 30000), myQueueEntry: entry);
+        JSInterop.Setup<string>("flowosPushPermission").SetResult("default");
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.IconName == "close"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Leave the queue"));
 
-        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.IconName == "close").OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Leave the queue").OnClick.InvokeAsync());
 
         var notices = Services.GetRequiredService<ShellNotices>();
         Assert.NotNull(notices.Toast);
         Assert.Empty(_fake!.LeftQueues);
-        Assert.DoesNotContain(dock.AllKeys(), k => k.IconName is "close" or "waitlist");
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Leave the queue" or "Join the waitlist");
 
         var toast = notices.Toast!;
         notices.DismissToast(toast, commit: false);
         await cut.InvokeAsync(() => toast.Undo!());
 
         Assert.Empty(_fake.LeftQueues);
-        Assert.Contains(dock.AllKeys(), k => k.IconName == "close");
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Leave the queue");
     }
 
     // A leave that fails must not leave the sheet without its key for good: when the held command ends in an error the sheet is read again, so the person sees they are still in the queue.
@@ -2350,25 +2349,26 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         var entry = new FlowOS.Web.Booking.StudentQueuedEntryDto(Guid.NewGuid(), tenantId, "My Studio", id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), 2);
-        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", null, 1, 1, "BookingOpen", null, null), myQueueEntry: entry, leaveQueueThrows: true);
+        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Марія", Guid.NewGuid(), 1, 1, "BookingOpen", "Світлий зал", 30000), myQueueEntry: entry, leaveQueueThrows: true);
+        JSInterop.Setup<string>("flowosPushPermission").SetResult("default");
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.IconName == "close"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Leave the queue"));
 
-        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.IconName == "close").OnClick.InvokeAsync());
-        Assert.DoesNotContain(dock.AllKeys(), k => k.IconName == "close");
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Leave the queue").OnClick.InvokeAsync());
+        Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Leave the queue");
 
         Services.GetRequiredService<ShellNotices>().DismissToast();
 
-        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.IconName == "close"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Leave the queue"));
     }
 
     // The control for the two above: the SAME one-seat numbers on a GROUP class keep the meter and the label.
     [Fact]
-    public void GroupClass_WithOneSeat_KeepsItsMeter_NotTheParticipantRow()
+    public void GroupClass_WithOneSeat_OffersTheQueueKey()
     {
         InUkrainian(() =>
         {
@@ -2379,8 +2379,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
             var dock = Services.GetRequiredService<ShellDockState>();
             cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-            Assert.Equal("Записані", cut.Find(".fef-row--fill .fef-label").TextContent.Trim());
-            Assert.Single(cut.FindAll(".ffd-full"));
             Assert.Contains(dock.AllKeys(), k => k.Label == "Стати в чергу");
         });
     }
@@ -2438,52 +2436,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Contains(dock.AllKeys(), k => k.Label == "Join the waitlist");
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Book");
-        Assert.Single(cut.FindAll(".ffd-full"));   // a full class draws the «Full» tag, not six dots
-        Assert.Empty(cut.FindAll(".ffd-dot"));
     }
 
-    // Owner review 2026-09-30 — the pay-timing choice is ON SCREEN from the start, not behind the first tap of
-    // «Записатися»: the dock key books in one tap with the selected option.
-    [Fact]
-    public void PayChoice_IsAFieldsetOfNativeRadios_OnScreenFromTheStart_WithPayNowSelected_AndOnePrimaryDockKey()
-    {
-        var id = Guid.NewGuid();
-        // #3176 — a PRICED class (25000 kopecks), so the pay-timing choice has options.
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000));
-
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-
-        // No tap has happened, and the choice is already there — a labelled fieldset of NATIVE radios (component-canon §1),
-        // never pills, never a nested sheet.
-        // Revision 4 — no visible «Payment» label; the fieldset is named for assistive technology only, and the price
-        // block above it («Price») is what frames it.
-        Assert.Equal("Payment", cut.Find("fieldset.ev-pay").GetAttribute("aria-label"));
-        Assert.Empty(cut.FindAll("fieldset.ev-pay legend"));
-        Assert.Contains("Price", cut.Find(".ev-price-label").TextContent);
-        var radios = cut.FindAll(".ev-pay-opt input[type=radio]");
-        Assert.Equal(2, radios.Count);
-        Assert.Empty(cut.FindAll(".ev-pay button"));
-        // #3172 — this viewer holds no membership (the default fake), so «Visit from membership» is NOT offered.
-        Assert.DoesNotContain("Visit from membership", cut.Markup);
-        // The default is «зараз» — Choice is only returned when an online provider is Connected — not «the first».
-        Assert.True(radios[0].HasAttribute("checked"));
-        Assert.False(radios[1].HasAttribute("checked"));
-        Assert.Contains("Pay now", cut.FindAll(".ev-pay-opt")[0].TextContent);
-
-        // ONE Primary in the dock, and its text repeats the choice. The amount is never in the key (#5178).
-        var keys = dock.AllKeys();
-        Assert.Single(keys, k => k.Kind == DockKeyKind.Primary);
-        Assert.Contains(keys, k => k.Label == "Book" && k.Enabled);
-        Assert.DoesNotContain("ev-step", cut.Markup);
-
-        // Picking «після» moves the selection, the dock text, and shows the one hint.
-        cut.FindAll(".ev-pay-opt input")[1].Change(true);
-        Assert.Contains(dock.AllKeys(), k => k.Label == "Book" && k.Kind == DockKeyKind.Primary);
-        Assert.Single(dock.AllKeys(), k => k.Kind == DockKeyKind.Primary);
-        Assert.Contains("Booking requires no payment", cut.Find(".ev-pay-note").TextContent);
-    }
 
     [Fact]
     public void PayChoice_WithAMembership_IsAOneLineFact_NotARadio()
@@ -3028,34 +2982,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("Class has finished", cut.Markup);
     }
 
-    // #6692 — the teacher's face is the photo when one exists, the initial otherwise.
-    [Fact]
-    public void TeacherRow_ShowsThePhoto_WhenTheTeacherHasOne()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null,
-            TeacherAvatarRef: "avatars/olena.png"));
 
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
-
-        var teacherRow = cut.FindAll(".ev-hero .ev-person")[0];
-        Assert.Contains("/media/avatars/olena.png", teacherRow.InnerHtml);
-    }
-
-    [Fact]
-    public void TeacherRow_FallsBackToTheInitial_WhenThereIsNoPhoto()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
-
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
-
-        var teacherRow = cut.FindAll(".ev-hero .ev-person")[0];
-        Assert.Empty(teacherRow.QuerySelectorAll("img"));
-        Assert.Contains("О", teacherRow.TextContent);
-    }
 
     // #6692 — the time-state badge sits in the price-head badge column, under the discount badge.
     [Fact]
@@ -3169,18 +3096,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Book");
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Join the waitlist");
-        // The storefront's own wording for the same gate (#3745/#3763) — reused, not re-phrased, so the
-        // two surfaces cannot state two different dates for one studio.
-        Assert.Contains("The space opens", cut.Markup);
-        // Caught in review on PR #3818 (Tesseract): a bare text assertion missed that the line first
-        // shipped with the withheld key's OWN pill class (`ev-banner`, the --take-filled confirmation
-        // style «Ви записані» uses) instead of the passive `ev-banner--own` variant #2939 exists for
-        // exactly this reason — a withheld-key explanation that looks tappable reads as the same broken
-        // button #3812 was filed over, one element lower. Asserting the class, not just the text, is
-        // what would have caught it.
-        var gateLine = cut.Find(".ev-banner--own");
-        Assert.Contains("The space opens 28 August", gateLine.TextContent);
-        Assert.Empty(cut.FindAll(".ev-banner:not(.ev-banner--own)"));
+        // The student sheet (board EventStudent) draws no gate line: the withheld key is the whole answer there. A closed gate with no sentence saying why is filed as its own gap.
+        Assert.Single(cut.FindAll(".esv"));   // the positive half: the sheet WAS drawn, so the missing key is the gate's doing
     }
 
     [Fact]
@@ -3318,9 +3235,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var cut = RenderEndedClass(new FlowOS.Web.Profile.PastClassDto(3, []), start: DateTimeOffset.UtcNow.AddHours(24));
 
-        cut.WaitForAssertion(() => Assert.Equal("4 of 8", cut.Find(".ffd-ratio").TextContent.Trim()));
+        cut.WaitForElement(".esv");   // the class is still ahead: the student sheet, and no attendance read
         Assert.Equal(0, _pastClient!.Calls);
-        Assert.DoesNotContain("Present", cut.Find(".ffd").GetAttribute("aria-label")); // booked, not attendance
     }
 
     // ── «Хто записався» (#3111) ──────────────────────────────────────────────
@@ -3526,7 +3442,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero, .ffd, h1")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".esv")));
         Assert.Empty(cut.FindAll("button.ev-signup-add"));
         Assert.Equal(0, fake.RefusalCalls);
     }
@@ -4075,66 +3991,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
 
-    // ── #7776 / D16-A1 — the place's conditions strip ──
-
-    private static EventDetailViewModel ModelWithConditions(Guid id, IReadOnlyList<string>? names, int total) =>
-        new(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null,
-            ConditionBadges: names, ConditionsTotal: total);
-
-    [Fact]
-    public void ConditionsStrip_NamesTheFirstFour_AndSaysHowManyMore()
-    {
-        var id = Guid.NewGuid();
-        UseClient(ModelWithConditions(id, ["Генератор", "Укриття", "Душ", "Без сходинок"], total: 7));
-
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
-
-        cut.WaitForAssertion(() =>
-        {
-            var pills = cut.FindAll(".ev-conds .ev-cond");
-            Assert.Equal(5, pills.Count);
-            Assert.Equal(["Генератор", "Укриття", "Душ", "Без сходинок"], pills.Take(4).Select(p => p.TextContent.Trim()));
-            Assert.Equal("+3", pills[4].TextContent.Trim());
-            Assert.Contains("ev-cond--more", pills[4].ClassName);
-            // «+3» alone reads as «plus three» to a screen reader: it carries its own words.
-            Assert.Contains("3", pills[4].GetAttribute("aria-label"));
-            Assert.True(
-                pills[4].GetAttribute("aria-label")!.Contains("ще") || pills[4].GetAttribute("aria-label")!.Contains("more"));
-            Assert.Empty(cut.FindAll(".ev-conds button, .ev-conds a"));
-        });
-    }
-
-    [Fact]
-    public void ConditionsStrip_AllShown_HasNoMorePill()
-    {
-        var id = Guid.NewGuid();
-        UseClient(ModelWithConditions(id, ["Генератор", "Душ"], total: 2));
-
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal(2, cut.FindAll(".ev-conds .ev-cond").Count);
-            Assert.Empty(cut.FindAll(".ev-cond--more"));
-        });
-    }
-
-    [Fact]
-    public void ConditionsStrip_NothingDeclared_DrawsNoStrip_ButTheSheetIsThere()
-    {
-        var id = Guid.NewGuid();
-        UseClient(ModelWithConditions(id, null, total: 0));
-
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
-
-        cut.WaitForAssertion(() =>
-        {
-            // Control: the place block rendered, so «no strip» is the rule's doing and not an empty page.
-            Assert.NotEmpty(cut.FindAll(".ev-where"));
-            Assert.Empty(cut.FindAll(".ev-conds"));
-        });
-    }
-
     // ── DEC-255 D21-S1 (#10431, boards EventTeacher / EventTeacherFind) — the leader of a class in a space she does not host tells the space she cannot come.
 
     private static readonly EventAccessResult LeaderAccess = new(
@@ -4386,7 +4242,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [InlineData(PersonOccurrenceRoles.None)]
     [InlineData(PersonOccurrenceRoles.Attending)]
     [InlineData(PersonOccurrenceRoles.Following | PersonOccurrenceRoles.Attending)]
-    public void ANonFollowOnlyRelation_KeepsTheOldBody_EvenWithTheFlagOn(PersonOccurrenceRoles roles)
+    public void ANonFollowOnlyRelation_IsShownTheStudentSheet_NotTheFollowerView(PersonOccurrenceRoles roles)
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Інь-йога", Upcoming, Upcoming.AddMinutes(75), "Йога-лофт", Guid.NewGuid(), "Олена Коваль", null, 12, 9, "BookingOpen", null, null));
@@ -4394,9 +4250,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = RenderAsStudent(id);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".esv")));
         Assert.Empty(cut.FindAll(".efv"));
-        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked, and its answer is what kept the old body
+        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked, and its answer is what kept the follower view away
     }
 
     // The stored relation is written by the outbox AFTER a booking, so right after the viewer's own action it still says «only a follow». The follower view must not outlive their own booking:
@@ -4433,7 +4289,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var sheet = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
-            .AddChildContent<FlowOS.Web.Components.Shared.EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+            .AddChildContent<FlowOS.Web.Components.Shared.EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, false)));
         sheet.WaitForAssertion(() => Assert.Single(sheet.FindAll(".efv")));
         Assert.Equal(["Book"], dock.AllKeys().Select(k => k.Label));
 
@@ -8140,75 +7996,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Book" or "Cancel" or "Join the waitlist");
     }
 
-    // #3304 — the hero falls back to the HALL's photo when the class has no cover of its own. A class
-    // always happens somewhere, and the room is a truer picture of it than a grey glyph. Three states,
-    // asserted together because each is the others' control: with only the fallback case, a hero that
-    // ignored CoverImageUrl entirely would pass.
-    [Theory]
-    [InlineData("/media/slots/own.jpg", "/media/halls/sakura.jpg", "/media/slots/own.jpg")]   // own cover wins
-    [InlineData(null, "/media/halls/sakura.jpg", "/media/halls/sakura.jpg")]                  // inherits the room
-    public void Hero_PrefersTheSlotsOwnCover_AndFallsBackToTheHallPhoto(
-        string? coverImageUrl, string? hallPhotoUrl, string expectedSrc)
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null, null, coverImageUrl, hallPhotoUrl));
 
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
-        Assert.Equal(expectedSrc, cut.Find(".ev-where-img img").GetAttribute("src"));
-    }
 
-    // #6611 — with no cover AND no hall photo the thumbnail is simply not drawn (it used to be a grey
-    // placeholder tile, #2095's «always rendered»): the text column takes the width and nothing is reserved.
-    [Fact]
-    public void Hero_OmitsTheThumbnail_WhenNeitherACoverNorAHallPhotoExists()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null, null, null, null));
-
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
-
-        Assert.Empty(cut.FindAll(".ev-where-img"));
-        Assert.Empty(cut.FindAll(".ev-hero-photo"));
-        Assert.Contains("Ранкова Hatha", cut.Find(".ev-where-title").TextContent); // the place block still names the class
-    }
-
-    // #6611 — the people pair: the teacher first and the <h1>, the studio on its own row of the same grammar,
-    // and the studio's LOGO in the face slot when the studio has one (an <img>, else the initial).
-    [Fact]
-    public void PeoplePair_ShowsTeacherFirstAsTheHeading_AndTheStudioWithItsLogo()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null, StudioLogoRef: "logos/my.png"));
-
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
-
-        var rows = cut.FindAll(".ev-hero .ev-person");
-        Assert.Equal(2, rows.Count);
-        Assert.Contains("Олена", rows[0].TextContent);
-        Assert.Equal("H1", rows[0].QuerySelector(".ev-hero-title")!.ParentElement!.QuerySelector("h1")!.TagName);
-        Assert.Contains("My Studio", rows[1].TextContent);
-        Assert.Contains("/media/logos/my.png", rows[1].InnerHtml);
-        Assert.Single(cut.FindAll("h1"));
-    }
-
-    // #6611 — no logo → the studio's initial in the same squircle, never a broken image.
-    [Fact]
-    public void PeoplePair_FallsBackToTheStudiosInitial_WhenThereIsNoLogo()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
-
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
-
-        var studioRow = cut.FindAll(".ev-hero .ev-person")[1];
-        Assert.Empty(studioRow.QuerySelectorAll("img"));
-        Assert.Contains("M", studioRow.QuerySelector(".ev-face--sq")!.TextContent);
-    }
 
     // #6842 — the enrolled people are listed in ONE place, the sign-up list: the fill row stays the indicator, even
     // for the host who sees the list, so a name is never printed twice.
@@ -8232,86 +8022,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-facts img"));
     }
 
-    // Revision 4 (owner review 2026-09-30) — beside the picture, four rows fill its height: the TITLE, the DAY and
-    // time (the date a muted companion), the duration, and the FILL. The date is never above the title, and the
-    // hall's name is not printed. The TIME is the value of its row; duration reads «1.5 h (90 min)» — hours as a
-    // decimal, minutes in brackets.
-    [Fact]
-    public void PlaceBlock_IsFourRows_TitleDayAndTimeDurationFill_AndPrintsNoHallName()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddMinutes(90), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", "Sakura Hall", null));
 
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
-        var text = cut.Find(".ev-where-tx");
-        Assert.Equal(new[] { "ev-where-head", "fef" },
-            text.Children.Select(e => e.ClassName!.Split(' ')[0]).ToArray());
-        Assert.Equal("Ранкова Hatha", text.QuerySelector(".ev-where-head .ev-where-title")!.TextContent.Trim());   // the title is on the head row (#6705)
-        Assert.Equal(new[] { "Starts", "Duration", "Enrolled" }, text.QuerySelectorAll(".fef-label").Select(l => l.TextContent.Trim()).ToArray());   // #6712 — labelled rows
-        Assert.Matches(@"^\d{2}:\d{2}$", text.QuerySelector(".fef-when-time")!.TextContent.Trim());
-        Assert.Empty(text.QuerySelectorAll(".ev-where-day"));   // #6743 — the weekday name is not printed
-        Assert.Equal(new[] { "fef-when-date", "fef-when-time" },   // the time is the last thing on the row: flush right
-            text.QuerySelector(".fef-when")!.Children.Select(e => e.ClassName!).ToArray());
-        Assert.Contains("1.5 h (90 min)", text.QuerySelector(".fef-dur")!.TextContent);
-        Assert.Equal("4 of 8", text.QuerySelector(".ffd-ratio")!.TextContent.Trim());   // the fill is IN this column
-        Assert.DoesNotContain("Sakura Hall", cut.Find(".ev-shell").TextContent);
-        Assert.Empty(cut.FindAll(".ev-where-place"));
-        Assert.Empty(cut.FindAll(".ev-facts"));                                            // the fill-and-price line is gone
-    }
 
-    // Revision 4 — price, discount and the pay controls are ONE group under the second divider; the fill is no
-    // longer beside the price.
-    [Fact]
-    public void Price_OpensThePriceAndPaymentGroup_UnderTheSecondDivider_WithThePayChoiceInIt()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddMinutes(90), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000));
-
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
-
-        var group = cut.Find(".ev-group");
-        Assert.NotNull(group.PreviousElementSibling);
-        Assert.Equal("ev-sdiv", group.PreviousElementSibling!.ClassName);              // the divider sits directly above the group
-        Assert.Equal("ev-row ev-row--price", group.Children[0].ClassName);             // the price is its first row
-        Assert.Contains("250", group.Children[0].TextContent);
-        Assert.NotEmpty(group.QuerySelectorAll("fieldset.ev-pay"));                    // …and the pay choice is in the same group
-        Assert.Empty(cut.FindAll(".ev-where-tx .ev-row--price"));                      // never beside the picture
-    }
-
-    // #6611 — under an hour the duration is just minutes; on the hour, «1 h (60 min)».
-    [Theory]
-    [InlineData(45, "45 min")]
-    [InlineData(60, "1 h (60 min)")]
-    [InlineData(120, "2 h (120 min)")]
-    public void Duration_ReadsHoursWithMinutesInBrackets_AndPlainMinutesUnderAnHour(int minutes, string expected)
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddMinutes(minutes), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
-
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
-
-        Assert.Equal(expected, cut.Find(".fef-dur").TextContent.Trim());
-    }
-
-    // Owner review 2026-09-30 — the studio is the quieter row under the teacher; both follow keys are labels.
-    [Fact]
-    public void PeoplePair_StudioRowIsSecondary_WhenATeacherRowLeadsIt()
-    {
-        var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
-            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
-
-        var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
-
-        var rows = cut.FindAll(".ev-hero .ev-person");
-        Assert.Equal(2, rows.Count);
-        Assert.DoesNotContain("ev-person--sub", rows[0].ClassName);
-        Assert.Contains("ev-person--sub", rows[1].ClassName);
-    }
 
     // Revision 2 (#6668) — ONE status line for ONE fact: «✓ You're booked · <mark>». It replaces the filled
     // banner, the success notice and the mark that used to sit in the price column.
@@ -8398,7 +8111,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
-        cut.WaitForElement(".ffd");
+        cut.WaitForElement(".esv");
         Assert.Empty(cut.FindAll(".ev-signup-row"));
     }
 
@@ -8481,29 +8194,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("Demo space", cut.Markup);
     }
 
-    // Revision 3 — the two identity rows share ONE avatar axis: every row has a 44px face slot (the studio's 28px
-    // squircle is centred inside it), and neither row carries a control.
-    [Fact]
-    public void IdentityRows_ShareOneFaceSlot_AndCarryNoControls()
-    {
-        var id = Guid.NewGuid();
-        var user = StudentUser(Guid.NewGuid());
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(),
-            "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
-
-        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
-            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
-        var rows = cut.WaitForElements(".ev-hero .ev-person");
-        Assert.Equal(2, rows.Count);
-        foreach (var row in rows)
-        {
-            Assert.Single(row.QuerySelectorAll(".ev-face-slot"));      // one slot per row → one shared axis
-            Assert.Empty(row.QuerySelectorAll("button, input"));        // identity only
-        }
-        Assert.NotNull(rows[1].QuerySelector(".ev-face-slot .ev-face--sq")); // the studio squircle sits INSIDE the slot
-    }
 
     // D52-N1 / #9332 — no active role: the owner of a space is the host of every class of their own tenant, so one who also BOOKED a class of it
     // sees the host screen with the roster. The student's view of it (board EventOwnerBookedStudent, DEC-377 / #8350) is carried by the role filter «Відвідую» once it exists.
@@ -8543,7 +8233,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains(dock.AllKeys(), k => k.Label == "Edit");
     }
 
-    // ── #8254 — the not-booked student's sheet (board Detail), behind Release.Calendar.StudentDetail ──────────────────────────────────────
+    // ── #8254 — the not-booked student's sheet (board Detail) ──────────────────────────────────────
 
     // Behind the flag the route `/me/event/{id}` is a link to the feed with the sheet open, so the sheet itself is the component the feed draws: EventDetail, not the page.
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderSheetAsStudent(Guid slotId) =>
@@ -8730,7 +8420,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ANonHost_KeepsTheOldBody_AndTheRosterIsNotAsked()
+    public void ANonHost_IsShownNoHostView_AndTheRosterIsNotAsked()
     {
         Services.AddScoped<FlowOS.Web.Security.IClientPermissionCheck, ClaimsRolePermissionCheck>();
         var id = Guid.NewGuid();
@@ -8747,9 +8437,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(nonHost)))
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-hero")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".esv")));
         Assert.Empty(cut.FindAll(".eov"));
-        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked, and not holding Host is what kept the old body
+        Assert.Equal(1, access.Calls);   // the positive half: it WAS asked, and not holding Host is what kept the host view away
         Assert.Equal(0, roster.Calls);
     }
 
