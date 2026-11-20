@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Web.Booking;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Web.Payments;
+
+public enum StudentPaymentRowKind
+{
+    // Money moved: a payment of the person's, with its status.
+    Payment,
+
+    // A class drawn from a membership: nothing was paid for it, so it has no payment row of its own (the membership's purchase is the payment); it stands in the history as «1 заняття · абонемент».
+    MembershipUse,
+}
+
+// One line of «Мої оплати». PayeeName is whoever was paid: the space for a studio's payment, the teacher for a teacher's (a person with no space). TenantId is the space it happened in.
+public sealed record StudentPaymentRowDto(
+    StudentPaymentRowKind Kind,
+    Guid Id,
+    DateTimeOffset AtUtc,
+    string What,
+    Guid? TenantId,
+    string PayeeName,
+    bool PayeeIsTeacher,
+    Guid? PayeeActorId,
+    string? Provider,
+    string? AcceptedMethod,
+    long AmountKopecks,
+    PersonPaymentStatus? Status,
+    DateTimeOffset? RefundedAtUtc,
+    string? RefundReason,
+    Guid? OrderId,
+    Guid? MembershipId);
+
+public sealed record StudentPaymentMonth(DateOnly Month, IReadOnlyList<StudentPaymentRowDto> Rows);
+
+// EarlierBefore is the cursor of «Показати раніше»: pass it back as BeforeMonth to get the next months. Null when nothing older exists.
+public sealed record StudentPaymentHistoryPage(IReadOnlyList<StudentPaymentMonth> Months, DateOnly? EarlierBefore);
+
+public interface IStudentPaymentHistoryClient
+{
+    // #11061 — every payment of a person, newest first, a page of whole months at a time. Cross-tenant by design, as the student's bookings are: the person is a client of any number
+    // of spaces and may have paid teachers who have none, so each space's payments are found through THEIR client record in it and no space sees another's.
+    Task<StudentPaymentHistoryPage> GetAsync(PlatformActorId person, DateOnly? beforeMonth, CancellationToken cancellationToken);
+}
+
+public sealed class StudentPaymentHistoryClient : IStudentPaymentHistoryClient
+{
+    // The board shows two months and «Показати раніше» for the rest.
+    internal const int MonthsPerPage = 2;
+
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    // ADR-0014 — resolved per operation from a child scope, like StudentBookingClient: a circuit-wide DbContext would race the other components on screen.
+    public StudentPaymentHistoryClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<StudentPaymentHistoryPage> GetAsync(PlatformActorId person, DateOnly? beforeMonth, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var studioTime = sp.GetRequiredService<StudioTime>();
+        var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
+
+        var clients = await sp.GetRequiredService<IClientRepository>()
+            .GetByLinkedActorAcrossTenantsAsync(person, cancellationToken).ConfigureAwait(false);
+        var payments = await sp.GetRequiredService<GetPersonPaymentsQueryHandler>()
+            .HandleAsync(new GetPersonPaymentsQuery(person, clients.Select(c => c.Id.Value).ToList()), cancellationToken).ConfigureAwait(false);
+
+        var rows = new List<StudentPaymentRowDto>(payments.Count);
+        var studioNames = new Dictionary<Guid, string>();
+        var teacherNames = await TeacherNamesAsync(sp, payments, cancellationToken).ConfigureAwait(false);
+        foreach (var p in payments)
+        {
+            var isTeacher = p.PayeeKind is ConnectionOwnerKind.Practitioner;
+            var payeeName = isTeacher
+                ? teacherNames.GetValueOrDefault(p.PayeeId, string.Empty)
+                : await StudioNameAsync(sp, studioNames, p.PayeeId, cancellationToken).ConfigureAwait(false);
+            rows.Add(new StudentPaymentRowDto(
+                StudentPaymentRowKind.Payment, p.PaymentId, p.AtUtc, p.Description, p.TenantId, payeeName, isTeacher,
+                isTeacher ? p.PayeeId : null, p.Provider?.ToString(), p.AcceptedMethod, p.AmountKopecks, p.Status, p.RefundedAtUtc, p.RefundReason, p.OrderId, MembershipId: null));
+        }
+
+        // A class that was drawn from a membership: the booking says which membership covered it, and the visit is taken when the class is over, so only a class that has ended counts.
+        var history = await sp.GetRequiredService<IStudentBookingClient>().GetBookingHistoryAsync(person, cancellationToken).ConfigureAwait(false);
+        foreach (var b in history.Where(b => b.MembershipId is not null && b.Status == "Confirmed" && b.EndUtc > DateTimeOffset.MinValue && b.EndUtc <= now))
+        {
+            rows.Add(new StudentPaymentRowDto(
+                StudentPaymentRowKind.MembershipUse, b.BookingId, b.StartUtc, b.SlotTitle, b.TenantId, b.TenantName, PayeeIsTeacher: false, PayeeActorId: null,
+                Provider: null, AcceptedMethod: null, AmountKopecks: 0, Status: null, RefundedAtUtc: null, RefundReason: null, OrderId: null, b.MembershipId));
+        }
+
+        return Page(rows, beforeMonth, studioTime);
+    }
+
+    // Whole months, newest first; a month with no row does not appear. «Before» is exclusive: the next page starts at the month before the last one shown.
+    internal static StudentPaymentHistoryPage Page(IEnumerable<StudentPaymentRowDto> rows, DateOnly? beforeMonth, StudioTime studioTime)
+    {
+        var byMonth = rows
+            .OrderByDescending(r => r.AtUtc).ThenBy(r => r.Id)
+            .GroupBy(r => MonthOf(studioTime.ToDisplay(r.AtUtc)))
+            .Where(g => beforeMonth is null || g.Key < beforeMonth.Value)
+            .OrderByDescending(g => g.Key)
+            .ToList();
+
+        var page = byMonth.Take(MonthsPerPage).Select(g => new StudentPaymentMonth(g.Key, g.ToList())).ToList();
+        var earlier = byMonth.Count > MonthsPerPage ? page[^1].Month : (DateOnly?)null;
+        return new StudentPaymentHistoryPage(page, earlier);
+    }
+
+    private static DateOnly MonthOf(DateTimeOffset local) => new(local.Year, local.Month, 1);
+
+    private static async Task<string> StudioNameAsync(IServiceProvider sp, Dictionary<Guid, string> cache, Guid tenantId, CancellationToken cancellationToken)
+    {
+        if (cache.TryGetValue(tenantId, out var name))
+            return name;
+        var tenant = await sp.GetRequiredService<ITenantRepository>().FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+        return cache[tenantId] = tenant?.Name ?? string.Empty;
+    }
+
+    private static async Task<Dictionary<Guid, string>> TeacherNamesAsync(IServiceProvider sp, IReadOnlyList<PersonPaymentDto> payments, CancellationToken cancellationToken)
+    {
+        var teacherIds = payments.Where(p => p.PayeeKind is ConnectionOwnerKind.Practitioner).Select(p => p.PayeeId).Distinct().Select(PlatformActorId.From).ToList();
+        if (teacherIds.Count == 0)
+            return [];
+        var profiles = await sp.GetRequiredService<GetPractitionersByActorIdsHandler>()
+            .HandleAsync(new GetPractitionersByActorIdsQuery(teacherIds), cancellationToken).ConfigureAwait(false);
+        return profiles.ToDictionary(p => p.ActorId, p => p.DisplayName);
+    }
+}

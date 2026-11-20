@@ -162,6 +162,12 @@ public interface IPaymentRepository
     // question of a table that only carries a tenant.
     Task<IReadOnlyList<Payment>> GetByPayeeInWindowAsync(ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
+    // #11061 — every settlement row a PERSON is billed under, with who is paid for each: the rows of the person's CRM clients (one per space they belong to) and the rows billed to the person
+    // themselves (a payment to a teacher with no space). A CrmClient id and a PlatformActor id are both Guids, so the kind is part of the match. Cross-tenant by construction, like
+    // GetByClientAsync, and for the same reason: the person belongs to no single space. A default member, so the many test doubles of this interface need no change.
+    Task<IReadOnlyList<PersonSettlement>> GetByPersonAsync(Guid personActorId, IReadOnlyCollection<Guid> crmClientIds, CancellationToken cancellationToken)
+        => throw new NotSupportedException();
+
     // #7463 (DEC-269, D25-T3) — the same sum for a PAYEE: only what comes to that person, whatever studio took it. Default member, like the tenant one below.
     // #7462 (DEC-268, D25-O3) — «надійшло» of a space: the money that reached this studio in [from, to), summed in the database. A default member, so the many test doubles of
     // this interface need no change; PaymentRepository overrides it with the real sum.

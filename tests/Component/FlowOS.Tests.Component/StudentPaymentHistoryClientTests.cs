@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Hiding;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Web.Booking;
+using FlowOS.Web.Payments;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #11061 layer 1 — the composition of «Мої оплати»: a person's payments through their clients in every space, who was paid named for the row, the classes drawn from a membership, and the page of
+// whole months. The Payments query itself is proved on a real database (PersonPaymentsReadTests); here the substituted repositories stand behind the real handlers.
+public sealed class StudentPaymentHistoryClientTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
+    private static readonly PlatformActorId Person = PlatformActorId.New();
+    private static readonly TenantId SpaceA = TenantId.New();
+    private static readonly TenantId SpaceB = TenantId.New();
+
+    private readonly IClientRepository _clients = Substitute.For<IClientRepository>();
+    private readonly IPaymentRepository _payments = Substitute.For<IPaymentRepository>();
+    private readonly ITenantRepository _tenants = Substitute.For<ITenantRepository>();
+    private readonly IPractitionerProfileRepository _practitioners = Substitute.For<IPractitionerProfileRepository>();
+    private readonly IStudentBookingClient _bookings = Substitute.For<IStudentBookingClient>();
+    private readonly FakeTimeProvider _clock = new(Now);
+
+    private IStudentPaymentHistoryClient Sut()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(_clock);
+        services.AddSingleton(new StudioTime(new ConfigurationBuilder().Build(), _clock));
+        services.AddSingleton(_clients);
+        services.AddSingleton(_payments);
+        services.AddSingleton(_tenants);
+        services.AddSingleton(_bookings);
+        services.AddSingleton(_practitioners);
+        services.AddSingleton<IPractitionerHiddenActors, AllVisiblePractitionerHiddenActors>();
+        services.AddScoped<GetPersonPaymentsQueryHandler>();
+        services.AddScoped<GetPractitionersByActorIdsHandler>();
+        var provider = services.BuildServiceProvider();
+        return new StudentPaymentHistoryClient(provider.GetRequiredService<IServiceScopeFactory>());
+    }
+
+    private void Names()
+    {
+        _tenants.FindAsync(SpaceA, Arg.Any<CancellationToken>()).Returns(Tenant.Create(SpaceA, "Простір Дихання", "prostir"));
+        _tenants.FindAsync(SpaceB, Arg.Any<CancellationToken>()).Returns(Tenant.Create(SpaceB, "Студія Лис", "lys"));
+    }
+
+    private static Payment Paid(TenantId space, PaymentClientId client, string description, DateTimeOffset at)
+    {
+        var p = Payment.Create(space, OrderId.New(), client, $"ref-{Guid.NewGuid():N}", 35_000, description, provider: PaymentProvider.Monobank);
+        p.MarkCompleted("callback", at);
+        return p;
+    }
+
+    private void Settlements(params PersonSettlement[] rows) =>
+        _payments.GetByPersonAsync(Person.Value, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(rows.ToList());
+
+    private static EnrichedBookingDto Booking(DateTimeOffset start, string status = "Confirmed", Guid? membership = null, string title = "Вечірня віньяса") =>
+        new(Guid.NewGuid(), SpaceA.Value, "Простір Дихання", Guid.NewGuid(), title, start, start.AddHours(1), status, start.AddDays(-3), null, null, MembershipId: membership);
+
+    [Fact]
+    public async Task EachSpacesPayments_AreAskedForThroughTheClientRecordOfThePersonInThatSpace()
+    {
+        var inA = Client.CreateLinked(SpaceA, Person, "a@example.com", "Олена");
+        var inB = Client.CreateLinked(SpaceB, Person, "a@example.com", "Олена");
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns([inA, inB]);
+        Settlements();
+        _bookings.GetBookingHistoryAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+
+        await Sut().GetAsync(Person, null, CancellationToken.None);
+
+        await _payments.Received(1).GetByPersonAsync(
+            Person.Value,
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 2 && ids.Contains(inA.Id.Value) && ids.Contains(inB.Id.Value)),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task WhoWasPaid_IsTheSpaceForAStudiosPayment_AndTheTeacherForATeachers()
+    {
+        Names();
+        var teacher = PlatformActorId.New();
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        _practitioners.GetByActorIdsAsync(Arg.Any<IReadOnlyList<PlatformActorId>>(), Arg.Any<CancellationToken>())
+            .Returns([PractitionerProfile.Create(teacher, "Марія Бондар")]);
+        _bookings.GetBookingHistoryAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        var client = PaymentClientId.ForPlatformActor(Person);
+        var toStudio = Paid(SpaceA, client, "Вечірня віньяса", Now.AddDays(-1));
+        var toTeacher = Paid(SpaceA, client, "Yin", Now.AddDays(-2));
+        Settlements(
+            new PersonSettlement(toStudio, ConnectionOwnerKind.Studio, SpaceA.Value),
+            new PersonSettlement(toTeacher, ConnectionOwnerKind.Practitioner, teacher.Value));
+
+        var rows = (await Sut().GetAsync(Person, null, CancellationToken.None)).Months.SelectMany(m => m.Rows).ToList();
+
+        var studioRow = rows.Single(r => r.Id == toStudio.Id.Value);
+        Assert.Equal(("Простір Дихання", false), (studioRow.PayeeName, studioRow.PayeeIsTeacher));
+        var teacherRow = rows.Single(r => r.Id == toTeacher.Id.Value);
+        Assert.Equal(("Марія Бондар", true, teacher.Value), (teacherRow.PayeeName, teacherRow.PayeeIsTeacher, teacherRow.PayeeActorId));
+    }
+
+    [Fact]
+    public async Task AClassDrawnFromAMembership_IsARowOfNoMoney_OnlyOnceTheClassIsOver()
+    {
+        Names();
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        Settlements();
+        var membership = Guid.NewGuid();
+        var over = Booking(Now.AddDays(-2), membership: membership);
+        var tomorrow = Booking(Now.AddDays(1), membership: membership);
+        var cancelled = Booking(Now.AddDays(-3), status: "Cancelled", membership: membership);
+        var paidByCard = Booking(Now.AddDays(-4));
+        _bookings.GetBookingHistoryAsync(Person, Arg.Any<CancellationToken>()).Returns([over, tomorrow, cancelled, paidByCard]);
+
+        var rows = (await Sut().GetAsync(Person, null, CancellationToken.None)).Months.SelectMany(m => m.Rows).ToList();
+
+        var use = Assert.Single(rows);
+        Assert.Equal((StudentPaymentRowKind.MembershipUse, over.BookingId, 0L, membership), (use.Kind, use.Id, use.AmountKopecks, use.MembershipId));
+        Assert.Null(use.Status);
+    }
+
+    [Fact]
+    public async Task TheHistory_IsPagedByWholeMonths_NewestFirst_WithACursorForTheOlderOnes()
+    {
+        Names();
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        _bookings.GetBookingHistoryAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        var client = PaymentClientId.ForPlatformActor(Person);
+        Settlements(
+            S(Paid(SpaceA, client, "nov-1", new(2026, 11, 4, 15, 0, 0, TimeSpan.Zero))),
+            S(Paid(SpaceA, client, "nov-2", new(2026, 11, 18, 15, 0, 0, TimeSpan.Zero))),
+            S(Paid(SpaceA, client, "oct", new(2026, 10, 28, 15, 0, 0, TimeSpan.Zero))),
+            S(Paid(SpaceA, client, "sep", new(2026, 9, 3, 15, 0, 0, TimeSpan.Zero))),
+            S(Paid(SpaceA, client, "aug", new(2026, 8, 3, 15, 0, 0, TimeSpan.Zero))));
+
+        var first = await Sut().GetAsync(Person, null, CancellationToken.None);
+
+        Assert.Equal([new DateOnly(2026, 11, 1), new DateOnly(2026, 10, 1)], first.Months.Select(m => m.Month));
+        Assert.Equal(["nov-2", "nov-1"], first.Months[0].Rows.Select(r => r.What));
+        Assert.Equal(new DateOnly(2026, 10, 1), first.EarlierBefore);
+
+        var second = await Sut().GetAsync(Person, first.EarlierBefore, CancellationToken.None);
+
+        Assert.Equal([new DateOnly(2026, 9, 1), new DateOnly(2026, 8, 1)], second.Months.Select(m => m.Month));
+        Assert.Null(second.EarlierBefore);
+    }
+
+    [Fact]
+    public async Task ADaysEndInTheStudiosZone_BelongsToThatMonth_NotTheNextOneInUtc()
+    {
+        Names();
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        _bookings.GetBookingHistoryAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        var client = PaymentClientId.ForPlatformActor(Person);
+        // 23:30 UTC on 31 October is 01:30 on 1 November in Kyiv (UTC+2): the person reads it as November.
+        Settlements(S(Paid(SpaceA, client, "late-night", new(2026, 10, 31, 23, 30, 0, TimeSpan.Zero))));
+
+        var page = await Sut().GetAsync(Person, null, CancellationToken.None);
+
+        Assert.Equal(new DateOnly(2026, 11, 1), Assert.Single(page.Months).Month);
+    }
+
+    [Fact]
+    public async Task APersonWithNothing_GetsAnEmptyPage()
+    {
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+        Settlements();
+        _bookings.GetBookingHistoryAsync(Person, Arg.Any<CancellationToken>()).Returns([]);
+
+        var page = await Sut().GetAsync(Person, null, CancellationToken.None);
+
+        Assert.Empty(page.Months);
+        Assert.Null(page.EarlierBefore);
+    }
+
+    private static PersonSettlement S(Payment payment) => new(payment, ConnectionOwnerKind.Studio, SpaceA.Value);
+
+    private sealed class FakeTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+}
