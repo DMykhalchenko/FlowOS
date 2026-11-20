@@ -28,7 +28,7 @@ No question: a message to the partner in the team chat; a PR in `flowos-ops` for
 - the **unit project of every module touched** (the flag mirror lives in `Unit.BuildingBlocks.Application`);
 - **`tests/Architecture`** for anything under `src/Web/**`. About two minutes, and it is what CI runs.
 
-The «extra» build is a full solution build — except for one case: analyzer-only diagnostics (RCS1213 «unused member» and the like) appear only in the strict non-incremental SOLUTION build CI runs, so run it once when you removed or renamed a member.
+The «extra» build is a full solution build — except when the change reaches beyond the projects it touched: analyzer-only diagnostics (RCS1213 «unused member» and the like) appear only in the strict non-incremental SOLUTION build CI runs, so run it once when you removed or renamed a member, or changed a DI registration or a constructor (the test projects that build their own containers). `.claude/rules/learned-gotchas.md` adds the handler and error-code checklists and does not restate this floor.
 
 ## Blockers
 
@@ -38,7 +38,6 @@ Say it in the chat (`blocked #N: <reason>, need <who>`), then park: a comment wi
 
 - **No `git worktree` in the shared clone.** `git worktree add/remove` flipped `core.bare` to `true` twice, on two agents, and a merge commit pushed from a scratch worktree lost 11k files (#10652, repaired by a force-with-lease). For a read-only look use `git show origin/<branch>:path` into a scratch directory. If the main checkout is unusable (a stale conflicted stash), the clean-checkout recipe is a fresh clone in a scratch directory with `.flowos-tooling/bin` copied from the main one (the pre-commit hook refuses without gitleaks); `flowos` setting `core.bare=false` itself is flowos-ops#2778.
 - **Chain a guarded step with `&&`.** A failed `python3` check followed by `;` still commits and pushes.
-- **Read boards through the main checkout's path**, not a worktree path (the board-gate records the former).
 
 ## Live verification — what the environment can and cannot do
 
