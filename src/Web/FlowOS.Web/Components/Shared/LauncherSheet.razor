@@ -339,7 +339,7 @@ else
 
     // «Усе про …» (boards MenuPlacesSpaceAll…, D52-N13): the groups of one place — rows of a plain list, a count only on an action (D52-N7) — and the way into that place's settings (the page `/settings?place=…`, D52-N9 / D52-N12). A row exists only for a page
     // the person holds: no row whose page does not exist.
-    private sealed record MenuRow(string Label, string Href, int? Count = null);
+    private sealed record MenuRow(string Label, string Href, int? Count = null, bool NotATile = false);
 
     // `Title` is null for a place the coverage table does not split into groups («Навчання»).
     private sealed record MenuGroup(string? Title, IReadOnlyList<MenuRow> Rows);
@@ -487,7 +487,7 @@ else
 
     private IReadOnlyList<MenuTileCandidate> TileFallback(MenuPlaceKind place) =>
         AllOf(place) is { } all
-            ? [.. all.Groups.SelectMany(g => g.Rows).Select(r => new MenuTileCandidate("row:" + r.Href, r.Label, r.Href, "feed"))]
+            ? [.. all.Groups.SelectMany(g => g.Rows).Where(r => !r.NotATile).Select(r => new MenuTileCandidate("row:" + r.Href, r.Label, r.Href, "feed"))]
             : [];
 
     private MenuAll? CurrentAll => Place switch
@@ -888,7 +888,7 @@ else
 
         // «Навчання»: «Мої викладачі», «Мої простори», «Довіра»; its «Налаштування» is the page narrowed to the learner's place (D52-N9 / D52-N12).
         var learning = new MenuAll(
-            [new(null, Of(new(Shared["Menu.TeachersTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.StudentPeople)), Held(groups, counts, FeedGroupPolicy.SpacesId), Held(groups, counts, FeedGroupPolicy.TrustId)))],
+            [new(null, Of(new(Shared["Menu.TeachersTile"].Value, Setting(FlowOS.Web.Settings.SettingsTree.StudentPeople)), Held(groups, counts, FeedGroupPolicy.SpacesId), Held(groups, counts, FeedGroupPolicy.TrustId), new(Shared["Menu.D.MyPayments"].Value, "/me/payments", NotATile: true)))],   // D52-X3 / D52-N18: a row beside «Довіра», never a tile — the fallback below must not promote it
             Shared["Nav.Settings"].Value,
             SettingsPlaces.Href(SettingsPlace.Learn));
         var holdsFavorites = groups.Any(g => g.Id == FeedGroupPolicy.FavoritesId);

@@ -770,6 +770,10 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".dp-ar"));
         cut.Find("section[aria-labelledby='dp-h-learning'] button.dp-pill").Click();
         Assert.Equal("/settings?active=student-people", cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").First().GetAttribute("href"));
+        var rows = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)");
+        Assert.Equal("/me/payments", rows.Last().GetAttribute("href"));   // D52-X3: «Мої оплати» is the last row, beside «Довіра», and not a tile
+        Assert.Equal("My payments", rows.Last().TextContent.Trim());
+        Assert.DoesNotContain("/me/payments", cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile").Select(a => a.GetAttribute("href")));
         Assert.Empty(cut.FindAll("section[aria-labelledby='dp-h-learning'] .dp-tile"));
         Assert.Equal("/settings?place=learn", cut.Find(".dp-ar--settings").GetAttribute("href"));
         cut.Find(".dp-all-back").Click();
