@@ -182,6 +182,11 @@ def test_subprocess_dedup() -> None:
         second = _run(_finish_payload(session="dup", num="42"), d)
         check("first nudges", "/clear" in first.stdout, repr(first.stdout))
         check(
+            "the nudge names /garden before the /clear",
+            "/garden" in first.stdout,
+            repr(first.stdout),
+        )
+        check(
             "second (same event) silent",
             second.stdout.strip() == "",
             repr(second.stdout),

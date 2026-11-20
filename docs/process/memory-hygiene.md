@@ -43,6 +43,10 @@ partner objects there. `/retro` is the per-session half and does not repeat this
   `MEMORY.md` at `FLOWOS_MEMORY_LINES` (default 150) lines raises the revision; the context at `FLOWOS_HANDOFF_PCT`
   (default 70) percent of the window, as the status line reports it, asks for the hand-off and a `/clear`.
 - **The retrospective** (`retro-nudge`, flowos-ops#2874) asks the same questions at a stop.
+- **`garden-due.py`** (`SessionStart`, flowos-ops#2883) — one line when `/garden` is owed: a living rules file or `MEMORY.md`
+  over its limit (the table above), or **five open `self-improve` issues of one kind** (`cli-gap`, `instruction-gap`,
+  `tool-bug`) in the ops backlog. Silent otherwise, and each set of reasons at most once a day. The nudges before a `/clear`
+  (`clear-remind`, `handoff --nudge`) say «run `/garden`, then `/clear`».
 
 A hook cannot edit memory and cannot clear the context: it says what to do, the agent does it, and `/clear` stays the
 owner's command.
@@ -55,7 +59,7 @@ The numbers live once, in `.claude/hooks/size_limits.py`; `size-guard.py` (a `Po
 | Class | Files | Limit | Why this one |
 |---|---|---|---|
 | memory | `MEMORY.md` (per user, outside the repository) | target 100 · warn 120 · revision 150 lines | loaded whole every session; the revision ends at the target, the hook warns at the warning line, the hand-off nudge calls the revision due at the last |
-| living-always | `learned-gotchas.md`, `learned-patterns.md` | 80 lines · 8 KB | no `paths:` scope, so in every context |
+| living-always | `learned-gotchas.md`, `learned-patterns.md`, `flowos-cli.md` | 80 lines · 8 KB | no `paths:` scope, so in every context |
 | living-scoped | every other `.claude/rules/learned-*.md` | 100 lines · 10 KB | loaded only where its `paths:` match |
 | reference | `hooks.md`, `config-audit.md` | no line budget · 100 KB | path-scoped reference documents with one very long line per hook (`hooks.md`: 187 lines, 72 KB): a line count says nothing about them |
 
