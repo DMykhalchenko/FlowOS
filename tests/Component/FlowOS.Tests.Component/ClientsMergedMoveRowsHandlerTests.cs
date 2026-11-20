@@ -9,6 +9,11 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Events;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -69,6 +74,13 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         var enrollments = Substitute.For<IEnrollmentRepository>();
         enrollments.GetBySubjectAsync(Arg.Any<PlanOwner>(), Arg.Any<EnrollmentSubject>(), Arg.Any<CancellationToken>()).Returns([]);
 
+        var subjects = Substitute.For<INotificationErasureStore>();
+        subjects.GetBySubjectClientAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<NotificationRequest>)[]);
+        var undelivered = Substitute.For<INotificationClientMergeStore>();
+        undelivered.GetUndeliveredByRecipientAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<NotificationRequest>)[]);
+        var actionItems = Substitute.For<IActionItemRepository>();
+        actionItems.GetByRecipientAcrossTenantsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<ActionItem>)[]);
+
         var services = new ServiceCollection();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(bookings);
@@ -80,12 +92,16 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         services.AddSingleton(cards);
         services.AddSingleton(shopOrders);
         services.AddSingleton(enrollments);
+        services.AddSingleton(subjects);
+        services.AddSingleton(undelivered);
+        services.AddSingleton(actionItems);
         services.AddScoped<MoveBookingsOnClientsMergedHandler>();
         services.AddScoped<ReassignAttendanceParticipantsOnClientsMergedHandler>();
         services.AddScoped<MoveMembershipsOnClientsMergedHandler>();
         services.AddScoped<RepointPaymentRecordsOnClientsMergedHandler>();
         services.AddScoped<MoveShopOrdersOnClientsMergedHandler>();
         services.AddScoped<MoveEnrollmentsOnClientsMergedHandler>();
+        services.AddScoped<MoveNotificationRecordsOnClientsMergedHandler>();
         await using var provider = services.BuildServiceProvider();
 
         await new ClientsMergedMoveRowsHandler(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<ClientsMergedMoveRowsHandler>.Instance)
@@ -99,6 +115,9 @@ public sealed class ClientsMergedMoveRowsHandlerTests
         await payments.Received(1).GetByClientAsync(PaymentClientId.ForCrmClient(Retired.Value), Arg.Any<CancellationToken>());
         await cards.Received(1).GetByClientAsync(Tenant, PaymentClientId.ForCrmClient(Retired.Value), Arg.Any<CancellationToken>());
         await shopOrders.Received(1).GetByClientAsync(Tenant, new ShopClientId(Retired.Value), Arg.Any<CancellationToken>());
+        await subjects.Received().GetBySubjectClientAsync(Tenant, Retired.Value, Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await undelivered.Received(1).GetUndeliveredByRecipientAsync(Tenant, RecipientRef.ForClient(Retired.Value).ToString(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await actionItems.Received(1).GetByRecipientAcrossTenantsAsync(RecipientRef.ForClient(Retired.Value).ToString(), Arg.Any<CancellationToken>());
         await enrollments.Received(1).GetBySubjectAsync(PlanOwner.Studio(Tenant), EnrollmentSubject.OfClient(Retired.Value), Arg.Any<CancellationToken>());
     }
 
