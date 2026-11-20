@@ -282,6 +282,7 @@ public static class DomainErrorCodes
         public const string MarketingConsentVersionInvalid = "crm.marketing_consent_version_invalid";
         public const string MarketingConsentChannelInvalid = "crm.marketing_consent_channel_invalid";
         public const string ClientDuplicate = "crm.client_duplicate";
+        public const string ClientPhoneDuplicate = "crm.client_phone_duplicate";
 
         // Google v2 G1 (#10255) — the student import review: problems a row carries before it is created.
         public const string ImportPhoneExists = "crm.import.phone_exists";

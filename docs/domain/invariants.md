@@ -186,6 +186,13 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: `crm.invitation_not_found`, `crm.invitation_already_accepted`, `crm.invitation_expired`, `crm.client_already_linked`, `crm.client_not_found`
 
+### INV-CRM-010
+- Context: CRM
+- Aggregate: Client (enforced by `CreateClientHandler`: an aggregate cannot see its siblings)
+- Rule: The host cannot create a second client with a phone that already belongs to a client of the same tenant (matched through every stored form of the number, `PhoneMatchForms`; an erased client's phone is free). A missing phone stays legal (INV-CRM-003). A person met at a door that holds proof of the phone is resolved, not created (`ResolveOrCreateUnlinkedClientHandler`, exactly one confirmed match resolves, several create one for the host to merge). A phone match never links or merges with a linked client. DEC-277 item 5, D27-S5. Not yet backed by a unique index: it waits for the census of duplicates already stored (#7486).
+- Severity: Medium
+- Error Code: `crm.client_phone_duplicate`
+
 
 ---
 
