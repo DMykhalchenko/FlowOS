@@ -60,14 +60,26 @@ public static class ActionItemPresentation
         _ => "Actual.Actions.Verb.Open",
     };
 
-    // D52-T1: a closed row says what was DONE, in the past tense of the verb the open row carried («Відмітити» → «відмічено») — «зроблено» never said which action it was.
+    // D52-T1 (#11005): a closed row is ONE sentence of what was DONE, in the past tense of the verb the open row carried («Відмітити» → «відмічено»); what it concerned goes on the second line,
+    // never glued to it with a dash. Every ActionItemType has its own; DoneOther is only the fallback no value reaches (a test walks the enum and fails when one does).
     public static string DoneKey(ActionItemDto item) => item.Type switch
     {
         ActionItemType.MarkAttendance or ActionItemType.WalkInUnmarked => "MyNotifications.Action.DoneMark",
-        ActionItemType.RefundOwed or ActionItemType.OverSettled => "MyNotifications.Action.DoneRefund",
+        ActionItemType.RefundOwed => "MyNotifications.Action.DoneRefund",
+        ActionItemType.OverSettled => "MyNotifications.Action.DoneRecord",
         ActionItemType.TakeSeat => "MyNotifications.Action.DoneTakeSeat",
+        ActionItemType.PaymentAwaiting => "MyNotifications.Action.DonePaid",
         ActionItemType.HallRentalRequest or ActionItemType.SlotHostingRequest => "MyNotifications.Action.DoneConfirm",
+        ActionItemType.JoinOnline => "MyNotifications.Action.DoneJoinOnline",
+        ActionItemType.MovedClass => "MyNotifications.Action.DoneMoved",
+        ActionItemType.ClassPlace => "MyNotifications.Action.DonePlace",
         ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest => "MyNotifications.Action.DoneReply",
+        ActionItemType.LeaderNeeded => "MyNotifications.Action.DoneLeaderFound",
+        ActionItemType.LeaderChanged => "MyNotifications.Action.DoneLeaderChanged",
+        ActionItemType.AlarmUnended => "MyNotifications.Action.DoneAlarm",
         _ => "MyNotifications.Action.DoneOther",
     };
+
+    // The moment the alarm an «відбій не надійшов» item is about began: the sweeper opens the item UnendedAfter later, so its visible-from is that moment plus the threshold.
+    public static DateTimeOffset AlarmSinceOf(ActionItemDto item) => item.VisibleFromUtc - FlowOS.Web.Scheduling.AlarmConsumerSweeper.UnendedAfter;
 }
