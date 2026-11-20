@@ -108,7 +108,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<EventDetail>(ps => ps.Add(p => p.SlotId, id).Add(p => p.AsPage, true));
 
-        // The class sheet of the board names the class (the old person-focus hero and the dots meter went with Release.Calendar.StudentDetail, #10947).
+        // The class sheet of the board names the class (the old person-focus hero and the dots meter went with their release flag, #10947).
         Assert.Contains("Ранкова Hatha", cut.Markup);
         // «Записатися» is a contextual-dock key, not page markup.
         var dock = Services.GetRequiredService<ShellDockState>();
