@@ -317,6 +317,33 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
         return true;
     }
 
+    // #7486 / DEC-277 item 5 — the host merged two clients: a notification ABOUT the retired client (a host-addressed row whose parameters name it as the
+    // subject) now names the survivor, so the erasure of the survivor (ScrubSubject, ClientDataErased) still finds it. The retired client is a tombstone that is
+    // never erased, so leaving the key there would strand the row. The displayed `Name` is not rewritten: it is what the row said when it was written. False when
+    // the row is not about the retired client, so a redelivery changes nothing.
+    public bool RepointSubjectClient(Guid retiredClientId, Guid survivorClientId)
+    {
+        if (Parameters is null
+            || !Parameters.TryGetValue(NotificationParameterKeys.SubjectClientId, out var subject)
+            || !string.Equals(subject, retiredClientId.ToString(), StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        Parameters = Parameters.ToDictionary(pair => pair.Key, pair => pair.Key == NotificationParameterKeys.SubjectClientId ? survivorClientId.ToString() : pair.Value);
+        return true;
+    }
+
+    // #7486 — a request still to be SENT to the retired client goes to the survivor instead: the tombstone has no address, so the delivery would fail. Only a
+    // request whose delivery is ahead moves (a delivered row is history, and an in-app row has no dispatcher); an erased row never does. False otherwise,
+    // so a redelivery changes nothing.
+    public bool MoveUndeliveredRecipient(string fromRecipientRef, string toRecipientRef)
+    {
+        if (IsErased || !IsDeliveryInFlight || !string.Equals(RecipientRef, fromRecipientRef, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        RecipientRef = toRecipientRef;
+        return true;
+    }
+
     public bool IsErased => RecipientRef.StartsWith(ErasedRecipientPrefix, StringComparison.Ordinal);
 
     public void MarkRead(DateTimeOffset readAtUtc)

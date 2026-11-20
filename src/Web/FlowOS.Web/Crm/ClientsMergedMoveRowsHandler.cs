@@ -5,8 +5,10 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.CRM.Domain.Events;
+using FlowOS.Modules.Gamification.Application.Commands;
 using FlowOS.Modules.LearningPaths.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Shop.Application.Commands;
 using AttendanceClientId = FlowOS.Modules.Attendance.Domain.ValueObjects.ClientId;
@@ -18,7 +20,7 @@ namespace FlowOS.Web.Crm;
 
 // #7486 / DEC-277 item 5 — the host merged two clients of a space (CRM ClientsMerged): every row the other modules hold for the retired client
 // moves onto the survivor. Lives in the composition root because none of these modules may reference CRM. Layer 3a is Booking, Attendance and
-// Memberships; Payments joined in layer 3b, Shop and LearningPaths in 3c; Gamification and Notifications follow.
+// Memberships; Payments joined in layer 3b, Shop and LearningPaths in 3c, Notifications in 3e, Gamification in 3d.
 //
 // Each module's step is re-runnable (it reads the retired client's rows fresh), so a failure part-way is finished by the redelivery of the
 // same outbox row — at-least-once, ADR-0015 — and the steps share no transaction on purpose. The CRM record is already a tombstone by
@@ -77,13 +79,23 @@ public sealed class ClientsMergedMoveRowsHandler : IOutboxEventHandler
             .HandleAsync(new MoveShopOrdersOnClientsMergedCommand(tenant, new ShopClientId(survivor), new ShopClientId(retired)), cancellationToken)
             .ConfigureAwait(false);
 
+        // BEFORE the enrolments: a duplicate enrolment is withdrawn there, and the consumer of that withdrawal gives back the points under the retired client — they
+        // must already be the survivor's (MoveEnrollmentsOnClientsMergedHandler).
+        var gamification = await sp.GetRequiredService<MoveGamificationOnClientsMergedHandler>()
+            .HandleAsync(new MoveGamificationOnClientsMergedCommand(tenant, survivor, retired), cancellationToken)
+            .ConfigureAwait(false);
+
         var enrollments = await sp.GetRequiredService<MoveEnrollmentsOnClientsMergedHandler>()
             .HandleAsync(new MoveEnrollmentsOnClientsMergedCommand(tenant, survivor, retired), cancellationToken)
             .ConfigureAwait(false);
 
+        var notifications = await sp.GetRequiredService<MoveNotificationRecordsOnClientsMergedHandler>()
+            .HandleAsync(new MoveNotificationRecordsOnClientsMergedCommand(tenant, survivor, retired), cancellationToken)
+            .ConfigureAwait(false);
+
         _logger.LogInformation(
-            "Clients merged in tenant {TenantId}: {Bookings} booking(s), {Parts} roster part(s), {Memberships} membership(s), {Purchases} purchase(s), {Orders} order(s), {Payments} payment(s), {Methods} card(s) on file, {ShopOrders} shop order(s) and {Enrollments} enrolment(s) moved ({Skipped} enrolment(s) left on the retired client: the survivor is already active in that plan) from {RetiredClientId} to {SurvivorClientId}.",
-            tenant.Value, bookings.Moved, parts, memberships.Memberships, memberships.Purchases, payments.Orders, payments.Payments, payments.StoredMethods, shopOrders, enrollments.Moved, enrollments.Skipped, retired, survivor);
+            "Clients merged in tenant {TenantId}: {Bookings} booking(s), {Parts} roster part(s), {Memberships} membership(s), {Purchases} purchase(s), {Orders} order(s), {Payments} payment(s), {Methods} card(s) on file, {ShopOrders} shop order(s) and {Enrollments} enrolment(s) moved ({Closed} of them closed as a duplicate: the survivor is already active in that plan), {Earned} gamification row(s) moved ({EarnedSkipped} left: the survivor holds the same key); notifications: {Subjects} about the client repointed, {Requests} undelivered request(s) moved ({RequestsSkipped} left), {Items} action item(s) moved and {ItemsDropped} duplicate(s) dropped, from {RetiredClientId} to {SurvivorClientId}.",
+            tenant.Value, bookings.Moved, parts, memberships.Memberships, memberships.Purchases, payments.Orders, payments.Payments, payments.StoredMethods, shopOrders, enrollments.Moved, enrollments.Closed, gamification.Moved, gamification.Skipped, notifications.SubjectsRepointed, notifications.RequestsMoved, notifications.RequestsSkipped, notifications.ItemsMoved, notifications.ItemsDropped, retired, survivor);
     }
 
     private sealed record GuidValue(Guid Value);

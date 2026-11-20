@@ -69,4 +69,15 @@ public sealed class Achievement : INullableTenantOwned, IHasDomainEvents
         SubjectId = survivor.Value;
         return true;
     }
+
+    // #7486 / DEC-277 item 5 — the host merged two clients of a studio: the retired client's achievement follows its person onto the survivor. Only a Client-kind
+    // subject moves (ADR-0019); the caller has already asked whether the survivor holds the same type, because (tenant, subject, type) is unique.
+    public bool MoveClientOnMerge(Guid retiredClientId, Guid survivorClientId)
+    {
+        if (SubjectKind != GamificationSubjectKind.Client || SubjectId != retiredClientId)
+            return false;
+
+        SubjectId = survivorClientId;
+        return true;
+    }
 }
