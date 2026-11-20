@@ -50,6 +50,10 @@ public static class RefundOwedReason
     // live order. Written only by PaymentRefundOwedOnSettlementOfCancelledMembershipPurchaseHandler.
     public const string SettledAfterPurchaseCancelled = "payment.settled_after_purchase_cancelled";
 
+    // #7486 layer 8d — a client merge left one booking paid twice and the host chose «Повернути одну»: the payment settled LATER is the one owed back. Written only by
+    // MarkMergeDuplicateRefundOwedHandler; the row of «Потребує дії» it opens says «з дубля · після об'єднання».
+    public const string MergeDuplicate = "payment.merge_duplicate";
+
     public static readonly IReadOnlyCollection<string> All =
-        [BookingCancelled, ShopOrderCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure, AmountMismatch, SettledAfterPurchaseCancelled];
+        [BookingCancelled, ShopOrderCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure, AmountMismatch, SettledAfterPurchaseCancelled, MergeDuplicate];
 }

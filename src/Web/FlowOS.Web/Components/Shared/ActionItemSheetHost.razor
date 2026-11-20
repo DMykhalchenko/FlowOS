@@ -25,6 +25,10 @@
             @* #10937 H6 (board ActualHostOverpaid) — an order the studio settled twice: the payments cell's own CreditDetail, «Записати повернення». The row names the order only by id, so the sheet loads its credit. *@
             <OverSettledSheet TenantId="overSettledTenant" OrderId="row.Item.SubjectId" OnClose="OnClose" OnRecorded="@(() => OnResolved.InvokeAsync(row))" />
             break;
+        case ActionItemSheetKind.MergeDoublePaid when Pane == ActionItemSheetPane.Sheet && row.Item.TenantId is { } mergeTenant:
+            @* #7486 layer 8d (boards MergeDoublePay / DeskMergeDoublePay) — a booking a client merge left paid twice: the credit's own CreditDetail with the two payments, «Повернути одну» / «Залишити як переплату». *@
+            <MergeDoublePaidSheet TenantId="mergeTenant" OrderId="row.Item.SubjectId" OnClose="OnClose" OnResolved="@(() => OnResolved.InvokeAsync(row))" />
+            break;
         case ActionItemSheetKind.ClassInvitation when Pane == ActionItemSheetPane.Sheet:
             @* DEC-394 — «Запрошення на заняття»: the student's answer to a teacher's invitation (board StudentInviteReceive). *@
             <ClassInvitationSheet Actor="Actor" BookingId="row.Item.SubjectId" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />

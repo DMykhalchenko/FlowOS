@@ -11,6 +11,7 @@
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.Web.Components
+@using FlowOS.Web.Notifications.ActionItems
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Scheduling
 @using System.Globalization
@@ -61,9 +62,10 @@
     }
 
     <div class="cd-amount">
-        <span class="cd-amount-n">@AdminMoneyDisplay.Format(-Credit.Credit.OutstandingKopecks)</span>
+        @* #7486 layer 8d (boards MergeDoublePay / DeskMergeDoublePay): the same sheet for an order a client merge left paid twice — «350 ₴ двічі» and «один запис». *@
+        <span class="cd-amount-n">@(IsMerge ? AdminLocalizer["Payments.MergePay.Twice", AdminMoneyDisplay.Format(-Credit.Credit.OutstandingKopecks)].Value : AdminMoneyDisplay.Format(-Credit.Credit.OutstandingKopecks))</span>
         @* #6726 — the state is ONE outlined badge, wait tone: an overpayment is money owed back and not yet recorded as returned. *@
-        <span class="cd-badge cd-badge--wait" role="status">@AdminLocalizer["Payments.CreditWord"]</span>
+        <span class="cd-badge cd-badge--wait" role="status">@(IsMerge ? AdminLocalizer["Payments.MergePay.OneRecord"].Value : AdminLocalizer["Payments.CreditWord"].Value)</span>
     </div>
 
     <div class="cd-facts">
@@ -75,17 +77,32 @@
                 <span class="cd-fact-rt">@owningStudio</span>
             </div>
         }
-        <div class="cd-fact">
-            <span class="cd-fact-tx">@AdminLocalizer["Payments.CreditAccrued"]</span>
-            <span class="cd-fact-rt">@AdminMoneyDisplay.Format(Credit.Credit.AmountDueKopecks)</span>
-        </div>
-        <div class="cd-fact">
-            <span class="cd-fact-tx">@AdminLocalizer["Payments.CreditReceived"]</span>
-            <span class="cd-fact-rt">@AdminMoneyDisplay.Format(Credit.Credit.SettledKopecks)</span>
-        </div>
+        @if (MergePayments is { } mergePayments)
+        {
+            @* «Оплата 1 · картка, 1 жовт.» / «Оплата 2 · з дубля, готівка, 2 жовт.» — how and when each of the two was paid; the one settled later is the duplicate's. *@
+            @for (var i = 0; i < mergePayments.Count; i++)
+            {
+                var payment = mergePayments[i];
+                <div class="cd-fact">
+                    <span class="cd-fact-tx">@MergePaymentLabel(payment, i + 1)</span>
+                    <span class="cd-fact-rt">@AdminMoneyDisplay.Format(payment.AmountKopecks)</span>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="cd-fact">
+                <span class="cd-fact-tx">@AdminLocalizer["Payments.CreditAccrued"]</span>
+                <span class="cd-fact-rt">@AdminMoneyDisplay.Format(Credit.Credit.AmountDueKopecks)</span>
+            </div>
+            <div class="cd-fact">
+                <span class="cd-fact-tx">@AdminLocalizer["Payments.CreditReceived"]</span>
+                <span class="cd-fact-rt">@AdminMoneyDisplay.Format(Credit.Credit.SettledKopecks)</span>
+            </div>
+        }
     </div>
 
-    <p class="cd-note" role="note">@AdminLocalizer["Payments.CreditManualNote"]</p>
+    <p class="cd-note" role="note">@AdminLocalizer[IsMerge ? "Payments.MergePay.Note" : "Payments.CreditManualNote"]</p>
 
     @if (_notice is not null)
     {
@@ -102,6 +119,15 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     [Parameter] public EventCallback OnRefunded { get; set; }
+
+    /// <summary>The two settled payments of an order a client merge left paid twice (#7486 layer 8d); set, the sheet is the merge variant and its keys are «Повернути одну» / «Залишити як переплату».</summary>
+    [Parameter] public IReadOnlyList<MergeDoublePayment>? MergePayments { get; set; }
+
+    /// <summary>«Повернути одну»: answers the notice to show when it failed, null when it went through (the owner then swaps the sheet).</summary>
+    [Parameter] public Func<Task<string?>>? MergeReturnOne { get; set; }
+
+    /// <summary>«Залишити як переплату»: answers the notice to show when it failed, null when it went through.</summary>
+    [Parameter] public Func<Task<string?>>? MergeKeep { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -129,10 +155,27 @@
         get
         {
             var description = PaymentDescriptionFormatter.Localize(Credit.Credit.Description);
-            return Credit.Credit.ClassEndUtc is { } end
+            var sub = Credit.Credit.ClassEndUtc is { } end
                 ? $"{description} · {StudioTime.ToDisplay(end).ToString("ddd, d MMM", CultureInfo.CurrentUICulture)}"
                 : description;
+            return IsMerge ? $"{AdminLocalizer["Payments.MergePay.Sub"].Value} · {sub}" : sub;
         }
+    }
+
+    private bool IsMerge => MergePayments is not null;
+
+    // «Оплата 2 · з дубля, готівка, 2 жовт.»
+    private string MergePaymentLabel(MergeDoublePayment payment, int number)
+    {
+        var parts = new List<string>();
+        if (payment.IsDuplicate)
+            parts.Add(AdminLocalizer["Payments.MergePay.FromDuplicate"].Value);
+
+        if (PaymentRecordFormatter.Method(payment.AcceptedMethod, payment.Provider) is { Length: > 0 } method)
+            parts.Add(method.ToLower(CultureInfo.CurrentUICulture));
+
+        parts.Add(StudioTime.ToDisplay(payment.SettledAtUtc).ToString("d MMM", CultureInfo.CurrentUICulture));
+        return $"{AdminLocalizer["Payments.MergePay.Payment", number].Value} · {string.Join(", ", parts)}";
     }
 
     protected override void OnParametersSet()
@@ -185,14 +228,56 @@
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty,
-            Keys:
-            [
-                DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)),
-                // No input to gate on — the amount is the whole credit — so the key is enabled the moment
-                // the sheet opens and only disables while the call is in flight.
-                new DockKey(AdminLocalizer["Payments.RecordRefund"].Value, "check",
-                    EventCallback.Factory.Create(this, RecordRefundAsync), DockKeyKind.Primary, Enabled: !_busy),
-            ]));
+            Keys: IsMerge
+                ?
+                [
+                    DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)),
+                    new DockKey(AdminLocalizer["Payments.MergePay.ReturnOne"].Value, "refund",
+                        EventCallback.Factory.Create(this, () => RunMergeAsync(MergeReturnOne)), DockKeyKind.Default, Enabled: !_busy),
+                    new DockKey(AdminLocalizer["Payments.MergePay.Keep"].Value, "check",
+                        EventCallback.Factory.Create(this, () => RunMergeAsync(MergeKeep)), DockKeyKind.Primary, Enabled: !_busy),
+                ]
+                :
+                [
+                    DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)),
+                    // No input to gate on — the amount is the whole credit — so the key is enabled the moment
+                    // the sheet opens and only disables while the call is in flight.
+                    new DockKey(AdminLocalizer["Payments.RecordRefund"].Value, "check",
+                        EventCallback.Factory.Create(this, RecordRefundAsync), DockKeyKind.Primary, Enabled: !_busy),
+                ]));
+    }
+
+    // A merge key: the owner does the work and answers the notice of a failure, null on success — after which it replaces this sheet, so nothing is redrawn here.
+    private async Task RunMergeAsync(Func<Task<string?>>? action)
+    {
+        if (_busy || action is null)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            _notice = await action();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "A key of the double-paid sheet of order {OrderId} failed", Credit.Credit.OrderId);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        if (_notice is null)
+            return;
+
+        RefreshDock();
+        StateHasChanged();
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();

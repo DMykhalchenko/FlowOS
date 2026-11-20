@@ -2896,6 +2896,9 @@
   <data name="Payments.RefundReason.PurchaseCancelled" xml:space="preserve">
     <value>оплата надійшла після скасування покупки абонемента</value>
   </data>
+  <data name="Payments.RefundReason.MergeDuplicate" xml:space="preserve">
+    <value>Дубль оплати після об’єднання клієнтів</value>
+  </data>
   <data name="Payments.RefundReason.LateSettlement" xml:space="preserve">
     <value>оплата надійшла після збою</value>
   </data>
@@ -3003,6 +3006,30 @@
   </data>
   <data name="Payments.CreditWord" xml:space="preserve">
     <value>переплата</value>
+  </data>
+  <data name="Payments.MergePay.Twice" xml:space="preserve">
+    <value>{0} двічі</value>
+  </data>
+  <data name="Payments.MergePay.OneRecord" xml:space="preserve">
+    <value>один запис</value>
+  </data>
+  <data name="Payments.MergePay.Sub" xml:space="preserve">
+    <value>подвійна оплата після злиття</value>
+  </data>
+  <data name="Payments.MergePay.FromDuplicate" xml:space="preserve">
+    <value>з дубля</value>
+  </data>
+  <data name="Payments.MergePay.Payment" xml:space="preserve">
+    <value>Оплата {0}</value>
+  </data>
+  <data name="Payments.MergePay.ReturnOne" xml:space="preserve">
+    <value>Повернути одну</value>
+  </data>
+  <data name="Payments.MergePay.Keep" xml:space="preserve">
+    <value>Залишити як переплату</value>
+  </data>
+  <data name="Payments.MergePay.Note" xml:space="preserve">
+    <value>Дві картки однієї людини злили: запис лишився один, а оплачено двічі. Поверніть одну оплату або залиште її як переплату — зарахувати в наступне заняття можна за домовленістю.</value>
   </data>
   <data name="Payments.ContactLabel" xml:space="preserve">
     <value>Зв’язатися</value>

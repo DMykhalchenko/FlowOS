@@ -33,7 +33,7 @@ public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? Slot
 {
     // A row opens a sheet when there is something to open: a class, a hosting request, or an invitation to administer a space (its sheet reads the item's own tenant). Anything else says
     // its verb and is not a control (#7311 slice 2).
-    public bool IsControl => SlotId is not null || RequestId is not null || ActionItemSheets.KindOf(this) is ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.AlarmUnended or ActionItemSheetKind.OverSettled;
+    public bool IsControl => SlotId is not null || RequestId is not null || ActionItemSheets.KindOf(this) is ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.AlarmUnended or ActionItemSheetKind.OverSettled or ActionItemSheetKind.MergeDoublePaid;
 }
 
 // «Потребує дії» (D14-H1, #7311): the open items the person can act on now. The list is the screen's single source —
@@ -107,6 +107,7 @@ public sealed class ActionItemsClient : IActionItemsClient
             return [];
 
         var overSettledOf = await ResolveOverSettledAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var mergeDuplicateRefunds = await ResolveMergeDuplicateRefundsAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var slotOf = await ResolveSlotsAsync(sp, items, overSettledOf, cancellationToken).ConfigureAwait(false);
         var titles = await sp.GetRequiredService<IScheduleSlotTitleLookup>()
             .GetTitlesAsync([.. slotOf.Values.Distinct().Select(id => new ScheduleSlotId(id))], cancellationToken)
@@ -115,7 +116,7 @@ public sealed class ActionItemsClient : IActionItemsClient
         var requestTitleOf = await ResolveRequestTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var unpaid = items.Where(i => i is { Type: ActionItemType.PaymentAwaiting, SubjectKind: ActionItemSubjectKind.Booking }).ToList();
         // The time at the start of an unpaid booking's row, and of an over-settled order's, is the time of the CLASS (boards ActualHostUnpaid, ActualHostOverpaid).
-        var timed = items.Where(i => i.Type is ActionItemType.PaymentAwaiting or ActionItemType.OverSettled).ToList();
+        var timed = items.Where(i => i.Type is ActionItemType.PaymentAwaiting or ActionItemType.OverSettled or ActionItemType.MergeDoublePaid).ToList();
         var starts = timed.Count == 0
             ? new Dictionary<ScheduleSlotId, DateTimeOffset>()
             : (await sp.GetRequiredService<IScheduleSlotStartLookup>()
@@ -134,7 +135,11 @@ public sealed class ActionItemsClient : IActionItemsClient
         return [.. items.Select(item =>
         {
             var row = RowOf(item, slotOf, titles, hallNameOf, requestTitleOf, starts, payerOf);
-            if (item.Type == ActionItemType.OverSettled)
+            // #7486 layer 8d — the one refund item that follows «Повернути одну» says where the money came from.
+            if (mergeDuplicateRefunds.Contains(item.Id))
+                return row with { Note = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()["Actual.Actions.MergeDuplicate"].Value };
+
+            if (item.Type is ActionItemType.OverSettled or ActionItemType.MergeDoublePaid)
             {
                 // Board ActualHostOverpaid: «Вечірня віньяса» and «Оксана Т. · переплата 300 ₴». An order that is not a class (a membership, a shop order) names what it was for.
                 var over = overSettledOf.GetValueOrDefault(item.Id);
@@ -445,7 +450,7 @@ public sealed class ActionItemsClient : IActionItemsClient
         IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
     {
         var result = new Dictionary<Guid, OverSettled>();
-        var overSettled = items.Where(i => i is { Type: ActionItemType.OverSettled, SubjectKind: ActionItemSubjectKind.Order, TenantId: not null }).ToList();
+        var overSettled = items.Where(i => i is { Type: ActionItemType.OverSettled or ActionItemType.MergeDoublePaid, SubjectKind: ActionItemSubjectKind.Order, TenantId: not null }).ToList();
         if (overSettled.Count == 0)
             return result;
 
@@ -467,6 +472,25 @@ public sealed class ActionItemsClient : IActionItemsClient
 
             var name = await PayerNameOfAsync(clients, clientRepository, tenant, order, cancellationToken).ConfigureAwait(false);
             result[item.Id] = new OverSettled(order.CurrentSubjectRef, name, -outstanding, order.Description);
+        }
+
+        return result;
+    }
+
+    // #7486 layer 8d — the refund items whose payment was marked owed back by «Повернути одну» (RefundOwedReason.MergeDuplicate). Refund items are few, so one read each.
+    private static async Task<HashSet<Guid>> ResolveMergeDuplicateRefundsAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var refunds = items.Where(i => i is { Type: ActionItemType.RefundOwed, SubjectKind: ActionItemSubjectKind.Payment, TenantId: not null }).ToList();
+        var result = new HashSet<Guid>();
+        if (refunds.Count == 0)
+            return result;
+
+        var payments = sp.GetRequiredService<IPaymentRepository>();
+        foreach (var item in refunds)
+        {
+            var payment = await payments.FindAsync(new PaymentId(item.SubjectId), new TenantId(item.TenantId!.Value), cancellationToken).ConfigureAwait(false);
+            if (payment?.RefundReason == RefundOwedReason.MergeDuplicate)
+                result.Add(item.Id);
         }
 
         return result;
@@ -587,7 +611,7 @@ public sealed class ActionItemsClient : IActionItemsClient
             : slotOf.TryGetValue(item.Id, out var slotId) && titles.TryGetValue(new ScheduleSlotId(slotId), out var title)
                 ? new ActionItemRow(
                     // The time at the start of an unpaid booking's row is the time of the CLASS; the deadline is in the caption.
-                    item.Type is ActionItemType.PaymentAwaiting or ActionItemType.OverSettled && starts.TryGetValue(new ScheduleSlotId(slotId), out var start) ? item with { ClassStartsAtUtc = start } : item,
+                    item.Type is ActionItemType.PaymentAwaiting or ActionItemType.OverSettled or ActionItemType.MergeDoublePaid && starts.TryGetValue(new ScheduleSlotId(slotId), out var start) ? item with { ClassStartsAtUtc = start } : item,
                     title, slotId, PayerName: payerOf.GetValueOrDefault(item.Id)?.Name, OwedKopecks: payerOf.GetValueOrDefault(item.Id)?.OwedKopecks,
                     BookedAtUtc: payerOf.GetValueOrDefault(item.Id)?.BookedAtUtc)
                 : new ActionItemRow(item, hallNameOf.GetValueOrDefault(item.Id), null);
