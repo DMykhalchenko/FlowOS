@@ -101,17 +101,34 @@ def run():
             "an agent's own prompt-shaped text never reaches the guard: no grant yet",
             edit("s2", "AGENTS.md").returncode == 2,
         )
-        prompt("s2", "please fix the wording, core-edit:ok")
+        prompt("m1", "please fix the wording, core-edit:ok")
         check(
-            "the owner's `core-edit:ok` opens the core for that session",
+            "a mid-sentence mention does not grant",
+            edit("m1", "AGENTS.md").returncode == 2,
+        )
+        prompt("m2", "> core-edit:ok\nquoted from somewhere")
+        check("a quoted line does not grant", edit("m2", "AGENTS.md").returncode == 2)
+        prompt("s2", "please fix the wording\ncore-edit:ok")
+        check(
+            "a line starting `core-edit:ok` opens the core for that session",
             edit("s2", "AGENTS.md").returncode == 0,
+        )
+        check(
+            "core-guard itself is core",
+            edit("s3", ".claude/hooks/core-guard.py").returncode == 2
+            and edit("s3", ".claude/hooks/core-guard.sh").returncode == 2
+            and edit("s3", ".claude/hooks/core-guard.test.py").returncode == 0,
+        )
+        check(
+            "…through Bash too",
+            bash("s3", "echo x >> .claude/hooks/core-guard.py").returncode == 2,
         )
         check("another session stays closed", edit("s3", "AGENTS.md").returncode == 2)
         check(
             "the grant covers a Bash write too",
             bash("s2", "sed -i 's/a/b/' AGENTS.md").returncode == 0,
         )
-        prompt("s2", "core-edit:off")
+        prompt("s2", "thanks\ncore-edit:off")
         check(
             "`core-edit:off` closes it again", edit("s2", "AGENTS.md").returncode == 2
         )
