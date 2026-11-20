@@ -217,16 +217,22 @@ def wall_clock(file_path, ti):
         return None
     if any(skip.search(rel) for skip in skips):
         return None
-    if "old_string" in ti:  # Edit: what it adds minus what it replaces
-        added = _clock_reads(ti.get("new_string") or "", pattern)
-        removed = _clock_reads(ti.get("old_string") or "", pattern)
-        net = added - removed
-        if net > 0 and ti.get("replace_all"):
-            try:
-                with open(file_path, encoding="utf-8") as fh:
-                    net *= max(1, fh.read().count(ti.get("old_string") or "\0"))
-            except OSError:
-                pass
+    if "old_string" in ti:  # Edit: the whole file after the edit minus the file now
+        old_s, new_s = ti.get("old_string") or "", ti.get("new_string") or ""
+        try:
+            with open(file_path, encoding="utf-8") as fh:
+                text = fh.read()
+        except OSError:
+            text = None
+        if text is not None and old_s and old_s in text:
+            after = (
+                text.replace(old_s, new_s)
+                if ti.get("replace_all")
+                else text.replace(old_s, new_s, 1)
+            )
+            net = _clock_reads(after, pattern) - _clock_reads(text, pattern)
+        else:  # the file cannot be simulated: count the slices
+            net = _clock_reads(new_s, pattern) - _clock_reads(old_s, pattern)
     else:  # Write: the new content minus the file it overwrites
         try:
             with open(file_path, encoding="utf-8") as fh:

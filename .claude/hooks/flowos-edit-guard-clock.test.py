@@ -144,6 +144,18 @@ def run():
             ).returncode
             == 0,
         )
+        (root / "src" / "Note.cs").write_text(
+            "// note: foo\nvar x = 1;\n", encoding="utf-8"
+        )
+        check(
+            "a slice from the middle of a // comment line stays a comment (review of #11033)",
+            edit("src/Note.cs", "note: foo", "note: DateTime.UtcNow").returncode == 0,
+        )
+        check(
+            "the same words on a code line are still refused",
+            edit("src/Note.cs", "var x = 1;", "var x = DateTime.UtcNow;").returncode
+            == 2,
+        )
         (root / "src" / "Multi.cs").write_text("a(); a();\n", encoding="utf-8")
         check(
             "replace_all multiplies by the occurrences it replaces",
