@@ -41,6 +41,9 @@ public enum ActionItemSheetKind
 
     /// <summary>«Walk-in без відмітки» (DEC-362, #7921, boards ActualWalkInUnmarked / ActualWalkInUnmarkedSheet): the host's sheet «Скасувати запис» / «Відмітити».</summary>
     WalkInUnmarked,
+
+    /// <summary>«Переплата» (#10937 H6, board ActualHostOverpaid): an order the studio settled twice — the sheet is the payments cell's own CreditDetail, whose key is «Записати повернення».</summary>
+    OverSettled,
 }
 
 // Which half of a page a host instance stands in: over the page, or as the detail of its master-detail.
@@ -57,6 +60,7 @@ public static class ActionItemSheets
     {
         { Item: { Type: ActionItemType.AlarmUnended, TenantId: not null } } => ActionItemSheetKind.AlarmUnended,
         { Item: { Type: ActionItemType.RefundOwed, SubjectKind: ActionItemSubjectKind.Payment, TenantId: not null } } => ActionItemSheetKind.RefundOwed,
+        { Item: { Type: ActionItemType.OverSettled, SubjectKind: ActionItemSubjectKind.Order, TenantId: not null } } => ActionItemSheetKind.OverSettled,
         { SlotId: not null, Item.Type: ActionItemType.ClassPlace } => ActionItemSheetKind.ClassPlace,
         { SlotId: not null, Item: { Type: ActionItemType.PaymentAwaiting, TenantId: not null } } => ActionItemSheetKind.UnpaidBooking,
         { Item.Type: ActionItemType.ClassInvitation } => ActionItemSheetKind.ClassInvitation,

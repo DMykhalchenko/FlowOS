@@ -6,6 +6,7 @@
 @using FlowOS.Modules.Notifications.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.ActionItems
 @using FlowOS.Web.Notifications.ActionItems
+@using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
 @inject IStringLocalizer<SharedResource> Shared
 @inject StudioTime StudioTime
@@ -73,7 +74,7 @@
 @code {
     private RenderFragment Inner(ActionItemRow row) =>@<text>
         <span class="na-disc na-disc--@Tone(row.Item)" aria-hidden="true">
-            @if (row.Item.Type == ActionItemType.PaymentAwaiting)
+            @if (row.Item.Type is ActionItemType.PaymentAwaiting or ActionItemType.OverSettled)
             {
                 @* D17-L2 / DEC-208: the word of money on a disc is ₴, not a card — a card reads as a payment that arrived (bug #9021). *@
                 <span class="na-glyph">₴</span>
@@ -209,6 +210,16 @@
             // Board ActualWalkInUnmarked (#7921): «Ірина Ш. · без відмітки» — who came without a mark.
             var unmarked = Shared["Actual.Actions.WalkInUnmarked"].Value;
             return string.IsNullOrWhiteSpace(row.PayerName) ? unmarked : $"{row.PayerName} · {unmarked}";
+        }
+
+        if (row.Item.Type == ActionItemType.OverSettled)
+        {
+            // Board ActualHostOverpaid (#10937 H6): «Оксана Т. · переплата 300 ₴» — who overpaid and by how much; no deadline, the money waits.
+            if (row.OverpaidKopecks is not { } overpaid)
+                return null;
+
+            var over = string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Actions.Overpaid"].Value, AdminMoneyDisplay.FormatCompact(overpaid));
+            return string.IsNullOrWhiteSpace(row.PayerName) ? over : $"{row.PayerName} · {over}";
         }
 
         if (row.Item.Type != ActionItemType.PaymentAwaiting)

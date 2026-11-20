@@ -15,4 +15,7 @@ public enum ActionItemSubjectKind
     SubstitutionRequest,
     SpaceMember,
     Space,
+
+    // The ORDER of a payment (#10937 H6): an over-settled order is not backed by any one payment in RefundOwed, so its action names the order. Appended — the kind is persisted.
+    Order,
 }

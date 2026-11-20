@@ -7,6 +7,9 @@ using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Notifications.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -23,8 +26,13 @@ namespace FlowOS.Tests.Component;
 // double-settlement) all resolve to the same fact: a settlement just landed and the order's OWN balance
 // is now negative. The fan-out over the four settlement events mirrors PaymentHostNotificationHandlerTests
 // for the same reason — there is no single "a settlement landed" event.
-public sealed class OverSettledOrderHostAlertHandlerTests
+public sealed class OverSettledOrderHostAlertHandlerTests : IDisposable
 {
+    private readonly NotificationsDbContext _items = new(
+        new DbContextOptionsBuilder<NotificationsDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+
+    public void Dispose() => _items.Dispose();
+
     private sealed record Built(
         OverSettledOrderHostAlertHandler Handler,
         List<(NotificationChannel Channel, string RecipientRef, string TemplateKey, string CorrelationKey,
@@ -41,7 +49,7 @@ public sealed class OverSettledOrderHostAlertHandlerTests
         _ => throw new ArgumentOutOfRangeException(nameof(route)),
     };
 
-    private static Built Build(
+    private Built Build(
         Route route,
         Payment? payment,
         Order? order,
@@ -90,19 +98,21 @@ public sealed class OverSettledOrderHostAlertHandlerTests
         clients.FindAsync(Arg.Any<ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<Client?>(null));
 
+        var actionItems = new OverSettledOrderActionItemWriter(new CreateActionItemHandler(new ActionItemRepository(_items)), TimeProvider.System);
+
         OverSettledOrderHostAlertHandler handler = route switch
         {
             Route.Card => new OverSettledOrderOnPaymentCompletedHandler(
-                payments, orders, hostResolver, request, clients,
+                payments, orders, hostResolver, request, clients, actionItems,
                 NullLogger<OverSettledOrderOnPaymentCompletedHandler>.Instance),
             Route.Monobank => new OverSettledOrderOnMonobankPaymentCompletedHandler(
-                payments, orders, hostResolver, request, clients,
+                payments, orders, hostResolver, request, clients, actionItems,
                 NullLogger<OverSettledOrderOnMonobankPaymentCompletedHandler>.Instance),
             Route.Pos => new OverSettledOrderOnPosChargeCompletedHandler(
-                payments, orders, hostResolver, request, clients,
+                payments, orders, hostResolver, request, clients, actionItems,
                 NullLogger<OverSettledOrderOnPosChargeCompletedHandler>.Instance),
             Route.Cash => new OverSettledOrderOnPaymentAcceptedHandler(
-                payments, orders, hostResolver, request, clients,
+                payments, orders, hostResolver, request, clients, actionItems,
                 NullLogger<OverSettledOrderOnPaymentAcceptedHandler>.Instance),
             _ => throw new ArgumentOutOfRangeException(nameof(route)),
         };
@@ -272,5 +282,94 @@ public sealed class OverSettledOrderHostAlertHandlerTests
             ASettlementMessage(Route.Card, tenantId, Guid.NewGuid()), CancellationToken.None);
 
         Assert.Empty(built.Attempted);
+    }
+
+    private Task<List<ActionItem>> OverSettledItemsAsync() => _items.ActionItems.AsNoTracking().ToListAsync();
+
+    // #10937 H6 (board ActualHostOverpaid) — the notification is read once; the row of «Потребує дії» is what stays until the money is given back.
+    [Theory]
+    [InlineData(Route.Card)]
+    [InlineData(Route.Monobank)]
+    [InlineData(Route.Pos)]
+    [InlineData(Route.Cash)]
+    public async Task HandleAsync_SettlementLeavesOrderOverSettled_OpensOneItemForTheSpace_NamingTheOrder(Route route)
+    {
+        var tenantId = TenantId.New();
+        var order = AnOrder(tenantId);
+        var first = ASettlement(tenantId, order, SettlementKind.Charge, 50000, cash: true);
+        var second = ASettlement(tenantId, order, IsCashRoute(route) ? SettlementKind.Cash : SettlementKind.Charge, 50000, IsCashRoute(route));
+        var built = Build(route, second, order, settlements: [first, second], new PlatformActorId(Guid.NewGuid()));
+
+        await built.Handler.HandleAsync(ASettlementMessage(route, tenantId, second.Id.Value), CancellationToken.None);
+
+        var item = Assert.Single(await OverSettledItemsAsync());
+        Assert.Equal(ActionItemType.OverSettled, item.Type);
+        Assert.Equal(ActionItemSubjectKind.Order, item.SubjectKind);
+        Assert.Equal(order.Id.Value, item.SubjectId);
+        Assert.Equal(tenantId, item.TenantId);
+        Assert.Equal(ActionItemRecipient.ForSpace(tenantId).Value, item.RecipientRef);
+        Assert.Null(item.DeadlineUtc);
+        Assert.True(item.IsOpen);
+    }
+
+    // At-least-once delivery, and a later settlement against the same order: one item per order, however many times the handler sees it.
+    [Fact]
+    public async Task HandleAsync_SameOrderTwice_IsStillOneItem()
+    {
+        var tenantId = TenantId.New();
+        var order = AnOrder(tenantId);
+        var first = ASettlement(tenantId, order, SettlementKind.Charge, 50000, cash: true);
+        var second = ASettlement(tenantId, order, SettlementKind.Charge, 50000, cash: true);
+        var built = Build(Route.Card, second, order, settlements: [first, second], new PlatformActorId(Guid.NewGuid()));
+
+        await built.Handler.HandleAsync(ASettlementMessage(Route.Card, tenantId, second.Id.Value), CancellationToken.None);
+        await built.Handler.HandleAsync(ASettlementMessage(Route.Card, tenantId, second.Id.Value), CancellationToken.None);
+
+        Assert.Single(await OverSettledItemsAsync());
+    }
+
+    // The item is the space's, not the host actor's: a studio with no notifiable host still has the money to give back.
+    [Fact]
+    public async Task HandleAsync_NoHostAccount_StillOpensTheItem()
+    {
+        var tenantId = TenantId.New();
+        var order = AnOrder(tenantId);
+        var first = ASettlement(tenantId, order, SettlementKind.Charge, 50000, cash: true);
+        var second = ASettlement(tenantId, order, SettlementKind.Charge, 50000, cash: true);
+        var built = Build(Route.Card, second, order, settlements: [first, second], host: null);
+
+        await built.Handler.HandleAsync(ASettlementMessage(Route.Card, tenantId, second.Id.Value), CancellationToken.None);
+
+        Assert.Empty(built.Attempted);
+        Assert.Single(await OverSettledItemsAsync());
+    }
+
+    // The controls: an order that is exactly settled, or voided, holds no excess and gets no item.
+    [Fact]
+    public async Task HandleAsync_ExactlySettledOrder_OpensNoItem()
+    {
+        var tenantId = TenantId.New();
+        var order = AnOrder(tenantId);
+        var payment = ASettlement(tenantId, order, SettlementKind.Charge, 50000, cash: true);
+        var built = Build(Route.Card, payment, order, settlements: [payment], new PlatformActorId(Guid.NewGuid()));
+
+        await built.Handler.HandleAsync(ASettlementMessage(Route.Card, tenantId, payment.Id.Value), CancellationToken.None);
+
+        Assert.Empty(await OverSettledItemsAsync());
+    }
+
+    [Fact]
+    public async Task HandleAsync_SettlementAgainstAVoidedOrder_OpensNoItem()
+    {
+        var tenantId = TenantId.New();
+        var order = AnOrder(tenantId);
+        var first = ASettlement(tenantId, order, SettlementKind.Charge, 50000, cash: true);
+        var second = ASettlement(tenantId, order, SettlementKind.Charge, 50000, cash: true);
+        order.Void([], "cancelled", new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero));
+        var built = Build(Route.Card, second, order, settlements: [first, second], new PlatformActorId(Guid.NewGuid()));
+
+        await built.Handler.HandleAsync(ASettlementMessage(Route.Card, tenantId, second.Id.Value), CancellationToken.None);
+
+        Assert.Empty(await OverSettledItemsAsync());
     }
 }

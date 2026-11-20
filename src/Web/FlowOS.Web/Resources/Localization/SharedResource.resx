@@ -5411,4 +5411,10 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Types.Mandatory" xml:space="preserve">
     <value>mandatory</value>
   </data>
+  <data name="Actual.Actions.Verb.Record" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="Actual.Actions.Overpaid" xml:space="preserve">
+    <value>overpaid {0}</value>
+  </data>
 </root>

@@ -841,6 +841,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentLiqPaySettledAfterFailureActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentRefundedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentRefundedManuallyActionItemHandler>();
+// #10937 H6 — the over-settled order's item closes when its balance reads zero again (a refund recorded for the difference).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.PaymentRefundConfirmedOverSettledActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.WaitlistPromotedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.WaitlistPromotionExpiredActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.WaitlistPromotionAcceptedActionItemHandler>();
@@ -1048,6 +1050,7 @@ builder.Services.AddScoped<IOutboxEventHandler, PosChargeCompletedHostNotificati
 
 // #3782 — same four events, registered after them for the same reason: a best-effort over-settled alert
 // must never sit ahead of the money/receipt handlers above.
+builder.Services.AddScoped<OverSettledOrderActionItemWriter>();
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPaymentCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnPaymentAcceptedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, OverSettledOrderOnMonobankPaymentCompletedHandler>();

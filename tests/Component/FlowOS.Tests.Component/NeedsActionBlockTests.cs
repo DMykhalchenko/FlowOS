@@ -94,6 +94,30 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Single(row.QuerySelectorAll(".na-what"));
     }
 
+    // #10937 H6 (board ActualHostOverpaid) — «Вечірня віньяса» with the time of the class, «Оксана Т. · переплата 300 ₴» as the caption, the pill «Record» — and no deadline anywhere.
+    [Fact]
+    public void AnOverSettledOrder_ShowsTheClassTime_WhoOverpaidAndBy_AndRecord()
+    {
+        var row = Row(ActionItemType.OverSettled, "Вечірня віньяса", startsAt: Now.AddHours(5), slotId: Guid.NewGuid()) with { PayerName = "Оксана Т.", OverpaidKopecks = 30000 };
+
+        var cut = RenderBlock([row]);
+
+        Assert.Contains("Оксана Т. · overpaid 300 ₴", cut.Find(".na-caption").TextContent);
+        Assert.Equal("Record", cut.Find(".na-pill").TextContent);
+        Assert.Equal("₴", cut.Find(".na-glyph").TextContent);
+        Assert.Contains("na-disc--urgent", cut.Find(".na-disc").ClassName);
+        Assert.Equal("Вечірня віньяса", cut.Find(".na-name").TextContent);
+    }
+
+    // The order no longer holds an excess when the row is read (refund recorded, item not closed yet): the row keeps its verb and says no amount it does not owe.
+    [Fact]
+    public void AnOverSettledOrder_WithoutAnAmount_HasNoCaption()
+    {
+        var cut = RenderBlock([Row(ActionItemType.OverSettled, "Вечірня віньяса", startsAt: Now.AddHours(5), slotId: Guid.NewGuid())]);
+
+        Assert.Empty(cut.FindAll(".na-caption"));
+    }
+
     // Bug #9021 (board ActualHostUnpaid, D52-R16) — an unpaid booking reads as what it is: the ₴ disc, the time of the CLASS first, «who · not paid, by HH:mm» as the caption, the pill «Remind».
     [Fact]
     public void AnUnpaidBooking_ShowsTheClassTime_TheCaptionWithThePayerAndTheDeadline_AndRemind()

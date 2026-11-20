@@ -12,6 +12,7 @@ using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -124,8 +125,17 @@ public sealed class ActionItemsClientTests
         IReadOnlyDictionary<ScheduleSlotId, string>? titles = null, IReadOnlyDictionary<ActOccurrenceId, Guid>? occurrences = null,
         Bookings? bookings = null, IReadOnlyDictionary<PaymentId, string>? paymentSubjects = null,
         IReadOnlyDictionary<HallRentalRequestId, Guid>? requestHalls = null, IReadOnlyDictionary<Guid, string>? hallNames = null,
-        IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset>? starts = null)
+        IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset>? starts = null,
+        FlowOS.Modules.Payments.Domain.Aggregates.Order? order = null, IReadOnlyList<FlowOS.Modules.Payments.Domain.Aggregates.Payment>? settlements = null)
     {
+        var orderRepository = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IOrderRepository>();
+        var paymentRepository = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>();
+        if (order is not null)
+        {
+            orderRepository.FindAsync(order.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<FlowOS.Modules.Payments.Domain.Aggregates.Order?>(order));
+            paymentRepository.GetByOrderAsync(order.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(settlements ?? []);
+        }
+
         var clients = Substitute.For<IClientRepository>();
         clients.GetByLinkedActorAcrossTenantsAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Client>>([]));
 
@@ -146,8 +156,8 @@ public sealed class ActionItemsClientTests
             .AddScoped(_ => authority)
             .AddScoped<IScheduleSlotTitleLookup>(_ => titleLookup)
             .AddScoped<IScheduleSlotStartLookup>(_ => new Starts(starts ?? new Dictionary<ScheduleSlotId, DateTimeOffset>()))
-            .AddScoped(_ => Substitute.For<FlowOS.Modules.Payments.Application.Queries.IOrderRepository>())
-            .AddScoped(_ => Substitute.For<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>())
+            .AddScoped(_ => orderRepository)
+            .AddScoped(_ => paymentRepository)
             .AddScoped<FlowOS.Modules.CRM.Application.Queries.GetClientQueryHandler>()
             .AddScoped<IActOccurrenceSlotLookup>(_ => occurrenceLookup)
             .AddScoped<IBookingSlotLookup>(_ => bookings ?? new Bookings(new Dictionary<BookingId, Guid>()))
@@ -179,6 +189,67 @@ public sealed class ActionItemsClientTests
         Assert.Equal(classStart, row.Item.ClassStartsAtUtc);
         Assert.Equal(Now.AddHours(4), row.Item.DeadlineUtc);
         Assert.Equal("Хатха", row.Title);
+    }
+
+    private static (FlowOS.Modules.Payments.Domain.Aggregates.Order Order, List<FlowOS.Modules.Payments.Domain.Aggregates.Payment> Settlements) AnOverSettledOrder(TenantId tenant, string subjectRef, string description)
+    {
+        var order = FlowOS.Modules.Payments.Domain.Aggregates.Order.Create(
+            tenant, ConnectionOwner.Studio(tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), subjectRef, 50000, description, Now);
+        var settlements = new List<FlowOS.Modules.Payments.Domain.Aggregates.Payment>();
+        for (var i = 0; i < 2; i++)
+        {
+            var payment = FlowOS.Modules.Payments.Domain.Aggregates.Payment.Create(
+                tenant, order.Id, PaymentClientId.ForCrmClient(Guid.NewGuid()), Guid.NewGuid().ToString(), 50000, description, SettlementKind.Cash);
+            payment.Accept("cash", Now);
+            settlements.Add(payment);
+        }
+
+        return (order, settlements);
+    }
+
+    // #10937 H6 (board ActualHostOverpaid) — the row of an over-settled order names the CLASS of the booking the order was for, its start, and how much the order holds above its price.
+    [Fact]
+    public async Task AnOverSettledOrder_CarriesItsClass_ItsStart_AndTheExcess()
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+        var booking = Guid.NewGuid();
+        var slot = Guid.NewGuid();
+        var (order, settlements) = AnOverSettledOrder(tenant, FlowOS.Web.Payments.BookingPaymentOrderId.For(booking), "Хатха");
+        var item = ActionItem.Create(
+            tenant, ActionItemRecipient.ForSpace(tenant), ActionItemType.OverSettled, ActionItemSubjectKind.Order, order.Id.Value,
+            visibleFromUtc: Now.AddHours(-1), now: Now.AddHours(-2), deadlineUtc: null, classStartsAtUtc: null);
+        var (client, _, _) = Arrange(
+            [item], [tenant], new Dictionary<ScheduleSlotId, string> { [new ScheduleSlotId(slot)] = "Вечірня віньяса" },
+            bookings: new Bookings(new Dictionary<BookingId, Guid> { [new BookingId(booking)] = slot }),
+            starts: new Dictionary<ScheduleSlotId, DateTimeOffset> { [new ScheduleSlotId(slot)] = Now.AddHours(5) },
+            order: order, settlements: settlements);
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, CancellationToken.None));
+
+        Assert.Equal(slot, row.SlotId);
+        Assert.Equal("Вечірня віньяса", row.Title);
+        Assert.Equal(Now.AddHours(5), row.Item.ClassStartsAtUtc);
+        Assert.Equal(50000, row.OverpaidKopecks);
+        Assert.Equal(ActionItemSheetKind.OverSettled, ActionItemSheets.KindOf(row));
+    }
+
+    // An order of something that is not a class (a membership, a shop order) has no class to name: the row says what the order was for.
+    [Fact]
+    public async Task AnOverSettledOrder_OfNoClass_NamesWhatItWasFor()
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+        var (order, settlements) = AnOverSettledOrder(tenant, "membership:" + Guid.NewGuid(), "Абонемент");
+        var item = ActionItem.Create(
+            tenant, ActionItemRecipient.ForSpace(tenant), ActionItemType.OverSettled, ActionItemSubjectKind.Order, order.Id.Value,
+            visibleFromUtc: Now.AddHours(-1), now: Now.AddHours(-2), deadlineUtc: null, classStartsAtUtc: null);
+        var (client, _, _) = Arrange([item], [tenant], order: order, settlements: settlements);
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, CancellationToken.None));
+
+        Assert.Null(row.SlotId);
+        Assert.Equal("Абонемент", row.Title);
+        Assert.Equal(50000, row.OverpaidKopecks);
+        Assert.True(row.IsControl);
     }
 
     [Theory]
