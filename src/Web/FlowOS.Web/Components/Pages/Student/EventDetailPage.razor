@@ -1,32 +1,13 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* Deep-link wrapper (#2004): the event detail is a reusable EventDetail component, rendered here for
-   a direct /me/event/{id} URL and inside the feed's FlowMasterDetail detail slot. «Закрити» on the
-   contextual dock returns to the feed. *@
+@* The link to a class (#2004, #8254 layer 2): the class is a sheet over the feed, the way the board Detail draws it — `/me/event/{id}` lands on the feed with that sheet open, and closing it leaves the
+   class. Not a page of its own any more: the page-shaped body this route used to draw (EventDetail AsPage) went with Release.Calendar.StudentDetail (#10947). *@
 @page "/me/event/{SlotId:guid}"
 @attribute [Authorize]
-@using FlowOS.Web.Components.Shared
 @using Microsoft.AspNetCore.Authorization
 @inject NavigationManager Nav
-@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
-@inject IStringLocalizer<PublicResource> Localizer
-
-<PageTitle>@Localizer["EventDetail.PageTitle"]</PageTitle>
-
-@if (!_toSheet)
-{
-    <EventDetail SlotId="SlotId" AsPage="true" OnClose="@(() => Nav.NavigateTo("/me/feed"))" />
-}
 
 @code {
     [Parameter] public Guid SlotId { get; set; }
 
-    // #8254 (layer 2) — behind Release.Calendar.StudentDetail the board's class sheet is a sheet over the feed, not a page of its own: a link to the class lands on the feed with the sheet open, and closing it leaves the person on the feed.
-    private bool _toSheet;
-
-    protected override void OnInitialized()
-    {
-        _toSheet = ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.CalendarStudentDetail);
-        if (_toSheet)
-            Nav.NavigateTo($"/me/feed?event={SlotId}", replace: true);
-    }
+    protected override void OnInitialized() => Nav.NavigateTo($"/me/feed?event={SlotId}", replace: true);
 }
