@@ -253,6 +253,8 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Observability.LoggingHeartbeatWor
 builder.Services.AddContentHubInfrastructure(builder.Configuration);
 builder.Services.AddLearningPathsInfrastructure(builder.Configuration);
 builder.Services.AddMediaCapability(builder.Configuration);
+// FlowOS#11048 layer 2 — the reset of a stand state to a new generation; reachable only through the signed stand-state door, which exists only where the verification stand is enabled.
+builder.Services.AddScoped<FlowOS.Web.Seeding.StandStateReset>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.ContentHubShowcaseScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoTeacherActivationScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.DemoTeacherPreHostScenario>();

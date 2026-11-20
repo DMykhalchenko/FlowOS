@@ -127,6 +127,16 @@ A **stand state** is what a person walks to check one thing: a named unit with a
 
 `demo-synthetic-phones` belongs to no state: it confirms the synthetic phone of every account the others made. `verification-stand-relations` (state `stand-verification`) is registered but selected by no profile today, so a boot never runs it (FlowOS#10657); `StandCatalog.InNoProfile` names it and the guard holds that list true.
 
+### Reset a state to a new generation (layer 2 of #11048)
+
+`pwsh scripts/tooling/stand-state.ps1 -BaseUrl <stand> -List` prints the catalogue the stand runs (name, role, `hasData`, `resettable`, `pendingLayer`); `-Reset <state>` resets one. It calls the signed door `GET /stand/states` and `POST /stand/states/{name}/reset`, which exist only where `VerificationStand:Enabled` is set (staging, local, demo) and are not registered anywhere else; with the switch on in Production the boot aborts. A reset **archives the current generation and seeds the next one under the same names**, so credentials, slugs and the help texts that name them stay valid:
+
+- each space of the state gets a tombstone slug `old-<generation>-<slug>` and is deactivated (hidden from the catalogue, search and the public pages);
+- each account of the state gives up its e-mail, phone key, password and sessions (the erased-account path of DEC-303), so it cannot sign in and its e-mailed links stop working; the row stays as a tombstone `released-<id>`;
+- the state's scenarios then run again, unchanged, and find nothing under their constants.
+
+What a reset refuses, by name: Production (`stand.forbidden_in_production`), an unknown state, a state with no data yet (`stand.state_has_no_data`), and a state that owns an account outside the stand domains (`stand.state_not_resettable`: the reference studio «Синтез»). Archived generations stay in the database until the weekly purge of layer 3; nothing is deleted by a reset. The proof of the rename on a real Postgres (unique e-mail, slug and phone key, ended sessions, dead e-mailed links) is `StandStateArchiveTests`.
+
 **What is planned on top of the catalogue** (the layers of #11048 and flowos-ops#2902): a reset that creates a new generation of a state instead of deleting rows, a lock so one agent holds a state at a time, a temporary state per agent session, the first prod-like state, the help-article capture reading its person from a state, and the demo stand on the same catalogue. Until they land a state is seeded once by its profile, as before. **Staging data is changed through the product or taken from a state — never by an SQL `INSERT`/`UPDATE`** (`AGENTS.md` → *Production*).
 
 ### Add a state

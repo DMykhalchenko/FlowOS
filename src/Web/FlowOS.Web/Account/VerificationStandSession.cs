@@ -63,6 +63,29 @@ internal static class VerificationStandSession
             Encoding.ASCII.GetBytes(signature.ToLowerInvariant()));
     }
 
+    // FlowOS#11048 — the stand-state door (list and reset) is signed over its own payload, «action:subject|exp», so a token minted to sign in as an account or to read a phone code can never be
+    // replayed to reset a state, nor the other way round: no payload of the other two starts with an action name and a colon the way this one does.
+    public static string SignAction(string secret, string action, string subject, long expiresUnix) =>
+        Convert.ToHexStringLower(HMACSHA256.HashData(
+            Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(ActionPayload(action, subject, expiresUnix))));
+
+    public static bool VerifyAction(string secret, string action, string subject, long expiresUnix, string signature, DateTimeOffset now)
+    {
+        if (secret.Length < MinSecretLength || string.IsNullOrWhiteSpace(signature))
+            return false;
+
+        var expires = DateTimeOffset.FromUnixTimeSeconds(expiresUnix);
+        if (expires <= now || expires > now + MaxLifetime)
+            return false;
+
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.ASCII.GetBytes(SignAction(secret, action, subject, expiresUnix)),
+            Encoding.ASCII.GetBytes(signature.ToLowerInvariant()));
+    }
+
+    private static string ActionPayload(string action, string subject, long expiresUnix) =>
+        string.Create(System.Globalization.CultureInfo.InvariantCulture, $"action:{action}:{subject.Trim()}|{expiresUnix}");
+
     private static string PhonePayload(string phone, long expiresUnix) =>
         string.Create(System.Globalization.CultureInfo.InvariantCulture, $"phone:{phone.Trim()}|{expiresUnix}");
 

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Seeding;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 
@@ -43,7 +45,69 @@ internal static class VerificationStandEndpoints
            .RequireRateLimiting("account-login")
            .DisableAntiforgery();
 
+        // FlowOS#11048 — the stand-state door: list the catalogue, reset one state to a new generation. Same switch, same secret, same bare 404 for every refusal as the two routes above, and
+        // therefore absent where the switch is off and impossible to enable in Production (the check above runs first).
+        app.MapGet("/stand/states", HandleStandStates)
+           .AllowAnonymous()
+           .RequireRateLimiting("account-login");
+
+        app.MapPost("/stand/states/{name}/reset", HandleStandStateReset)
+           .AllowAnonymous()
+           .RequireRateLimiting("account-login")
+           .DisableAntiforgery();
+
         return app;
+    }
+
+    internal const string ListAction = "states";
+    internal const string ResetAction = "reset";
+
+    private static IResult HandleStandStates(
+        IOptions<VerificationStandOptions> options, TimeProvider clock, long? exp, string? sig)
+    {
+        if (!VerificationStandSession.VerifyAction(options.Value.Secret, ListAction, "-", exp ?? 0, sig ?? "", clock.GetUtcNow()))
+            return Results.NotFound();
+
+        return Results.Json(StandCatalog.All.Select(s => new
+        {
+            name = s.Name,
+            role = s.Role.ToString().ToLowerInvariant(),
+            summary = s.Summary,
+            hasData = s.HasData,
+            resettable = StandScope.IsResettable(s),
+            pendingLayer = s.PendingLayer,
+            scenarios = s.Scenarios,
+        }));
+    }
+
+    private static async Task<IResult> HandleStandStateReset(
+        string name,
+        IOptions<VerificationStandOptions> options,
+        TimeProvider clock,
+        [Microsoft.AspNetCore.Mvc.FromServices] StandStateReset reset,
+        [Microsoft.AspNetCore.Mvc.FromForm] StandStateResetRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!VerificationStandSession.VerifyAction(options.Value.Secret, ResetAction, name, request.Exp ?? 0, request.Sig ?? "", clock.GetUtcNow()))
+            return Results.NotFound();
+
+        try
+        {
+            return Results.Json(await reset.ResetAsync(name, cancellationToken));
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "stand.state_unknown")
+        {
+            return Results.NotFound();
+        }
+        catch (InvalidOperationException ex) when (ex.Message is "stand.state_has_no_data" or "stand.state_not_resettable")
+        {
+            return Results.Conflict(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // A scenario refused by the domain while it seeded: the reset did not finish, and the door says which rule refused instead of letting it escape as an unhandled exception.
+            return Results.Json(new { error = ex.Message }, statusCode: StatusCodes.Status500InternalServerError);
+        }
     }
 
     // The text the stand "sent" to a synthetic number, for a pass that drives a signed-out phone flow. Same
@@ -85,4 +149,6 @@ internal static class VerificationStandEndpoints
     internal sealed record StandSessionRequest(string Email, long Exp, string Sig);
 
     internal sealed record StandPhoneCodeRequest(string Phone, long Exp, string Sig);
+
+    internal sealed record StandStateResetRequest(long? Exp, string? Sig);
 }
