@@ -40,6 +40,21 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // outright rather than handed the SAME still-payable page back — the correct answer was sitting one
     // field away the whole time.
     public string? MonobankPageUrl { get; private set; }
+
+    /// <summary>How long a Monobank invoice accepts a payment from its creation (the client sends <c>validity = 3600</c>).</summary>
+    public static readonly TimeSpan MonobankInvoiceValidity = TimeSpan.FromSeconds(3600);
+
+    /// <summary>
+    /// #10937 B5 — whether the payer can still pay THIS attempt on the hosted page it was handed: a Monobank charge with a stored page, inside the invoice's validity, that is Pending, or Failed
+    /// and not yet lapsed (a declined card is retried on the same invoice; the lapse has already released the seat). While it is true, a second invoice must not be minted for the same order —
+    /// two live invoices are the double charge — and the same page is handed back instead.
+    /// </summary>
+    public bool IsMonobankInvoiceStillPayable(DateTimeOffset now) =>
+        Provider is PaymentProvider.Monobank
+        && Kind is SettlementKind.Charge
+        && !string.IsNullOrEmpty(MonobankPageUrl)
+        && now < CreatedAt + MonobankInvoiceValidity
+        && (Status is PaymentStatus.Pending || (Status is PaymentStatus.Failed && FailureLapsedAt is null));
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? CompletedAt { get; private set; }
     public DateTimeOffset? FailedAt { get; private set; }
