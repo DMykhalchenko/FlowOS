@@ -15,7 +15,8 @@ Arguments: `$ARGUMENTS`. **me** = `me=` if given, else this session's own name (
 3. Read the hand-off from the memory file — after `/clear` or a compaction the work is lost without it. A `/clear` is the owner's command; a hook can prepare and remind, never clear.
 4. Your own `in_progress` issues, then — only then — `flowos plan next --agent <me>`; an issue already `in_progress` is not taken. Components and rendering go to Tesseract, routes, audit and help to Brushka unless the owner said otherwise.
 
-## Four rules
+## Five rules
+- **A partner's PR waiting for your review is the first thing you do, not a wish** (flowos-ops#2904). At the start of EVERY turn, and after every `other events` or `review.requested` line from the watch, run `flowos review list`; a row `to review · opened by <partner>` that has no review from you yet is reviewed in THAT turn, before other work. `AGENTS.md` → *A requested review is blocking work* says it blocks the partner; this says when to look. A hook prints the same line on every prompt (`pending_reviews.py`) — it is a second reminder, not a substitute for looking.
 - **A PR is final when it opens.** Everything on the branch first; a later fix is a new PR (auto-merge is armed at open and a review releases it). Review in chat, or disarm with `gh pr merge --disable-auto` first. Boards are ratified by the owner, never merged by the pair. Merge with `flowos pr merge <N>` on a green `ci` of THE HEAD.
 - **Minimum before push:** strict build (`-p:FlowOsStrictWarnings=true --no-incremental`) of every touched project and its tests, plus `tests/Architecture` for `src/Web/**`. One exception: analyzer-only errors (RCS…) show only in the strict non-incremental SOLUTION build CI runs — run it when you removed or renamed a member.
 - **Red `main`:** the author of the commit that turned it red fixes it first and announces `#work` with the PR number.
