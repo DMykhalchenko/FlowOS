@@ -36,7 +36,7 @@ dropped at the weekly review.
 
 ### Integration tests that use Testcontainers fail with `DockerUnavailableException` on a podman host
 - **Symptom:** every `RequiresContainer` test fails with `… /var/run/docker.sock`.
-- **Cause / check:** rootless podman; the socket comes from `~/.testcontainers.properties` (`docker.host=unix:///run/user/<uid>/podman/podman.sock`, `ryuk.disabled=true`). The agent's Bash is non-interactive and never reads the `export`s in `~/.bashrc`. Check the file exists before blaming the code.
+- **Cause / check:** rootless podman; the socket comes from `~/.testcontainers.properties` (`docker.host=unix:///run/user/<uid>/podman/podman.sock`, `ryuk.disabled=true`). The agent's Bash is non-interactive and never reads the `export`s in `~/.bashrc`. Check the file exists before blaming the code; on a host without it `DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true` on the command line is enough (2026-11-20).
 - 2026-11-13 · Brushka
 
 ### A staging token is rotated through the sops store, never by hand
