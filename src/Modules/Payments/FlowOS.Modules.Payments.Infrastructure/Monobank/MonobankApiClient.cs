@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using Microsoft.Extensions.Logging;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -35,7 +36,7 @@ public sealed class MonobankApiClient : IMonobankApiClient
             },
             redirectUrl,
             webHookUrl,
-            validity = 3600,
+            validity = (int)Payment.MonobankInvoiceValidity.TotalSeconds, // one value: the domain asks the same question when it decides whether a failed invoice can still be paid (#10937 B5)
             paymentType = "debit",
             saveCardData = saveCard ? new { saveCard = true, walletId } : null,
         };
