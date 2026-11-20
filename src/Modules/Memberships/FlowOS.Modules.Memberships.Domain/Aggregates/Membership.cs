@@ -281,9 +281,6 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         ValidUntil = validUntil;
     }
 
-    // DEC-418 (#10847): a membership with a pause allowance refuses a pause once the allowance is used up or its term is over, and
-    // remembers the STUDIO's day the pause began (#3066 — a day here is the studio's, never UTC) so Resume can extend the term by
-    // the days actually paused. `studioToday` is required exactly then; a membership with no rule ignores it, as before.
     // #7486 / DEC-277 item 5 — the host merged two clients of the space: a membership of the retired client belongs to the survivor.
     // Nothing else about it changes (visits, validity, consumed visits), and a membership already on the survivor is a no-op.
     public void MoveToClient(MembershipClientId survivorClientId, DateTimeOffset now)
@@ -296,6 +293,9 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         _events.Add(new MembershipMovedOnClientMerge(TenantId, Id, survivorClientId, retired, now));
     }
 
+    // DEC-418 (#10847): a membership with a pause allowance refuses a pause once the allowance is used up or its term is over, and
+    // remembers the STUDIO's day the pause began (#3066 — a day here is the studio's, never UTC) so Resume can extend the term by
+    // the days actually paused. `studioToday` is required exactly then; a membership with no rule ignores it, as before.
     public void Suspend(string reasonCode, DateOnly? studioToday = null, DateTimeOffset? now = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);

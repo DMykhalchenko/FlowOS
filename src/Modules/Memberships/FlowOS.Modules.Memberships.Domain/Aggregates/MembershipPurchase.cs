@@ -71,15 +71,15 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
     // Required by EF Core for materialization.
     private MembershipPurchase() { }
 
+    // #7486 / DEC-277 item 5 — an unfinished or finished purchase of the retired client follows the person to the survivor: the grant on
+    // settlement reads this ClientId, and left on the tombstone it would issue the membership to a client that no longer exists.
+    public void MoveToClient(MembershipClientId survivorClientId) => ClientId = survivorClientId;
+
     /// <summary>
     /// Opens a purchase against a plan, snapshotting its terms. Takes the <see cref="MembershipPlan"/>
     /// itself rather than loose values so the snapshot cannot disagree with the plan it names — a caller
     /// assembling the fields by hand is a caller that can transpose two of them.
     /// </summary>
-    // #7486 / DEC-277 item 5 — an unfinished or finished purchase of the retired client follows the person to the survivor: the grant on
-    // settlement reads this ClientId, and left on the tombstone it would issue the membership to a client that no longer exists.
-    public void MoveToClient(MembershipClientId survivorClientId) => ClientId = survivorClientId;
-
     public static MembershipPurchase Request(MembershipPlan plan, MembershipClientId clientId, DateTimeOffset now)
     {
         // An inactive plan is not on sale. Checked here rather than trusted from the caller because this is
