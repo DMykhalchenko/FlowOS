@@ -56,6 +56,7 @@ public static class CrmInfrastructureExtensions
         services.AddScoped<GetTenantClientsInWindowQueryHandler>();
         services.AddScoped<SearchClientsQueryHandler>();
         services.AddScoped<EraseClientDataHandler>();
+        services.AddScoped<MergeClientsHandler>();
         services.AddScoped<ResolveOrCreateLinkedClientHandler>();
         services.AddScoped<ResolveOrCreateUnlinkedClientHandler>();
         services.AddScoped<BackfillClientPhoneHandler>();

@@ -90,6 +90,8 @@ public sealed class OrphanedHandlerGuardTests
         // #9266 (DEC-417): a teacher's own packages, layer 3 of the stack. The commands are the application half of «створити план /
         // продати / списати візит»; their callers are the package form and the redemption path on a studio-less class (the
         // StudioLessOccurrence flag, #7393), which are the later layers of this same issue — they leave this list when wired.
+        // #7486 (DEC-277 item 5): the merge of two clients, layer 2 of the stack. Its caller is the host's «Обʼєднати» on the student card and the import row, layer 4 of the same issue (needs a board) — it leaves this list when wired.
+        ["MergeClientsHandler"] = "#7486 — the host's «Обʼєднати» (UI layer of the same stack) calls it",
         ["CreateTeacherMembershipPlanHandler"] = "#9266 — the teacher's package form calls it (later layer of the same stack)",
         ["SellTeacherMembershipHandler"] = "#9266 — the sale step and the payment to the teacher's payee call it (later layer of the same stack)",
         ["RedeemTeacherMembershipVisitHandler"] = "#9266 — the redemption of a visit on the teacher's own class calls it (later layer of the same stack)",

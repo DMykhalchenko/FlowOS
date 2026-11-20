@@ -88,6 +88,10 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     // row that predates the flag: those phones were proven by a code, an account or the host's own hand.
     public bool IsPhoneUnconfirmed { get; private set; }
 
+    // #7486 — set on the RETIRED side of a merge and nowhere else: the tombstone keeps its id so a late consumer can
+    // still resolve it, and this says where to. Null for every client that was never merged away.
+    public ClientId? MergedIntoClientId { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 
@@ -460,5 +464,67 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         MarketingConsent = null;
         IsErased = true;
         _events.Add(new ClientDataErased(TenantId, Id, now, linkedActorId));
+    }
+
+    // #7486 / DEC-277 item 5 — the host folds `retired` into this client (the survivor). The retired record is not
+    // deleted: it becomes an anonymised tombstone pointing here, because a consumer that was slow to move its rows
+    // must still resolve the id. A merge is not reversible, so every refusal happens BEFORE anything changes.
+    //
+    // What the survivor takes from the retired record: its private note (appended, with the retired name and the
+    // date, so nothing is silently lost), its marketing consent only when the survivor has none, and the earlier of
+    // the two relationship starts. Contact fields are filled by the caller afterwards (FillEmptyContact) because the
+    // retired email is unique in the tenant until the tombstone is saved.
+    public void MergeFrom(Client retired, DateTimeOffset now)
+    {
+        if (retired.TenantId != TenantId)
+            throw new InvalidOperationException("crm.client_not_found");
+        if (retired.Id == Id)
+            throw new InvalidOperationException("crm.merge_same_client");
+        if (retired.MergedIntoClientId is not null || MergedIntoClientId is not null)
+            throw new InvalidOperationException("crm.client_already_merged");
+        if (IsErased || retired.IsErased)
+            throw new InvalidOperationException("crm.client_erased");
+
+        // A linked client is never merged into a different actor (anti-capture, DEC-133): the survivor must carry
+        // the retired client's own link, or the merge would orphan the person's account from this space.
+        if (retired.LinkedActorId is { } retiredActor)
+        {
+            if (LinkedActorId is null)
+                throw new InvalidOperationException("crm.merge_survivor_not_linked");
+            if (LinkedActorId != retiredActor)
+                throw new InvalidOperationException("crm.merge_actors_differ");
+        }
+
+        // A block is a decision about a person; folding a blocked client into an unblocked one would lift it.
+        if (retired.Status == ClientStatus.Blocked && Status != ClientStatus.Blocked)
+            throw new InvalidOperationException("crm.merge_blocked_into_active");
+
+        if (!string.IsNullOrWhiteSpace(retired.PrivateNote))
+        {
+            var line = $"{retired.FirstName} {retired.LastName}".Trim() + $", {now:yyyy-MM-dd}: {retired.PrivateNote}";
+            PrivateNote = string.IsNullOrWhiteSpace(PrivateNote) ? line : PrivateNote + "\n\n" + line;
+        }
+
+        MarketingConsent ??= retired.MarketingConsent;
+        if (retired.RelationshipStartedAt < RelationshipStartedAt)
+            RelationshipStartedAt = retired.RelationshipStartedAt;
+
+        var retiredActorId = retired.LinkedActorId;
+        retired.BecomeTombstone(Id);
+        _events.Add(new ClientsMerged(TenantId, Id, retired.Id, now, retiredActorId));
+    }
+
+    private void BecomeTombstone(ClientId survivor)
+    {
+        FirstName = "[merged]";
+        LastName = "[merged]";
+        // Per-client for the same reason as Erase: uq_clients_tenant_email is unique on (tenant_id, email).
+        Email = $"merged+{Id.Value:N}@flowos.invalid";
+        Phone = null;
+        LinkedActorId = null;
+        PrivateNote = null;
+        MarketingConsent = null;
+        IsErased = true;
+        MergedIntoClientId = survivor;
     }
 }

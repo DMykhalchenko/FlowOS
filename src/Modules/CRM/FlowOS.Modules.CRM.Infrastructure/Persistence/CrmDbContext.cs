@@ -68,6 +68,11 @@ public sealed class CrmDbContext : DbContext
             b.HasIndex(c => new { c.TenantId, c.RelationshipStartedAt })
              .HasDatabaseName("ix_clients_tenant_relationship_started");
             b.Property(c => c.IsErased).HasColumnName("is_erased").HasDefaultValue(false);
+            b.Property(c => c.MergedIntoClientId)
+             .HasColumnName("merged_into_client_id")
+             .HasConversion(new ValueConverter<ClientId?, Guid?>(
+                 id => id.HasValue ? id.Value.Value : default(Guid?),
+                 raw => raw.HasValue ? new ClientId(raw.Value) : default(ClientId?)));
             b.Property(c => c.LinkedActorId)
              .HasConversion(
                  new ValueConverter<PlatformActorId?, Guid?>(
