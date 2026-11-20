@@ -114,3 +114,13 @@ What went wrong more than once while moving a change from a working tree to `mai
 - **Symptom:** «0 startable» was read as «the product backlog is empty» while four open product bugs (one P1) waited.
 - **Cause / check:** it returns one claim-safe startable leaf and omits blocked, unplanned, epic and `in_review` issues. The backlog is `gh issue list --repo <repo> --state open --label type:bug` (then `priority:P*`); an `in_review` issue may be stale — look for a merged or open PR before acting.
 - 2026-09-04 · Tesseract
+
+### `( cmd1; cmd2 ) &` in a Bash call reports the wrapper's exit, not the job — use `run_in_background` on the command itself
+- **Symptom:** a build-and-test chain started as a backgrounded subshell «completed (exit code 0)» within a second, twice; the real work ran on for many minutes and the notification said nothing about its result.
+- **Cause / check:** the harness tracks the process the call started, which exits at once. Start the command itself with `run_in_background: true` (or write its result to a log with a final `DONE` line and wait with a background `until grep -q DONE log; do sleep 15; done`). A foreground `until` loop blocks the whole session — the owner stopped it twice.
+- 2026-11-20 · Tesseract
+
+### Merging `main` into a layer branch after the previous layer was SQUASH-merged conflicts in the previous layer's files
+- **Symptom:** `git merge origin/main` into the layer-2 branch conflicted in five files that layer 1 had already put on `main` as one squash commit.
+- **Cause / check:** the branch holds layer 1's individual commits plus layer 2's edits of the same lines; the squash is a different commit with the same text. If `main` moved only in files outside the stack, take the branch's side for the conflicted files (`git checkout --ours -- <file>`; `--ours` is the branch you stand on in a merge), then `git diff origin/main --stat` must list only the layer's own files.
+- 2026-11-20 · Tesseract
