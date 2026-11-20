@@ -15,6 +15,16 @@ internal static class StandCatalog
         ["demo-synthetic-phones"] = "confirms the synthetic phone of every account the other scenarios made, so no seeded account is stopped by the unconfirmed-phone gate; it owns no space and no account of its own",
     };
 
+    // E-mail addresses a scenario writes that are NOT accounts: the contact of a CRM client of a studio, or of an invitation. They are rows owned by the space or the teacher a state already owns, so
+    // an archive reaches them with it and a fresh generation cannot collide with them (a client's e-mail is unique per space, and the space is new). StandCatalogTests holds this list to the source.
+    public static readonly IReadOnlySet<string> ContactsNotAccounts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "shop.iryna@demo.flowos.ua",
+        "shop.oksana@demo.flowos.ua",
+        "invite.pending@demo.flowos.ua",
+        "invite.revoked@demo.flowos.ua",
+    };
+
     // Scenarios a state names that no seed profile selects today, so a boot never runs them (FlowOS#10657, in review). Kept explicit so the catalogue does not hide it and the guard does not fail on it.
     public static readonly IReadOnlySet<string> InNoProfile = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -39,7 +49,7 @@ internal static class StandCatalog
             "A host whose presence is confirmed by one of two people and waits for the second (S8).",
             ["demo-host-filling"],
             [DemoHostFillingScenario.TenantSlug],
-            [DemoHostFillingScenario.HostEmail, DemoHostFillingScenario.PractitionerEmail], []),
+            [DemoHostFillingScenario.HostEmail, DemoHostFillingScenario.PractitionerEmail, .. DemoHostFillingScenario.StudentEmails], []),
         new("host-membership-consumption", StandRole.Host,
             "The money path: book on a membership, mark present, seal, draw the visit (S9).",
             ["demo-membership-consumption"],

@@ -130,6 +130,41 @@ public sealed partial class StandCatalogTests
         Assert.True(offenders.Count == 0, "literal dates in scenarios: " + string.Join("; ", offenders.Select(o => $"{o.File}:{o.Line}")));
     }
 
+    // FlowOS#11048 layer 2 — an archive takes only what the catalogue declares, so an account a scenario creates and the catalogue does not name would survive a reset and make the fresh
+    // generation collide with it. Every e-mail written as a literal in a scenario must therefore be a declared account of some state, or sit on a declared account domain.
+    [Fact]
+    public void EveryEmailAScenarioWritesAsALiteral_IsOwnedByAState()
+    {
+        var folder = Path.Combine(RepoRoot(), "src", "Web", "FlowOS.Web", "Seeding");
+        var declared = StandCatalog.All.SelectMany(s => s.Accounts).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var domains = StandCatalog.All.SelectMany(s => s.AccountDomains).ToList();
+        // Names a state keeps by configuration or that no scenario creates an account for: the reference studio's founder is a config value, and a unit test of one scenario's helper writes fixtures.
+        var offenders = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(folder, "*Scenario.cs", SearchOption.TopDirectoryOnly))
+        {
+            var text = File.ReadAllText(file);
+            foreach (System.Text.RegularExpressions.Match m in EmailLiteral().Matches(text))
+            {
+                var email = m.Groups[1].Value;
+                if (!declared.Contains(email) && !StandCatalog.ContactsNotAccounts.Contains(email) && !domains.Any(d => email.EndsWith("@" + d, StringComparison.OrdinalIgnoreCase)))
+                    offenders.Add($"{Path.GetFileName(file)}: {email}");
+            }
+        }
+
+        // The list of non-accounts is held to be true as well: an address that is also a declared account, or that no scenario writes any more, is a stale entry.
+        var written = Directory.EnumerateFiles(folder, "*Scenario.cs", SearchOption.TopDirectoryOnly).Select(File.ReadAllText).ToList();
+        foreach (var contact in StandCatalog.ContactsNotAccounts)
+        {
+            Assert.DoesNotContain(contact, declared);
+            Assert.True(written.Any(t => t.Contains("\"" + contact + "\"", StringComparison.OrdinalIgnoreCase)), $"{contact} is listed as a non-account but no scenario writes it");
+        }
+
+        Assert.True(offenders.Count == 0, "e-mails written in scenarios that no state owns: " + string.Join("; ", offenders.Distinct()));
+    }
+
+    [GeneratedRegex("\"([a-z0-9._+-]+@[a-z0-9-]+(?:\\.[a-z0-9-]+)+)\"")]
+    private static partial Regex EmailLiteral();
+
     [GeneratedRegex(@"new\s+(DateTime|DateTimeOffset|DateOnly)\s*\(\s*(19|20)\d\d\b|(DateTime|DateTimeOffset|DateOnly)\.Parse(Exact)?\(")]
     private static partial Regex LiteralDate();
 
