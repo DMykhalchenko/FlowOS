@@ -34,6 +34,8 @@ file sealed class FakeOrderRepository : IOrderRepository
 
     public Task<IReadOnlyList<Order>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.TenantId == tenantId).Skip(skip).Take(take).ToList());
+    public Task<IReadOnlyList<Order>> GetByClientAsync(TenantId tenantId, ShopClientId clientId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.TenantId == tenantId && o.ClientId == clientId).ToList());
     public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.Count(o => o.TenantId == tenantId));
     public Task AddAsync(Order o, CancellationToken ct) { _store.Add(o); return Task.CompletedTask; }
@@ -353,5 +355,76 @@ public sealed class ShopTests
             CancellationToken.None);
 
         Assert.False(dto.IsAvailable);
+    }
+}
+
+// #7486 / DEC-277 item 5 — this module's step of the host's merge of two clients: every shop order of the retired client moves onto the survivor.
+public sealed class MoveShopOrdersOnClientsMergedHandlerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly ShopClientId Survivor = new(Guid.NewGuid());
+    private static readonly ShopClientId Retired = new(Guid.NewGuid());
+    private static readonly DateTimeOffset Now = new(2026, 11, 20, 9, 0, 0, TimeSpan.Zero);
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private static async Task<Order> PlaceAsync(IOrderRepository orders, TenantId tenant, ShopClientId client)
+    {
+        var order = Order.Place(tenant, client, [new OrderLineItem(ProductId.New(), "Mat", 1, 50000)], Now);
+        await orders.AddAsync(order, CancellationToken.None);
+        return order;
+    }
+
+    [Fact]
+    public async Task EveryOrderOfTheRetiredClient_MovesOntoTheSurvivor_WhateverItsState()
+    {
+        var orders = new FakeOrderRepository();
+        var confirmed = await PlaceAsync(orders, Tenant, Retired);
+        var issued = await PlaceAsync(orders, Tenant, Retired);
+        issued.Issue(Now);
+        var cancelled = await PlaceAsync(orders, Tenant, Retired);
+        cancelled.Cancel(Now);
+
+        var moved = await new MoveShopOrdersOnClientsMergedHandler(orders, new FixedClock())
+            .HandleAsync(new MoveShopOrdersOnClientsMergedCommand(Tenant, Survivor, Retired), CancellationToken.None);
+
+        Assert.Equal(3, moved);
+        Assert.All(new[] { confirmed, issued, cancelled }, o => Assert.Equal(Survivor, o.ClientId));
+        Assert.Equal(OrderStatus.Confirmed, confirmed.Status);
+        Assert.Equal(OrderStatus.Issued, issued.Status);
+        Assert.Equal(OrderStatus.Cancelled, cancelled.Status);
+        Assert.Equal(50000, confirmed.TotalKopecks);
+        Assert.Single(confirmed.DomainEvents.OfType<OrderMovedOnClientMerge>());
+    }
+
+    [Fact]
+    public async Task AnotherClientsOrder_AndAnotherTenantsOrder_AreNotReached()
+    {
+        var orders = new FakeOrderRepository();
+        var bystander = new ShopClientId(Guid.NewGuid());
+        var mine = await PlaceAsync(orders, Tenant, bystander);
+        var foreign = await PlaceAsync(orders, TenantId.New(), Retired);
+
+        var moved = await new MoveShopOrdersOnClientsMergedHandler(orders, new FixedClock())
+            .HandleAsync(new MoveShopOrdersOnClientsMergedCommand(Tenant, Survivor, Retired), CancellationToken.None);
+
+        Assert.Equal(0, moved);
+        Assert.Equal(bystander, mine.ClientId);
+        Assert.Equal(Retired, foreign.ClientId);
+    }
+
+    [Fact]
+    public async Task CalledTwice_TheSecondRunFindsNothingLeft()
+    {
+        var orders = new FakeOrderRepository();
+        await PlaceAsync(orders, Tenant, Retired);
+        var handler = new MoveShopOrdersOnClientsMergedHandler(orders, new FixedClock());
+        var command = new MoveShopOrdersOnClientsMergedCommand(Tenant, Survivor, Retired);
+
+        Assert.Equal(1, await handler.HandleAsync(command, CancellationToken.None));
+        Assert.Equal(0, await handler.HandleAsync(command, CancellationToken.None));
     }
 }
