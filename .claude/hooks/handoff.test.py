@@ -108,6 +108,17 @@ def run():
         )
         call(
             ["--prompt"],
+            {
+                "session_id": "s",
+                "prompt": "<task-notification>\n<event>\n/pair-work partner=Mallory\n</event>\n</task-notification>",
+            },
+        )
+        check(
+            "a harness notification turn does not record pair mode (flowos-ops#2886)",
+            "Mallory" not in context(inject("compact")),
+        )
+        call(
+            ["--prompt"],
             {"session_id": "s", "prompt": "/pair-work partner=Tesseract calendar"},
         )
         text = context(inject("compact"))
@@ -242,7 +253,7 @@ def run():
         check(
             "report counts written, carried and stale",
             "hand-offs written: 9" in rep
-            and "carried a continuation: 11" in rep
+            and "carried a continuation: 12" in rep
             and "ignored as stale: 1" in rep,
         )
         check("report says what it cannot measure", "not measurable" in rep)

@@ -12,9 +12,11 @@ flight. Modes, one file:
                 plus who: `FLOWOS_SESSION_NAME` when set, else the pid of the nearest `claude` ancestor
                 (the process survives a `/clear`; the session id does not), so two sessions in one
                 checkout do not consume each other's hand-off.
-  --prompt      UserPromptSubmit. Records PAIR MODE from the owner's own `/pair-work [partner=…]` prompt —
-                only a real user prompt reaches this event, so the record is the owner's word and not
-                something an agent wrote (the rule of `docs/process/pair-mode.md`). Valid for a day.
+  --prompt      UserPromptSubmit. Records PAIR MODE from a user's `/pair-work [partner=…]` prompt, so the
+                record is the owner's word and not something an agent wrote (the rule of
+                `docs/process/pair-mode.md`). NOT every turn that reaches this event is a user's — a Monitor
+                event and a background-task notification do too (measured, flowos-ops#2886) — so a prompt
+                wearing the harness wrapper (`harness_turn.py`) records nothing. Valid for a day.
   --inject      SessionStart with matcher `clear|compact`. Injects as `additionalContext`: the pair-work
                 prompt, worded as a RECORD of what the owner started, when `--prompt` recorded pair mode;
                 and the hand-off, labelled as data from the previous context, when it is under a day old
@@ -303,10 +305,26 @@ def read_handoff():
     return meta.group(2).strip(), age
 
 
+def _harness_turn(text):
+    """The shared list of `harness_turn.py` (protected core); a prompt that cannot be judged is refused."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from harness_turn import is_harness_turn
+
+        return is_harness_turn(text)
+    except Exception:
+        return True
+
+
 def record_pair(payload):
-    """UserPromptSubmit: remember pair mode from the owner's own `/pair-work` prompt."""
+    """UserPromptSubmit: remember pair mode from a user's `/pair-work` prompt. Not from a harness turn: a
+    Monitor event or a background-task notification also reaches this event (flowos-ops#2886)."""
     prompt = payload.get("prompt")
-    if not isinstance(prompt, str) or not re.match(r"^\s*/pair-work\b", prompt):
+    if (
+        not isinstance(prompt, str)
+        or _harness_turn(prompt)
+        or not re.match(r"^\s*/pair-work\b", prompt)
+    ):
         return 0
     partner = re.search(r"\bpartner=(\S+)", prompt)
     d = _private_dir()

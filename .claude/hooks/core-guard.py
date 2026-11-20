@@ -10,8 +10,9 @@ The protected core is `AGENTS.md`, `CLAUDE.md`, `.claude/skills/**`, `.claude/ag
   --bash-gate PreToolUse(Bash). The same verdict for a write through Bash by a literal path
               (`sed -i`, `tee`, a redirect, `cp`/`mv` INTO a core file, a python/PowerShell write).
               Heuristic, stated as one: a path assembled at run time is not seen.
-  --prompt    UserPromptSubmit. The grant: a real user prompt with a line starting `core-edit:ok` (a
-              quoted or mid-sentence mention does not count) opens the core
+  --prompt    UserPromptSubmit. The grant: a user prompt with a line starting `core-edit:ok` (a
+              quoted or mid-sentence mention does not count; a harness notification turn, which also
+              reaches this event, never counts) opens the core
               for this session (4 hours), `core-edit:off` closes it. Only the user's own message
               reaches this event, so an agent cannot grant itself the edit the way it could set an
               environment variable.
@@ -38,6 +39,7 @@ CORE_FILES = (
     ".claude/settings.json",
     ".claude/hooks/core-guard.py",
     ".claude/hooks/core-guard.sh",
+    ".claude/hooks/harness_turn.py",
 )
 CORE_DIRS = (".claude/skills/", ".claude/agents/")
 
@@ -56,7 +58,7 @@ _WRITE_ANYWHERE = re.compile(
 _COPY = re.compile(r"\b(?:cp|mv|install|rsync)\b")
 _REDIRECT_TO = re.compile(r"(?<![0-9&])>>?\s*['\"]?([^\s'\"`;|&<>()]+)")
 _PATHLIKE = re.compile(
-    r"""(?<![\w./-])((?:[\w./~-]*/)?(?:AGENTS\.md|CLAUDE\.md|\.claude/(?:settings\.json|hooks/core-guard\.(?:py|sh)|(?:skills|agents)/[^\s'"`;|&<>()]+)))(?![\w.-])"""
+    r"""(?<![\w./-])((?:[\w./~-]*/)?(?:AGENTS\.md|CLAUDE\.md|\.claude/(?:settings\.json|hooks/(?:core-guard\.(?:py|sh)|harness_turn\.py)|(?:skills|agents)/[^\s'"`;|&<>()]+)))(?![\w.-])"""
 )
 
 
@@ -186,9 +188,21 @@ def bash_main(payload, root):
     return 2
 
 
+def harness_turn(text):
+    """True for a prompt that wears the harness wrapper (a Monitor or background-task notification), and also
+    when the shared list cannot be loaded: a prompt that cannot be judged is never a grant (flowos-ops#2886)."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from harness_turn import is_harness_turn
+
+        return is_harness_turn(text)
+    except Exception:
+        return True
+
+
 def prompt_main(payload):
     text = payload.get("prompt")
-    if not isinstance(text, str):
+    if not isinstance(text, str) or harness_turn(text):
         return 0
     session = str(payload.get("session_id") or "")
     path = state_path(session)
