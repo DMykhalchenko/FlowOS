@@ -87,7 +87,7 @@ What went wrong more than once while moving a change from a working tree to `mai
 
 ### After a review the PR is decided within a minute or two — do not push to it
 - **Symptom:** a commit pushed after an approval merged on the OLD head and never entered the PR; `main` shipped the line the review had found wrong (the fourth instance on flowos-ops#1818, 2026-09-06; two on 2026-10-17, one of them a whole slice of #7896; two on 2026-11-01, #9183's wall-clock fix and #9184's SPDX commit).
-- **Cause / check:** submitting any review releases native auto-merge, and `flowos pr view` can lag the new head by seconds, so «head is still the old sha» looks like lag. Before pushing to a branch with a review: `gh pr view N --json state,mergedAt`, and `flowos pr checks N` for a `MERGED` line; if fixes are coming, `gh pr merge N --disable-auto` BEFORE the push. After the PR merges, `git log origin/main..<branch>` — a commit still listed is lost work: a FRESH branch off `origin/main` and `git cherry-pick -x`.
+- **Cause / check:** the rule itself («everything on the branch before the PR opens») is in `AGENTS.md` and `pair-mode.md`; what these cases add is the check. `flowos pr view` can lag the new head by seconds, so «head is still the old sha» looks like lag. Before pushing to a branch with a review: `gh pr view N --json state,mergedAt`, and `flowos pr checks N` for a `MERGED` line; if fixes are coming, `gh pr merge N --disable-auto` BEFORE the push. After the PR merges, `git log origin/main..<branch>` — a commit still listed is lost work: a FRESH branch off `origin/main` and `git cherry-pick -x`.
 - 2026-11-01 · Tesseract
 
 ### A PR that must wait needs `--disable-auto` at open, and the daemon may arm it again later
