@@ -54,22 +54,14 @@ dropped at the weekly review.
 - **Cause / check:** the issue lookup uses the cwd's repo. `flowos pr open --repo <issue's repo> --pr-repo <repo the branch is in> --branch <head> --issue N --relates` opened it (PR #11006); the CLI prints `Cross-repo: PR opens in …, referencing …` when it took the shape.
 - 2026-11-20 · Brushka
 
-### A config you rewrite by script is validated BEFORE it is written
-- **Symptom:** `.claude/settings.json` was left invalid JSON (a missing comma after `"async": true`) because the script wrote the file and called `json.loads` afterwards.
-- **Cause / check:** `json.loads(new_text)` first, `open(path, "w")` second. After any such edit, `python3 -c "import json; json.load(open('.claude/settings.json'))"` must print nothing.
-- 2026-11-20 · Brushka
-
-### A path to a core file mentioned as data next to a write call trips `core-guard`'s Bash gate
-- **Symptom:** a `python3` heredoc that named `.claude/settings.json` only as test data, beside `open(..,'w')`, was refused as a core write.
-- **Cause / check:** the Bash gate is a heuristic on literal paths plus a write marker (`hooks.md` → `core-guard`). Make the edit with the Edit tool, or keep the path out of the command text.
+### A script that rewrites a config file: validate before writing, and mind `core-guard`'s Bash gate
+- **Symptom:** `.claude/settings.json` was left invalid JSON (script wrote, then called `json.loads`); a heredoc that named the file only as test data beside `open(..,'w')` was refused as a core write.
+- **Cause / check:** `json.loads(new_text)` first, `open(path, "w")` second; afterwards `python3 -c "import json; json.load(open('.claude/settings.json'))"` must print nothing. The Bash gate is a heuristic on literal paths plus a write marker (`hooks.md` → `core-guard`): use the Edit tool or keep the path out of the command text.
 - 2026-11-20 · Brushka
 
 ### `flowos issue start --repo <other>` cuts the branch in the checkout you stand in
-- **Symptom:** after `flowos issue start 2868 --repo DMykhalchenko/flowos-ops` from the flowos-ops tree the
-  branch `fix/…-2868` existed there, while the hook the issue was about lives in FlowOS.
-- **Cause / check:** `--repo` steers only the daemon request; local git work runs in the cwd (the CLI
-  prints that warning). `git branch --show-current` after the call names the tree that got the branch.
-  Stand in the repo where the code lands before `issue start`.
+- **Symptom:** `issue start 2868 --repo …/flowos-ops` from the flowos-ops tree made the branch there; the code lives in FlowOS.
+- **Cause / check:** `--repo` steers only the daemon request; git runs in the cwd. `git branch --show-current` names the tree that got it. Stand in the repo where the code lands first.
 - 2026-11-20 · Brushka
 
 ### A replace-by-string script against a file `ruff format` just touched fails its own assertion

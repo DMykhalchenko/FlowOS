@@ -20,6 +20,11 @@ it; no duplicate of the core; no host, address or token).
 - **Cause / check:** reads are recorded against the MAIN checkout's absolute path. Re-Read `<main checkout>/docs/ui/redesign/canvas/<Board>.html` and `board-index.md` with the Read tool; the state file then appears. Never fake a hook payload or use `FLOWOS_BOARD_GATE_OFF` to get around it.
 - 2026-11-05 · Brushka
 
+### `flowos pr open` / `issue finish` on a UI diff is refused when the body is not a file
+- **Symptom:** `board-gate: this PR touches src/Web UI files and its body cannot be read from the command. Pass --body-file <file>` (2× in one session).
+- **Cause / check:** the gate must read the `Board:` and `Table: #8226 · …` lines and cannot see an inline body or a `$(…)`/heredoc one. Write the body to a file in an EARLIER call, then `--body-file <file>`; a retry must change the form, not retype the command.
+- 2026-11-21 · retro-improver proposal, 2× in one session
+
 ### Through the staging tunnel a route that redirects sends the browser to an absolute `https://127.0.0.1:18080` it cannot open
 - **Symptom:** `ERR_SSL_PROTOCOL_ERROR` on `/admin/crm/{id}`; `stand-session.ps1` also prints the session cookie.
 - **Cause / check:** `curl -s -o /dev/null -w "%{redirect_url}" -H "Cookie: …" http://127.0.0.1:18080/<route>` names the final URL (`/me/feed?group=clients&client=…`); open that directly in a host Chrome on its own CDP port, and send the script's output to a file, not the terminal.
