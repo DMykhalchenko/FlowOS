@@ -55,7 +55,7 @@ The numbers live once, in `.claude/hooks/size_limits.py`; `size-guard.py` (a `Po
 | Class | Files | Limit | Why this one |
 |---|---|---|---|
 | memory | `MEMORY.md` (per user, outside the repository) | target 100 · warn 120 · revision 150 lines | loaded whole every session; the revision ends at the target, the hook warns at the warning line, the hand-off nudge calls the revision due at the last |
-| living-always | `learned-gotchas.md`, `learned-patterns.md` | 80 lines · 8 KB | no `paths:` scope, so in every context |
+| living-always | `learned-gotchas.md`, `learned-patterns.md`, `flowos-cli.md` | 80 lines · 8 KB | no `paths:` scope, so in every context |
 | living-scoped | every other `.claude/rules/learned-*.md` | 100 lines · 10 KB | loaded only where its `paths:` match |
 | reference | `hooks.md`, `config-audit.md` | no line budget · 100 KB | path-scoped reference documents with one very long line per hook (`hooks.md`: 187 lines, 72 KB): a line count says nothing about them |
 
