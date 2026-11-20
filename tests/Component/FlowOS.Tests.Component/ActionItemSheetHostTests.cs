@@ -54,7 +54,7 @@ public sealed class ActionItemSheetHostTests : FlowOSTestContext
         var item = Row(ActionItemType.OverSettled, ActionItemSubjectKind.Order, null, tenantId: Guid.NewGuid()).Item;
 
         Assert.Equal("Actual.Actions.Verb.Record", ActionItemPresentation.VerbKey(item));
-        Assert.Equal("MyNotifications.Action.DoneRefund", ActionItemPresentation.DoneKey(item));
+        Assert.Equal("MyNotifications.Action.DoneRecord", ActionItemPresentation.DoneKey(item));   // D52-T1 (#11005): the action was «Записати», so it is closed as «записано», not «повернено»
         Assert.Equal(ActionItemPresentation.ToneUrgent, ActionItemPresentation.Tone(item, Now));
         Assert.Equal("refund", ActionItemPresentation.Icon(item.Type));
     }

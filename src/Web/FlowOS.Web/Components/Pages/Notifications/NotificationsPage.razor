@@ -338,25 +338,40 @@
     }
 
     // The detail of an action row (a class action with no sheet of its own, an informational «зроблено»): the same panel, the class only by its key.
+    // D52-T1 (#11005): a closed row says what was done in one sentence and what it concerned beside it — never the open title and the verb glued with a dash.
     private void OpenActionDetail(ActionItemRow row, bool done)
     {
         _selectedClassPlace = null;
         _detailNotification = null;
         var local = StudioTime.ToDisplay(row.Item.ClosedAtUtc ?? row.Item.ClassStartsAtUtc ?? row.Item.VisibleFromUtc);
         var facts = new List<EventDetailFact>();
-        if (!string.IsNullOrWhiteSpace(row.Title))
-            facts.Add(new EventDetailFact(Localizer["UnpaidBooking.What"].Value, row.Title));
+        var context = done ? DoneContext(row) : row.Title;
+        if (!string.IsNullOrWhiteSpace(context))
+            facts.Add(new EventDetailFact(Localizer["UnpaidBooking.What"].Value, context));
 
+        var title = done ? DoneSentence(row) : string.IsNullOrWhiteSpace(row.Title) ? Localizer["EventDetail.Kind"].Value : row.Title;
         _eventDetail = new EventDetailModel(
             "✓",
-            string.IsNullOrWhiteSpace(row.Title) ? Localizer["EventDetail.Kind"].Value : $"{row.Title} — {Localizer[ActionItemPresentation.DoneKey(row.Item)].Value}",
+            title,
             $"{Localizer["EventDetail.Kind"]} · {local.ToString("ddd, d MMM · HH:mm", CultureInfo.CurrentCulture)}",
-            done ? $"{(string.IsNullOrWhiteSpace(row.Title) ? string.Empty : row.Title + " — ")}{Localizer[ActionItemPresentation.DoneKey(row.Item)].Value}." : null,
+            done ? $"{DoneSentence(row)}." : null,
             facts,
             row.SlotId is { } slot ? NotificationTarget.ForEvent(slot) : null,
             Localizer["EventDetail.OpenClass"].Value,
             null);
     }
+
+    // The sentence of a closed row, its first letter up.
+    private string DoneSentence(ActionItemRow row)
+    {
+        var text = Localizer[ActionItemPresentation.DoneKey(row.Item)].Value;
+        return text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..];
+    }
+
+    // What a closed row concerned: the class, the person, the request — and for an alarm that has passed the space and when it began (the open title says nothing a closed row should repeat).
+    private string? DoneContext(ActionItemRow row) => row.Item.Type == ActionItemType.AlarmUnended
+        ? string.Join(" · ", new[] { row.Note, string.Format(CultureInfo.CurrentCulture, Localizer["MyNotifications.Action.AlarmFrom"].Value, StudioTime.ToDisplay(ActionItemPresentation.AlarmSinceOf(row.Item)).ToString("HH:mm", CultureInfo.CurrentCulture)) }.Where(p => !string.IsNullOrWhiteSpace(p)))
+        : row.Title;
 
     // D15-W6 (boards SwipeInbox, #8762): an unread event row swipes to «Прочитано» — the only way to read one without opening it, now that the dot is the row's mark and not a control of its own —
     // and every event row to «Сховати» (layer 11): the row goes now and the command goes when the toast ends (D52-R11), so «Скасувати» on the toast gives it back.
@@ -621,11 +636,11 @@
             <button type="button" class="mn-row-open" @onclick="() => OpenActionDetail(row, done: true)">
                 <span class="mn-mark mn-mark--neutral" aria-hidden="true"><FlowIcon Name="check" Size="18" /></span>
                 <span class="mn-what">
-                    @if (!string.IsNullOrEmpty(row.Title))
+                    <span class="mn-name mn-name--strong">@DoneSentence(row)</span>
+                    @if (DoneContext(row) is { Length: > 0 } context)
                     {
-                        <span class="mn-name mn-name--strong">@row.Title</span>
+                        <span class="mn-name">@context</span>
                     }
-                    <span class="mn-name">@Localizer[ActionItemPresentation.DoneKey(row.Item)]</span>
                 </span>
                 <span class="mn-time">@StudioTime.ToDisplay(row.Item.ClosedAtUtc ?? row.Item.VisibleFromUtc).ToString("t", CultureInfo.CurrentCulture)</span>
             </button>

@@ -471,6 +471,13 @@ as one that is green and wrong.
 varies is how much of `./dev.ps1 ci` a change needs, decided by `scripts/tooling/ci-scope.ps1` and passed
 as `-ChangeScope`:
 
+- **`none`** (flowos-ops#2878) — every changed path is a living-rules file, `.claude/rules/learned-*.md`
+  (flowos-ops#2875): read by an agent at session start, never by code. Runs only the linters and the secret
+  scan (35 s measured); skips restore, build, every test suite, the format check and the publish check, and
+  the run still reports, so the required check is satisfied. A change that mixes such a file with anything
+  else takes that other path's scope. `NoTestReadsALivingRulesFileTests` (Architecture) fails if a test names
+  one, which is what makes skipping every suite sound. A merge of such a PR must also start no stand deploy
+  (the flowos-ops half of #2878).
 - **`light`** — every changed path is documentation or process material (`docs/`, `.claude/`, root `*.md`,
   issue/PR templates, `LICENSE`, `NOTICE`). Skips two things: every `FlowOS.Tests.Integration.*` test and the
   Release publish check. Restore, all linters, the strict build, the Architecture / Component / Unit suites,
@@ -487,7 +494,7 @@ as `-ChangeScope`:
 - **The skipped half is guarded.** `LightCiScopeSkippedSuitesDoNotReadDocumentationTests` (Architecture) fails
   if an integration test names a documentation path; such a check belongs in a suite that runs at every
   scope.
-- A light run prints what it skipped as `[skipped: change scope light]` rows in the step table, and writes no
+- A light or none run prints what it skipped as `[skipped: change scope …]` rows in the step table, and writes no
   build stamp, so the pre-push hook never mistakes it for a full pass.
 
 ## Migrated test databases are cloned from a template (flowos-ops#2537)
