@@ -56,6 +56,7 @@ public sealed class NotificationsDbContext : DbContext
             b.Property(a => a.Status).HasColumnName("status");
             b.Property(a => a.CreatedAtUtc).HasColumnName("created_at_utc");
             b.Property(a => a.ClosedAtUtc).HasColumnName("closed_at_utc");
+            b.Property(a => a.ClosedBy).HasColumnName("closed_by").HasDefaultValue(ActionItemClosedBy.Event);
 
             // The tenant is NULL for a person with no studio, and a unique index treats NULLs as distinct: without
             // NULLS NOT DISTINCT an at-least-once redelivery of a studio-less event would insert a second item

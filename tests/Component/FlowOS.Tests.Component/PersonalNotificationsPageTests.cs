@@ -819,7 +819,7 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
 
         var studioTime = Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>();
         var names = cut.Find(".mn-row--closed .mn-what").Children.Select(c => c.TextContent.Trim()).ToArray();
-        Assert.Equal(["The alarm is over", $"Простір Дихання · alarm from {studioTime.ToDisplay(since):HH:mm}"], names);
+        Assert.Equal(["The all-clear came", $"Простір Дихання · alarm from {studioTime.ToDisplay(since):HH:mm}"], names);
         Assert.DoesNotContain("Відбій не надійшов", cut.Find(".mn-row--closed").TextContent);
     }
 
