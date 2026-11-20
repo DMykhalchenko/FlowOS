@@ -3028,6 +3028,12 @@
   <data name="Payments.MergePay.Keep" xml:space="preserve">
     <value>Залишити як переплату</value>
   </data>
+  <data name="Payments.MergePay.ReturnOneShort" xml:space="preserve">
+    <value>Повернути</value>
+  </data>
+  <data name="Payments.MergePay.KeepShort" xml:space="preserve">
+    <value>Залишити</value>
+  </data>
   <data name="Payments.MergePay.Note" xml:space="preserve">
     <value>Дві картки однієї людини злили: запис лишився один, а оплачено двічі. Поверніть одну оплату або залиште її як переплату — зарахувати в наступне заняття можна за домовленістю.</value>
   </data>

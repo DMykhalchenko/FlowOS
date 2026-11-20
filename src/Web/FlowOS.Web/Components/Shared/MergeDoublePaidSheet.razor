@@ -18,6 +18,8 @@
 else if (_credit is { } credit)
 {
     <CreditDetail Credit="credit" TenantId="TenantId" OnClose="OnClose" MergePayments="_payments" MergeReturnOne="ReturnOneAsync" MergeKeep="KeepAsync" />
+    @* From 768 px the dock is not drawn, so the two keys are the foot of the panel (D52-K1, learned-web-traps: an EnterOver sheet brings its own). *@
+    <FlowPanelActions />
 }
 
 @code {

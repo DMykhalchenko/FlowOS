@@ -233,9 +233,11 @@
                 [
                     DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)),
                     new DockKey(AdminLocalizer["Payments.MergePay.ReturnOne"].Value, "refund",
-                        EventCallback.Factory.Create(this, () => RunMergeAsync(MergeReturnOne)), DockKeyKind.Default, Enabled: !_busy),
+                        EventCallback.Factory.Create(this, () => RunMergeAsync(MergeReturnOne)), DockKeyKind.Default, Enabled: !_busy,
+                        VisibleLabel: AdminLocalizer["Payments.MergePay.ReturnOneShort"].Value),
                     new DockKey(AdminLocalizer["Payments.MergePay.Keep"].Value, "check",
-                        EventCallback.Factory.Create(this, () => RunMergeAsync(MergeKeep)), DockKeyKind.Primary, Enabled: !_busy),
+                        EventCallback.Factory.Create(this, () => RunMergeAsync(MergeKeep)), DockKeyKind.Primary, Enabled: !_busy,
+                        VisibleLabel: AdminLocalizer["Payments.MergePay.KeepShort"].Value),
                 ]
                 :
                 [

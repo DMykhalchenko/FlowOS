@@ -3028,6 +3028,12 @@
   <data name="Payments.MergePay.Keep" xml:space="preserve">
     <value>Keep as overpayment</value>
   </data>
+  <data name="Payments.MergePay.ReturnOneShort" xml:space="preserve">
+    <value>Return</value>
+  </data>
+  <data name="Payments.MergePay.KeepShort" xml:space="preserve">
+    <value>Keep</value>
+  </data>
   <data name="Payments.MergePay.Note" xml:space="preserve">
     <value>Two client records of one person were merged: one booking is left, and it is paid twice. Return one payment, or keep it as an overpayment — crediting it to the next class is possible by agreement.</value>
   </data>
