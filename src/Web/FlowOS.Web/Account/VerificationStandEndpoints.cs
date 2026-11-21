@@ -68,16 +68,7 @@ internal static class VerificationStandEndpoints
         if (!VerificationStandSession.VerifyAction(options.Value.Secret, ListAction, "-", exp ?? 0, sig ?? "", clock.GetUtcNow()))
             return Results.NotFound();
 
-        return Results.Json(StandCatalog.All.Select(s => new
-        {
-            name = s.Name,
-            role = s.Role.ToString().ToLowerInvariant(),
-            summary = s.Summary,
-            hasData = s.HasData,
-            resettable = StandScope.IsResettable(s),
-            pendingLayer = s.PendingLayer,
-            scenarios = s.Scenarios,
-        }));
+        return Results.Json(StandCatalog.All.Select(StandStateListing.Of));
     }
 
     private static async Task<IResult> HandleStandStateReset(
