@@ -186,9 +186,9 @@ public static class FeedGroupPolicy
     // why Teacher's differs.
     private static FeedGroupDescriptor[] ClassSubViews(string parentId, FeedRole openRole) =>
     [
+        AllSubView(parentId),
         OpenSubView(parentId, openRole),
         new(parentId, "Feed.ViewClassesDrafts", AllowsCreate: false, FeedRole.Slots, ViewId: ViewDrafts),
-        AllSubView(parentId),
     ];
 
     // #6295 (#6273 Q3) — «Простори» folds into Teacher's «Розклад» as «Вільні», replacing the dedicated
@@ -204,9 +204,9 @@ public static class FeedGroupPolicy
     // cell, so no new store wiring is needed.
     private static FeedGroupDescriptor[] TeacherScheduleSubViews() =>
     [
+        AllSubView(ScheduleId),
         OpenSubView(ScheduleId, FeedRole.Teacher),
         new(ScheduleId, "Feed.ViewClassesSpaces", AllowsCreate: false, FeedRole.Spaces, ViewId: ViewSpaces),
-        AllSubView(ScheduleId),
     ];
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
@@ -413,12 +413,12 @@ public static class FeedGroupPolicy
             groups.Add(new FeedGroupDescriptor(ClientsId, "Feed.GroupClients", AllowsCreate: false, FeedRole.Clients,
                 SubViews:
                 [
-                    // #8286 — «Ходять | Нові | Зникли | Усі» by attendance over 30 days (DEC-277 D27-S3, board DeskStudents);
-                    // it replaced #6596's «Активні | Усі». A client with no visit, a deactivated or a blocked one is found under «Усі».
+                    // #8286 — «Усі | Ходять | Нові | Зникли» by attendance over 30 days (DEC-277 D27-S3, board DeskStudents); the cell opens on «Усі» (D52-X2, #11075).
+                    // A client with no visit, a deactivated or a blocked one is found only under «Усі».
+                    new(ClientsId, "Feed.ViewClientsAll", AllowsCreate: false, FeedRole.Clients, ViewId: ViewAll),
                     new(ClientsId, "Feed.ViewClientsWalking", AllowsCreate: false, FeedRole.Clients, ViewId: ViewWalking),
                     new(ClientsId, "Feed.ViewClientsNew", AllowsCreate: false, FeedRole.Clients, ViewId: ViewNew),
                     new(ClientsId, "Feed.ViewClientsGone", AllowsCreate: false, FeedRole.Clients, ViewId: ViewGone),
-                    new(ClientsId, "Feed.ViewClientsAll", AllowsCreate: false, FeedRole.Clients, ViewId: ViewAll),
                 ]));
 
         // «Оренда» (#4646) — the studio's host leases. HOST ONLY, like «Повідомлення» and «Практики»:

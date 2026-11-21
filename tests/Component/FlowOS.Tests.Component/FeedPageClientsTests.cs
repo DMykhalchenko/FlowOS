@@ -77,13 +77,13 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".me-clients-segments .fgb-count").Count));   // loaded: the positive half
         Assert.Equal(4, cut.FindAll(".me-clients-segments .fgb-tab").Count);
-        Assert.Single(cut.FindAll(".me-clients-segments .fgb-tab--active"));
+        Assert.Equal(cut.FindAll(".me-clients-segments .fgb-tab")[0].TextContent, cut.Find(".me-clients-segments .fgb-tab--active").TextContent);   // opens on «Усі» (D52-X2)
 
         cut.FindAll(".me-clients-segments .fgb-tab")[3].Click();
 
         cut.WaitForAssertion(() => Assert.Equal(
             cut.FindAll(".me-clients-segments .fgb-tab")[3].TextContent, cut.Find(".me-clients-segments .fgb-tab--active").TextContent));
-        Assert.Equal("1", cut.FindAll(".me-clients-segments .fgb-tab")[3].QuerySelector(".fgb-count")!.TextContent.Trim());
+        Assert.Equal("1", cut.FindAll(".me-clients-segments .fgb-tab")[0].QuerySelector(".fgb-count")!.TextContent.Trim());
     }
 
     // D52-C8 (#8849, boards FeedClientsCreated / DeskFeedClientsCreated): a form returns to the roster naming the person it just added; that row is drawn highlighted, no other is.
@@ -590,7 +590,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".cs-stat").Count));
         Assert.Equal(["cs-stat--walking", "cs-stat--new", "cs-stat--gone"], cut.FindAll(".cs-stat").Select(s => s.ClassList.Single(c => c.StartsWith("cs-stat--", StringComparison.Ordinal) && c != "cs-stat--active")).ToArray());
-        Assert.Contains("cs-stat--walking", cut.Find(".cs-stat--active").ClassList);   // the roster opens on «Ходять»
+        Assert.Empty(cut.FindAll(".cs-stat--active"));   // the roster opens on «Усі» — no numeral is pressed (D52-X2)
 
         cut.FindAll(".cs-stat")[2].Click();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cs-stat--active")));
@@ -754,7 +754,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
             new FeedGroup(FeedGroupPolicy.ClientsId, "Feed.GroupClients", AllowsCreate: true, FeedRole.Clients,
                 (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items]),
                 SubViews: segments
-                    ? [.. new[] { FeedGroupPolicy.ViewWalking, FeedGroupPolicy.ViewNew, FeedGroupPolicy.ViewGone, FeedGroupPolicy.ViewAll }.Select(view => new FeedGroup(
+                    ? [.. new[] { FeedGroupPolicy.ViewAll, FeedGroupPolicy.ViewWalking, FeedGroupPolicy.ViewNew, FeedGroupPolicy.ViewGone }.Select(view => new FeedGroup(
                         FeedGroupPolicy.ClientsId, "Feed.GroupClients", AllowsCreate: false, FeedRole.Clients,
                         (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items]), ViewId: view))]
                     : null),

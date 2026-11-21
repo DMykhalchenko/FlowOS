@@ -13,6 +13,11 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 
 ## Entries
 
+### A sheet that is a flex item and holds a `nowrap` line is as wide as the line, whatever `min-width: 0` says
+- **Symptom:** `CreditDetail` (the merge variant of #7486 8d) measured 504 px inside a 390 px `.fmd-master`; the sub-title and note were clipped, and `min-width: 0` on the shell changed nothing.
+- **Cause / check:** the shell is `margin: 0 auto` in a flex column, so its width is fit-content = the `nowrap` sub-title's min-content. `width: 100%` with `max-width` fixes it (the ellipsis then works); measure `shell.getBoundingClientRect().width` against its container at 390, not only `scrollWidth` of the page — the page does not scroll, the content is cut.
+- 2026-11-20 · Brushka
+
 ### A colour literal in a component `.razor.css` reds CI only after the PR is open
 - **Symptom:** `DesignRuleRatchetGuardTests.ColorLiterals_OutsideTokens_NeverRiseAboveBaseline` failed on a PR whose build and component tests were green (a board's hex fill copied into `Avatar…razor.css`, #9735).
 - **Cause / check:** the baseline of literals outside the token file only shrinks (D44-A3 / DEC-345), and `dotnet build` and the component tests do not run it. Add a `--name` token to the theme-independent `:root` block of `src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css` and use `var(--name)`; before pushing any `src/Web` CSS: `dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter FullyQualifiedName~DesignRuleRatchetGuardTests`.

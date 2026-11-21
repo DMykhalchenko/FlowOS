@@ -162,14 +162,14 @@ public sealed class TeacherStudentsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=my-student-row]").Count));
         var tabs = cut.FindAll("[data-testid=my-students-desk-tabs] [role=tab]");
         Assert.Equal(5, tabs.Count);
-        Assert.Equal("true", tabs[3].GetAttribute("aria-selected"));
+        Assert.Equal("true", tabs[0].GetAttribute("aria-selected"));   // opens on «Усі» (D52-X2)
 
         tabs[4].Click();
         Assert.Equal("true", cut.FindAll("[data-testid=my-students-desk-tabs] [role=tab]")[4].GetAttribute("aria-selected"));
         Assert.Empty(cut.FindAll("[data-testid=my-student-row]"));
 
-        cut.FindAll("[data-testid=my-students-desk-tabs] [role=tab]")[2].Click();
-        Assert.Equal("true", cut.FindAll("[data-testid=my-students-desk-tabs] [role=tab]")[2].GetAttribute("aria-selected"));
+        cut.FindAll("[data-testid=my-students-desk-tabs] [role=tab]")[3].Click();
+        Assert.Equal("true", cut.FindAll("[data-testid=my-students-desk-tabs] [role=tab]")[3].GetAttribute("aria-selected"));
         Assert.Equal(["Old Gone"], cut.FindAll(".ts-name").Select(n => n.TextContent));
     }
 
