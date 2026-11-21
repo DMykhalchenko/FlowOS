@@ -36,8 +36,8 @@ ROW_RE = re.compile(r"to review\s*·?\s*opened by\s+(\S+)", re.IGNORECASE)
 
 
 def flowos_env():
-    """The environment `flowos` is run in here: this hook reads its boxed output, so a session's FLOWOS_OUTPUT=plain (flowos-ops#2928) must not reach it."""
-    return {k: v for k, v in os.environ.items() if k != "FLOWOS_OUTPUT"}
+    """The environment `flowos` is run in here: this hook parses its BOXED output, and flowos prints plain output by itself in an agent session (flowos-ops#2928), so the boxed form is asked for by name."""
+    return {**os.environ, "FLOWOS_OUTPUT": "decorated"}
 
 
 def parse_review_table(text):

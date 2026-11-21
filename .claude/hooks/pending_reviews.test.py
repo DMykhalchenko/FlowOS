@@ -224,8 +224,10 @@ def run():
             else:
                 os.environ["TMPDIR"] = real_tmp
     check(
-        "flowos is run without FLOWOS_OUTPUT (the hook reads boxed output, flowos-ops#2928)",
-        seen is not None and "FLOWOS_OUTPUT" not in seen and "PATH" in seen,
+        "flowos is run with FLOWOS_OUTPUT=decorated even when the session says plain (the hook reads boxed output, flowos-ops#2928)",
+        seen is not None
+        and seen.get("FLOWOS_OUTPUT") == "decorated"
+        and "PATH" in seen,
     )
 
     print(f"\n{'FAILED: ' + str(len(failures)) if failures else 'all passed'}")

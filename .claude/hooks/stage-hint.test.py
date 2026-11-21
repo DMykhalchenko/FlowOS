@@ -225,8 +225,8 @@ def _env_seen_by_flowos(call):
 
 seen = _env_seen_by_flowos(lambda: sh.wip_note(1))
 check(
-    "flowos is run without FLOWOS_OUTPUT (the hook reads boxed output, flowos-ops#2928)",
-    seen is not None and "FLOWOS_OUTPUT" not in seen and "PATH" in seen,
+    "flowos is run with FLOWOS_OUTPUT=decorated even when the session says plain (the hook reads boxed output, flowos-ops#2928)",
+    seen is not None and seen.get("FLOWOS_OUTPUT") == "decorated" and "PATH" in seen,
 )
 
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED")
