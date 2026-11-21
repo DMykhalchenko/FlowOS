@@ -124,42 +124,70 @@ jobs:
           path: .flowos-tooling/bin/gitleaks
           key: gitleaks-${{ steps.gitleaks-version.outputs.version }}-${{ runner.os }}-${{ runner.arch }}
 
+      - name: Cache PSScriptAnalyzer module
+        # flowos-ops#2730 (C). The module came from the PSGallery on every run. Pinned, and kept by version: the ops side pins the
+        # same 1.23.0 (PSScriptAnalyzerTool.ModuleVersion), measured 2026-08-19 to give the same findings as 1.25.0 over this
+        # repository's corpus, so the pin removes drift without changing what is found.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.local/share/powershell/Modules/PSScriptAnalyzer
+          key: psscriptanalyzer-1.23.0-${{ runner.os }}
+
       - name: Install PSScriptAnalyzer
         shell: pwsh
         # `dev.ps1`'s lint THROWS when the analyzer is absent, which is the opposite of the daemon's
         # lint-ps1 step (flowos-ops#1577 — it exits 0 having analysed nothing). Installing it here is
         # what makes a red mean "findings", not "module missing" — and makes this workflow the first
-        # place lint-ps1 actually inspects the priority surface.
-        run: Install-Module PSScriptAnalyzer -Force -Scope CurrentUser -ErrorAction Stop
+        # place lint-ps1 actually inspects the priority surface. A warm cache skips the gallery; a cold one installs the pin.
+        run: |
+          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer | Where-Object { $_.Version -eq [version]'1.23.0' })) {
+            Install-Module PSScriptAnalyzer -RequiredVersion 1.23.0 -Force -Scope CurrentUser -ErrorAction Stop
+          }
+          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer | Where-Object { $_.Version -eq [version]'1.23.0' })) {
+            throw "PSScriptAnalyzer 1.23.0 is not available after the install"
+          }
+
+      - name: Resolve shfmt version
+        # flowos-ops#2730 (C). dev.ps1 owns the pinned version AND its sha256 (`$shfmtVersion`, `$shfmtSha256`) — read them rather than
+        # keep a second copy here, the way the gitleaks step above does.
+        id: shfmt-pin
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path dev.ps1 -Pattern '^\$shfmtVersion = "(.+)"$').Matches[0].Groups[1].Value
+          $sha = (Select-String -Path dev.ps1 -Pattern '"linux_amd64" = "([0-9a-f]{64})"').Matches[0].Groups[1].Value
+          if (-not $version -or -not $sha) { throw "could not resolve `$shfmtVersion / the linux_amd64 `$shfmtSha256 from dev.ps1" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "sha256=$sha" >> $env:GITHUB_OUTPUT
+
+      - name: Cache shfmt binary
+        # The pinned release asset never changes for a version, so a warm cache is always valid; the install step below verifies the
+        # sha256 whether the binary came from the cache or from the download.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .flowos-tooling/bin/shfmt
+          key: shfmt-${{ steps.shfmt-pin.outputs.version }}-${{ runner.os }}-${{ runner.arch }}
 
       - name: Install shfmt
-        # ubuntu-latest ships shellcheck but not shfmt, and dev.ps1's shell lint THROWS when either
-        # tool is missing rather than skipping — same reasoning as the PSScriptAnalyzer step above.
-        # Workaround: a bare `apt-get update` refreshes every source the runner image ships, including
-        # third-party repos this step never touches (Google's chrome-stable) — a transient hash-sum
-        # mismatch there reds this step and, with it, the only required check on main (flowos-ops#1977;
-        # measured on three independent PRs/branches the same afternoon, not a one-off flake).
-        # `Dir::Etc::sourceparts=-` is NOT the fix: on this runner image Ubuntu's own repo lives in
-        # /etc/apt/sources.list.d/ubuntu.sources (deb822), same directory as google-chrome.sources — so
-        # blanking sourceparts wholesale would also drop the archive shfmt itself needs. Instead, drop
-        # only the file(s) that actually reference the flaky repo, by content rather than by a filename
-        # that could be `.list` or `.sources` depending on the image.
+        # flowos-ops#2730 (C). Was an `apt-get update && install` with a Chrome-source workaround and three retries
+        # (flowos-ops#1977, #10905): a mirror outage or a hash-sum mismatch on a repo this step never uses reddened the only
+        # required check, and apt's version (3.8) was not the one `dev.ps1 setup` installs locally (3.14). Now the same pinned
+        # release binary `dev.ps1` installs, checked against its sha256, no apt, no sudo. `dev.ps1`'s shell lint still THROWS
+        # when shfmt is missing, so a failed install is a red that says so.
+        shell: bash
+        env:
+          SHFMT_VERSION: ${{ steps.shfmt-pin.outputs.version }}
+          SHFMT_SHA256: ${{ steps.shfmt-pin.outputs.sha256 }}
         run: |
-          grep -l 'dl\.google\.com/linux/chrome' /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null | xargs -r sudo rm -f || true
-          # #10905 — three reruns of one PR in an afternoon failed here with `Connection failed [IP: 2a06:…:443]` fetching shfmt from
-          # security.ubuntu.com: the runner reaches that mirror over IPv6 and it does not answer. Not a code finding, and with the
-          # install a hard requirement it reds the only required check. Fetch over IPv4, let apt retry each file itself, and retry the
-          # whole update+install a few times with a growing pause before giving up — loudly, so a red still says what it is.
-          apt_opts="-o Acquire::ForceIPv4=true -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
-          for attempt in 1 2 3; do
-            if sudo apt-get $apt_opts update && sudo apt-get $apt_opts install -y shfmt; then
-              exit 0
-            fi
-            echo "::warning::shfmt install attempt $attempt of 3 failed"
-            sleep $((attempt * 20))
-          done
-          echo "::error::shfmt could not be installed after 3 attempts (apt mirrors unreachable?) - this is the runner, not the change"
-          exit 1
+          set -euo pipefail
+          bin=".flowos-tooling/bin"
+          mkdir -p "$bin"
+          if [ ! -x "$bin/shfmt" ]; then
+            curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors \
+              "https://github.com/mvdan/sh/releases/download/v${SHFMT_VERSION}/shfmt_v${SHFMT_VERSION}_linux_amd64" -o "$bin/shfmt"
+          fi
+          echo "${SHFMT_SHA256}  $bin/shfmt" | sha256sum -c -
+          chmod +x "$bin/shfmt"
+          "$bin/shfmt" --version
 
       - name: Install ruff
         # ubuntu-latest ships Python and pipx but not ruff itself, and dev.ps1's python lint THROWS

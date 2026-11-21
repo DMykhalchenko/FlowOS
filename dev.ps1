@@ -1454,6 +1454,15 @@ function Install-ShellCheck {
 
 $shfmtVersion = "3.14.0"
 
+# flowos-ops#2730 (C). The release publishes no checksum file, so these are the sha256 digests GitHub itself records for the two Linux
+# assets (`gh api repos/mvdan/sh/releases/tags/v3.14.0`, asset `digest`, read 2026-11-21): an integrity check of the downloaded file against
+# what the publisher uploaded — not an independent signature. Other platforms download unverified, as before. The CI workflow reads
+# both the version and these from this file, so there is one copy.
+$shfmtSha256 = @{
+    "linux_amd64" = "fe42021c7272ef2d67ea36cbc3031683c625d0badec733ef3a57b567246a0b66"
+    "linux_arm64" = "8029959a945b5c6f2bc92ce53fca5cf0384c811cc0884b25b196a093a005657a"
+}
+
 # shfmt ships a bare per-platform binary (no archive), unlike shellcheck/gitleaks above.
 function Install-Shfmt {
     $binDir = Join-Path $repoRoot ".flowos-tooling/bin"
@@ -1485,6 +1494,14 @@ function Install-Shfmt {
     catch {
         Write-Host "  Download failed: $($_.Exception.Message). Install shfmt v$shfmtVersion manually into $binDir." -ForegroundColor Yellow
         return
+    }
+    $expected = $shfmtSha256["${os}_${arch}"]
+    if ($expected) {
+        $actual = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($actual -ne $expected) {
+            Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
+            throw "shfmt $asset does not match its pinned sha256 (expected $expected, got $actual) — the file was removed, not installed."
+        }
     }
     if (-not $IsWindows) { & chmod +x $target }
     Write-Host "  shfmt v$shfmtVersion installed at: $target" -ForegroundColor Green
