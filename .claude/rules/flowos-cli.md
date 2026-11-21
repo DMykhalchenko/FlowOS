@@ -7,3 +7,5 @@ Always loaded and small on purpose (the living-always budget of `size_limits.py`
 ## Known gaps
 
 - `git worktree add|remove` flips `core.bare=true` in the shared `.git/config` and every checkout then fails «must be run in a work tree» → no worktrees in the shared clone (`docs/process/pair-mode.md`); set it back with `git config core.bare false` → flowos-ops#2778
+- `flowos issue start` creates the branch on GitHub (linked) but leaves the local one with no upstream: a bare `git push` pushes nothing and `pr open` answers «No commits between» → `git push -u origin HEAD` → flowos-ops#2948
+- A `Related:` / stack PR can still list its issue in `closingIssuesReferences`, and the merge then closes it early (the daemon re-closes a reopen); cause not found → check `gh pr view <N> --json closingIssuesReferences` is empty BEFORE merging → flowos-ops#2950
