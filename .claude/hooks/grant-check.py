@@ -64,8 +64,29 @@ WRAPPERS = {
     "setsid",
     "stdbuf",
     "timeout",
+    "xargs",
+    "watch",
 }
+# short options of those wrappers that take their value as the next word (`xargs -n 1 ssh …`, `watch -n 1 ssh …`)
+WRAPPER_VALUE_OPTIONS = {"xargs": set("IiLnPdEsa"), "watch": set("ndw")}
+# find runs the words after these as a command
+FIND_EXEC = {"-exec", "-execdir", "-ok", "-okdir"}
 SHELLS = {"bash", "sh", "zsh", "dash"}
+# words that open a command in a compound statement: `if c; then ssh …; fi`, `for …; do ssh …; done`, `{ ssh …; }`
+RESERVED = {
+    "if",
+    "then",
+    "else",
+    "elif",
+    "fi",
+    "do",
+    "done",
+    "while",
+    "until",
+    "!",
+    "{",
+    "}",
+}
 # ssh options that take a value as the next word (or attached: -p22)
 SSH_VALUE_OPTIONS = set("bcDEeFIiJLlmOopQRSWw")
 # the same for scp / sftp / rsync, where the operands are paths and only an option's value must be skipped
@@ -118,9 +139,80 @@ def strip_heredocs(command):
     return "\n".join(kept)
 
 
-def split_commands(command):
+def find_close(text, start):
+    """Index just past the `)` that closes the `$(` whose body starts at `start` (end of text when unclosed)."""
+    depth, single, double, i = 1, False, False, start
+    while i < len(text):
+        char = text[i]
+        if char == "\\" and not single:
+            i += 2
+            continue
+        if char == "'" and not double:
+            single = not single
+        elif char == '"' and not single:
+            double = not double
+        elif not single and not double:
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth == 0:
+                    return i + 1
+        i += 1
+    return len(text)
+
+
+def extract_substitutions(text):
+    """(text with every command substitution replaced by a word, the bodies of those substitutions).
+
+    `$(…)` and backticks run a command, in double quotes too; inside SINGLE quotes they are text, so a markdown
+    message that quotes `ssh flowos-prod` does not count as running it.
+    """
+    out, bodies, single, double, i = [], [], False, False, 0
+    while i < len(text):
+        char = text[i]
+        if char == "\\" and not single:
+            out.append(text[i : i + 2])
+            i += 2
+            continue
+        if char == "'" and not double:
+            single = not single
+        elif char == '"' and not single:
+            double = not double
+        elif not single and text.startswith("$(", i):
+            end = find_close(text, i + 2)
+            bodies.append(text[i + 2 : end - 1 if text[end - 1 : end] == ")" else end])
+            out.append("SUBST")
+            i = end
+            continue
+        elif not single and char == "`":
+            end = i + 1
+            while end < len(text) and text[end] != "`":
+                end += 2 if text[end] == "\\" else 1
+            bodies.append(text[i + 1 : end])
+            out.append("SUBST")
+            i = end + 1
+            continue
+        out.append(char)
+        i += 1
+    return "".join(out), bodies
+
+
+def analyse(command, depth=0):
+    """The scopes a command line would reach, command substitutions and `bash -c` bodies included."""
+    text, bodies = extract_substitutions(strip_heredocs(command))
+    needed = scopes_for(split_commands(text), depth)
+    if depth < MAX_DEPTH:
+        for body in bodies:
+            for scope in analyse(body, depth + 1):
+                if scope not in needed:
+                    needed.append(scope)
+    return needed
+
+
+def split_commands(text):
     """Token lists, one per simple command. Raises ValueError when the text cannot be read."""
-    text = strip_heredocs(command).replace("\\\n", " ").replace("\n", " ; ")
+    text = text.replace("\\\n", " ").replace("\n", " ; ")
     lexer = shlex.shlex(text, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
     lexer.commenters = ""
@@ -142,16 +234,25 @@ def program_index(tokens):
     i = 0
     while i < len(tokens):
         word = os.path.basename(tokens[i])
-        if ASSIGNMENT.match(tokens[i]):
+        if ASSIGNMENT.match(tokens[i]) or tokens[i] in RESERVED:
             i += 1
         elif word in WRAPPERS:
             i += 1
-            while i < len(tokens) and (
-                tokens[i].startswith("-")
-                or ASSIGNMENT.match(tokens[i])
-                or (word == "timeout" and re.fullmatch(r"[\d.]+[smhd]?", tokens[i]))
-            ):
-                i += 1
+            while i < len(tokens):
+                option = tokens[i]
+                if option.startswith("-") and (
+                    len(option) == 2
+                    and option[1] in WRAPPER_VALUE_OPTIONS.get(word, "")
+                ):
+                    i += 2
+                elif (
+                    option.startswith("-")
+                    or ASSIGNMENT.match(option)
+                    or (word == "timeout" and re.fullmatch(r"[\d.]+[smhd]?", option))
+                ):
+                    i += 1
+                else:
+                    break
         else:
             return i
     return None
@@ -250,11 +351,22 @@ def scopes_for(tokens_list, depth=0):
                 hosts = []
         elif program in COPY_VALUE_OPTIONS:
             hosts = copy_targets(program, args)
-        elif program in SHELLS and depth < MAX_DEPTH and "-c" in args:
-            at = args.index("-c") + 1
-            if at < len(args):
+        elif program == "find":
+            for at, word in enumerate(args):
+                if word in FIND_EXEC:
+                    for scope in scopes_for([args[at + 1 :]], depth):
+                        if scope not in needed:
+                            needed.append(scope)
+        elif depth < MAX_DEPTH and (
+            program == "eval" or (program in SHELLS and "-c" in args)
+        ):
+            at = 0 if program == "eval" else args.index("-c") + 1
+            inner = " ".join(args[at:]) if program == "eval" else args[at : at + 1]
+            for text in [inner] if isinstance(inner, str) else inner:
                 try:
-                    needed.extend(scopes_for(split_commands(args[at]), depth + 1))
+                    for scope in analyse(text, depth + 1):
+                        if scope not in needed:
+                            needed.append(scope)
                 except ValueError:
                     pass
         for host in hosts:
@@ -320,7 +432,7 @@ def main():
     session = str(payload.get("session_id") or "").strip()
 
     try:
-        needed = scopes_for(split_commands(command))
+        needed = analyse(command)
     except ValueError:
         if re.search(r"\b(ssh|scp|sftp|rsync)\b", command):
             print(
