@@ -1512,6 +1512,7 @@ builder.Services.AddSingleton<FlowOS.Web.Booking.PublicBookingPhoneStandingRateL
 // use (HttpContext is gone by then). CircuitHandler registration is app-wide, not per-page.
 builder.Services.AddScoped<FlowOS.Web.Booking.PublicBookingCircuitClientIp>();
 builder.Services.AddScoped<FlowOS.Web.Geo.VisitorCityHint>();
+builder.Services.AddScoped<FlowOS.Web.Geo.IViewerProfileCityClient, FlowOS.Web.Geo.ViewerProfileCityClient>();
 builder.Services.AddScoped<
     Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
     FlowOS.Web.Booking.PublicBookingCircuitIpCaptureHandler>();

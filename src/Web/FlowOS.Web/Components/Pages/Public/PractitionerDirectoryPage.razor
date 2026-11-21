@@ -26,6 +26,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<PractitionerDirectoryPage> Logger
 @inject FlowOS.Web.Geo.VisitorCityHint CityHint
+@inject FlowOS.Web.Geo.IViewerProfileCityClient ProfileCity
 @inject IJSRuntime JS
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
@@ -440,12 +441,13 @@
     // tenants only, so a locality this list never offers can never map to zero results.
     private IReadOnlyList<string> _localities = [];
 
-    // #10923 (owner 19.11) — the phone's city chips: the chosen city leads, then the city this guest chose before, then the proxy's IP city (CityHint — only an order, never a filter), then the catalogue's order.
+    // #10923 (owner 19.11) — the phone's city chips: the chosen city leads, then the city of the signed-in person's profile, then the city this guest chose before, then the proxy's IP city (CityHint — only an order, never a filter), then the catalogue's order.
     // The signed-in person's profile city is the first source of the owner's list and has no read model yet.
-    private IEnumerable<string> PhoneCities => FlowOS.Web.Geo.PhoneCityOrder.Order(_localities, _localityValue, _rememberedCity, CityHint.Value);
+    private IEnumerable<string> PhoneCities => FlowOS.Web.Geo.PhoneCityOrder.Order(_localities, _localityValue, _profileCity, _rememberedCity, CityHint.Value);
 
     // The city this guest chose before (this browser's storage), read once after the first render; null where storage is blocked or empty.
     private string? _rememberedCity;
+    private string? _profileCity;
     private IReadOnlyList<PickerOption<string>> _localityOptions = [];
 
     // OptionPicker's own default InlineLimit; past it the component falls to its Sheet (search) mode.
@@ -546,6 +548,21 @@
         _catalogueExists = await CatalogueLinks.CatalogueExistsAsync(CancellationToken.None);
         _localities = await Studios.GetListableLocalitiesAsync(CancellationToken.None);
         _localityOptions = [.. _localities.Select(l => new PickerOption<string>(l, l))];
+        _profileCity = await ProfileCityOrNullAsync();
+    }
+
+    // Only an order: a profile that cannot be read leaves the chips as they were.
+    private async Task<string?> ProfileCityOrNullAsync()
+    {
+        try
+        {
+            return await ProfileCity.GetOwnCityAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Profile city for the catalogue's city order could not be read");
+            return null;
+        }
     }
 
     protected override async Task OnParametersSetAsync()
