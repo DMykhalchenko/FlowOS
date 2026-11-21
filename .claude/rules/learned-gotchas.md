@@ -27,7 +27,7 @@ dropped at the weekly review.
 ### A secret reaches a log, a test failure or a transcript through a place nobody thought of as output
 - **Symptom:** found in review of flowos-ops#3005–#3008: a `record` that holds a value prints it in every `ToString` and assertion message; a failed `sops --extract` built its error from stdout, which IS the value; `^…$` in .NET accepts a trailing `\n`, so the key name `WEB_TOKEN\n` passed validation.
 - **Cause / check:** hold a value in a class whose `ToString` hides it; on failure use stderr only, scrubbed of what stdout held; validate names with `\A…\z`. Prove each with a stand-in that prints the value and fails, and a test that searches every message, event payload and `ToString` for it. A stand-in sops cannot catch a missing flag — run the real one (`RequiresSopsFact`; CI skips those → flowos-ops#3007).
-- 2026-11-21 · Tesseract
+- 2026-11-21 · Tesseract, flowos-qualityassurance (review)
 
 ### A test of console output is green locally and red on CI; a hook that parses boxed `flowos` output breaks in an agent session
 - **Symptom:** `PlainConsoleTests` failed only on GitHub Actions (flowos-ops#2965); `flowos` prints plain output by itself when `CLAUDECODE=1` (flowos-ops#2968).
