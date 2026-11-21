@@ -46,7 +46,27 @@ function Get-FlowOSCliToolCommand {
     # without it — then reports "not found in NuGet feeds", naming the feed the package is sitting in.
     # Since the suffix is always present, dropping the flag makes this path fail on every host, with
     # a message that points at the wrong cause (FlowOS#5088).
-    return [string[]]@("tool", $Operation, "--global", $PackageId, "--add-source", $Source, "--prerelease")
+    #
+    # --source, not --add-source: a user-level NuGet.Config with a packageSourceMapping makes dotnet refuse
+    # `--add-source` outright («cannot be combined with package source mapping», measured on this host
+    # 2026-11-21, flowos-ops#3032). The packed CLI carries its dependencies inside the package, so the one
+    # source is enough (the install from a local directory succeeded with it).
+    return [string[]]@("tool", $Operation, "--global", $PackageId, "--source", $Source, "--prerelease")
+}
+
+# The directory a `dotnet` command that builds or installs the flowos CLI must run in. The CLI targets
+# .NET 11 and this repo's global.json pins SDK 10.0.300 (rollForward disabled), so from the repo root the
+# SDK refuses to build it (NETSDK1045) and cannot read a net11 tool package at all («DotnetToolSettings.xml
+# was not found in the package») — both measured on 2026-11-21 against the same package, which installed
+# cleanly from the flowos-ops checkout where no global.json pins an SDK (flowos-ops#3032, #2922). With no
+# local checkout (the feed path) the temp directory is the neutral place: it has no global.json either.
+function Get-FlowOSCliToolWorkingDirectory {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([string]$OpsPath)
+
+    if ($OpsPath) { return $OpsPath }
+    return [System.IO.Path]::GetTempPath()
 }
 
 function Invoke-FlowOSGlobalTool {
@@ -57,7 +77,11 @@ function Invoke-FlowOSGlobalTool {
 
         [string]$UserCliHome = $env:FLOWOS_USER_CLI_HOME,
 
-        [scriptblock]$Runner = { param($ToolArguments) & dotnet @ToolArguments }
+        [scriptblock]$Runner = { param($ToolArguments) & dotnet @ToolArguments },
+
+        # Run the command from this directory and put the caller back afterwards (activate.ps1 is
+        # dot-sourced into a live shell, so the location must be restored on every path out).
+        [string]$WorkingDirectory
     )
 
     # `dotnet tool --global` resolves the tool store from DOTNET_CLI_HOME, which dev.ps1's
@@ -70,10 +94,13 @@ function Invoke-FlowOSGlobalTool {
 
     $env:DOTNET_CLI_HOME = Get-FlowOSUserCliHome -UserCliHome $UserCliHome
 
+    $moved = $false
     try {
+        if ($WorkingDirectory) { Push-Location -LiteralPath $WorkingDirectory; $moved = $true }
         return & $Runner $Arguments
     }
     finally {
+        if ($moved) { Pop-Location }
         if ($hadPrevious) { $env:DOTNET_CLI_HOME = $previous }
         elseif (Test-Path -LiteralPath "Env:\DOTNET_CLI_HOME") { Remove-Item -LiteralPath "Env:\DOTNET_CLI_HOME" }
     }
