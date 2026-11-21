@@ -56,6 +56,10 @@ The browser reaches the dev server over a **non-secure origin**, so `serviceWork
 
 **A clarifying question with an obvious default** is not asked: pick the default, say which in one line, go on. Ask only for what the owner decides.
 
+- **A question asked once and not answered is not asked again** (flowos-ops#2942). The silence is the answer to the default: state it in one line, act on it, and write the decision where the owner will see it — the issue or the PR — in a form that is easy to reverse. The owner answers by objecting. Asking the same thing in every reply costs the owner a read each time and moves no work.
+- **A missing grant is said as the one thing needed, not as a choice**: the exact command or permission (`! gh auth refresh -h github.com -s project`), what it unlocks, and what happens next. «Which do you want?» is for a decision; a grant is not one. A method the owner already decided in the plan on the issue is not decided again.
+- **An automatic event that changes nothing gets no reply**: a watch line about another session, a CI verdict on someone else's PR, a deploy restart, an echo of your own message. Say something only when your state changed or an action is yours; a wait is not restated. A line that only says «nothing to do, still waiting for X» is the noise this section exists to remove.
+
 ## Starting a pair session
 
 ```bash
