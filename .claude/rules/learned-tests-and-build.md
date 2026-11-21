@@ -19,45 +19,20 @@ Scoped to tests, projects and migrations on purpose: loaded when a matching file
 - **Cause / check:** `tests/Component` does not reference that package — its tests declare a private `FakeTimeProvider`/clock class (`ClassMoneyTests.cs`); `grep -rn "FakeTimeProvider" tests/Component`. `ScheduleSlot.Create` reads the REAL clock, so build the slot far ahead (year 2100) and move the code under test's own `TimeProvider` past its start; a started slot made by the aggregate cannot be built in the past.
 - 2026-11-20 · Brushka
 
-### A strict build after a plain build reports `0 Warning(s)` without recompiling
-- **Symptom:** the strict solution build printed 0/0 and CI then failed on `CA5394` / `RCS1075` in a test that was just written.
-- **Cause / check:** an incremental strict build skips a project already compiled without the flag, so strict-only analyzers stay invisible. `dotnet build FlowOS.sln -c Debug --no-incremental -p:FlowOsStrictWarnings=true` (about 3 min); read the `Warning(s)` line — a cached 0/0 is not a measurement.
-- 2026-10-17 · Tesseract
+### Local green is not CI's build — three gaps
+- **Symptom:** CI red at **build** or **format** on a solution that built locally: `0 Warning(s)` from a strict build after a plain one, then `CA5394` / `RCS1075` in a fresh test; `xUnit2029` (`Assert.Empty(x.Where(p))` → `Assert.DoesNotContain(x, p)`), `CS4014` after a test turned `async Task` (every un-awaited `cut.InvokeAsync(...)`), `NU1903` locally only; `error WHITESPACE` on a multi-property initialiser written on one line.
+- **Cause / check:** (1) an incremental strict build skips a project compiled without the flag — `dotnet build FlowOS.sln -c Debug --no-incremental -p:FlowOsStrictWarnings=true` (~3 min) and read the `Warning(s)` line; a cached 0/0 is not a measurement. (2) CI builds warnings-as-errors: `dotnet build <proj> -warnaserror`, or `FlowOS.sln -c Release -p:NuGetAudit=false` (the `SSH.NET` advisory is an error locally, a warning in CI); the failing `error <ID>` is in `flowos pipeline status <run>`; after turning a test `async`, re-read the whole body. (3) the pre-commit hook runs `dotnet format whitespace --folder` on staged files, CI `--verify-no-changes` with style and analyzers on the solution: one property per line, and the solution form before opening when a new file is large.
+- 2026-08-13 … 2026-10-17 · Tesseract
 
-### A green local Debug build does not mean CI builds: analyzer ids, `async`, NuGet audit
-- **Symptom:** CI red at the **build** step on a solution that built locally — `xUnit2029` (`Assert.Empty(x.Where(p))` → `Assert.DoesNotContain(x, p)`), `CS4014` after a test method became `async Task` (every un-awaited `cut.InvokeAsync(...)` that was harmless in a `void` method is now an error), or `NU1903` locally only.
-- **Cause / check:** CI builds with warnings as errors; the failing `error <ID>` line is in `flowos pipeline status <run>`. Reproduce with `dotnet build <proj> -warnaserror`, or `FlowOS.sln -c Release -p:NuGetAudit=false` (the `SSH.NET` advisory is an error locally, a warning in CI). After turning a test `async`, re-read the whole body.
-- 2026-08-13 · Tesseract
+### A contract change breaks test code the Web build never compiles — grep the tests first
+- **Symptom:** `FlowOS.Web.csproj` and the Architecture suite green, CI red: (1) a test constructs a changed record/DTO positionally; (2) an integration class that builds its own `ServiceCollection` fails «Unable to resolve service for type …» after a handler gained a constructor dependency (`ErasePersonHandler`, #7450); (3) `main` red on five tests after a new exception subclass or a new default interface method (#10505/#10508).
+- **Cause / check:** the host project does not compile `tests/**`, and a hand-built DI names the handler's dependencies where the compiler cannot see them. `grep -rn "new TypeName" src tests`; `git grep -n "AddScoped<TheHandler>" -- tests` and `new TheHandler(`, then run the WHOLE integration project, not a filter; a new exception subclass breaks every `Assert.Throws<Base>` (exact type: grep `Throws.*<BaseType>` in ALL test projects; the strict build also demands the three standard constructors, RCS1194); a new default interface method makes an NSubstitute double answer an empty value — stub what the code now calls. A positional parameter cannot default to `[]`. Before `issue finish`: grep the tests for the changed type or method, the strict non-incremental SOLUTION build, the Architecture project.
+- 2026-07-08 … 2026-11-16 · Tesseract
 
-### The pre-commit whitespace pass is not the CI `format` gate
-- **Symptom:** a new `.cs` file passed the hook and CI failed at `format` with `error WHITESPACE` (ten of them, on a multi-property object initialiser written on one line).
-- **Cause / check:** the hook runs `dotnet format whitespace --folder` on staged files; CI runs `--verify-no-changes` with style and analyzers on the solution. Write initialisers one property per line, and run the solution form before opening when a new file is large.
-- 2026-09-06 · Tesseract
-
-### A handler's new constructor dependency compiles and then fails in a test that builds its own DI
-- **Symptom:** strict build and every suite run were green; an integration class failed with «Unable to resolve service for type …» (`ErasePersonHandler`, #7450).
-- **Cause / check:** a test that assembles a `ServiceCollection` by hand names the handler's dependencies, and the compiler cannot see it. `git grep -n "AddScoped<TheHandler>" -- tests` and `new TheHandler(`; fix each, then run the WHOLE integration project that hosts it, not a filter.
-- 2026-10-17 · Tesseract
-
-### A shared record/DTO signature change breaks test projects the Web build never compiles
-- **Symptom:** `FlowOS.Web.csproj` built and the architecture suite passed; CI failed at the build step because a test constructs the DTO positionally.
-- **Cause / check:** the host project does not compile `tests/**`. `grep -rn "new TypeName" src tests`, then build the solution or at least the Component project. A positional parameter cannot default to `[]`, so every construction site is edited.
-- 2026-07-08 · Tesseract
-
-### A test project can compile against a stale copied `FlowOS.Web.dll`
-- **Symptom:** `CS0117` for a member that exists in the source and just compiled; a full rebuild did not change it.
-- **Cause / check:** the test project copies the Web assembly into its output and keeps an older one. Compare the mtimes of the two DLLs, then `dotnet clean` the test project (a rebuild is not enough).
-- 2026-08-13 · Tesseract
-
-### A dll newer than a source file does not prove the file was compiled into it
-- **Symptom:** «21/21 passed», new tests reported as included, and they were not.
-- **Cause / check:** MSBuild enumerates Compile items when the project starts, so a dll written after a file was saved can still lack it. The test COUNT against the known baseline is the only tell — and no `Passed!` / `Failed!` line means nothing was measured.
-- 2026-09-05 · Tesseract
-
-### A changed contract breaks tests that assert the old shape — grep the tests first
-- **Symptom:** `main` red on five tests in three groups after a change that built clean (#10505/#10508).
-- **Cause / check:** (1) a new exception subclass breaks every `Assert.Throws<Base>` (exact type) — grep `Throws.*<BaseType>` in ALL test projects; the strict build also demands the three standard constructors (RCS1194). (2) A new default interface method on a repository: an NSubstitute double answers it with an empty value, so stub the method the code now calls. Before `issue finish`: grep the tests for the changed type or method, strict non-incremental solution build, Architecture project.
-- 2026-11-16 · Tesseract
+### A test assembly can be stale, or lack the file you just wrote — the count is the tell
+- **Symptom:** `CS0117` for a member that exists in the source and just compiled (a full rebuild did not change it); «21/21 passed» with new tests reported as included, and they were not.
+- **Cause / check:** the test project copies the Web assembly into its output and can keep an older one — compare the mtimes of the two DLLs, then `dotnet clean` the test project (a rebuild is not enough). MSBuild enumerates Compile items when the project starts, so a dll written after a file was saved can still lack it. The test COUNT against the known baseline is the only tell, and no `Passed!` / `Failed!` line means nothing was measured.
+- 2026-08-13 … 2026-09-05 · Tesseract
 
 ### Component tests render the EN copy, not the Ukrainian one
 - **Symptom:** 16 of 30 new tests failed with «expected «більше не продається», got "This membership is no longer on sale."»; the page was right.
@@ -69,10 +44,10 @@ Scoped to tests, projects and migrations on purpose: loaded when a matching file
 - **Cause / check:** a file copied into other projects by `<Content Include … CopyToOutputDirectory>` has no reference edge. `grep -rn "<file>" --include=*.csproj` lists the projects that copy it; then grep the OLD semantics (`Withholds`, `EntryCount == 0`), not the filename.
 - 2026-09-04 · Tesseract
 
-### A mutation control can lie three ways
-- **Symptom:** five guards looked mutation-proven and four had measured nothing; a restored Python hook still failed; a mutation that did not compile read as a pass.
-- **Cause / check:** (1) `git checkout -- <file>` restores to HEAD and wipes an UNCOMMITTED fix, so later runs test the unfixed file — the unmutated control at the end failing is the tell. (2) A same-second, same-size restore leaves `__pycache__` valid (mtime has 1 s granularity): delete `__pycache__` between runs. (3) A red run from an edit that fails to compile proves nothing; build first.
-- 2026-09-05 · Tesseract
+### A mutation control can lie four ways
+- **Symptom:** five guards looked mutation-proven and four had measured nothing; a restored Python hook still failed; a mutation that did not compile read as a pass; an uncommitted fix vanished (twice).
+- **Cause / check:** (1) `git checkout -- <file>` restores to HEAD and wipes an UNCOMMITTED fix, so later runs test the unfixed file — restore from a copy you made first, and the unmutated control at the end failing is the tell. (2) A same-second, same-size restore leaves `__pycache__` valid (mtime has 1 s granularity): delete `__pycache__` between runs. (3) A red run from an edit that fails to compile proves nothing — build first; under the strict build an unreachable `throw;` is `CS0162`, so mutate to a compile-clean form (`if (false && …)`, a returned constant). (4) a run with no `Passed!` / `Failed!` line measured nothing: read the summary from a log file, not from a pipe that may have swallowed it.
+- 2026-09-05 … 2026-11-21 · Tesseract
 
 ### `ids.Contains(s.TenantId.Value)` on a converted nullable `TenantId` throws only against Postgres
 - **Symptom:** compiles, passes every fake-repository test, fails with «Expression of type TenantId cannot be used for parameter of type Nullable<TenantId>».
@@ -98,4 +73,3 @@ Scoped to tests, projects and migrations on purpose: loaded when a matching file
 - **Symptom:** the strict Architecture run printed `Passed: 974` (earlier: 302) and `The active test run was aborted. Reason: Test host process crashed`; read as a pass, it would have been 506 tests unrun.
 - **Cause / check:** the host process dies mid-run on this machine; the count is the tell. Re-run the project alone and read `Total:` against the known baseline (1480 on 2026-11-21); an aborted run is no measurement.
 - 2026-11-21 · Tesseract (2nd occurrence: 11-20 · Tesseract)
-
