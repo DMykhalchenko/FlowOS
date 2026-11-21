@@ -112,8 +112,8 @@ def wip_note(n):
     return (
         f" WIP: you now hold {held}/{MAX_WIP} in_progress issues — at {MAX_WIP} the next `flowos issue start` is "
         f"refused. Open the PR of one (frees its slot), park one you wait on (`flowos issue block <N> --reason …`) "
-        f"or release one you will not touch (`flowos issue release <N>`); a closed one still listed is cache lag, "
-        f"`flowos sync`. docs/process/wip-limit.md."
+        f"or release one you will not touch (`flowos issue release <N>`); a merge refreshes the rows it closes at once, "
+        f"so a closed one still listed was closed on GitHub by hand — `flowos sync`. docs/process/wip-limit.md."
     )
 
 

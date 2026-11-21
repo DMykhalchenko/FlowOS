@@ -201,7 +201,7 @@ if [ -n "$me" ]; then
   held="$(timeout 8 flowos issue list --status in_progress 2>/dev/null | grep -E '^[^0-9]*[0-9]+ ' | grep -iF "$me" | sed -E 's/^[^0-9]*([0-9]+) .*/#\1/' | tr '\n' ' ')"
   held_n="$(printf '%s' "$held" | wc -w | tr -d ' ')"
   if [ "${held_n:-0}" -ge 2 ]; then
-    emit "  ⚠ WIP: you hold ${held_n}/3 in_progress issues (${held% }) — at 3 'flowos issue start' is refused. Finish one (PR open), park one you wait on ('flowos issue block <N> --reason …') or release one you will not touch ('flowos issue release <N>') before taking more. A listed issue that is already closed is cache lag: 'flowos sync' first. docs/process/wip-limit.md"
+    emit "  ⚠ WIP: you hold ${held_n}/3 in_progress issues (${held% }) — at 3 'flowos issue start' is refused. Finish one (PR open), park one you wait on ('flowos issue block <N> --reason …') or release one you will not touch ('flowos issue release <N>') before taking more. A merge or a flowos command refreshes the rows it touches at once; a listed issue that is closed anyway was closed on GitHub by hand — 'flowos sync' first. docs/process/wip-limit.md"
   fi
 fi
 
