@@ -38,6 +38,13 @@ ssh flowos 'podman logs --since 1h flowos_web_1 2>&1 | grep -iE "error|exception
 # with the SQL and the CorrelationId, when a screenshot shows only "empty cell / nothing happened".
 ```
 
+> **In an agent session this `ssh` needs a grant for the session** (flowos-ops#2993; the `grant-check` hook,
+> `.claude/rules/hooks.md`). Without one the call is refused with `ssh:staging needs a live grant`. Ask with
+> `flowos grant request ssh:staging 60 --reason "<why>"`; the owner mints, and the printed `grant:` line is pasted
+> into the chat (good for about two minutes and one use; a grant lasts at most 60 minutes for staging, 15 for
+> prod, and never covers prod secrets). `ssh -G <alias>` needs none. `flowos grant check ssh:staging` says whether
+> this session holds one (exit 0) or not (exit 1).
+
 `podman logs flowos_web_1` output is large — always `grep`/`--since`-scope it, and delegate a wide
 sweep to a subagent so only the matching lines return to the main context. Confirm which image the
 container runs before trusting a fix is live: `podman ps --format '{{.Names}} {{.Image}}'` (the tag

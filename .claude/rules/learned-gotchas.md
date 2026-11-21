@@ -24,11 +24,6 @@ dropped at the weekly review.
 
 ## Entries
 
-### `ssh flowos …` is refused without a grant now — CLAUDE.md and `/verify` still show it bare
-- **Symptom:** `grant-check: ssh:staging needs a live grant for this session` (exit 2) on `ssh flowos podman logs …`, the documented diagnosis path.
-- **Cause / check:** flowos-ops#2993 layer 7. `flowos grant check ssh:staging --session $CLAUDE_CODE_SESSION_ID` exit 1 = none; `ssh -G` passes. Ask: `flowos grant request ssh:staging <min> --reason …`; the owner mints, you paste the `grant:` line (~2 min, one use; staging ≤60 min, prod ≤15, no prod secrets). The hook's own line says `flowos access request` — another command, no minutes. Runbook: flowos-ops `docs/runbooks/grants.md`.
-- 2026-11-21 · Tesseract (hook run on a payload, no ssh)
-
 ### A secret reaches a log, a test failure or a transcript through a place nobody thought of as output
 - **Symptom:** found in review of flowos-ops#3005–#3019: a `record` that holds a value prints it in every `ToString` and assertion message; a failed `sops --extract` built its error from stdout, which IS the value; `^…$` in .NET accepts a trailing `\n`, so the key name `WEB_TOKEN\n` passed validation; `grant request --session 'x; curl … | sh'` put that text into the `mint` command the owner copies from the chat.
 - **Cause / check:** hold a value in a class whose `ToString` hides it; on failure use stderr only, scrubbed of what stdout held; validate names with `\A…\z`, and any text an agent supplies that lands in a path, a branch or a copied command with the allowlist the real consumer uses (`IsToken`) — a length check is not a charset check. Prove each with a stand-in that prints the value and fails, and a test that searches every message, event payload and `ToString` for it; a stand-in sops misses a wrong flag — run the real one (`RequiresSopsFact`; CI skips it → flowos-ops#3007).
