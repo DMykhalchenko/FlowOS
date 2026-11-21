@@ -57,6 +57,11 @@ UI_SUFFIXES = (".razor", ".razor.css", ".css", ".js")
 STATE_RE = re.compile(r"^(сверяется|совпадает|нет доски|—|дефект P\d #\d+)$")
 
 
+def flowos_env():
+    """The environment `flowos` is run in here: this hook reads its boxed output, so a session's FLOWOS_OUTPUT=plain (flowos-ops#2928) must not reach it."""
+    return {k: v for k, v in os.environ.items() if k != "FLOWOS_OUTPUT"}
+
+
 def is_ui_file(path):
     p = path.replace("\\", "/")
     return "src/Web/" in p and p.endswith(UI_SUFFIXES)
@@ -460,6 +465,7 @@ def fetch_table(cwd):
         text=True,
         timeout=60,
         check=True,
+        env=flowos_env(),
     ).stdout
     return parse_table(out)
 

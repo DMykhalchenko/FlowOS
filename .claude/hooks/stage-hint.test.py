@@ -201,5 +201,33 @@ one = row(1, "Brushka") + row(4, "Tesseract")
 check("at 1/3 it stays silent", with_fake_flowos(one, lambda: sh.wip_note(1)) == "")
 check("no issue number -> silent", sh.wip_note(None) == "")
 
+
+def _env_seen_by_flowos(call):
+    """Run `call` with FLOWOS_OUTPUT=plain in the environment and subprocess.run stubbed; return the env the hook handed to flowos (None when it passed none)."""
+    seen = {}
+
+    def fake(*args, **kwargs):
+        seen["env"] = kwargs.get("env")
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+    real_run, real_env = subprocess.run, os.environ.get("FLOWOS_OUTPUT")
+    subprocess.run, os.environ["FLOWOS_OUTPUT"] = fake, "plain"
+    try:
+        call()
+    finally:
+        subprocess.run = real_run
+        if real_env is None:
+            del os.environ["FLOWOS_OUTPUT"]
+        else:
+            os.environ["FLOWOS_OUTPUT"] = real_env
+    return seen.get("env")
+
+
+seen = _env_seen_by_flowos(lambda: sh.wip_note(1))
+check(
+    "flowos is run without FLOWOS_OUTPUT (the hook reads boxed output, flowos-ops#2928)",
+    seen is not None and "FLOWOS_OUTPUT" not in seen and "PATH" in seen,
+)
+
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED")
 sys.exit(1 if failures else 0)

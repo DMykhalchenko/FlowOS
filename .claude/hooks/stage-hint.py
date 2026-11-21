@@ -39,6 +39,11 @@ _OK = {
 }
 
 
+def flowos_env():
+    """The environment `flowos` is run in here: this hook reads its boxed output, so a session's FLOWOS_OUTPUT=plain (flowos-ops#2928) must not reach it."""
+    return {k: v for k, v in os.environ.items() if k != "FLOWOS_OUTPUT"}
+
+
 def stage_of(command: str):
     if _START.search(command):
         return "start"
@@ -83,6 +88,7 @@ def held_count(n):
             capture_output=True,
             text=True,
             timeout=8,
+            env=flowos_env(),
         ).stdout
     except Exception:
         return None

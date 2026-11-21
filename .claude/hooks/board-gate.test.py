@@ -36,6 +36,27 @@ INDEX = """# Индекс
 WEB = "src/Web/FlowOS.Web/Components/Pages"
 
 
+def _env_seen_by_flowos(call):
+    """Run `call` with FLOWOS_OUTPUT=plain in the environment and subprocess.run stubbed; return the env the hook handed to flowos (None when it passed none)."""
+    seen = {}
+
+    def fake(*args, **kwargs):
+        seen["env"] = kwargs.get("env")
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+    real_run, real_env = subprocess.run, os.environ.get("FLOWOS_OUTPUT")
+    subprocess.run, os.environ["FLOWOS_OUTPUT"] = fake, "plain"
+    try:
+        call()
+    finally:
+        subprocess.run = real_run
+        if real_env is None:
+            del os.environ["FLOWOS_OUTPUT"]
+        else:
+            os.environ["FLOWOS_OUTPUT"] = real_env
+    return seen.get("env")
+
+
 def run():
     failures, total = [], [0]
 
@@ -44,6 +65,12 @@ def run():
         print(f"  {'✓' if cond else '✗'} {name}")
         if not cond:
             failures.append(name)
+
+    seen = _env_seen_by_flowos(lambda: bg.fetch_table("."))
+    check(
+        "flowos is run without FLOWOS_OUTPUT (the hook reads boxed output, flowos-ops#2928)",
+        seen is not None and "FLOWOS_OUTPUT" not in seen and "PATH" in seen,
+    )
 
     with tempfile.TemporaryDirectory() as tmp:
         root = os.path.join(tmp, "repo")
