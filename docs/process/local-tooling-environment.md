@@ -10,7 +10,7 @@ development workflow tool. It runs as a containerised gRPC daemon backed by a lo
 ### Prerequisites
 
 - Podman (rootless) — `podman --version` must succeed
-- .NET SDK 10+ — for building the CLI tool
+- .NET SDK 11 beside the SDK 10 this repo's `global.json` pins (10.0.300) — the CLI targets .NET 11, and `./dev.ps1 tools` runs its pack and install from the flowos-ops checkout, where SDK 11 resolves (flowos-ops#3032; setup: flowos-ops `docs/dev-machine-setup.md` §1)
 - `gh` CLI authenticated (`gh auth status`)
 - `GH_TOKEN` or `GITHUB_TOKEN` env var, or `gh auth token` output available
 
