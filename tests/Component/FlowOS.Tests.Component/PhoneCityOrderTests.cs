@@ -1,4 +1,5 @@
 using FlowOS.Web.Geo;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -59,5 +60,39 @@ public sealed class VisitorCityHintTests
         context.Request.Headers[VisitorCityHint.HeaderName] = "  ";
 
         Assert.Null(new VisitorCityHint(new Microsoft.AspNetCore.Http.HttpContextAccessor { HttpContext = context }).Value);
+    }
+}
+
+public sealed class ViewerProfileCityClientTests
+{
+    private sealed class FixedAuthentication(System.Security.Claims.ClaimsPrincipal user) : Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider
+    {
+        public override Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState> GetAuthenticationStateAsync()
+            => Task.FromResult(new Microsoft.AspNetCore.Components.Authorization.AuthenticationState(user));
+    }
+
+    // A guest has no profile: the answer is null and no handler is asked (the empty provider would throw on one).
+    [Fact]
+    public async Task Guest_HasNoProfileCity_AndNoHandlerIsResolved()
+    {
+        var services = new ServiceCollection()
+            .AddSingleton<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>(new FixedAuthentication(new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity())))
+            .BuildServiceProvider();
+        var client = new ViewerProfileCityClient(services, services.GetRequiredService<IServiceScopeFactory>());
+
+        Assert.Null(await client.GetOwnCityAsync(CancellationToken.None));
+    }
+
+    // Signed in, but the identity carries no actor id: nothing to look up.
+    [Fact]
+    public async Task SignedInWithoutActorClaim_HasNoProfileCity()
+    {
+        var identity = new System.Security.Claims.ClaimsIdentity([new System.Security.Claims.Claim("sub", "x")], "test");
+        var services = new ServiceCollection()
+            .AddSingleton<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>(new FixedAuthentication(new System.Security.Claims.ClaimsPrincipal(identity)))
+            .BuildServiceProvider();
+        var client = new ViewerProfileCityClient(services, services.GetRequiredService<IServiceScopeFactory>());
+
+        Assert.Null(await client.GetOwnCityAsync(CancellationToken.None));
     }
 }

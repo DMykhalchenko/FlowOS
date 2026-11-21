@@ -223,6 +223,7 @@ public abstract class FlowOSTestContext : BunitContext
         JSInterop.SetupVoid("flowosVisitorCitySet", _ => true).SetVoidResult();
         Services.AddSingleton<Microsoft.AspNetCore.Http.IHttpContextAccessor>(new Microsoft.AspNetCore.Http.HttpContextAccessor());
         Services.AddScoped<FlowOS.Web.Geo.VisitorCityHint>();
+        Services.AddScoped<FlowOS.Web.Geo.IViewerProfileCityClient>(_ => new NoProfileCityClient());
 
         // #4770 — FlowRing imports js/flow-ring.js for its swipe/wheel ratchet (§6a-gesture). The ring is
         // the shared primitive behind the Стрічка feed bar AND every settings surface, so it renders in a

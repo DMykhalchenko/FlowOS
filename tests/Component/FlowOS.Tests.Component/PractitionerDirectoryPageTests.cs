@@ -923,6 +923,36 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         Assert.Equal("Lviv", cut.FindAll(".pd-city .opt-chip")[2].TextContent.Trim());
     }
 
+    // #10923 (owner 19.11) — the signed-in person's profile city comes first among the likely cities, ahead of the browser's remembered one; an order only, nothing is selected.
+    [Fact]
+    public void PhoneCityChips_ProfileCityLeads_AheadOfTheRememberedCity_AndSelectsNothing()
+    {
+        _studios.Localities = ["Kyiv", "Lviv", "Odesa"];
+        Services.AddScoped<FlowOS.Web.Geo.IViewerProfileCityClient>(_ => new FixedProfileCityClient("Odesa"));
+        JSInterop.Setup<string?>("flowosVisitorCityGet").SetResult("Lviv");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(["Odesa", "Lviv", "Kyiv"], cut.FindAll(".pd-chip--city").Select(c => c.TextContent.Trim()).ToArray()));
+        Assert.All(cut.FindAll(".pd-chip--city"), c => Assert.Equal("false", c.GetAttribute("aria-pressed")));
+    }
+
+    [Fact]
+    public void PhoneCityChips_ProfileCityThatCannotBeRead_LeavesTheOrderAsItWas()
+    {
+        _studios.Localities = ["Kyiv", "Lviv"];
+        Services.AddScoped<FlowOS.Web.Geo.IViewerProfileCityClient>(_ => new FixedProfileCityClient(null, throws: true));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal(["Kyiv", "Lviv"], cut.FindAll(".pd-chip--city").Select(c => c.TextContent.Trim()).ToArray()));
+    }
+
+    private sealed class FixedProfileCityClient(string? city, bool throws = false) : FlowOS.Web.Geo.IViewerProfileCityClient
+    {
+        public Task<string?> GetOwnCityAsync(CancellationToken cancellationToken) => throws ? throw new InvalidOperationException("profile unavailable") : Task.FromResult(city);
+    }
+
     // #10923 — on a phone the cities are chips of the chip row: the chosen one first, no «All», a tap on the chosen one clears the filter.
     [Fact]
     public void PhoneCityChips_ChosenCityLeads_AndATapOnItClearsTheFilter()
