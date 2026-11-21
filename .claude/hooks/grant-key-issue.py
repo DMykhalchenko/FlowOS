@@ -32,6 +32,7 @@ Settings wiring is protected core and the owner's; this file does nothing until 
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -86,6 +87,24 @@ def issue(session):
     return done.returncode == 0, text or f"flowos exited {done.returncode}"
 
 
+def expiry(text):
+    """«until 2026-11-22 10:00Z» out of the CLI's line — and nothing else of it, so the context never carries the path of the key file."""
+    found = re.search(r"until (\d{4}-\d{2}-\d{2} \d{2}:\d{2}Z)", text)
+    return f"key issued until {found.group(1)}" if found else "key issued"
+
+
+def explain(text):
+    """What a failure means for the session, from the CLI's own words. A key that is already there is not a failure: the session was strict before this ran."""
+    if "KeyAlreadyIssued" in text or "key file may already exist" in text:
+        return True, "this session already has a key — nothing changed"
+    if "KeyAfterGrant" in text:
+        return (
+            False,
+            "no key was issued (this session had already held a grant, and a key comes before any grant)",
+        )
+    return False, f"no key was issued ({text})"
+
+
 def say(text):
     print(
         json.dumps(
@@ -117,14 +136,27 @@ def main():
         )
         return 0
 
-    ok, text = issue(session)
-    log("issued" if ok else "failed", session)
-    if ok:
-        say(f"strict: {text}")
-    else:
+    mine = (os.environ.get("CLAUDE_CODE_SESSION_ID") or "").strip().lower()
+    if mine and mine != session.lower():
+        # The CLI looks the key up by CLAUDE_CODE_SESSION_ID; a key stored under another id would be a session that is strict and cannot prove it.
+        log("id-mismatch", session)
         say(
-            f"NOT strict: no key was issued ({text}). This session's grants count without one."
+            "NOT strict: the session id of this start differs from CLAUDE_CODE_SESSION_ID, so no key was asked for (a key under one id would never be found under the other)."
         )
+        return 0
+
+    ok, text = issue(session)
+    if ok:
+        log("issued", session)
+        say(f"strict: {expiry(text)}. Its grants now count only with it.")
+        return 0
+
+    already, why = explain(text)
+    log("already" if already else "failed", session)
+    if already:
+        say(f"strict: {why}.")
+    else:
+        say(f"NOT strict: {why}. This session's grants count without one.")
     return 0
 
 

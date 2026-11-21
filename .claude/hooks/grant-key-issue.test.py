@@ -48,7 +48,13 @@ def run():
             if not with_flowos:
                 path = "/usr/bin" + os.pathsep + "/bin"
             env = {**os.environ, "PATH": path, "TMPDIR": state, **env_extra}
-            for name in ("FAKE_EXIT", "FAKE_OUT", "FAKE_SLEEP", "FLOWOS_GRANT_STRICT"):
+            for name in (
+                "FAKE_EXIT",
+                "FAKE_OUT",
+                "FAKE_SLEEP",
+                "FLOWOS_GRANT_STRICT",
+                "CLAUDE_CODE_SESSION_ID",
+            ):
                 if name not in env_extra:
                     env.pop(name, None)
             if strict is not None:
@@ -125,16 +131,60 @@ def run():
             check(f"session {session!r}: nothing asked", called() == "")
             check(f"session {session!r}: says NOT strict", "NOT strict" in context(r))
 
-        # --- the key is never printed, whatever the CLI echoes
-        r = start(
-            FAKE_OUT="Key issued for this session until 2026-11-22 10:00Z, stored at /run/user/1000/flowos-session-keys/x (mode 600)."
+        # --- only the expiry reaches the agent: never the key, never the path of the key file
+        line = "Key issued for this session until 2026-11-22 10:00Z, stored at /run/user/1000/flowos-session-keys/x (mode 600). Its grants now count only with it."
+        r = start(FAKE_OUT=line)
+        check(
+            "the expiry is passed on",
+            "key issued until 2026-11-22 10:00Z" in context(r),
         )
         check(
-            "the CLI's own line is passed on",
-            "stored at /run/user/1000/flowos-session-keys/x" in context(r),
+            "the path of the key file is not",
+            "flowos-session-keys" not in context(r) and "/run/user" not in context(r),
         )
-        r = start(FAKE_OUT="x" * 2000)
-        check("long output is cut", len(context(r)) < 700)
+        r = start(
+            FAKE_OUT="Key issued somehow, stored at /run/user/1000/flowos-session-keys/x"
+        )
+        check(
+            "a line with no expiry says only that a key was issued",
+            "key issued." in context(r) and "/run/user" not in context(r),
+        )
+        r = start(FAKE_OUT=THE_KEY)
+        check(
+            "whatever else the CLI prints is not passed on as a success",
+            THE_KEY not in context(r),
+        )
+
+        # --- a session that already has its key is not «NOT strict»
+        for out in (
+            "Refused (KeyAlreadyIssued): this session already has a key; it is issued once",
+            "Could not make the place for the key (IOException): nothing was requested. A key file may already exist for this session — it is never overwritten.",
+        ):
+            r = start(FAKE_EXIT="1", FAKE_OUT=out)
+            check(
+                "already has a key: says strict, not NOT strict",
+                "NOT strict" not in context(r) and "already has a key" in context(r),
+            )
+
+        r = start(
+            FAKE_EXIT="1",
+            FAKE_OUT="Refused (KeyAfterGrant): this session has held a grant",
+        )
+        check(
+            "held a grant: NOT strict, and why",
+            "NOT strict" in context(r) and "already held a grant" in context(r),
+        )
+
+        # --- the id of the start must be the id the CLI will look the key up by
+        r = start(CLAUDE_CODE_SESSION_ID="aaaaaaaa-0000-4000-8000-00000000000f")
+        check(
+            "a different CLAUDE_CODE_SESSION_ID: nothing asked, says NOT strict",
+            called() == "" and "NOT strict" in context(r) and "differs" in context(r),
+        )
+        r = start(CLAUDE_CODE_SESSION_ID=SESSION.upper())
+        check("the same id in another case is the same id", called() != "")
+        r = start(CLAUDE_CODE_SESSION_ID="")
+        check("no CLAUDE_CODE_SESSION_ID in the environment: asked", called() != "")
 
         # --- it can only ask: a refusal or a failure is said, as «NOT strict»
         r = start(
@@ -143,8 +193,8 @@ def run():
         )
         check("a refusal: exit 0", r.returncode == 0)
         check(
-            "a refusal: says NOT strict and why",
-            "NOT strict" in context(r) and "KeyAfterGrant" in context(r),
+            "a refusal: says NOT strict and that no key was issued",
+            "NOT strict" in context(r) and "no key was issued" in context(r),
         )
         check(
             "a refusal: says the grants count without a key",
