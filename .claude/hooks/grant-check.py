@@ -9,8 +9,10 @@ would reach, and asks the daemon `flowos grant check <scope> --session <id>` for
 
 What it decides, each a test:
 
-* **Not granted → refused (exit 2)**, naming the scope, this session's id, and the one line the owner mints
-  (`flowos grant mint ssh:prod 15 --session <id>`) — the owner pastes the printed line into this chat.
+* **Not granted → refused (exit 2)**, naming the scope and how to get it: `flowos grant request <scope> <minutes>
+  --reason "<why>"` — the owner gets a card with Approve / Deny and his click grants it (flowos-ops#3045). The old
+  way stays as the stated fallback: the line the owner mints (`flowos grant mint ssh:prod 15 --session <id>`) and
+  pastes into this chat.
 * **Granted → silent.** **No FlowOS host in the command → silent**, and no process is started.
 * **`ssh -G`, `-V` and a bare `ssh` connect to nothing** — `ssh -G flowos-prod` is how AGENTS.md → *Production*
   tells whether prod is reachable at all, so it passes.
@@ -411,17 +413,22 @@ def refusal(denied, session):
     lines = [
         f"grant-check: {', '.join(denied)} needs a live grant for this session, and there is none."
     ]
+    # flowos-ops#3045: the owner grants with a button on a card the daemon posts, not with a phrase carried through the chat.
     for scope in denied:
         minutes = 15 if scope == SCOPE_PROD else 60
         lines.append(
-            f"  The owner mints it:  flowos grant mint {scope} {minutes} --session {session}"
+            f'  To get it:  flowos grant request {scope} {minutes} --reason "<why>"'
+            "  — the owner gets a card with Approve / Deny; once he presses Approve, repeat this call."
         )
+    lines.append("  If the button cannot be used, the owner mints a phrase instead:")
+    for scope in denied:
+        minutes = 15 if scope == SCOPE_PROD else 60
+        lines.append(f"    flowos grant mint {scope} {minutes} --session {session}")
     lines.append(
         "  and pastes the printed line (it starts `grant:`) into this chat; it is good for about two minutes and one use."
     )
-    ask_minutes = 15 if denied[0] == SCOPE_PROD else 60
     lines.append(
-        f'  To ask: flowos grant request {denied[0]} {ask_minutes} --reason "<why>". A grant does not widen AGENTS.md → Forbidden Without Explicit Approval.'
+        "  A grant does not widen AGENTS.md → Forbidden Without Explicit Approval."
     )
     return "\n".join(lines)
 

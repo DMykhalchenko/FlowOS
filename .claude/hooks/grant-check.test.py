@@ -209,8 +209,16 @@ def run():
         check("not granted: exit 2", r.returncode == 2)
         check("the refusal names the scope", "ssh:prod" in r.stderr)
         check(
-            "the refusal carries the one line the owner mints, with this session",
-            f"flowos grant mint ssh:prod 15 --session {SESSION}" in r.stderr,
+            "the refusal names the button first: grant request, then Approve",
+            'flowos grant request ssh:prod 15 --reason "<why>"' in r.stderr
+            and "Approve / Deny" in r.stderr
+            and r.stderr.index("grant request ssh:prod")
+            < r.stderr.index("grant mint ssh:prod"),
+        )
+        check(
+            "the refusal still carries the fallback line the owner mints, with this session",
+            f"flowos grant mint ssh:prod 15 --session {SESSION}" in r.stderr
+            and "If the button cannot be used" in r.stderr,
         )
         check(
             "the refusal says where the printed line goes",

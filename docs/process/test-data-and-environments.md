@@ -235,8 +235,9 @@ ssh flowos 'podman exec flowos_web_1 printenv | grep SEED'   # -> FLOWOS_SEED_PR
 ```
 
 In an agent session this `ssh` needs an `ssh:staging` grant (the `grant-check` hook refuses without one):
-`flowos grant request ssh:staging 60 --reason "<why>"`, then the owner mints and the `grant:` line is pasted
-into the chat (`.claude/rules/hooks.md` → `grant-check`, flowos-ops `docs/runbooks/grants.md`).
+`flowos grant request ssh:staging 60 --reason "<why>"`: the owner gets a card with Approve / Deny and his click grants it
+(flowos-ops#3045); the signed phrase is only the fallback (`.claude/rules/hooks.md` → `grant-check`, flowos-ops
+`docs/runbooks/grants.md`).
 
 This paragraph exists because the earlier wording stated a tenant *count* as the profile's signature,
 and on 2026-08-11 a session reasoned from the live tenant list — soundly measured, with a correct
