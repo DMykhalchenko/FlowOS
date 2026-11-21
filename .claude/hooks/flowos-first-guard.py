@@ -109,6 +109,8 @@ Override for a genuine exception: FLOWOS_GUARD_OFF=1 gh issue create …"""
 
 GH_CI_STATUS = """🚫 Don't read CI status with raw `gh`. Use the flowos-first equivalents:
   • flowos pr checks <N> [--repo owner/name]   → the checks on the PR's HEAD commit, naming that sha
+  • flowos pr checks --commit <sha|branch>     → the checks of a COMMIT (a merge on main, a deploy
+                                                 status), naming the sha it read (flowos-ops#3020)
   • flowos pipeline status <run-id>            → the steps, and the failing step's captured output
 
 Why this matters: GitHub reports `pending` for a commit with no statuses at all — the same word it
