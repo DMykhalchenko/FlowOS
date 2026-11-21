@@ -234,6 +234,10 @@ So a tenant answering on staging tells you it was seeded there *at some point*, 
 ssh flowos 'podman exec flowos_web_1 printenv | grep SEED'   # -> FLOWOS_SEED_PROFILE=reference
 ```
 
+In an agent session this `ssh` needs an `ssh:staging` grant (the `grant-check` hook refuses without one):
+`flowos grant request ssh:staging 60 --reason "<why>"`, then the owner mints and the `grant:` line is pasted
+into the chat (`.claude/rules/hooks.md` → `grant-check`, flowos-ops `docs/runbooks/grants.md`).
+
 This paragraph exists because the earlier wording stated a tenant *count* as the profile's signature,
 and on 2026-08-11 a session reasoned from the live tenant list — soundly measured, with a correct
 control ruling out a soft-404 — to the conclusion that staging runs `demo`. It does not. Correcting
