@@ -24,7 +24,12 @@ dropped at the weekly review.
 
 ## Entries
 
-### A merge step that uses a domain transition inherits every consumer of its event
+### A test of console output is green locally and red on CI; a hook that parses boxed `flowos` output breaks in an agent session
+- **Symptom:** `PlainConsoleTests` failed only on GitHub Actions (flowos-ops#2965); `flowos` prints plain output by itself when `CLAUDECODE=1` (flowos-ops#2968).
+- **Cause / check:** Spectre's environment enrichers re-enable ANSI over `NoColors` (`GITHUB_ACTIONS`, `COLORTERM`): run such tests with `GITHUB_ACTIONS=true`. A hook that greps the boxes must pass `FLOWOS_OUTPUT=decorated` (removing the variable falls through to plain); check with a recording `flowos` stub on `PATH`.
+- 2026-11-21 · Brushka
+
+### A merge step using a domain transition inherits every consumer of its event
 - **Symptom:** the client-merge step withdrew a duplicate enrolment; review found `EnrollmentWithdrawn` reverses its points (#11051 → #11052).
 - **Cause / check:** an outbox event has handlers wherever `IOutboxEventHandler` names its `EventType`: `grep -rn "typeof(<Event>).FullName" src` before using a transition (Withdraw, Cancel) in a step; move or skip instead.
 - 2026-11-20 · Tesseract (review), Brushka
@@ -41,7 +46,7 @@ dropped at the weekly review.
 
 ### Integration tests that use Testcontainers fail with `DockerUnavailableException` on a podman host
 - **Symptom:** every `RequiresContainer` test fails with `… /var/run/docker.sock`.
-- **Cause / check:** rootless podman; the socket comes from `~/.testcontainers.properties` (`docker.host=unix:///run/user/<uid>/podman/podman.sock`, `ryuk.disabled=true`). The agent's Bash is non-interactive and never reads the `export`s in `~/.bashrc`. Check the file exists before blaming the code; on a host without it `DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true` on the command line is enough (2026-11-20).
+- **Cause / check:** rootless podman; the socket comes from `~/.testcontainers.properties` (`docker.host=unix:///run/user/<uid>/podman/podman.sock`, `ryuk.disabled=true`), and the agent's non-interactive Bash never reads `~/.bashrc`. Without the file, put `DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true` on the command line.
 - 2026-11-13 · Brushka
 
 ### A staging token is rotated through the sops store, never by hand
@@ -70,7 +75,7 @@ dropped at the weekly review.
 - 2026-11-20 · Brushka (from the first `/retro` run)
 
 ### gitleaks blocks a doc line that spells a password assignment
-- **Symptom:** the pre-commit secret scan refused a commit whose only match was prose in `hooks.md` listing the secret shapes a scrubber removes (`flowos-connection-string-password`).
-- **Cause / check:** the rule reads any password assignment followed by text, quotes or not. Describe the shape in words («password and key assignments») and rerun `gitleaks protect --staged --redact -v` to see the rule and line.
+- **Symptom:** the pre-commit secret scan refused prose in `hooks.md` that listed secret shapes (`flowos-connection-string-password`).
+- **Cause / check:** the rule reads any password assignment followed by text. Describe the shape in words; `gitleaks protect --staged --redact -v` names the rule and line.
 - 2026-11-20 · Brushka
 
