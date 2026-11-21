@@ -342,7 +342,10 @@ one that matters most — **two agents acting on prod at the same time is worse 
   Holding the incident means you own the diagnosis and the asking, not a licence to mutate prod.
 - **Drop the label when it is over.** `incident:prod` means LIVE. A resolved incident keeps its
   issue as the record and loses the label, or the signal decays into background noise — which is the
-  same disease as the alert nobody read.
+  same disease as the alert nobody read. **For an issue the daemon filed from an alert the record is
+  the CLOSED issue** (flowos-ops#2945): on resolution the daemon comments, removes the label and
+  closes it, and a refire inside the window reopens that same issue and puts the label back — so an
+  open alert issue is a live one, and a resolved one is closed by the daemon, never by hand.
 
 The `SessionStart` hook prints open `incident:prod` issues, so an arriving session sees the incident
 before it sees the task it came for. That is the point: the previous outage ran 29 hours, and the
