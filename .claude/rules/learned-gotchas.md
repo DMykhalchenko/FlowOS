@@ -24,13 +24,18 @@ dropped at the weekly review.
 
 ## Entries
 
+### `ssh flowos …` is refused without a grant now — CLAUDE.md and `/verify` still show it bare
+- **Symptom:** `grant-check: ssh:staging needs a live grant for this session` (exit 2) on `ssh flowos podman logs …`, the documented diagnosis path.
+- **Cause / check:** flowos-ops#2993 layer 7. `flowos grant check ssh:staging --session $CLAUDE_CODE_SESSION_ID` exit 1 = none; `ssh -G` passes. Ask: `flowos grant request ssh:staging <min> --reason …`; the owner mints, you paste the `grant:` line (~2 min, one use; staging ≤60 min, prod ≤15, no prod secrets). The hook's own line says `flowos access request` — another command, no minutes. Runbook: flowos-ops `docs/runbooks/grants.md`.
+- 2026-11-21 · Tesseract (hook run on a payload, no ssh)
+
 ### A secret reaches a log, a test failure or a transcript through a place nobody thought of as output
 - **Symptom:** found in review of flowos-ops#3005–#3019: a `record` that holds a value prints it in every `ToString` and assertion message; a failed `sops --extract` built its error from stdout, which IS the value; `^…$` in .NET accepts a trailing `\n`, so the key name `WEB_TOKEN\n` passed validation; `grant request --session 'x; curl … | sh'` put that text into the `mint` command the owner copies from the chat.
-- **Cause / check:** hold a value in a class whose `ToString` hides it; on failure use stderr only, scrubbed of what stdout held; validate names with `\A…\z`, and any text an agent supplies that lands in a path, a branch or a copied command with the allowlist the real consumer uses (`IsToken`) — a length check is not a charset check. Prove each with a stand-in that prints the value and fails, and a test that searches every message, event payload and `ToString` for it. A stand-in sops cannot catch a missing flag — run the real one (`RequiresSopsFact`; CI skips those → flowos-ops#3007).
+- **Cause / check:** hold a value in a class whose `ToString` hides it; on failure use stderr only, scrubbed of what stdout held; validate names with `\A…\z`, and any text an agent supplies that lands in a path, a branch or a copied command with the allowlist the real consumer uses (`IsToken`) — a length check is not a charset check. Prove each with a stand-in that prints the value and fails, and a test that searches every message, event payload and `ToString` for it; a stand-in sops misses a wrong flag — run the real one (`RequiresSopsFact`; CI skips it → flowos-ops#3007).
 - 2026-11-21 · Tesseract, flowos-qualityassurance (review)
 
 ### A test of console output is green locally and red on CI; a hook that parses boxed `flowos` output breaks in an agent session
-- **Symptom:** `PlainConsoleTests` failed only on GitHub Actions (flowos-ops#2965); `flowos` prints plain output by itself when `CLAUDECODE=1` (flowos-ops#2968).
+- **Symptom:** `PlainConsoleTests` failed only on GitHub Actions (flowos-ops#2965); `flowos` prints plain output when `CLAUDECODE=1` (#2968).
 - **Cause / check:** Spectre's environment enrichers re-enable ANSI over `NoColors` (`GITHUB_ACTIONS`, `COLORTERM`): run such tests with `GITHUB_ACTIONS=true`. A hook that greps the boxes must pass `FLOWOS_OUTPUT=decorated`; check with a recording `flowos` stub on `PATH`.
 - 2026-11-21 · Brushka
 
@@ -41,17 +46,17 @@ dropped at the weekly review.
 
 ### A PR can merge before its CI reports — run the CI gate locally before `pr open`
 - **Symptom:** `main` went red five times (11-09 … 11-18) after PRs merged within minutes of opening.
-- **Cause / check:** auto-merge is armed at open and CI builds with `-p:FlowOsStrictWarnings=true`, so a plain `dotnet test` misses what it refuses (xUnit1031, CA5394, a test project that cannot resolve a new dependency). Beyond the floor in `docs/process/pair-mode.md` → *Minimum before a push*: the strict SOLUTION build is owed whenever a DI registration or a constructor changed (the test projects that build their own containers) or a member was removed or renamed; run the WHOLE Component suite, not a filter, when a handler or a `DomainErrorCodes.*` changed; gate the chain on exit codes, not on a grep of the output. A new handler needs `HandlerScopeAllowlist.txt`, `KnownOrphans` if it has no caller yet, and `typeof(...).FullName!` in Web/Privacy subscribers; a new error code needs `DomainErrorCodes`, uk+en in `DomainErrorLocalizer` AND `DomainErrorFields` (its guard test names the missing one).
+- **Cause / check:** auto-merge is armed at open and CI builds with `-p:FlowOsStrictWarnings=true`, so a plain `dotnet test` misses what it refuses (xUnit1031, CA5394, a test project that cannot resolve a new dependency). Beyond the floor in `docs/process/pair-mode.md` → *Minimum before a push*: the strict SOLUTION build when a DI registration or a constructor changed or a member was removed or renamed; the WHOLE Component suite, not a filter, when a handler or a `DomainErrorCodes.*` changed; gate the chain on exit codes, not a grep. A new handler needs `HandlerScopeAllowlist.txt`, `KnownOrphans` if it has no caller yet, `typeof(...).FullName!` in Web/Privacy subscribers; a new error code needs `DomainErrorCodes`, uk+en in `DomainErrorLocalizer` AND `DomainErrorFields`.
 - 2026-11-20 · Brushka
 
 ### A scratch row inserted by SQL on staging is picked up by workers
-- **Symptom:** a nameless «Повернути» row in «Потребує дії»: a payment inserted with status `RefundOwed` got an action item from `RefundOwedActionItemBackfillWorker` within minutes; deleting only the payment left it.
-- **Cause / check:** workers read tables, not events, and the derived rows carry no foreign key back. Before inserting: `grep -rn "BackfillWorker\|Sweeper"` for the table. After: delete the row AND query the derived tables by its id (`notifications.action_items.subject_id`, outbox, notification requests). Name it `VERIFY-…` and say in the chat that it exists.
+- **Symptom:** a nameless «Повернути» row in «Потребує дії»: a payment inserted as `RefundOwed` got an action item from `RefundOwedActionItemBackfillWorker`; deleting only the payment left it.
+- **Cause / check:** workers read tables, not events; derived rows carry no foreign key back. Before: `grep -rn "BackfillWorker\|Sweeper"` for the table. After: delete the row AND query the derived tables by its id (`notifications.action_items.subject_id`, outbox, notification requests). Name it `VERIFY-…`, say so in the chat.
 - 2026-11-20 · Brushka
 
 ### Integration tests that use Testcontainers fail with `DockerUnavailableException` on a podman host
 - **Symptom:** every `RequiresContainer` test fails with `… /var/run/docker.sock`.
-- **Cause / check:** rootless podman; the socket comes from `~/.testcontainers.properties` (`docker.host=unix:///run/user/<uid>/podman/podman.sock`, `ryuk.disabled=true`); the agent's Bash never reads `~/.bashrc`. Without the file, put `DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true` on the command line.
+- **Cause / check:** rootless podman; the socket comes from `~/.testcontainers.properties` (`docker.host=unix:///run/user/<uid>/podman/podman.sock`, `ryuk.disabled=true`); Bash never reads `~/.bashrc`. Without the file: `DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true` on the command line.
 - 2026-11-13 · Brushka
 
 ### A staging token is rotated through the sops store, never by hand
@@ -65,12 +70,8 @@ dropped at the weekly review.
 - 2026-11-20 · Brushka
 
 ### A script that edits a file in place: validate before writing, and expect the text to have moved
-- **Symptom:** `.claude/settings.json` left invalid JSON (script wrote, then called `json.loads`); `assert old in s` failed on text there a minute earlier (`ruff format` re-wraps long calls); a heredoc naming a core file as test data beside `open(..,'w')` was refused as a core write.
-- **Cause / check:** `json.loads(new_text)` first, `open(path, "w")` second; then `python3 -c "import json; json.load(open('.claude/settings.json'))"` prints nothing. `grep -n` the anchor or use the Edit tool; never write after a failed assert without checking the file. The Bash gate reads literal paths plus a write marker (`hooks.md` → `core-guard`): keep the path out of the command text.
+- **Symptom:** `.claude/settings.json` left invalid JSON (written, then `json.loads`); `assert old in s` failed on text there a minute earlier (`ruff format` re-wraps); a heredoc naming a core file beside `open(..,'w')` was refused as a core write.
+- **Cause / check:** `json.loads(new_text)` first, `open(path, "w")` second; `grep -n` the anchor or use the Edit tool; never write after a failed assert. The Bash gate reads literal paths plus a write marker (`hooks.md` → `core-guard`): keep the path out of the command text.
 - 2026-11-20 · Brushka
 
-### gitleaks blocks a doc line that spells a password assignment
-- **Symptom:** the pre-commit secret scan refused prose in `hooks.md` that listed secret shapes (`flowos-connection-string-password`).
-- **Cause / check:** the rule reads any password assignment followed by text. Describe the shape in words; `gitleaks protect --staged --redact -v` names the rule and line.
-- 2026-11-20 · Brushka
 
