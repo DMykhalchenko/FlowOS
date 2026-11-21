@@ -7,3 +7,5 @@ Always loaded and small on purpose (the living-always budget of `size_limits.py`
 ## Known gaps
 
 - `git worktree add|remove` flips `core.bare=true` in the shared `.git/config` and every checkout then fails «must be run in a work tree» → no worktrees in the shared clone (`docs/process/pair-mode.md`); set it back with `git config core.bare false` → flowos-ops#2778
+- no command reads the checks of a COMMIT on `main` (`flowos pr checks` is for a PR head; raw `gh` is refused by the guard, and so is the override) → read the daemon log or `flowos release builds` instead, and say what could not be read → flowos-ops#3020
+- `flowos pr open` on a branch that is not pushed prints «Could not verify origin's head», goes on, and fails with a validation error → `git push -u origin HEAD` first → flowos-ops#3021
