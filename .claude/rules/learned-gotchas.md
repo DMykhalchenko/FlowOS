@@ -24,6 +24,11 @@ dropped at the weekly review.
 
 ## Entries
 
+### A bind-mounted key file that was missing at container start is an EMPTY DIRECTORY, and a passing deploy does not show otherwise
+- **Symptom:** the daemon's `secrets propose` died in sops: «failed to load age identities … SOPS_AGE_KEY_FILE», no key loaded at all (flowos-ops#3049).
+- **Cause / check:** compose mounts the host's `keys.txt` as `/run/age/keys.txt`; absent at start, the engine made a directory (Jun 29). `ls -ld` the host path, and `podman exec <daemon> ls -ld /run/age/keys.txt`. Deploys passed meanwhile: the apply scripts decrypt on the operator's machine, not in the daemon.
+- 2026-11-21 · owner (measured), Tesseract
+
 ### A secret reaches a log, a test failure or a transcript through a place nobody thought of as output
 - **Symptom:** found in review of flowos-ops#3005–#3019: a `record` that holds a value prints it in every `ToString` and assertion message; a failed `sops --extract` built its error from stdout, which IS the value; `^…$` in .NET accepts a trailing `\n`, so the key name `WEB_TOKEN\n` passed validation; `grant request --session 'x; curl … | sh'` put that text into the `mint` command the owner copies from the chat.
 - **Cause / check:** hold a value in a class whose `ToString` hides it; on failure use stderr only, scrubbed of what stdout held; validate names with `\A…\z`, and any text an agent supplies that lands in a path, a branch or a copied command with the allowlist the real consumer uses (`IsToken`) — a length check is not a charset check. Prove each with a stand-in that prints the value and fails, and a test that searches every message, event payload and `ToString` for it; a stand-in sops misses a wrong flag — run the real one (`RequiresSopsFact`; CI skips it → flowos-ops#3007).
