@@ -50,6 +50,10 @@ foreach ($operation in @("install", "update")) {
     Assert-Equal "tool"       $argv[0] "$operation is a dotnet tool command"
     Assert-Equal $operation   $argv[1] "$operation names its own operation"
     Assert-True ($argv -contains ".tools/nuget") "$operation searches the requested source"
+    # A user-level NuGet.Config with a packageSourceMapping makes dotnet refuse --add-source outright
+    # (flowos-ops#3032); --source installs from the one given source.
+    Assert-True ($argv -contains "--source")             "$operation names its source with --source"
+    Assert-True (-not ($argv -contains "--add-source"))  "$operation does not use --add-source (refused under package source mapping)"
 }
 
 # --- 2. The tool store ---------------------------------------------------------------------
@@ -97,6 +101,37 @@ $null = Invoke-FlowOSGlobalTool -Arguments @("tool", "install", "--global", "x")
 Assert-Equal $customHome $script:observedHome "an ambient custom DOTNET_CLI_HOME is the store written to"
 Assert-Equal (Join-Path (Join-Path $customHome ".dotnet") "tools") (Get-FlowOSGlobalToolPath -UserCliHome "") `
     "and the same one is reported — the writer and the reporter share a resolver"
+
+# --- 2b. The working directory (flowos-ops#3032) -------------------------------------------
+# The CLI targets .NET 11 and this repo's global.json pins SDK 10: from the repo root the SDK cannot
+# build it (NETSDK1045) nor read a net11 tool package. The install runs from the flowos-ops checkout,
+# or from the temp directory when there is none, and the caller's location is put back on every path.
+
+$script:observedLocation = $null
+$locationRunner = {
+    param($ToolArguments)
+    $script:observedLocation = (Get-Location).Path
+    return @()
+}
+$callerLocation = (Get-Location).Path
+$opsDir = (Resolve-Path $repoRoot).Path  # any existing directory other than the caller's own works as the stand-in
+$elsewhere = [System.IO.Path]::GetTempPath().TrimEnd([System.IO.Path]::DirectorySeparatorChar)
+
+Assert-Equal $elsewhere (Get-FlowOSCliToolWorkingDirectory -OpsPath $elsewhere) "a flowos-ops checkout is the working directory when there is one"
+Assert-Equal ([System.IO.Path]::GetTempPath()) (Get-FlowOSCliToolWorkingDirectory) "with no checkout the neutral temp directory is used (no global.json there)"
+
+Set-Location -LiteralPath $repoRoot
+$null = Invoke-FlowOSGlobalTool -Arguments @("tool", "list", "--global") -UserCliHome $userHome -Runner $locationRunner -WorkingDirectory $elsewhere
+Assert-Equal (Resolve-Path $elsewhere).Path $script:observedLocation "the tool command runs in the requested directory, not in the repo that pins SDK 10"
+Assert-Equal (Resolve-Path $repoRoot).Path (Get-Location).Path "the caller's directory is restored afterwards"
+
+$null = Invoke-FlowOSGlobalTool -Arguments @("tool", "list", "--global") -UserCliHome $userHome -Runner $locationRunner
+Assert-Equal (Resolve-Path $repoRoot).Path $script:observedLocation "without a working directory the command runs where the caller is (unchanged)"
+
+$throwingRunner = { param($ToolArguments) throw "boom" }
+try { $null = Invoke-FlowOSGlobalTool -Arguments @("tool", "list", "--global") -UserCliHome $userHome -Runner $throwingRunner -WorkingDirectory $elsewhere } catch { }
+Assert-Equal (Resolve-Path $repoRoot).Path (Get-Location).Path "the caller's directory is restored when the command throws"
+Set-Location -LiteralPath $callerLocation
 
 # --- 3. The presence check reads the same store -------------------------------------------
 
