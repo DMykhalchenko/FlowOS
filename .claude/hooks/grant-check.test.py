@@ -332,6 +332,27 @@ def run():
             "permissionDecision" not in r.stdout,
         )
 
+        # flowos-ops#3014: exit 2 is «no answer», and the code decides — even a message that
+        # contains the refusal wording cannot turn it into a denial.
+        r = bash(
+            "ssh flowos-prod ls",
+            FAKE_OUT="ssh:prod is not granted to this session",
+            FAKE_EXIT="2",
+        )
+        check(
+            "exit 2 with the refusal's wording: still not-verified, not a refusal",
+            r.returncode == 0 and "is not granted" in context(r),
+        )
+        r = bash(
+            "ssh flowos-prod ls",
+            FAKE_OUT="ssh:prod is not granted to this session",
+            FAKE_EXIT="1",
+        )
+        check(
+            "exit 1 with the wording: the daemon's «not granted», refused",
+            r.returncode == 2,
+        )
+
         r = bash("ssh flowos-prod ls", session=None)
         check(
             "no session id: nothing asked, not refused, said",

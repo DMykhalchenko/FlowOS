@@ -396,7 +396,13 @@ def ask(scope, session):
     output = " ".join(((done.stdout or "") + " " + (done.stderr or "")).split())
     if done.returncode == 0:
         return "granted", ""
-    if "is not granted" in output:
+    # flowos-ops#3014: a CLI that carries it exits 2 when it could not get an answer (no session, daemon
+    # unreachable) and 1 only when the daemon said «not granted» — the code decides, whatever the message says.
+    if done.returncode == 2:
+        return "unknown", output[:200] or "flowos could not get an answer (exit 2)"
+    # Exit 1 is still read together with the wording: a CLI older than that change exits 1 for both answers,
+    # and a hook cannot tell which CLI it is talking to. Drop this clause when no host runs such a CLI.
+    if done.returncode == 1 and "is not granted" in output:
         return "denied", ""
     return "unknown", output[:200] or f"flowos exited {done.returncode}"
 
