@@ -107,6 +107,31 @@ def run():
     )
     check("a merged PR is not awaiting", not pr.is_unreviewed(info([], state="MERGED")))
 
+    # flowos-ops#2942: a PR whose own title says nobody is to review or merge it is not waiting on anyone.
+    def titled(title, **extra):
+        return {**info([]), "title": title, **extra}
+
+    for title in (
+        "chore: scratch repro A (not for merge)",
+        "chore: scratch live check of flowos-ops#2957 (NOT FOR MERGE)",
+        "scratch: closing-reference repro for #2950 (delete me)",
+    ):
+        check(
+            f"a scratch PR is not awaiting: {title[:40]}",
+            not pr.is_unreviewed(titled(title)),
+        )
+    check(
+        "a draft is not awaiting",
+        not pr.is_unreviewed(titled("feat: a thing", isDraft=True)),
+    )
+    check(
+        "an ordinary title that merely contains the letters is still awaiting",
+        pr.is_unreviewed(
+            titled("fix(cli): scratchpad paths are resolved from the session")
+        ),
+    )
+    check("a PR with no title field is still awaiting", pr.is_unreviewed(info([])))
+
     got = pr.pending(TABLE, NOW, fetch=lambda repo, n: info([]))
     check(
         "pending carries the age",

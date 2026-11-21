@@ -97,7 +97,7 @@ def _gh_pr(repo, number):
                 "--repo",
                 repo,
                 "--json",
-                "createdAt,state,author,reviews",
+                "createdAt,state,author,reviews,title,isDraft",
             ],
             capture_output=True,
             text=True,
@@ -118,9 +118,16 @@ def _age_seconds(created_at, now):
         return None
 
 
+# A PR that says in its own title that nobody is to review or merge it (a scratch repro, a measurement) is not waiting on anyone: the line «review it
+# this turn, before other work» for it invites exactly the reply flowos-ops#2942 counts (measured: 9 injections each for two «not for merge» PRs in one session).
+NOT_FOR_REVIEW = re.compile(r"not for merge|\bscratch\b|delete me", re.IGNORECASE)
+
+
 def is_unreviewed(pr):
-    """No review by anyone other than the owner and the PR's author, and still open."""
+    """No review by anyone other than the owner and the PR's author, still open, and not a draft or a scratch PR."""
     if pr.get("state") != "OPEN":
+        return False
+    if pr.get("isDraft") or NOT_FOR_REVIEW.search(pr.get("title") or ""):
         return False
     author = ((pr.get("author") or {}).get("login")) or ""
     for review in pr.get("reviews") or []:
