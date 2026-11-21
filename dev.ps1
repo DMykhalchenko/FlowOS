@@ -1072,13 +1072,21 @@ function Invoke-Tool {
         $nugetOut = Join-Path $PSScriptRoot ".tools/nuget"
         $cliProj  = Join-Path $opsPath "src/FlowOS.Ops.CLI/FlowOS.Ops.CLI.csproj"
 
+        # From the flowos-ops checkout, not this repo: the CLI targets .NET 11 and this repo's global.json
+        # pins SDK 10.0.300, which cannot build it (NETSDK1045, flowos-ops#3032).
         Invoke-Step -Name "Pack flowos CLI from local source" -Action {
-            & dotnet pack $cliProj -c Release -o $nugetOut --no-build -v q
-            if ($LASTEXITCODE -ne 0) {
-                & dotnet build $cliProj -c Release -v q
-                if ($LASTEXITCODE -ne 0) { throw "Build of FlowOS.Ops.CLI failed." }
+            Push-Location -LiteralPath $opsPath
+            try {
                 & dotnet pack $cliProj -c Release -o $nugetOut --no-build -v q
-                if ($LASTEXITCODE -ne 0) { throw "Pack of FlowOS.Ops.CLI failed." }
+                if ($LASTEXITCODE -ne 0) {
+                    & dotnet build $cliProj -c Release -v q
+                    if ($LASTEXITCODE -ne 0) { throw "Build of FlowOS.Ops.CLI failed." }
+                    & dotnet pack $cliProj -c Release -o $nugetOut --no-build -v q
+                    if ($LASTEXITCODE -ne 0) { throw "Pack of FlowOS.Ops.CLI failed." }
+                }
+            }
+            finally {
+                Pop-Location
             }
         }
 
@@ -1093,7 +1101,8 @@ function Invoke-Tool {
     $stepName = if ($installed) { "Update flowos CLI" } else { "Install flowos CLI" }
 
     Invoke-Step -Name $stepName -Action {
-        Invoke-FlowOSGlobalTool -Arguments (Get-FlowOSCliToolCommand -Operation $operation -PackageId $packageId -Source $source)
+        Invoke-FlowOSGlobalTool -Arguments (Get-FlowOSCliToolCommand -Operation $operation -PackageId $packageId -Source $source) `
+            -WorkingDirectory (Get-FlowOSCliToolWorkingDirectory -OpsPath $opsPath)
         if ($LASTEXITCODE -ne 0) { throw "dotnet tool $operation failed." }
     }
 

@@ -37,11 +37,18 @@ if ($opsPath) {
     $cliProj  = Join-Path $opsPath "src/FlowOS.Ops.CLI/FlowOS.Ops.CLI.csproj"
 
     Write-Host "Packing $packageId from $opsPath..." -ForegroundColor Cyan
-    & dotnet pack $cliProj -c Release -o $nugetOut --no-build -v q
-    if ($LASTEXITCODE -ne 0) {
-        & dotnet build $cliProj -c Release -v q
+    # From the flowos-ops checkout: this repo's global.json pins SDK 10, the CLI targets .NET 11 (flowos-ops#3032).
+    Push-Location -LiteralPath $opsPath
+    try {
         & dotnet pack $cliProj -c Release -o $nugetOut --no-build -v q
-        if ($LASTEXITCODE -ne 0) { throw "Pack failed." }
+        if ($LASTEXITCODE -ne 0) {
+            & dotnet build $cliProj -c Release -v q
+            & dotnet pack $cliProj -c Release -o $nugetOut --no-build -v q
+            if ($LASTEXITCODE -ne 0) { throw "Pack failed." }
+        }
+    }
+    finally {
+        Pop-Location
     }
 
     $source = $nugetOut
@@ -52,7 +59,8 @@ if ($opsPath) {
 }
 
 $operation = if ($installed) { "update" } else { "install" }
-Invoke-FlowOSGlobalTool -Arguments (Get-FlowOSCliToolCommand -Operation $operation -PackageId $packageId -Source $source)
+Invoke-FlowOSGlobalTool -Arguments (Get-FlowOSCliToolCommand -Operation $operation -PackageId $packageId -Source $source) `
+    -WorkingDirectory (Get-FlowOSCliToolWorkingDirectory -OpsPath $opsPath)
 if ($LASTEXITCODE -ne 0) { throw "dotnet tool $operation failed." }
 
 # Ensure the global tool path is on PATH.
