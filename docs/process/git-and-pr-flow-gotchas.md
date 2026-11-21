@@ -129,3 +129,9 @@ What went wrong more than once while moving a change from a working tree to `mai
 - **Symptom:** `git merge origin/main` into the layer-2 branch conflicted in five files that layer 1 had already put on `main` as one squash commit.
 - **Cause / check:** the branch holds layer 1's individual commits plus layer 2's edits of the same lines; the squash is a different commit with the same text. If `main` moved only in files outside the stack, take the branch's side for the conflicted files (`git checkout --ours -- <file>`; `--ours` is the branch you stand on in a merge), then `git diff origin/main --stat` must list only the layer's own files.
 - 2026-11-20 · Tesseract
+
+### A PR body that says it does NOT close #N closes it — and the daemon closes it AGAIN after a reopen
+- **Symptom:** a PR opened with `Related: #2902` merged and the issue closed «through» it (flowos-ops#2902, #2936); after a manual reopen the daemon closed it a second time within three seconds and commented «GitHub did not close this on merge … so the daemon closed it».
+- **Cause / check:** GitHub's linker and the daemon's merge safety-net read the verb directly before the number — «does NOT close #N» is a closing keyword whatever the negation (flowos-ops#2029); `pr open` printed `RELATED_BUT_CLOSING` and the line was not read. Check: `gh pr view <PR> --json closingIssuesReferences` must be empty for a PR that leaves its issue open. The fix is the body, not the reopen: `flowos pr body <PR> --file …` with the sentence reworded («the issue stays open»), then reopen; a reopen first is closed again.
+- 2026-11-21 · Tesseract
+
