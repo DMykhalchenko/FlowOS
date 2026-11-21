@@ -377,6 +377,33 @@ def run():
         if proc.returncode != 0:
             failures.append((bad, "exit 0 (fail-open)", f"exit {proc.returncode}"))
 
+    # The CI-status refusal names the command for a COMMIT as well as the one for a PR (flowos-ops#3020).
+    msg_cases = []
+    proc = subprocess.run(
+        [sys.executable, str(_HOOK)],
+        input=json.dumps(
+            {
+                "tool_input": {
+                    "command": "gh api repos/DMykhalchenko/FlowOS/commits/abc123/status"
+                }
+            }
+        ),
+        capture_output=True,
+        text=True,
+    )
+    msg_cases.append(
+        (
+            "raw commit-status read → blocked, message names `flowos pr checks --commit`",
+            proc.returncode == 2 and "flowos pr checks --commit" in proc.stderr,
+        )
+    )
+    msg_cases.append(
+        (
+            "…and still names the PR form",
+            "flowos pr checks <N>" in proc.stderr,
+        )
+    )
+
     # Non-blocking stale-base reminder — real temp repos, real git, exercised through main().
     print("\n  -- stale-base reminder (real git repos) --")
     stale_cases = []
@@ -438,13 +465,13 @@ def run():
             )
         )
 
-    for label, ok in stale_cases:
+    for label, ok in msg_cases + stale_cases:
         mark = "✓" if ok else "✗"
         print(f"  {mark} {label}")
         if not ok:
             failures.append((label, "pass", "fail"))
 
-    total = len(CASES) + len(sub_cases) + 4 + len(stale_cases)
+    total = len(CASES) + len(sub_cases) + 4 + len(msg_cases) + len(stale_cases)
     print(f"\n{total - len(failures)}/{total} passed")
     if failures:
         for command, expected, actual in failures:
