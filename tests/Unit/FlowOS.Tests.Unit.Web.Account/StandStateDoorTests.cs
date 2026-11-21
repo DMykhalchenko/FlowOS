@@ -173,4 +173,36 @@ public sealed class StandStateDoorTests
     [InlineData("a@evil-demo.flowos.ua.example", false)]
     public void OnlyAStandDomainIsAStandAccount(string email, bool expected) =>
         Assert.Equal(expected, StandScope.IsStandAccount(email));
+
+    // ── what the list says about a state (flowos-ops#2902) ──
+
+    [Fact]
+    public void TheListing_CarriesTheSlugsAndTheAccountsOfAStateThatHasData_AndNoPassword()
+    {
+        var state = StandCatalog.All.First(s => s.HasData && s.Accounts.Count > 0 && s.Spaces.Count > 0);
+
+        var listing = StandStateListing.Of(state);
+
+        Assert.Equal(state.Name, listing.Name);
+        Assert.Equal(state.Spaces, listing.Spaces);
+        Assert.Equal(state.Accounts, listing.Accounts);
+        Assert.All(listing.Accounts, a => Assert.Contains('@', a));
+        var json = System.Text.Json.JsonSerializer.Serialize(listing, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        Assert.Contains("\"spaces\":[", json);
+        Assert.Contains("\"accounts\":[", json);
+        Assert.DoesNotContain("assword", json);   // a password is never listed; a session is minted by the stand-session door
+    }
+
+    [Fact]
+    public void AStateWithNoDataYet_IsListedWithEmptySpacesAndAccounts_NotWithInventedOnes()
+    {
+        var pending = StandCatalog.All.First(s => !s.HasData);
+
+        var listing = StandStateListing.Of(pending);
+
+        Assert.False(listing.HasData);
+        Assert.Empty(listing.Spaces);
+        Assert.Empty(listing.Accounts);
+        Assert.NotNull(listing.PendingLayer);
+    }
 }
