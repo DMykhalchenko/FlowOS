@@ -39,6 +39,11 @@ _OK = {
 }
 
 
+def flowos_env():
+    """The environment `flowos` is run in here: this hook parses its BOXED output, and flowos prints plain output by itself in an agent session (flowos-ops#2928), so the boxed form is asked for by name."""
+    return {**os.environ, "FLOWOS_OUTPUT": "decorated"}
+
+
 def stage_of(command: str):
     if _START.search(command):
         return "start"
@@ -83,6 +88,7 @@ def held_count(n):
             capture_output=True,
             text=True,
             timeout=8,
+            env=flowos_env(),
         ).stdout
     except Exception:
         return None

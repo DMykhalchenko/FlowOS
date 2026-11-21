@@ -36,6 +36,27 @@ def iso(ago):
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(NOW - ago))
 
 
+def _env_seen_by_flowos(call):
+    """Run `call` with FLOWOS_OUTPUT=plain in the environment and subprocess.run stubbed; return the env the hook handed to flowos (None when it passed none)."""
+    seen = {}
+
+    def fake(*args, **kwargs):
+        seen["env"] = kwargs.get("env")
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+    real_run, real_env = subprocess.run, os.environ.get("FLOWOS_OUTPUT")
+    subprocess.run, os.environ["FLOWOS_OUTPUT"] = fake, "plain"
+    try:
+        call()
+    finally:
+        subprocess.run = real_run
+        if real_env is None:
+            del os.environ["FLOWOS_OUTPUT"]
+        else:
+            os.environ["FLOWOS_OUTPUT"] = real_env
+    return seen.get("env")
+
+
 def run():
     failures = []
 
@@ -191,6 +212,23 @@ def run():
             "the daemon unreachable → silent and exit 0",
             r.stdout == "" and r.returncode == 0,
         )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        real_tmp = os.environ.get("TMPDIR")
+        os.environ["TMPDIR"] = tmp
+        try:
+            seen = _env_seen_by_flowos(pr.load_pending)
+        finally:
+            if real_tmp is None:
+                del os.environ["TMPDIR"]
+            else:
+                os.environ["TMPDIR"] = real_tmp
+    check(
+        "flowos is run with FLOWOS_OUTPUT=decorated even when the session says plain (the hook reads boxed output, flowos-ops#2928)",
+        seen is not None
+        and seen.get("FLOWOS_OUTPUT") == "decorated"
+        and "PATH" in seen,
+    )
 
     print(f"\n{'FAILED: ' + str(len(failures)) if failures else 'all passed'}")
     return 1 if failures else 0

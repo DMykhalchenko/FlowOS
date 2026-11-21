@@ -24,6 +24,10 @@ if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
   exit 0
 fi
 
+# This hook greps the boxed output of `flowos status|node list|review list|issue list`. In an agent session flowos prints plain output by itself (flowos-ops#2928, CLAUDECODE=1), so the
+# boxed form is asked for by name; an older CLI ignores the variable.
+export FLOWOS_OUTPUT=decorated
+
 # 0. Distinguish a missing CLI from a dead daemon — otherwise everything below misreports.
 if ! command -v flowos >/dev/null 2>&1; then
   emit "  ⚠ flowos CLI not installed — run ./dev.ps1 tools, then '. ./scripts/tooling/activate.ps1'."

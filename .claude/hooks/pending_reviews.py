@@ -35,6 +35,11 @@ UNKNOWN_AUTHORS = {"unknown", "?", "-", "—"}
 ROW_RE = re.compile(r"to review\s*·?\s*opened by\s+(\S+)", re.IGNORECASE)
 
 
+def flowos_env():
+    """The environment `flowos` is run in here: this hook parses its BOXED output, and flowos prints plain output by itself in an agent session (flowos-ops#2928), so the boxed form is asked for by name."""
+    return {**os.environ, "FLOWOS_OUTPUT": "decorated"}
+
+
 def parse_review_table(text):
     """Rows of the box-drawn `flowos review list` as dicts: repo, pr, reviewer. A cell wrapped over several
     lines is joined back (the repo without a space — it breaks mid-word; the rest with one)."""
@@ -192,6 +197,7 @@ def load_pending():
             capture_output=True,
             text=True,
             timeout=LIST_TIMEOUT,
+            env=flowos_env(),
         )
     except Exception:
         return []
