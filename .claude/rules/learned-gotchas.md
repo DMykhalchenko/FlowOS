@@ -24,6 +24,11 @@ dropped at the weekly review.
 
 ## Entries
 
+### A secret reaches a log, a test failure or a transcript through a place nobody thought of as output
+- **Symptom:** found in review of flowos-ops#3005–#3008: a `record` that holds a value prints it in every `ToString` and assertion message; a failed `sops --extract` built its error from stdout, which IS the value; `^…$` in .NET accepts a trailing `\n`, so the key name `WEB_TOKEN\n` passed validation.
+- **Cause / check:** hold a value in a class whose `ToString` hides it; on failure use stderr only, scrubbed of what stdout held; validate names with `\A…\z`. Prove each with a stand-in that prints the value and fails, and a test that searches every message, event payload and `ToString` for it. A stand-in sops cannot catch a missing flag — run the real one (`RequiresSopsFact`; CI skips those → flowos-ops#3007).
+- 2026-11-21 · Tesseract, flowos-qualityassurance (review)
+
 ### A test of console output is green locally and red on CI; a hook that parses boxed `flowos` output breaks in an agent session
 - **Symptom:** `PlainConsoleTests` failed only on GitHub Actions (flowos-ops#2965); `flowos` prints plain output by itself when `CLAUDECODE=1` (flowos-ops#2968).
 - **Cause / check:** Spectre's environment enrichers re-enable ANSI over `NoColors` (`GITHUB_ACTIONS`, `COLORTERM`): run such tests with `GITHUB_ACTIONS=true`. A hook that greps the boxes must pass `FLOWOS_OUTPUT=decorated` (removing the variable falls through to plain); check with a recording `flowos` stub on `PATH`.
@@ -35,9 +40,9 @@ dropped at the weekly review.
 - 2026-11-20 · Tesseract (review), Brushka
 
 ### A PR can merge before its CI reports — run the CI gate locally before `pr open`
-- **Symptom:** `main` went red after PRs merged within minutes of opening (2026-11-16 ×2, 11-18, 11-10, 11-09); fix PRs followed each time.
-- **Cause / check:** native auto-merge is armed at open and CI builds with `-p:FlowOsStrictWarnings=true`, so a plain `dotnet test` misses what it refuses (xUnit1031, CA5394, a test project that cannot resolve a new dependency). The floor before `pr open` is the one in `docs/process/pair-mode.md` → *Minimum before a push* — this entry does not restate it; it adds what that floor does not say: the strict SOLUTION build is owed whenever a DI registration or a constructor changed (the test projects that build their own containers) or a member was removed or renamed; run the WHOLE Component suite, not a filter, when a handler or a `DomainErrorCodes.*` changed; gate the chain on exit codes, not on a grep of the output. A new handler needs `HandlerScopeAllowlist.txt`, `KnownOrphans` if it has no caller yet, and `typeof(...).FullName!` in Web/Privacy subscribers; a new error code needs `DomainErrorCodes`, uk+en in `DomainErrorLocalizer` AND `DomainErrorFields` (`DomainErrorFields…EveryDomainErrorCode_HasADecision…`).
-- 2026-11-20 · Brushka (from five incidents of the memory file, 2026-11-09 … 11-18)
+- **Symptom:** `main` went red five times (11-09 … 11-18) after PRs merged within minutes of opening.
+- **Cause / check:** native auto-merge is armed at open and CI builds with `-p:FlowOsStrictWarnings=true`, so a plain `dotnet test` misses what it refuses (xUnit1031, CA5394, a test project that cannot resolve a new dependency). The floor before `pr open` is the one in `docs/process/pair-mode.md` → *Minimum before a push* — what it does not say: the strict SOLUTION build is owed whenever a DI registration or a constructor changed (the test projects that build their own containers) or a member was removed or renamed; run the WHOLE Component suite, not a filter, when a handler or a `DomainErrorCodes.*` changed; gate the chain on exit codes, not on a grep of the output. A new handler needs `HandlerScopeAllowlist.txt`, `KnownOrphans` if it has no caller yet, and `typeof(...).FullName!` in Web/Privacy subscribers; a new error code needs `DomainErrorCodes`, uk+en in `DomainErrorLocalizer` AND `DomainErrorFields` (`DomainErrorFields…EveryDomainErrorCode_HasADecision…`).
+- 2026-11-20 · Brushka
 
 ### A scratch row inserted by SQL on staging is picked up by workers
 - **Symptom:** a nameless «Повернути» row in «Потребує дії» after a check: a payment inserted with status `RefundOwed` got an action item from `RefundOwedActionItemBackfillWorker` within minutes; deleting only the payment left it behind.
@@ -59,20 +64,10 @@ dropped at the weekly review.
 - **Cause / check:** the issue lookup uses the cwd's repo. `flowos pr open --repo <issue's repo> --pr-repo <repo the branch is in> --branch <head> --issue N --relates` opened it (PR #11006); the CLI prints `Cross-repo: PR opens in …, referencing …` when it took the shape.
 - 2026-11-20 · Brushka
 
-### A script that rewrites a config file: validate before writing, and mind `core-guard`'s Bash gate
-- **Symptom:** `.claude/settings.json` was left invalid JSON (script wrote, then called `json.loads`); a heredoc that named the file only as test data beside `open(..,'w')` was refused as a core write.
-- **Cause / check:** `json.loads(new_text)` first, `open(path, "w")` second; afterwards `python3 -c "import json; json.load(open('.claude/settings.json'))"` must print nothing. The Bash gate is a heuristic on literal paths plus a write marker (`hooks.md` → `core-guard`): use the Edit tool or keep the path out of the command text.
+### A script that edits a file in place: validate before writing, and expect the text to have moved
+- **Symptom:** `.claude/settings.json` left invalid JSON (script wrote, then called `json.loads`); `assert old in s` failed on text that was there a minute earlier (four times: `ruff format` re-wraps long calls); a heredoc naming a core file only as test data beside `open(..,'w')` was refused as a core write.
+- **Cause / check:** `json.loads(new_text)` first, `open(path, "w")` second, then `python3 -c "import json; json.load(open('.claude/settings.json'))"` must print nothing. Read the formatted lines (`grep -n` the anchor) or use the Edit tool; never write after a failed assert without checking the file. The Bash gate is a heuristic on literal paths plus a write marker (`hooks.md` → `core-guard`): keep the path out of the command text.
 - 2026-11-20 · Brushka
-
-### `flowos issue start --repo <other>` cuts the branch in the checkout you stand in
-- **Symptom:** `issue start 2868 --repo …/flowos-ops` from the flowos-ops tree made the branch there; the code lives in FlowOS.
-- **Cause / check:** `--repo` steers only the daemon request; git runs in the cwd. `git branch --show-current` names the tree that got it. Stand in the repo where the code lands first.
-- 2026-11-20 · Brushka
-
-### A replace-by-string script against a file `ruff format` just touched fails its own assertion
-- **Symptom:** `assert old in s` failed on text that was in the file a minute earlier (four times in one session, on hooks and tests).
-- **Cause / check:** `ruff format` re-wraps long calls and conditions, so the text a script remembers no longer matches. Read the formatted lines first (`grep -n` the anchor), or use the Edit tool; never `open(p,'w')` after a failed assert without checking the file was not half-written.
-- 2026-11-20 · Brushka (from the first `/retro` run)
 
 ### gitleaks blocks a doc line that spells a password assignment
 - **Symptom:** the pre-commit secret scan refused prose in `hooks.md` that listed secret shapes (`flowos-connection-string-password`).
