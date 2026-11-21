@@ -413,8 +413,9 @@ def refusal(denied, session):
     lines.append(
         "  and pastes the printed line (it starts `grant:`) into this chat; it is good for about two minutes and one use."
     )
+    ask_minutes = 15 if denied[0] == SCOPE_PROD else 60
     lines.append(
-        f'  To ask: flowos access request {denied[0]} --reason "<why>". A grant does not widen AGENTS.md → Forbidden Without Explicit Approval.'
+        f'  To ask: flowos grant request {denied[0]} {ask_minutes} --reason "<why>". A grant does not widen AGENTS.md → Forbidden Without Explicit Approval.'
     )
     return "\n".join(lines)
 

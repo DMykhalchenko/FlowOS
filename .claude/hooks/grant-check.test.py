@@ -216,6 +216,11 @@ def run():
             "the refusal says where the printed line goes",
             "starts `grant:`" in r.stderr,
         )
+        check(
+            "the refusal asks with grant request and minutes, not with access request",
+            'flowos grant request ssh:prod 15 --reason "<why>"' in r.stderr
+            and "access request" not in r.stderr,
+        )
         check("nothing on stdout", r.stdout == "")
         r = bash("ssh flowos uptime", FAKE_DENY="ssh:staging")
         check(

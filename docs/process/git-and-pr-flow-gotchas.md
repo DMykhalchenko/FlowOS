@@ -135,3 +135,8 @@ What went wrong more than once while moving a change from a working tree to `mai
 - **Cause / check:** GitHub's linker and the daemon's merge safety-net read the verb directly before the number — «does NOT close #N» is a closing keyword whatever the negation (flowos-ops#2029); `pr open` printed `RELATED_BUT_CLOSING` and the line was not read. Check: `gh pr view <PR> --json closingIssuesReferences` must be empty for a PR that leaves its issue open. The fix is the body, not the reopen: `flowos pr body <PR> --file …` with the sentence reworded («the issue stays open»), then reopen; a reopen first is closed again.
 - 2026-11-21 · Tesseract
 
+### gitleaks blocks a doc line that spells a password assignment
+- **Symptom:** the pre-commit secret scan refused prose in `hooks.md` that listed secret shapes (`flowos-connection-string-password`).
+- **Cause / check:** the rule reads any password assignment followed by text. Describe the shape in words; `gitleaks protect --staged --redact -v` names the rule and line.
+- 2026-11-20 · Brushka (moved here from `learned-gotchas.md`, 2026-11-21, to keep that file inside its budget)
+
