@@ -151,6 +151,12 @@ A **session state** is a state taken for one agent session with a TTL (the take 
 
 What the host needs: the stand URL (`FLOWOS_STAND_STAGING_URL`, or `staging=<url>` in `~/.flowos/stand-urls`), `~/.flowos/stand-secret` and `~/.flowos/cf-access`, `flowos` on `PATH` with a session (a running `msg watch`), and a Chromium (`FLOWOS_E2E_CHROMIUM_PATH`). Run the built test with `--no-build`: a build through MSBuild's reused server loses the session `take` needs. A step whose state does not carry what its selector looks for is a finding, not a skipped picture — that is how a missing state shows (`student-debt` has no payment rows; `student-payments` was built for it).
 
+### The demo stand holds the catalogue's states (layer 6 of #11048)
+
+The demo stand is not a separate list of scenarios kept beside the catalogue: it boots `FLOWOS_SEED_PROFILE=demo`, staging boots `reference` (#3667), and a state is **carried** by a stand when **every** scenario of the state runs in that stand's profile (`StandCatalog.StandsCarrying`). The door's list (`GET /stand/states`, and `flowos stand seed list --stand <stand>` on the ops side) says it per state as `stands`: `["demo"]`, `["staging"]`, `["demo","staging"]` or empty. A state a profile runs only in part is not carried by that stand, because a reset of it there would create rows the stand's own boot never makes (`host-first-day` is `["demo"]`: both its scenarios run in `demo`, one in `reference`).
+
+The daily reset of the demo stand — 04:00 Europe/Kyiv, the owner's ruling of 20.11 — is the ops scheduler's (flowos-ops#2902): it resets, one at a time and through the same signed door, every state whose `stands` holds `demo` and which is resettable. A state added to the catalogue joins that reset by having its scenarios in the `demo` profile — nothing else to register. `StandsCarryingTests` pins the readings and names the states with data that no stand boots in full (`stand-verification`: each profile runs part of it; `stand-mockups`: the `mockups` profile only): a new state that no stand boots fails there by name.
+
 ### Add a state
 
 1. Add the scenario (below) or reuse one; add its name to a profile.
