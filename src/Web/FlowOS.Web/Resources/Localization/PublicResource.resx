@@ -7896,6 +7896,33 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventStudent.Nearby" xml:space="preserve">
     <value>Nearby: {0}</value>
   </data>
+  <data name="EventStudent.ContactLineBoth" xml:space="preserve">
+    <value>{0} and {1} will see your phone.</value>
+  </data>
+  <data name="EventStudent.ContactLineSpace" xml:space="preserve">
+    <value>{0} will see your phone.</value>
+  </data>
+  <data name="EventStudent.ContactLineTeacher" xml:space="preserve">
+    <value>{0} will see your phone.</value>
+  </data>
+  <data name="EventStudent.ContactChange" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="EventStudent.ContactPhoneLabel" xml:space="preserve">
+    <value>Phone for the space · optional</value>
+  </data>
+  <data name="EventStudent.ContactPhoneHint" xml:space="preserve">
+    <value>{0} will see it to tell you about changes.</value>
+  </data>
+  <data name="EventStudent.ContactPhoneInvalid" xml:space="preserve">
+    <value>That does not look like a phone number.</value>
+  </data>
+  <data name="EventStudent.ContactPhoneTaken" xml:space="preserve">
+    <value>This number belongs to another account.</value>
+  </data>
+  <data name="EventStudent.ContactSpace" xml:space="preserve">
+    <value>Space {0}</value>
+  </data>
   <data name="EventStudent.CancelFreeUntil" xml:space="preserve">
     <value>Cancel free of charge until {0}</value>
   </data>

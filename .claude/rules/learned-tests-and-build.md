@@ -14,6 +14,16 @@ Scoped to tests, projects and migrations on purpose: loaded when a matching file
 
 ## Entries
 
+### A new release flag is four places, not one — `main` went red twice for it
+- **Symptom:** after #11184 (`Release.Account.SpaceContactSharing`) CI failed `ReleaseFlagOpsListTests.MirrorEqualsDeclaredFlagNames`; once that was fixed, flowos-ops CI failed `ReleaseFlagPassthroughGuardTests` (`stand: "prod"`). The flag table row and `appsettings.Staging.json` were done; neither failure shows in a local Component/Architecture run.
+- **Cause / check:** the flag must also be in `tests/Unit/FlowOS.Tests.Unit.BuildingBlocks.Application/ops-release-flags.txt`, flowos-ops `deploy/flowos/release-flags.txt`, and forwarded as `Release__<Area>__<Name>: ${…:-<default>}` in flowos-ops `deploy/flowos/{staging,prod,demo}/compose.yaml`. Before opening the PR: `dotnet test tests/Unit/FlowOS.Tests.Unit.BuildingBlocks.Application --filter FullyQualifiedName~ReleaseFlag` with the flowos-ops checkout beside it (the second test reads it), and open the ops PR in the same turn.
+- 2026-11-22 · Tesseract
+
+### `flowos issue comment` does not exist, and its refusal prints a command list, not an error
+- **Symptom:** a comment of defaults for the owner was «posted» with `flowos issue comment 11042 --file …`; the output ended at `More: flowos issue --help`, and the comment was not on the issue. Found by reading the issue's comments an hour later.
+- **Cause / check:** use `gh issue comment <N> --body-file <file>`; after any post, read the last comment back (`gh issue view <N> --json comments --jq '.comments[-1].body[0:60]'`).
+- 2026-11-22 · Tesseract
+
 ### A Component test cannot use `Microsoft.Extensions.Time.Testing`, and a past-dated slot cannot be created
 - **Symptom:** `CS0234: 'Time' does not exist in the namespace 'Microsoft.Extensions'` on `using Microsoft.Extensions.Time.Testing;`, as `time-and-clocks.md` tells you to write; and `ScheduleSlot.Create` throwing `schedule.slot_start_in_past` for a «class that has started» test (#7486 8b).
 - **Cause / check:** `tests/Component` does not reference that package — its tests declare a private `FakeTimeProvider`/clock class (`ClassMoneyTests.cs`); `grep -rn "FakeTimeProvider" tests/Component`. `ScheduleSlot.Create` reads the REAL clock, so build the slot far ahead (year 2100) and move the code under test's own `TimeProvider` past its start; a started slot made by the aggregate cannot be built in the past.

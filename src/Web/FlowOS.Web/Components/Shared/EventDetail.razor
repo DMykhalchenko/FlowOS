@@ -50,6 +50,7 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Scheduling.IEventAccessClient EventAccessClient
 @inject FlowOS.Web.Student.IFollowClient Follows
+@inject FlowOS.Web.Student.IBookingContactClient BookingContact
 @inject FlowOS.Web.Booking.IClassRosterClient RosterClient
 @inject FlowOS.Web.Booking.ILeaderAddClient LeaderAdd
 @inject FlowOS.Web.Scheduling.ISubstitutionClient SubstitutionApi
@@ -195,6 +196,15 @@
                           Conditions="@_model.ConditionBadges"
                           Nearby="@StudentNearby"
                           CancelLine="@StudentCancelLine"
+                          ContactLine="@StudentContactLine"
+                          ContactChangeLabel="@Localizer["EventStudent.ContactChange"].Value"
+                          OnContactChange="OpenContactSettings"
+                          ContactPhoneAsk="@(_contact is { Show: true, AskPhone: true })"
+                          ContactPhoneLabel="@Localizer["EventStudent.ContactPhoneLabel"].Value"
+                          ContactPhoneHint="@StudentContactPhoneHint"
+                          ContactPhone="@_contactPhone"
+                          ContactPhoneChanged="OnContactPhoneChanged"
+                          ContactPhoneError="@_contactPhoneError"
                           GateLine="@(AsPage ? StudentGateLine : null)"
                           Notice="@_notice"
                           PayChoice="@PayChoice()"
@@ -1815,6 +1825,48 @@
         : null;
 
     // «Скасування без втрат — до 15:00»: the same CancellationWindow that gates the «Скасувати» key (the slot owner's, #7475), so the line and the key cannot drift.
+    // D52-V2 — the line under the class and the optional phone field (see BookingContactClient): loaded once per load of the sheet, drawn only for a student who can book now.
+    private FlowOS.Web.Student.BookingContactLine? _contact;
+    private string _contactPhone = string.Empty;
+    private string? _contactPhoneError;
+
+    private string? SpaceLabel => _contact?.SpaceName is { } space ? string.Format(Localizer["EventStudent.ContactSpace"].Value, space) : null;
+
+    private string? StudentContactLine => _contact switch
+    {
+        { Show: true, SpaceName: not null, TeacherName: not null } c => string.Format(Localizer["EventStudent.ContactLineBoth"].Value, SpaceLabel, c.TeacherName),
+        { Show: true, SpaceName: not null } => string.Format(Localizer["EventStudent.ContactLineSpace"].Value, SpaceLabel),
+        { Show: true, TeacherName: not null } c => string.Format(Localizer["EventStudent.ContactLineTeacher"].Value, c.TeacherName),
+        _ => null,
+    };
+
+    private string? StudentContactPhoneHint => _contact is { Show: true, AskPhone: true }
+        ? string.Format(Localizer["EventStudent.ContactPhoneHint"].Value, _contact.SpaceName is not null ? SpaceLabel : _contact.TeacherName)
+        : null;
+
+    private void OpenContactSettings() => Nav.NavigateTo("/settings?active=security");
+
+    private Task OnContactPhoneChanged(string value)
+    {
+        _contactPhone = value;
+        _contactPhoneError = null;
+        return Task.CompletedTask;
+    }
+
+    private async Task LoadContactLineAsync()
+    {
+        _contact = null;
+        if (!CanBookNow || _actor is not { } actor || _model is null) return;
+        try
+        {
+            _contact = await BookingContact.GetAsync(actor, _model.StudioName, _what is null ? null : _who, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The who-sees-your-phone line of the booking sheet could not be read");
+        }
+    }
+
     private string? StudentCancelLine => _model is { CancellationWindow.Ticks: > 0 } ? string.Format(Localizer["EventStudent.CancelFreeUntil"].Value, CancelFreeUntil) : null;
 
     // The pay-timing choice and what stands in for it (a one-line fact, the membership note). ONE definition for the two bodies that offer a booking: this one and the follower's
@@ -2906,6 +2958,7 @@ else if (payOptions.Length == 1)
             // can honour is resolved here, before the first render of it, rather than at the «Записатися» tap.
             // After RecomputeIdentityDerived: it reads _ownsThisClass.
             await ResolvePayChoiceAsync();
+            await LoadContactLineAsync();
             if (gen != _gen) return; // a newer load superseded this one
 
             // #7353 layer 2 — a person who holds an offer for a class they can book is shown the offer first (board TakeSeat); everyone else, and anyone who has stepped back from it, sees the class.
@@ -3483,7 +3536,27 @@ else if (payOptions.Length == 1)
         // «після»), which is deliberate: nothing that costs money is booked without the student having seen
         // what it costs and how it will be settled.
         _payTiming = SelectedPayTiming ?? BookingPayTiming.PayAfter;
+        if (!await SaveContactPhoneAsync()) return;
         await ConfirmBookingAsync();
+    }
+
+    // D52-V2 — what is typed in «Телефон для простору» is saved to the account BEFORE the booking, so the booking's own contact read finds it. A refused number stops the booking and is said on
+    // the field (it is the person's to fix); an empty field is not an error: the booking goes on without it. Returns false when the booking must not go on.
+    private async Task<bool> SaveContactPhoneAsync()
+    {
+        if (_contact is not { Show: true, AskPhone: true } || string.IsNullOrWhiteSpace(_contactPhone) || _actor is not { } actor) return true;
+
+        var saved = await BookingContact.SavePhoneAsync(actor, _contactPhone, CancellationToken.None);
+        if (saved == FlowOS.Web.Student.BookingPhoneSave.Saved)
+        {
+            _contact = _contact with { AskPhone = false };
+            _contactPhone = string.Empty;
+            return true;
+        }
+
+        _contactPhoneError = Localizer[saved == FlowOS.Web.Student.BookingPhoneSave.Taken ? "EventStudent.ContactPhoneTaken" : "EventStudent.ContactPhoneInvalid"].Value;
+        StateHasChanged();
+        return false;
     }
 
     // Resolved at LOAD, not at the tap (owner review 2026-09-30): the pay-timing choice is on screen from the
