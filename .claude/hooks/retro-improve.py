@@ -202,7 +202,40 @@ def _blocks(record):
                 yield block
 
 
-def build_digest(path):
+def tool_failure_lines(session_id):
+    """«Tool failures by command» from the PostToolUseFailure log (flowos-ops#3061): the count per tool and command family, and the first
+    line of the commonest error of each. «none» when the log has nothing for this session — which also covers a host without the hook."""
+    safe = re.sub(r"[^A-Za-z0-9_.-]", "_", str(session_id or ""))
+    path = (
+        Path(os.environ.get("TMPDIR", "/tmp"))
+        / "flowos-tool-failures"
+        / f"{safe}.jsonl"
+    )
+    by = {}
+    try:
+        with open(path, encoding="utf-8", errors="ignore") as fh:
+            for line in fh:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                key = (str(r.get("tool", "?")), str(r.get("family", "?")))
+                entry = by.setdefault(key, {"n": 0, "errors": {}})
+                entry["n"] += 1
+                err = scrub(str(r.get("error", "")))[:120]
+                entry["errors"][err] = entry["errors"].get(err, 0) + 1
+    except OSError:
+        return ["- none"]
+    if not by:
+        return ["- none"]
+    out = []
+    for (tool, fam), entry in sorted(by.items(), key=lambda kv: -kv[1]["n"])[:8]:
+        top = max(entry["errors"].items(), key=lambda kv: kv[1])[0]
+        out.append(f"- {entry['n']}× {tool}/{fam}" + (f" — {top}" if top else ""))
+    return out
+
+
+def build_digest(path, session_id=""):
     tool_calls = errors = 0
     examples = {"errors": [], "overrides": [], "no_verify": [], "red_main": []}
     seen = {}
@@ -251,6 +284,10 @@ def build_digest(path):
         "",
         "## Errors that repeated (count × first line)",
     ] + ([f"- {n}× {k}" for n, k in repeated] or ["- none"])
+    lines += [
+        "",
+        "## Tool failures by command (PostToolUseFailure log)",
+    ] + tool_failure_lines(session_id)
     for title, key in (
         ("Overrides used", "overrides"),
         ("`--no-verify` used", "no_verify"),
@@ -332,7 +369,7 @@ def worker_main(payload):
     sdir.mkdir(mode=0o700, exist_ok=True)
     fd = os.open(sdir / "digest.md", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        fh.write(build_digest(path))
+        fh.write(build_digest(path, str(payload.get("session_id") or "")))
     budget = number("FLOWOS_RETRO_BUDGET_USD", 0.5)
     model = os.environ.get("FLOWOS_RETRO_MODEL", "sonnet")
     started = time.time()

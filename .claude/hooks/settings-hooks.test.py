@@ -43,6 +43,7 @@ WRITE_ONLY = (
     "retro-nudge.sh --record",
     "flowos-heartbeat.sh",
     "commit-route.sh",
+    "tool-failure-log.sh",
 )
 
 all_handlers = list(handlers())
@@ -80,6 +81,7 @@ check(
                 "core-guard",
                 "flowos-edit-guard",
                 "block-edit-on-main",
+                "spawn-budget",
             )
         )
     ),
