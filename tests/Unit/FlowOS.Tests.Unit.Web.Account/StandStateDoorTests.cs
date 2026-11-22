@@ -92,6 +92,7 @@ public sealed class StandStateDoorTests
 
         Assert.Contains("/stand/states", routes);
         Assert.Contains("/stand/states/{name}/reset", routes);
+        Assert.Contains("/stand/states/{name}/archive", routes);
     }
 
     [Fact]
@@ -100,6 +101,8 @@ public sealed class StandStateDoorTests
         Assert.DoesNotContain("/stand/states", Routes(App("Production", enabled: false).MapVerificationStandEndpoints()));
         Assert.DoesNotContain("/stand/states", Routes(App("Staging", enabled: false).MapVerificationStandEndpoints()));
         Assert.DoesNotContain("/stand/states/{name}/reset", Routes(App("Production", enabled: false).MapVerificationStandEndpoints()));
+        Assert.DoesNotContain("/stand/states/{name}/archive", Routes(App("Production", enabled: false).MapVerificationStandEndpoints()));
+        Assert.DoesNotContain("/stand/states/{name}/archive", Routes(App("Staging", enabled: false).MapVerificationStandEndpoints()));
     }
 
     [Fact]
@@ -139,6 +142,28 @@ public sealed class StandStateDoorTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Reset(environment, state));
 
         Assert.Equal(expected, ex.Message);
+    }
+
+    [Theory]
+    [InlineData("Production", "host-first-day", "stand.forbidden_in_production")]
+    [InlineData("Staging", "no-such-state", "stand.state_unknown")]
+    [InlineData("Staging", "host-reference-syntez", "stand.state_not_resettable")]
+    public async Task AnArchiveIsRefusedByName_BeforeAnythingIsRead_JustAsAResetIs(string environment, string state, string expected)
+    {
+        var door = new StandStateReset(new NoServices(), new Env(environment), TimeProvider.System, NullLogger<StandStateReset>.Instance);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => door.ArchiveStateAsync(state, CancellationToken.None));
+
+        Assert.Equal(expected, ex.Message);
+    }
+
+    [Fact]
+    public void AResetSignatureCannotBeReplayedAsAnArchive()
+    {
+        var exp = In(TimeSpan.FromMinutes(10));
+
+        Assert.False(VerificationStandSession.VerifyAction(Secret, VerificationStandEndpoints.ArchiveAction, "host-first-day", exp, VerificationStandSession.SignAction(Secret, VerificationStandEndpoints.ResetAction, "host-first-day", exp), Now));
+        Assert.True(VerificationStandSession.VerifyAction(Secret, VerificationStandEndpoints.ArchiveAction, "host-first-day", exp, VerificationStandSession.SignAction(Secret, VerificationStandEndpoints.ArchiveAction, "host-first-day", exp), Now));
     }
 
     [Fact]

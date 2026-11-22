@@ -147,7 +147,7 @@ public sealed class StandStateArchiveTests : IClassFixture<StandStateArchiveWorl
         var users = sp.GetRequiredService<UserManager<FlowOSUser>>();
         var tombstone = await users.FindByIdAsync(old.Id.ToString());
         Assert.Null(tombstone!.Email);
-        Assert.Equal($"released-{old.Id:N}", tombstone.UserName);
+        Assert.Equal(StandStateReset.TombstoneUserName("20261120190001", old.Id), tombstone.UserName);
         Assert.True(tombstone.IsDeleted);
 
         // The control: the same e-mail AND the same phone key sign up again — the filtered unique index on NormalizedEmail and the unique one on NormalizedUserName both accept it.

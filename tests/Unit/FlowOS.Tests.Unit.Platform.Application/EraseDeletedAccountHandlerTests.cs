@@ -47,6 +47,32 @@ public sealed class EraseDeletedAccountHandlerTests
         await store.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // FlowOS#11048 layer 3 — an archived stand account is erased like a deleted one, and its tombstone name carries the generation the weekly purge reads.
+    [Fact]
+    public void EraseForStandArchive_ErasesLikeADeletedAccount_AndNamesTheGenerationInTheTombstone()
+    {
+        var user = Person();
+
+        user.EraseForStandArchive(At, "20261120190000");
+
+        Assert.True(user.IsDeleted);
+        Assert.Null(user.Email);
+        Assert.Null(user.PhoneNumber);
+        Assert.Null(user.PasswordHash);
+        Assert.Equal($"old-20261120190000-{user.Id:N}", user.UserName);
+        Assert.Equal(user.UserName!.ToUpperInvariant(), user.NormalizedUserName);
+    }
+
+    [Fact]
+    public void AnAccountAPersonDeleted_KeepsItsReleasedTombstone_NotAGenerationOne()
+    {
+        var user = Person();
+
+        user.EraseForDeletion(At);
+
+        Assert.Equal($"released-{user.Id:N}", user.UserName);
+    }
+
     [Fact]
     public async Task Erase_OfATombstone_DoesNothing_SoARedeliveryIsHarmless()
     {

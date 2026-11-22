@@ -62,6 +62,12 @@ public sealed class AccountKeyImmutableOutsideCreationGuardTests
         ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
             "UserName = $\"released-{Id:N}\";", 1),
 
+        // FlowOSUser.EraseForStandArchive — FlowOS#11048 layer 3. The same shape as DisableAndFreeKeys above and reviewed against the same question DEC-126 asks: the key is RELEASED into a per-row
+        // tombstone (`old-<generation>-<id>`), never re-pointed at a number, so a reserve authenticator gains nothing. It runs only from the stand reset, on an account of a stand domain, and is
+        // absent in Production (the door and the reset both refuse it there).
+        ("src/Modules/Platform/FlowOS.Modules.Platform.Domain/Identity/FlowOSUser.cs",
+            "UserName = $\"old-{generation}-{Id:N}\";", 1),
+
         // AccountPhoneClaimAdoption.AdoptAsync — DEC-365/#7378. The second deliberate path that moves UserName after birth, reviewed against the same question
         // DEC-126 asks («does a reserve authenticator gain the power to change the key?»): it does not, because the write needs TWO proofs, neither sufficient
         // alone — receipt of the number by an SMS code at a door (DEC-117's reserve channel), AND the owner of the account's EMAIL answering «Так, це я» to a

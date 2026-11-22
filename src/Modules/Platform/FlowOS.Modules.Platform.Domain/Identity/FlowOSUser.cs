@@ -426,6 +426,16 @@ public sealed class FlowOSUser : IdentityUser<Guid>
         ActiveFacetRole = null;
     }
 
+    // FlowOS#11048, layer 3 — an account of a STAND generation that was archived: it is erased exactly as a deleted account is, then its tombstone name records the generation it ended in, so the weekly purge
+    // finds it by that name and an account a person deleted (`released-…`) is never taken for one. Like DisableAndFreeKeys it gives a key up and assigns nobody a new one. Only the stand reset calls it,
+    // and only for an account on a stand domain (StandScope).
+    public void EraseForStandArchive(DateTimeOffset now, string generation)
+    {
+        EraseForDeletion(now);
+        UserName = $"old-{generation}-{Id:N}";
+        NormalizedUserName = UserName.ToUpperInvariant();
+    }
+
     private void DisableAndFreeKeys()
     {
         Email = null;

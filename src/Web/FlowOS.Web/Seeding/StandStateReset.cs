@@ -30,14 +30,7 @@ internal sealed class StandStateReset
 
     public async Task<StandResetResult> ResetAsync(string stateName, CancellationToken cancellationToken)
     {
-        if (_isProduction)
-            throw new InvalidOperationException("stand.forbidden_in_production");
-
-        var state = StandCatalog.Find(stateName) ?? throw new InvalidOperationException("stand.state_unknown");
-        if (!state.HasData)
-            throw new InvalidOperationException("stand.state_has_no_data");
-        if (!StandScope.IsResettable(state))
-            throw new InvalidOperationException("stand.state_not_resettable");
+        var state = Resolve(stateName);
 
         var generation = _clock.GetUtcNow().ToString("yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture);
         var archived = await ArchiveAsync(state, generation, cancellationToken).ConfigureAwait(false);
@@ -57,6 +50,31 @@ internal sealed class StandStateReset
             "Stand state {State} reset to a new generation {Generation}: {Spaces} space(s) and {Accounts} account(s) archived, {Scenarios} scenario(s) seeded",
             state.Name, generation, archived.Spaces, archived.Accounts, seeded.Count);
         return new StandResetResult(state.Name, generation, archived.Spaces, archived.Accounts, seeded);
+    }
+
+    // FlowOS#11048, layer 3 (D7) — the end of a SESSION state: a generation made for one agent session expires, and the expiry only hides it — the same archive a reset starts with, nothing seeded after —
+    // so the next purge erases it. WHEN a session ends is the ops side's (its take lock and TTL); this is the app half that the ops expiry calls.
+    public async Task<StandResetResult> ArchiveStateAsync(string stateName, CancellationToken cancellationToken)
+    {
+        var state = Resolve(stateName);
+        var generation = _clock.GetUtcNow().ToString("yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture);
+        var archived = await ArchiveAsync(state, generation, cancellationToken).ConfigureAwait(false);
+
+        _logger.LogInformation("Stand state {State} archived at {Generation}: {Spaces} space(s) and {Accounts} account(s) hidden, nothing seeded", state.Name, generation, archived.Spaces, archived.Accounts);
+        return new StandResetResult(state.Name, generation, archived.Spaces, archived.Accounts, []);
+    }
+
+    private StandState Resolve(string stateName)
+    {
+        if (_isProduction)
+            throw new InvalidOperationException("stand.forbidden_in_production");
+
+        var state = StandCatalog.Find(stateName) ?? throw new InvalidOperationException("stand.state_unknown");
+        if (!state.HasData)
+            throw new InvalidOperationException("stand.state_has_no_data");
+        if (!StandScope.IsResettable(state))
+            throw new InvalidOperationException("stand.state_not_resettable");
+        return state;
     }
 
     // Idempotent: a space already renamed is not found under its old slug, an account already erased is skipped, so a second archive of the same generation changes nothing.
@@ -88,7 +106,7 @@ internal sealed class StandStateReset
 
         foreach (var user in owned.DistinctBy(u => u.Id).Where(u => !u.IsDeleted))
         {
-            user.EraseForDeletion(now);
+            user.EraseForStandArchive(now, generation);
             var result = await users.UpdateAsync(user).ConfigureAwait(false);
             if (!result.Succeeded)
                 throw new InvalidOperationException("stand.account_not_archived");
@@ -99,6 +117,8 @@ internal sealed class StandStateReset
     }
 
     internal static string TombstoneSlug(string generation, string slug) => $"old-{generation}-{slug}";
+
+    internal static string TombstoneUserName(string generation, Guid id) => $"old-{generation}-{id:N}";
 }
 
 internal sealed record StandResetResult(string State, string Generation, int ArchivedSpaces, int ArchivedAccounts, IReadOnlyList<string> Seeded);
