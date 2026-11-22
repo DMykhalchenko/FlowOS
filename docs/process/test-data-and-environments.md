@@ -185,6 +185,7 @@ See [deployment → Demo](../architecture/deployment.md#demo).
 3. Add its name to the relevant profile in `SeedProfile.ScenariosFor`.
 4. Add a unit test (idempotency / selection) and, if it touches persistence, an integration test.
 5. Place it in a stand state (`StandCatalog`, above): `StandCatalogTests` fails for a scenario that belongs to none.
+6. A value the scenario fixes or derives — a slug, an e-mail, a token, a hash under a unique index — must be free on the NEXT generation: a stand-state reset ARCHIVES the old generation, it does not delete it, so a second seed finds the old row still holding the value. Prove it with a test that resets through the real `StandStateReset` (`StudentPaymentsScenarioTests.AResetToASecondGeneration…`), not only a first seed: the `student-payments` link hash passed its first-seed test and failed the first reset on staging (#11169).
 
 ## The reference tenant's own facts live in configuration, not in the repository
 
