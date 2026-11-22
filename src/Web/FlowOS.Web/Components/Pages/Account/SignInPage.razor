@@ -704,7 +704,10 @@ else
         && string.IsNullOrWhiteSpace(ErrorMessage)
         && _claimSentTo is null
         && string.IsNullOrWhiteSpace(Method)
-        && string.IsNullOrWhiteSpace(PrefilledPhoneNumber);
+        && string.IsNullOrWhiteSpace(PrefilledPhoneNumber)
+        // #11167 — the e-mail sheet's form is an `.auth-fields` inside this view, and the choice screen hides every `.auth-fields` (SignInPage.razor.css): with the sheet open from the choice screen the sheet stood
+        // there EMPTY, a 50px strip at the foot of the screen. While the sheet is open the view is the number step behind it, as it is when the sheet is reached by ?method=email.
+        && !_sheetOpen;
 
     private bool _phoneStep => !_codePhase && !_choose;
 

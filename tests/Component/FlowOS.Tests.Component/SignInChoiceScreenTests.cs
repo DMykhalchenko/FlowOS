@@ -113,6 +113,24 @@ public sealed class SignInChoiceScreenTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ws-sheet"));
     }
 
+    // #11167 — the choice screen hides every `.auth-fields`, the e-mail sheet's form included: with the sheet open the view must not be the choice screen, or the sheet stands empty (a 50px strip at the foot).
+    [Fact]
+    public void WhileTheEmailSheetIsOpenFromTheWaysSheet_TheViewIsNotTheChoiceScreen()
+    {
+        Open("/account/sign-in");
+        var cut = Render<SignInPage>();
+        Assert.Contains("auth-view--choose", cut.Find(".auth-view").ClassName);
+
+        cut.Find("[data-testid=welcome-more]").Click();
+        cut.WaitForElement(".ws-sheet").QuerySelector("a.ws-row[href*='method=email']")!.Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#af-email")));
+        Assert.DoesNotContain("auth-view--choose", cut.Find(".auth-view").ClassName);
+
+        cut.Find(".auth-scrim").Click();
+        cut.WaitForAssertion(() => Assert.Contains("auth-view--choose", cut.Find(".auth-view").ClassName));
+    }
+
     // #11167 (review of #11187) — the same URL twice: E-mail → the sheet opens → it is closed → «Інші способи» → E-mail again. The row is a handler on this page, so it needs no change of URL to work a second time.
     [Fact]
     public void TheEmailRow_WorksASecondTime_AfterTheEmailSheetWasClosed()
