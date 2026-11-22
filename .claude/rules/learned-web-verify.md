@@ -15,6 +15,12 @@ it; no duplicate of the core; no host, address or token).
 
 ## Entries
 
+### A layer that must not close its issue: `issue finish` links the branch, and the link closes the issue on merge anyway
+- **Symptom:** `flowos issue finish 11164 --body-file …` opened PR #11211 with `Related:` only, then `pr validate` said `LINKED_BUT_NOT_CLOSING` (the branch is linked to the issue by `issue start`); auto-merge was already armed.
+- **Cause / check:** `issue start` links the branch to the issue (Development panel), so GitHub lists it as a closing reference whatever the body says. For a non-last layer use `flowos pr open --issue N --relates --stack k/n --body-file …` (it unlinks first) and not `issue finish`; if the PR is already open, `gh pr merge <N> --disable-auto`, close it and reopen that way. Check: `gh pr view <N> --json closingIssuesReferences` is empty.
+- **Same session, a Bash call that only names a `src/Web/**` page** (a `grep … FeedPage.razor` next to a test edit) is refused whole by `board-gate`, and nothing in it runs: keep such paths out of the command that edits.
+- 2026-11-23 · Brushka
+
 ### `board-gate` refuses `src/Web` edits after a Read of the board from a worktree
 - **Symptom:** a session in a worktree Read the boards and `board-gate` kept refusing; no state file appeared in `$TMPDIR/flowos-board-gate/`.
 - **Cause / check:** reads are recorded against the MAIN checkout's absolute path. Re-Read `<main checkout>/docs/ui/redesign/canvas/<Board>.html` and `board-index.md` with the Read tool; the state file then appears. Never fake a hook payload or use `FLOWOS_BOARD_GATE_OFF` to get around it.

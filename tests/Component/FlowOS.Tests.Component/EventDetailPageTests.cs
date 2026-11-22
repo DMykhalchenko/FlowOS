@@ -5328,6 +5328,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
                 throw new InvalidOperationException(CheckoutRefusal);
             return Task.FromResult(Checkout);
         }
+        // #11046 — the acquirer the payer chose (null when the sheet offered no choice).
+        public FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider? ChosenProvider { get; private set; }
+        public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
+            Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
+            string returnUrl, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider? provider, CancellationToken ct)
+        {
+            ChosenProvider = provider;
+            return InitiateBookingPaymentAsync(slotId, bookingId, actor, callbackUrl, monobankWebHookUrl, returnUrl, ct);
+        }
         // #4776 — the fake still exposes a plain bool at its constructor (every call site only cares whether
         // a conflict exists), converted here to the nullable DTO the real interface now returns; the actual
         // busy-window values don't matter to these tests, only whether the banner renders at all.
@@ -7933,8 +7942,57 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label.StartsWith(PayKeyLabel + " ", StringComparison.Ordinal)).OnClick.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
+        Assert.Null(client.ChosenProvider);
         Assert.Contains("encoded-data", cut.Markup);
         Assert.Contains("https://www.liqpay.ua/api/3/checkout", cut.Markup);
+    }
+
+    // #11046 (board PayTwoOnline) — a space with BOTH online acquirers connected: one row each (monobank first, preselected), the payer picks one, and that one reaches the checkout.
+    [Theory]
+    [InlineData(0, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)]
+    [InlineData(1, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay)]
+    public async Task TwoConnectedAcquirers_OneRowEach_AndTheChosenOneReachesTheCheckout(int rowToPick, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider expected)
+    {
+        var id = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: bookingId)
+        {
+            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(
+                FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, 25000, CanPay: true, HasOutstandingDebt: true,
+                OnlineProviders: [FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay]),
+            Checkout = FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult.FromLiqPay(
+                new FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult("encoded-data", "sig", bookingId)),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == PayKeyLabel).OnClick.InvokeAsync());
+
+        // monobank, LiqPay, «На місці», the muted «Абонемент» — and no single «By card» row beside the two.
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".pw-way").Count));
+        var rows = cut.FindAll(".pw-way");
+        Assert.Contains("monobank", rows[0].TextContent);
+        Assert.Contains("Apple Pay · Google Pay", rows[0].TextContent);
+        Assert.Contains("LiqPay", rows[1].TextContent);
+        Assert.DoesNotContain(rows, r => r.TextContent.Contains("By card", StringComparison.Ordinal));
+        Assert.Equal("true", rows[0].GetAttribute("aria-checked"));
+
+        cut.FindAll(".pw-way")[rowToPick].Click();
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label.StartsWith(PayKeyLabel + " ", StringComparison.Ordinal)).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
+        Assert.Equal(expected, client.ChosenProvider);
     }
 
     // #3637/#3656 — the negative half of the test above, and the one that actually guards the money. The

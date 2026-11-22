@@ -181,7 +181,7 @@ public enum CancelOutcome { Cancelled, CancelledWithoutRefund, ClassStarted, Fai
 // #5745 — Mark mirrors the feed card's own BookingPaymentMark (#5622), so the detail screen states
 // how a booking is covered (Оплачено/Очікує оплату/Абонемент/Повернено) in the same terms as the card,
 // instead of the bare price with no status the bug found.
-public sealed record BookingPaymentState(BookingPayFlow Flow, long PriceKopecks, bool CanPay, bool HasOutstandingDebt, BookingPaymentMark Mark = BookingPaymentMark.None, long? OrderAmountDueKopecks = null, DateTimeOffset? PayByUtc = null, bool OnSiteAvailable = true)
+public sealed record BookingPaymentState(BookingPayFlow Flow, long PriceKopecks, bool CanPay, bool HasOutstandingDebt, BookingPaymentMark Mark = BookingPaymentMark.None, long? OrderAmountDueKopecks = null, DateTimeOffset? PayByUtc = null, bool OnSiteAvailable = true, IReadOnlyList<PaymentProvider>? OnlineProviders = null)
 {
     public bool NeedsPayment => Flow != BookingPayFlow.StudioOnly && CanPay;
 
@@ -341,6 +341,12 @@ public interface IEventDetailClient
     Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
         Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
         string returnUrl, CancellationToken cancellationToken);
+
+    // #11046 — the same checkout with the acquirer the payer chose when the owner has two connected (board PayTwoOnline). A default member, so a client that has no chooser is unchanged: it ignores the choice.
+    Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
+        Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
+        string returnUrl, PaymentProvider? provider, CancellationToken cancellationToken)
+        => InitiateBookingPaymentAsync(slotId, bookingId, actor, callbackUrl, monobankWebHookUrl, returnUrl, cancellationToken);
 
     // #9365 (DEC-396) — the same checkout for a guest with no account: no actor, the booking is the one the personal link's token names
     // (resolved here, never taken from the caller), the payer is that booking's unlinked CRM client. Null as above, and for a token that
@@ -1498,12 +1504,21 @@ public sealed class EventDetailClient : IEventDetailClient
             onSiteAvailable = connections.Any(x => x.Status == PaymentProviderConnectionStatus.Connected && !x.Provider.IsOnline());
         }
 
-        return new BookingPaymentState(flow, OwedKopecks(status, detail.PriceKopecks ?? 0), canPay, status.HasOutstandingDebt, mark, status.OrderAmountDueKopecks, status.PayByUtc, onSiteAvailable);
+        // #11046 — the online acquirers the owner has connected: two of them make the pay step a choice (board PayTwoOnline).
+        var onlineProviders = await sp.GetRequiredService<GenerateOnlineCheckoutHandler>()
+            .ConnectedOnlineProvidersAsync(detail.Owner.ToPayee(), cancellationToken).ConfigureAwait(false);
+
+        return new BookingPaymentState(flow, OwedKopecks(status, detail.PriceKopecks ?? 0), canPay, status.HasOutstandingDebt, mark, status.OrderAmountDueKopecks, status.PayByUtc, onSiteAvailable, onlineProviders);
     }
+
+    public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
+        Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
+        string returnUrl, CancellationToken cancellationToken)
+        => InitiateBookingPaymentAsync(slotId, bookingId, actor, callbackUrl, monobankWebHookUrl, returnUrl, provider: null, cancellationToken);
 
     public async Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
         Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
-        string returnUrl, CancellationToken cancellationToken)
+        string returnUrl, PaymentProvider? provider, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -1545,7 +1560,7 @@ public sealed class EventDetailClient : IEventDetailClient
                 // reusing it costs nothing here and keeps this in step with the host-manual paths (RecordOfflinePaymentCommand
                 // et al.), which all thread the same FirstName/LastName join.
                 $"{client.FirstName} {client.LastName}".Trim()),
-            callbackUrl, monobankWebHookUrl, returnUrl, cancellationToken).ConfigureAwait(false);
+            callbackUrl, monobankWebHookUrl, returnUrl, cancellationToken, provider).ConfigureAwait(false);
     }
 
     // #9365 — a guest with no account pays by the same checkout. The booking is theirs by the personal link's token alone, so the token
@@ -1586,13 +1601,13 @@ public sealed class EventDetailClient : IEventDetailClient
                     .FindAsync(new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(booking.ClientId.Value), tenantId, cancellationToken).ConfigureAwait(false);
                 return (payerClientId, client is null ? null : $"{client.FirstName} {client.LastName}".Trim());
             },
-            callbackUrl, monobankWebHookUrl, returnUrl, cancellationToken).ConfigureAwait(false);
+            callbackUrl, monobankWebHookUrl, returnUrl, cancellationToken, provider: null).ConfigureAwait(false);
     }
 
     private static async Task<OnlineCheckoutResult?> OpenCheckoutAsync(
         IServiceProvider sp, EventDetailDto detail, TenantId tenantId, FlowOS.Modules.Booking.Domain.Entities.Booking booking,
         Func<Task<(PaymentClientId PayerClientId, string? DisplayName)>> payer, string callbackUrl, string monobankWebHookUrl, string returnUrl,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, PaymentProvider? provider = null)
     {
         var orderId = BookingPaymentOrderId.For(booking.Id.Value);
 
@@ -1638,7 +1653,7 @@ public sealed class EventDetailClient : IEventDetailClient
                 // #4544 — the class's owner takes the money (DEC-094 rule 1), not the venue.
                 tenantId, detail.Owner.ToPayee(), payerClientId, orderId,
                 chargeKopecks, detail.Title, callbackUrl, monobankWebHookUrl, returnUrl,
-                ClientDisplayName: clientDisplayName),
+                ClientDisplayName: clientDisplayName, Provider: provider),
             cancellationToken).ConfigureAwait(false);
     }
 
