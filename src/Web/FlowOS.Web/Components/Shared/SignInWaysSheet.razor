@@ -87,7 +87,9 @@
             </a>
         }
 
-        <a class="ws-row" href="/account/sign-in?method=email&returnUrl=@Uri.EscapeDataString(ReturnUrl)">
+        @* #11167 — on the sign-in page itself this row is a handler, not a navigation: a link to the page the person is on keeps the component, and the second tap after the e-mail sheet was closed is the very same URL, which
+           changes nothing. Everywhere else (a public page's sheet) it stays the link. *@
+        <a class="ws-row" href="/account/sign-in?method=email&returnUrl=@Uri.EscapeDataString(ReturnUrl)" @onclick="OnEmail" @onclick:preventDefault="@OnEmail.HasDelegate">
             <span class="ws-row-ic"><FlowIcon Name="mail" Size="20" Decorative="true" /></span>
             <span class="ws-row-tx">
                 <span class="ws-row-name">E-mail</span>
@@ -138,6 +140,9 @@
     [Parameter, EditorRequired] public string ReturnUrl { get; set; } = "/";
 
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    // Set by the sign-in page, whose own e-mail sheet the «E-mail» row opens in place; unset, the row is the link to the page with ?method=email (#11167).
+    [Parameter] public EventCallback OnEmail { get; set; }
 
     // A media URL ("/media/{key}") of the person's photo; null shows the first letter of the name, as the avatar does everywhere.
     [Parameter] public string? PersonPhotoSrc { get; set; }
