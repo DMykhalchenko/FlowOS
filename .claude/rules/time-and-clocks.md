@@ -22,7 +22,7 @@ DST edge); production code that does cannot be tested at a fixed instant.
 - **A studio-local day or hour:** use `StudioTime` (`src/Web/FlowOS.Web/Scheduling/StudioTime.cs`); do not convert a UTC read
   yourself.
 - **A test:** `var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 20, 9, 0, 0, TimeSpan.Zero));` and
-  `clock.Advance(TimeSpan.FromMinutes(5));` — `FakeTimeProvider` is `Microsoft.Extensions.Time.Testing`. One fixed anchor per
+  `clock.Advance(TimeSpan.FromMinutes(5));` — `FakeTimeProvider` is `Microsoft.Extensions.Time.Testing`, which `tests/Component` does NOT reference: there a test declares its own small clock class (`.claude/rules/learned-tests-and-build.md`). One fixed anchor per
   test class, every other instant as an offset from it.
 - **A value the aggregate stamps itself** (`CreatedAt` from the real clock): assert that it is set
   (`Assert.NotEqual(default, x)`), never that it is later than a date — a date floor fails on a clock set before it.
