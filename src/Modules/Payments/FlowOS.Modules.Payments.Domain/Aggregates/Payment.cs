@@ -725,6 +725,26 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PaymentRefundConfirmed(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, now));
     }
 
+    // #10937 — a refund attempt that was closed as never opened (RefundFailed, an invented presumption: the bank had not seen the link yet) and that the bank then
+    // reports as MADE. The money has left; leaving the row RefundFailed would show the charge still owed and invite a second refund. Only the attempt's own row moves —
+    // whether the charge is now fully refunded stays an application-layer question over the ledger, exactly as for MarkRefundConfirmed.
+    [ExemptFromMoneyTransitionCoverage(
+        "a refund attempt's own money leaving, reported by the bank after the attempt was closed; excluded from money-IN by definition")]
+    public void MarkRefundConfirmedAfterClosure(DateTimeOffset now)
+    {
+        if (Kind is not SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_confirm_requires_refund_kind");
+
+        if (Status is not PaymentStatus.RefundFailed)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        Status = PaymentStatus.Completed;
+        CompletedAt = now;
+        FailureCode = null;
+        FailedAt = null;
+        _events.Add(new PaymentRefundConfirmed(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, now));
+    }
+
     // DEC-069-A (#3419) — the provider EXPLICITLY rejected this refund attempt (never for a timeout or an
     // ambiguous response — ruling #6 keeps an ambiguous attempt Pending for the reconciliation worker).
     // The original charge row is untouched: it stays RefundOwed so a host can retry the attempt.

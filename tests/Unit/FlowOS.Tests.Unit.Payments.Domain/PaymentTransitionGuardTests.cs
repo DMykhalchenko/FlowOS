@@ -85,6 +85,31 @@ public sealed class PaymentTransitionGuardTests
     public void MarkRefundRejected_OnARefundThatAlreadySettled_IsRefused() =>
         AssertInvalidTransition(() => SettledRefund().MarkRefundRejected("provider_declined", Now));
 
+    // #10937 — a refund closed as never opened that the bank then reports as made: the one route from RefundFailed to Completed.
+    [Fact]
+    public void MarkRefundConfirmedAfterClosure_OnARejectedRefund_CompletesItAndForgetsTheFailure()
+    {
+        var refund = RefundAttempt();
+        refund.MarkRefundRejected("terminal.link_never_used", Now);
+        refund.ClearDomainEvents();
+
+        refund.MarkRefundConfirmedAfterClosure(Now);
+
+        Assert.Equal(PaymentStatus.Completed, refund.Status);
+        Assert.Equal(Now, refund.CompletedAt);
+        Assert.Null(refund.FailureCode);
+        Assert.Null(refund.FailedAt);
+        Assert.Single(refund.DomainEvents.OfType<FlowOS.Modules.Payments.Domain.Events.PaymentRefundConfirmed>());
+    }
+
+    [Fact]
+    public void MarkRefundConfirmedAfterClosure_OnARefundThatWasNeverClosed_IsRefused() =>
+        AssertInvalidTransition(() => RefundAttempt().MarkRefundConfirmedAfterClosure(Now));
+
+    [Fact]
+    public void MarkRefundConfirmedAfterClosure_OnARefundThatAlreadySettled_IsRefused() =>
+        AssertInvalidTransition(() => SettledRefund().MarkRefundConfirmedAfterClosure(Now));
+
     [Fact]
     public void InitiatePosRefund_OnARefundThatIsNoLongerPending_IsRefused() =>
         AssertInvalidTransition(() => SettledRefund().InitiatePosRefund(Token, Now));
