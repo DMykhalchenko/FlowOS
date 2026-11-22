@@ -9029,4 +9029,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Membership.Issue.StudentFind" xml:space="preserve">
     <value>Find a student</value>
   </data>
+  <data name="EventStudent.BookingOpensOn" xml:space="preserve">
+    <value>Booking opens {0}</value>
+  </data>
 </root>
