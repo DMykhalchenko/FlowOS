@@ -133,7 +133,6 @@ public sealed class StandStateDoorTests
     [InlineData("Production", "host-first-day", "stand.forbidden_in_production")]
     [InlineData("production", "host-first-day", "stand.forbidden_in_production")]
     [InlineData("Staging", "no-such-state", "stand.state_unknown")]
-    [InlineData("Staging", "host-debts-and-refunds", "stand.state_has_no_data")]
     [InlineData("Staging", "host-reference-syntez", "stand.state_not_resettable")]
     public async Task AResetIsRefusedByName_BeforeAnythingIsRead(string environment, string state, string expected)
     {
@@ -195,7 +194,8 @@ public sealed class StandStateDoorTests
     [Fact]
     public void AStateWithNoDataYet_IsListedWithEmptySpacesAndAccounts_NotWithInventedOnes()
     {
-        var pending = StandCatalog.All.First(s => !s.HasData);
+        // No state of the catalogue is pending any more (every D4a state has its data), so the shape the listing must keep is held on a declared one.
+        var pending = new StandState("declared-not-built", StandRole.Host, "A state declared before its data exists.", [], [], [], [], PendingLayer: 2);
 
         var listing = StandStateListing.Of(pending);
 
