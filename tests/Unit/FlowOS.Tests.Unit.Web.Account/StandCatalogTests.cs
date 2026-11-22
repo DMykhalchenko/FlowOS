@@ -70,7 +70,7 @@ public sealed partial class StandCatalogTests
         }
 
         Assert.Contains(StandCatalog.All, s => s.Name == "host-first-day" && s.HasData);
-        Assert.Equal(5, StandCatalog.All.Count(s => s.PendingLayer is not null));
+        Assert.Equal(4, StandCatalog.All.Count(s => s.PendingLayer is not null));
     }
 
     [Fact]

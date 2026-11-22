@@ -66,6 +66,8 @@ internal static class SeedProfile
             // #3127 — the money path (book on a membership -> present -> seal -> visit drawn) had no
             // seeded data able to execute it. Last, because it needs nothing from the others.
             "demo-membership-consumption",
+            // #11048 (D4a) — a membership that is about to end, for the state «student-membership-ending».
+            "demo-student-membership-ending",
             // #3294 — the free-trial path (priced class + Free-mode trial policy + LiqPay connected) had no
             // seeded tenant able to satisfy even one of its four preconditions. Last, like the one above,
             // because it needs nothing from the others.
