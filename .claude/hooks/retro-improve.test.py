@@ -265,9 +265,43 @@ def run():
             "FLOWOS_GUARD_OFF" not in noise_digest
             and "--no-verify" not in noise_digest.split("`--no-verify` used")[1],
         )
+        # flowos-ops#3061: the PostToolUseFailure log of the session reaches the digest, by command family.
+        fail_dir = Path(tmp, "flowos-tool-failures")
+        fail_dir.mkdir()
+        fail_dir.joinpath("s2.jsonl").write_text(
+            "\n".join(
+                json.dumps(r)
+                for r in (
+                    {"tool": "Bash", "family": "git push", "error": "Exit code 128"},
+                    {"tool": "Bash", "family": "git push", "error": "Exit code 128"},
+                    {
+                        "tool": "Bash",
+                        "family": "dotnet test",
+                        "error": f"Exit code 1 token={secret}",
+                    },
+                )
+            )
+            + "\n",
+            encoding="utf-8",
+        )
         call("--worker", {"session_id": "s2", "transcript_path": rich})
         digests = list(project_state().glob("*/s2/digest.md"))
         digest = digests[0].read_text(encoding="utf-8") if digests else ""
+        check(
+            "the digest carries the tool failures by command, commonest first",
+            "## Tool failures by command" in digest
+            and "- 2× Bash/git push — Exit code 128" in digest
+            and "- 1× Bash/dotnet test" in digest,
+        )
+        check(
+            "a session with no failure log says none, and the secret in a logged error is scrubbed",
+            secret not in digest
+            and "- none"
+            in next(project_state().glob("*/s5/digest.md"))
+            .read_text(encoding="utf-8")
+            .split("## Tool failures by command")[1]
+            .split("##")[0],
+        )
         check(
             "the digest lists an error that repeated, with its count",
             "3× PreToolUse:Bash hook error" in digest,
