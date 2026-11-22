@@ -66,6 +66,7 @@ file sealed class FakePaymentRepository : IPaymentRepository
             .Where(p => p.Status == PaymentStatus.Failed && p.FailureLapsedAt is null
                      && p.FailedAt is not null && p.FailedAt < failedBefore)
             .OrderBy(p => p.FailedAt).Take(take).ToList());
+    public Task<Payment?> FindUnconfirmedRefundOfAsync(TenantId tenantId, PaymentId originalId, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store
             .Where(p => p.Kind is SettlementKind.Refund && p.Status is PaymentStatus.Pending && p.CreatedAt < createdBefore)

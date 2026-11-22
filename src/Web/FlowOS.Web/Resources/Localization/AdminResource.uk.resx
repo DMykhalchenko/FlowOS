@@ -10234,4 +10234,28 @@
   <data name="MyPayments.UseFor" xml:space="preserve">
     <value>1 заняття з вашого абонемента</value>
   </data>
+  <data name="Payments.UnconfirmedRefund.Title" xml:space="preserve">
+    <value>Повернення не підтверджено</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.Attempt" xml:space="preserve">
+    <value>Спробу зроблено</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.AttemptToday" xml:space="preserve">
+    <value>сьогодні, {0}</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.AttemptYesterday" xml:space="preserve">
+    <value>вчора, {0}</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.Note" xml:space="preserve">
+    <value>LiqPay не підтвердив повернення. Перевірте в {0}.</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.NoteLink" xml:space="preserve">
+    <value>кабінеті LiqPay</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.KeyMade" xml:space="preserve">
+    <value>Повернення пройшло</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.KeyNotMade" xml:space="preserve">
+    <value>Не пройшло</value>
+  </data>
 </root>

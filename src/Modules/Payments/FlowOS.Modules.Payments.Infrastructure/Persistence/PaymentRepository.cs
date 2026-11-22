@@ -174,10 +174,18 @@ public sealed class PaymentRepository : IPaymentRepository
             // it, so it warned «no refund provider» for it every tick. Since the expiry sweep stopped touching refund attempts (H3) that warning would repeat for
             // as long as the attempt stays Pending, and the row would sit at the head of this oldest-first batch.
             .Where(p => p.Kind == SettlementKind.Refund && p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore
-                     && p.Provider != PaymentProvider.MonobankTerminal)
+                     && p.Provider != PaymentProvider.MonobankTerminal
+                     // #10937 layer 7 — an attempt flagged unconfirmed is the host's to settle; the sweep no longer asks.
+                     && p.RefundUnconfirmedAt == null)
             .OrderBy(p => p.CreatedAt)
             .Take(take)
             .ToListAsync(cancellationToken);
+
+    public Task<Payment?> FindUnconfirmedRefundOfAsync(TenantId tenantId, PaymentId originalId, CancellationToken cancellationToken)
+        => _db.Payments.FirstOrDefaultAsync(
+            p => p.TenantId == tenantId && p.Kind == SettlementKind.Refund && p.RefundOfPaymentId == originalId
+                 && p.Status == PaymentStatus.Pending && p.RefundUnconfirmedAt != null,
+            cancellationToken);
 
     public async Task<IReadOnlyList<Payment>> GetStuckMonobankInvoicesAsync(
         DateTimeOffset createdBefore, DateTimeOffset createdNotBefore, int take, CancellationToken cancellationToken)

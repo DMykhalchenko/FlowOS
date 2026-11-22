@@ -108,6 +108,7 @@ public sealed class ActionItemsClient : IActionItemsClient
 
         var overSettledOf = await ResolveOverSettledAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var mergeDuplicateRefunds = await ResolveMergeDuplicateRefundsAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var unconfirmedRefunds = await ResolveUnconfirmedRefundsAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var slotOf = await ResolveSlotsAsync(sp, items, overSettledOf, cancellationToken).ConfigureAwait(false);
         var titles = await sp.GetRequiredService<IScheduleSlotTitleLookup>()
             .GetTitlesAsync([.. slotOf.Values.Distinct().Select(id => new ScheduleSlotId(id))], cancellationToken)
@@ -138,6 +139,18 @@ public sealed class ActionItemsClient : IActionItemsClient
             // #7486 layer 8d — the one refund item that follows «Повернути одну» says where the money came from.
             if (mergeDuplicateRefunds.Contains(item.Id))
                 return row with { Note = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()["Actual.Actions.MergeDuplicate"].Value };
+
+            // #10937 layer 7 (board ActualHostRefundUnconfirmed) — a refund the provider could not confirm: the same row, now «Ім'я · повернення не підтверджено» with the pill «Перевірити»; its sheet is the host's choice.
+            if (unconfirmedRefunds.TryGetValue(item.Id, out var unconfirmedPayer))
+            {
+                var shared = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+                var unconfirmed = shared["Actual.Actions.RefundUnconfirmed"].Value;
+                return row with
+                {
+                    Pill = shared["Actual.Actions.Verb.Check"].Value,
+                    Note = string.IsNullOrWhiteSpace(unconfirmedPayer) ? unconfirmed : $"{unconfirmedPayer} · {unconfirmed}",
+                };
+            }
 
             if (item.Type is ActionItemType.OverSettled or ActionItemType.MergeDoublePaid)
             {
@@ -491,6 +504,28 @@ public sealed class ActionItemsClient : IActionItemsClient
             var payment = await payments.FindAsync(new PaymentId(item.SubjectId), new TenantId(item.TenantId!.Value), cancellationToken).ConfigureAwait(false);
             if (payment?.RefundReason == RefundOwedReason.MergeDuplicate)
                 result.Add(item.Id);
+        }
+
+        return result;
+    }
+
+    // #10937 layer 7 — the refund items whose payment has a refund attempt the provider could not confirm (and the name of its client). Refund items are few, so one read each.
+    private static async Task<Dictionary<Guid, string?>> ResolveUnconfirmedRefundsAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var refunds = items.Where(i => i is { Type: ActionItemType.RefundOwed, SubjectKind: ActionItemSubjectKind.Payment, TenantId: not null }).ToList();
+        var result = new Dictionary<Guid, string?>();
+        if (refunds.Count == 0)
+            return result;
+
+        var payments = sp.GetRequiredService<IPaymentRepository>();
+        foreach (var item in refunds)
+        {
+            var tenant = new TenantId(item.TenantId!.Value);
+            var original = new PaymentId(item.SubjectId);
+            if (await payments.FindUnconfirmedRefundOfAsync(tenant, original, cancellationToken).ConfigureAwait(false) is null)
+                continue;
+
+            result[item.Id] = (await payments.FindAsync(original, tenant, cancellationToken).ConfigureAwait(false))?.ClientDisplayName;
         }
 
         return result;

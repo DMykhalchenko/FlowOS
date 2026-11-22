@@ -11,7 +11,9 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // provider's status endpoint, applying the same transitions SettleRefundHandler would have applied inline.
 // `Grace` is passed in for the same reason ExpireStalePaymentsCommand's `Ttl` is: the domain has no opinion
 // on how soon a provider settles an ambiguous call.
-public sealed record ReconcileStuckRefundsCommand(DateTimeOffset Now, TimeSpan Grace, int BatchSize = 200);
+// #10937 layer 7 — `UnconfirmedAfter`: how long the provider may keep answering «unknown» before the attempt is flagged for the host and the sweep stops asking (a platform-wide
+// configuration value, one key for every studio, passed in like Grace). Null never flags, which is what a caller that does not configure it keeps.
+public sealed record ReconcileStuckRefundsCommand(DateTimeOffset Now, TimeSpan Grace, int BatchSize = 200, TimeSpan? UnconfirmedAfter = null);
 
 public sealed class ReconcileStuckRefundsHandler
 {
@@ -174,6 +176,12 @@ public sealed class ReconcileStuckRefundsHandler
                     + "the provider cannot confirm it; it stays Pending, is retried by every sweep, and holds the order's pending-refund slot "
                     + "until the provider answers or the host settles it by hand.",
                     attempt.Id, attempt.OrderId, attempt.Provider);
+
+                // #10937 layer 7 — «Unknown» for as long as the studio allows is no longer waited out: the attempt is flagged, the host's row asks them to check the provider's cabinet, and the
+                // sweep stops asking (the filter reads the flag). The attempt stays Pending and keeps the order's refund slot, because the money may already have left.
+                if (command.UnconfirmedAfter is { } unconfirmedAfter && command.Now - attempt.CreatedAt >= unconfirmedAfter)
+                    await FlagUnconfirmedAsync(attempt, command.Now, cancellationToken).ConfigureAwait(false);
+
                 continue;
             }
 
@@ -182,6 +190,24 @@ public sealed class ReconcileStuckRefundsHandler
         }
 
         return resolved;
+    }
+
+    private async Task FlagUnconfirmedAsync(Payment attempt, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        attempt.MarkRefundUnconfirmed(now);
+
+        // A lost race means a webhook or the host's own action moved the row: nothing to flag, the next sweep reads its new state.
+        if (!await _payments.TrySaveConcurrentlyAsync(attempt, cancellationToken).ConfigureAwait(false))
+        {
+            _logger.LogInformation(
+                "Refund attempt {PaymentId} (order {OrderId}, tenant {TenantId}) changed while it was being flagged as unconfirmed; left for the next sweep.",
+                attempt.Id, attempt.OrderId, attempt.TenantId.Value);
+            return;
+        }
+
+        _logger.LogWarning(
+            "Refund attempt {PaymentId} (original {OriginalId}, order {OrderId}, tenant {TenantId}, rail {Rail}) was not confirmed by the provider within the configured time: flagged for the host, no longer asked about.",
+            attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, attempt.TenantId.Value, attempt.Provider);
     }
 
     /// <returns>true when this call (first attempt or one retry) committed the outcome.</returns>

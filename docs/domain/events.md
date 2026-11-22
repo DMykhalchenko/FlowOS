@@ -888,6 +888,15 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: guarded by `IsSettleable` — a non-settleable row throws rather than re-raising
 
+### PaymentRefundUnconfirmed
+- Classification: Domain Event
+- Description: A refund attempt the provider could not confirm for the time the studio configured (`Payments:Refunds:UnconfirmedAfterHours`, 24 h by default; LiqPay answers «unknown» to most) is flagged for the host, and the status sweep stops asking about it (#10937 layer 7, owner 22.11). Raised on the Refund-kind row itself; the row stays `Pending` and keeps the order's refund slot, because the money may already have left, and the original charge stays `RefundOwed`. The host then chooses «Повернення пройшло» (`PaymentRefundConfirmed`, attested by a person) or «Не пройшло» (`PaymentRefundRejected`, code `refund.host_reported_not_made`).
+- Producer Context: Payments
+- Consumer Contexts: none. Justified absence: the host's «Потребує дії» row for the owed refund already exists and is only re-read as «повернення не підтверджено» (`RefundUnconfirmedAt` on the attempt, `ActionItemsClient`), so nothing needs to react to the flag itself; the two outcomes above close the row through the existing handlers.
+- Required Data: TenantId, PaymentId, OrderId, RefundOfPaymentId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: `MarkRefundUnconfirmed` is idempotent and keeps the first flag's time, so a repeat sweep raises no second event
+
 ### PaymentExpired
 - Classification: Domain Event
 - Description: A payment stayed Pending past the expiry TTL with no callback, and is presumed abandoned (#3417, INV-PAY-016). Not a statement that the charge failed — the provider was never heard from. A late callback still settles the row, so a consumer must not treat this as final.

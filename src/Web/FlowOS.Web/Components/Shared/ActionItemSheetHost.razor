@@ -19,7 +19,7 @@
             break;
         case ActionItemSheetKind.RefundOwed when Pane == ActionItemSheetPane.Sheet && row.Item.TenantId is { } refundTenant:
             @* Bug #10301 (board RefundSheet) — a refund owed after a cancelled class: the payments cell's «Повернути кошти?» sheet, opened from the row. *@
-            <RefundOwedSheet TenantId="refundTenant" PaymentId="row.Item.SubjectId" OnClose="OnClose" OnSettled="@(() => OnResolved.InvokeAsync(row))" />
+            <RefundOwedSheet TenantId="refundTenant" PaymentId="row.Item.SubjectId" OnClose="OnClose" OnSettled="@(() => OnResolved.InvokeAsync(row))" OnReopened="@(async () => { await OnClose.InvokeAsync(); await OnChanged.InvokeAsync(); })" />
             break;
         case ActionItemSheetKind.OverSettled when Pane == ActionItemSheetPane.Sheet && row.Item.TenantId is { } overSettledTenant:
             @* #10937 H6 (board ActualHostOverpaid) — an order the studio settled twice: the payments cell's own CreditDetail, «Записати повернення». The row names the order only by id, so the sheet loads its credit. *@
@@ -70,6 +70,9 @@
     /// The sheet's one question was answered (an address saved, an invitation answered, a request confirmed, an unpaid booking dismissed). The item closes through the outbox a
     /// moment AFTER, so the page takes the row off its list now rather than reading again.
     [Parameter] public EventCallback<ActionItemRow> OnResolved { get; set; }
+
+    /// The sheet changed what the item is without closing it (an unconfirmed refund said «Не пройшло»: the item stays as a plain «Повернути»): the page reads its list again.
+    [Parameter] public EventCallback OnChanged { get; set; }
 
     /// «Прийняти оплату» on an unpaid booking: the page hands over to the class at its pay step.
     [Parameter] public EventCallback<ActionItemRow> OnAcceptPayment { get; set; }

@@ -42,6 +42,23 @@ public sealed class RefundOwedSheetTests : FlowOSTestContext
         Assert.Single(Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys!); // the refund key of the sheet's own dock (#10944)
     }
 
+    // #10937 layer 7 (boards RefundUnconfirmed, DeskRefundUnconfirmed) — the same row, once its attempt is flagged, opens the host's choice instead of the refund key.
+    [Fact]
+    public void APaymentWhoseRefundAttemptIsUnconfirmed_ShowsTheHostsChoice_NotTheRefundSheet()
+    {
+        var payment = Payment("RefundOwed");
+        var attempt = Payment("Pending") with { Id = Guid.NewGuid(), Kind = "Refund" };
+        var client = Substitute.For<IHostPaymentClient>();
+        client.GetStatusAsync(TenantGuid, payment.Id, Arg.Any<CancellationToken>()).Returns(payment);
+        client.GetUnconfirmedRefundAsync(TenantGuid, payment.Id, Arg.Any<CancellationToken>()).Returns(attempt);
+
+        var cut = RenderSheet(client, payment.Id);
+
+        Assert.Empty(cut.FindAll(".rs-body"));
+        Assert.Single(cut.FindAll(".urs-body"));
+        Assert.Equal(2, Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys!.Count);
+    }
+
     [Theory]
     [InlineData("Refunded")]
     [InlineData("Completed")]

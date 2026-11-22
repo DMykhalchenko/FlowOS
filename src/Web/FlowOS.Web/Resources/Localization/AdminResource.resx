@@ -10234,4 +10234,28 @@
   <data name="MyPayments.UseFor" xml:space="preserve">
     <value>1 class from your membership</value>
   </data>
+  <data name="Payments.UnconfirmedRefund.Title" xml:space="preserve">
+    <value>Refund not confirmed</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.Attempt" xml:space="preserve">
+    <value>Attempt made</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.AttemptToday" xml:space="preserve">
+    <value>today, {0}</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.AttemptYesterday" xml:space="preserve">
+    <value>yesterday, {0}</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.Note" xml:space="preserve">
+    <value>LiqPay did not confirm the refund. Check in {0}.</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.NoteLink" xml:space="preserve">
+    <value>the LiqPay cabinet</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.KeyMade" xml:space="preserve">
+    <value>Refund went through</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.KeyNotMade" xml:space="preserve">
+    <value>Did not go through</value>
+  </data>
 </root>

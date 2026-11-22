@@ -251,6 +251,7 @@ public sealed class PaymentsDbContext : DbContext
              .HasColumnName("refund_of_payment_id");
             b.Property(p => p.RefundSourceKind).HasColumnName("refund_source");
             b.Property(p => p.RefundActorId).HasColumnName("refund_actor_id").HasMaxLength(128);
+            b.Property(p => p.RefundUnconfirmedAt).HasColumnName("refund_unconfirmed_at");
             b.Property(p => p.RefundProviderTransactionReference).HasColumnName("refund_provider_transaction_reference").HasMaxLength(256);
             b.Ignore(p => p.DomainEvents);
 
