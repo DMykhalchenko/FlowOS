@@ -122,7 +122,7 @@ A **stand state** is what a person walks to check one thing: a named unit with a
 |---|---|---|
 | host | `host-first-day`, `host-filling`, `host-membership-consumption`, `host-trial-class`, `host-clients`, `host-learning-plans`, `host-collaborations`, `host-bookable-stand`, `host-studios-with-schedule`, `host-reference-syntez`, `host-content-hub` | `host-evening-with-a-full-room`, `host-debts-and-refunds` |
 | teacher | `teacher-activation`, `teacher-pre-host`, `teacher-solo-regular-cycle`, `teacher-rents-a-room` | |
-| student | `student-new`, `student-returning`, `student-membership-ending` | `student-debt`, `student-google-sign-in-without-a-phone` |
+| student | `student-new`, `student-returning`, `student-membership-ending`, `student-debt` | `student-google-sign-in-without-a-phone` |
 | stand | `stand-verification`, `stand-mockups`, `stand-help-capture` | |
 
 `demo-synthetic-phones` belongs to no state: it confirms the synthetic phone of every account the others made. `verification-stand-relations` (state `stand-verification`) is registered but selected by no profile today, so a boot never runs it (FlowOS#10657); `StandCatalog.InNoProfile` names it and the guard holds that list true.
