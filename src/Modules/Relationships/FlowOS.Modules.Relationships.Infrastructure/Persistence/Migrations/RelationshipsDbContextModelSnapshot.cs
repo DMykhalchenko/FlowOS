@@ -446,9 +446,17 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("share_contact_email");
 
+                    b.Property<bool>("ShareContactEmailWithSpaces")
+                        .HasColumnType("boolean")
+                        .HasColumnName("share_contact_email_with_spaces");
+
                     b.Property<bool>("ShareContactPhone")
                         .HasColumnType("boolean")
                         .HasColumnName("share_contact_phone");
+
+                    b.Property<bool>("ShareContactPhoneWithSpaces")
+                        .HasColumnType("boolean")
+                        .HasColumnName("share_contact_phone_with_spaces");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")

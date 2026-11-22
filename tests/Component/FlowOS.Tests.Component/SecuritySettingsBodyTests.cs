@@ -681,6 +681,25 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
+    public void WithTheSpaceFlagOn_TheSwitchSpeaksForTeachersAndSpaces()
+    {
+        WireUp(UserWithPhone(), []);
+        Services.AddSingleton<IContactSharingClient>(new FakeContactSharing(new ContactSharingDto(true, true, true)));
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountSpaceContactSharing));
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".sec-share");
+            Assert.Equal(2, rows.Count);
+            Assert.All(rows, r => Assert.Equal("Show to teachers and spaces", r.QuerySelector(".sec-share-title")!.TextContent.Trim()));
+            Assert.All(rows, r => Assert.Equal("Show to teachers and spaces", r.QuerySelector("button[role=switch]")!.GetAttribute("aria-label")));
+        });
+    }
+
+    [Fact]
     public void AChannelTheAccountLacks_ShowsNoSwitch()
     {
         var user = UserWithoutPhone();

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
@@ -22,8 +23,17 @@ public interface IContactSharingClient
 public sealed class ContactSharingClient : IContactSharingClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IReleaseFlagGate _release;
 
-    public ContactSharingClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+    public ContactSharingClient(IServiceScopeFactory scopeFactory, IReleaseFlagGate release)
+    {
+        _scopeFactory = scopeFactory;
+        _release = release;
+    }
+
+    // D52-V1: with the flag on the one switch speaks for teachers AND spaces. It reads ON while either is on, so an old account whose teacher choice stayed off but whose spaces read
+    // on does not look closed while a space is reading it; switching it writes both. With the flag off nothing about the spaces is read or written.
+    private bool WithSpaces => _release.IsEnabled(ReleaseFlags.AccountSpaceContactSharing);
 
     public async Task<ContactSharingDto> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
@@ -32,13 +42,15 @@ public sealed class ContactSharingClient : IContactSharingClient
             .HandleAsync(new GetStudentProfileQuery(actorId), cancellationToken).ConfigureAwait(false);
         return profile is null
             ? new ContactSharingDto(false, false, false)
-            : new ContactSharingDto(true, profile.ShareContactPhone, profile.ShareContactEmail);
+            : WithSpaces
+                ? new ContactSharingDto(true, profile.ShareContactPhone || profile.ShareContactPhoneWithSpaces, profile.ShareContactEmail || profile.ShareContactEmailWithSpaces)
+                : new ContactSharingDto(true, profile.ShareContactPhone, profile.ShareContactEmail);
     }
 
     public async Task SetAsync(PlatformActorId actorId, TeacherContactDisclosureKind channel, bool shared, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<SetStudentContactSharingHandler>()
-            .HandleAsync(new SetStudentContactSharingCommand(actorId, channel, shared), cancellationToken).ConfigureAwait(false);
+            .HandleAsync(new SetStudentContactSharingCommand(actorId, channel, shared, WithSpaces), cancellationToken).ConfigureAwait(false);
     }
 }

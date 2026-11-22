@@ -23,8 +23,10 @@ public sealed record ClientDto(
     // DEC-277 D27-S1 — how the person came onto the list; null when it was not recorded (a row from before the field).
     string? Origin = null,
     // DEC-282 item 5 (D28-K9) — the phone was typed without a code and nothing proved it; the host's card says so.
-    bool IsPhoneUnconfirmed = false)
+    bool IsPhoneUnconfirmed = false,
+    // D52-V1 — the phone was copied from the person's account (and follows it); a number the space typed itself is its own data whatever the student shares.
+    bool PhoneFromAccount = false)
 {
     public static ClientDto From(Client c) =>
-        new(c.Id.Value, c.FirstName, c.LastName, c.Email, c.Phone, c.Status.ToString(), c.GdprConsentGiven, c.IsErased, c.PrivateNote, c.LinkedActorId?.Value, c.RelationshipStartedAt, c.Origin?.ToString(), c.IsPhoneUnconfirmed);
+        new(c.Id.Value, c.FirstName, c.LastName, c.Email, c.Phone, c.Status.ToString(), c.GdprConsentGiven, c.IsErased, c.PrivateNote, c.LinkedActorId?.Value, c.RelationshipStartedAt, c.Origin?.ToString(), c.IsPhoneUnconfirmed, c.PhoneFromAccount);
 }

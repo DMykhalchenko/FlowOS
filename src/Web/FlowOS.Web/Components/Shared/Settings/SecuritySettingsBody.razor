@@ -21,6 +21,7 @@
 @inject FlowOS.Web.Telegram.IPlatformTelegramVerificationClient PhoneVerification
 @inject NavigationManager Nav
 @inject FlowOS.Web.Student.IContactSharingClient ContactSharing
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject FlowOS.Web.Components.ShellGateState ShellGate
 
 @* #5153 — the key gate owes the person an explanation, and it goes FIRST because it is the reason
@@ -641,6 +642,11 @@
             passkey.IsBackedUp ? "SecuritySettings.PasskeySynced" : "SecuritySettings.PasskeyThisDevice",
             passkey.CreatedAt.ToString("yyyy-MM-dd")].Value;
 
+    // D52-V1: behind the flag the one switch also speaks for the spaces where the person trains.
+    private string ShareLabel => Localizer[ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountSpaceContactSharing)
+        ? "SecuritySettings.ShowToTeachersAndSpaces"
+        : "SecuritySettings.ShowToTeachers"].Value;
+
     // A channel the account does not have shows no switch (DEC-391 item 4), and neither does a person with no student profile:
     // there is nobody to show it to. The value stays the account's; this holds only the choice.
     private RenderFragment ShareRow(TeacherContactDisclosureKind channel, bool shared, string? value) =>
@@ -648,8 +654,8 @@
             @if (_sharing.HasProfile && !string.IsNullOrWhiteSpace(value))
             {
                 <div class="sec-share" data-channel="@channel">
-                    <span class="sec-share-title">@Localizer["SecuritySettings.ShowToTeachers"]</span>
-                    <FlowSwitch Checked="shared" aria-label="@Localizer["SecuritySettings.ShowToTeachers"]" Disabled="_shareBusy" OnToggle="() => ToggleShareAsync(channel, shared)" />
+                    <span class="sec-share-title">@ShareLabel</span>
+                    <FlowSwitch Checked="shared" aria-label="@ShareLabel" Disabled="_shareBusy" OnToggle="() => ToggleShareAsync(channel, shared)" />
                 </div>
                 @if (!string.IsNullOrEmpty(_shareError))
                 {

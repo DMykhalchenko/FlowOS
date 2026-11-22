@@ -25,6 +25,12 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
     public bool ShareContactPhone { get; private set; }
     public bool ShareContactEmail { get; private set; }
 
+    // D52-V1 (#11042) — the same switch speaks for the SPACES where the person trains: a space reads the account's contact under these two, with no edge. On for every profile
+    // (a space already saw the phone from its record, DEC-032, so nothing is taken away); the e-mail starts off for a profile that existed before, because no space ever saw it.
+    // Separate from the teacher flags because DEC-391 item 5 keeps an old account's teacher choice as it was. Behind Release.Account.SpaceContactSharing; with it off nothing reads them.
+    public bool ShareContactPhoneWithSpaces { get; private set; }
+    public bool ShareContactEmailWithSpaces { get; private set; }
+
     // Source for derived practice-time ("практикує N років") on the hero — set once at creation.
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
@@ -53,6 +59,8 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
         {
             ShareContactPhone = true,
             ShareContactEmail = true,
+            ShareContactPhoneWithSpaces = true,
+            ShareContactEmailWithSpaces = true,
         };
         profile.CreatedAtUtc = DateTimeOffset.UtcNow;
         profile.AddDomainEvent(new StudentProfileProvisioned(actorId, profile.Id, name, DateTimeOffset.UtcNow));
@@ -112,25 +120,29 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
         AddDomainEvent(new StudentLocationSet(ActorId, Id, location.City, DateTimeOffset.UtcNow));
     }
 
-    // DEC-391 — one switch per channel beside the phone / e-mail in «Безпека». Idempotent, and raises the event only when the
-    // stored value changes. The per-teacher override (TeacherStudentEdge) can only narrow what this allows, never widen it.
-    public void SetContactShared(TeacherContactDisclosureKind channel, bool shared, DateTimeOffset now)
+    // DEC-391 — one switch per channel beside the phone / e-mail in «Безпека». Idempotent, and raises the event only when a stored value changes. The per-teacher override
+    // (TeacherStudentEdge) can only narrow what this allows, never widen it. D52-V1: with withSpaces the same choice is written to the spaces' flag of that channel too — the one switch.
+    public void SetContactShared(TeacherContactDisclosureKind channel, bool shared, DateTimeOffset now, bool withSpaces = false)
     {
+        bool changed;
         switch (channel)
         {
             case TeacherContactDisclosureKind.Phone:
-                if (ShareContactPhone == shared) return;
+                changed = ShareContactPhone != shared || (withSpaces && ShareContactPhoneWithSpaces != shared);
                 ShareContactPhone = shared;
+                if (withSpaces) ShareContactPhoneWithSpaces = shared;
                 break;
             case TeacherContactDisclosureKind.Email:
-                if (ShareContactEmail == shared) return;
+                changed = ShareContactEmail != shared || (withSpaces && ShareContactEmailWithSpaces != shared);
                 ShareContactEmail = shared;
+                if (withSpaces) ShareContactEmailWithSpaces = shared;
                 break;
             default:
                 throw new InvalidOperationException("student.teacher_contact_kind_invalid");
         }
 
-        AddDomainEvent(new StudentContactSharingSet(ActorId, Id, channel, shared, now));
+        if (changed)
+            AddDomainEvent(new StudentContactSharingSet(ActorId, Id, channel, shared, now));
     }
 
     public void Suspend(string reasonCode)

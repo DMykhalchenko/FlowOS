@@ -12369,3 +12369,22 @@ broken one (#4788).
   7. **Not in this change:** a teacher's package (DEC-417) — its late-cancel rule follows by the same event when the sale surface exists; the studio setting «3 години» for Синтез.
 - Impacted Docs: `docs/domain/aggregates.md` (Membership), `docs/domain/invariants.md` (INV-MEM-018).
 - Next Action: none for the rule; the studio's cancellation window is set in the studio's settings.
+
+## DEC-421
+- Title: One switch in «Безпека» shows a person's contact to teachers and to spaces; for spaces it starts on (D52-V1, #11042)
+- Status: PROPOSED — for the owner to ratify. Items 1–3 are the owner's rulings of 2026-11-20 (`decisions-D52-owner-chat.md` D52-V1: «а — да»; spaces start on, «да»); items 4–7 are the author's reading and each is a question to the owner.
+- Owner: Danylo
+- Related: #11042, #11044, DEC-032, DEC-153, DEC-283, DEC-391
+- Refines: DEC-391 (items 1–4: the switch covers spaces too; item 5 stays for teachers only); DEC-032 (a space reads the account contact the student shares, not only the phone its record carries).
+- Decision:
+  1. **One switch per channel.** The switch beside the phone and the e-mail in «Безпека» reads «Показувати викладачам і просторам» and is one choice: it covers a teacher with an open link and a space where the person has a linked client.
+  2. **A space reads what a teacher reads** — the account's phone and e-mail, read when shown — under the student's choice. Its right is that the viewer owns or administers the space (`ISpaceAuthority`) and the person is a linked client of it (DEC-032); a space holds no `TeacherStudentEdge`.
+  3. **For spaces the switch starts on**, for new and existing accounts: a space already saw the phone from its record, so nothing is taken away, and the person can switch it off. Item 5 of DEC-391 («existing accounts as they are») concerns teachers only. On screen the switch reads ON while either the teacher or the space flag is on, so an old account whose teacher choice stayed off is not shown closed while a space reads it; switching it writes both.
+  4. **A number the space typed itself stays the space's own data** whatever the switch says (DEC-032); a number copied from the account (`Client.PhoneFromAccount`) follows the switch. `[open: owner]`
+  5. **The e-mail starts off for existing accounts, on for new ones:** no space ever read an e-mail, so on-for-everyone would widen a disclosure the person never made (DEC-391 item 6 records that risk). `[open: owner]`
+  6. **Storage:** `StudentProfile` holds a space flag per channel (`ShareContactPhoneWithSpaces`, `ShareContactEmailWithSpaces`) beside the teacher flags; a profile carries no `TenantId` (anti-capture), and the space's right is derived from the person's own linked client, never stored on the profile. A person with no student profile reads to a space as before: the record's phone, no e-mail.
+  7. **No audit row for a space read in this layer.** The teacher path is audited by DEC-153 item 3; a space read would need a new subject kind in Compliance `ContactDisclosure` and its own DEC line. `[open: owner]`
+- Delivery: behind the default-off release flag `Release.Account.SpaceContactSharing` (removal-by 2027-02-28). Flag off: the label «Показувати викладачам», the switch writes the teacher flags only, and a space card reads the record's phone as #11044 left it.
+- Fix recorded: the «контакт не розкрито» of a studio client (a teacher's edge asked of a space owner) was closed by #11044; item 2 replaces its record-phone rule when the flag is on.
+- Impacted Docs: `docs/process/feature-flags.md`, `docs/ui/pages/me/settings/spec.md`, the help article of the path with the last layer.
+- Next Action: layers 2–4 of #11042 (the booking line, «Попросити контакти», the one-time offer).

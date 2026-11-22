@@ -7572,6 +7572,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="SecuritySettings.ShowToTeachers" xml:space="preserve">
     <value>Show to teachers</value>
   </data>
+  <data name="SecuritySettings.ShowToTeachersAndSpaces" xml:space="preserve">
+    <value>Show to teachers and spaces</value>
+  </data>
   <data name="SecuritySettings.ShareFailed" xml:space="preserve">
     <value>Could not save. Try again.</value>
   </data>

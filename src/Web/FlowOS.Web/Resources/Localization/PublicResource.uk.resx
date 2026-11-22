@@ -7575,6 +7575,9 @@
   <data name="SecuritySettings.ShowToTeachers" xml:space="preserve">
     <value>Показувати викладачам</value>
   </data>
+  <data name="SecuritySettings.ShowToTeachersAndSpaces" xml:space="preserve">
+    <value>Показувати викладачам і просторам</value>
+  </data>
   <data name="SecuritySettings.ShareFailed" xml:space="preserve">
     <value>Не вдалося зберегти. Спробуйте ще раз.</value>
   </data>
