@@ -97,6 +97,10 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // every non-POS payment.
     public PosOperationToken? PosOperationToken { get; private set; }
 
+    // #11072 — the trailing digits of the card the provider says it charged, as far as the provider discloses them (monobank: four; LiqPay's sender_card_mask2: two).
+    // Set once, when the provider confirms the charge; null for a cash, terminal-by-staff, membership or old row. Never logged and never longer than four digits.
+    public string? CardLastDigits { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 
@@ -357,6 +361,21 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         CallbackData = callbackData;
         CompletedAt = now;
         _events.Add(new PaymentCompleted(TenantId, Id, ProviderOrderRef, now));
+    }
+
+    [ExemptFromMoneyTransitionCoverage("records a display fact of an already settled charge; it neither settles nor abandons money")]
+    public void RecordCardLastDigits(string? digits)
+    {
+        if (Kind is SettlementKind.Refund || CardLastDigits is not null)
+            return;
+
+        if (Status is not (PaymentStatus.Completed or PaymentStatus.RefundOwed))
+            return;
+
+        if (digits is not { Length: >= 2 and <= 4 } || !digits.All(char.IsAsciiDigit))
+            return;
+
+        CardLastDigits = digits;
     }
 
     [EndsWithoutMoney(typeof(PaymentFailed))]

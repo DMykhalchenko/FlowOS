@@ -98,12 +98,15 @@ public static class MonobankInvoiceStatus
                 if (payment.Status is PaymentStatus.Failed)
                 {
                     // #10908 — inside the failure grace window it is an ordinary success (Completed); only after the lapse is it RefundOwed.
-                    return payment.MarkCompletedByMonobankAfterFailure(evidence, now)
+                    var inGrace = payment.MarkCompletedByMonobankAfterFailure(evidence, now);
+                    payment.RecordCardLastDigits(CardLastDigits.FromMonobankBody(evidence));
+                    return inGrace
                         ? MonobankStatusOutcome.Completed
                         : MonobankStatusOutcome.SettledAfterFailure;
                 }
 
                 payment.MarkCompletedByMonobank(evidence, now);
+                payment.RecordCardLastDigits(CardLastDigits.FromMonobankBody(evidence));
                 return MonobankStatusOutcome.Completed;
 
             // EXPIRED IS NOT A REFUSAL, and it does not share the branch below (owner ruling on #5053).

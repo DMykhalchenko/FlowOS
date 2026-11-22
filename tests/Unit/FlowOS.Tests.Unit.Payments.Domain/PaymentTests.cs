@@ -36,6 +36,61 @@ public sealed class PaymentTests
         Assert.Single(p.DomainEvents.OfType<PaymentCompleted>());
     }
 
+    // #11072 — the trailing digits of the card the provider confirmed: set once on a settled charge, never on anything else.
+    [Fact]
+    public void RecordCardLastDigits_OnACompletedPayment_KeepsThem()
+    {
+        var p = Pending();
+        p.MarkCompleted("callback_data", Now);
+
+        p.RecordCardLastDigits("4417");
+
+        Assert.Equal("4417", p.CardLastDigits);
+    }
+
+    [Fact]
+    public void RecordCardLastDigits_IsSetOnceAndNeverOverwritten()
+    {
+        var p = Pending();
+        p.MarkCompleted("callback_data", Now);
+        p.RecordCardLastDigits("4417");
+
+        p.RecordCardLastDigits("0001");
+
+        Assert.Equal("4417", p.CardLastDigits);
+    }
+
+    [Fact]
+    public void RecordCardLastDigits_OnAPaymentThatIsNotSettled_KeepsNothing()
+    {
+        var pending = Pending();
+        var failed = Pending();
+        failed.MarkFailed("payment.provider_failed", "callback_data", Now);
+
+        pending.RecordCardLastDigits("4417");
+        failed.RecordCardLastDigits("4417");
+
+        Assert.Null(pending.CardLastDigits);
+        Assert.Null(failed.CardLastDigits);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("7")]
+    [InlineData("12345")]
+    [InlineData("44*7")]
+    [InlineData("44 7")]
+    public void RecordCardLastDigits_WithSomethingThatIsNotTwoToFourDigits_KeepsNothing(string? digits)
+    {
+        var p = Pending();
+        p.MarkCompleted("callback_data", Now);
+
+        p.RecordCardLastDigits(digits);
+
+        Assert.Null(p.CardLastDigits);
+    }
+
     [Fact]
     public void MarkCompleted_FromCompleted_Throws()
     {
