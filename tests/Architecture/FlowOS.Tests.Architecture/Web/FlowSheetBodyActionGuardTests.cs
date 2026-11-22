@@ -7,14 +7,15 @@ namespace FlowOS.Tests.Architecture.Web;
 // sheet's action is a body button.
 //
 // This is a HEURISTIC over the source text (a class or type that says confirm / primary / save / submit / cta / go / send / create), a ratchet and not a verdict: the allowlist below is the first-pass list from
-// the #10828 audit, it can only SHRINK — move a site to dock keys and delete its line. A new sheet with a body action button fails here.
+// the #10828 audit (now empty), it can only SHRINK — move a site to dock keys and delete its line. A new sheet with a body action button fails here.
 public sealed class FlowSheetBodyActionGuardTests
 {
     private static readonly Regex Sheet = new(@"<FlowSheet[\s>]", RegexOptions.Compiled);
     private static readonly Regex OwnDock = new(@"HidesDock|EnterOver|Dock\.Enter\(|Variant=""dock""", RegexOptions.Compiled);
     private static readonly Regex ActionButton = new(@"<button[^>]*(class=""[^""]*(confirm|primary|save|submit|cta|go|send|create)[^""]*""|type=""submit"")", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    private static readonly string[] Allowed =
+    // D52-X4 (owner 22.11): the /platform operator console is 1440 only, its actions live inside the panel — so these sheets are exempt, not a debt. A named set of its own: a new entry is a decision, not a shrinking-list slip.
+    private static readonly string[] DesktopOnlyOperatorConsole =
     [
         "Pages/Platform/Billing/SubscriptionActionSheet.razor",
         "Pages/Platform/Outbox/OutboxSubscriberSheet.razor",
@@ -28,6 +29,8 @@ public sealed class FlowSheetBodyActionGuardTests
         "Pages/Platform/Users/TelegramBindingRevokeSheet.razor",
     ];
 
+    private static readonly string[] Allowed = [];
+
     [Fact]
     public void ASheetWithNoDockOfItsOwn_DrawsNoActionButtonInItsBody_ExceptTheShrinkingList()
     {
@@ -40,10 +43,10 @@ public sealed class FlowSheetBodyActionGuardTests
             .OrderBy(p => p, StringComparer.Ordinal)
             .ToList();
 
-        var added = found.Except(Allowed).ToList();
+        var added = found.Except(Allowed).Except(DesktopOnlyOperatorConsole).ToList();
         Assert.True(added.Count == 0, "A FlowSheet with an action button in its body and no dock keys (the action is a round key of the sheet's dock, D52-K20): " + string.Join(", ", added));
 
-        var stale = Allowed.Except(found).ToList();
+        var stale = Allowed.Concat(DesktopOnlyOperatorConsole).Except(found).ToList();
         Assert.True(stale.Count == 0, "Fixed or removed — delete these from the allowlist, it only shrinks: " + string.Join(", ", stale));
     }
 
