@@ -237,9 +237,17 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    /* The top separation lives on `.fmd-master > *:first-child` above (#3332); the bottom lead-out lets
-       the last row scroll clear of the nav keys (dock + 24px; the filter lives in the dock, D52-K5). */
-    padding-block: 0 calc(var(--dock-h) + 24px);
+    /* The top separation lives on `.fmd-master > *:first-child` above (#3332). The bottom lead-out is `.fd::after` below, not a padding (#11170). */
+}
+
+/* The bottom lead-out lets the last row scroll clear of the nav keys (dock + 24px; the filter lives in the dock, D52-K5). It is an END SPACER and not a padding on purpose: the split below the scroller is a
+   flex item that SHRINKS to the scroller's height (min-height:0, above), so its rows overflow it, and a padding on a box that is overflowed sits under the box, not after the rows. The scroll then ended at the
+   last row's own bottom — 57px under the dock at 390 on an iPhone (measured, #11170) — while `.me-feed-scroll`'s padding-bottom, the same story one level up, reserved nothing either. A flex item placed after
+   the rows overflows with them, so the scroll ends dock + 24px past the last row. */
+.fd::after {
+    content: "";
+    flex: 0 0 auto;
+    height: calc(var(--dock-h) + 24px);
 }
 
 /* One line language, as the boards draw it (Actual, DeskActual, Payments, Statuses; audit-item-styles T3).
