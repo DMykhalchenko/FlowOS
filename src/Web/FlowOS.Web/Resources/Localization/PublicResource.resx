@@ -9033,7 +9033,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>{0} active</value>
   </data>
   <data name="Membership.Plans.New" xml:space="preserve">
-    <value>+ New kind</value>
+    <value>New kind</value>
   </data>
   <data name="Membership.Plans.Template" xml:space="preserve">
     <value>A kind is a template. When you issue a membership to a student you pick a kind and its terms are copied into the membership; changing a kind does not change memberships already issued.</value>

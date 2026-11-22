@@ -11,7 +11,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #6955 — «Простір → Абонементи»: the studio's sellable MembershipPlan catalogue, moved out of the «Види» sub-view of
-// the «Абонементи» feed cell. A catalogue category lists and links; the plan FORMS keep their own routes. #10946 (board MembershipPlans): «+ Новий вид ›» is the LAST row, a row says «N активних», a line says a kind is a template.
+// the «Абонементи» feed cell. A catalogue category lists and links; the plan FORMS keep their own routes. #10946 (board MembershipPlans): «+ Новий вид ›» is the FIRST row, under the header (D52-X6), a row says «N активних», a line says a kind is a template.
 public sealed class MembershipPlansSettingsBodyTests : FlowOSTestContext
 {
     private readonly TenantId _tenant = TenantId.New();
@@ -36,7 +36,7 @@ public sealed class MembershipPlansSettingsBodyTests : FlowOSTestContext
         var cut = RenderBody();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-empty")));
-        Assert.Equal("/admin/memberships/plans/new", Assert.Single(cut.FindAll("a.mp-add")).GetAttribute("href"));
+        Assert.Equal("/admin/memberships/plans/new", Assert.Single(cut.FindAll("a.mp-new")).GetAttribute("href"));
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class MembershipPlansSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheAddRowIsTheLastOne_AndALineSaysAKindIsATemplate()
+    public void TheNewKindRowIsTheFirstOne_UnderTheHeader_AndNothingActionableEndsTheList()
     {
         Returns(Plan("8 visits a month"));
 
@@ -81,7 +81,10 @@ public sealed class MembershipPlansSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("a.mp-row")));
         var children = cut.Find(".membership-plans-settings-body").Children.Select(c => c.ClassList.FirstOrDefault()).ToList();
-        Assert.Equal(["mp-list", "mp-add", "mp-note"], children);
+        Assert.Equal(["mp-new", "mp-list", "mp-note"], children);
+        Assert.Equal("New kind", cut.Find("a.mp-new").TextContent.Trim());
+        Assert.NotNull(cut.Find("a.mp-new .mp-new-ring svg"));
+        Assert.Empty(cut.FindAll("a.mp-add"));
         Assert.Contains("template", cut.Find(".mp-note").TextContent);
     }
 
