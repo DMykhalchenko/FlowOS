@@ -545,7 +545,7 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cp-write")));
         cut.Find(".cp-write").Click();
 
-        Assert.EndsWith($"/me/messages/c/new?with={person}&as={TenantGuid}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+        cut.WaitForAssertion(() => Assert.EndsWith($"/me/messages/c/new?with={person}&as={TenantGuid}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal));
     }
 
     // The block is for the whole roster: a search narrows to ONE list, and a roster nobody has left has no block at all.
