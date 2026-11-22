@@ -8939,7 +8939,7 @@
     <value>Channels · {0}</value>
   </data>
   <data name="TelegramSettings.AddChannel" xml:space="preserve">
-    <value>+ Add a channel</value>
+    <value>Add a channel</value>
   </data>
   <data name="TelegramSettings.AddChannelTitle" xml:space="preserve">
     <value>Add a channel</value>
