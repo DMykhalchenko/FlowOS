@@ -11,8 +11,8 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // provider's status endpoint, applying the same transitions SettleRefundHandler would have applied inline.
 // `Grace` is passed in for the same reason ExpireStalePaymentsCommand's `Ttl` is: the domain has no opinion
 // on how soon a provider settles an ambiguous call.
-// #10937 layer 7 — `UnconfirmedAfter`: how long the provider may keep answering «unknown» before the attempt is flagged for the host and the sweep stops asking (a studio-level
-// configuration value, passed in like Grace). Null never flags, which is what a caller that does not configure it keeps.
+// #10937 layer 7 — `UnconfirmedAfter`: how long the provider may keep answering «unknown» before the attempt is flagged for the host and the sweep stops asking (a platform-wide
+// configuration value, one key for every studio, passed in like Grace). Null never flags, which is what a caller that does not configure it keeps.
 public sealed record ReconcileStuckRefundsCommand(DateTimeOffset Now, TimeSpan Grace, int BatchSize = 200, TimeSpan? UnconfirmedAfter = null);
 
 public sealed class ReconcileStuckRefundsHandler

@@ -49,7 +49,9 @@ internal sealed class RefundReconciliationWorker : PeriodicWorker
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ReconcileStuckRefundsHandler>();
 
-        var unconfirmedAfter = TimeSpan.FromHours(_configuration.GetValue(UnconfirmedAfterHoursKey, DefaultUnconfirmedAfterHours));
+        // A zero or negative value would flag every unconfirmed attempt on its first sweep, before the provider has had any time to answer: it reads as «not configured», not as «at once».
+        var configuredHours = _configuration.GetValue(UnconfirmedAfterHoursKey, DefaultUnconfirmedAfterHours);
+        var unconfirmedAfter = TimeSpan.FromHours(configuredHours > 0 ? configuredHours : DefaultUnconfirmedAfterHours);
         var resolved = await handler
             .HandleAsync(new ReconcileStuckRefundsCommand(DateTimeOffset.UtcNow, Grace, UnconfirmedAfter: unconfirmedAfter), cancellationToken)
             .ConfigureAwait(false);
