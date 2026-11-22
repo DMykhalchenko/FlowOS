@@ -70,6 +70,8 @@ internal static class SeedProfile
             "demo-student-membership-ending",
             // #11048 (D4a) — a booking that waits for payment before the class, for the state «student-debt».
             "demo-student-debt",
+            // #11048 (D4a) — an account with a Google login and no phone, for the state «student-google-sign-in-without-a-phone».
+            "demo-student-google-no-phone",
             // #3294 — the free-trial path (priced class + Free-mode trial policy + LiqPay connected) had no
             // seeded tenant able to satisfy even one of its four preconditions. Last, like the one above,
             // because it needs nothing from the others.

@@ -146,7 +146,9 @@ internal static class StandCatalog
             [DemoStudentDebtScenario.HostEmail, DemoStudentDebtScenario.StudentEmail], []),
         new("student-google-sign-in-without-a-phone", StandRole.Student,
             "A student who signed in with Google and has no phone on the account, the shape of the accounts before DEC-391.",
-            [], [], [], [], PendingLayer: 2),
+            ["demo-student-google-no-phone"],
+            [DemoStudentGoogleNoPhoneScenario.TenantSlug],
+            [DemoStudentGoogleNoPhoneScenario.HostEmail, DemoStudentGoogleNoPhoneScenario.StudentEmail], []),
 
         // ── stand: what a verification pass or a capture needs, not one person's day ──
         new("stand-verification", StandRole.Stand,
