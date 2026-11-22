@@ -319,13 +319,13 @@ public sealed class FeedGroupPolicyTests
         Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.StudioId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ClientsId).AllowsCreate);
 
-        // #8286 — «Клієнти» splits into «Ходять | Нові | Зникли | Усі» by attendance; the FIRST sub-view is the default, so «Ходять» leads.
+        // #8286 — «Клієнти» splits into «Усі | Ходять | Нові | Зникли»; the FIRST sub-view is the default, so «Усі» leads (D52-X2, #11075).
         var clients = groups.Single(g => g.Id == FeedGroupPolicy.ClientsId);
         Assert.NotNull(clients.SubViews);
         Assert.Equal(
             [
-                (FeedGroupPolicy.ViewWalking, FeedRole.Clients), (FeedGroupPolicy.ViewNew, FeedRole.Clients),
-                (FeedGroupPolicy.ViewGone, FeedRole.Clients), (FeedGroupPolicy.ViewAll, FeedRole.Clients),
+                (FeedGroupPolicy.ViewAll, FeedRole.Clients), (FeedGroupPolicy.ViewWalking, FeedRole.Clients),
+                (FeedGroupPolicy.ViewNew, FeedRole.Clients), (FeedGroupPolicy.ViewGone, FeedRole.Clients),
             ],
             clients.SubViews!.Select(v => (v.ViewId, v.Role)));
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.PaymentsId).AllowsCreate);
@@ -452,8 +452,8 @@ public sealed class FeedGroupPolicyTests
         var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Host]), g => g.Id == FeedGroupPolicy.StudioId);
 
         Assert.NotNull(cell.SubViews);
-        Assert.Equal([FeedGroupPolicy.ViewOpen, FeedGroupPolicy.ViewDrafts, FeedGroupPolicy.ViewAll], cell.SubViews!.Select(v => v.ViewId));
-        Assert.Equal([FeedRole.Host, FeedRole.Slots, FeedRole.Slots], cell.SubViews!.Select(v => v.Role));
+        Assert.Equal([FeedGroupPolicy.ViewAll, FeedGroupPolicy.ViewOpen, FeedGroupPolicy.ViewDrafts], cell.SubViews!.Select(v => v.ViewId));
+        Assert.Equal([FeedRole.Slots, FeedRole.Host, FeedRole.Slots], cell.SubViews!.Select(v => v.Role));
         Assert.All(cell.SubViews!, v => Assert.Equal(FeedGroupPolicy.StudioId, v.Id));
     }
 
@@ -468,8 +468,8 @@ public sealed class FeedGroupPolicyTests
         var cell = Assert.Single(FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher]), g => g.Id == FeedGroupPolicy.ScheduleId);
 
         Assert.NotNull(cell.SubViews);
-        Assert.Equal([FeedGroupPolicy.ViewOpen, FeedGroupPolicy.ViewSpaces, FeedGroupPolicy.ViewAll], cell.SubViews!.Select(v => v.ViewId));
-        Assert.Equal([FeedRole.Teacher, FeedRole.Spaces, FeedRole.Slots], cell.SubViews!.Select(v => v.Role));
+        Assert.Equal([FeedGroupPolicy.ViewAll, FeedGroupPolicy.ViewOpen, FeedGroupPolicy.ViewSpaces], cell.SubViews!.Select(v => v.ViewId));
+        Assert.Equal([FeedRole.Slots, FeedRole.Teacher, FeedRole.Spaces], cell.SubViews!.Select(v => v.Role));
         Assert.All(cell.SubViews!, v => Assert.Equal(FeedGroupPolicy.ScheduleId, v.Id));
     }
 

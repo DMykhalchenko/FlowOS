@@ -44,7 +44,7 @@
         <FlowFeedGroupBar Class="@(_students.Count > 0 ? "ts-tabs ts-tabs--folded" : "ts-tabs")" ShowZeroCounts="true" Tabs="Tabs" ActiveId="@(_followers ? FollowersTab : StudentsTab)"
                           OnActivate="SelectTab" AriaLabel="@Shared["MyStudents.Title"]" />
 
-        @* Board DeskMyStudents: from 1024 px ONE row of text tabs - «Ходять · Нові · Зникли · Усі | Підписники» - a green underline on the open one and a hairline under the row. The phone keeps the two half-width tabs and the numerals above. *@
+        @* Board DeskMyStudents: from 1024 px ONE row of text tabs - «Усі · Ходять · Нові · Зникли | Підписники» - a green underline on the open one and a hairline under the row. The phone keeps the two half-width tabs and the numerals above. *@
         @if (_students.Count > 0)
         {
             <div class="ts-desk-tabs" role="tablist" aria-label="@Localizer["Feed.ClientsSegments"]" data-testid="my-students-desk-tabs">
@@ -266,7 +266,7 @@ else
     ];
 
     private IReadOnlyList<FlowFeedTab> StripTabs =>
-        [.. SegmentTabs, new(TeacherStudentSegments.All, Localizer["Feed.ViewClientsAll"].Value, _students.Count)];
+        [new(TeacherStudentSegments.All, Localizer["Feed.ViewClientsAll"].Value, _students.Count), .. SegmentTabs];
 
     private int Count(ClientSegment segment) => _students.Count(r => TeacherStudentSegments.Of(r, Now) == segment);
 

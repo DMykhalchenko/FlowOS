@@ -1464,6 +1464,10 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         public Task<bool> HasTerminalRailAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(HasTerminalRail);
 
+        public Task<HostTerminalRefundResult> StartTerminalRefundAsync(
+            Guid tenantId, Guid paymentId, string reason, string callbackUrlBase, string? returnUrlBase, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<HostTerminalChargeResult> StartTerminalChargeAsync(
             Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
             string callbackUrlBase, string? returnUrlBase, string? clientDisplayName, CancellationToken cancellationToken)

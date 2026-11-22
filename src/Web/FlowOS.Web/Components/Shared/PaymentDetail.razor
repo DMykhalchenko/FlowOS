@@ -21,6 +21,8 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<PaymentDetail> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject NavigationManager Nav
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @implements IDisposable
 
 <div class="pd-shell">
@@ -533,6 +535,19 @@
 
         try
         {
+            // #10937 M5 (board PaymentDetailTerminal) — a Tap-to-Phone charge goes back through the terminal, the same way, to the card that paid.
+            if (Payment.Payment.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal))
+            {
+                var baseUrl = PublicSite.Origin(Nav.BaseUri);
+                var started = await PaymentClient.StartTerminalRefundAsync(
+                    TenantId, Payment.Payment.Id, SettleReason, $"{baseUrl}/payments/mono-terminal/callback", $"{baseUrl}/payments/mono-terminal/return", CancellationToken.None);
+                _busy = false;
+                Notices.ShowToast(AdminLocalizer["Payments.RefundTerminalStarted"].Value);
+                await OnSettled.InvokeAsync();
+                Nav.NavigateTo(started.DeeplinkUrl, forceLoad: true);
+                return;
+            }
+
             var actor = await ResolveViewerAsync();
             var result = await PaymentClient.SettleRefundAsync(
                 TenantId, Payment.Payment.Id, amountKopecks: null, SettleReason, (actor?.Value ?? TenantId).ToString(), CancellationToken.None);
