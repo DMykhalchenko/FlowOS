@@ -141,6 +141,13 @@
     {
         <p class="flow-inline-message" role="status">@Notice</p>
     }
+
+    @* #11012 (boards DetailGateClosed, DeskDetailGateClosed) — the space's booking gate is still closed: no «Записатися» key and no disabled one, and in the dock's place, centred, ONE passive line
+       that says when booking opens. It is the reason, not a control (#3812). *@
+    @if (!string.IsNullOrWhiteSpace(GateLine))
+    {
+        <p class="esv-gate" role="status" data-testid="esv-gate">@GateLine</p>
+    }
 </div>
 
 @code {
@@ -174,6 +181,9 @@
     [Parameter] public string? Nearby { get; set; }
     [Parameter] public string? CancelLine { get; set; }
     [Parameter] public string? Notice { get; set; }
+
+    /// <summary>«Запис відкриється 24 жовтня» — set only while the space's booking gate is closed (the storefront's own wording, #3745/#3763); drawn where the booking key would stand.</summary>
+    [Parameter] public string? GateLine { get; set; }
     [Parameter] public RenderFragment? PayChoice { get; set; }
     [Parameter] public RenderFragment? AttendanceChoice { get; set; }
 

@@ -3096,8 +3096,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Book");
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Join the waitlist");
-        // The student sheet (board EventStudent) draws no gate line: the withheld key is the whole answer there. A closed gate with no sentence saying why is filed as its own gap.
+        // #11012 (boards DetailGateClosed, DeskDetailGateClosed): the sheet says why — one passive line with the opening date, the storefront's own wording — and it is not a control.
         Assert.Single(cut.FindAll(".esv"));   // the positive half: the sheet WAS drawn, so the missing key is the gate's doing
+        var gate = cut.Find("[data-testid=esv-gate]");
+        Assert.Equal("Booking opens 28 August", gate.TextContent.Trim());
+        Assert.Empty(gate.QuerySelectorAll("button, a"));
     }
 
     [Fact]
@@ -3116,6 +3119,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Contains(dock.AllKeys(), k => k.Label == "Book");
         Assert.DoesNotContain("The space opens", cut.Markup);
+        Assert.Empty(cut.FindAll("[data-testid=esv-gate]"));
     }
 
     // ── «Присутні» — a class that has happened (#6364) ──────────────────────────
