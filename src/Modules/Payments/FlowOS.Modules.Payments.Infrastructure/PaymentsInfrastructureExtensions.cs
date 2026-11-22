@@ -108,6 +108,8 @@ public static class PaymentsInfrastructureExtensions
         // Ruling #6 — resolves an ambiguous provider outcome that SettleRefundHandler deliberately left
         // Pending, the same "handler + its only caller registered together" shape as ExpireStalePaymentsHandler.
         services.AddScoped<ReconcileStuckRefundsHandler>();
+        // #10937 layer 7 — the host's choice on a refund the provider could not confirm.
+        services.AddScoped<ResolveUnconfirmedRefundHandler>();
         services.AddHeartbeatWorker<RefundReconciliationWorker>(
             "payments-refund-reconciliation", RefundReconciliationWorker.SweepInterval);
         // #5053 — the charge-side sibling of the pair above: an `expired` invoice is never delivered by

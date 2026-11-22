@@ -5432,4 +5432,10 @@ Email: {Email}
   <data name="Actual.Actions.DoublePaid" xml:space="preserve">
     <value>оплачено двічі {0}</value>
   </data>
+  <data name="Actual.Actions.Verb.Check" xml:space="preserve">
+    <value>Перевірити</value>
+  </data>
+  <data name="Actual.Actions.RefundUnconfirmed" xml:space="preserve">
+    <value>повернення не підтверджено</value>
+  </data>
 </root>

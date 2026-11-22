@@ -223,7 +223,7 @@
         @* The sheets of a row of «Потребує дії» — an unpaid booking (board ActualHostUnpaidSheet), a teacher's invitation (StudentInviteReceive), a studio's hosting request (HostingRequest) — are the host's (#7350). *@
         @if (_openAction is not null && _actorId is { } sheetActor)
         {
-            <ActionItemSheetHost Row="_openAction" Actor="sheetActor" OnClose="CloseOpenAction" OnResolved="ActionResolved" OnAcceptPayment="AcceptUnpaidPayment" />
+            <ActionItemSheetHost Row="_openAction" Actor="sheetActor" OnClose="CloseOpenAction" OnResolved="ActionResolved" OnChanged="RefreshActionsAsync" OnAcceptPayment="AcceptUnpaidPayment" />
         }
 
         @* #9482 (boards Reflect, DeskReflect) — «Як пройшло»: the sheet that replaced /me/close/{id}, opened by the row's «Відповісти» or by the link /me/feed?close=<id>. *@

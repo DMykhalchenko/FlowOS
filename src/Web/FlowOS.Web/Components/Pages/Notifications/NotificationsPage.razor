@@ -98,7 +98,7 @@
     @* The sheets of a live action (an unpaid booking, an invitation, a hosting request): the host of «Актуальне», over this page. *@
     @if (_openAction is not null && _actorId is { } sheetActor)
     {
-        <ActionItemSheetHost Row="_openAction" Actor="new PlatformActorId(sheetActor)" OnClose="CloseOpenAction" OnResolved="ActionResolved" OnAcceptPayment="AcceptUnpaidPayment" />
+        <ActionItemSheetHost Row="_openAction" Actor="new PlatformActorId(sheetActor)" OnClose="CloseOpenAction" OnResolved="ActionResolved" OnChanged="LoadAsync" OnAcceptPayment="AcceptUnpaidPayment" />
     }
 </div>
     </Master>

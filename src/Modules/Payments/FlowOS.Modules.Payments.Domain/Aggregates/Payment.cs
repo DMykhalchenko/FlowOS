@@ -85,6 +85,10 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // attesting it happened out of band. Only set once the row is Refunded.
     public RefundSource? RefundSourceKind { get; private set; }
     public string? RefundActorId { get; private set; }
+
+    // #10937 layer 7 — set only on a Refund-kind attempt the provider could not confirm for the configured time: the status sweep no longer asks about it and the host chooses
+    // «Повернення пройшло» / «Не пройшло». It is what the sweep's filter and the host's row read; the choice itself is RefundActorId plus the attempt's own final status and time.
+    public DateTimeOffset? RefundUnconfirmedAt { get; private set; }
     public string? RefundProviderTransactionReference { get; private set; }
 
     // #2872 — the in-person terminal operation handle, recorded when the charge is handed to the terminal app
@@ -765,6 +769,71 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         FailureCode = failureCode;
         FailedAt = now;
         _events.Add(new PaymentRefundRejected(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, failureCode, now));
+    }
+
+    // #10937 layer 7 — the provider has not confirmed this refund attempt for as long as the studio allows. Only flags it (the attempt stays Pending and holds the order's refund slot,
+    // because the money may have left); the sweep stops asking and the host decides. Idempotent: the first flag keeps its time.
+    [ExemptFromMoneyTransitionCoverage("flags a refund attempt for the host's decision; no settlement or abandonment status change")]
+    public void MarkRefundUnconfirmed(DateTimeOffset now)
+    {
+        if (Kind is not SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_confirm_requires_refund_kind");
+
+        if (RefundUnconfirmedAt is not null)
+            return;
+
+        if (Status is not PaymentStatus.Pending)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        RefundUnconfirmedAt = now;
+        _events.Add(new PaymentRefundUnconfirmed(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, now));
+    }
+
+    // #10937 layer 7 — the host looked in the provider's cabinet and the refund WAS made. The same transition a provider confirmation makes, attested by a person
+    // (RefundSource.ManualReconciliation, the actor recorded). Only for an attempt flagged unconfirmed: any other attempt is the provider's to confirm.
+    [ExemptFromMoneyTransitionCoverage(
+        "a refund attempt's own money leaving, attested by the host; excluded from money-IN by definition")]
+    public void ConfirmUnconfirmedRefundByHost(string actorId, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
+
+        if (Kind is not SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_confirm_requires_refund_kind");
+
+        RequireFlaggedPending();
+
+        Status = PaymentStatus.Completed;
+        CompletedAt = now;
+        RefundSourceKind = RefundSource.ManualReconciliation;
+        RefundActorId = actorId;
+        _events.Add(new PaymentRefundConfirmed(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, now));
+    }
+
+    public const string HostReportedNotMadeCode = "refund.host_reported_not_made";
+
+    // #10937 layer 7 — the host looked in the provider's cabinet and the refund was NOT made: the attempt fails, the charge stays RefundOwed and the host can refund again.
+    [ExemptFromMoneyTransitionCoverage(
+        "a refund attempt's own refusal, reported by the host; the original charge stays untouched")]
+    public void RejectUnconfirmedRefundByHost(string actorId, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
+
+        if (Kind is not SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_reject_requires_refund_kind");
+
+        RequireFlaggedPending();
+
+        Status = PaymentStatus.RefundFailed;
+        FailureCode = HostReportedNotMadeCode;
+        FailedAt = now;
+        RefundActorId = actorId;
+        _events.Add(new PaymentRefundRejected(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, HostReportedNotMadeCode, now));
+    }
+
+    private void RequireFlaggedPending()
+    {
+        if (Status is not PaymentStatus.Pending || RefundUnconfirmedAt is null)
+            throw new InvalidOperationException("payment.invalid_transition");
     }
 
     // #6425 — a Refund-kind attempt handed to a terminal app (monobank Tap-to-Phone's paymentType=refund

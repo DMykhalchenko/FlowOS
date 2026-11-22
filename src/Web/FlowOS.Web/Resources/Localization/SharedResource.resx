@@ -5459,4 +5459,10 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.DoublePaid" xml:space="preserve">
     <value>paid twice {0}</value>
   </data>
+  <data name="Actual.Actions.Verb.Check" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="Actual.Actions.RefundUnconfirmed" xml:space="preserve">
+    <value>refund not confirmed</value>
+  </data>
 </root>

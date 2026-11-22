@@ -126,10 +126,12 @@ public sealed class ActionItemsClientTests
         Bookings? bookings = null, IReadOnlyDictionary<PaymentId, string>? paymentSubjects = null,
         IReadOnlyDictionary<HallRentalRequestId, Guid>? requestHalls = null, IReadOnlyDictionary<Guid, string>? hallNames = null,
         IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset>? starts = null,
-        FlowOS.Modules.Payments.Domain.Aggregates.Order? order = null, IReadOnlyList<FlowOS.Modules.Payments.Domain.Aggregates.Payment>? settlements = null)
+        FlowOS.Modules.Payments.Domain.Aggregates.Order? order = null, IReadOnlyList<FlowOS.Modules.Payments.Domain.Aggregates.Payment>? settlements = null,
+        Action<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>? configurePayments = null)
     {
         var orderRepository = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IOrderRepository>();
         var paymentRepository = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>();
+        configurePayments?.Invoke(paymentRepository);
         if (order is not null)
         {
             orderRepository.FindAsync(order.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<FlowOS.Modules.Payments.Domain.Aggregates.Order?>(order));
@@ -149,6 +151,7 @@ public sealed class ActionItemsClientTests
 
         var provider = new ServiceCollection()
             .AddLogging()
+            .AddLocalization(o => o.ResourcesPath = "Resources")
             .AddScoped<IActionItemRepository>(_ => new ListItems(items))
             .AddScoped<ActionItemAudience>()
             .AddScoped<GetOpenActionsQueryHandler>()
@@ -485,5 +488,39 @@ public sealed class ActionItemsClientTests
         Assert.Null(refund.Title);
         Assert.Null(refund.SlotId);
         Assert.Equal("Хатха-йога", Assert.Single(rows, r => r.Item.Type == ActionItemType.TakeSeat).Title);
+    }
+
+    // #10937 layer 7 (board ActualHostRefundUnconfirmed) — a refund owed whose attempt the provider could not confirm is the same row, now «Ім'я · повернення не підтверджено» with the pill «Перевірити».
+    [Fact]
+    public async Task ARefundOwedWhoseAttemptIsUnconfirmed_SaysSo_AndAsksTheHostToCheck()
+    {
+        var tenant = TenantId.New();
+        var original = FlowOS.Modules.Payments.Domain.Aggregates.Payment.Create(
+            tenant, FlowOS.Modules.Payments.Domain.ValueObjects.OrderId.New(), FlowOS.Modules.Payments.Domain.ValueObjects.PaymentClientId.ForCrmClient(Guid.NewGuid()),
+            "order-unconfirmed", 25000, "Мобільність", clientDisplayName: "Ірина Мороз", provider: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay);
+        var attempt = FlowOS.Modules.Payments.Domain.Aggregates.Payment.CreateRefundAttempt(
+            tenant, original.OrderId, CompletedOwed(original), 25000, "order-unconfirmed:refund:1", "host_settled", new DateTimeOffset(2026, 11, 21, 9, 0, 0, TimeSpan.Zero));
+        attempt.MarkRefundUnconfirmed(new DateTimeOffset(2026, 11, 22, 10, 0, 0, TimeSpan.Zero));
+        var item = ForActor(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, original.Id.Value, tenant);
+        var (client, _, _) = Arrange(
+            [item], [tenant],
+            configurePayments: payments =>
+            {
+                payments.FindUnconfirmedRefundOfAsync(tenant, original.Id, Arg.Any<CancellationToken>()).Returns(attempt);
+                payments.FindAsync(original.Id, tenant, Arg.Any<CancellationToken>()).Returns(original);
+            });
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, default));
+
+        // Component tests render the neutral (English) copy.
+        Assert.Equal("Check", row.Pill);
+        Assert.Equal("Ірина Мороз · refund not confirmed", row.Note);
+    }
+
+    private static FlowOS.Modules.Payments.Domain.Aggregates.Payment CompletedOwed(FlowOS.Modules.Payments.Domain.Aggregates.Payment payment)
+    {
+        payment.MarkCompleted("callback", new DateTimeOffset(2026, 11, 20, 9, 0, 0, TimeSpan.Zero));
+        payment.MarkRefundOwed(FlowOS.Modules.Payments.Domain.Aggregates.RefundOwedReason.BookingCancelled, new DateTimeOffset(2026, 11, 20, 10, 0, 0, TimeSpan.Zero));
+        return payment;
     }
 }

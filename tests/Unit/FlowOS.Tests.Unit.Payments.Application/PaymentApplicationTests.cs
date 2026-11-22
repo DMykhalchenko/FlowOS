@@ -167,9 +167,12 @@ file sealed class FakePaymentRepository : IPaymentRepository
             .Where(p => p.Status == PaymentStatus.Failed && p.FailureLapsedAt is null
                      && p.FailedAt is not null && p.FailedAt < failedBefore)
             .OrderBy(p => p.FailedAt).Take(take).ToList());
+    public Task<Payment?> FindUnconfirmedRefundOfAsync(TenantId tenantId, PaymentId originalId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.Kind == SettlementKind.Refund && p.RefundOfPaymentId == originalId
+                                                       && p.Status == PaymentStatus.Pending && p.RefundUnconfirmedAt is not null));
     public Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store
-            .Where(p => p.Kind == SettlementKind.Refund && p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore)
+            .Where(p => p.Kind == SettlementKind.Refund && p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore && p.RefundUnconfirmedAt is null)
             .OrderBy(p => p.CreatedAt).Take(take).ToList());
     // #5053 — cross-tenant like the three sweeps above, and narrowed exactly the way the real query is:
     // a fake that dropped the Kind/Provider/invoice-id filters would answer for rows production never
@@ -2575,6 +2578,81 @@ public sealed class PaymentApplicationTests
 
         Assert.Equal(0, replayed);
         Assert.Equal(QueuedCallbackStatus.Expired, Assert.Single(queue.All).Status);
+    }
+
+    private static async Task<(IPaymentRepository Repo, Payment Charge, Payment Attempt)> AnUnconfirmedLiqPayRefundAsync(long attemptKopecks = 10000)
+    {
+        var repo = new FakePaymentRepository();
+        var order = OrderId.New();
+        var charge = Payment.Create(Tenant, order, PaymentClientId.ForCrmClient(Guid.NewGuid()), $"order-{Guid.NewGuid():N}", 10000, "Class", provider: PaymentProvider.LiqPay);
+        charge.MarkCompleted("callback", QueueAnchor);
+        charge.MarkRefundOwed(RefundOwedReason.BookingCancelled, QueueAnchor);
+        var attempt = Payment.CreateRefundAttempt(Tenant, order, charge, attemptKopecks, $"{charge.ProviderOrderRef}:refund:{Guid.NewGuid():N}", "host_settled", QueueAnchor);
+        attempt.MarkRefundUnconfirmed(QueueAnchor.AddHours(25));
+        await repo.AddAsync(charge, CancellationToken.None);
+        await repo.AddAsync(attempt, CancellationToken.None);
+        return (repo, charge, attempt);
+    }
+
+    private static ResolveUnconfirmedRefundHandler ResolveUnconfirmed(IPaymentRepository repo) =>
+        new(repo, new FixedClock(QueueAnchor.AddHours(30)), NullLogger<ResolveUnconfirmedRefundHandler>.Instance);
+
+    // #10937 layer 7 — «Повернення пройшло»: the attempt is recorded as made by this person and the fully refunded charge becomes Refunded.
+    [Fact]
+    public async Task ResolveUnconfirmedRefund_RefundMade_CompletesTheAttempt_AndRefundsTheCharge()
+    {
+        var (repo, charge, attempt) = await AnUnconfirmedLiqPayRefundAsync();
+
+        await ResolveUnconfirmed(repo).HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, attempt.Id, RefundMade: true, "actor-1"), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Completed, attempt.Status);
+        Assert.Equal("actor-1", attempt.RefundActorId);
+        Assert.Equal(PaymentStatus.Refunded, charge.Status);
+    }
+
+    [Fact]
+    public async Task ResolveUnconfirmedRefund_RefundMadeForPartOfTheCharge_LeavesTheChargeOwed()
+    {
+        var (repo, charge, attempt) = await AnUnconfirmedLiqPayRefundAsync(attemptKopecks: 4000);
+
+        await ResolveUnconfirmed(repo).HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, attempt.Id, RefundMade: true, "actor-1"), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Completed, attempt.Status);
+        Assert.Equal(PaymentStatus.RefundOwed, charge.Status);
+    }
+
+    // «Не пройшло»: the attempt fails, the charge stays owed and the usual «Повернути» is available again (its pending-refund slot is free).
+    [Fact]
+    public async Task ResolveUnconfirmedRefund_RefundNotMade_FailsTheAttempt_AndKeepsTheChargeOwed()
+    {
+        var (repo, charge, attempt) = await AnUnconfirmedLiqPayRefundAsync();
+
+        await ResolveUnconfirmed(repo).HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, attempt.Id, RefundMade: false, "actor-1"), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.RefundFailed, attempt.Status);
+        Assert.Equal(Payment.HostReportedNotMadeCode, attempt.FailureCode);
+        Assert.Equal("actor-1", attempt.RefundActorId);
+        Assert.Equal(PaymentStatus.RefundOwed, charge.Status);
+    }
+
+    [Fact]
+    public async Task ResolveUnconfirmedRefund_ForAnAttemptNotFlaggedUnconfirmed_IsRefused_AndChangesNothing()
+    {
+        var repo = new FakePaymentRepository();
+        var order = OrderId.New();
+        var charge = Payment.Create(Tenant, order, PaymentClientId.ForCrmClient(Guid.NewGuid()), $"order-{Guid.NewGuid():N}", 10000, "Class", provider: PaymentProvider.LiqPay);
+        charge.MarkCompleted("callback", QueueAnchor);
+        charge.MarkRefundOwed(RefundOwedReason.BookingCancelled, QueueAnchor);
+        var attempt = Payment.CreateRefundAttempt(Tenant, order, charge, 10000, $"{charge.ProviderOrderRef}:refund:a", "host_settled", QueueAnchor);
+        await repo.AddAsync(charge, CancellationToken.None);
+        await repo.AddAsync(attempt, CancellationToken.None);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => ResolveUnconfirmed(repo)
+            .HandleAsync(new ResolveUnconfirmedRefundCommand(Tenant, attempt.Id, RefundMade: true, "actor-1"), CancellationToken.None));
+
+        Assert.Equal("payment.invalid_transition", error.Message);
+        Assert.Equal(PaymentStatus.Pending, attempt.Status);
+        Assert.Equal(PaymentStatus.RefundOwed, charge.Status);
     }
 
     // #10905 (audit B7) — LiqPay sends `err_code: ""` for some failures; `??` let the blank through and MarkFailed threw on an anonymous endpoint, so LiqPay retried the 500 forever.

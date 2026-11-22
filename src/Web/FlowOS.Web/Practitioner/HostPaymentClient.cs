@@ -158,6 +158,13 @@ public interface IHostPaymentClient
     Task<HostTerminalRefundResult> StartTerminalRefundAsync(
         Guid tenantId, Guid paymentId, string reason, string callbackUrlBase, string? returnUrlBase, CancellationToken cancellationToken);
 
+    // #10937 layer 7 (boards RefundUnconfirmed, DeskRefundUnconfirmed) — the refund attempt of this payment that the provider could not confirm for the configured time and that waits for the host's decision,
+    // or null. Default null so a fake of this interface needs no stub.
+    Task<PaymentDto?> GetUnconfirmedRefundAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken) => Task.FromResult<PaymentDto?>(null);
+
+    // #10937 layer 7 — the host's choice: «Повернення пройшло» (`refundMade`) or «Не пройшло». The actor is recorded on the attempt. Default refuses so a fake that is never asked needs no stub.
+    Task ResolveUnconfirmedRefundAsync(Guid tenantId, Guid attemptId, bool refundMade, string actorId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     Task<HostTerminalChargeResult> StartTerminalChargeAsync(
         Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
         string callbackUrlBase, string? returnUrlBase, string? clientDisplayName, CancellationToken cancellationToken);
@@ -459,6 +466,21 @@ public sealed class HostPaymentClient : IHostPaymentClient
             new StartMonobankTerminalRefundCommand(new TenantId(tenantId), new PaymentId(paymentId), AmountKopecks: null, reason, callbackUrlBase, returnUrlBase),
             cancellationToken).ConfigureAwait(false);
         return new HostTerminalRefundResult(started.RefundAttemptId.Value, started.DeeplinkUrl);
+    }
+
+    public async Task<PaymentDto?> GetUnconfirmedRefundAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
+        var attempt = await repository.FindUnconfirmedRefundOfAsync(new TenantId(tenantId), new PaymentId(paymentId), cancellationToken).ConfigureAwait(false);
+        return attempt is null ? null : PaymentDto.From(attempt);
+    }
+
+    public async Task ResolveUnconfirmedRefundAsync(Guid tenantId, Guid attemptId, bool refundMade, string actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ResolveUnconfirmedRefundHandler>();
+        await handler.HandleAsync(new ResolveUnconfirmedRefundCommand(new TenantId(tenantId), new PaymentId(attemptId), refundMade, actorId), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<string?> GetTerminalChargeStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
