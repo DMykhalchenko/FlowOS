@@ -9,6 +9,7 @@
 @inject StudioTime StudioTime
 @inject NavigationManager Nav
 @inject ShellDockState Dock
+@inject TimeProvider Clock
 @inject IJSRuntime JS
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<MembershipExtendPaySheet> Logger
@@ -127,7 +128,7 @@
     {
         try
         {
-            using var timer = new PeriodicTimer(PollInterval);
+            using var timer = new PeriodicTimer(PollInterval, Clock);
             var until = StudioTime.UtcNow.Add(LinkLifetime);
             while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
             {
