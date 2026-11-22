@@ -76,6 +76,8 @@ internal static class SeedProfile
             "demo-host-full-room",
             // #11048 (D4a) — what a studio is owed and owes back, for the state «host-debts-and-refunds».
             "demo-host-debts-and-refunds",
+            // #11048 (D8) — the first prod-like state: an owner who does not teach, accounts of before DEC-391, records of before the fix of #11044.
+            "demo-host-prod-like",
             // #3294 — the free-trial path (priced class + Free-mode trial policy + LiqPay connected) had no
             // seeded tenant able to satisfy even one of its four preconditions. Last, like the one above,
             // because it needs nothing from the others.
