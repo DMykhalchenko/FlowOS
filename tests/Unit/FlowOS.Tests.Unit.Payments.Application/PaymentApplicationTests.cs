@@ -434,6 +434,38 @@ file sealed class FakeQueuedMonobankCallbackRepository : IQueuedMonobankCallback
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
+file sealed class FakeQueuedLiqPayCallbackRepository : IQueuedLiqPayCallbackRepository
+{
+    private readonly List<QueuedLiqPayCallback> _store = [];
+    public IReadOnlyList<QueuedLiqPayCallback> All => _store;
+
+    public Task<int> CountAsync(TenantId tenantId, string providerOrderRef, CancellationToken ct)
+        => Task.FromResult(_store.Count(q => q.TenantId == tenantId && q.ProviderOrderRef == providerOrderRef));
+
+    public Task<bool> ExistsAsync(TenantId tenantId, string providerOrderRef, string bodyHash, CancellationToken ct)
+        => Task.FromResult(_store.Any(q => q.TenantId == tenantId && q.ProviderOrderRef == providerOrderRef && q.BodyHash == bodyHash));
+
+    public Task<bool> TryAddAsync(QueuedLiqPayCallback callback, CancellationToken ct)
+    {
+        if (_store.Any(q => q.TenantId == callback.TenantId && q.ProviderOrderRef == callback.ProviderOrderRef && q.BodyHash == callback.BodyHash))
+            return Task.FromResult(false);
+
+        _store.Add(callback);
+        return Task.FromResult(true);
+    }
+
+    public Task<IReadOnlyList<QueuedLiqPayCallback>> GetPendingAsync(int batchSize, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<QueuedLiqPayCallback>>(
+            _store.Where(q => q.Status == QueuedCallbackStatus.Pending).OrderBy(q => q.ReceivedAt).Take(batchSize).ToList());
+
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+file sealed class FixedClock(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
+}
+
 file sealed class CapturingLogger<T> : Microsoft.Extensions.Logging.ILogger<T>
 {
     public List<(Microsoft.Extensions.Logging.LogLevel Level, string Message)> Entries { get; } = [];
@@ -2404,6 +2436,112 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Pending, payment!.Status);
     }
 
+    // #10937 B6 — the callback that cannot be verified NOW is held, not forgotten: a real success used to be lost and the row expired after 24 h with the money taken.
+    [Fact]
+    public async Task ProcessCallback_PayeeCredentialUnresolvable_IsQueuedOnceAndEncrypted()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-queued");
+        var queue = new FakeQueuedLiqPayCallbackRepository();
+        var handler = QueueingLiqPayCallback(repo, sig, new FakePaymentProviderCredentialResolver { Refusal = new InvalidOperationException("payment.provider_not_connected") }, queue);
+        var data = LiqPayData("order-queued", "success");
+
+        var first = await handler.HandleAsync(new ProcessLiqPayCallbackCommand(Tenant, data, "sig", "order-queued", "success", null), CancellationToken.None);
+        await handler.HandleAsync(new ProcessLiqPayCallbackCommand(Tenant, data, "sig", "order-queued", "success", null), CancellationToken.None);
+
+        Assert.Equal(nameof(PaymentStatus.Pending), first.Status);
+        var held = Assert.Single(queue.All);
+        Assert.Equal("order-queued", held.ProviderOrderRef);
+        Assert.Equal(QueuedCallbackStatus.Pending, held.Status);
+        Assert.StartsWith("enc:", held.DataCipherText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ProcessCallback_PayeeCredentialUnresolvable_HoldsAtMostTheCapOfDistinctBodies()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-flood");
+        var queue = new FakeQueuedLiqPayCallbackRepository();
+        var handler = QueueingLiqPayCallback(repo, sig, new FakePaymentProviderCredentialResolver { Refusal = new InvalidOperationException("payment.provider_not_connected") }, queue);
+
+        for (var i = 0; i < QueuedLiqPayCallback.MaxPerOrderRef + 3; i++)
+            await handler.HandleAsync(
+                new ProcessLiqPayCallbackCommand(Tenant, LiqPayData("order-flood", "processing") + new string('A', i * 4), "sig", "order-flood", "processing", null),
+                CancellationToken.None);
+
+        Assert.Equal(QueuedLiqPayCallback.MaxPerOrderRef, queue.All.Count);
+    }
+
+    [Fact]
+    public async Task ReplayQueuedLiqPayCallbacks_AfterTheCredentialResolves_AppliesTheSettlementAndDiscardsTheBody()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-replay");
+        var queue = new FakeQueuedLiqPayCallbackRepository();
+        var resolver = new FakePaymentProviderCredentialResolver { Refusal = new InvalidOperationException("payment.provider_not_connected") };
+        var live = QueueingLiqPayCallback(repo, sig, resolver, queue);
+        await live.HandleAsync(new ProcessLiqPayCallbackCommand(Tenant, LiqPayData("order-replay", "success"), "sig", "order-replay", "success", null), CancellationToken.None);
+        var replay = ReplayHandler(repo, sig, resolver, queue, live);
+        var now = QueueAnchor.AddMinutes(15);
+
+        Assert.Equal(0, await replay.HandleAsync(new ReplayQueuedLiqPayCallbacksCommand(now, TimeSpan.FromHours(25)), CancellationToken.None));
+        Assert.Equal(QueuedCallbackStatus.Pending, Assert.Single(queue.All).Status);
+
+        resolver.Refusal = null;
+        var replayed = await replay.HandleAsync(new ReplayQueuedLiqPayCallbacksCommand(now, TimeSpan.FromHours(25)), CancellationToken.None);
+
+        Assert.Equal(1, replayed);
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-replay", CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
+        var row = Assert.Single(queue.All);
+        Assert.Equal(QueuedCallbackStatus.Replayed, row.Status);
+        Assert.Equal(string.Empty, row.DataCipherText);
+        Assert.Equal(string.Empty, row.Signature);
+    }
+
+    [Fact]
+    public async Task ReplayQueuedLiqPayCallbacks_ASignatureThatNoLongerVerifies_IsDiscardedNotApplied()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-tampered");
+        var queue = new FakeQueuedLiqPayCallbackRepository();
+        var resolver = new FakePaymentProviderCredentialResolver { Refusal = new InvalidOperationException("payment.provider_not_connected") };
+        var live = QueueingLiqPayCallback(repo, sig, resolver, queue);
+        await live.HandleAsync(new ProcessLiqPayCallbackCommand(Tenant, LiqPayData("order-tampered", "success"), "sig", "order-tampered", "success", null), CancellationToken.None);
+        resolver.Refusal = null;
+        sig.NextVerifyResult = false;
+
+        var replayed = await ReplayHandler(repo, sig, resolver, queue, live)
+            .HandleAsync(new ReplayQueuedLiqPayCallbacksCommand(QueueAnchor.AddMinutes(15), TimeSpan.FromHours(25)), CancellationToken.None);
+
+        Assert.Equal(0, replayed);
+        Assert.Equal(QueuedCallbackStatus.VerificationFailed, Assert.Single(queue.All).Status);
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-tampered", CancellationToken.None);
+        Assert.Equal(PaymentStatus.Pending, payment!.Status);
+    }
+
+    [Fact]
+    public async Task ReplayQueuedLiqPayCallbacks_PastMaxAgeWithTheCredentialStillGone_ExpiresTheEntry()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-departed");
+        var queue = new FakeQueuedLiqPayCallbackRepository();
+        var resolver = new FakePaymentProviderCredentialResolver { Refusal = new InvalidOperationException("payment.provider_not_connected") };
+        var live = QueueingLiqPayCallback(repo, sig, resolver, queue);
+        await live.HandleAsync(new ProcessLiqPayCallbackCommand(Tenant, LiqPayData("order-departed", "success"), "sig", "order-departed", "success", null), CancellationToken.None);
+
+        var replayed = await ReplayHandler(repo, sig, resolver, queue, live)
+            .HandleAsync(new ReplayQueuedLiqPayCallbacksCommand(QueueAnchor.AddHours(26), TimeSpan.FromHours(25)), CancellationToken.None);
+
+        Assert.Equal(0, replayed);
+        Assert.Equal(QueuedCallbackStatus.Expired, Assert.Single(queue.All).Status);
+    }
+
     // #10905 (audit B7) — LiqPay sends `err_code: ""` for some failures; `??` let the blank through and MarkFailed threw on an anonymous endpoint, so LiqPay retried the 500 forever.
     [Theory]
     [InlineData("")]
@@ -3877,6 +4015,22 @@ public sealed class PaymentApplicationTests
         new(repo, orders ?? new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(),
             new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()),
             connections, NullLogger<ProcessLiqPayCallbackHandler>.Instance);
+
+    private static readonly DateTimeOffset QueueAnchor = new(2026, 11, 22, 9, 0, 0, TimeSpan.Zero);
+
+    private static ProcessLiqPayCallbackHandler QueueingLiqPayCallback(
+        IPaymentRepository repo, ILiqPaySignatureService sig, IPaymentProviderCredentialResolver resolver, IQueuedLiqPayCallbackRepository queue) =>
+        new(repo, new FakeOrderRepository(), sig, resolver,
+            new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()),
+            Connections(), NullLogger<ProcessLiqPayCallbackHandler>.Instance, null, queue, new FakeCredentialEncryptionService(), new FixedClock(QueueAnchor));
+
+    private static ReplayQueuedLiqPayCallbacksHandler ReplayHandler(
+        IPaymentRepository repo, ILiqPaySignatureService sig, IPaymentProviderCredentialResolver resolver, IQueuedLiqPayCallbackRepository queue,
+        ProcessLiqPayCallbackHandler process) =>
+        new(queue, repo, new FakeOrderRepository(), resolver, sig, new FakeCredentialEncryptionService(), process, NullLogger<ReplayQueuedLiqPayCallbacksHandler>.Instance);
+
+    private static string LiqPayData(string orderId, string status) =>
+        Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{{\"order_id\":\"{orderId}\",\"status\":\"{status}\"}}"));
 
     // A checkout that was answered with a refusal — the state the grace sweep is keyed on. Built through
     // the real callback handler rather than by calling MarkFailed directly, so a change to how a refusal is

@@ -44,13 +44,22 @@ public sealed class ProcessLiqPayCallbackHandler
     private readonly IPaymentProviderConnectionRepository _connections;
     private readonly ILogger<ProcessLiqPayCallbackHandler> _logger;
     private readonly LiqPayCallbackPolicy _policy;
+    private readonly IQueuedLiqPayCallbackRepository? _queuedCallbacks;
+    private readonly ICredentialEncryptionService? _encryption;
+    private readonly TimeProvider _clock;
 
+    // #10937 B6 — the queue, the encryption its body needs and the clock are trailing and optional so a caller that never reaches the unresolved-credential branch
+    // (a unit test of the settlement path) need not build them; the composition root always supplies all three, and without a queue that branch logs what it cannot hold.
     public ProcessLiqPayCallbackHandler(
         IPaymentRepository repository, IOrderRepository orders, ILiqPaySignatureService signatureService,
         IPaymentProviderCredentialResolver credentialResolver, SaveStoredPaymentMethodHandler saveStoredPaymentMethod,
         IPaymentProviderConnectionRepository connections, ILogger<ProcessLiqPayCallbackHandler> logger,
-        LiqPayCallbackPolicy? policy = null)
+        LiqPayCallbackPolicy? policy = null,
+        IQueuedLiqPayCallbackRepository? queuedCallbacks = null, ICredentialEncryptionService? encryption = null, TimeProvider? clock = null)
     {
+        _queuedCallbacks = queuedCallbacks;
+        _encryption = encryption;
+        _clock = clock ?? TimeProvider.System;
         _policy = policy ?? LiqPayCallbackPolicy.Default;
         _logger = logger;
         _repository = repository;
@@ -85,9 +94,10 @@ public sealed class ProcessLiqPayCallbackHandler
         // #5901 — the mirror of #5887 on the Monobank rail: the resolver refuses with
         // payment.provider_not_connected when the payee has disconnected, and this endpoint is anonymous
         // pre-signature, so letting that propagate would let anyone who knows an order id 500 it at will
-        // (ADR-0009's IP-ban caveat). The callback is UNVERIFIABLE, not invalid: nothing is applied, the
-        // payment is reported as it stands. Unlike Monobank there is no replay queue here, so a genuine
-        // settlement that lands in this window is not applied by this path.
+        // (ADR-0009's IP-ban caveat). The callback is UNVERIFIABLE, not invalid: nothing is applied now, the
+        // payment is reported as it stands. #10937 B6 — and, as on the Monobank rail, the delivery is HELD for
+        // replay (QueuedLiqPayCallback) instead of dropped, so a genuine settlement landing in this window is
+        // applied once the credential resolves again.
         ResolvedProviderCredential credential;
         try
         {
@@ -104,8 +114,9 @@ public sealed class ProcessLiqPayCallbackHandler
         catch (InvalidOperationException ex) when (payment is not null)
         {
             _logger.LogError(
-                ex, "LiqPay callback for order {OrderId} (status {Status}, payment {PaymentId}, tenant {TenantId}, payee {Payee}) could not resolve the payee's credential; the callback cannot be verified and was ignored. There is no replay queue on this rail: a genuine settlement landing here is not applied.",
+                ex, "LiqPay callback for order {OrderId} (status {Status}, payment {PaymentId}, tenant {TenantId}, payee {Payee}) could not resolve the payee's credential; the callback cannot be verified now and is queued for replay once it can.",
                 command.OrderId, command.Status, payment.Id, command.TenantId.Value, payee);
+            await QueueForReplayAsync(payment, payee, command, cancellationToken).ConfigureAwait(false);
             return PaymentDto.From(payment);
         }
 
@@ -247,6 +258,47 @@ public sealed class ProcessLiqPayCallbackHandler
     // #5886 — the ONE predicate both the top-level idempotency guard and the retry path ask, so they
     // cannot drift onto two different ideas of "this is the late-success case" the way #3417's own comment
     // on Payment.IsSettleable warns against.
+    // #10937 B6 — held, never upserted, for the reasons QueuedLiqPayCallback states: one row per distinct body, at most MaxPerOrderRef per (tenant, order reference),
+    // and the checks run BEFORE encrypting so a flood of redeliveries costs one lookup each, not one encryption each.
+    private async Task QueueForReplayAsync(Payment payment, ConnectionOwner payee, ProcessLiqPayCallbackCommand command, CancellationToken cancellationToken)
+    {
+        if (_queuedCallbacks is null || _encryption is null)
+        {
+            _logger.LogError(
+                "LiqPay callback for order {OrderId} (payment {PaymentId}, tenant {TenantId}) could not be queued: no replay queue is configured, so a genuine settlement landing here is not applied.",
+                command.OrderId, payment.Id, command.TenantId.Value);
+            return;
+        }
+
+        var bodyHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(command.Data)));
+
+        if (await _queuedCallbacks.ExistsAsync(command.TenantId, command.OrderId, bodyHash, cancellationToken).ConfigureAwait(false))
+        {
+            _logger.LogInformation(
+                "LiqPay callback for order {OrderId} (status {Status}, payment {PaymentId}, tenant {TenantId}) was not queued: this exact body is already in the queue.",
+                command.OrderId, command.Status, payment.Id, command.TenantId.Value);
+            return;
+        }
+
+        var held = await _queuedCallbacks.CountAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
+        if (held >= QueuedLiqPayCallback.MaxPerOrderRef)
+        {
+            // Dropped on purpose, but never silently: past the cap a genuine delivery is indistinguishable from a flood.
+            _logger.LogWarning(
+                "LiqPay callback for order {OrderId} (status {Status}, payment {PaymentId}, tenant {TenantId}) was not queued: the queue already holds {Held} deliveries for this order (cap {Cap}).",
+                command.OrderId, command.Status, payment.Id, command.TenantId.Value, held, QueuedLiqPayCallback.MaxPerOrderRef);
+            return;
+        }
+
+        var queued = QueuedLiqPayCallback.Received(
+            command.TenantId, command.OrderId, payment.Id, bodyHash, _encryption.Encrypt(command.Data, payee), command.Signature, _clock.GetUtcNow());
+
+        var added = await _queuedCallbacks.TryAddAsync(queued, cancellationToken).ConfigureAwait(false);
+        _logger.LogInformation(
+            "LiqPay callback for order {OrderId} (status {Status}, payment {PaymentId}, tenant {TenantId}) queued for replay (added {Added}).",
+            command.OrderId, command.Status, payment.Id, command.TenantId.Value, added);
+    }
+
     private static bool IsLateSuccessAfterFailure(Payment payment, ProcessLiqPayCallbackCommand command) =>
         payment.Status is PaymentStatus.Failed && command.Status is "success" or "sandbox";
 

@@ -117,6 +117,10 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<ReconcileMonobankInvoicesHandler>();
         services.AddHeartbeatWorker<MonobankInvoiceReconciliationWorker>(
             "payments-monobank-invoice-reconciliation", MonobankInvoiceReconciliationWorker.SweepInterval);
+        // #10937 B6 — the replay of a LiqPay callback that arrived while its payee's credential could not be resolved.
+        services.AddScoped<ReplayQueuedLiqPayCallbacksHandler>();
+        services.AddHeartbeatWorker<LiqPayCallbackReplayWorker>(
+            "payments-liqpay-callback-replay", LiqPayCallbackReplayWorker.SweepInterval);
         services.AddScoped<RecordOfflinePaymentHandler>();
         services.AddScoped<RecordCompHandler>();
         // #3443 — resolved by RescheduleClient, which moves the order onto the new booking instead of
@@ -245,6 +249,7 @@ public static class PaymentsInfrastructureExtensions
         // #5887 — the credential-resolve queue ProcessMonobankCallbackHandler writes to and
         // ReconcileMonobankInvoicesHandler's replay sweep reads from.
         services.AddScoped<IQueuedMonobankCallbackRepository, QueuedMonobankCallbackRepository>();
+        services.AddScoped<IQueuedLiqPayCallbackRepository, QueuedLiqPayCallbackRepository>();
         services.AddScoped<SaveStoredPaymentMethodHandler>();
         services.AddScoped<RevokeStoredPaymentMethodHandler>();
         services.AddScoped<EraseStoredPaymentTokensHandler>();

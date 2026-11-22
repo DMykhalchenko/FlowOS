@@ -123,6 +123,7 @@ public sealed class PaymentsDbContext : DbContext
     public DbSet<PaymentProviderConnection> PaymentProviderConnections => Set<PaymentProviderConnection>();
     public DbSet<StoredPaymentMethod> StoredPaymentMethods => Set<StoredPaymentMethod>();
     public DbSet<QueuedMonobankCallback> QueuedMonobankCallbacks => Set<QueuedMonobankCallback>();
+    public DbSet<QueuedLiqPayCallback> QueuedLiqPayCallbacks => Set<QueuedLiqPayCallback>();
     public DbSet<TenantPaymentPolicy> TenantPaymentPolicies => Set<TenantPaymentPolicy>();
     public DbSet<TenantTrialPolicy> TenantTrialPolicies => Set<TenantTrialPolicy>();
     public DbSet<TrialPolicyChangeAudit> TrialPolicyChangeAudits => Set<TrialPolicyChangeAudit>();
@@ -430,6 +431,37 @@ public sealed class PaymentsDbContext : DbContext
             // ix_payments_status_created_at's reasoning for the sibling stuck-payment sweep.
             b.HasIndex(nameof(QueuedMonobankCallback.Status), nameof(QueuedMonobankCallback.ReceivedAt))
              .HasDatabaseName("ix_queued_monobank_callbacks_status_received_at");
+        });
+
+        // #10937 B6 — a LiqPay callback held until its payee's credential resolves again; see the aggregate's own doc comment.
+        builder.Entity<QueuedLiqPayCallback>(b =>
+        {
+            b.ToTable("queued_liqpay_callbacks", "payments");
+            b.HasKey(q => q.Id);
+            b.Property(q => q.Id)
+             .HasConversion(id => id.Value, raw => new QueuedLiqPayCallbackId(raw))
+             .HasColumnName("id");
+            b.Property(q => q.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(q => q.ProviderOrderRef).HasColumnName("provider_order_ref").HasMaxLength(128);
+            b.Property(q => q.PaymentId)
+             .HasConversion(id => id.Value, raw => new PaymentId(raw))
+             .HasColumnName("payment_id");
+            b.Property(q => q.BodyHash).HasColumnName("body_hash").HasMaxLength(64);
+            b.Property(q => q.DataCipherText).HasColumnName("data_ciphertext");
+            b.Property(q => q.Signature).HasColumnName("signature");
+            b.Property(q => q.ReceivedAt).HasColumnName("received_at");
+            b.Property(q => q.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32);
+            b.Property(q => q.ResolvedAt).HasColumnName("resolved_at");
+            // ADR-0029 — xmin-backed optimistic concurrency, as on Payment (#5064): two sweeps cannot both move one entry out of Pending. A lost race surfaces as a failed row in the sweep, retried next tick.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
+
+            b.HasIndex(nameof(QueuedLiqPayCallback.TenantId), nameof(QueuedLiqPayCallback.ProviderOrderRef), nameof(QueuedLiqPayCallback.BodyHash))
+             .IsUnique()
+             .HasDatabaseName("uq_queued_liqpay_callbacks_tenant_order_ref_body");
+            b.HasIndex(nameof(QueuedLiqPayCallback.Status), nameof(QueuedLiqPayCallback.ReceivedAt))
+             .HasDatabaseName("ix_queued_liqpay_callbacks_status_received_at");
         });
 
         // #2949 — a singleton per tenant: TenantId IS the key (no surrogate id), one policy row per studio.
