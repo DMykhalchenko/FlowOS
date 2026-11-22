@@ -8939,7 +8939,7 @@
     <value>Канали · {0}</value>
   </data>
   <data name="TelegramSettings.AddChannel" xml:space="preserve">
-    <value>+ Додати канал</value>
+    <value>Додати канал</value>
   </data>
   <data name="TelegramSettings.AddChannelTitle" xml:space="preserve">
     <value>Додати канал</value>

@@ -179,15 +179,33 @@ public sealed class TelegramSettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // D52-X6 (#11183, D52-K19, boards IntegrationsTelegramOn*): adding a channel is dock key 1 and «Готово» key 3 — no line at the end of the list of channels, with channels or without.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheBotSheet_HasTwoDockKeys_AddAChannelThenDone_AndNoAddLineInItsBody(bool withChannels)
+    {
+        var channel = Channel("Синтез · клієнти");
+        var cut = RenderWith(On, channels: withChannels ? [channel] : []);
+        cut.WaitForAssertion(() => cut.Find("[name=telegram-row]"));
+
+        cut.Find("[name=telegram-row]").Click();
+
+        cut.WaitForAssertion(() => cut.Find("[name=telegram-disconnect]"));
+        Assert.Equal(["Add a channel", "Done"], Dock.Current!.Keys!.Select(k => k.Label).ToArray());
+        Assert.Equal("plus", Dock.Current!.Keys![0].IconName);
+        Assert.Empty(cut.FindAll("[name=telegram-add-channel]"));
+    }
+
     [Fact]
-    public void AddChannel_StepGeneratesTheCode_AndShowsTheCommandWithACopyControl()
+    public async Task AddChannel_StepGeneratesTheCode_AndShowsTheCommandWithACopyControl()
     {
         var cut = RenderWith(On, channels: [], issuedCode: "7F3K-9QRT");
         cut.WaitForAssertion(() => cut.Find("[name=telegram-row]"));
         cut.Find("[name=telegram-row]").Click();
-        cut.WaitForAssertion(() => cut.Find("[name=telegram-add-channel]"));
+        cut.WaitForAssertion(() => cut.Find("[name=telegram-disconnect]"));
 
-        cut.Find("[name=telegram-add-channel]").Click();
+        await cut.InvokeAsync(() => Dock.Current!.Keys!.Single(k => k.Label == "Add a channel").OnClick.InvokeAsync());
         cut.Find("[name=telegram-generate]").Click();
 
         cut.WaitForAssertion(() =>

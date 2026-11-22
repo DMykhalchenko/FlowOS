@@ -144,7 +144,6 @@ else
                         </div>
                     }
                 }
-                <button type="button" class="tsb-link" name="telegram-add-channel" @onclick="OpenChannelStep">@Localizer["TelegramSettings.AddChannel"]</button>
                 <button type="button" class="tsb-danger" name="telegram-disconnect" @onclick="() => ShowSheet(Sheet.DisconnectConfirm)">@Localizer["TelegramSettings.DisconnectBot"]</button>
                 @SheetMessage
             }
@@ -297,6 +296,8 @@ else
                 keys.Add(Key(Shared["Common.Done"].Value, () => { ShowSheet(Sheet.Token); return Task.CompletedTask; }));
                 break;
             case Sheet.Detail:
+                // D52-X6 (#11183, D52-K19, boards IntegrationsTelegramOn*): adding a channel is dock key 1, «Готово» key 3 — not a line at the end of the list of channels, which goes under the dock.
+                keys.Add(new DockKey(Localizer["TelegramSettings.AddChannel"].Value, "plus", EventCallback.Factory.Create(this, OpenChannelStep), DockKeyKind.Default));
                 keys.Add(Key(Shared["Common.Done"].Value, () => { CloseSheet(); return Task.CompletedTask; }));
                 break;
             case Sheet.Channel:
