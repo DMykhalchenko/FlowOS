@@ -228,8 +228,12 @@
         _ => null,
     };
 
+    // «картка •• 4417» only when four digits are known (#11072): LiqPay discloses two, and a two-digit tail is not on the boards, so that row keeps the line without digits.
+    private static string? FourDigits(StudentPaymentRowDto row) => row.CardLastDigits is { Length: 4 } digits ? digits : null;
+
     private string? MethodLong(StudentPaymentRowDto row) => (row.AcceptedMethod, row.Provider) switch
     {
+        (null, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)) when FourDigits(row) is { } digits => Localizer["MyPayments.Method.MonobankDigits", digits].Value,
         (null, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)) => Localizer["MyPayments.Method.Monobank"].Value,
         (null, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay)) => Localizer["MyPayments.Method.LiqPay"].Value,
         (null, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.PrivatBankTerminal)) => Localizer["MyPayments.Method.TerminalPrivat"].Value,
@@ -276,7 +280,7 @@
     {
         var card = row.AcceptedMethod is null or "online";
         if (row.Status is PersonPaymentStatus.BeingRefunded)
-            return card ? Localizer["MyPayments.Sheet.RefundCardPending"].Value : null;
+            return card ? (FourDigits(row) is { } digits ? Localizer["MyPayments.Sheet.RefundCardPendingDigits", digits].Value : Localizer["MyPayments.Sheet.RefundCardPending"].Value) : null;
 
         var done = row.RefundedAtUtc is { } at ? Studio.ToDisplay(at).ToString("d MMMM", Culture) : null;
         if (done is null)

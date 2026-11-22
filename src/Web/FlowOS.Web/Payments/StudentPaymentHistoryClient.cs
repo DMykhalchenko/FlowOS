@@ -39,7 +39,8 @@ public sealed record StudentPaymentRowDto(
     DateTimeOffset? RefundedAtUtc,
     string? RefundReason,
     Guid? OrderId,
-    Guid? MembershipId);
+    Guid? MembershipId,
+    string? CardLastDigits = null);
 
 public sealed record StudentPaymentMonth(DateOnly Month, IReadOnlyList<StudentPaymentRowDto> Rows);
 
@@ -89,7 +90,7 @@ public sealed class StudentPaymentHistoryClient : IStudentPaymentHistoryClient
                 : await StudioNameAsync(sp, studioNames, p.PayeeId, cancellationToken).ConfigureAwait(false);
             rows.Add(new StudentPaymentRowDto(
                 StudentPaymentRowKind.Payment, p.PaymentId, p.AtUtc, p.Description, p.TenantId, payeeName, isTeacher,
-                isTeacher ? p.PayeeId : null, p.Provider?.ToString(), p.AcceptedMethod, p.AmountKopecks, p.Status, p.RefundedAtUtc, p.RefundReason, p.OrderId, MembershipId: null));
+                isTeacher ? p.PayeeId : null, p.Provider?.ToString(), p.AcceptedMethod, p.AmountKopecks, p.Status, p.RefundedAtUtc, p.RefundReason, p.OrderId, MembershipId: null, p.CardLastDigits));
         }
 
         // A class that was drawn from a membership: the booking says which membership covered it, and the visit is taken when the class is over, so only a class that has ended counts.

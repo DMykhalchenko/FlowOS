@@ -35,6 +35,20 @@ public sealed class GetPersonPaymentsQueryHandlerTests
             .HandleAsync(new GetPersonPaymentsQuery(Person, [Guid.NewGuid()]), CancellationToken.None);
     }
 
+    // #11072 — the card digits the payment holds reach the student's read; a payment without them reads null.
+    [Fact]
+    public async Task TheCardDigitsOfASettledPayment_ReachTheDto_AndAnotherReadsNone()
+    {
+        var withDigits = Completed(OrderId.New(), 35_000, 1);
+        withDigits.RecordCardLastDigits("4417");
+        var without = Completed(OrderId.New(), 20_000, 2);
+
+        var rows = await ReadAsync(withDigits, without);
+
+        Assert.Equal("4417", rows.Single(r => r.AmountKopecks == 35_000).CardLastDigits);
+        Assert.Null(rows.Single(r => r.AmountKopecks == 20_000).CardLastDigits);
+    }
+
     [Fact]
     public async Task ASettledChargeAndAnAcceptedCash_ArePaid()
     {
