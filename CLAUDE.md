@@ -103,7 +103,7 @@ time a message or issue body is composed:
 
 ## Protected Core and Living Rules
 
-`AGENTS.md`, `CLAUDE.md`, `.claude/skills/**`, `.claude/agents/**` and `.claude/settings.json` are the **protected core**: the `core-guard` hook refuses an agent's edit of them unless the owner's message said `core-edit:ok`. What you learn while working — a gotcha, a measured trap, a corrected assumption — goes to **`.claude/rules/learned-gotchas.md`** (always loaded, 8 KB cap, entry contract in its header), or to a `flowos-ops` issue when it is a tooling gap. The owner promotes the best entries weekly: `docs/process/learned-rules-review.md`.
+`AGENTS.md`, `CLAUDE.md`, `.claude/skills/**`, `.claude/agents/**`, `.claude/hooks/**`, `.claude/settings.json`, `.claude/settings.local.json` and `.mcp.json` are the **protected core**: the `core-guard` hook refuses an agent's edit of them unless the owner's message said `core-edit:ok`. What you learn while working — a gotcha, a measured trap, a corrected assumption — goes to **`.claude/rules/learned-gotchas.md`** (always loaded, 8 KB cap, entry contract in its header), or to a `flowos-ops` issue when it is a tooling gap. The owner promotes the best entries weekly: `docs/process/learned-rules-review.md`.
 
 ## Session Memory and Bootstrap
 

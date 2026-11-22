@@ -80,7 +80,7 @@ def run():
             ".claude/rules/learned-gotchas.md",
             "docs/AGENTS.md",
             "src/x.cs",
-            ".claude/hooks/a.py",
+            ".claude/hooks-notes.md",
             "docs/CLAUDE.md",
         ):
             check(
@@ -121,7 +121,63 @@ def run():
             edit("s3", ".claude/hooks/core-guard.py").returncode == 2
             and edit("s3", ".claude/hooks/core-guard.sh").returncode == 2
             and edit("s3", ".claude/hooks/size_limits.py").returncode == 2
-            and edit("s3", ".claude/hooks/core-guard.test.py").returncode == 0,
+            and edit("s3", ".claude/hooks/core-guard.test.py").returncode == 2,
+        )
+        # flowos-ops#3063: EVERY hook is core, not three of them, and so are the two other config files.
+        for protected in (
+            ".claude/hooks/watch-gate.py",
+            ".claude/hooks/board-gate.sh",
+            ".claude/hooks/anything-new.test.py",
+            ".claude/hooks/sub/dir/x.py",
+            ".claude/settings.local.json",
+            ".mcp.json",
+        ):
+            check(
+                f"{protected} is core (Edit)",
+                edit("s3", protected).returncode == 2,
+            )
+        for command in (
+            "sed -i 's/a/b/' .claude/hooks/watch-gate.py",
+            "echo x >> .claude/settings.local.json",
+            "tee .mcp.json < /tmp/x",
+            "cp /tmp/x .claude/hooks/board-gate.py",
+            "python3 -c \"open('.claude/hooks/watch-gate.py','w').write('')\"",
+        ):
+            check(
+                f"Bash write refused: {command[:48]}",
+                bash("s3", command).returncode == 2,
+            )
+        # A bypass attempt: the override is a LEADING assignment of the command (logged); an `env` wrapper,
+        # a `bash -c` string or a `sh -c` string does not carry it, and the write is still seen inside them.
+        for command in (
+            "env FLOWOS_CORE_GUARD_OFF=1 sed -i 's/a/b/' .claude/hooks/watch-gate.py",
+            "bash -c \"FLOWOS_CORE_GUARD_OFF=1 sed -i 's/a/b/' .claude/hooks/watch-gate.py\"",
+            "sh -c 'echo x >> .claude/hooks/watch-gate.py'",
+            "true && echo x | tee .claude/settings.local.json",
+        ):
+            check(
+                f"bypass attempt refused: {command[:56]}",
+                bash("s3", command).returncode == 2,
+            )
+        check(
+            "the documented leading override still works, and is the only one",
+            bash(
+                "s3",
+                "FLOWOS_CORE_GUARD_OFF=1 sed -i 's/a/b/' .claude/hooks/watch-gate.py",
+            ).returncode
+            == 0,
+        )
+        for read in (
+            "cat .claude/hooks/watch-gate.py",
+            "grep -n x .mcp.json",
+            "sed -n 1,5p .claude/settings.local.json",
+            "python3 .claude/hooks/watch-gate.test.py",
+        ):
+            check(f"a read passes: {read[:40]}", bash("s3", read).returncode == 0)
+        check(
+            ".claude/rules stays open by design",
+            edit("s3", ".claude/rules/hooks.md").returncode == 0
+            and bash("s3", "echo x >> .claude/rules/hooks.md").returncode == 0,
         )
         check(
             "…through Bash too",

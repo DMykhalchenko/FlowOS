@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Core guard — the instruction core is edited on the owner's word, the living layer on the agent's (flowos-ops#2875).
 
-The protected core is `AGENTS.md`, `CLAUDE.md`, `.claude/skills/**`, `.claude/agents/**` and
-`.claude/settings.json`. What an agent learns while working goes into `.claude/rules/learned-gotchas.md`
+The protected core is `AGENTS.md`, `CLAUDE.md`, `.claude/skills/**`, `.claude/agents/**`,
+`.claude/settings.json`, every file under `.claude/hooks/`, `.claude/settings.local.json` and `.mcp.json`
+(flowos-ops#3063 — a hook that is not guarded can be edited into a hook that guards nothing, and the other
+two files change what a session may run and connect to). `.claude/rules/**` stays open on purpose. What an agent learns while working goes into `.claude/rules/learned-gotchas.md`
 (and topic files beside it) instead, which the owner reviews and promotes. Three modes, one file:
 
   (default)   PreToolUse(Edit|Write|NotebookEdit). A core file is refused unless the OWNER's message
@@ -37,12 +39,10 @@ CORE_FILES = (
     "AGENTS.md",
     "CLAUDE.md",
     ".claude/settings.json",
-    ".claude/hooks/core-guard.py",
-    ".claude/hooks/core-guard.sh",
-    ".claude/hooks/harness_turn.py",
-    ".claude/hooks/size_limits.py",
+    ".claude/settings.local.json",
+    ".mcp.json",
 )
-CORE_DIRS = (".claude/skills/", ".claude/agents/")
+CORE_DIRS = (".claude/skills/", ".claude/agents/", ".claude/hooks/")
 
 _GRANT = re.compile(
     r"^[ \t]*core-edit[ \t]*:[ \t]*(ok|yes|allow)(?![\w-])", re.I | re.M
@@ -59,7 +59,7 @@ _WRITE_ANYWHERE = re.compile(
 _COPY = re.compile(r"\b(?:cp|mv|install|rsync)\b")
 _REDIRECT_TO = re.compile(r"(?<![0-9&])>>?\s*['\"]?([^\s'\"`;|&<>()]+)")
 _PATHLIKE = re.compile(
-    r"""(?<![\w./-])((?:[\w./~-]*/)?(?:AGENTS\.md|CLAUDE\.md|\.claude/(?:settings\.json|hooks/(?:core-guard\.(?:py|sh)|harness_turn\.py|size_limits\.py)|(?:skills|agents)/[^\s'"`;|&<>()]+)))(?![\w.-])"""
+    r"""(?<![\w./-])((?:[\w./~-]*/)?(?:AGENTS\.md|CLAUDE\.md|\.mcp\.json|\.claude/(?:settings(?:\.local)?\.json|(?:hooks|skills|agents)/[^\s'"`;|&<>()]+)))(?![\w.-])"""
 )
 
 
@@ -102,7 +102,7 @@ def granted(session, now=None):
 def refusal(path):
     return (
         f"core-guard: {path} is part of the protected instruction core (AGENTS.md, CLAUDE.md, "
-        ".claude/skills/**, .claude/agents/**, .claude/settings.json) — an agent does not edit it "
+        ".claude/skills/**, .claude/agents/**, .claude/hooks/**, .claude/settings.json, .claude/settings.local.json, .mcp.json) — an agent does not edit it "
         f"on its own (flowos-ops#2875). Write what you learned to {LIVING_FILE} instead "
         "(symptom, cause, the check that proves it, date, who found it); a process or tooling gap "
         "goes to a flowos-ops issue. The owner promotes the best entries into the core. If the "

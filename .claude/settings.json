@@ -507,6 +507,16 @@
           }
         ]
       }
+    ],
+    "ConfigChange": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/config-watch.sh"
+          }
+        ]
+      }
     ]
   },
   "statusLine": {
