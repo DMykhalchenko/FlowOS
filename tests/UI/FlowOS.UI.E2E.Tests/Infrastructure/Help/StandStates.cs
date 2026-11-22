@@ -82,8 +82,9 @@ public sealed partial class StandStates : IAsyncDisposable
 
         using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, CheckCertificateRevocationList = true };
         using var client = new HttpClient(handler) { Timeout = DoorTimeout };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("FlowOS-help-capture/1.0");
 
-        // A deploy that is replacing the stand answers 5xx for a moment; a second and third try is what a person would do.
+        // A deploy that is replacing the stand answers 5xx, 404 or an Access redirect (302) for a moment; a second and third try is what a person would do. A real refusal costs the same three tries and then says so.
         HttpResponseMessage response;
         var attempt = 0;
         while (true)
@@ -96,7 +97,7 @@ public sealed partial class StandStates : IAsyncDisposable
             }
 
             response = await client.SendAsync(request);
-            if (response.StatusCode == HttpStatusCode.NoContent || ++attempt >= 3 || (int)response.StatusCode < 500)
+            if (response.StatusCode == HttpStatusCode.NoContent || ++attempt >= 3)
                 break;
             response.Dispose();
             await Task.Delay(TimeSpan.FromSeconds(20));
@@ -116,6 +117,28 @@ public sealed partial class StandStates : IAsyncDisposable
         return new System.Net.Cookie(pair[..eq], pair[(eq + 1)..], "/", new Uri(baseUrl).Host);
     }
 
+    /// <summary>The personal booking link token the stand derived for the booking a scenario names by label, or null without a stand secret.</summary>
+    public static string? BookingLinkToken(string label) =>
+        ReadSecret("FLOWOS_STAND_SECRET", "stand-secret") is { } secret ? FlowOS.Web.Seeding.StandBookingLink.Token(secret, label) : null;
+
+    /// <summary>Resets a state that has no person to sign in as, on top of the state just prepared: take, reset to a new generation, release. An overlay holds a state only for the moment of its reset.</summary>
+    public async Task OverlayAsync(string state, bool reset)
+    {
+        await RunAsync("take", state);
+        _held.Add(state);
+        if (reset)
+            await RunAsync("reset", state);
+
+        await ReleaseAsync(state);
+    }
+
+    /// <summary>Releases a state this run took, as soon as its articles are done: an agent may hold at most two at once.</summary>
+    public async Task ReleaseAsync(string state)
+    {
+        if (_held.Remove(state))
+            await RunAsync("release", state);
+    }
+
     public async ValueTask DisposeAsync()
     {
         foreach (var state in _held)
@@ -133,20 +156,33 @@ public sealed partial class StandStates : IAsyncDisposable
 
     private async Task<string> RunAsync(string verb, string state)
     {
-        var info = new ProcessStartInfo("flowos") { RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var arg in new[] { "stand", "seed", verb, state, "--stand", _stand })
-            info.ArgumentList.Add(arg);
+        // The stand's door answers 404/502 for a moment around its own restarts. A verb that failed because the DOOR refused or could not be reached is tried again (twice more); one that failed for any other reason —
+        // a state another agent holds, a state that does not exist — is not, because a second try would say the same thing.
+        for (var attempt = 1; ; attempt++)
+        {
+            var info = new ProcessStartInfo("flowos") { RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var arg in new[] { "stand", "seed", verb, state, "--stand", _stand })
+                info.ArgumentList.Add(arg);
 
-        using var process = Process.Start(info) ?? throw new InvalidOperationException("flowos could not be started");
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
-        var text = await output;
-        if (process.ExitCode != 0)
-            throw new InvalidOperationException($"`flowos stand seed {verb} {state}` failed (exit {process.ExitCode}): {(await error).Trim()} {text.Trim()}".Trim());
+            using var process = Process.Start(info) ?? throw new InvalidOperationException("flowos could not be started");
+            var output = process.StandardOutput.ReadToEndAsync();
+            var error = process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
+            var text = await output;
+            var errorText = await error;
+            if (process.ExitCode == 0)
+                return text;
 
-        return text;
+            var message = $"`flowos stand seed {verb} {state}` failed (exit {process.ExitCode}): {errorText.Trim()} {text.Trim()}".Trim();
+            if (attempt >= 3 || !DoorTrouble(message))
+                throw new InvalidOperationException(message);
+
+            await Task.Delay(TimeSpan.FromSeconds(30));
+        }
     }
+
+    private static bool DoorTrouble(string message) =>
+        message.Contains("the door", StringComparison.OrdinalIgnoreCase) || message.Contains("unavailable", StringComparison.OrdinalIgnoreCase);
 
     private static string? ReadSecret(string variable, string file)
     {

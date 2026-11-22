@@ -6,6 +6,7 @@ section: Учні
 route: /me/feed?group=clients&import=true
 minutes: 3
 updated: 2026-11-12
+state: host-clients
 related: [invite-student]
 steps:
   - title: Вивантажте контакти з Google

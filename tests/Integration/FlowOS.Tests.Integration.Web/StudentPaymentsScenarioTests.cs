@@ -17,6 +17,9 @@ public sealed class StudentPaymentsScenarioTests : IAsyncLifetime
 {
     private readonly SharedPostgresContainer _postgres = new();
     private readonly string _databaseName = "flowos_pays_seed_" + Guid.NewGuid().ToString("N");
+    // Long enough for the stand door (VerificationStandSession.MinSecretLength); the scenario derives the personal link of its unpaid booking from it.
+    private const string StandSecret = "stand-secret-for-the-payments-scenario-test-0123456789";
+
     private readonly Dictionary<string, string?> _savedEnvironment = [];
 
     private MockupsWebFactory _factory = default!;
@@ -32,6 +35,7 @@ public sealed class StudentPaymentsScenarioTests : IAsyncLifetime
         SetEnvironment("Media__Filesystem__RootPath", Path.Combine(Path.GetTempPath(), "flowos-pays-seed-media", Guid.NewGuid().ToString("N")));
         SetEnvironment("ConnectionStrings__Platform", _connectionString);
         SetEnvironment("ConnectionStrings__Integrations", _connectionString);
+        SetEnvironment("VerificationStand__Secret", StandSecret);
 
         _factory = new MockupsWebFactory(_connectionString);
         _ = _factory.Services;
@@ -64,6 +68,12 @@ public sealed class StudentPaymentsScenarioTests : IAsyncLifetime
         Assert.Equal(1, await CountAsync(
             "payments.orders o join platform.tenants t on t.id = o.tenant_id "
             + $"where t.slug = '{slug}' and o.amount_due_kopecks = {DemoStudentPaymentsScenario.ClassPriceKopecks} and o.pay_by_utc is not null and o.pay_by_utc > now()"));
+
+        // The booking of the debt holds the personal link the stand derives, so the help capture can open `/b/{token}` without the database ever carrying the token.
+        var expectedHash = FlowOS.Modules.Booking.Application.Commands.BookingPersonalLink.Hash(StandBookingLink.Token(StandSecret, slug));
+        Assert.Equal(1, await CountAsync(
+            "booking.bookings b join platform.tenants t on t.id = b.tenant_id "
+            + $"where t.slug = '{slug}' and b.personal_link_hash = '{expectedHash}'"));
 
         var before = await SnapshotAsync();
         await SeedAsync();

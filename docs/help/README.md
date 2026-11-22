@@ -15,15 +15,15 @@ One file per article: `docs/help/articles/<slug>.md` — the slug is the file na
 The pictures are screenshots of the real screen, not drawn: the E2E capture run (`tests/UI/FlowOS.UI.E2E.Tests/Scenarios/HelpArticleCaptureTests.cs`) walks every step of every article at 390 and 1440 px in the light and the dark theme, finds the step's `selector`, measures that element, photographs the square around it, and writes `src/Web/FlowOS.Web/wwwroot/help/shots/manifest.json` with the element's rectangle **in that picture** — the page places the number marker from it, never by hand. One run per release window, on the staging stand:
 
 ```bash
-FLOWOS_E2E_BASE_URL=<staging url> \
-FLOWOS_E2E_EMAIL=<a host who can reach every page> FLOWOS_E2E_PASSWORD=<…> \
-FLOWOS_E2E_STUDENT_EMAIL=<a student, optional> FLOWOS_E2E_STUDENT_PASSWORD=<…> \
-FLOWOS_E2E_BOOKING_TOKEN=<the token of a booking that owes money — for «Як оплатити за посиланням»> \
+FLOWOS_STAND_STAGING_URL=<staging url> FLOWOS_E2E_BASE_URL=<staging url> \
+FLOWOS_E2E_CHROMIUM_PATH=<a Chromium already on the host> \
 FLOWOS_E2E_BUILD_SHA=<the commit the stand runs> \
-dotnet test tests/UI/FlowOS.UI.E2E.Tests --filter "FullyQualifiedName~HelpArticleCaptureTests"
+dotnet test tests/UI/FlowOS.UI.E2E.Tests --no-build --filter "FullyQualifiedName~HelpArticleCaptureTests"
 ```
 
-`FLOWOS_HELP_ARTICLE=<slug>` limits the run to one article (the other articles' pictures stay in the manifest); `FLOWOS_E2E_CHROMIUM_PATH` points at a Chromium already on the host; `FLOWOS_HELP_SHOTS_DIR` writes somewhere else. Commit the manifest and the pictures it names.
+No login is given: the run takes each article's catalogue state (`state:` in its frontmatter, default `host-first-day` / `student-payments`), resets it to a new generation, lays the article's `overlays:` on top, signs in through the stand's signed door and releases the state before the next one (`docs/process/test-data-and-environments.md` → *The help capture reads its person and data from the catalogue*). `--no-build` matters: a build through MSBuild's reused server loses the session that taking a state needs. The personal link of «Як оплатити за посиланням» is not a variable either: the stand derives it from its secret for the booking of `student-payments` (`{stand:booking-link:demo-pays}` in the article). `FLOWOS_E2E_EMAIL` / `FLOWOS_E2E_PASSWORD` stay only as an explicit override for a stand that has no catalogue.
+
+`FLOWOS_HELP_ARTICLE=<slug>` limits the run to one article (the other articles' pictures stay in the manifest); `FLOWOS_HELP_SHOTS_DIR` writes the pictures elsewhere; `FLOWOS_HELP_RESET=0` skips the reset to a new generation. Commit the manifest and the pictures it names.
 
 A step whose selector is not on its page is a **finding**: the page changed and the article did not. The run still writes what it could take and then fails once, naming every such step.
 

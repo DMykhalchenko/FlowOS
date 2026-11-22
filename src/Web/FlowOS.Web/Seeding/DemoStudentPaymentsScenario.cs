@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Payments.Application.Commands;
@@ -11,10 +12,12 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Shop.Application.Commands;
+using FlowOS.Web.Account;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Studios;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using ShopOrderDto = FlowOS.Modules.Shop.Application.Queries.OrderDto;
 
 namespace FlowOS.Web.Seeding;
@@ -121,13 +124,30 @@ internal sealed class DemoStudentPaymentsScenario : ISeedScenario
         await services.GetRequiredService<OpenSlotForBookingHandler>()
             .HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slot.Id)), cancellationToken)
             .ConfigureAwait(false);
-        await services.GetRequiredService<CreateBookingHandler>().HandleAsync(
+        var booking = await services.GetRequiredService<CreateBookingHandler>().HandleAsync(
             new CreateBookingCommand(
                 tenantId, new FlowOS.Modules.Booking.Domain.ValueObjects.ClientId(clientId.Value), new SlotId(slot.Id), 8,
                 TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: slotStart,
                 SlotStatusIsBookingOpen: true, MembershipId: null),
             cancellationToken).ConfigureAwait(false);
         await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
+
+        await IssueStandLinkAsync(services, tenantId, new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(booking.Id), cancellationToken).ConfigureAwait(false);
+    }
+
+    // The booking's personal link (`/b/{token}`), for the help article «Як оплатити за посиланням»: a token derived from the stand secret, so the capture run can compute it (StandBookingLink). Only on a stand that has a
+    // secret; without one the booking keeps no link, and the article's step reports that as a finding instead of walking a link nobody could open.
+    private static async Task IssueStandLinkAsync(IServiceProvider services, TenantId tenantId, FlowOS.Modules.Booking.Domain.ValueObjects.BookingId bookingId, CancellationToken cancellationToken)
+    {
+        var secret = services.GetService<IOptions<VerificationStandOptions>>()?.Value.Secret;
+        if (string.IsNullOrEmpty(secret) || secret.Length < VerificationStandSession.MinSecretLength)
+            return;
+
+        var repository = services.GetRequiredService<IBookingRepository>();
+        var booking = await repository.FindAsync(bookingId, tenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("booking.not_found");
+        booking.IssuePersonalLink(BookingPersonalLink.Hash(StandBookingLink.Token(secret, TenantSlug)));
+        await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static void ThrowIfFailed(IdentityResult result, string label)

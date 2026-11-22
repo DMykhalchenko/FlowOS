@@ -47,9 +47,11 @@ public static class AuthHelper
         BrowserProfile profile,
         string email,
         Theme theme = Theme.Light,
-        Action<BrowserNewContextOptions>? configure = null)
+        Action<BrowserNewContextOptions>? configure = null,
+        System.Net.Cookie? sessionCookie = null)
     {
-        var cookie = await Help.StandStates.SessionCookieAsync(fixture.BaseUrl, email);
+        // A caller that opens several contexts for one account mints the session once and passes it: every mint is a request to the stand's edge, and a burst of them is answered with a redirect.
+        var cookie = sessionCookie ?? await Help.StandStates.SessionCookieAsync(fixture.BaseUrl, email);
 
         var opts = BrowserProfiles.ForProfile(profile, theme);
         configure?.Invoke(opts);

@@ -6,6 +6,8 @@ section: Зали
 route: /practitioner/venues
 minutes: 2
 updated: 2026-11-09
+state: host-first-day
+overlays: [stand-help-capture]
 related: [find-hall, connect-telegram]
 steps:
   - title: Відкрийте «Приміщення»

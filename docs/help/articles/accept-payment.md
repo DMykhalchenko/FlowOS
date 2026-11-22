@@ -6,6 +6,7 @@ section: Гроші
 route: /me/feed?group=payments
 minutes: 2
 updated: 2026-11-09
+state: host-debts-and-refunds
 related: [pay-by-link, sell-membership, create-class]
 steps:
   - title: Відкрийте «Оплати»
