@@ -561,6 +561,74 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                     b.ToTable("payment_provider_connections", "payments");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Payments.Domain.Aggregates.QueuedLiqPayCallback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BodyHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("body_hash");
+
+                    b.Property<string>("DataCipherText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("data_ciphertext");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_id");
+
+                    b.Property<string>("ProviderOrderRef")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("provider_order_ref");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<string>("Signature")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("signature");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status", "ReceivedAt")
+                        .HasDatabaseName("ix_queued_liqpay_callbacks_status_received_at");
+
+                    b.HasIndex("TenantId", "ProviderOrderRef", "BodyHash")
+                        .IsUnique()
+                        .HasDatabaseName("uq_queued_liqpay_callbacks_tenant_order_ref_body");
+
+                    b.ToTable("queued_liqpay_callbacks", "payments");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Payments.Domain.Aggregates.QueuedMonobankCallback", b =>
                 {
                     b.Property<Guid>("Id")
