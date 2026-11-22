@@ -120,7 +120,7 @@ A **stand state** is what a person walks to check one thing: a named unit with a
 
 | Role | States with data today | Declared, data built in layer 2 of #11048 |
 |---|---|---|
-| host | `host-first-day`, `host-filling`, `host-membership-consumption`, `host-trial-class`, `host-clients`, `host-learning-plans`, `host-collaborations`, `host-bookable-stand`, `host-studios-with-schedule`, `host-reference-syntez`, `host-content-hub` | `host-evening-with-a-full-room`, `host-debts-and-refunds` |
+| host | `host-first-day`, `host-filling`, `host-membership-consumption`, `host-trial-class`, `host-clients`, `host-learning-plans`, `host-collaborations`, `host-bookable-stand`, `host-studios-with-schedule`, `host-reference-syntez`, `host-content-hub`, `host-evening-with-a-full-room` | `host-debts-and-refunds` |
 | teacher | `teacher-activation`, `teacher-pre-host`, `teacher-solo-regular-cycle`, `teacher-rents-a-room` | |
 | student | `student-new`, `student-returning`, `student-membership-ending`, `student-debt`, `student-google-sign-in-without-a-phone` | — |
 | stand | `stand-verification`, `stand-mockups`, `stand-help-capture` | |
