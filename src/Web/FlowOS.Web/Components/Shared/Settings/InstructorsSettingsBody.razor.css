@@ -49,12 +49,37 @@
 
 .ld-eyebrow {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
     margin: 20px 0 2px;
     font: 700 11px/1.2 var(--sans);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--sumi-3);
+}
+
+/* D52-X6: the action of a section stands on the right of its header (board Leaders: 13px / 600, --take-ink, no uppercase); a plain button with the touch area of 14px / 8px around it, as «Товари · + Додати». */
+.ld-add {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 600 13px/1.2 var(--sans);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--take-ink);
+    cursor: pointer;
+}
+
+.ld-add::after {
+    content: "";
+    position: absolute;
+    inset: -14px -8px;
+}
+
+.ld-add:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
 }
 
 .ld-list {

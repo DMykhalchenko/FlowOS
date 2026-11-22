@@ -17,13 +17,10 @@
 @inject ILeaderInviteClient LeaderInvites
 @inject IStringLocalizer<AdminResource> Admin
 @inject IStringLocalizer<PublicResource> Public
-@inject ShellActionsState DockActions
-@implements IDisposable
 
 @{ RenderFragment list = @<div class="instructors-settings-body">
     <div class="ld-head">
         <h1 class="ld-title">@Public["Settings.List.Facilitators"]</h1>
-        <FlowHeadActions Actions="PageActions" Label="@Admin["Settings.Leaders.Actions"]" />
     </div>
     @if (Loading)
     {
@@ -37,11 +34,6 @@
     }
     else
     {
-        @if (_teachers.Count == 0 && _instructors.Count == 0 && _invited.Count == 0 && _requests.Count == 0)
-        {
-            <p class="ld-empty">@Admin["Settings.Instructors.Empty"]</p>
-        }
-
         @* «Запити від викладачів» (boards LeadersRequests, DeskLeadersRequest; owner 03.11, #9444): a teacher's request for space from «Знайти простір» arrives here, above «Викладачі» — the one place a space meets teachers. *@
         @if (_requests.Count > 0)
         {
@@ -73,8 +65,8 @@
         }
 
         @* «Викладачі»: people with an account, the invitations that wait for an answer, and the action that sends a new one (boards Leaders, DeskLeaders; #9352). *@
-        @RenderGroup("Settings.Leaders.Teachers", _teachers, _invited)
-        @RenderGroup("Settings.Leaders.Instructors", _instructors, [])
+        @RenderGroup("Settings.Leaders.Teachers", _teachers, _invited, "Settings.Leaders.InviteTeacher", "leader-invite-head", OpenInvite)
+        @RenderGroup("Settings.Leaders.Instructors", _instructors, [], "Settings.Leaders.AddInstructor", "leader-add-head", OpenCreate)
     }
 </div>; }
 
@@ -163,18 +155,6 @@ else
         return facts.Length == 0 ? wants : $"{facts} · {wants}";
     }
 
-    // «Викладач» and «Інструктор» are the page's actions (D52-K3/K4, owner 06.11): round keys in the head from 1024 px and rows of the «Дії» column below it — not links under the groups.
-    private IReadOnlyList<DockPageAction> PageActions =>
-    [
-        new(Admin["Settings.Leaders.InviteTeacherLabel"], "person_add", Create: true, OnClick: EventCallback.Factory.Create(this, OpenInvite), HeadLabel: Admin["Settings.Leaders.HeadTeacher"]),
-        new(Admin["Settings.Leaders.AddInstructorLabel"], "plus", OnClick: EventCallback.Factory.Create(this, OpenCreate), HeadLabel: Admin["Settings.Leaders.HeadInstructor"]),
-    ];
-
-    // D52-K5b: registered before the first render, so the dock's fourth key is lit in the first frame and not in a second one.
-    protected override void OnInitialized() => DockActions.Set(this, "leaders", new DockPageActions(PageActions));
-
-    public void Dispose() => DockActions.Clear(this);
-
     private void OpenInvite()
     {
         CloseCards();
@@ -255,12 +235,17 @@ else
     private static IReadOnlyList<StudioLeaderDto> Sorted(IEnumerable<StudioLeaderDto> leaders) =>
         [.. leaders.OrderBy(l => l.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
 
-    private RenderFragment RenderGroup(string titleKey, IReadOnlyList<StudioLeaderDto> leaders, IReadOnlyList<TeacherInviteRow> invited) => __builder =>
+    // D52-X6 / D52-X6a (#11183): both section headers are ALWAYS drawn, empty or not («Інструктори · 0 · + Додати»), and the action of a section is on the right of its header — not a key in the page head
+    // or the dock, and not a line under the section, which goes under the dock. There is no empty-state line under a zero header.
+    private RenderFragment RenderGroup(string titleKey, IReadOnlyList<StudioLeaderDto> leaders, IReadOnlyList<TeacherInviteRow> invited, string addKey, string addName, Action onAdd) => __builder =>
     {
-        if (leaders.Count == 0 && invited.Count == 0) return;
-
         <section class="ld-group">
-            <h3 class="ld-eyebrow"><span>@Admin[titleKey]</span><span>@(leaders.Count + invited.Count)</span></h3>
+            <h3 class="ld-eyebrow">
+                <span>@Admin[titleKey] · @(leaders.Count + invited.Count)</span>
+                <button type="button" class="ld-add" name="@addName" @onclick="onAdd">@Admin[addKey]</button>
+            </h3>
+            @if (leaders.Count + invited.Count > 0)
+            {
             <ul class="ld-list">
                 @foreach (var leader in leaders)
                 {
@@ -312,6 +297,7 @@ else
                     </li>
                 }
             </ul>
+            }
         </section>
     };
 
