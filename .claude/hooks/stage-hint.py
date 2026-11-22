@@ -27,6 +27,9 @@ _START = re.compile(r"\bflowos\s+issue\s+start\s+(\d+)")
 _COMMIT = re.compile(r"(?:^|[;&|]\s*)git\s+commit\b")
 _PUSH = re.compile(r"(?:^|[;&|]\s*)git\s+push\b")
 _PR = re.compile(r"\bflowos\s+(?:pr\s+open|issue\s+finish)\b")
+# flowos-ops#3076 — a declared stack is the moment the layer-scout is for (.claude/rules/pr-chaining.md); nothing else reminded anyone of it.
+_STACK_DECLARED = re.compile(r"--stack\b(?!\s*[=\s]\s*\d+\s*/)")
+_STACK_LAYER = re.compile(r"--stack[=\s]+(\d+)\s*/\s*(\d+)")
 
 # A positive marker per stage, not merely the absence of an error (the clear-remind rule).
 _OK = {
@@ -117,6 +120,28 @@ def wip_note(n):
     )
 
 
+def scout_note(stage: str, command: str):
+    """(key, text) of the layer-scout reminder this command earns, or None. The key is claimed once per session so a stack of four layers reminds once per layer and no layer twice."""
+    if stage == "start" and _STACK_DECLARED.search(command):
+        return (
+            "scout:start",
+            "Stack declared. When you start writing layer 1, start the scout for layer 2 in the SAME turn — an `Agent` call with "
+            '`subagent_type: "layer-scout"` (it reads, never edits; `.claude/rules/pr-chaining.md`) — if layer 2 is already decided. '
+            "Not for a one-PR task, a layer whose design is still open, or one whose next step is a product question.",
+        )
+    if stage == "pr":
+        m = _STACK_LAYER.search(command)
+        if m and int(m.group(1)) < int(m.group(2)):
+            k, n = int(m.group(1)), int(m.group(2))
+            return (
+                f"scout:pr:{k}",
+                f"Layer {k}/{n} is open. If layer {k + 1} is decided and you have not started the layer-scout for it, start it now "
+                '(`Agent`, `subagent_type: "layer-scout"`, `.claude/rules/pr-chaining.md`); a layer whose design is open or whose next step is a '
+                "product question is not scouted.",
+            )
+    return None
+
+
 def hint(stage: str, n):
     issue = f"#{n}" if n else "<N>"
     num = n or "<N>"
@@ -182,24 +207,29 @@ def handle(payload: dict, state: dict):
     stage = stage_of(command)
     if stage is None:
         return None
+    response = _response_text(payload)
+    if "✗" in response or not _OK[stage].search(response):
+        return None
+    session = payload.get("session_id", "")
     seen = state.setdefault("seen", [])
-    if stage in seen:
-        return None
-    if "✗" in _response_text(payload) or not _OK[stage].search(_response_text(payload)):
-        return None
+    parts = []
     # Handlers for one command run in parallel (one `if` handler per command, and a compound command
     # matches several), so a read-then-write of the state file lets two of them both speak — measured live
     # on the first PR this hook saw. The marker is claimed atomically: whoever creates it speaks.
-    if not claim(payload.get("session_id", ""), stage):
+    if stage not in seen:
         seen.append(stage)
+        if claim(session, stage):
+            state["fired"] = int(state.get("fired", 0)) + 1
+            parts.append(hint(stage, issue_number(command, payload.get("cwd") or "")))
+    scout = scout_note(stage, command)
+    if scout is not None and claim(session, scout[0]):
+        parts.append(scout[1])
+    if not parts:
         return None
-    seen.append(stage)
-    state["fired"] = int(state.get("fired", 0)) + 1
-    text = hint(stage, issue_number(command, payload.get("cwd") or ""))
     return {
         "hookSpecificOutput": {
             "hookEventName": "PostToolUse",
-            "additionalContext": text,
+            "additionalContext": " ".join(parts),
         }
     }
 
