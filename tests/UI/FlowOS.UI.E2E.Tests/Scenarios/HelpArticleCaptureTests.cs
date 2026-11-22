@@ -9,7 +9,8 @@ namespace FlowOS.UI.E2E.Tests.Scenarios;
 ///
 /// A step whose selector is not on its page is a FINDING, not a skipped picture: the page changed and the article did not (spec.md → «The pictures»). The run collects every finding, still writes what it could take, and fails once at the end naming each.
 ///
-/// Environment: FLOWOS_E2E_BASE_URL (the stand), FLOWOS_E2E_EMAIL / FLOWOS_E2E_PASSWORD (a host who can reach every page), FLOWOS_E2E_BUILD_SHA (the commit the stand runs — the staleness check measures from it),
+/// Environment: FLOWOS_E2E_BASE_URL (the stand), FLOWOS_HELP_HOST_STATE / FLOWOS_HELP_STUDENT_STATE (catalogue states, default host-first-day / student-payments; FLOWOS_HELP_RESET=0 skips the reset to a new generation, FLOWOS_HELP_STAND names the stand, default staging),
+/// FLOWOS_E2E_EMAIL / FLOWOS_E2E_PASSWORD only to override the states with a person of a stand that has no catalogue, FLOWOS_E2E_BUILD_SHA (the commit the stand runs — the staleness check measures from it),
 /// FLOWOS_HELP_SHOTS_DIR (default: src/Web/FlowOS.Web/wwwroot/help/shots), FLOWOS_HELP_ARTICLE (limit the run to one slug), FLOWOS_E2E_CHROMIUM_PATH (a Chromium already on the host).
 /// </summary>
 [Trait("Category", "RequiresE2E")]
@@ -27,12 +28,29 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
     [SkippableFact]
     public async Task EveryStepOfEveryArticle_IsPhotographed_OrIsAFinding()
     {
-        E2ECredentials.RequireOrSkip();
+        // The person and the data come from the stand catalogue: the states are taken, reset to a new generation, and each is signed in as through the stand's signed door.
+        // FLOWOS_E2E_EMAIL / _PASSWORD remain only as an explicit override for a stand that has no catalogue (a local run).
+        var useStates = !E2ECredentials.ArePresent;
+        await using var stand = new StandStates(Environment.GetEnvironmentVariable("FLOWOS_HELP_STAND") ?? "staging");
 
         var shotsDir = Environment.GetEnvironmentVariable("FLOWOS_HELP_SHOTS_DIR")
             ?? Path.Combine(HelpArticleFiles.RepositoryRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "help", "shots");
         var articles = HelpArticleFiles.ReadAll(Environment.GetEnvironmentVariable("FLOWOS_HELP_ARTICLE"));
         Skip.If(articles.Count == 0, "no article to photograph");
+
+        string? hostEmail = null, studentEmail = null;
+        if (useStates)
+        {
+            var reset = Environment.GetEnvironmentVariable("FLOWOS_HELP_RESET") != "0";
+            if (articles.Any(a => a.Role != HelpRole.Learning))
+                hostEmail = await stand.PrepareAsync(Environment.GetEnvironmentVariable("FLOWOS_HELP_HOST_STATE") ?? "host-first-day", reset, student: false);
+            if (articles.Any(a => a.Role == HelpRole.Learning))
+                studentEmail = await stand.PrepareAsync(Environment.GetEnvironmentVariable("FLOWOS_HELP_STUDENT_STATE") ?? "student-payments", reset, student: true);
+        }
+        else
+        {
+            E2ECredentials.RequireOrSkip();
+        }
 
         var taken = new List<HelpShot>();
         var findings = new List<string>();
@@ -43,7 +61,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
             {
                 foreach (var group in articles.GroupBy(a => a.Role == HelpRole.Learning))
                 {
-                    await using var context = await NewContextAsync(width, height, theme, group.Key ? HelpRole.Learning : HelpRole.Teaching);
+                    await using var context = await NewContextAsync(width, height, theme, group.Key ? HelpRole.Learning : HelpRole.Teaching, group.Key ? studentEmail : hostEmail);
                     var page = await context.NewPageAsync();
 
                     foreach (var article in group)
@@ -73,7 +91,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         Assert.True(findings.Count == 0, "the page changed and the article did not — these steps could not be photographed:\n" + string.Join("\n", findings));
     }
 
-    private async Task<IBrowserContext> NewContextAsync(int width, int height, Theme theme, HelpRole role)
+    private async Task<IBrowserContext> NewContextAsync(int width, int height, Theme theme, HelpRole role, string? standEmail)
     {
         // Chromium for both widths: the help pictures are the same screen at two widths, and Chromium is the engine every host here can launch.
         // A student's article is photographed as a student when FLOWOS_E2E_STUDENT_EMAIL / _PASSWORD are set (the host who teaches a class cannot book it); everything else as the suite's default person.
@@ -83,18 +101,17 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
             ? (student, studentPassword)
             : null;
 
-        var context = await AuthHelper.NewAuthenticatedContextAsync(
-            _pw,
-            BrowserProfile.DesktopWide,
-            theme,
-            options =>
-            {
-                options.ViewportSize = new() { Width = width, Height = height };
-                options.DeviceScaleFactor = Scale;
-                options.IsMobile = width < 768;
-                options.HasTouch = width < 768;
-            },
-            credentials);
+        void Configure(BrowserNewContextOptions options)
+        {
+            options.ViewportSize = new() { Width = width, Height = height };
+            options.DeviceScaleFactor = Scale;
+            options.IsMobile = width < 768;
+            options.HasTouch = width < 768;
+        }
+
+        var context = standEmail is not null
+            ? await AuthHelper.NewStandSessionContextAsync(_pw, BrowserProfile.DesktopWide, standEmail, theme, Configure)
+            : await AuthHelper.NewAuthenticatedContextAsync(_pw, BrowserProfile.DesktopWide, theme, Configure, credentials);
 
         await BrowserProfiles.ApplyPublicSurfaceThemeAsync(context, _pw.BaseUrl, theme);
         return context;

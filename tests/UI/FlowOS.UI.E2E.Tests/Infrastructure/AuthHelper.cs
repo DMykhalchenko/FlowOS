@@ -39,6 +39,42 @@ public static class AuthHelper
         return await fixture.BrowserFor(profile).NewContextAsync(opts);
     }
 
+    /// <summary>
+    /// A context signed in as a stand account through the stand's signed door (FlowOS#11048, D9): no password, the session cookie is minted for the e-mail the ops <c>state</c> verb named.
+    /// </summary>
+    public static async Task<IBrowserContext> NewStandSessionContextAsync(
+        PlaywrightFixture fixture,
+        BrowserProfile profile,
+        string email,
+        Theme theme = Theme.Light,
+        Action<BrowserNewContextOptions>? configure = null)
+    {
+        var cookie = await Help.StandStates.SessionCookieAsync(fixture.BaseUrl, email);
+
+        var opts = BrowserProfiles.ForProfile(profile, theme);
+        configure?.Invoke(opts);
+
+        var context = await fixture.BrowserFor(profile).NewContextAsync(opts);
+        await context.AddCookiesAsync([new Microsoft.Playwright.Cookie
+        {
+            Name = cookie.Name,
+            Value = cookie.Value,
+            Domain = cookie.Domain,
+            Path = "/",
+            HttpOnly = true,
+            Secure = fixture.BaseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase),
+        }]);
+
+        // A staging stand sits behind Cloudflare Access: its service token goes on the requests to the stand's own host only (a route, not a context-wide header, so no third party sees it).
+        if (Help.StandStates.AccessHeaders(fixture.BaseUrl) is { } access)
+        {
+            await context.RouteAsync($"{fixture.BaseUrl.TrimEnd('/')}/**", route =>
+                route.ContinueAsync(new() { Headers = route.Request.Headers.Concat(access).GroupBy(h => h.Key, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.Last().Value) }));
+        }
+
+        return context;
+    }
+
     private static async Task<string> GetOrCreateStorageStateAsync(
         PlaywrightFixture fixture,
         BrowserProfile profile,
