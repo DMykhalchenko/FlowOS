@@ -94,4 +94,22 @@ public sealed class SignInChoiceScreenTests : FlowOSTestContext
         Assert.Contains("Facebook", sheet.TextContent);
         Assert.Contains("E-mail", sheet.TextContent);
     }
+
+
+    // #11167 — the «E-mail» row of that sheet is a link to this same page with ?method=email: the component is kept and only its query changes, so the e-mail sheet must open from the new
+    // parameters (it opened only at initialization, and the person stood on the same phone step: Android, staging, 22.11).
+    [Fact]
+    public void TheEmailRowOfTheWaysSheet_OpensTheEmailSheet_OnTheSamePage()
+    {
+        Open("/account/sign-in");
+        var cut = Render<SignInPage>();
+        cut.Find("[data-testid=welcome-more]").Click();
+        cut.WaitForElement(".ws-sheet");
+        Assert.Empty(cut.FindAll("#af-email"));
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/account/sign-in?method=email&returnUrl=%2F");
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("#af-email")));
+        Assert.Empty(cut.FindAll(".ws-sheet"));
+    }
 }
