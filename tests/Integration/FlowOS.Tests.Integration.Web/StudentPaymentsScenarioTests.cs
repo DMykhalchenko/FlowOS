@@ -75,6 +75,9 @@ public sealed class StudentPaymentsScenarioTests : IAsyncLifetime
             "booking.bookings b join platform.tenants t on t.id = b.tenant_id "
             + $"where t.slug = '{slug}' and b.personal_link_hash = '{expectedHash}'"));
 
+        // Without a sandbox pair in the stand's settings the rail is the placeholder: connected, but it cannot charge.
+        Assert.Equal((true, true), await RailAsync());
+
         var before = await SnapshotAsync();
         await SeedAsync();
         await DrainTheOutboxAsync();
@@ -111,6 +114,18 @@ public sealed class StudentPaymentsScenarioTests : IAsyncLifetime
         public string ApplicationName { get; set; } = "test";
         public string ContentRootPath { get; set; } = "/";
         public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = null!;
+    }
+
+    // The studio's LiqPay connection as the app reads it: the flags only, never a key. Without a sandbox pair in the stand's settings the rail is the declared placeholder and cannot charge.
+    private async Task<(bool Connected, bool IsPlaceholder)> RailAsync()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var tenant = await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.ITenantRepository>()
+            .FindBySlugAsync(DemoStudentPaymentsScenario.TenantSlug, CancellationToken.None);
+        var connections = await scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Payments.Application.Queries.GetPaymentProviderConnectionsQueryHandler>()
+            .HandleAsync(new FlowOS.Modules.Payments.Application.Queries.GetPaymentProviderConnectionsQuery(FlowOS.Modules.Payments.Domain.ValueObjects.ConnectionOwner.Studio(tenant!.Id)), CancellationToken.None);
+        var rail = Assert.Single(connections);
+        return (rail.Status == "Connected", rail.IsDemoPlaceholder);
     }
 
     // The host runs the real OutboxDrainWorker, which claims rows FOR UPDATE SKIP LOCKED: a drain made here can find the batch held by the worker and take nothing. So the test drains and then WAITS for the

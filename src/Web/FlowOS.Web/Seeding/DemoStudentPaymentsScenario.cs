@@ -62,7 +62,8 @@ internal sealed class DemoStudentPaymentsScenario : ISeedScenario
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Host)).ConfigureAwait(false);
         await userManager.AddToRoleAsync(host, FlowOSRoles.Host).ConfigureAwait(false);
 
-        // Payment before the class, with a provider connected: what gives the booked class an obligation and a deadline. The credential is the declared placeholder, so no checkout reaches a real provider.
+        // Payment before the class, with a provider connected: what gives the booked class an obligation and a deadline. The credential is the declared placeholder, so no checkout reaches a real provider — unless the stand
+        // carries a LiqPay SANDBOX pair (VerificationStandOptions, #11172): then the rail can charge, the booking link offers the card row, and the help capture can walk the pay steps; a sandbox pair moves no real money.
         await services.GetRequiredService<SetPaymentTimingPolicyHandler>()
             .HandleAsync(new SetPaymentTimingPolicyCommand(tenantId, PaymentTimingPolicy.Required), cancellationToken)
             .ConfigureAwait(false);
@@ -71,7 +72,7 @@ internal sealed class DemoStudentPaymentsScenario : ISeedScenario
                 new ConnectPaymentProviderCommand(
                     ConnectionOwner.Studio(tenantId),
                     PaymentProvider.LiqPay,
-                    LiqPayCredential.Placeholder("demo_pays").Encode(),
+                    RailCredential(services).Encode(),
                     new PayoutDestination("IBAN •• 0000 · Demo Pays", "ФОП Демо Оплати"),
                     host.Id),
                 cancellationToken)
@@ -133,6 +134,15 @@ internal sealed class DemoStudentPaymentsScenario : ISeedScenario
         await DemoPeople.DrainOutboxAsync(services, watermark, cancellationToken).ConfigureAwait(false);
 
         await IssueStandLinkAsync(services, tenantId, new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(booking.Id), cancellationToken).ConfigureAwait(false);
+    }
+
+    // The sandbox pair of the stand when BOTH halves are configured, else the placeholder. The values are never logged or returned from here beyond the credential that is encrypted by the connect command.
+    private static LiqPayCredential RailCredential(IServiceProvider services)
+    {
+        var stand = services.GetService<IOptions<VerificationStandOptions>>()?.Value;
+        return stand is { LiqPaySandboxPublicKey.Length: > 0, LiqPaySandboxPrivateKey.Length: > 0 }
+            ? LiqPayCredential.Create(stand.LiqPaySandboxPrivateKey, stand.LiqPaySandboxPublicKey)
+            : LiqPayCredential.Placeholder("demo_pays");
     }
 
     // The booking's personal link (`/b/{token}`), for the help article «Як оплатити за посиланням»: a token derived from the stand secret, so the capture run can compute it (StandBookingLink). Only on a stand that has a
