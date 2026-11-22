@@ -106,7 +106,7 @@ site in this pass):
 | `TeammateIdle` | Deliberate non-need | FlowOS's multi-agent coordination is cross-session via Slack (Telegram before the 2026-09-27 ADR-0002 cutover) + the `flowos-ops` daemon (`TakenBy`), not Claude Code's own Team/teammate feature — this event has no current trigger surface here. |
 | `TaskCreated`/`TaskCompleted` | Deliberate non-need | Work tracking is external (GitHub issues + daemon `TakenBy`), not Claude Code's `TaskCreate` tool. |
 | `WorktreeCreate`/`WorktreeRemove` | Deliberate non-need, contingent | No subagent currently sets `isolation: worktree` (see below). Revisit if that changes. |
-| `ConfigChange` | Deliberate non-need | `.claude/settings.json` changes are rare and manual; nothing currently watches for them. |
+| `ConfigChange` | **Wired** — flowos-ops#3063 (supersedes «non-need»): `config-watch` | The old reasoning («rare and manual») is why nothing noticed an out-of-band `settings.json` write mid-session; warn by default, `FLOWOS_CONFIG_WATCH=block` to refuse (`hooks.md` → *config-watch*). |
 | `FileChanged` | Deliberate non-need | Collision protection between concurrent sessions is the daemon's atomic `TakenBy` claim, not file-level watching. |
 | `PermissionRequest`/`PermissionDenied` | Deliberate non-need | The static allow/deny/ask lists already cover the common cases; no logging need identified. |
 | `CwdChanged`/`DirectoryAdded` | Deliberate non-need | No multi-root workflow in use. |
