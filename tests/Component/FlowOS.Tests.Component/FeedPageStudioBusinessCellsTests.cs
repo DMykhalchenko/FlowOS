@@ -133,9 +133,9 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
         Assert.Equal("Extend", cut.Find(".fsr-key").TextContent.Trim());
     }
 
-    // #10941 — the board Memberships ends the LIST with «Види абонементів ›»: a row of the scrolling list, not a line under it that stays put while the rows move.
+    // D52-X6 (#11183) — a row that is a link at the end of a list goes under the dock: the «Абонементи» list ends with its last membership, and the kinds are reached from Меню → Простір.
     [Fact]
-    public void MembershipsCell_KindsRowIsTheLastRowOfTheList_NotALineBelowIt()
+    public void MembershipsCell_ListEndsWithItsLastRow_NoKindsLinkAtTheEnd()
     {
         var row = MembershipRow("Active", FarFuture);
         Services.AddScoped(_ => Substitute.For<IMembershipAdminClient>());
@@ -148,9 +148,8 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudioOwner())))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd .mkl")), Wait);
-        Assert.Single(cut.FindAll(".mkl"));
-        Assert.Empty(cut.FindAll(".mkl-where"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd .fd-item")), Wait);
+        Assert.Empty(cut.FindAll(".mkl"));
     }
 
     // #10946 — `?issue=true&for=<student>` (the retired /admin/memberships/new, the «Видати абонемент» of a student's card) opens the sheet «Новий абонемент» with that student chosen.
