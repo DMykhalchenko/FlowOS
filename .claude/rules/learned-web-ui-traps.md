@@ -13,6 +13,11 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 
 ## Entries
 
+### `autofocus` on a field shows no keyboard in an installed iOS PWA, and a tap on the already-focused field often does not open one
+- **Symptom:** S1 on prod (#11161): on an iPhone, in the installed PWA, the sign-in door's number field never opened the keyboard, so nobody could sign in by phone; Chrome here showed nothing wrong.
+- **Cause / check:** iOS standalone gives an autofocused field focus without a gesture and shows no keyboard. Remove `autofocus` from the field (on `SignInPage` both the number and the code field) so focus comes from the person's tap; a component test that the rendered step has no `[autofocus]` is red on the old markup. Only an iPhone in PWA mode proves the keyboard, so the PR says what to tap and the owner runs it.
+- 2026-11-22 · owner's report, Brushka
+
 ### A sheet that is a flex item and holds a `nowrap` line is as wide as the line, whatever `min-width: 0` says
 - **Symptom:** `CreditDetail` (the merge variant of #7486 8d) measured 504 px inside a 390 px `.fmd-master`; the sub-title and note were clipped, and `min-width: 0` on the shell changed nothing.
 - **Cause / check:** the shell is `margin: 0 auto` in a flex column, so its width is fit-content = the `nowrap` sub-title's min-content. `width: 100%` with `max-width` fixes it (the ellipsis then works); measure `shell.getBoundingClientRect().width` against its container at 390, not only `scrollWidth` of the page — the page does not scroll, the content is cut.
