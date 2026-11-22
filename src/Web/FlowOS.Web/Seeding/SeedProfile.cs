@@ -74,6 +74,8 @@ internal static class SeedProfile
             "demo-student-google-no-phone",
             // #11048 (D4a) — a class booked to capacity with a waitlist, for the state «host-evening-with-a-full-room».
             "demo-host-full-room",
+            // #11048 (D4a) — what a studio is owed and owes back, for the state «host-debts-and-refunds».
+            "demo-host-debts-and-refunds",
             // #3294 — the free-trial path (priced class + Free-mode trial policy + LiqPay connected) had no
             // seeded tenant able to satisfy even one of its four preconditions. Last, like the one above,
             // because it needs nothing from the others.
