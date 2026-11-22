@@ -11,6 +11,7 @@
 @inject IMembershipAdminClient MembershipClient
 @inject ICrmAdminClient CrmClient
 @using FlowOS.Web.CRM
+@using FlowOS.Web.Feed
 @inject StudioTime StudioTime
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -41,7 +42,11 @@
     </div>
 
     <div class="mis-block">
-        <div class="mis-k" id="mis-kind-label">@Localizer["Membership.Issue.Kind"]</div>
+        @* D52-X6: creating a kind starts HERE, on the right of the label (board MembershipIssue) — not as a row at the end of the list of kinds, which goes under the dock. It opens the new-kind form and the form returns here with the new kind chosen. *@
+        <div class="mis-kind-head">
+            <div class="mis-k" id="mis-kind-label">@Localizer["Membership.Issue.Kind"]</div>
+            <a class="mis-new" href="@NewKindHref">@Localizer["Membership.Issue.NewKind"]</a>
+        </div>
         <div role="radiogroup" aria-labelledby="mis-kind-label">
             @foreach (var plan in _plans)
             {
@@ -142,6 +147,18 @@
     [Parameter] public EventCallback<MembershipIssued> OnIssued { get; set; }
 
     [Parameter] public EventCallback OnClose { get; set; }
+
+    // D52-X6 — the kind just made on the way back from «+ Новий вид»: chosen once the kinds are read.
+    [Parameter] public Guid? PresetPlanId { get; set; }
+
+    private string NewKindHref
+    {
+        get
+        {
+            var back = $"/me/feed?group={FeedGroupPolicy.MembershipsId}&issue=true" + (_client is { } c ? $"&for={c.Id}" : string.Empty);
+            return $"/admin/memberships/plans/new?returnUrl={Uri.EscapeDataString(back)}";
+        }
+    }
 
     private IReadOnlyList<MembershipPlanDto> _plans = [];
     private ClientDto? _client;
@@ -247,6 +264,9 @@
             Logger.LogWarning(ex, "The membership kinds could not be read; the sheet offers the custom option only");
             _plans = [];
         }
+
+        if (PresetPlanId is { } presetPlan && _plans.FirstOrDefault(p => p.Id == presetPlan) is { } presetKind)
+            PickPlan(presetKind);
 
         if (_client is null && PresetClientId is { } presetId)
         {

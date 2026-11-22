@@ -8960,6 +8960,9 @@
   <data name="Membership.Issue.Student" xml:space="preserve">
     <value>Учень</value>
   </data>
+  <data name="Membership.Issue.NewKind" xml:space="preserve">
+    <value>+ Новий вид</value>
+  </data>
   <data name="Membership.Issue.Kind" xml:space="preserve">
     <value>Вид абонемента</value>
   </data>

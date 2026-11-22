@@ -8957,6 +8957,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Membership.Issue.Student" xml:space="preserve">
     <value>Student</value>
   </data>
+  <data name="Membership.Issue.NewKind" xml:space="preserve">
+    <value>+ New kind</value>
+  </data>
   <data name="Membership.Issue.Kind" xml:space="preserve">
     <value>Membership kind</value>
   </data>

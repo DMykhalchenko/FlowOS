@@ -28,7 +28,7 @@
 <FlowCreatePanel Title="@PanelTitle"
                  Subtitle="@PanelSubtitle"
                  ParentLabel="@Shared["Nav.Memberships"]"
-                 ParentHref="@SettingsDeepLinks.MembershipPlansRoute"
+                 ParentHref="@(BackPath ?? SettingsDeepLinks.MembershipPlansRoute)"
                  OnSave="SaveFromDock"
                  SaveLabel="@SaveLabel"
                  CanSave="@(!_isLoading && !_editLoading && !_loadFailed)"
@@ -172,6 +172,12 @@
 
     // Edit mode (/admin/memberships/plans/{PlanId}/edit) binds this; /new leaves it default.
     [Parameter] public Guid PlanId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    public string? ReturnUrl { get; set; }
+
+    // A local path only (never another origin); it already carries a query, so the new kind is appended with `&`.
+    private string? BackPath => FlowOS.Web.Errors.ErrorReference.LocalReturnPath(ReturnUrl) is { } path && path.Contains('?') ? path : null;
     private bool IsEdit => PlanId != Guid.Empty;
     private bool _editLoaded;
     private bool _editLoading;
@@ -429,7 +435,8 @@
             if (_isActive != _loadedIsActive)
                 await MembershipClient.SetPlanActiveAsync(_tenantId.Value, planId, _isActive, CancellationToken.None);
 
-            Navigation.NavigateTo(SettingsDeepLinks.MembershipPlansRoute);
+            // D52-X6: «+ Новий вид» on the form «Новий абонемент» sends the person here and expects the form back with the new kind chosen.
+            Navigation.NavigateTo(BackPath is { } back && !IsEdit ? $"{back}&plan={planId}" : SettingsDeepLinks.MembershipPlansRoute);
         }
         catch (InvalidOperationException ex)
         {

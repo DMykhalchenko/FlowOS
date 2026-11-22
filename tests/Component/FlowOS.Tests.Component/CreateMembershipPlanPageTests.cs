@@ -476,6 +476,44 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
         });
     }
 
+    // D52-X6 (#11183) — «+ Новий вид» on the form «Новий абонемент» sends the person here with `returnUrl`; saving the kind returns to that form with the new kind named.
+    [Fact]
+    public void Create_FromTheIssueForm_ReturnsToIt_WithTheNewKindNamed()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var client = Guid.NewGuid();
+        nav.NavigateTo($"/admin/memberships/plans/new?returnUrl={Uri.EscapeDataString($"/me/feed?group=memberships&issue=true&for={client}")}");
+        var cut = RenderCreatePage(Guid.NewGuid());
+        FillValid(cut);
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            var back = new Uri(nav.Uri);
+            Assert.Equal("/me/feed", back.AbsolutePath);
+            var query = System.Web.HttpUtility.ParseQueryString(back.Query);
+            Assert.Equal("memberships", query["group"]);
+            Assert.Equal("true", query["issue"]);
+            Assert.Equal(client.ToString(), query["for"]);
+            Assert.True(Guid.TryParse(query["plan"], out _));
+        });
+    }
+
+    [Fact]
+    public void Create_WithAnotherOriginAsReturnUrl_StaysOnTheKindsPage()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo($"/admin/memberships/plans/new?returnUrl={Uri.EscapeDataString("https://evil.example/x?y=1")}");
+        var cut = RenderCreatePage(Guid.NewGuid());
+        FillValid(cut);
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal("/admin/memberships/plans", new Uri(nav.Uri).AbsolutePath));
+        Assert.DoesNotContain("evil.example", nav.Uri);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCreatePage(Guid tenantId)
     {
         var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
