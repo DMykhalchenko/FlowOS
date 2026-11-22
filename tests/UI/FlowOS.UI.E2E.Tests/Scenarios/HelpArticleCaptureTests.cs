@@ -68,7 +68,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
                     {
                         foreach (var step in article.Steps)
                         {
-                            var result = await PhotographAsync(page, article, step, width, height, theme, shotsDir);
+                            var result = await PhotographWithRetryAsync(page, article, step, width, height, theme, shotsDir);
                             if (result.Shot is not null)
                                 taken.Add(result.Shot);
                             else
@@ -115,6 +115,26 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
 
         await BrowserProfiles.ApplyPublicSurfaceThemeAsync(context, _pw.BaseUrl, theme);
         return context;
+    }
+
+    // A Blazor circuit re-renders a page under the locator («Element is not attached to the DOM»): the step is tried once more, and a second failure is a finding for that step, not an abort of the whole run.
+    private async Task<(HelpShot? Shot, string? Finding)> PhotographWithRetryAsync(IPage page, HelpArticle article, HelpStep step, int width, int height, Theme theme, string shotsDir)
+    {
+        try
+        {
+            return await PhotographAsync(page, article, step, width, height, theme, shotsDir);
+        }
+        catch (PlaywrightException)
+        {
+            try
+            {
+                return await PhotographAsync(page, article, step, width, height, theme, shotsDir);
+            }
+            catch (PlaywrightException second)
+            {
+                return (null, $"{article.Slug} step {step.Number} ({width}px, {theme}): the page changed under the locator twice — {second.Message.Split('\n')[0]}");
+            }
+        }
     }
 
     private async Task<(HelpShot? Shot, string? Finding)> PhotographAsync(IPage page, HelpArticle article, HelpStep step, int width, int height, Theme theme, string shotsDir)
