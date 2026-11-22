@@ -52,4 +52,10 @@ public sealed class StandStatesTests
     {
         Assert.Empty(StandStates.Accounts("  sign in     scripts/tooling/stand-session.ps1 -Email someone@demo.flowos.ua"));
     }
+
+    [Fact]
+    public void Accounts_DoesNotReadALineThatOnlyStartsWithTheWord()
+    {
+        Assert.Equal(["a@demo.flowos.ua"], StandStates.Accounts("  accounts    a@demo.flowos.ua\n  accounts-archived    old@demo.flowos.ua"));
+    }
 }
