@@ -186,6 +186,20 @@ public sealed class GenerateOnlineCheckoutHandlerTests
         Assert.Equal("payment.provider_not_connected", ex.Message);
     }
 
+    // Review of #11216 — a choice that names an in-person provider is refused even when both online rails are connected: those are never in the online list.
+    [Fact]
+    public async Task AChoiceOfAnInPersonProvider_IsRefused_EvenWithBothOnlineRailsConnected()
+    {
+        var h = NewHarness();
+        h.Connections.SeedConnected(Payee, PaymentProvider.Monobank);
+        h.Connections.SeedConnected(Payee, PaymentProvider.LiqPay);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => h.Handler.HandleAsync(h.Command(provider: PaymentProvider.PrivatBankTerminal), CancellationToken.None));
+
+        Assert.Equal("payment.provider_not_connected", ex.Message);
+    }
+
     [Fact]
     public async Task ConnectedOnlineProviders_AreListedInOneFixedOrder_AndOnlyTheConnectedOnes()
     {

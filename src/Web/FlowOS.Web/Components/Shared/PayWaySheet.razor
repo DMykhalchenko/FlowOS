@@ -4,7 +4,7 @@
 
 @* #7352 (D14-P1…P3, DEC-212, D17-K5; board Pay) — the student's payment as a short sheet (ShortSheet, #7374): title, who, the time line, ONE fact row
    «Оплатити · до пт» whose value is terracotta (drawn only when a pay-by deadline exists, #7323), then the ways as a radio list with the sum on
-   the right. A way that cannot be used stays in the list, muted, with one phrase of why. The sum is in the dock key and the cancellation terms
+   the right (and, for an acquirer, what it takes, in the reason's small type, #11046). A way that cannot be used stays in the list, muted, with one phrase of why. The sum is in the dock key and the cancellation terms
    stay in the class sheet, so neither is written here. The dock («Назад · Оплатити 450 ₴») is EventDetail's. *@
 <ShortSheet Title="@Title" Who="@Who" Start="@Start" End="@End" Aside="@Aside" AriaLabel="@Localizer["Detail.PayWay.Aria"]">
     @if (PayByText is not null)
@@ -25,6 +25,10 @@
                     {
                         <span class="pw-reason">@choice.UnavailableReason</span>
                     }
+                    else if (choice.Hint is not null)
+                    {
+                        <span class="pw-reason">@choice.Hint</span>
+                    }
                 </span>
                 @if (choice.UnavailableReason is null)
                 {
@@ -37,9 +41,10 @@
 
 @code {
     /// <summary>One way to pay. <see cref="UnavailableReason"/> non-null mutes the row and replaces the sum with the reason (D14-P2).</summary>
-    public sealed record PayWay(PayWayKey Key, string Label, string AmountText, string? UnavailableReason = null);
+    public sealed record PayWay(PayWayKey Key, string Label, string AmountText, string? UnavailableReason = null, string? Hint = null);
 
-    public enum PayWayKey { Card, OnSite, Membership }
+    // #11046 — with two online acquirers connected the single «Карткою» row becomes one row each, Monobank and LiqPay (board PayTwoOnline); the key says which the payer chose.
+    public enum PayWayKey { Card, OnSite, Membership, Monobank, LiqPay }
 
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
 

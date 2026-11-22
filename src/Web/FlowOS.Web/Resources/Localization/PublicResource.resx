@@ -3011,6 +3011,18 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Detail.PayWay.Card" xml:space="preserve">
     <value>By card</value>
   </data>
+  <data name="Detail.PayWay.Monobank" xml:space="preserve">
+    <value>monobank</value>
+  </data>
+  <data name="Detail.PayWay.MonobankHint" xml:space="preserve">
+    <value>Apple Pay · Google Pay</value>
+  </data>
+  <data name="Detail.PayWay.LiqPay" xml:space="preserve">
+    <value>LiqPay</value>
+  </data>
+  <data name="Detail.PayWay.LiqPayHint" xml:space="preserve">
+    <value>card · Privat24</value>
+  </data>
   <data name="Detail.PayWay.OnSite" xml:space="preserve">
     <value>On site</value>
   </data>

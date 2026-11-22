@@ -3014,6 +3014,18 @@
   <data name="Detail.PayWay.Card" xml:space="preserve">
     <value>Карткою</value>
   </data>
+  <data name="Detail.PayWay.Monobank" xml:space="preserve">
+    <value>monobank</value>
+  </data>
+  <data name="Detail.PayWay.MonobankHint" xml:space="preserve">
+    <value>Apple Pay · Google Pay</value>
+  </data>
+  <data name="Detail.PayWay.LiqPay" xml:space="preserve">
+    <value>LiqPay</value>
+  </data>
+  <data name="Detail.PayWay.LiqPayHint" xml:space="preserve">
+    <value>картка · Приват24</value>
+  </data>
   <data name="Detail.PayWay.OnSite" xml:space="preserve">
     <value>На місці</value>
   </data>

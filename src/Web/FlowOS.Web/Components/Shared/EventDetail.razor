@@ -4964,6 +4964,40 @@ else if (payOptions.Length == 1)
                 : StudioTime.ToDisplay(due).ToString("ddd", System.Globalization.CultureInfo.CurrentCulture))
         : null;
 
+    // #11046 (board PayTwoOnline) — one row per connected online acquirer, in the order the checkout lists them (monobank, then LiqPay) with what it takes next to the name; the first is
+    // preselected. One acquirer, or none known, is today's single «Карткою» row.
+    private IReadOnlyList<FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider> OnlineProviders =>
+        _paymentState?.OnlineProviders is { Count: > 1 } providers ? providers : [];
+
+    private IEnumerable<PayWaySheet.PayWay> OnlineWays(string sum)
+    {
+        if (OnlineProviders.Count == 0)
+        {
+            yield return new(PayWaySheet.PayWayKey.Card, Localizer["Detail.PayWay.Card"].Value, sum);
+            yield break;
+        }
+
+        foreach (var provider in OnlineProviders)
+        {
+            yield return provider switch
+            {
+                FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank => new(PayWaySheet.PayWayKey.Monobank, Localizer["Detail.PayWay.Monobank"].Value, sum, Hint: Localizer["Detail.PayWay.MonobankHint"].Value),
+                _ => new(PayWaySheet.PayWayKey.LiqPay, Localizer["Detail.PayWay.LiqPay"].Value, sum, Hint: Localizer["Detail.PayWay.LiqPayHint"].Value),
+            };
+        }
+    }
+
+    private PayWaySheet.PayWayKey FirstOnlineWay => OnlineWays(string.Empty).First().Key;
+
+    private static FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider? ChosenProvider(PayWaySheet.PayWayKey way) => way switch
+    {
+        PayWaySheet.PayWayKey.Monobank => FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank,
+        PayWaySheet.PayWayKey.LiqPay => FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay,
+        _ => null,
+    };
+
+    private static bool IsOnlineWay(PayWaySheet.PayWayKey way) => way is PayWaySheet.PayWayKey.Card or PayWaySheet.PayWayKey.Monobank or PayWaySheet.PayWayKey.LiqPay;
+
     // A membership cannot be applied to a booking that already exists, so with none held the row stays in the list muted and says so;
     // with one held it is not offered here at all (it covers a booking when it is made, §PayTimings).
     private IReadOnlyList<PayWaySheet.PayWay> PayWays
@@ -4971,13 +5005,14 @@ else if (payOptions.Length == 1)
         get
         {
             var sum = PublicPriceDisplay.Format(PayDueKopecks);
-            var ways = new List<PayWaySheet.PayWay>
+            var ways = new List<PayWaySheet.PayWay>();
+            ways.AddRange(OnlineWays(sum));
+            ways.AddRange(new PayWaySheet.PayWay[]
             {
-                new(PayWaySheet.PayWayKey.Card, Localizer["Detail.PayWay.Card"].Value, sum),
                 _paymentState is { OnSiteAvailable: false }
                     ? new(PayWaySheet.PayWayKey.OnSite, Localizer["Detail.PayWay.OnSite"].Value, sum, Localizer["Detail.PayWay.OnSiteNoCash"].Value)
                     : new(PayWaySheet.PayWayKey.OnSite, Localizer["Detail.PayWay.OnSite"].Value, sum),
-            };
+            });
             if (!_hasMembership)
                 ways.Add(new(PayWaySheet.PayWayKey.Membership, Localizer["Detail.PayWay.Membership"].Value, sum, Localizer["Detail.PayWay.NoMembership"].Value));
             return ways;
@@ -5068,7 +5103,7 @@ else if (payOptions.Length == 1)
         if (_busy || _model is null || _myBookingId is null || _actor is null) return;
         _notice = null;
         _checkout = null;
-        _payWay = PayWaySheet.PayWayKey.Card;
+        _payWay = FirstOnlineWay;
         _payChoosing = true;
         _step = Step.Pay;
         RefreshDock();
@@ -5084,10 +5119,10 @@ else if (payOptions.Length == 1)
     // «Карткою» goes on to the hosted checkout. «На місці» keeps the seat and leaves the payment for the studio, so the step simply closes.
     private async Task ConfirmPayWayAsync()
     {
-        if (_payWay == PayWaySheet.PayWayKey.Card)
+        if (IsOnlineWay(_payWay))
         {
             _payChoosing = false;
-            await OpenPayFromDock();
+            await OpenPayFromDock(provider: ChosenProvider(_payWay));
             return;
         }
 
@@ -5097,7 +5132,7 @@ else if (payOptions.Length == 1)
         StateHasChanged();
     }
 
-    private async Task OpenPayFromDock(bool keepNotice = false)
+    private async Task OpenPayFromDock(bool keepNotice = false, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider? provider = null)
     {
         if (_busy || _model is null || _myBookingId is null || _actor is null) return;
         // #5569 — kept so a refusal below can be reported WITHOUT dropping it. The booking half is the one
@@ -5121,6 +5156,7 @@ else if (payOptions.Length == 1)
                 callbackUrl: $"{baseUrl}/payments/callback?tenantId={_model.TenantId}",
                 monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
                 returnUrl: Nav.Uri,
+                provider,
                 CancellationToken.None);
         }
         catch (InvalidOperationException ex)
