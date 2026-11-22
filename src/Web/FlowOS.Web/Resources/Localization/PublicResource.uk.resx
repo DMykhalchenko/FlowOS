@@ -7899,6 +7899,33 @@
   <data name="EventStudent.Nearby" xml:space="preserve">
     <value>Поруч: {0}</value>
   </data>
+  <data name="EventStudent.ContactLineBoth" xml:space="preserve">
+    <value>{0} і {1} побачать ваш телефон.</value>
+  </data>
+  <data name="EventStudent.ContactLineSpace" xml:space="preserve">
+    <value>{0} побачить ваш телефон.</value>
+  </data>
+  <data name="EventStudent.ContactLineTeacher" xml:space="preserve">
+    <value>{0} побачить ваш телефон.</value>
+  </data>
+  <data name="EventStudent.ContactChange" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="EventStudent.ContactPhoneLabel" xml:space="preserve">
+    <value>Телефон для простору · необовʼязково</value>
+  </data>
+  <data name="EventStudent.ContactPhoneHint" xml:space="preserve">
+    <value>{0} побачить його, щоб повідомити про зміни.</value>
+  </data>
+  <data name="EventStudent.ContactPhoneInvalid" xml:space="preserve">
+    <value>Це не схоже на номер телефону.</value>
+  </data>
+  <data name="EventStudent.ContactPhoneTaken" xml:space="preserve">
+    <value>Цей номер належить іншому акаунту.</value>
+  </data>
+  <data name="EventStudent.ContactSpace" xml:space="preserve">
+    <value>Простір {0}</value>
+  </data>
   <data name="EventStudent.CancelFreeUntil" xml:space="preserve">
     <value>Скасування без втрат — до {0}</value>
   </data>

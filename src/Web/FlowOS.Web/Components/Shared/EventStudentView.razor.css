@@ -143,6 +143,11 @@
 .esv-conds { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 0; padding: 0; list-style: none; font: 13px/1.3 var(--sans); color: var(--sumi-2); }
 .esv-nearby { margin: 6px 0 0; font: 13px/1.4 var(--sans); color: var(--sumi-2); }
 .esv-cancel { margin: 8px 0 0; font: 12px/1.4 var(--sans); color: var(--sumi-2); }
+.esv-contact { margin: 8px 0 0; font: 13px/1.4 var(--sans); color: var(--sumi-2); }
+.esv-contact-change { padding: 0; margin: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--take-ink); cursor: pointer; }
+.esv-contact-phone { margin: 12px 0 0; }
+.esv-contact-phone-label { display: block; font: 12px/1.4 var(--sans); color: var(--sumi-2); }
+.esv-contact-phone-hint { margin: 6px 0 0; font: 12px/1.4 var(--sans); color: var(--sumi-2); }
 
 /* DeskDetail (1440, not booked, #8254): the same body in the glass panel; the title is 30px with the tighter leading the board draws. */
 @media (min-width: 1024px) {

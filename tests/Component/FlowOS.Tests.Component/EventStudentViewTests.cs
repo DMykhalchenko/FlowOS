@@ -41,6 +41,58 @@ public sealed class EventStudentViewTests : FlowOSTestContext
             return cut.Find(".esv");
         });
 
+    // D52-V2 (boards DetailContactLine, DetailContactPhone).
+    private IRenderedComponent<EventStudentView> RenderContact(
+        string? line, bool ask = false, string phone = "", string? error = null, Action? onChange = null, Action<string>? onTyped = null) =>
+        Render<EventStudentView>(p => p
+            .Add(c => c.Title, "Вечірня віньяса").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddMinutes(75))
+            .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.Capacity, 12).Add(c => c.Booked, 1)
+            .Add(c => c.TeacherName, "Марія Бондар")
+            .Add(c => c.ContactLine, line).Add(c => c.ContactChangeLabel, "Змінити")
+            .Add(c => c.OnContactChange, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => onChange?.Invoke()))
+            .Add(c => c.ContactPhoneAsk, ask).Add(c => c.ContactPhoneLabel, "Телефон для простору · необовʼязково")
+            .Add(c => c.ContactPhoneHint, "Простір Дихання побачить його, щоб повідомити про зміни.")
+            .Add(c => c.ContactPhone, phone).Add(c => c.ContactPhoneError, error)
+            .Add(c => c.ContactPhoneChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create<string>(this, v => onTyped?.Invoke(v))));
+
+    [Fact]
+    public void TheContactLine_NamesWhoSeesThePhone_AndChangeAsksTheCaller()
+    {
+        var changed = 0;
+        var cut = RenderContact("Простір Дихання і Марія Бондар побачать ваш телефон.", onChange: () => changed++);
+
+        Assert.Contains("Простір Дихання і Марія Бондар побачать ваш телефон.", cut.Find("[data-testid=esv-contact]").TextContent);
+        cut.Find("[data-testid=esv-contact-change]").Click();
+
+        Assert.Equal(1, changed);
+        Assert.Empty(cut.FindAll("[data-testid=esv-contact-phone]"));
+    }
+
+    [Fact]
+    public void WithNoLine_NothingOfItIsDrawn()
+    {
+        var cut = RenderContact(null);
+
+        Assert.Empty(cut.FindAll("[data-testid=esv-contact]"));
+        Assert.Empty(cut.FindAll("[data-testid=esv-contact-phone]"));
+    }
+
+    [Fact]
+    public void TheOptionalPhoneField_IsDrawnWhenAsked_ReportsWhatIsTyped_AndShowsAnError()
+    {
+        var typed = new List<string>();
+        var cut = RenderContact("Простір Дихання і Марія Бондар побачать ваш телефон.", ask: true, error: "Цей номер належить іншому акаунту.", onTyped: typed.Add);
+
+        var input = cut.Find("#esv-contact-phone-input");
+        input.Input("+380501112233");
+
+        Assert.Equal("tel", input.GetAttribute("type"));
+        Assert.Equal("true", input.GetAttribute("aria-invalid"));
+        Assert.Equal(["+380501112233"], typed);
+        Assert.Contains("Телефон для простору", cut.Find(".esv-contact-phone-label").TextContent);
+        Assert.Equal("Цей номер належить іншому акаунту.", cut.Find("[data-testid=esv-contact-phone-error]").TextContent);
+    }
+
     [Fact]
     public void TheTitle_IsTheClassName_AndTheWhenLineCarriesTimeAndHall()
     {

@@ -482,6 +482,12 @@ public abstract class FlowOSTestContext : BunitContext
             sharing.GetAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
             Task.FromResult(new FlowOS.Web.Student.ContactSharingDto(false, false, false)));
         Services.AddSingleton(sharing);
+        // D52-V2: no «хто побачить ваш телефон» line by default; a test that needs one registers its own.
+        var bookingContact = NSubstitute.Substitute.For<FlowOS.Web.Student.IBookingContactClient>();
+        NSubstitute.SubstituteExtensions.Returns(
+            bookingContact.GetAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), NSubstitute.Arg.Any<string?>(), NSubstitute.Arg.Any<string?>(), NSubstitute.Arg.Any<CancellationToken>()),
+            Task.FromResult(FlowOS.Web.Student.BookingContactLine.None));
+        Services.AddSingleton(bookingContact);
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Admin.IGoogleBusinessImportClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IGoogleMeetClient>());

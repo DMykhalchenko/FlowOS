@@ -2530,6 +2530,78 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("Pay now", cut.Markup);
     }
 
+    // D52-V2 (#11042, boards DetailContactLine / DetailContactPhone): the line under the class, and the optional phone field saved BEFORE the booking.
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, FakeEventDetailClient Client, FlowOS.Web.Student.IBookingContactClient Contact) RenderBookingWithContact(BookingPhoneSaveStub save)
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Пробний клас", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null),
+            hasMembership: false);
+        var contact = NSubstitute.Substitute.For<FlowOS.Web.Student.IBookingContactClient>();
+        contact.GetAsync(Arg.Any<PlatformActorId>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new FlowOS.Web.Student.BookingContactLine(true, "My Studio", "Олена", AskPhone: true)));
+        contact.SavePhoneAsync(Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(save.Result));
+        Services.AddSingleton(contact);
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+        return (cut, client, contact);
+    }
+
+    private sealed record BookingPhoneSaveStub(FlowOS.Web.Student.BookingPhoneSave Result);
+
+    [Fact]
+    public async Task ATypedContactPhone_IsSavedToTheAccountBeforeTheBooking_AndTheLineNamesTheSpaceAndTheTeacher()
+    {
+        var (cut, client, contact) = RenderBookingWithContact(new BookingPhoneSaveStub(FlowOS.Web.Student.BookingPhoneSave.Saved));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        cut.WaitForAssertion(() => Assert.Contains("will see your phone", cut.Find("[data-testid=esv-contact]").TextContent));
+        Assert.Contains("My Studio", cut.Find("[data-testid=esv-contact]").TextContent);
+        Assert.Contains("Олена", cut.Find("[data-testid=esv-contact]").TextContent);
+
+        cut.Find("#esv-contact-phone-input").Input("+380501112233");
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(client.Registered));
+        await contact.Received(1).SavePhoneAsync(Arg.Any<PlatformActorId>(), "+380501112233", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ANumberThatBelongsToAnotherAccount_StopsTheBooking_AndIsSaidOnTheField()
+    {
+        var (cut, client, contact) = RenderBookingWithContact(new BookingPhoneSaveStub(FlowOS.Web.Student.BookingPhoneSave.Taken));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("#esv-contact-phone-input")));
+
+        cut.Find("#esv-contact-phone-input").Input("+380501112233");
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains("belongs to another account", cut.Find("[data-testid=esv-contact-phone-error]").TextContent));
+        Assert.False(client.Registered);
+    }
+
+    [Fact]
+    public async Task AnEmptyContactPhoneField_DoesNotStopTheBooking_AndSavesNothing()
+    {
+        var (cut, client, contact) = RenderBookingWithContact(new BookingPhoneSaveStub(FlowOS.Web.Student.BookingPhoneSave.Saved));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("#esv-contact-phone-input")));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(client.Registered));
+        await contact.DidNotReceive().SavePhoneAsync(Arg.Any<PlatformActorId>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
     // #5569 — the step must not ask a question this studio cannot answer. Under a `Required` policy prepay
     // is the studio's rule, not the student's choice, so «Оплатити пізніше» is not on offer.
     [Fact]
