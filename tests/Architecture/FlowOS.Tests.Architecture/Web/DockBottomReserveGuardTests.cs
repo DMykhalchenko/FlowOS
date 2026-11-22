@@ -186,6 +186,24 @@ public sealed class DockBottomReserveGuardTests
             + "retire the roll-off the ramp exists for (#3315).");
     }
 
+    // #11170 — the feed's lead-out under its last row is an END SPACER (`.fd::after`), not a padding on `.fd`. The split below the scroller is a flex item that shrinks to the scroller's height, so its rows overflow it and
+    // a padding on that box sits under the box, not after the rows: measured at 390 on an iPhone, the scroll ended 57px under the dock. A flex item after the rows overflows with them. This holds the mechanism, not the
+    // number: the pixel check is a live measurement (the PR of #11170).
+    [Fact]
+    public void FeedList_ReservesItsLeadOutAsAnEndSpacer_NotAPaddingOnTheShrinkingBox()
+    {
+        var feedCss = File.ReadAllText(Path.Combine(WebRoot, "Components", "Pages", "Student", "FeedPage.razor.css"));
+
+        var spacer = Regex.Match(feedCss, @"\.fd::after\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+        Assert.False(string.IsNullOrWhiteSpace(spacer), ".fd::after (the feed's end spacer) was not found in FeedPage.razor.css.");
+        Assert.Contains("var(--dock-h)", spacer);
+        Assert.Matches(@"flex\s*:\s*0\s+0\s+auto", spacer);
+
+        var list = Regex.Match(feedCss, @"(?<![\w-])\.fd\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+        Assert.False(string.IsNullOrWhiteSpace(list), ".fd rule not found in FeedPage.razor.css.");
+        Assert.DoesNotMatch(@"padding(-block|-bottom)?\s*:[^;]*--dock-h", list);
+    }
+
     [Fact]
     public void NoCssHandRollsItsOwnDockReserve()
     {
