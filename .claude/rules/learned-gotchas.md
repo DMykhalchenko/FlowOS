@@ -45,9 +45,9 @@ dropped at the weekly review.
 - 2026-11-20 · Tesseract (review), Brushka
 
 ### A PR can merge before its CI reports — run the CI gate locally before `pr open`
-- **Symptom:** `main` went red five times (11-09 … 11-18) after PRs merged within minutes of opening.
-- **Cause / check:** auto-merge is armed at open and CI builds with `-p:FlowOsStrictWarnings=true`, so a plain `dotnet test` misses what it refuses (xUnit1031, CA5394, a test project that cannot resolve a new dependency). Beyond the floor in `docs/process/pair-mode.md` → *Minimum before a push*: the strict SOLUTION build when a DI registration or a constructor changed or a member was removed or renamed; the WHOLE Component suite, not a filter, when a handler or a `DomainErrorCodes.*` changed; gate the chain on exit codes, not a grep. A new handler needs `HandlerScopeAllowlist.txt`, `KnownOrphans` if it has no caller yet, `typeof(...).FullName!` in Web/Privacy subscribers; a new error code needs `DomainErrorCodes`, uk+en in `DomainErrorLocalizer` AND `DomainErrorFields`.
-- 2026-11-20 · Brushka
+- **Symptom:** `main` went red five times in 11-09…18 after PRs merged within minutes of opening.
+- **Cause / check:** auto-merge is armed at open and CI builds with `-p:FlowOsStrictWarnings=true`, so a plain `dotnet test` misses what it refuses (xUnit1031, CA5394, a test project that cannot resolve a new dependency). Beyond `docs/process/pair-mode.md` → *Minimum before a push*: the strict SOLUTION build when a DI registration or a constructor changed or a member was removed or renamed; the WHOLE Component suite, not a filter, when a handler or a `DomainErrorCodes.*` changed; gate the chain on exit codes, not a grep. A `tests/UI` change needs the WHOLE Architecture project (its route guard reads every `/account|me|admin/…` string, API endpoints too: #11138). A new handler needs `HandlerScopeAllowlist.txt`, `KnownOrphans` if it has no caller yet, `typeof(...).FullName!` in Web/Privacy subscribers; a new error code needs `DomainErrorCodes`, uk+en in `DomainErrorLocalizer` AND `DomainErrorFields`.
+- 2026-11-20 · Brushka, Tesseract
 
 ### A scratch row inserted by SQL on staging is picked up by workers
 - **Symptom:** a nameless «Повернути» row in «Потребує дії»: a payment inserted as `RefundOwed` got an action item from `RefundOwedActionItemBackfillWorker`; deleting only the payment left it.
