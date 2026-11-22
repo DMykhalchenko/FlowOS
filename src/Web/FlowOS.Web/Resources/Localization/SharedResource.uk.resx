@@ -2523,10 +2523,7 @@ Email: {Email}
     <value>Шаблонів ще немає. Створіть перший — він стане чернеткою повідомлення.</value>
   </data>
   <data name="Templates.New" xml:space="preserve">
-    <value>+ Новий шаблон</value>
-  </data>
-  <data name="Templates.Back" xml:space="preserve">
-    <value>Назад</value>
+    <value>Новий шаблон</value>
   </data>
   <data name="Templates.Edit" xml:space="preserve">
     <value>Редагувати шаблон</value>
