@@ -81,11 +81,44 @@ def run(payload, env=None):
 
 
 check("garbage stdin fails open", run("not json").returncode == 0)
+START = json.dumps({"tool_input": {"command": "flowos issue start 1"}})
+# flowos-ops#3062: the ancestry is injected (FLOWOS_WATCH_GATE_CLAUDE_PID), never read from the host this runs on, so these three
+# answer the same inside and outside a Claude session.
 check(
-    "no claude ancestor here -> cannot tell -> open",
-    run(json.dumps({"tool_input": {"command": "flowos issue start 1"}})).returncode
-    == 0,
+    "no claude ancestor -> cannot tell -> open",
+    run(START, {"FLOWOS_WATCH_GATE_CLAUDE_PID": "none"}).returncode == 0,
 )
+check(
+    "a claude ancestor and no watch of its own -> refused",
+    run(
+        START,
+        {
+            "FLOWOS_WATCH_GATE_CLAUDE_PID": "4242",
+            "FLOWOS_WATCH_PATTERN": "zz-no-suc[h]-watch-3062",
+        },
+    ).returncode
+    == 2,
+)
+_fake = subprocess.Popen(
+    [sys.executable, "-c", "import time; time.sleep(60)", "zz-fake-watch-3062"]
+)
+try:
+    import time as _t
+
+    _t.sleep(0.4)
+    check(
+        "a claude ancestor and a watch of its own -> open",
+        run(
+            START,
+            {
+                "FLOWOS_WATCH_GATE_CLAUDE_PID": "4242",
+                "FLOWOS_WATCH_PATTERN": "zz-fake-watc[h]-3062",
+            },
+        ).returncode
+        == 0,
+    )
+finally:
+    _fake.kill()
 check(
     "cloud session is never gated",
     run(
