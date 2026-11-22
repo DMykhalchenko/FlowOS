@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using FlowOS.Web.Help;
+using FlowOS.Web.Seeding;
 using Xunit;
 
 namespace FlowOS.Tests.Component.Help;
@@ -36,6 +37,45 @@ public sealed partial class HelpArticleFilesGuardTests
         {
             var article = HelpArticleParser.Parse(File.ReadAllText(file));
             Assert.Equal(Path.GetFileNameWithoutExtension(file), article.Slug);
+        }
+    }
+
+    // FlowOS#11048 (D9) — `state:` is the stand-catalogue state the capture run walks the article on: a state that does not exist would make the run fail at `take`, a state of the wrong side (a host state for a student's article)
+    // would sign in as the wrong person. The parser cannot see the catalogue, so this guard does.
+    [Fact]
+    public void EveryArticleState_NamesACatalogueState_OfTheSideOfItsRole()
+    {
+        var withState = Articles().Where(a => a.Article.State is not null).ToList();
+        Assert.NotEmpty(withState);
+
+        foreach (var (file, article) in withState)
+        {
+            var state = StandCatalog.Find(article.State!);
+            Assert.True(state is not null, $"{file}: state '{article.State}' is not in the stand catalogue");
+            var student = state!.Role == StandRole.Student;
+            Assert.True(
+                student == (article.Role == HelpRole.Learning) && state.Role != StandRole.Stand,
+                $"{file}: state '{article.State}' is a {state.Role} state, and the article is for {article.Role}");
+        }
+    }
+
+    // An overlay is a state the run resets AFTER the article's own state (e.g. `stand-help-capture`, the rows the hall articles need on top of other studios): it must exist in the catalogue and be resettable, and an
+    // article that names one has a state of its own to lay it on.
+    [Fact]
+    public void EveryArticleOverlay_NamesAResettableCatalogueState_AndTheArticleHasAStateOfItsOwn()
+    {
+        var withOverlays = Articles().Where(a => a.Article.Overlays is { Count: > 0 }).ToList();
+        Assert.NotEmpty(withOverlays);
+
+        foreach (var (file, article) in withOverlays)
+        {
+            Assert.True(article.State is not null, $"{file}: names overlays but no state of its own");
+            foreach (var overlay in article.Overlays!)
+            {
+                var state = StandCatalog.Find(overlay);
+                Assert.True(state is not null, $"{file}: overlay '{overlay}' is not in the stand catalogue");
+                Assert.True(state!.PendingLayer is null, $"{file}: overlay '{overlay}' has no data yet (layer {state.PendingLayer})");
+            }
         }
     }
 

@@ -6,6 +6,7 @@ section: Розклад
 route: /calendar
 minutes: 1
 updated: 2026-11-09
+state: host-first-day
 related: [create-class]
 steps:
   - title: Відкрийте «Календар» і торкніться «+» на дні

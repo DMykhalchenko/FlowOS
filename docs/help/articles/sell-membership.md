@@ -6,6 +6,7 @@ section: Гроші
 route: /me/feed?group=memberships
 minutes: 2
 updated: 2026-11-19
+state: host-membership-consumption
 related: [accept-payment, invite-student]
 steps:
   - title: Торкніться «Новий абонемент»

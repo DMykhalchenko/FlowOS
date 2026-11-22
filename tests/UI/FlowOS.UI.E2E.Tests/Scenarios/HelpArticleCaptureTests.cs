@@ -38,30 +38,35 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         var articles = HelpArticleFiles.ReadAll(Environment.GetEnvironmentVariable("FLOWOS_HELP_ARTICLE"));
         Skip.If(articles.Count == 0, "no article to photograph");
 
-        string? hostEmail = null, studentEmail = null;
-        if (useStates)
-        {
-            var reset = Environment.GetEnvironmentVariable("FLOWOS_HELP_RESET") != "0";
-            if (articles.Any(a => a.Role != HelpRole.Learning))
-                hostEmail = await stand.PrepareAsync(Environment.GetEnvironmentVariable("FLOWOS_HELP_HOST_STATE") ?? "host-first-day", reset, student: false);
-            if (articles.Any(a => a.Role == HelpRole.Learning))
-                studentEmail = await stand.PrepareAsync(Environment.GetEnvironmentVariable("FLOWOS_HELP_STUDENT_STATE") ?? "student-payments", reset, student: true);
-        }
-        else
-        {
+        var reset = Environment.GetEnvironmentVariable("FLOWOS_HELP_RESET") != "0";
+        if (!useStates)
             E2ECredentials.RequireOrSkip();
-        }
 
         var taken = new List<HelpShot>();
         var findings = new List<string>();
 
-        foreach (var (width, height) in Viewports)
+        // One state at a time: an agent holds at most two, and a state is released as soon as its articles are done. With states, an article is walked on the state its front matter names (`state:`), else on the default of its role;
+        // without them (the explicit override), the person is the suite's own, one group per role.
+        foreach (var group in articles.GroupBy(a => useStates ? StateOf(a) + "|" + string.Join(",", a.Overlays ?? []) : (a.Role == HelpRole.Learning ? "learning" : "teaching")))
         {
-            foreach (var theme in Themes)
+            var role = group.First().Role;
+            var stateName = group.Key.Split('|')[0];
+            var email = useStates ? await stand.PrepareAsync(stateName, reset, student: role == HelpRole.Learning) : null;
+            if (useStates)
             {
-                foreach (var group in articles.GroupBy(a => a.Role == HelpRole.Learning))
+                foreach (var overlay in group.First().Overlays ?? [])
+                    await stand.OverlayAsync(overlay, reset);
+            }
+
+
+            // One session for the whole group: the four contexts below share it (a mint is a request to the stand's edge).
+            var cookie = email is null ? null : await StandStates.SessionCookieAsync(_pw.BaseUrl, email);
+
+            foreach (var (width, height) in Viewports)
+            {
+                foreach (var theme in Themes)
                 {
-                    await using var context = await NewContextAsync(width, height, theme, group.Key ? HelpRole.Learning : HelpRole.Teaching, group.Key ? studentEmail : hostEmail);
+                    await using var context = await NewContextAsync(width, height, theme, role, email, cookie);
                     var page = await context.NewPageAsync();
 
                     foreach (var article in group)
@@ -77,6 +82,9 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
                     }
                 }
             }
+
+            if (useStates)
+                await stand.ReleaseAsync(stateName);
         }
 
         var window = Environment.GetEnvironmentVariable("FLOWOS_HELP_WINDOW") ?? HelpCaptureWindow.Label(DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime));
@@ -91,7 +99,32 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         Assert.True(findings.Count == 0, "the page changed and the article did not — these steps could not be photographed:\n" + string.Join("\n", findings));
     }
 
-    private async Task<IBrowserContext> NewContextAsync(int width, int height, Theme theme, HelpRole role, string? standEmail)
+    // A Blazor circuit draws a page's controls a moment after the network is idle, so «not there» is decided after a bounded wait for the element, not at the first look: a control that never appears within the wait is the
+    // finding, one that is merely late is not (a single variant — one theme at one width — reporting what the others photographed was this). An optional action (`?click`) does not wait: it asks only «is it there now».
+    private static async Task<bool> AppearsAsync(ILocator element, bool optional = false)
+    {
+        if (optional)
+            return await element.CountAsync() > 0;
+
+        try
+        {
+            await element.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5_000 });
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
+    }
+
+    // The catalogue state an article is walked on: its own `state:`, else the default of its role (FLOWOS_HELP_HOST_STATE / FLOWOS_HELP_STUDENT_STATE name another default).
+    private static string StateOf(HelpArticle article) =>
+        article.State
+        ?? (article.Role == HelpRole.Learning
+            ? Environment.GetEnvironmentVariable("FLOWOS_HELP_STUDENT_STATE") ?? "student-payments"
+            : Environment.GetEnvironmentVariable("FLOWOS_HELP_HOST_STATE") ?? "host-first-day");
+
+    private async Task<IBrowserContext> NewContextAsync(int width, int height, Theme theme, HelpRole role, string? standEmail, System.Net.Cookie? sessionCookie = null)
     {
         // Chromium for both widths: the help pictures are the same screen at two widths, and Chromium is the engine every host here can launch.
         // A student's article is photographed as a student when FLOWOS_E2E_STUDENT_EMAIL / _PASSWORD are set (the host who teaches a class cannot book it); everything else as the suite's default person.
@@ -110,7 +143,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         }
 
         var context = standEmail is not null
-            ? await AuthHelper.NewStandSessionContextAsync(_pw, BrowserProfile.DesktopWide, standEmail, theme, Configure)
+            ? await AuthHelper.NewStandSessionContextAsync(_pw, BrowserProfile.DesktopWide, standEmail, theme, Configure, sessionCookie)
             : await AuthHelper.NewAuthenticatedContextAsync(_pw, BrowserProfile.DesktopWide, theme, Configure, credentials);
 
         await BrowserProfiles.ApplyPublicSurfaceThemeAsync(context, _pw.BaseUrl, theme);
@@ -155,7 +188,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         }
 
         var target = page.Locator(step.Selector).Locator("visible=true").First;
-        if (await target.CountAsync() == 0)
+        if (!await AppearsAsync(target))
             return (null, $"{label}: selector {step.Selector} is not on {path}");
 
         await target.ScrollIntoViewIfNeededAsync();
@@ -184,7 +217,8 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         return (shot, null);
     }
 
-    // «{env:NAME}» in a path is a value the stand knows and the repository must not (a booking token). Returns the name that is missing, if any.
+    // «{env:NAME}» in a path is a value the stand knows and the repository must not; «{stand:booking-link:LABEL}» is the personal booking link the stand derives from its own secret (StandBookingLink; FlowOS#11048),
+    // for the booking a scenario names by label. Returns the name that is missing, if any.
     private static string ResolvePath(string path, out string? missing)
     {
         missing = null;
@@ -196,6 +230,15 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
                 missing ??= match.Groups["name"].Value;
             else
                 result = result.Replace(match.Value, value, StringComparison.Ordinal);
+        }
+
+        foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(path, @"\{stand:booking-link:(?<label>[a-z0-9-]+)\}"))
+        {
+            var token = StandStates.BookingLinkToken(match.Groups["label"].Value);
+            if (token is null)
+                missing ??= "FLOWOS_STAND_SECRET";
+            else
+                result = result.Replace(match.Value, token, StringComparison.Ordinal);
         }
 
         return result;
@@ -213,7 +256,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
             {
                 var selector = action["click ".Length..];
                 var control = page.Locator(selector).Locator("visible=true").First;
-                if (await control.CountAsync() == 0)
+                if (!await AppearsAsync(control, optional))
                 {
                     if (optional)
                         continue;
@@ -226,7 +269,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
             {
                 var parts = action["fill ".Length..].Split(" = ", 2);
                 var field = page.Locator(parts[0]).Locator("visible=true").First;
-                if (parts.Length != 2 || await field.CountAsync() == 0)
+                if (parts.Length != 2 || !await AppearsAsync(field))
                     return $"the field to fill ({parts[0]}) is not there";
                 await field.FillAsync(parts[1]);
             }

@@ -6,6 +6,8 @@ section: Зали
 route: /practitioner/find-hall
 minutes: 2
 updated: 2026-11-10
+state: host-first-day
+overlays: [host-collaborations, stand-help-capture]
 related: [rent-your-hall, create-class]
 steps:
   - title: Вкажіть, коли

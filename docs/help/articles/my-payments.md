@@ -6,6 +6,7 @@ section: Оплата
 route: /me/payments
 minutes: 1
 updated: 2026-11-21
+state: student-payments
 related: [pay-by-link, book-a-class]
 steps:
   - title: Відкрийте «Мої оплати»
