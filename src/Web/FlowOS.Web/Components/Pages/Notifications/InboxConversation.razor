@@ -130,15 +130,13 @@
 
             @if (_templatesOpen)
             {
-                <div class="ic-templates">
-                    <TemplatesPanel ActingForSpaceId="thread.Header.ActingForSpaceId" Starter="true"
-                                    RecipientName="@thread.Header.CounterpartName"
-                                    SpaceName="@thread.Header.ActingForSpaceName"
-                                    About="NewestClass(thread)"
-                                    When="WhenOf"
-                                    OnChosen="UseTemplate"
-                                    OnClose="CloseTemplates" />
-                </div>
+                <TemplatesPanel ActingForSpaceId="thread.Header.ActingForSpaceId" Starter="true"
+                                RecipientName="@thread.Header.CounterpartName"
+                                SpaceName="@thread.Header.ActingForSpaceName"
+                                About="NewestClass(thread)"
+                                When="WhenOf"
+                                OnChosen="UseTemplate"
+                                OnClose="CloseTemplates" />
             }
 
             <form class="ic-input" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
