@@ -79,6 +79,13 @@ public sealed class FoldedRouteDeclarationGuardTests
             + $"same defect in the other direction (#3423): {string.Join(", ", stale)}");
     }
 
+    /// <summary>
+    /// Routes the E2E suite CALLS rather than navigates to: minimal-API endpoints, which have no @page and are not a screen that can 404 under a locator.
+    /// `/account/stand-session` is the verification stand's signed sign-in door (`VerificationStandEndpoints`, a POST; FlowOS#11048 — the help capture mints its session through it instead of typing a password).
+    /// Each entry is an endpoint that exists, not a route someone forgot to declare: add one only for a call, never for a page.
+    /// </summary>
+    private static readonly HashSet<string> NonPageEndpoints = new(StringComparer.Ordinal) { "/account/stand-session" };
+
     private static readonly string E2ERoot = Path.Combine(RepoRoot, "tests", "UI", "FlowOS.UI.E2E.Tests");
 
     /// <summary>
@@ -121,6 +128,7 @@ public sealed class FoldedRouteDeclarationGuardTests
             .ToArray();
 
         var missing = RoutesReferencedByE2ETests()
+            .Where(route => !NonPageEndpoints.Contains(route))
             .Where(route => !routes.Contains(route))
             .Where(route => !prefixes.Any(p => p.Length > 0 && route.StartsWith(p, StringComparison.Ordinal)))
             .Order(StringComparer.Ordinal)
