@@ -110,14 +110,12 @@
 
         @if (_templatesOpen)
         {
-            <div class="tc-templates">
-                <TemplatesPanel ActingForSpaceId="@(thread.MayWriteForSpace ? thread.SpaceId : null)"
-                                SpaceName="@thread.SpaceName"
-                                About="NewestClass(thread)"
-                                When="WhenOf"
-                                OnChosen="UseTemplate"
-                                OnClose="CloseTemplates" />
-            </div>
+            <TemplatesPanel ActingForSpaceId="@(thread.MayWriteForSpace ? thread.SpaceId : null)"
+                            SpaceName="@thread.SpaceName"
+                            About="NewestClass(thread)"
+                            When="WhenOf"
+                            OnChosen="UseTemplate"
+                            OnClose="CloseTemplates" />
         }
 
         @if (_mentionOpen)

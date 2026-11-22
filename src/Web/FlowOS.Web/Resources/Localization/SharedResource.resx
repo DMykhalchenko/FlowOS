@@ -2550,10 +2550,7 @@ Submitted: {SubmittedAt}</value>
     <value>No templates yet. Make the first — it becomes the draft of a message.</value>
   </data>
   <data name="Templates.New" xml:space="preserve">
-    <value>+ New template</value>
-  </data>
-  <data name="Templates.Back" xml:space="preserve">
-    <value>Back</value>
+    <value>New template</value>
   </data>
   <data name="Templates.Edit" xml:space="preserve">
     <value>Edit template</value>

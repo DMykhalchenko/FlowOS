@@ -495,6 +495,21 @@ public sealed class InboxConversationTests : FlowOSTestContext
         Assert.Null(_templates.LastListedForSpace);
     }
 
+    // D52-X6b (#11183, D52-K20, D52-E2, board ConvoTpl): the panel is a sheet whose only action is ONE round key in its own foot — «Новий шаблон» — with no «Назад» and no text button at the end of the list.
+    [Fact]
+    public void TheTemplatesSheet_HasOneKeyInItsOwnFoot_AndNoBackButton()
+    {
+        Thread(Header(), Msg("a"));
+        var cut = RenderPane();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ic-tpl")));
+        cut.Find("button.ic-tpl").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tp-starter")));
+
+        var key = Assert.Single(cut.FindAll(".tp-foot button.ar-key"));
+        Assert.Equal("New template", key.GetAttribute("aria-label"));
+        Assert.DoesNotContain("Back", cut.Find(".tp-foot").TextContent);
+    }
+
     [Fact]
     public void ANewTemplate_IsMadeInThePanel_AndAppearsInTheList()
     {
@@ -504,10 +519,10 @@ public sealed class InboxConversationTests : FlowOSTestContext
         cut.Find("button.ic-tpl").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tp-starter")));
 
-        cut.Find(".tp-foot .tp-act--primary").Click();
+        cut.Find(".tp-foot button.ar-key").Click();
         cut.Find("#tp-title").Input("Нагадування");
         cut.Find("#tp-body").Input("Завтра о {{time}}");
-        cut.Find(".tp-acts .tp-act--primary").Click();
+        cut.Find(".tp-foot button.ar-key[aria-label=Save]").Click();
 
         cut.WaitForAssertion(() => Assert.Equal("Нагадування", cut.Find(".tp-row-title").TextContent));
         Assert.Equal(("Нагадування", "Завтра о {{time}}", (Guid?)null), _templates.Created);
@@ -522,11 +537,11 @@ public sealed class InboxConversationTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ic-tpl")));
         cut.Find("button.ic-tpl").Click();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".tp-foot")));
-        cut.Find(".tp-foot .tp-act--primary").Click();
+        cut.Find(".tp-foot button.ar-key").Click();
         cut.Find("#tp-title").Input("Моє");
         cut.Find("#tp-body").Input("Текст");
 
-        cut.Find(".tp-acts .tp-act--primary").Click();
+        cut.Find(".tp-foot button.ar-key[aria-label=Save]").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.Find(".tp-error").TextContent));
         Assert.NotEmpty(cut.FindAll("#tp-title"));

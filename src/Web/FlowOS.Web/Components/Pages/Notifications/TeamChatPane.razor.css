@@ -169,9 +169,8 @@
 }
 .tc-tpl:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 
-/* «Шаблони» (D24-C3): the panel rises over the thread, as in the conversation of two. */
+/* «Шаблони» (D24-C3): the panel is a sheet over the thread (D52-X6b), drawn by the shell, as in the conversation of two. */
 .tc-pane { position: relative; }
-.tc-templates { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; max-height: 78%; }
 
 .tc-field {
     flex: 1;
