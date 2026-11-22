@@ -73,6 +73,13 @@ def _ps(args):
 
 
 def nearest_claude_ancestor(pid: int):
+    # flowos-ops#3062: the ancestry is injectable, so the test does not depend on whether the host that runs it is itself inside a Claude
+    # session (it passed outside one and failed inside one). `none` = no claude ancestor; a number = every process descends from that pid.
+    injected = os.environ.get("FLOWOS_WATCH_GATE_CLAUDE_PID", "").strip()
+    if injected == "none":
+        return None
+    if injected.isdigit():
+        return int(injected)
     seen = 0
     while pid > 1 and seen < 40:
         seen += 1
