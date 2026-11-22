@@ -29,7 +29,7 @@ public sealed partial class StandStates : IAsyncDisposable
         foreach (var line in stateOutput.Split('\n'))
         {
             var text = line.Trim();
-            if (text.StartsWith("accounts", StringComparison.Ordinal))
+            if (AccountsLabel().IsMatch(text))
             {
                 inAccounts = true;
                 emails.AddRange(EmailPattern().Matches(text).Select(m => m.Value));
@@ -98,6 +98,7 @@ public sealed partial class StandStates : IAsyncDisposable
             response = await client.SendAsync(request);
             if (response.StatusCode == HttpStatusCode.NoContent || ++attempt >= 3 || (int)response.StatusCode < 500)
                 break;
+            response.Dispose();
             await Task.Delay(TimeSpan.FromSeconds(20));
         }
 
@@ -181,6 +182,9 @@ public sealed partial class StandStates : IAsyncDisposable
 
     [GeneratedRegex(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")]
     private static partial Regex EmailPattern();
+
+    [GeneratedRegex(@"^accounts(\s|:|$)")]
+    private static partial Regex AccountsLabel();
 
     [GeneratedRegex(@"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")]
     private static partial Regex EmailOnly();
