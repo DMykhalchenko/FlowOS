@@ -122,7 +122,7 @@ A **stand state** is what a person walks to check one thing: a named unit with a
 |---|---|---|
 | host | `host-first-day`, `host-filling`, `host-membership-consumption`, `host-trial-class`, `host-clients`, `host-learning-plans`, `host-collaborations`, `host-bookable-stand`, `host-studios-with-schedule`, `host-reference-syntez`, `host-content-hub`, `host-evening-with-a-full-room`, `host-debts-and-refunds`, `host-prod-like-non-teaching-owner` | — |
 | teacher | `teacher-activation`, `teacher-pre-host`, `teacher-solo-regular-cycle`, `teacher-rents-a-room` | |
-| student | `student-new`, `student-returning`, `student-membership-ending`, `student-debt`, `student-google-sign-in-without-a-phone` | — |
+| student | `student-new`, `student-returning`, `student-membership-ending`, `student-debt`, `student-payments`, `student-google-sign-in-without-a-phone` | — |
 | stand | `stand-verification`, `stand-mockups`, `stand-help-capture` | |
 
 `demo-synthetic-phones` belongs to no state: it confirms the synthetic phone of every account the others made. `verification-stand-relations` (state `stand-verification`) is registered but selected by no profile today, so a boot never runs it (FlowOS#10657); `StandCatalog.InNoProfile` names it and the guard holds that list true.
@@ -144,6 +144,12 @@ What a reset refuses, by name: Production (`stand.forbidden_in_production`), an 
 A **session state** is a state taken for one agent session with a TTL (the take lock is the ops side's, flowos-ops#2902). Its expiry calls `-Archive <state>` (`POST /stand/states/{name}/archive`, same switch, secret and refusals as a reset), which hides the generation and seeds nothing; the next purge erases it.
 
 **What is planned on top of the catalogue** (the layers of #11048 and flowos-ops#2902): a lock so one agent holds a state at a time, the help-article capture reading its person from a state, and the demo stand on the same catalogue. Until they land a state is seeded once by its profile, as before. **Staging data is changed through the product or taken from a state — never by an SQL `INSERT`/`UPDATE`** (`AGENTS.md` → *Production*).
+
+### The help capture reads its person and data from the catalogue (layer 5 of #11048)
+
+`HelpArticleCaptureTests` no longer needs `FLOWOS_E2E_EMAIL` / `FLOWOS_E2E_PASSWORD`. For the host articles it takes `host-first-day`, for the student articles `student-payments` (the student who has paid, been refunded and owes — the person whose «Мої оплати» the article walks); `FLOWOS_HELP_HOST_STATE` / `FLOWOS_HELP_STUDENT_STATE` name another state. Each state is **taken**, **reset to a new generation** (`FLOWOS_HELP_RESET=0` skips it), its account is read from `flowos stand seed state`, and the session is minted through the stand's signed door (the call of `scripts/tooling/stand-session.ps1`, with the Cloudflare Access token on the stand's own host only) — no password anywhere. The states are released when the run ends.
+
+What the host needs: the stand URL (`FLOWOS_STAND_STAGING_URL`, or `staging=<url>` in `~/.flowos/stand-urls`), `~/.flowos/stand-secret` and `~/.flowos/cf-access`, `flowos` on `PATH` with a session (a running `msg watch`), and a Chromium (`FLOWOS_E2E_CHROMIUM_PATH`). Run the built test with `--no-build`: a build through MSBuild's reused server loses the session `take` needs. A step whose state does not carry what its selector looks for is a finding, not a skipped picture — that is how a missing state shows (`student-debt` has no payment rows; `student-payments` was built for it).
 
 ### Add a state
 
