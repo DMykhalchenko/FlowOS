@@ -1817,7 +1817,7 @@
     <value>Actions</value>
   </data>
   <data name="Settings.Leaders.AddInstructor" xml:space="preserve">
-    <value>+ Add an instructor</value>
+    <value>+ Add</value>
   </data>
   <data name="Settings.Leaders.Name" xml:space="preserve">
     <value>Name</value>
@@ -1835,7 +1835,7 @@
     <value>Invite to FlowOS</value>
   </data>
   <data name="Settings.Leaders.InviteTeacher" xml:space="preserve">
-    <value>+ Invite a teacher</value>
+    <value>+ Invite</value>
   </data>
   <data name="Settings.Leaders.InviteTeacherTitle" xml:space="preserve">
     <value>Invite a teacher</value>
