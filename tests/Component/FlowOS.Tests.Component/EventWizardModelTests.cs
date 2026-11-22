@@ -202,6 +202,141 @@ public sealed class EventWizardModelTests
         Assert.Equal(friday, model.Date);
     }
 
+    // D52-G1a (owner 22.11) — a weekday pill is lit when a class day falls on that weekday.
+
+    [Fact]
+    public void NothingIsLit_UntilSomethingIsTouched_EvenThoughTheDefaultDayIsAClass()
+    {
+        var model = Valid();                                   // Wednesday 14 Oct 2026
+
+        Assert.Equal([model.Date], model.Days);
+        Assert.All(Enum.GetValues<DayOfWeek>(), d => Assert.False(model.IsWeekdayLit(d)));
+    }
+
+    [Fact]
+    public void ADayTappedInTheCalendar_LightsThePillOfItsWeekday_AndTappingItAgainPutsTheLightOut()
+    {
+        var model = Valid();
+        var today = model.Date;
+        model.ToggleWeekday(DayOfWeek.Monday);
+        model.ApplyDays(today);                                // Monday 19 Oct
+        var saturday = new DateOnly(2026, 10, 17);
+
+        model.TapDay(saturday, today);
+        model.ApplyDays(today);
+
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Saturday));
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Monday));
+        Assert.False(model.IsWeekdayLit(DayOfWeek.Wednesday));
+
+        model.TapDay(saturday, today);
+        model.ApplyDays(today);
+
+        Assert.False(model.IsWeekdayLit(DayOfWeek.Saturday));
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Monday));
+    }
+
+    [Fact]
+    public void ALitPill_TakesItsWeekdayOffWhole_TheDaysTheRuleDrewAndTheOnesAddedByHand()
+    {
+        var model = Valid();
+        var today = model.Date;
+        model.ToggleWeekday(DayOfWeek.Monday);
+        model.SetSpan(EventRepeatSpan.Weeks4);
+        model.TapDay(new DateOnly(2026, 10, 26), today);       // a Monday of the rule: taken off
+        model.TapDay(new DateOnly(2026, 10, 17), today);       // a Saturday: added by hand
+        model.ApplyDays(today);
+
+        model.ToggleWeekday(DayOfWeek.Monday);                 // lit: off, whole
+        model.ApplyDays(today);
+
+        Assert.False(model.IsWeekdayLit(DayOfWeek.Monday));
+        Assert.DoesNotContain(model.Days, d => d.DayOfWeek == DayOfWeek.Monday);
+        Assert.Empty(model.RemovedDays);                       // the Monday that was taken off is not remembered
+        Assert.Equal([new DateOnly(2026, 10, 17)], model.Days);
+    }
+
+    [Fact]
+    public void APillLitByOneHandAddedDay_RemovesThatDayWhenTapped_WhileAnUnlitOneAddsEveryDayOfTheSpan()
+    {
+        var model = Valid();
+        var today = model.Date;
+        model.ToggleWeekday(DayOfWeek.Monday);
+        model.SetSpan(EventRepeatSpan.Weeks4);
+        model.TapDay(new DateOnly(2026, 10, 17), today);       // one Saturday by hand
+        model.ApplyDays(today);
+
+        model.ToggleWeekday(DayOfWeek.Saturday);               // lit by that one day: it goes
+        model.ApplyDays(today);
+
+        Assert.False(model.IsWeekdayLit(DayOfWeek.Saturday));
+        Assert.Empty(model.AddedDays);
+
+        model.ToggleWeekday(DayOfWeek.Saturday);               // unlit: the rule draws every Saturday of the four weeks
+        model.ApplyDays(today);
+
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Saturday));
+        Assert.Equal(
+            [new DateOnly(2026, 10, 17), new DateOnly(2026, 10, 24), new DateOnly(2026, 10, 31), new DateOnly(2026, 11, 7)],
+            model.Days.Where(d => d.DayOfWeek == DayOfWeek.Saturday));
+    }
+
+    [Fact]
+    public void AWeekdayWhoseEveryDayWasTappedOff_LightsAgainOnATap_InsteadOfLeavingADeadPill()
+    {
+        var model = Valid();
+        var today = model.Date;
+        model.ToggleWeekday(DayOfWeek.Monday);
+        model.SetSpan(EventRepeatSpan.Weeks4);
+        model.ApplyDays(today);
+        foreach (var monday in model.Days.ToList())
+            model.TapDay(monday, today);                       // every Monday of the rule off
+        model.TapDay(new DateOnly(2026, 10, 17), today);       // and one Saturday, so the class is not empty
+        model.ApplyDays(today);
+        Assert.False(model.IsWeekdayLit(DayOfWeek.Monday));
+
+        model.ToggleWeekday(DayOfWeek.Monday);
+        model.ApplyDays(today);
+
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Monday));
+        Assert.Equal(4, model.Days.Count(d => d.DayOfWeek == DayOfWeek.Monday));
+    }
+
+    // A resumed draft keeps the dates, not the weekdays (SetPickedDays): the pills are derived from the dates, so they light for the restored days (#11174 follow-up).
+    [Fact]
+    public void AResumedDraft_LightsThePillsOfItsRestoredDays_WithNoRuleBehindThem()
+    {
+        var model = Valid();                                   // Wednesday 14 Oct 2026
+        var today = model.Date;
+
+        model.SetPickedDays([new DateOnly(2026, 10, 17), new DateOnly(2026, 10, 19), new DateOnly(2026, 10, 26)], today);   // Sat, Mon, Mon
+
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Saturday));
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Monday));
+        Assert.False(model.IsWeekdayLit(DayOfWeek.Wednesday));
+
+        model.ToggleWeekday(DayOfWeek.Monday);                 // a lit pill: takes both Mondays off
+        model.ApplyDays(today);
+
+        Assert.Equal([new DateOnly(2026, 10, 17)], model.Days);
+    }
+
+    [Fact]
+    public void TheWeekdaysTheCounterNames_AreTheOnesTheClassDaysFallOn_SoAHandAddedSaturdayIsInThem()
+    {
+        var model = Valid();
+        var today = model.Date;
+        model.ToggleWeekday(DayOfWeek.Monday);
+        model.ToggleWeekday(DayOfWeek.Wednesday);
+        model.SetSpan(EventRepeatSpan.Weeks4);
+        model.TapDay(new DateOnly(2026, 10, 17), today);
+        model.ApplyDays(today);
+
+        Assert.Equal(
+            [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Saturday],
+            model.Days.Select(d => d.DayOfWeek).Distinct().OrderBy(d => ((int)d + 6) % 7));
+    }
+
     [Fact]
     public void TappingTheDefaultDayItself_TakesItOff_AndLeavesNoClass()
     {

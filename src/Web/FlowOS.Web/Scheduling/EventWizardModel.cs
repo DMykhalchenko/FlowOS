@@ -339,7 +339,6 @@ public sealed class EventWizardModel
     private readonly SortedSet<DateOnly> _removed = [];
     private IReadOnlyList<DateOnly> _days = [];
 
-    public IReadOnlySet<DayOfWeek> RepeatWeekdays => _weekdays;
     public EventRepeatSpan Span { get; private set; } = EventRepeatSpan.Once;
     public DateOnly? UntilDate { get; private set; }
 
@@ -359,10 +358,26 @@ public sealed class EventWizardModel
 
     public bool IsSeries => Days.Count > 1;
 
+    // D52-G1a (owner 22.11) — a weekday pill is lit when a class day falls on that weekday, whether the rule drew it or a tap added it. The single day the form opened on is only a default and lights nothing: a pill tapped
+    // while lit takes its weekday off, and that would take away the very day the person meant to repeat weekly.
+    public bool IsWeekdayLit(DayOfWeek day) => DaysTouched && _days.Any(d => d.DayOfWeek == day);
+
+    // A tap on a lit pill takes that weekday off whole (what the rule drew and what was added by hand); a tap on an unlit one adds it, and forgets the days of that weekday that were taken off, so a weekday whose every day
+    // was tapped off lights again instead of leaving a dead pill. Works on the days as of the last ApplyDays, which the picker calls after every change.
     public void ToggleWeekday(DayOfWeek day)
     {
-        if (!_weekdays.Remove(day))
+        if (IsWeekdayLit(day))
+        {
+            _weekdays.Remove(day);
+            _added.RemoveWhere(d => d.DayOfWeek == day);
+            _removed.RemoveWhere(d => d.DayOfWeek == day);
+        }
+        else
+        {
             _weekdays.Add(day);
+            _removed.RemoveWhere(d => d.DayOfWeek == day);
+        }
+
         DaysTouched = true;
     }
 

@@ -10,11 +10,11 @@ namespace FlowOS.Web.Scheduling;
 // «7 лист. – 16 груд.», «25 лист. знято, 7 лист. додано». Pure, so the three places cannot say it three ways.
 internal static class EventWizardDaysText
 {
-    // The weekdays of the class, Monday first, short: one → «пн», two → «пн і ср», more → «пн, ср і пт». They are the pills the person chose; a day tapped on by hand does not add its weekday
-    // (the board keeps «пн і ср» after «7 лист. додано»). With no pill chosen — days tapped one by one — they are the weekdays the days fall on.
+    // The weekdays of the class, Monday first, short: one → «пн», two → «пн і ср», more → «пн, ср і пт». They are the weekdays the class days fall on — the lit pills (D52-G1a): a day tapped on by hand adds its weekday,
+    // so the board reads «пн, ср і сб» after «7 лист. додано».
     public static string Weekdays(EventWizardModel model, IStringLocalizer<SharedResource> shared)
     {
-        var chosen = model.RepeatWeekdays.Count > 0 ? model.RepeatWeekdays : (IEnumerable<DayOfWeek>)model.Days.Select(d => d.DayOfWeek).Distinct().ToList();
+        var chosen = model.Days.Select(d => d.DayOfWeek).Distinct().ToList();
         var names = chosen.OrderBy(d => ((int)d + 6) % 7).Select(ShortDay).ToList();
         return names.Count switch
         {

@@ -19,7 +19,7 @@
             @foreach (var weekday in Weekdays)
             {
                 var d = weekday;
-                var on = Model.RepeatWeekdays.Contains(d);
+                var on = Model.IsWeekdayLit(d);
                 <button type="button" class="wzdy-pill @(on ? "wzdy-pill--on" : "")" aria-pressed="@(on ? "true" : "false")"
                         @onclick="() => ToggleWeekdayAsync(d)">@EventWizardDaysText.ShortDay(d)</button>
             }
