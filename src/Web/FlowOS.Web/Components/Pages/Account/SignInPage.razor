@@ -555,6 +555,19 @@ else
         // would leave the code step posting the query's raw, un-defaulted value.
         _effectiveReturnUrl = ComputeEffectiveReturnUrl();
 
+        // #11167 — the «E-mail» row of the ways sheet (SignInWaysSheet) is a link to THIS page with ?method=email, and a link to the page the person is already on keeps the component: only its parameters change,
+        // so OnInitializedAsync does not run again and the e-mail sheet never opened — the person tapped «E-mail» and stood on the same phone step (Android, staging, 22.11). The hint is applied whenever the
+        // value changes, once per value, so a sheet the person has closed does not reopen on the next re-render of the same query.
+        if (!string.Equals(Method, _appliedMethod, StringComparison.Ordinal))
+        {
+            _appliedMethod = Method;
+            if (string.Equals(Method, "email", StringComparison.Ordinal))
+            {
+                _sheetOpen = true;
+                _waysOpen = false;
+            }
+        }
+
         // The code step never renders the booking-context line, so it never pays for the lookup either.
         if (_codePhase)
             return;
@@ -671,6 +684,9 @@ else
     private void CloseSheet() => _sheetOpen = false;
 
     private bool _waysOpen;
+
+    // The last ?method= value OnParametersSetAsync acted on (#11167).
+    private string? _appliedMethod;
 
     private string ViewClass => "auth-view" + (_sheetOpen ? " auth-view--sheet" : "") + (_choose ? " auth-view--choose" : "") + (_phoneStep ? " auth-view--phone" : "");
 
