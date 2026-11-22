@@ -12,9 +12,11 @@ a task — is the SessionStart banner (`session-bootstrap.sh`).
 
 Silent by design (the #3028 discipline): each stage speaks at most ONCE per session, so the fifth commit of
 the day is not told how to commit. A stage whose command failed says nothing. Never blocks, fails open.
-State: `$TMPDIR/flowos-stage-hint/<session>.json`. `--report [session]` prints how often each stage fired.
+State: `$TMPDIR/flowos-stage-hint/<session>.json`. `--report [session]` prints how often each stage fired and, on a
+second line, how many layer-scouts were started against the stacks that were opened (flowos-ops#3076).
 """
 
+import glob
 import json
 import os
 import re
@@ -234,12 +236,64 @@ def handle(payload: dict, state: dict):
     }
 
 
+_SCOUT_STARTED = re.compile(r'"subagent_type"\s*:\s*"layer-scout"')
+
+
+def transcript_dir() -> str:
+    return os.environ.get(
+        "FLOWOS_STAGE_HINT_TRANSCRIPTS", os.path.expanduser("~/.claude/projects")
+    )
+
+
+def scouts_started(session: str) -> int:
+    """`Agent` calls with `subagent_type: layer-scout` in this session's transcript. No hook sees that tool
+    call (it would need a settings.json entry, a protected file), so it is read back from the transcript —
+    the way `model-tier-suggest --report` reads `/model`. Matched line by line, never parsed whole."""
+    root = transcript_dir()
+    if not os.path.isdir(root):
+        return 0
+    n = 0
+    for project in os.listdir(root):
+        path = os.path.join(root, project, f"{session}.jsonl")
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                n += sum(1 for line in fh if _SCOUT_STARTED.search(line))
+        except OSError:
+            continue
+    return n
+
+
+def scout_line(sessions: list) -> str:
+    """Stacks opened (a claimed `scout:start`) and the scout reminders spoken, against scouts actually started.
+    A scout started in a session that never declared a stack still counts as a start — the work happened, the
+    reminder just was not what caused it — and is reported apart, so the hit rate is not flattered."""
+    stacks = reminders = in_stack = elsewhere = 0
+    for sid in sessions:
+        base = state_path(sid)
+        declared = os.path.exists(base + ".scout:start")
+        layers = len(glob.glob(glob.escape(base) + ".scout:pr:*"))
+        started = scouts_started(sid)
+        if declared or layers:
+            stacks += 1 if declared else 0
+            reminders += layers + (1 if declared else 0)
+            in_stack += started
+        else:
+            elsewhere += started
+    return (
+        f"layer-scout: stacks declared={stacks}, reminders spoken={reminders}, "
+        f"scouts started in those sessions={in_stack}, in other sessions={elsewhere}"
+    )
+
+
 def report(session_id=None) -> str:
     d = os.path.join(os.environ.get("TMPDIR", "/tmp"), "flowos-stage-hint")
     if not os.path.isdir(d):
         return "stage-hint: no sessions recorded."
     counts = {s: 0 for s in STAGES}
     n = 0
+    sessions = []
     for f in os.listdir(d):
         if session_id and f != f"{session_id}.json":
             continue
@@ -248,10 +302,14 @@ def report(session_id=None) -> str:
         except Exception:
             continue
         n += 1
+        sessions.append(f[: -len(".json")])
         for s in st.get("seen", []):
             counts[s] = counts.get(s, 0) + 1
-    return f"stage-hint: {n} session(s); fired per stage: " + ", ".join(
-        f"{k}={v}" for k, v in counts.items()
+    return (
+        f"stage-hint: {n} session(s); fired per stage: "
+        + ", ".join(f"{k}={v}" for k, v in counts.items())
+        + "\n"
+        + scout_line(sessions)
     )
 
 

@@ -330,5 +330,61 @@ check(
     seen is not None and seen.get("FLOWOS_OUTPUT") == "decorated" and "PATH" in seen,
 )
 
+# flowos-ops#3076 item 2 — --report counts the scouts started against the stacks opened, read back from the transcript.
+tmp_state = tempfile.mkdtemp()
+tmp_tr = tempfile.mkdtemp()
+os.makedirs(os.path.join(tmp_tr, "proj"))
+env_r = dict(os.environ, TMPDIR=tmp_state, FLOWOS_STAGE_HINT_TRANSCRIPTS=tmp_tr)
+
+
+def feed(session, cmd, out):
+    subprocess.run(
+        [sys.executable, str(HOOK)],
+        input=json.dumps({"session_id": session, **payload(cmd, out)}),
+        capture_output=True,
+        text=True,
+        env=env_r,
+    )
+
+
+def transcript(session, *lines):
+    with open(os.path.join(tmp_tr, "proj", f"{session}.jsonl"), "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
+SCOUT = '{"type":"tool_use","name":"Agent","input":{"subagent_type":"layer-scout","prompt":"x"}}'
+OTHER = '{"type":"tool_use","name":"Agent","input":{"subagent_type":"Explore","prompt":"x"}}'
+feed("A", "flowos issue start 1 --stack 2", "Branch t-1 created")  # a stack, scouted
+transcript("A", OTHER, SCOUT)
+feed(
+    "B", "flowos issue start 2 --stack 2", "Branch t-2 created"
+)  # a stack, never scouted
+transcript("B", OTHER)
+feed("C", "flowos issue start 3", "Branch t-3 created")  # no stack, scouted anyway
+transcript("C", SCOUT, SCOUT)
+rep = subprocess.run(
+    [sys.executable, str(HOOK), "--report"], capture_output=True, text=True, env=env_r
+).stdout
+check("the report names two stacks declared", "stacks declared=2" in rep)
+check(
+    "the report counts the scout of the stack session, not the Explore agent",
+    "in those sessions=1" in rep,
+)
+check(
+    "a scout started in a session with no stack is reported apart",
+    "in other sessions=2" in rep,
+)
+check("the stage line is still printed", "fired per stage" in rep)
+rep_none = subprocess.run(
+    [sys.executable, str(HOOK), "--report"],
+    capture_output=True,
+    text=True,
+    env=dict(env_r, FLOWOS_STAGE_HINT_TRANSCRIPTS=os.path.join(tmp_tr, "missing")),
+).stdout
+check(
+    "with no transcript directory the starts are 0, never an error",
+    "in those sessions=0" in rep_none,
+)
+
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED")
 sys.exit(1 if failures else 0)
