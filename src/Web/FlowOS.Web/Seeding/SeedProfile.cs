@@ -70,6 +70,8 @@ internal static class SeedProfile
             "demo-student-membership-ending",
             // #11048 (D4a) — a booking that waits for payment before the class, for the state «student-debt».
             "demo-student-debt",
+            // #11048 (D4a, D9) — the student who has paid, been refunded and owes, for the state «student-payments» (the help article «Мої оплати»).
+            "demo-student-payments",
             // #11048 (D4a) — an account with a Google login and no phone, for the state «student-google-sign-in-without-a-phone».
             "demo-student-google-no-phone",
             // #11048 (D4a) — a class booked to capacity with a waitlist, for the state «host-evening-with-a-full-room».
