@@ -330,6 +330,7 @@ public sealed class ProcessLiqPayCallbackHandler
                     _logger.LogWarning(
                         "LiqPay order {OrderId} completed AFTER payment {PaymentId} (order {OrderRef}, tenant {TenantId}) was already marked Failed; moved straight to RefundOwed — the earlier failure is superseded, not reversed. Failed at {FailedAt} with {SupersededFailureCode}.",
                         command.OrderId, payment.Id, payment.OrderId, command.TenantId.Value, payment.FailedAt, payment.FailureCode);
+                    payment.RecordCardLastDigits(CardLastDigits.FromLiqPayMask(command.CardMask));
                     return;
                 }
 
@@ -339,6 +340,8 @@ public sealed class ProcessLiqPayCallbackHandler
             }
             else
                 payment.MarkCompleted(command.Data, now);
+
+            payment.RecordCardLastDigits(CardLastDigits.FromLiqPayMask(command.CardMask));
 
             // #3699 — the callback can outlive the booking: a cancellation before the callback landed
             // already voided the Order (Order.Void refuses on a settled order, so a void here means

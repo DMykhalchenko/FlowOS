@@ -2219,6 +2219,27 @@ public sealed class PaymentApplicationTests
         Assert.Equal("Completed", dto.Status);
     }
 
+    // #11072 — LiqPay's mask reaches the row on a settled charge: the two digits it discloses, nothing for a callback without one.
+    [Theory]
+    [InlineData("473118*50", "50")]
+    [InlineData(null, null)]
+    public async Task ProcessCallback_Success_KeepsTheDisclosedCardDigits_OnTheRow(string? mask, string? expected)
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await new GenerateLiqPayCheckoutHandler(repo, Fakes.Orders(), sig, new FakePaymentProviderCredentialResolver(), new FakeProEntitlementQuery(), NullLogger<GenerateLiqPayCheckoutHandler>.Instance).HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-digits", 10000, "Plan", "https://cb", "https://ret"),
+            CancellationToken.None);
+
+        await new ProcessLiqPayCallbackHandler(repo, new FakeOrderRepository(), sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections(), NullLogger<ProcessLiqPayCallbackHandler>.Instance).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-digits", "success", null, CardMask: mask),
+            CancellationToken.None);
+
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-digits", CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
+        Assert.Equal(expected, payment.CardLastDigits);
+    }
+
     // #10937 B11 — `sandbox` is «a test payment, no money moved»: it settles nothing in production, and only where the environment allows it in a non-production one.
     [Theory]
     [InlineData(false, "Pending")]

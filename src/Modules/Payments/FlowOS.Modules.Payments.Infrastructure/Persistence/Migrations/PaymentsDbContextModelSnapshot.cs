@@ -332,6 +332,11 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("callback_data");
 
+                    b.Property<string>("CardLastDigits")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("card_last_digits");
+
                     b.Property<string>("ClientDisplayName")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
