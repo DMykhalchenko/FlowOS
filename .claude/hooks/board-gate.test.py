@@ -449,6 +449,22 @@ def run():
             "PR gate: Board: N/A without reason → refused",
             "reason" in (verdict("Board: N/A\n") or ""),
         )
+        na = verdict("Board: N/A\n") or ""
+        check(
+            "PR gate: the N/A refusal prints both accepted forms and the 3-character rule (#3073)",
+            "Board: N/A - <reason>" in na
+            and "Board: <board file>" in na
+            and "at least 3 characters" in na,
+        )
+        check(
+            "PR gate: the N/A refusal says the whole Bash call was refused (#3073)",
+            "whole Bash call" in na,
+        )
+        check(
+            "PR gate: the example the refusal calls rejected IS rejected, and the one it calls accepted passes (#3073)",
+            "reason" in (verdict("Board: N/A - no pixel change\n") or "")
+            and verdict("Board: N/A - pixel-free, tooling only\n") is None,
+        )
         check(
             "PR gate: Board: нет доски with its Table state passes",
             verdict("Board: нет доски\nTable: #8226 · /settings · совпадает\n") is None,

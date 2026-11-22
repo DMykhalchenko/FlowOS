@@ -492,6 +492,17 @@ def global_verdict(root, names):
     return None
 
 
+# flowos-ops#3073: the rule the gate applies is a dash followed by a word of at least 3 non-space characters — `N/A - no pixel
+# change` fails on «no», `N/A - pixel-free, tooling only` passes. The refusal used to say only «needs a reason», and agents
+# retyped the same line. It also refuses the WHOLE Bash call, not just the body, which the next attempt has to know.
+NA_REFUSAL = (
+    "board-gate: `Board: N/A` needs a reason after the dash, and the reason's first word needs at least 3 characters "
+    "(`Board: N/A - pixel-free, tooling only` passes; `Board: N/A - no pixel change` does not). "
+    "Accepted forms: `Board: <board file>[, <board file>]` with a `Table: #8226 · <route> · <state>` line, "
+    "or `Board: N/A - <reason>`. This refused the whole Bash call, not only the body: change the line, then run it again (#8412)."
+)
+
+
 def pr_verdict(root, cwd, command, tokens):
     files = changed_ui_files(cwd, base_of(tokens), head_of(tokens))
     if files is None or not files:
@@ -514,11 +525,11 @@ def pr_verdict(root, cwd, command, tokens):
         return (
             "board-gate: PR body has no `Board:` line. Name the board files "
             f"(`Board: Settings.html, DeskSettings.html`), or `Board: {NO_BOARD}`, or "
-            "`Board: N/A — <reason>` for work that changes no pixel (#8412)."
+            "`Board: N/A - <reason>` for work that changes no pixel; the reason's first word needs at least 3 characters (#8412)."
         )
     value = board.group(1).strip()
     if re.match(r"^N/?A\b", value, re.I) and not re.search(r"[—–-]\s*\S{3,}", value):
-        return "board-gate: `Board: N/A` needs a reason after the dash — silence is not an exemption (#8412)."
+        return NA_REFUSAL
     if re.match(r"^N/?A\b", value, re.I):
         return None
     names = global_boards(value)
