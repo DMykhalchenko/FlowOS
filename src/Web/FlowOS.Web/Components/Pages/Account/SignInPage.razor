@@ -291,7 +291,7 @@ else
            (it is a button of the screen) and with Facebook where its scheme is configured. *@
         <SignInWaysSheet Title="@Localizer["SignIn.Ways.Title"]" Subtitle="@Localizer["SignIn.Ways.Sub"]" Footnote="@Localizer["SignIn.Ways.Foot"]"
                          ReturnUrl="@(_effectiveReturnUrl ?? "/")" OnClose="CloseWays"
-                         ShowPasskey="false" ShowFacebook="true" ShowLanguage="false" />
+                         ShowPasskey="false" ShowFacebook="true" ShowLanguage="false" OnEmail="OpenEmailFromWays" />
     }
 
     @if (_sheetOpen)
@@ -718,6 +718,13 @@ else
     });
 
     private void OpenEmailSheet() => _sheetOpen = true;
+
+    // The «E-mail» row of the ways sheet (#11167): the e-mail sheet opens in place and the ways sheet goes, with no navigation to depend on.
+    private void OpenEmailFromWays()
+    {
+        _waysOpen = false;
+        _sheetOpen = true;
+    }
 
     private string? ErrorMessage => Error switch
     {
