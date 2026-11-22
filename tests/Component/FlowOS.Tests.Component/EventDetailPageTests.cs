@@ -3096,11 +3096,34 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Book");
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Join the waitlist");
-        // #11012 (boards DetailGateClosed, DeskDetailGateClosed): the sheet says why — one passive line with the opening date, the storefront's own wording — and it is not a control.
+        // #11012: on the PAGE opened by a link there is nothing to swipe, so «Назад» stays in the dock and the line stays in the body — one passive line with the opening date, not a control.
         Assert.Single(cut.FindAll(".esv"));   // the positive half: the sheet WAS drawn, so the missing key is the gate's doing
         var gate = cut.Find("[data-testid=esv-gate]");
         Assert.Equal("Booking opens 28 August", gate.TextContent.Trim());
         Assert.Empty(gate.QuerySelectorAll("button, a"));
+        Assert.Null(dock.Current!.Note);
+        Assert.Equal(["Back"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    // The same class as a SHEET (opened over the feed or the calendar): it closes by swipe or scrim, so the note stands alone where the keys were — no key at all, «Назад» included (D52-E2).
+    [Fact]
+    public void BookingGate_Closed_InASheet_LeavesTheNoteAsTheOnlyThingInTheDock()
+    {
+        var id = Guid.NewGuid();
+        var opensAt = new DateTimeOffset(2026, 8, 28, 0, 0, 0, TimeSpan.Zero);
+        UseClient(new EventDetailViewModel(
+            id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null,
+            IsBookingOpen: false, BookingOpensAtUtc: opensAt));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Equal("Booking opens 28 August", dock.Current!.Note);
+        Assert.Empty(dock.AllKeys());
+        Assert.Empty(cut.FindAll("[data-testid=esv-gate]"));   // the line is the dock's, not the body's, in a sheet
     }
 
     [Fact]
@@ -3119,6 +3142,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Contains(dock.AllKeys(), k => k.Label == "Book");
         Assert.DoesNotContain("The space opens", cut.Markup);
+        Assert.Null(dock.Current!.Note);
         Assert.Empty(cut.FindAll("[data-testid=esv-gate]"));
     }
 

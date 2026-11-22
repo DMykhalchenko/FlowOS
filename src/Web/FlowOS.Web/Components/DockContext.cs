@@ -28,7 +28,10 @@ public sealed record DockContext(
     IReadOnlyList<DockKey>? Keys = null,
     // #8286 — a detail PANEL on a wide screen carries its own actions at the foot (board DeskStudents: «Ще · Записати на заняття», «без дока»), so
     // the contextual dock is not drawn from the desktop breakpoint up. Opt-in per surface; the keys stay in the dock for a phone, where the panel's bar is not drawn.
-    bool HiddenOnDesktop = false)
+    bool HiddenOnDesktop = false,
+    // #11012 (boards DetailGateClosed, DeskDetailGateClosed) — one passive line that stands where a key would: a surface whose action is not available says why, in the dock on a phone and in the foot of the panel from 768 px,
+    // centred (D52-K20). It is the reason, never a control, and it is not a disabled key — a sheet that has a Note has no key it withholds.
+    string? Note = null)
 {
     /// <summary>The most keys a contextual dock holds: four (owner, 03.11, D52-K1 — it was three, owner 2026-10-21, until the round keys fitted a fourth). The drill-in exit key (DockRoles.Exit) and a page's own back key (DockRoles.PageBack) are not among them: «Назад» is not a key of the row.</summary>
     public const int MaxKeys = 4;

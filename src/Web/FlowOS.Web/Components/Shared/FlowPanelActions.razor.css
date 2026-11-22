@@ -34,3 +34,14 @@
     /* #9483 (owner 04.11, «гудзики на підносі»): the foot has NO ground of its own — it is outside the scroller, so nothing scrolls under it and the panel's own ground shows through; a hairline above, no radius. */
     border-top: 1px solid var(--line-row);
 }
+
+/* #11012 (board DeskDetailGateClosed): the line that stands where the key would, centred in the foot (D52-K20), no plate, no pill. */
+.fpa-note {
+    margin: 0;
+    padding: 6px 0;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--sumi-3);
+}
