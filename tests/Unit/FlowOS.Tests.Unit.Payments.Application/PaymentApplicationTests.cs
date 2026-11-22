@@ -1478,20 +1478,42 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Pending, attempt.Status);
     }
 
-    // The closing is a presumption. If the operator DOES tap the link later and the bank makes the refund, the money has left and nothing records it: a host who
-    // pressed «Повернути» again would pay twice. The callback reaches the confirm handler, which says so at Error and changes nothing.
+    // The closing is a presumption. If the operator DOES tap the link later and the bank makes the refund, the money has left: a host who pressed «Повернути» again would pay
+    // twice. The callback reaches the confirm handler, which now settles the attempt (#10937) through the same path the confirmation of an open attempt takes.
     [Fact]
-    public async Task AClosedNeverOpenedRefund_ThatTheBankLaterReportsPaid_IsReportedAtError_NotSilentlyIgnored()
+    public async Task AClosedNeverOpenedRefund_ThatTheBankLaterReportsPaid_IsSettled_AndTheChargeIsRefunded()
     {
-        var (payments, _, _, attempt) = await AnUnopenedT2PRefundAsync("order-refund-paid-late");
+        var (payments, _, originalId, attempt) = await AnUnopenedT2PRefundAsync("order-refund-paid-late");
         attempt.MarkRefundRejected(ConfirmMonobankTerminalRefundHandler.NeverOpenedCode, attempt.CreatedAt.AddMinutes(45));
         var log = new CapturingLogger<ConfirmMonobankTerminalRefundHandler>();
 
-        var outcome = await new ConfirmMonobankTerminalRefundHandler(payments, new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(Found("success")), log)
+        var outcome = await new ConfirmMonobankTerminalRefundHandler(payments, new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(Found("success", amount: attempt.AmountKopecks)), log)
             .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, attempt.Id), CancellationToken.None);
 
         Assert.Equal(TerminalRefundOutcome.PaidAfterClosed, outcome);
+        Assert.Equal(PaymentStatus.Completed, attempt.Status);
+        Assert.Null(attempt.FailureCode);
+        Assert.Null(attempt.FailedAt);
+        var original = await payments.FindAsync(originalId, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentStatus.Refunded, original!.Status);
+        Assert.DoesNotContain(log.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Error);
+        Assert.Contains(attempt.DomainEvents, e => e is PaymentRefundConfirmed);
+    }
+
+    // A refund for ANOTHER amount is not the refund the ledger would record: nothing moves, and a person is told at Error.
+    [Fact]
+    public async Task AClosedNeverOpenedRefund_ThatTheBankReportsPaidForAnotherAmount_IsReportedAtError_AndChangesNothing()
+    {
+        var (payments, _, originalId, attempt) = await AnUnopenedT2PRefundAsync("order-refund-paid-late-amount");
+        attempt.MarkRefundRejected(ConfirmMonobankTerminalRefundHandler.NeverOpenedCode, attempt.CreatedAt.AddMinutes(45));
+        var log = new CapturingLogger<ConfirmMonobankTerminalRefundHandler>();
+
+        var outcome = await new ConfirmMonobankTerminalRefundHandler(payments, new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(Found("success", amount: attempt.AmountKopecks - 1)), log)
+            .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, attempt.Id), CancellationToken.None);
+
+        Assert.Equal(TerminalRefundOutcome.PaidAfterClosedAmountDiffers, outcome);
         Assert.Equal(PaymentStatus.RefundFailed, attempt.Status);
+        Assert.Equal(PaymentStatus.RefundOwed, (await payments.FindAsync(originalId, Tenant, CancellationToken.None))!.Status);
         var line = Assert.Single(log.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Error);
         Assert.Contains(attempt.Id.ToString(), line.Message);
         Assert.Contains("Do not refund the charge again", line.Message);
