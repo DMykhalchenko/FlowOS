@@ -263,6 +263,8 @@ _DEBT_EXTENSIONS = (
 )
 _DEBT_MARKER = re.compile(r"\b(?:TODO|FIXME|HACK)\b|\bWorkaround:")
 _COMMENT_OPENER = re.compile(r"//|/\*|#|<!--|@\*|^\s*\*")
+_SHORTCUT_MARKER = re.compile(r"\bshortcut:")
+_SHORTCUT_TRIGGER = re.compile(r"\bshortcut:[^,]+,\s*\S")
 _ISSUE_REFERENCE = re.compile(r"(?:[A-Za-z0-9._-]+/[A-Za-z0-9._-]+)?#\d+")
 _DEBT_EXEMPT_PREFIXES = (
     ".claude/hooks/flowos-edit-guard",
@@ -273,6 +275,12 @@ DEBT = """🚫 a `TODO` / `FIXME` / `HACK` / `Workaround:` comment without an is
 DMykhalchenko/flowos-ops` for tooling) and put `#N` (or `owner/repo#N`) on the line; the PR body's
 `## Found along the way` names each finding or says `none`. A marker that is genuinely not debt: add
 `flowos-guard:allow` to the edit."""
+
+
+SHORTCUT = """🚫 a `shortcut:` comment that names no upgrade condition ({rel}: `{line}`). The form is
+`shortcut: <the limit>, <when to upgrade>` — a deliberate shortcut without the second half is a TODO nobody can
+trigger. State the limit and the condition that makes it wrong, or do the full version now. A comment that is
+not a shortcut marker: add `flowos-guard:allow` to the edit."""
 
 
 def untracked_debt(file_path, ti):
@@ -296,6 +304,14 @@ def untracked_debt(file_path, ti):
         except OSError:
             before = set()
     for line in added:
+        shortcut = _SHORTCUT_MARKER.search(line)
+        if (
+            shortcut
+            and line.strip() not in before
+            and _COMMENT_OPENER.search(line[: shortcut.start()])
+            and not _SHORTCUT_TRIGGER.search(line)
+        ):
+            return SHORTCUT.format(rel=rel, line=line.strip()[:100])
         marker = _DEBT_MARKER.search(line)
         if (
             line.strip() in before  # a moved or re-indented line is not new debt
