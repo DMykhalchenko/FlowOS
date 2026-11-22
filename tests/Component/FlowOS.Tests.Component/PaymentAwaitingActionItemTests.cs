@@ -11,6 +11,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Web.Notifications.ActionItems;
 using FlowOS.Web.Payments;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Xunit;
 
@@ -44,8 +45,10 @@ public sealed class PaymentAwaitingActionItemTests : IDisposable
 
     private ActionItemRepository Items() => new(_notifications);
 
+    private readonly RecordingLogger<PaymentAwaitingResolver> _log = new();
+
     private PaymentAwaitingResolver Resolver() =>
-        new(new ResolveActionItemsHandler(Items()), _orders, _payments, _time);
+        new(new ResolveActionItemsHandler(Items()), _orders, _payments, _time, _log);
 
     private Task SendAsync<TEvent>(ActionItemOutboxHandler<TEvent> handler, TEvent domainEvent) =>
         handler.HandleAsync(
@@ -153,6 +156,89 @@ public sealed class PaymentAwaitingActionItemTests : IDisposable
         Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
     }
 
+    // #11179 — the owner's incident: the first card was refused, the student paid with another. LiqPay lets the same checkout be paid again after a refusal, so the success
+    // arrives on the SAME payment row, which is Failed by then. Inside the grace window it is an ordinary success (#10908): the row reopens and completes, PaymentCompleted
+    // is raised, and the item must close.
+    [Fact]
+    public async Task ACardRefusedThenAnotherCardPaidOnTheSameCheckout_InsideTheGrace_ClosesTheItem()
+    {
+        var order = await SeedOrderAsync(30000);
+        await OpenAsync(order);
+        var reference = BookingPaymentOrderId.For(_booking);
+        var payment = Payment.Create(Studio, order.Id, Client, reference, 30000, "class");
+        payment.MarkFailed("err_card_declined", "first card", Now);
+        _rows.Add(payment);
+        payment.ClearDomainEvents();
+
+        Assert.True(payment.MarkCompletedByLiqPayAfterFailure("second card", Now.AddMinutes(4)));
+        var completed = Assert.Single(payment.DomainEvents.OfType<PaymentCompleted>());
+
+        await SendAsync(new PaymentCompletedPaymentAwaitingActionItemHandler(Resolver()), completed);
+
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+    }
+
+    // The same story with the second card on a NEW attempt (a ":retry:" reference, its own row) while the refused row stays Failed.
+    [Fact]
+    public async Task ACardRefusedThenAnotherCardOnANewAttempt_ClosesTheItem()
+    {
+        var order = await SeedOrderAsync(30000);
+        await OpenAsync(order);
+        var refused = Payment.Create(Studio, order.Id, Client, BookingPaymentOrderId.For(_booking), 30000, "class");
+        refused.MarkFailed("err_card_declined", "first card", Now);
+        _rows.Add(refused);
+        var retryRef = BookingPaymentOrderId.For(_booking) + ":retry:ab12";
+        var second = Payment.Create(Studio, order.Id, Client, retryRef, 30000, "class");
+        second.MarkCompleted("second card", Now.AddMinutes(3));
+        _rows.Add(second);
+
+        await SendAsync(new PaymentCompletedPaymentAwaitingActionItemHandler(Resolver()),
+            new PaymentCompleted(Studio, second.Id, retryRef, Now.AddMinutes(3)));
+
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+    }
+
+    // #11179 — the three early returns of the resolver used to be silent; a payment that leaves an item open now says why.
+    [Fact]
+    public async Task APaymentThatNamesABookingNoOrderCarries_IsWarnedAbout_AndLeavesTheItem()
+    {
+        var order = await SeedOrderAsync(30000);
+        await OpenAsync(order);
+        var other = Guid.NewGuid();
+
+        await SendAsync(new PaymentCompletedPaymentAwaitingActionItemHandler(Resolver()),
+            new PaymentCompleted(Studio, PaymentId.New(), BookingPaymentOrderId.For(other), Now));
+
+        Assert.Equal(ActionItemStatus.Open, Assert.Single(await AllAsync()).Status);
+        var entry = Assert.Single(_log.Entries, e => e.Level == LogLevel.Warning);
+        Assert.Contains(other.ToString(), entry.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task APartPayment_LeavesTheItem_AndSaysHowMuchIsStillOwed()
+    {
+        var order = await SeedOrderAsync(30000);
+        await OpenAsync(order);
+        await AcceptAsync(order, 10000, BookingPaymentOrderId.For(_booking));
+
+        await SendAsync(new PaymentAcceptedPaymentAwaitingActionItemHandler(Resolver()),
+            new PaymentAccepted(Studio, PaymentId.New(), BookingPaymentOrderId.For(_booking), "cash", Now, null));
+
+        Assert.Equal(ActionItemStatus.Open, Assert.Single(await AllAsync()).Status);
+        var entry = Assert.Single(_log.Entries, e => e.Level == LogLevel.Information);
+        Assert.Contains("20000", entry.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(_log.Entries, e => e.Level == LogLevel.Warning);
+    }
+
+    [Fact]
+    public async Task AReferenceThatIsNotABookings_IsNotWarnedAbout()
+    {
+        await SendAsync(new PaymentCompletedPaymentAwaitingActionItemHandler(Resolver()),
+            new PaymentCompleted(Studio, PaymentId.New(), "membership-" + Guid.NewGuid(), Now));
+
+        Assert.DoesNotContain(_log.Entries, e => e.Level >= LogLevel.Information);
+    }
+
     // #9159 - the online path: Payment.MarkCompletedByMonobank raises MonobankPaymentCompleted, not PaymentCompleted.
     [Fact]
     public async Task AMonobankPaymentCompleted_ClosesTheItem()
@@ -234,4 +320,18 @@ public sealed class PaymentAwaitingActionItemTests : IDisposable
     {
         public override DateTimeOffset GetUtcNow() => now;
     }
+
+    private sealed class RecordingLogger<T> : Microsoft.Extensions.Logging.ILogger<T>
+    {
+        public List<Entry> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add(new Entry(logLevel, formatter(state, exception)));
+    }
+
+    private sealed record Entry(LogLevel Level, string Message);
 }
