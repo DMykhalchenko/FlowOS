@@ -310,7 +310,7 @@ public sealed class BookingTests
     {
         var trial = BookingAggregate.Create(
             TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
-            slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, trialRequested: true);
+            slotStatusIsBookingOpen: true, slotStartUtc: FixedSlotStart, nowUtc: FixedNow, trialRequested: true, slotIsRegularClass: true);
         trial.Confirm(remainingCapacity: 1, duplicateActiveBooking: false, new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero));
         Assert.True(trial.DomainEvents.OfType<BookingConfirmed>().Single().IsTrial);
 
@@ -486,7 +486,7 @@ public sealed class BookingTests
         var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(),
             tenantSuspended: false, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
-            trialRequested: true, hasPriorConfirmedBookingInDiscipline: false);
+            trialRequested: true, hasPriorConfirmedBookingInDiscipline: false, slotIsRegularClass: true);
 
         Assert.True(booking.IsTrial);
         Assert.False(booking.IsDiscountedTrial);
@@ -502,7 +502,7 @@ public sealed class BookingTests
         var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(),
             tenantSuspended: false, bookerIsSlotInstructor: false,
             slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
-            trialRequested: true, hasPriorConfirmedBookingInDiscipline: false, trialIsDiscounted: true);
+            trialRequested: true, hasPriorConfirmedBookingInDiscipline: false, trialIsDiscounted: true, slotIsRegularClass: true);
 
         Assert.True(booking.IsTrial);
         Assert.True(booking.IsDiscountedTrial);
@@ -531,6 +531,40 @@ public sealed class BookingTests
 
     // The eligibility invariant, enforced in the aggregate so no caller can bypass it: a prior CONFIRMED
     // booking in the discipline disqualifies a trial (owner ruling — one trial per discipline).
+    // #11190 (owner 22.11) — the trial price is for an ordinary group class (ScheduleEventType.Class) only. Booking cannot reference Scheduling, so the caller reports whether the slot is one; a trial asked for on anything else,
+    // or without saying so, is refused whatever the caller's own lookup answered.
+    [Fact]
+    public void Create_WhenTrialRequestedOnASlotThatIsNotAnOrdinaryClass_ThrowsNotEligibleForEventType()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => BookingAggregate.Create(
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: FixedSlotStart, nowUtc: FixedNow,
+            trialRequested: true, hasPriorConfirmedBookingInDiscipline: false, slotIsRegularClass: false));
+
+        Assert.Equal("trial.not_eligible_for_event_type", ex.Message);
+    }
+
+    [Fact]
+    public void Create_WhenTrialRequestedWithoutSayingTheSlotIsAClass_IsRefusedToo_TheFactDefaultsToTheSafeSide()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => BookingAggregate.Create(
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: FixedSlotStart, nowUtc: FixedNow,
+            trialRequested: true));
+
+        Assert.Equal("trial.not_eligible_for_event_type", ex.Message);
+    }
+
+    [Fact]
+    public void Create_WithNoTrial_IsUnaffectedByTheSlotKind()
+    {
+        var booking = BookingAggregate.Create(
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: FixedSlotStart, nowUtc: FixedNow, slotIsRegularClass: false);
+
+        Assert.False(booking.IsTrial);
+    }
+
     [Fact]
     public void Create_WhenTrialRequestedButPriorConfirmedInDiscipline_ThrowsNotEligible()
     {
@@ -538,7 +572,7 @@ public sealed class BookingTests
             BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(),
                 tenantSuspended: false, bookerIsSlotInstructor: false,
                 slotStatusIsBookingOpen: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
-                trialRequested: true, hasPriorConfirmedBookingInDiscipline: true));
+                trialRequested: true, hasPriorConfirmedBookingInDiscipline: true, slotIsRegularClass: true));
 
         Assert.Equal("trial.not_eligible_for_discipline", ex.Message);
     }

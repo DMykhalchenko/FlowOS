@@ -38,6 +38,9 @@ public sealed record CreateBookingCommand(
     // Trailing and defaulted so the non-trial callers stay unchanged; Booking.Create re-guards them.
     bool TrialRequested = false,
     bool HasPriorConfirmedBookingInDiscipline = false,
+    // #11190 — the event-type half of «may this be a trial»: Booking cannot reference Scheduling, so the caller reports whether the slot is an ordinary group class (ScheduleEventType.Class). Trailing like the facts above but
+    // defaulted FALSE, the safe side: a caller that asks for a trial and does not say the slot is a class is refused by the domain (trial.not_eligible_for_event_type), never given one by silence.
+    bool SlotIsRegularClass = false,
     // #3745 — the tenant's booking-acceptance gate (Tenant.IsBookingOpen), resolved by the caller: Booking
     // cannot reference Platform. Trailing and defaulted like the trial facts above, for the same reason —
     // only a caller that actually resolves the gate (the public storefront's HTTP API, the Telegram bot)
@@ -108,7 +111,7 @@ public sealed class CreateBookingHandler
             // booking now REMEMBERS which one admitted this person, so consumption (#3104) spends from the
             // same one rather than resolving a second time against a later state of the data.
             var now = _clock.GetUtcNow();
-            var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed, command.BookerHasVerifiedPhone, command.SlotFormat, command.AttendanceMode);
+            var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStatusIsBookingOpen, command.SlotStartUtc, now, command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted, command.BookerEmailNotConfirmed, command.BookerPhoneNotConfirmed, command.BookerHasVerifiedPhone, command.SlotFormat, command.AttendanceMode, command.SlotIsRegularClass);
             if (command.Consent is { } consent)
                 booking.RecordConsent(consent);
             booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive, now, command.SlotFormat);

@@ -287,7 +287,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // one, so a Subject built from a brand-new, still-unlinked CRM Client (#6213) is exactly as valid a
     // caller here as one built from a Client already linked to a signed-in PlatformActor. Whether the Client
     // is linked is a CRM-module fact this aggregate has no way to observe.
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false, bool bookerHasVerifiedPhone = false, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null)
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false, bool bookerHasVerifiedPhone = false, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null, bool slotIsRegularClass = false)
     {
         if (tenantSuspended)
         {
@@ -345,6 +345,13 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         if (nowUtc >= slotStartUtc)
         {
             throw new InvalidOperationException("booking.class_already_started");
+        }
+
+        // #11190 (owner 22.11) — the trial price is for an ordinary group class and nothing else; a Series, a Masterclass and an Individual session are always the full price. The caller reports the slot's kind (Booking cannot
+        // reference Scheduling) and `slotIsRegularClass` defaults to false, so a caller that asks for a trial without saying the slot is a class is refused here, whatever its own lookup answered: the guard against a forged request.
+        if (trialRequested && !slotIsRegularClass)
+        {
+            throw new InvalidOperationException("trial.not_eligible_for_event_type");
         }
 
         if (trialRequested && hasPriorConfirmedBookingInDiscipline)
