@@ -1519,6 +1519,19 @@ public sealed class PaymentApplicationTests
         Assert.Contains("Do not refund the charge again", line.Message);
     }
 
+    [Fact]
+    public async Task AClosedNeverOpenedRefund_ThatTheBankReportsPaidWithNoAmount_IsReportedAtError_AndChangesNothing()
+    {
+        var (payments, _, _, attempt) = await AnUnopenedT2PRefundAsync("order-refund-paid-late-no-amount");
+        attempt.MarkRefundRejected(ConfirmMonobankTerminalRefundHandler.NeverOpenedCode, attempt.CreatedAt.AddMinutes(45));
+
+        var outcome = await new ConfirmMonobankTerminalRefundHandler(payments, new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(Found("success", amount: null)), new CapturingLogger<ConfirmMonobankTerminalRefundHandler>())
+            .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, attempt.Id), CancellationToken.None);
+
+        Assert.Equal(TerminalRefundOutcome.PaidAfterClosedAmountDiffers, outcome);
+        Assert.Equal(PaymentStatus.RefundFailed, attempt.Status);
+    }
+
     [Theory]
     [InlineData("notfound")]
     [InlineData("rejected")]

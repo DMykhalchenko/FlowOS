@@ -205,7 +205,7 @@ public sealed class ConfirmMonobankTerminalRefundHandler
     // the money has left and the ledger still shows the charge RefundOwed: a host pressing «Повернути» again would pay it twice.
     //
     // #10937 — so the attempt is settled, through the same path the bank's confirmation of an open attempt takes. Only when the bank's amount is the attempt's own: a refund for
-    // another amount is not the refund the ledger would record, and is left at Error (which pages the incidents topic) for a person, as before.
+    // another amount, or one that names none, is not the refund the ledger would record, and is left at Error (which pages the incidents topic) for a person, as before.
     private async Task<TerminalRefundOutcome> ReadAfterClosureAsync(
         Payment attempt, MonobankTerminalStatusAnswer answer, ConfirmMonobankTerminalRefundCommand command, CancellationToken cancellationToken)
     {
@@ -213,12 +213,13 @@ public sealed class ConfirmMonobankTerminalRefundHandler
             || !string.Equals(answer.Status, SuccessStatus, StringComparison.OrdinalIgnoreCase))
             return TerminalRefundOutcome.AlreadyResolved;
 
-        if (answer.AmountKopecks is { } bankAmount && bankAmount != attempt.AmountKopecks)
+        // An answer with no amount cannot be compared, so it is not settled either (review of #11135): for a money transition «unknown» is not «equal».
+        if (answer.AmountKopecks != attempt.AmountKopecks)
         {
             _logger.LogError(
                 "T2P refund attempt {AttemptId} (original {OriginalId}, order {OrderId}, tenant {TenantId}) was closed as never opened at {ClosedAt}, but the bank now reports a refund "
                 + "(transaction {Transaction}) of {BankAmount} kopecks where the attempt asked {AttemptAmount}: the money left and no row records it. Do not refund the charge again; settle the ledger by hand.",
-                attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, command.TenantId.Value, attempt.FailedAt, answer.TransactionId ?? answer.InternalPaymentId, bankAmount, attempt.AmountKopecks);
+                attempt.Id, attempt.RefundOfPaymentId?.Value, attempt.OrderId, command.TenantId.Value, attempt.FailedAt, answer.TransactionId ?? answer.InternalPaymentId, answer.AmountKopecks, attempt.AmountKopecks);
             return TerminalRefundOutcome.PaidAfterClosedAmountDiffers;
         }
 
