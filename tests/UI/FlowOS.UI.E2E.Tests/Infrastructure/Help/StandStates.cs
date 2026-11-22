@@ -135,8 +135,17 @@ public sealed partial class StandStates : IAsyncDisposable
     /// <summary>Releases a state this run took, as soon as its articles are done: an agent may hold at most two at once.</summary>
     public async Task ReleaseAsync(string state)
     {
-        if (_held.Remove(state))
+        if (!_held.Remove(state))
+            return;
+
+        try
+        {
             await RunAsync("release", state);
+        }
+        catch (InvalidOperationException)
+        {
+            // A release that fails leaves the claim to expire by its TTL; it must not hide the capture's own findings, which are reported only at the end of the run.
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -182,7 +191,9 @@ public sealed partial class StandStates : IAsyncDisposable
     }
 
     private static bool DoorTrouble(string message) =>
-        message.Contains("the door", StringComparison.OrdinalIgnoreCase) || message.Contains("unavailable", StringComparison.OrdinalIgnoreCase);
+        message.Contains("the door", StringComparison.OrdinalIgnoreCase) || message.Contains("unavailable", StringComparison.OrdinalIgnoreCase)
+        // The edge or a restarting container answered an HTML page where the door answers JSON.
+        || message.Contains("invalid start of a value", StringComparison.OrdinalIgnoreCase);
 
     private static string? ReadSecret(string variable, string file)
     {
