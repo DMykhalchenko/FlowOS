@@ -339,7 +339,6 @@ public sealed class EventWizardModel
     private readonly SortedSet<DateOnly> _removed = [];
     private IReadOnlyList<DateOnly> _days = [];
 
-    public IReadOnlySet<DayOfWeek> RepeatWeekdays => _weekdays;
     public EventRepeatSpan Span { get; private set; } = EventRepeatSpan.Once;
     public DateOnly? UntilDate { get; private set; }
 
