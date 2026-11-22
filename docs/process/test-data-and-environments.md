@@ -157,6 +157,10 @@ The demo stand is not a separate list of scenarios kept beside the catalogue: it
 
 The daily reset of the demo stand — 04:00 Europe/Kyiv, the owner's ruling of 20.11 — is the ops scheduler's (flowos-ops#2902): it resets, one at a time and through the same signed door, every state whose `stands` holds `demo` and which is resettable. A state added to the catalogue joins that reset by having its scenarios in the `demo` profile — nothing else to register. `StandsCarryingTests` pins the readings and names the states with data that no stand boots in full (`stand-verification`: each profile runs part of it; `stand-mockups`: the `mockups` profile only): a new state that no stand boots fails there by name.
 
+### The clips and the promo material read the same states (layer 6 of #11048, D11)
+
+`HelpClipRecordingTests` (the screencast of a help article) takes its person and data exactly as the capture does: the article's `state:`, reset to a new generation, its `overlays:` on top, a session minted through the signed door, the state released at the end (`HelpArticleStates.StateOf` is the one lookup both use). The promo and scenario-video material of the product lives in the private marketing repo, not here (owner, 20.11; `CLAUDE.md` → *Subagents*, `flowos-marketing`): it keeps no data of its own and reads states by NAME from this catalogue — `flowos stand seed state <name>` prints a state's spaces and accounts, `scripts/tooling/stand-session.ps1` mints a session for one of them, and a state is reset before a take with `flowos stand seed reset <name>`. Nothing of that material is copied into FlowOS.
+
 ### Add a state
 
 1. Add the scenario (below) or reuse one; add its name to a profile.

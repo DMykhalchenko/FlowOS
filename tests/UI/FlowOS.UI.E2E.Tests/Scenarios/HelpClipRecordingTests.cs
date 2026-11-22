@@ -16,7 +16,7 @@ namespace FlowOS.UI.E2E.Tests.Scenarios;
 /// It decides nothing and asserts nothing about the numbers: a criterion not met is the result. The clips are written to FLOWOS_HELP_CLIPS_DIR (default: a folder under the
 /// temp directory), are not committed and are not published. Does not touch <see cref="HelpArticleCaptureTests"/>.
 ///
-/// Environment: FLOWOS_E2E_BASE_URL, FLOWOS_E2E_EMAIL / FLOWOS_E2E_PASSWORD (a host who can create a class), FLOWOS_E2E_CHROMIUM_PATH (a Chromium already on the host),
+/// Environment: FLOWOS_E2E_BASE_URL, FLOWOS_STAND_STAGING_URL (the person and data come from the article's catalogue state, as in HelpArticleCaptureTests; FLOWOS_E2E_EMAIL / FLOWOS_E2E_PASSWORD only override it), FLOWOS_E2E_CHROMIUM_PATH (a Chromium already on the host),
 /// FLOWOS_HELP_CLIPS_DIR, FLOWOS_HELP_ARTICLE (default create-class).
 /// </summary>
 [Trait("Category", "RequiresE2E")]
@@ -41,8 +41,6 @@ public sealed class HelpClipRecordingTests : IClassFixture<PlaywrightFixture>
     [SkippableFact]
     public async Task CreateClass_IsRecordedAsOneContinuousPass_AtBothWidths()
     {
-        E2ECredentials.RequireOrSkip();
-
         var slug = Environment.GetEnvironmentVariable("FLOWOS_HELP_ARTICLE") ?? "create-class";
         var article = HelpArticleFiles.ReadAll(slug).SingleOrDefault();
         Skip.If(article is null, $"no article {slug}");
@@ -50,23 +48,42 @@ public sealed class HelpClipRecordingTests : IClassFixture<PlaywrightFixture>
         var dir = Environment.GetEnvironmentVariable("FLOWOS_HELP_CLIPS_DIR") ?? Path.Combine(Path.GetTempPath(), "help-clips");
         Directory.CreateDirectory(dir);
 
+        // The person and the data come from the stand catalogue, as in HelpArticleCaptureTests (FlowOS#11048, D11): the article's state is taken, reset to a new generation, its overlays laid on top, and the session
+        // is minted through the signed door. FLOWOS_E2E_EMAIL / _PASSWORD remain only as an explicit override for a stand without a catalogue.
+        await using var stand = new StandStates(Environment.GetEnvironmentVariable("FLOWOS_HELP_STAND") ?? "staging");
+        string? email = null;
+        System.Net.Cookie? cookie = null;
+        if (E2ECredentials.ArePresent)
+        {
+            E2ECredentials.RequireOrSkip();
+        }
+        else
+        {
+            var reset = Environment.GetEnvironmentVariable("FLOWOS_HELP_RESET") != "0";
+            var state = HelpArticleStates.StateOf(article!);
+            email = await stand.PrepareAsync(state, reset, student: article!.Role == HelpRole.Learning);
+            foreach (var overlay in article.Overlays ?? [])
+                await stand.OverlayAsync(overlay, reset);
+            cookie = await StandStates.SessionCookieAsync(_pw.BaseUrl, email);
+        }
+
         foreach (var (width, height) in Viewports)
-            await RecordAsync(article!, width, height, dir);
+            await RecordAsync(article!, width, height, dir, email, cookie);
     }
 
-    private async Task RecordAsync(HelpArticle article, int width, int height, string dir)
+    private async Task RecordAsync(HelpArticle article, int width, int height, string dir, string? standEmail, System.Net.Cookie? sessionCookie)
     {
-        await using var context = await AuthHelper.NewAuthenticatedContextAsync(
-            _pw,
-            BrowserProfile.DesktopWide,
-            Theme.Light,
-            options =>
-            {
-                options.ViewportSize = new() { Width = width, Height = height };
-                options.DeviceScaleFactor = Scale;
-                options.IsMobile = width < 768;
-                options.HasTouch = width < 768;
-            });
+        void Configure(BrowserNewContextOptions options)
+        {
+            options.ViewportSize = new() { Width = width, Height = height };
+            options.DeviceScaleFactor = Scale;
+            options.IsMobile = width < 768;
+            options.HasTouch = width < 768;
+        }
+
+        await using var context = standEmail is not null
+            ? await AuthHelper.NewStandSessionContextAsync(_pw, BrowserProfile.DesktopWide, standEmail, Theme.Light, Configure, sessionCookie)
+            : await AuthHelper.NewAuthenticatedContextAsync(_pw, BrowserProfile.DesktopWide, Theme.Light, Configure);
         await BrowserProfiles.ApplyPublicSurfaceThemeAsync(context, _pw.BaseUrl, Theme.Light);
         var page = await context.NewPageAsync();
 
