@@ -92,6 +92,30 @@ public sealed class PaymentTests
     }
 
     [Fact]
+    public void Erase_ClearsTheCardDigits_AndReportsChangedOnce()
+    {
+        var p = Pending();
+        p.MarkCompleted("callback_data", Now);
+        p.RecordCardLastDigits("4417");
+
+        Assert.True(p.Erase(Now));
+        Assert.Null(p.CardLastDigits);
+        Assert.False(p.Erase(Now));
+    }
+
+    [Fact]
+    public void RecordCardLastDigits_AfterTheErasure_KeepsNothing()
+    {
+        var p = Pending();
+        p.MarkCompleted("callback_data", Now);
+        p.Erase(Now);
+
+        p.RecordCardLastDigits("4417");
+
+        Assert.Null(p.CardLastDigits);
+    }
+
+    [Fact]
     public void MarkCompleted_FromCompleted_Throws()
     {
         var p = Pending();

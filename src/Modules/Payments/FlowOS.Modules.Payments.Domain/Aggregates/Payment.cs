@@ -366,7 +366,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     [ExemptFromMoneyTransitionCoverage("records a display fact of an already settled charge; it neither settles nor abandons money")]
     public void RecordCardLastDigits(string? digits)
     {
-        if (Kind is SettlementKind.Refund || CardLastDigits is not null)
+        // An erased payment has no person left to belong to (#9009), so a callback that lands after the erasure stores nothing.
+        if (Kind is SettlementKind.Refund || CardLastDigits is not null || IsClientErased)
             return;
 
         if (Status is not (PaymentStatus.Completed or PaymentStatus.RefundOwed))
@@ -916,13 +917,13 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // #8697 — anonymise in place: the settlement stays (amount, kind, status, provider references, every
     // timestamp) because it is the studio's ledger; the client, the free text that can name them, the raw
     // provider payload and the host-typed refund reason go. RefundActorId is the host's id and FailureCode a
-    // system code, so both stay. Idempotent by state (true when it changed something): the placeholder is derived from this row's own id.
+    // system code, so both stay; the last digits of the payer's card (#11072) go with them. Idempotent by state (true when it changed something): the placeholder is derived from this row's own id.
     [ExemptFromMoneyTransitionCoverage("anonymises the payer's identity and free text; touches no money state")]
     public bool Erase(DateTimeOffset now)
     {
         var placeholder = ClientId.AnonymisedFor(Id.Value);
         if (ClientId == placeholder && ClientDisplayName is null && Description.Length == 0
-            && CallbackData is null && RefundReason is null)
+            && CallbackData is null && RefundReason is null && CardLastDigits is null)
             return false;
 
         ClientId = placeholder;
@@ -930,6 +931,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Description = string.Empty;
         CallbackData = null;
         RefundReason = null;
+        CardLastDigits = null;
         _events.Add(new PaymentClientErased(TenantId, Id, now));
         return true;
     }
