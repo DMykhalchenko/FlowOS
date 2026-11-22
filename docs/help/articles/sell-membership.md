@@ -17,12 +17,15 @@ steps:
     text: "Почніть вводити ім’я — з’явиться список."
     selector: "input[name='client-picker-search']"
     route: /me/feed?group=memberships
+    at: /me/feed?group=memberships&issue=true
   - title: Оберіть вид абонемента
     text: "Вид уже має кількість занять, строк, паузу й ціну — вони копіюються в абонемент учня. Потрібні інші умови — «Свій варіант»: він діє лише для цього учня і не створює вид."
     selector: ".mis-opt"
     route: /me/feed?group=memberships
+    at: /me/feed?group=memberships&issue=true
   - title: Торкніться «Видати»
     text: "Абонемент з’явиться в списку. Якщо ввімкнено «Взяти оплату», далі відкриється посилання на оплату карткою."
     selector: ".mis-switch"
     route: /me/feed?group=memberships
+    at: /me/feed?group=memberships&issue=true
 ---
