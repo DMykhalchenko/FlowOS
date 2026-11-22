@@ -130,6 +130,107 @@ with tempfile.TemporaryDirectory() as tmp:
         ).stdout,
     )
 
+# flowos-ops#3076 — a declared stack reminds about the layer-scout, once per layer; a plain task and a failed command say nothing about it.
+os.environ["TMPDIR"] = tempfile.mkdtemp()
+sess = {"session_id": "scout1"}
+s = {}
+r = sh.handle(
+    {
+        **sess,
+        **payload("flowos issue start 77 --stack 3", "Branch task/x-77 created\n"),
+    },
+    s,
+)
+check(
+    "a declared stack reminds about the layer-scout, with the SAME-turn rule and the not-for clause",
+    r is not None
+    and "layer-scout" in text(r)
+    and "SAME turn" in text(r)
+    and "one-PR task" in text(r),
+)
+check("the start hint is still there beside the scout note", "implement" in text(r))
+s2 = {}
+r = sh.handle(
+    {**sess, **payload("flowos issue start 78", "Branch task/y-78 created\n")}, s2
+)
+check(
+    "a start with no stack carries no scout note",
+    r is None or "layer-scout" not in text(r),
+)
+
+os.environ["TMPDIR"] = tempfile.mkdtemp()
+sess = {"session_id": "scout2"}
+s = {}
+r1 = sh.handle(
+    {
+        **sess,
+        **payload(
+            "flowos pr open --issue 77 --relates --stack 1/3 --title t",
+            "PR #5000: https://x",
+        ),
+    },
+    s,
+)
+check(
+    "layer 1 of 3 reminds to scout layer 2",
+    r1 is not None
+    and "Layer 1/3" in text(r1)
+    and "layer 2" in text(r1)
+    and "layer-scout" in text(r1),
+)
+r2 = sh.handle(
+    {
+        **sess,
+        **payload(
+            "flowos pr open --issue 77 --relates --stack 2/3 --title t",
+            "PR #5001: https://x",
+        ),
+    },
+    s,
+)
+check(
+    "layer 2 of 3 reminds again (once per layer) and says layer 3, without repeating the PR hint",
+    r2 is not None
+    and "Layer 2/3" in text(r2)
+    and "layer 3" in text(r2)
+    and "PR open." not in text(r2),
+)
+check(
+    "the same layer twice reminds once",
+    sh.handle(
+        {
+            **sess,
+            **payload(
+                "flowos pr open --issue 77 --relates --stack 2/3 --title t",
+                "PR #5002: https://x",
+            ),
+        },
+        s,
+    )
+    is None,
+)
+r3 = sh.handle(
+    {
+        **sess,
+        **payload(
+            "flowos pr open --issue 77 --stack 3/3 --title t", "PR #5003: https://x"
+        ),
+    },
+    s,
+)
+check(
+    "the last layer has no next layer to scout",
+    r3 is None or "layer-scout" not in text(r3),
+)
+check(
+    "a failed open says nothing, scout note included",
+    sh.handle(
+        {"session_id": "scout3", **payload("flowos pr open --stack 1/2", "✗ refused")},
+        {},
+    )
+    is None,
+)
+
 # A parallel handler reads the state file BEFORE the first one wrote it, so it holds an EMPTY state.
 # Simulated deterministically: same session, two fresh states, the second must stay silent.
 os.environ["TMPDIR"] = tempfile.mkdtemp()
