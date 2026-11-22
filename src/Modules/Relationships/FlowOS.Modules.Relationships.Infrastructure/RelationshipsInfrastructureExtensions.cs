@@ -37,6 +37,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<SetEdgeContactDisclosureHandler>();
         services.AddScoped<SetStudentContactSharingHandler>();
         services.AddScoped<GetStudentContactForTeacherHandler>();
+        services.AddScoped<GetStudentContactForSpaceHandler>();
         services.AddScoped<ActivateStudentFacetHandler>();
         services.AddScoped<SetStudentDisciplinePreferencesHandler>();
         services.AddScoped<SetStudentLocationHandler>();

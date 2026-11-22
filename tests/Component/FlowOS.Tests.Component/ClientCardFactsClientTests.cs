@@ -228,6 +228,78 @@ public sealed class ClientCardFactsClientTests
         Assert.False(facts.PhoneDisclosed);
     }
 
+    // D52-V1 (#11042, flag on): a space reads what the student shares with spaces; the number it typed itself stays its own.
+    [Fact]
+    public async Task SpaceSharingOn_TheHostSeesTheAccountsPhone_WhenTheStudentSharesIt_EvenWithNoPhoneOnTheRecord()
+    {
+        var student = PlatformActorId.New();
+        var host = PlatformActorId.New();
+        var client = Client(student);
+
+        var facts = await Reader(client, profile: StudentProfile.Provision(student, "Анна"), accountPhone: "+380501112233", hostViewer: host, spaceSharing: true)
+            .GetAsync(Tenant, client, host, CancellationToken.None);
+
+        Assert.True(facts.PhoneDisclosed);
+    }
+
+    [Fact]
+    public async Task SpaceSharingOn_AStudentWhoSwitchedTheShareOff_TakesAwayThePhoneCopiedFromTheAccount()
+    {
+        var student = PlatformActorId.New();
+        var host = PlatformActorId.New();
+        var client = Client(student, phone: "+380501112233") with { PhoneFromAccount = true };
+        var profile = StudentProfile.Provision(student, "Анна");
+        profile.SetContactShared(TeacherContactDisclosureKind.Phone, false, Now, withSpaces: true);
+
+        var facts = await Reader(client, profile: profile, accountPhone: "+380501112233", hostViewer: host, spaceSharing: true)
+            .GetAsync(Tenant, client, host, CancellationToken.None);
+
+        Assert.False(facts.PhoneDisclosed);
+    }
+
+    [Fact]
+    public async Task SpaceSharingOn_AStudentWhoSwitchedTheShareOff_DoesNotTakeAwayANumberTheSpaceTypedItself()
+    {
+        var student = PlatformActorId.New();
+        var host = PlatformActorId.New();
+        var client = Client(student, phone: "+380501112233");
+        var profile = StudentProfile.Provision(student, "Анна");
+        profile.SetContactShared(TeacherContactDisclosureKind.Phone, false, Now, withSpaces: true);
+
+        var facts = await Reader(client, profile: profile, accountPhone: null, hostViewer: host, spaceSharing: true)
+            .GetAsync(Tenant, client, host, CancellationToken.None);
+
+        Assert.True(facts.PhoneDisclosed);
+    }
+
+    [Fact]
+    public async Task SpaceSharingOn_ASwitchedOffShare_IsNotReadByAViewerWhoIsNotTheSpaceHost()
+    {
+        var student = PlatformActorId.New();
+        var stranger = PlatformActorId.New();
+        var client = Client(student, phone: "+380501112233");
+
+        var facts = await Reader(client, profile: StudentProfile.Provision(student, "Анна"), accountPhone: "+380501112233", spaceSharing: true)
+            .GetAsync(Tenant, client, stranger, CancellationToken.None);
+
+        Assert.False(facts.PhoneDisclosed);
+    }
+
+    [Fact]
+    public async Task SpaceSharingOff_TheSwitchAndTheAccountMeanNothingToTheSpace_TheRecordsPhoneDecides()
+    {
+        var student = PlatformActorId.New();
+        var host = PlatformActorId.New();
+        var client = Client(student, phone: "+380501112233") with { PhoneFromAccount = true };
+        var profile = StudentProfile.Provision(student, "Анна");
+        profile.SetContactShared(TeacherContactDisclosureKind.Phone, false, Now, withSpaces: true);
+
+        var facts = await Reader(client, profile: profile, accountPhone: "+380501112233", hostViewer: host, spaceSharing: false)
+            .GetAsync(Tenant, client, host, CancellationToken.None);
+
+        Assert.True(facts.PhoneDisclosed);
+    }
+
     // The same student on a teacher's card: the record's phone is the space's, not the teacher's — without an open channel there is nothing to show.
     [Fact]
     public async Task PhoneDisclosed_IsFalse_ForATeacherWhoIsNotTheSpaceHost_WithoutAnOpenChannel()
@@ -302,7 +374,8 @@ public sealed class ClientCardFactsClientTests
         TeacherStudentEdge? edge = null,
         StudentProfile? profile = null,
         string? accountPhone = null,
-        PlatformActorId? hostViewer = null)
+        PlatformActorId? hostViewer = null,
+        bool spaceSharing = false)
     {
         var bookings = Substitute.For<IBookingRepository>();
         var booked = bookedSlots ?? [];
@@ -350,6 +423,7 @@ public sealed class ClientCardFactsClientTests
         services.AddSingleton(profiles);
         services.AddSingleton(users);
         services.AddScoped<GetStudentContactForTeacherHandler>();
+        services.AddScoped<GetStudentContactForSpaceHandler>();
         services.AddSingleton(bookings);
         services.AddSingleton(slots);
         services.AddSingleton(hallNames);
@@ -360,7 +434,7 @@ public sealed class ClientCardFactsClientTests
         services.AddScoped<GetStudentEnrollmentsQueryHandler>();
 
         return new ClientCardFactsClient(
-            services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new FixedTime(Now));
+            services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new FixedTime(Now), spaceSharing ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountSpaceContactSharing) : new OffReleaseFlagGate());
     }
 
     // An account's phone is a validated AccountPhoneKey; «no phone» is the same account after the number was released (#7378).
