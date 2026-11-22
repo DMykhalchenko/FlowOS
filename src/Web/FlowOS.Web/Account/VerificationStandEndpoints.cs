@@ -17,6 +17,13 @@ internal sealed class VerificationStandOptions
     public bool Enabled { get; set; }
 
     public string Secret { get; set; } = string.Empty;
+
+    // FlowOS#11172 — an OPTIONAL LiqPay sandbox pair for the stand (never a live key, never in the repository: the stand's secret store carries it, `VerificationStand__LiqPaySandbox{Public,Private}Key`). When both are
+    // set, the `student-payments` scenario connects them instead of the declared placeholder, so the stand's booking link can offer the card row and the help capture can walk the pay steps; when either is empty
+    // the placeholder stays. The pair is read only by that scenario and is never logged or listed.
+    public string LiqPaySandboxPublicKey { get; set; } = string.Empty;
+
+    public string LiqPaySandboxPrivateKey { get; set; } = string.Empty;
 }
 
 internal static class VerificationStandEndpoints
