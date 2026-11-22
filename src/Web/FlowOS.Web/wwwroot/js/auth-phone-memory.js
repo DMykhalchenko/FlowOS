@@ -53,7 +53,7 @@
     }
 
     // Ordered against phone-format.js by script order in App.razor, not by luck: that module supplies
-    // '+380' to an EMPTY tel field on focus, and this page's field is autofocused. Registering this
+    // '+380' to an EMPTY tel field on focus, and the field is focused by a tap (it is not autofocused, #11161). Registering this
     // listener first means the remembered number is in place before the prefix would be, and the prefix
     // handler then sees a non-empty box and leaves it alone.
     document.addEventListener('focusin', function (e) {

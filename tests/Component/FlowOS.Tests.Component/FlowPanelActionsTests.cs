@@ -130,4 +130,31 @@ public sealed class FlowPanelActionsTests : FlowOSTestContext
             .Add(c => c.Detail, (RenderFragment)(b => b.AddContent(0, "detail"))));
         Assert.Single(plain.FindAll(".fmd-detail > .fpa"));
     }
+
+    // #11012 (board DeskDetailGateClosed) — a surface whose action is not available says why in the foot, in the key's place: one passive line, never a control.
+    [Fact]
+    public void ANote_StandsInTheFoot_WhereTheKeyWouldBe_AndIsNotAControl()
+    {
+        var dock = Services.GetRequiredService<ShellDockState>();
+        dock.Enter(new DockContext(EventCallback.Empty, string.Empty, () => { }, string.Empty, Keys: [], Note: "Booking opens 28 August"));
+
+        var cut = Render<FlowPanelActions>();
+
+        var note = cut.Find(".fpa [data-testid=fpa-note]");
+        Assert.Equal("Booking opens 28 August", note.TextContent.Trim());
+        Assert.Empty(cut.FindAll(".fpa button, .fpa a"));
+        Assert.DoesNotContain("fpa--none", cut.Find(".fpa").ClassName);
+    }
+
+    [Fact]
+    public void ADetailWithNoKeyAndNoNote_KeepsItsFootHidden()
+    {
+        var dock = Services.GetRequiredService<ShellDockState>();
+        dock.Enter(Keys(DockKey.Exit(Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>(), EventCallback.Empty)));
+
+        var cut = Render<FlowPanelActions>();
+
+        Assert.Contains("fpa--none", cut.Find(".fpa").ClassName);
+        Assert.Empty(cut.FindAll("[data-testid=fpa-note]"));
+    }
 }
