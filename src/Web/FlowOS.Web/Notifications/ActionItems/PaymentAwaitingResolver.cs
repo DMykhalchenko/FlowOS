@@ -17,32 +17,49 @@ internal sealed class PaymentAwaitingResolver
     private readonly IOrderRepository _orders;
     private readonly IPaymentRepository _payments;
     private readonly TimeProvider _time;
+    private readonly ILogger<PaymentAwaitingResolver> _logger;
 
     public PaymentAwaitingResolver(
-        ResolveActionItemsHandler resolve, IOrderRepository orders, IPaymentRepository payments, TimeProvider time)
+        ResolveActionItemsHandler resolve, IOrderRepository orders, IPaymentRepository payments, TimeProvider time, ILogger<PaymentAwaitingResolver> logger)
     {
         _resolve = resolve;
         _orders = orders;
         _payments = payments;
         _time = time;
+        _logger = logger;
     }
 
     // Money landed against the order: the item closes as done - but only when the order is now SETTLED. A charge can cover part of
     // what is owed (a deposit), and the studio still has something to chase then.
     public async Task CloseIfSettledAsync(TenantId tenantId, string providerOrderRef, CancellationToken cancellationToken)
     {
+        // Not a booking's reference (a membership or a shop payment): ordinary traffic for this handler, said at Debug only.
         if (!BookingPaymentOrderId.TryParseBookingId(providerOrderRef, out var bookingId))
+        {
+            _logger.LogDebug("Payment awaiting: the reference of a payment is not a booking's, nothing to close (tenant {TenantId})", tenantId.Value);
             return;
+        }
 
         var order = await _orders
             .FindBySubjectRefAsync(tenantId, BookingPaymentOrderId.For(bookingId), cancellationToken)
             .ConfigureAwait(false);
         if (order is null)
+        {
+            // #11179 — a payment names a booking and no order carries it: the item cannot be closed from here and nothing else will say so.
+            _logger.LogWarning("Payment awaiting: a payment names booking {BookingId} but no order of tenant {TenantId} carries it; the item is left as it is", bookingId, tenantId.Value);
             return;
+        }
 
         var settlements = await _payments.GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
-        if (!order.IsSettled(settlements.Select(SettlementLine.From)))
+        var lines = settlements.Select(SettlementLine.From).ToList();
+        if (!order.IsSettled(lines))
+        {
+            // A part payment is ordinary and the item rightly stays; saying how much is what makes a payer's «I paid» checkable against the order (#11179).
+            _logger.LogInformation(
+                "Payment awaiting: booking {BookingId} (order {OrderId}) is not settled yet — {Outstanding} kopecks outstanding over {Payments} payment row(s); the item stays open",
+                bookingId, order.Id, order.OutstandingKopecks(lines), lines.Count);
             return;
+        }
 
         await CloseAsync(bookingId, asExpired: false, cancellationToken).ConfigureAwait(false);
     }
