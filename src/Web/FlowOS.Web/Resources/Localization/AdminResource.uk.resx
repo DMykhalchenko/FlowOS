@@ -8227,6 +8227,15 @@
   <data name="Payments.RefundSheet.Key" xml:space="preserve">
     <value>Повернути</value>
   </data>
+  <data name="Payments.RefundSheet.TerminalWay" xml:space="preserve">
+    <value>Tap to Phone</value>
+  </data>
+  <data name="Payments.RefundSheet.TerminalNote" xml:space="preserve">
+    <value>Гроші повернуться на картку, якою платили на терміналі. Поки monobank не підтвердить, оплата буде «повертається».</value>
+  </data>
+  <data name="Payments.RefundTerminalStarted" xml:space="preserve">
+    <value>Повернення розпочато: відкрийте термінал на телефоні.</value>
+  </data>
   <data name="Payments.RefundSheet.Retry" xml:space="preserve">
     <value>Спробувати ще раз</value>
   </data>

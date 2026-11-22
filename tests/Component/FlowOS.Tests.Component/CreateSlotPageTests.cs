@@ -3999,6 +3999,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             string callbackUrlBase, string? returnUrlBase, string? clientDisplayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public Task<HostTerminalRefundResult> StartTerminalRefundAsync(
+            Guid tenantId, Guid paymentId, string reason, string callbackUrlBase, string? returnUrlBase, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<string?> GetTerminalChargeStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 

@@ -147,6 +147,23 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.True(settled);
     }
 
+    // #10937 M5 (board PaymentDetailTerminal) — «Повернути» of a Tap-to-Phone charge starts the refund through the terminal, never the provider API.
+    [Fact]
+    public async Task SettleKey_OnATerminalCharge_StartsTheTerminalRefund_NotTheProviderRefund()
+    {
+        var settled = false;
+        var paymentClient = new FakePaymentClient();
+        var cut = RenderDetail(paymentClient, item: With(RefundOwedItem(), p => p with { Provider = "MonobankTerminal" }), onSettled: () => settled = true);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var settleKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => settleKey.OnClick.InvokeAsync());
+
+        Assert.True(paymentClient.TerminalRefundStarted);
+        Assert.False(paymentClient.SettleRefundCalled);
+        Assert.True(settled);
+    }
+
     [Fact]
     public async Task SettleKey_WhenClientThrows_ShowsLocalizedError_AndDoesNotRaiseOnSettled()
     {
@@ -705,6 +722,15 @@ public sealed class PaymentDetailTests : FlowOSTestContext
             Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
             string callbackUrlBase, string? returnUrlBase, string? clientDisplayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        public bool TerminalRefundStarted { get; private set; }
+
+        public Task<HostTerminalRefundResult> StartTerminalRefundAsync(
+            Guid tenantId, Guid paymentId, string reason, string callbackUrlBase, string? returnUrlBase, CancellationToken cancellationToken)
+        {
+            TerminalRefundStarted = true;
+            return Task.FromResult(new HostTerminalRefundResult(Guid.NewGuid(), "https://pay.example/deeplink"));
+        }
 
         public Task<string?> GetTerminalChargeStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
             => Task.FromResult<string?>(null);

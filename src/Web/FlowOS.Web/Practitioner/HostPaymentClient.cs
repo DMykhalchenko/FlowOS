@@ -153,6 +153,11 @@ public interface IHostPaymentClient
     // own callers already handle.
     Task<bool> HasTerminalRailAsync(Guid tenantId, CancellationToken cancellationToken);
 
+    // #10937 M5 — the host's «Повернути» for a Tap-to-Phone charge (boards RefundSheetTerminal, PaymentDetailTerminal): starts the refund attempt through the terminal and returns the deeplink that opens
+    // «Термінал by mono» on the operator's phone. The refund settles later, on the bank's own status (ConfirmMonobankTerminalRefundCommand); until then the original row reads «повертається».
+    Task<HostTerminalRefundResult> StartTerminalRefundAsync(
+        Guid tenantId, Guid paymentId, string reason, string callbackUrlBase, string? returnUrlBase, CancellationToken cancellationToken);
+
     Task<HostTerminalChargeResult> StartTerminalChargeAsync(
         Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
         string callbackUrlBase, string? returnUrlBase, string? clientDisplayName, CancellationToken cancellationToken);
@@ -213,6 +218,9 @@ public enum HostSettleRefundResult
 
 // #6424 — the Start command's own new attempt, for the sheet's poll to watch.
 public sealed record HostTerminalChargeResult(Guid PaymentId, string DeeplinkUrl);
+
+// #10937 M5 — the refund attempt the terminal Start command wrote, and the link that opens it on the operator's phone.
+public sealed record HostTerminalRefundResult(Guid RefundAttemptId, string DeeplinkUrl);
 
 // A payer's CRM card id and the contact the card holds; either contact may be absent, and the row draws only what is there.
 public sealed record HostClientContact(Guid ClientId, string? Phone, string? Email);
@@ -440,6 +448,17 @@ public sealed class HostPaymentClient : IHostPaymentClient
                 clientDisplayName),
             cancellationToken).ConfigureAwait(false);
         return new HostTerminalChargeResult(started.PaymentId.Value, started.DeeplinkUrl);
+    }
+
+    public async Task<HostTerminalRefundResult> StartTerminalRefundAsync(
+        Guid tenantId, Guid paymentId, string reason, string callbackUrlBase, string? returnUrlBase, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<StartMonobankTerminalRefundHandler>();
+        var started = await handler.HandleAsync(
+            new StartMonobankTerminalRefundCommand(new TenantId(tenantId), new PaymentId(paymentId), AmountKopecks: null, reason, callbackUrlBase, returnUrlBase),
+            cancellationToken).ConfigureAwait(false);
+        return new HostTerminalRefundResult(started.RefundAttemptId.Value, started.DeeplinkUrl);
     }
 
     public async Task<string?> GetTerminalChargeStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
