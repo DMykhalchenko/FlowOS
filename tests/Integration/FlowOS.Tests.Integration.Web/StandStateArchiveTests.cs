@@ -147,7 +147,7 @@ public sealed class StandStateArchiveTests : IClassFixture<StandStateArchiveWorl
         var users = sp.GetRequiredService<UserManager<FlowOSUser>>();
         var tombstone = await users.FindByIdAsync(old.Id.ToString());
         Assert.Null(tombstone!.Email);
-        Assert.Equal($"released-{old.Id:N}", tombstone.UserName);
+        Assert.Equal(StandStateReset.TombstoneUserName("20261120190001", old.Id), tombstone.UserName);
         Assert.True(tombstone.IsDeleted);
 
         // The control: the same e-mail AND the same phone key sign up again — the filtered unique index on NormalizedEmail and the unique one on NormalizedUserName both accept it.
@@ -208,6 +208,26 @@ public sealed class StandStateArchiveTests : IClassFixture<StandStateArchiveWorl
         var users = sp.GetRequiredService<UserManager<FlowOSUser>>();
         Assert.Equal(bystander.Id, (await users.FindByEmailAsync(otherEmail))!.Id);
         Assert.Equal(TenantStatus.Active, (await sp.GetRequiredService<ITenantRepository>().FindBySlugAsync(otherSlug, CancellationToken.None))!.Status);
+    }
+
+    [Fact]
+    public async Task TwoArchivesOfOneStateInTheSameSecond_DoNotCollideOnTheTombstoneSlug()
+    {
+        await using var scope = _world.Provider.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var suffix = Unique();
+        var slug = "spike-" + suffix;
+        var email = $"spike.{suffix}@demo.flowos.ua";
+        var first = await AddSpaceAsync(sp, slug);
+        await Reset(sp).ArchiveAsync(StateOf(slug, email), "20261120190010", CancellationToken.None);
+        var second = await AddSpaceAsync(sp, slug);
+
+        var (spaces, _) = await Reset(sp).ArchiveAsync(StateOf(slug, email), "20261120190010", CancellationToken.None);
+
+        Assert.Equal(1, spaces);
+        var tenants = sp.GetRequiredService<ITenantRepository>();
+        Assert.Equal(StandStateReset.TombstoneSlug("20261120190010", slug), (await tenants.FindAsync(first, CancellationToken.None))!.Slug);
+        Assert.Equal(StandStateReset.TombstoneSlug("20261120190010", slug) + "-x", (await tenants.FindAsync(second, CancellationToken.None))!.Slug);
     }
 
     [Fact]
