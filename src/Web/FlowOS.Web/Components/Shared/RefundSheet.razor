@@ -14,6 +14,8 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<RefundSheet> Logger
 @inject FlowOS.Web.Components.ShellDockState Dock
+@inject NavigationManager Nav
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @implements IDisposable
 
 <FlowSheet Centered="true" OnClose="OnClose" Label="@AdminLocalizer["Payments.RefundSheet.Title"]" LabelledBy="rs-title">
@@ -25,7 +27,14 @@
                 <dt>@AdminLocalizer["Payments.RefundSheet.Amount"]</dt>
                 <dd class="rs-amount">@AdminMoneyDisplay.Format(Payment.AmountKopecks)</dd>
             </div>
-            @if (PaymentRecordFormatter.Method(Payment.AcceptedMethod, Payment.Provider) is { } method)
+            @if (IsTerminal)
+            {
+                <div class="rs-fact">
+                    <dt>@AdminLocalizer["Payments.MethodLabel"]</dt>
+                    <dd>@AdminLocalizer["Payments.RefundSheet.TerminalWay"]</dd>
+                </div>
+            }
+            else if (PaymentRecordFormatter.Method(Payment.AcceptedMethod, Payment.Provider) is { } method)
             {
                 <div class="rs-fact">
                     <dt>@AdminLocalizer["Payments.MethodLabel"]</dt>
@@ -33,6 +42,10 @@
                 </div>
             }
         </dl>
+        @if (IsTerminal)
+        {
+            <p class="rs-who" data-testid="refund-sheet-terminal-note">@AdminLocalizer["Payments.RefundSheet.TerminalNote"]</p>
+        }
         @if (_notice is not null)
         {
             <p class="rs-notice" role="alert" data-testid="refund-sheet-notice">@_notice</p>
@@ -77,6 +90,9 @@
             _dockToken = Dock.EnterOver(context);
     }
 
+    // #10937 M5 (boards RefundSheetTerminal, PaymentDetailTerminal) — a Tap-to-Phone charge goes back the same way: no cash/terminal choice, the refund starts through the terminal.
+    private bool IsTerminal => Payment.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal);
+
     private string Who => string.IsNullOrWhiteSpace(Payment.ClientDisplayName)
         ? Payment.Description
         : $"{Payment.ClientDisplayName} · {Payment.Description}";
@@ -93,6 +109,18 @@
         try
         {
             var actor = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+            if (IsTerminal)
+            {
+                var baseUrl = PublicSite.Origin(Nav.BaseUri);
+                var started = await PaymentClient.StartTerminalRefundAsync(
+                    TenantId, Payment.Id, SettleReason, $"{baseUrl}/payments/mono-terminal/callback", $"{baseUrl}/payments/mono-terminal/return", CancellationToken.None);
+                _busy = false;
+                Notices.ShowToast(AdminLocalizer["Payments.RefundTerminalStarted"].Value);
+                await OnSettled.InvokeAsync();
+                Nav.NavigateTo(started.DeeplinkUrl, forceLoad: true);
+                return;
+            }
+
             var result = await PaymentClient.SettleRefundAsync(TenantId, Payment.Id, amountKopecks: null, SettleReason, actor ?? TenantId.ToString(), CancellationToken.None);
             _busy = false;
 

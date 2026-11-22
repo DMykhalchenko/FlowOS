@@ -8227,6 +8227,15 @@
   <data name="Payments.RefundSheet.Key" xml:space="preserve">
     <value>Refund</value>
   </data>
+  <data name="Payments.RefundSheet.TerminalWay" xml:space="preserve">
+    <value>Tap to Phone</value>
+  </data>
+  <data name="Payments.RefundSheet.TerminalNote" xml:space="preserve">
+    <value>The money goes back to the card that paid at the terminal. Until monobank confirms it, the payment reads «refunding».</value>
+  </data>
+  <data name="Payments.RefundTerminalStarted" xml:space="preserve">
+    <value>Refund started: open the terminal on your phone.</value>
+  </data>
   <data name="Payments.RefundSheet.Retry" xml:space="preserve">
     <value>Try again</value>
   </data>

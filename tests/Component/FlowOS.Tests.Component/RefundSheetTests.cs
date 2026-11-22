@@ -35,6 +35,36 @@ public sealed class RefundSheetTests : FlowOSTestContext
 
     private string RefundKeyLabel() => Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys![0].Label;
 
+    // #10937 M5 (board RefundSheetTerminal) — a Tap-to-Phone charge goes back through the terminal: the way reads «Tap to Phone», the key starts the terminal refund, never the provider API.
+    [Fact]
+    public async Task ATerminalCharge_StartsTheTerminalRefund_NotTheProviderRefund_AndOpensTheDeeplink()
+    {
+        var settled = false;
+        var payment = Owed() with { Provider = "MonobankTerminal" };
+        var client = Substitute.For<IHostPaymentClient>();
+        client.StartTerminalRefundAsync(TenantGuid, payment.Id, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(new HostTerminalRefundResult(Guid.NewGuid(), "https://pay.example/deeplink"));
+        var cut = RenderSheet(client, payment, () => settled = true);
+
+        Assert.Contains("Tap to Phone", cut.Markup);
+        Assert.Single(cut.FindAll("[data-testid=refund-sheet-terminal-note]"));
+
+        await cut.InvokeAsync(PressRefundKeyAsync);
+
+        await client.Received(1).StartTerminalRefundAsync(TenantGuid, payment.Id, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await client.DidNotReceiveWithAnyArgs().SettleRefundAsync(default, default, default, default!, default!, default);
+        Assert.True(settled);
+        Assert.Equal("https://pay.example/deeplink", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public void AnOrdinaryCharge_ShowsNoTerminalNote()
+    {
+        var cut = RenderSheet(Substitute.For<IHostPaymentClient>(), Owed() with { Provider = "LiqPay" });
+
+        Assert.Empty(cut.FindAll("[data-testid=refund-sheet-terminal-note]"));
+    }
+
     [Fact]
     public void ShowsTheAmountAndWhoItIsFor()
     {
