@@ -302,6 +302,25 @@ public sealed class EventWizardModelTests
         Assert.Equal(4, model.Days.Count(d => d.DayOfWeek == DayOfWeek.Monday));
     }
 
+    // A resumed draft keeps the dates, not the weekdays (SetPickedDays): the pills are derived from the dates, so they light for the restored days (#11174 follow-up).
+    [Fact]
+    public void AResumedDraft_LightsThePillsOfItsRestoredDays_WithNoRuleBehindThem()
+    {
+        var model = Valid();                                   // Wednesday 14 Oct 2026
+        var today = model.Date;
+
+        model.SetPickedDays([new DateOnly(2026, 10, 17), new DateOnly(2026, 10, 19), new DateOnly(2026, 10, 26)], today);   // Sat, Mon, Mon
+
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Saturday));
+        Assert.True(model.IsWeekdayLit(DayOfWeek.Monday));
+        Assert.False(model.IsWeekdayLit(DayOfWeek.Wednesday));
+
+        model.ToggleWeekday(DayOfWeek.Monday);                 // a lit pill: takes both Mondays off
+        model.ApplyDays(today);
+
+        Assert.Equal([new DateOnly(2026, 10, 17)], model.Days);
+    }
+
     [Fact]
     public void TheWeekdaysTheCounterNames_AreTheOnesTheClassDaysFallOn_SoAHandAddedSaturdayIsInThem()
     {
