@@ -1808,13 +1808,13 @@
         ? string.Format(Localizer["EventStudent.Nearby"].Value, string.Format(PlaceWords["Conditions.Shelter"].Value, minutes))
         : null;
 
-    // «Скасування без втрат — до 15:00»: the same CancellationWindow that gates the «Скасувати» key (the slot owner's, #7475), so the line and the key cannot drift.
     // #11012 (boards DetailGateClosed, DeskDetailGateClosed) — while the space's booking gate is closed the sheet of a student who has not booked says when booking opens: the board's sentence
     // «Запис відкриється {дата}», the same date the storefront states (Tenant.BookingOpensAtUtc, #3745/#3763). The booking key is withheld below (#3812); this line is its reason.
     private string? StudentGateLine => _model is { IsBookingOpen: false, BookingOpensAtUtc: { } opensAtUtc }
         ? Localizer["EventStudent.BookingOpensOn", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM")].Value
         : null;
 
+    // «Скасування без втрат — до 15:00»: the same CancellationWindow that gates the «Скасувати» key (the slot owner's, #7475), so the line and the key cannot drift.
     private string? StudentCancelLine => _model is { CancellationWindow.Ticks: > 0 } ? string.Format(Localizer["EventStudent.CancelFreeUntil"].Value, CancelFreeUntil) : null;
 
     // The pay-timing choice and what stands in for it (a one-line fact, the membership note). ONE definition for the two bodies that offer a booking: this one and the follower's
