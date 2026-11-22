@@ -152,7 +152,6 @@ else
                            Autocomplete="one-time-code"
                            MaxLength="6"
                            Required="true"
-                           autofocus="autofocus"
                            inputmode="numeric"
                            enterkeyhint="done" />
             @* DEC-158 — the key is in the flow, directly under the field it concludes. *@
@@ -176,12 +175,14 @@ else
                so a person who has one signs in with a glance and a person who has none sees an ordinary
                number field. That is the whole reason a passkey does not cost DEC-121 its one field: the
                door did not grow a control, the field it already had learned an extra answer. *@
+            @* No `autofocus` on this field or on the code field (#11161): iOS standalone (an installed PWA) gives
+               focus without a gesture and shows no keyboard, and a tap on an already-focused field often does
+               not open one either — the door could not be used. Focus comes from the person's own tap. *@
             <FlowLineField Label="@Localizer["Register.PhoneNumber"]"
                            Name="PhoneNumber"
                            Type="tel"
                            Autocomplete="tel webauthn"
                            Required="true"
-                           autofocus="autofocus"
                            enterkeyhint="go"
                            Value="@_phoneNumber" />
 
