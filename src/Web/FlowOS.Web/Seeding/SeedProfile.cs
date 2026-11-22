@@ -68,6 +68,8 @@ internal static class SeedProfile
             "demo-membership-consumption",
             // #11048 (D4a) — a membership that is about to end, for the state «student-membership-ending».
             "demo-student-membership-ending",
+            // #11048 (D4a) — a booking that waits for payment before the class, for the state «student-debt».
+            "demo-student-debt",
             // #3294 — the free-trial path (priced class + Free-mode trial policy + LiqPay connected) had no
             // seeded tenant able to satisfy even one of its four preconditions. Last, like the one above,
             // because it needs nothing from the others.

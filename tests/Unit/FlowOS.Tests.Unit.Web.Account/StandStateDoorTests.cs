@@ -133,7 +133,7 @@ public sealed class StandStateDoorTests
     [InlineData("Production", "host-first-day", "stand.forbidden_in_production")]
     [InlineData("production", "host-first-day", "stand.forbidden_in_production")]
     [InlineData("Staging", "no-such-state", "stand.state_unknown")]
-    [InlineData("Staging", "student-debt", "stand.state_has_no_data")]
+    [InlineData("Staging", "student-google-sign-in-without-a-phone", "stand.state_has_no_data")]
     [InlineData("Staging", "host-evening-with-a-full-room", "stand.state_has_no_data")]
     [InlineData("Staging", "host-reference-syntez", "stand.state_not_resettable")]
     public async Task AResetIsRefusedByName_BeforeAnythingIsRead(string environment, string state, string expected)
