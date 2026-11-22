@@ -24,6 +24,8 @@ it; no duplicate of the core; no host, address or token).
 - **Symptom:** `board-gate: this PR touches src/Web UI files and its body cannot be read from the command. Pass --body-file <file>` (2× in one session).
 - **Cause / check:** the gate must read the `Board:` and `Table: #8226 · …` lines and cannot see an inline body or a `$(…)`/heredoc one. Write the body to a file in an EARLIER call, then `--body-file <literal path>` — a `$VAR` in the path is not expanded by the gate and reads as «file not found»; a retry must change the form, not retype the command.
 - 2026-11-21 · retro-improver proposal, 2× in one session
+- **Same trap, edit form (3× on 2026-11-22):** a `sed` on the body in the SAME call as `pr open` never runs — the gate refuses first, and the next try reads the unchanged file. Edit the body in its own call. `Board: N/A - <reason>` needs 3+ non-space characters right after the dash (`N/A - no pixel…` fails with «needs a reason»; `N/A - pixel-free, …` passes).
+- 2026-11-22 · Brushka
 
 ### Through the staging tunnel a route that redirects sends the browser to an absolute `https://127.0.0.1:18080` it cannot open
 - **Symptom:** `ERR_SSL_PROTOCOL_ERROR` on `/admin/crm/{id}`; `stand-session.ps1` also prints the session cookie.
