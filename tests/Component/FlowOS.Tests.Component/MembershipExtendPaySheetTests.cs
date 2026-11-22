@@ -53,7 +53,11 @@ public sealed class MembershipExtendPaySheetTests : FlowOSTestContext
         _payments.StartAsync(default, default, default, default, default, default!, default, default!, default).ReturnsForAnyArgs(Monobank());
         _payments.GetStateAsync(default, default, default).ReturnsForAnyArgs(MembershipExtensionPaymentState.Paid);
 
-        var cut = Render(TimeSpan.FromMilliseconds(20));
+        var clock = new ManualTickClock();
+        Services.AddSingleton<TimeProvider>(clock);
+
+        var cut = Render(TimeSpan.FromSeconds(3));
+        clock.Tick();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mxp-mark")), TimeSpan.FromSeconds(5));
         Assert.Empty(cut.FindAll(".mxp-qr"));
@@ -72,5 +76,30 @@ public sealed class MembershipExtendPaySheetTests : FlowOSTestContext
         Assert.NotEmpty(cut.Find(".mxp-error").TextContent);
         Assert.NotEmpty(cut.FindAll(".mxp-share"));
         Assert.Empty(cut.FindAll(".mxp-qr"));
+    }
+
+    // The poll timer is fired by the test, so «the bank confirms» does not depend on how loaded the runner is (#11188).
+    private sealed class ManualTickClock : TimeProvider
+    {
+        private Action? _fire;
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            _fire = () => callback(state);
+            return new NoopTimer();
+        }
+
+        public void Tick() => (_fire ?? throw new InvalidOperationException("the sheet has not started its poll"))();
+
+        private sealed class NoopTimer : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+
+            public void Dispose()
+            {
+            }
+
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
     }
 }
