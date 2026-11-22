@@ -9032,4 +9032,7 @@
   <data name="Membership.Issue.StudentFind" xml:space="preserve">
     <value>Знайти учня</value>
   </data>
+  <data name="EventStudent.BookingOpensOn" xml:space="preserve">
+    <value>Запис відкриється {0}</value>
+  </data>
 </root>
