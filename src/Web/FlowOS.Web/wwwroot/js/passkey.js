@@ -170,6 +170,28 @@
     // ---- wiring ------------------------------------------------------------------------------------
 
     var conditionalAbort = null;
+    // The conditional ceremony's own promise (it never rejects: startConditional swallows its refusals). Kept so a
+    // modal ceremony can wait for the browser to have really let go of the first one (#11167).
+    var conditionalDone = null;
+
+    // Aborting a conditional `credentials.get` is ASYNCHRONOUS in the browser: `abort()` returns at once, and the
+    // request is gone only when the aborted promise has settled. Chrome on Android refuses a second `credentials.get`
+    // while the first is still being torn down (the modal one fails with «a request is already pending» and the door's
+    // key looked dead — #11167); desktop Chrome and Safari tolerate it, which is why only a phone showed it. So whoever
+    // wants a ceremony of its own stops the conditional one through this and starts after the returned promise. The wait
+    // is bounded: a promise that never settles must not leave the key dead.
+    var STOP_WAIT_MS = 1500;
+
+    function stopConditional() {
+        if (!conditionalAbort) return Promise.resolve();
+
+        var done = conditionalDone || Promise.resolve();
+        conditionalAbort.abort();
+        conditionalAbort = null;
+        conditionalDone = null;
+
+        return Promise.race([done, new Promise(function (resolve) { w.setTimeout(resolve, STOP_WAIT_MS); })]);
+    }
 
     // Conditional UI needs BOTH: the browser must support it, and the page must carry an input whose
     // autocomplete names `webauthn`. The door's phone field does (SignInPage.razor) — which is why this
@@ -190,7 +212,7 @@
             var form = document.querySelector('form#af');
             var returnUrl = form ? (form.querySelector('input[name="ReturnUrl"]') || {}).value : null;
 
-            assert('conditional', conditionalAbort.signal, returnUrl).catch(function () {
+            conditionalDone = assert('conditional', conditionalAbort.signal, returnUrl).catch(function () {
                 // Swallowed on purpose. An aborted or declined conditional ceremony is the ordinary case
                 // — the person typed their number instead — and it is not a failure of anything.
             });
@@ -219,13 +241,15 @@
         if (key.getAttribute('data-busy')) return true;
         key.setAttribute('data-busy', 'true');
         // The page's conditional request is still pending; two live ceremonies on one page are browser-defined
-        // (one may reject the other), so the modal one starts from a clean slate.
-        if (conditionalAbort) conditionalAbort.abort();
+        // (Chrome on Android rejects the second), so the modal one starts from a clean slate — after the browser
+        // has really let go of the first (stopConditional, #11167).
         function declined() {
             key.removeAttribute('data-busy');
             if (field) { field.setAttribute('data-passkey-declined', 'true'); field.focus(); }
         }
-        assert(undefined, undefined, key.getAttribute('data-return-url')).then(function (ok) {
+        stopConditional().then(function () {
+            return assert(undefined, undefined, key.getAttribute('data-return-url'));
+        }).then(function (ok) {
             // A successful sign-in navigates away; if the navigation is blocked the key must not stay dead.
             key.removeAttribute('data-busy');
             if (!ok) declined();
@@ -243,7 +267,9 @@
         if (action === 'sign-in') {
             event.preventDefault();
             if (!supported()) return;
-            assert(undefined, undefined, trigger.getAttribute('data-return-url')).catch(function () {
+            stopConditional().then(function () {
+                return assert(undefined, undefined, trigger.getAttribute('data-return-url'));
+            }).catch(function () {
                 trigger.removeAttribute('data-busy');
             });
             return;

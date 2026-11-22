@@ -146,7 +146,26 @@ internal sealed class DemoStudentPaymentsScenario : ISeedScenario
         var repository = services.GetRequiredService<IBookingRepository>();
         var booking = await repository.FindAsync(bookingId, tenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("booking.not_found");
-        booking.IssuePersonalLink(BookingPersonalLink.Hash(StandBookingLink.Token(secret, TenantSlug)));
+        var hash = BookingPersonalLink.Hash(StandBookingLink.Token(secret, TenantSlug));
+
+        // The hash is unique and the token is the same for every generation, and a reset ARCHIVES the old generation without deleting its booking, which still holds the hash. The old booking is handed a fresh random
+        // link first (a second issue replaces the first, so its old address stops working, which is right for an archived generation) and saved on its own, so the unique index is never violated between the two writes.
+        // An old booking that was cancelled cannot take a new link: the new generation then keeps none, and the article's step says so, instead of the whole reset failing.
+        if (await repository.FindByPersonalLinkHashAsync(hash, cancellationToken).ConfigureAwait(false) is { } previous && previous.Id != booking.Id)
+        {
+            try
+            {
+                previous.IssuePersonalLink(BookingPersonalLink.Hash(BookingPersonalLink.NewToken()));
+            }
+            catch (InvalidOperationException)
+            {
+                return;
+            }
+
+            await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        booking.IssuePersonalLink(hash);
         await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 

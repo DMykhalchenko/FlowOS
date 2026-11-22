@@ -81,6 +81,38 @@ public sealed class StudentPaymentsScenarioTests : IAsyncLifetime
         Assert.Equal(before, await SnapshotAsync());
     }
 
+    // A reset ARCHIVES the old generation without deleting its booking, and the link hash is unique: the second generation must still take the derived link (the first reset on staging threw on this), and the archived booking
+    // must hold a different, random one.
+    [Fact]
+    public async Task AResetToASecondGeneration_GivesTheNewBookingTheDerivedLink_AndTheArchivedOneAnotherHash()
+    {
+        await SeedAsync();
+        await DrainTheOutboxAsync();
+
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var reset = new StandStateReset(scope.ServiceProvider, new StagingEnvironment(), TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<StandStateReset>.Instance);
+            await reset.ResetAsync("student-payments", CancellationToken.None);
+        }
+
+        await DrainTheOutboxAsync();
+
+        var derived = FlowOS.Modules.Booking.Application.Commands.BookingPersonalLink.Hash(StandBookingLink.Token(StandSecret, DemoStudentPaymentsScenario.TenantSlug));
+        Assert.Equal(1, await CountAsync($"booking.bookings where personal_link_hash = '{derived}'"));
+        Assert.Equal(2, await CountAsync("booking.bookings where personal_link_hash is not null"));
+        Assert.Equal(1, await CountAsync(
+            "booking.bookings b join platform.tenants t on t.id = b.tenant_id "
+            + $"where t.slug = '{DemoStudentPaymentsScenario.TenantSlug}' and b.personal_link_hash = '{derived}'"));
+    }
+
+    private sealed class StagingEnvironment : Microsoft.Extensions.Hosting.IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = "Staging";
+        public string ApplicationName { get; set; } = "test";
+        public string ContentRootPath { get; set; } = "/";
+        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = null!;
+    }
+
     // The host runs the real OutboxDrainWorker, which claims rows FOR UPDATE SKIP LOCKED: a drain made here can find the batch held by the worker and take nothing. So the test drains and then WAITS for the
     // delivery to show — the order the handler makes — instead of reading the table at the instant of its own drain.
     private async Task DrainTheOutboxAsync()
