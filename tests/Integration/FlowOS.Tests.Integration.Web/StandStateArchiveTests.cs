@@ -211,6 +211,26 @@ public sealed class StandStateArchiveTests : IClassFixture<StandStateArchiveWorl
     }
 
     [Fact]
+    public async Task TwoArchivesOfOneStateInTheSameSecond_DoNotCollideOnTheTombstoneSlug()
+    {
+        await using var scope = _world.Provider.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var suffix = Unique();
+        var slug = "spike-" + suffix;
+        var email = $"spike.{suffix}@demo.flowos.ua";
+        var first = await AddSpaceAsync(sp, slug);
+        await Reset(sp).ArchiveAsync(StateOf(slug, email), "20261120190010", CancellationToken.None);
+        var second = await AddSpaceAsync(sp, slug);
+
+        var (spaces, _) = await Reset(sp).ArchiveAsync(StateOf(slug, email), "20261120190010", CancellationToken.None);
+
+        Assert.Equal(1, spaces);
+        var tenants = sp.GetRequiredService<ITenantRepository>();
+        Assert.Equal(StandStateReset.TombstoneSlug("20261120190010", slug), (await tenants.FindAsync(first, CancellationToken.None))!.Slug);
+        Assert.Equal(StandStateReset.TombstoneSlug("20261120190010", slug) + "-x", (await tenants.FindAsync(second, CancellationToken.None))!.Slug);
+    }
+
+    [Fact]
     public async Task AStateThatOwnsAnAccountDomain_ArchivesEveryAccountOnIt_AndNoneOnAnotherDomain()
     {
         await using var scope = _world.Provider.CreateAsyncScope();

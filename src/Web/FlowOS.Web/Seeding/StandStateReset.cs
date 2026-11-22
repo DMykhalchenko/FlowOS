@@ -90,7 +90,11 @@ internal sealed class StandStateReset
             if (await tenants.FindBySlugAsync(slug, cancellationToken).ConfigureAwait(false) is not { } tenant)
                 continue;
 
-            tenant.ChangeSlug(TombstoneSlug(generation, slug));
+            // Two archives of one state inside the same second share a generation, so the second must not take the first's tombstone slug (ix_tenants_slug).
+            var tombstone = TombstoneSlug(generation, slug);
+            while (await tenants.FindBySlugAsync(tombstone, cancellationToken).ConfigureAwait(false) is not null)
+                tombstone += "-x";
+            tenant.ChangeSlug(tombstone);
             tenant.Deactivate("stand-reset", $"stand state {state.Name} reset to a new generation", now);
             await tenants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             spaces++;
