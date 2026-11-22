@@ -1961,7 +1961,7 @@ else
 
         var client = await Clients.FindByLinkedActorAsync(Slot.TenantId, new PlatformActorId(actorGuid), CancellationToken.None);
         return await TrialEligibility.ResolveAsync(
-            Slot.TenantId, client?.Id.Value ?? Guid.Empty, Slot.Discipline, Slot.PriceKopecks, CancellationToken.None);
+            Slot.TenantId, client?.Id.Value ?? Guid.Empty, Slot.Discipline, Slot.PriceKopecks, Slot.EventType, CancellationToken.None);
     }
 
     // #9365 — a guest has no history to read, so the offer is the studio's policy alone: asked as a newcomer
@@ -1972,7 +1972,7 @@ else
         Slot is null
             ? FlowOS.Web.Booking.TrialEligibility.None
             : await TrialEligibility.ResolveAsync(
-                Slot.TenantId, Guid.Empty, Slot.Discipline, Slot.PriceKopecks, CancellationToken.None);
+                Slot.TenantId, Guid.Empty, Slot.Discipline, Slot.PriceKopecks, Slot.EventType, CancellationToken.None);
 
     private async Task RefreshPayRailAsync()
     {
@@ -2086,7 +2086,7 @@ else
             // that discipline books and pays normally. Resolved before the command so the marker rides the
             // booking and the charge is skipped in the same breath.
             var trial = await TrialEligibility.ResolveAsync(
-                Slot.TenantId, crmClientId.Value, Slot.Discipline, Slot.PriceKopecks, CancellationToken.None);
+                Slot.TenantId, crmClientId.Value, Slot.Discipline, Slot.PriceKopecks, Slot.EventType, CancellationToken.None);
 
             // #9277 — the way the student ticked is the way that is booked. If the right to the first class (or the
             // discount) is not what the sheet showed when it was ticked, nothing is booked on the old reading: the sheet
@@ -2119,6 +2119,7 @@ else
                 TenantBookingClosed: bookingClosed,
                 MembershipId: membershipId, Attribution: attribution,
                 TrialRequested: trial.TrialApplies,
+                SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(Slot.EventType),
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
                 TrialIsDiscounted: trial.IsDiscounted), CancellationToken.None);
 
@@ -2496,7 +2497,7 @@ else
                 CancellationToken.None);
             var membershipId = await UsableMembership.FindForAsync(Slot.TenantId, crmClientId.Value, SlotId, CancellationToken.None);
             var trial = await TrialEligibility.ResolveAsync(
-                Slot.TenantId, crmClientId.Value, Slot.Discipline, Slot.PriceKopecks, CancellationToken.None);
+                Slot.TenantId, crmClientId.Value, Slot.Discipline, Slot.PriceKopecks, Slot.EventType, CancellationToken.None);
             await RefreshPayRailAsync();
 
             var guestBooking = await BookingHandler.HandleAsync(new CreateBookingCommand(
@@ -2507,6 +2508,7 @@ else
                 MembershipId: membershipId,
                 Attribution: await ReadAttributionAsync(),
                 TrialRequested: trial.TrialApplies,
+                SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(Slot.EventType),
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
                 TrialIsDiscounted: trial.IsDiscounted,
                 // Same #5317 escape the registration door uses: an email given here (if any) was never

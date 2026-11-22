@@ -751,7 +751,7 @@ public sealed class EventDetailClient : IEventDetailClient
             .FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
 
         return await sp.GetRequiredService<FlowOS.Web.Booking.TrialEligibilityLookup>()
-            .ResolveAsync(tenantId, client?.Id.Value ?? Guid.Empty, detail.Discipline, detail.PriceKopecks, cancellationToken)
+            .ResolveAsync(tenantId, client?.Id.Value ?? Guid.Empty, detail.Discipline, detail.PriceKopecks, detail.EventType, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -829,7 +829,7 @@ public sealed class EventDetailClient : IEventDetailClient
         // applied there, in the same words BookingPage.razor uses: a FREE trial owes nothing, a DISCOUNTED
         // one owes the discounted price like any other priced booking.
         var trial = await sp.GetRequiredService<FlowOS.Web.Booking.TrialEligibilityLookup>()
-            .ResolveAsync(tenantId, crmClientId.Value, detail.Discipline, detail.PriceKopecks, cancellationToken)
+            .ResolveAsync(tenantId, crmClientId.Value, detail.Discipline, detail.PriceKopecks, detail.EventType, cancellationToken)
             .ConfigureAwait(false);
 
         try
@@ -851,6 +851,7 @@ public sealed class EventDetailClient : IEventDetailClient
                     SlotStatusIsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),
                     MembershipId: membershipId,
                     TrialRequested: trial.TrialApplies,
+                    SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(detail.EventType),
                     HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
                     TrialIsDiscounted: trial.IsDiscounted,
                     // #4787 — already refused above by the pre-check; the aggregate guard is the one lock a

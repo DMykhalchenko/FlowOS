@@ -75,10 +75,43 @@ public sealed class TrialEligibilityLookupTests
     public async Task Newcomer_PricedClass_FreePolicy_IsATrial()
     {
         var result = await Build(FreeEnabled())
-            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, CancellationToken.None);
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: "Class", CancellationToken.None);
 
         Assert.True(result.TrialApplies);
         Assert.False(result.HasPriorInDiscipline);
+    }
+
+    // #11190 (owner 22.11) — the trial price is for an ordinary group class and nothing else. A newcomer to the discipline on a priced Series, Masterclass or Individual session is not offered it; the same newcomer on a Class is
+    // (the control below: a lookup that refused everything would pass the three refusals alone).
+    [Theory]
+    [InlineData("Series")]
+    [InlineData("Masterclass")]
+    [InlineData("Individual")]
+    public async Task Newcomer_OnAnEventThatIsNotAnOrdinaryClass_IsNeverATrial_TheFullPriceStands(string eventType)
+    {
+        var result = await Build(FreeEnabled())
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: eventType, CancellationToken.None);
+
+        Assert.Equal(TrialEligibility.None, result);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("class")]
+    public async Task Newcomer_WhenTheEventTypeIsNotSaidOrIsNotExactlyClass_IsNotATrial(string? eventType)
+    {
+        var result = await Build(FreeEnabled())
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: eventType, CancellationToken.None);
+
+        Assert.False(result.TrialApplies);
+    }
+
+    [Fact]
+    public async Task Newcomer_OnAnOrdinaryClass_StaysATrial()
+    {
+        Assert.True((await Build(FreeEnabled())
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: "Class", CancellationToken.None)).TrialApplies);
     }
 
     [Fact]
@@ -88,7 +121,7 @@ public sealed class TrialEligibilityLookupTests
                 FreeEnabled(),
                 confirmedSlotIds: [new BookingSlotId(Guid.NewGuid())],
                 confirmedSlots: [SlotIn(Discipline)])
-            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, CancellationToken.None);
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: "Class", CancellationToken.None);
 
         // Must NOT be a trial: a returning student books and pays normally, no exception.
         Assert.False(result.TrialApplies);
@@ -102,7 +135,7 @@ public sealed class TrialEligibilityLookupTests
                 FreeEnabled(),
                 confirmedSlots: [SlotIn(Discipline)],
                 attendedAsSurrogate: [Guid.NewGuid()])
-            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, CancellationToken.None);
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: "Class", CancellationToken.None);
 
         Assert.False(result.TrialApplies);
         Assert.True(result.HasPriorInDiscipline);
@@ -116,7 +149,7 @@ public sealed class TrialEligibilityLookupTests
                 confirmedSlots: [SlotIn(Discipline)],
                 attendedAsAccount: [Guid.NewGuid()],
                 linkedActor: new PlatformActorId(Guid.NewGuid()))
-            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, CancellationToken.None);
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: "Class", CancellationToken.None);
 
         Assert.False(result.TrialApplies);
         Assert.True(result.HasPriorInDiscipline);
@@ -128,7 +161,7 @@ public sealed class TrialEligibilityLookupTests
         var discounted = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, 30_000, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
 
         var result = await Build(discounted, confirmedSlots: [SlotIn(Discipline)], attendedAsSurrogate: [Guid.NewGuid()])
-            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 50_000, CancellationToken.None);
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 50_000, slotEventType: "Class", CancellationToken.None);
 
         Assert.False(result.TrialApplies);
         Assert.False(result.IsDiscounted);
@@ -139,7 +172,7 @@ public sealed class TrialEligibilityLookupTests
     public async Task AttendanceInADifferentDiscipline_StillANewcomerHere()
     {
         var result = await Build(FreeEnabled(), confirmedSlots: [SlotIn("pilates")], attendedAsSurrogate: [Guid.NewGuid()])
-            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, CancellationToken.None);
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: "Class", CancellationToken.None);
 
         Assert.True(result.TrialApplies);
     }
@@ -151,7 +184,7 @@ public sealed class TrialEligibilityLookupTests
                 FreeEnabled(),
                 confirmedSlotIds: [new BookingSlotId(Guid.NewGuid())],
                 confirmedSlots: [SlotIn("pilates")])
-            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, CancellationToken.None);
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: "Class", CancellationToken.None);
 
         Assert.True(result.TrialApplies);
         Assert.False(result.HasPriorInDiscipline);
@@ -161,7 +194,7 @@ public sealed class TrialEligibilityLookupTests
     public async Task PolicyDisabled_IsNotATrial()
     {
         var result = await Build(policy: null)
-            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, CancellationToken.None);
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: "Class", CancellationToken.None);
 
         Assert.False(result.TrialApplies);
         Assert.False(result.HasPriorInDiscipline);
@@ -171,7 +204,7 @@ public sealed class TrialEligibilityLookupTests
     public async Task FreeClass_IsNotATrial()
     {
         var result = await Build(FreeEnabled())
-            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 0, CancellationToken.None);
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 0, slotEventType: "Class", CancellationToken.None);
 
         Assert.False(result.TrialApplies);
     }
@@ -180,7 +213,7 @@ public sealed class TrialEligibilityLookupTests
     public async Task ClassWithNoDiscipline_IsNotATrial()
     {
         var result = await Build(FreeEnabled())
-            .ResolveAsync(Tenant, Client, slotDiscipline: null, slotPriceKopecks: 10_000, CancellationToken.None);
+            .ResolveAsync(Tenant, Client, slotDiscipline: null, slotPriceKopecks: 10_000, slotEventType: "Class", CancellationToken.None);
 
         Assert.False(result.TrialApplies);
     }
@@ -193,7 +226,7 @@ public sealed class TrialEligibilityLookupTests
         var discounted = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, 15000, DateTimeOffset.UtcNow);
 
         var result = await Build(discounted)
-            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 20_000, CancellationToken.None);
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 20_000, slotEventType: "Class", CancellationToken.None);
 
         Assert.True(result.TrialApplies);
         Assert.True(result.IsDiscounted);
@@ -208,7 +241,7 @@ public sealed class TrialEligibilityLookupTests
         var discounted = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, 15000, new DateTimeOffset(2026, 10, 29, 12, 0, 0, TimeSpan.Zero));
 
         var result = await Build(discounted)
-            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, CancellationToken.None);
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: "Class", CancellationToken.None);
 
         Assert.True(result.IsDiscounted);
         Assert.Equal(10_000, result.DiscountedPriceKopecks);
@@ -218,7 +251,7 @@ public sealed class TrialEligibilityLookupTests
     public async Task Newcomer_PricedClass_FreePolicy_ReportsNotDiscounted()
     {
         var result = await Build(FreeEnabled())
-            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, CancellationToken.None);
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: "Class", CancellationToken.None);
 
         Assert.False(result.IsDiscounted);
         Assert.Null(result.DiscountedPriceKopecks);
@@ -233,7 +266,7 @@ public sealed class TrialEligibilityLookupTests
                 discounted,
                 confirmedSlotIds: [new BookingSlotId(Guid.NewGuid())],
                 confirmedSlots: [SlotIn(Discipline)])
-            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, CancellationToken.None);
+            .ResolveAsync(Tenant, Client, Discipline, slotPriceKopecks: 10_000, slotEventType: "Class", CancellationToken.None);
 
         Assert.False(result.TrialApplies);
         Assert.True(result.HasPriorInDiscipline);

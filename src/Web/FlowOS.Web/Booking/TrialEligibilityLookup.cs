@@ -46,8 +46,13 @@ public sealed class TrialEligibilityLookup
     }
 
     public async Task<TrialEligibility> ResolveAsync(
-        TenantId tenantId, Guid clientId, string? slotDiscipline, long? slotPriceKopecks, CancellationToken cancellationToken)
+        TenantId tenantId, Guid clientId, string? slotDiscipline, long? slotPriceKopecks, string? slotEventType, CancellationToken cancellationToken)
     {
+        // #11190 (owner 22.11) — the trial price is for an ordinary group class (ScheduleEventType.Class) and nothing else: a Series, a Masterclass and an Individual session are always the full price.
+        // REQUIRED, no default: a caller that did not say what kind of event it is asking about must not get a trial by silence.
+        if (!IsRegularClass(slotEventType))
+            return TrialEligibility.None;
+
         // A trial only means anything on a PRICED class in a KNOWN discipline: a free class is already free,
         // and per-discipline newcomer eligibility is undefined without a discipline.
         if (slotPriceKopecks is not > 0 || string.IsNullOrEmpty(slotDiscipline))
@@ -102,6 +107,10 @@ public sealed class TrialEligibilityLookup
             IsDiscounted: trialApplies && policy.Mode == TrialPricingMode.Discounted,
             DiscountedPriceKopecks: trialApplies && policy.Mode == TrialPricingMode.Discounted ? discountedPrice : null);
     }
+
+    // The one reading of «an ordinary group class» for every caller: the lookup above and the fact each booking command reports to the domain.
+    public static bool IsRegularClass(string? eventType) =>
+        string.Equals(eventType, nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleEventType.Class), StringComparison.Ordinal);
 
     // Attendance records a person under up to TWO subjects: the platform account they are linked to, and DEC-057's
     // tenant-local surrogate keyed by their client id (a walk-in recorded before they had an account, or one who

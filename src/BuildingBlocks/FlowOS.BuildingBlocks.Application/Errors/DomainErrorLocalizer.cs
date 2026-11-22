@@ -178,6 +178,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.IcsRecurrenceUnsupported] = "Таке повторення (наприклад, щомісяця) поки не читається. Додайте заняття вручну або по одному.",
         [DomainErrorCodes.Schedule.IcsTooManyOccurrences] = "Занять у цьому періоді забагато для одного імпорту. Вкажіть коротший період.",
 
+        [DomainErrorCodes.Trial.NotEligibleForEventType] = "Пробна ціна діє лише на звичайне групове заняття, не на індивідуальне, майстер-клас чи серію.",
         [DomainErrorCodes.Booking.ClassIsFull] = "На це заняття більше немає вільних місць.",
         [DomainErrorCodes.Booking.ConsentVersionInvalid] = "Невірна версія умов або політики приватності.",
         [DomainErrorCodes.Booking.ConsentChannelInvalid] = "Невідомий спосіб, яким надано згоду.",
@@ -652,6 +653,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.IcsRecurrenceUnsupported] = "This kind of repeat (monthly, for example) is not read yet. Add the class by hand or one at a time.",
         [DomainErrorCodes.Schedule.IcsTooManyOccurrences] = "There are too many classes in this period for one import. Pick a shorter period.",
 
+        [DomainErrorCodes.Trial.NotEligibleForEventType] = "The trial price applies only to an ordinary group class, not to an individual session, a masterclass or a series.",
         [DomainErrorCodes.Booking.ClassIsFull] = "The class is full.",
         [DomainErrorCodes.Booking.ConsentVersionInvalid] = "The version of the terms or the privacy policy is not valid.",
         [DomainErrorCodes.Booking.ConsentChannelInvalid] = "The door the consent was given at is not known.",

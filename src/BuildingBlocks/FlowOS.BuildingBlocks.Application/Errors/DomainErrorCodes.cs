@@ -220,6 +220,12 @@ public static class DomainErrorCodes
         public const string PractitionerRequired = "hall_search.practitioner_required";
     }
 
+    // #11190 — the trial price is for an ordinary group class only.
+    public static class Trial
+    {
+        public const string NotEligibleForEventType = "trial.not_eligible_for_event_type";
+    }
+
     public static class Booking
     {
         public const string ClassIsFull = "booking.class_is_full";

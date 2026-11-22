@@ -244,6 +244,9 @@ public static class DomainErrorFields
         [DomainErrorCodes.SlotHosting.NotTheRequester] = Names.General,
         [DomainErrorCodes.SlotHosting.StudioNotAskable] = Names.General,
 
+        // Trial (#11190)
+        [DomainErrorCodes.Trial.NotEligibleForEventType] = Names.General,
+
         // Booking
         [DomainErrorCodes.Booking.ClassIsFull] = Names.General,
         [DomainErrorCodes.Booking.ConsentVersionInvalid] = Names.General,
