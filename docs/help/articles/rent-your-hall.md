@@ -31,7 +31,7 @@ steps:
     do: "click button[name='open-rules']"
   - title: Торкніться «Зберегти»
     text: "Запити на оренду підтверджуєте в «Розклад» → «Зали»: «Підтвердити». За автоматичного підтвердження запитів не буде."
-    selector: "button[name='rules-save']"
+    selector: "button.ar-key--main[aria-label='Зберегти']"
     route: /practitioner/venues
     do: "click button[name='open-rules']"
 ---
