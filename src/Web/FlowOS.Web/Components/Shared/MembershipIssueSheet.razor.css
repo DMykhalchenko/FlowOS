@@ -25,6 +25,31 @@
     color: var(--sumi-2);
 }
 
+.mis-kind-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+/* The hit area is 44px high (padding), the drawn size is the board's: the negative margin gives the padding back. */
+.mis-new {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -14px -6px;
+    padding-inline: 12px;
+    margin-inline-end: -12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--take-ink);
+    text-decoration: none;
+}
+
+.mis-new:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
 .mis-opt {
     display: flex;
     align-items: center;

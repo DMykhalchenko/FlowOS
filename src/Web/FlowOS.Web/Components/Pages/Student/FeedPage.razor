@@ -1414,7 +1414,7 @@
             else if (_issuingMembership)
             {
                 @* «Новий абонемент» (board MembershipIssue, #10946): a kind or «Свій варіант», the start, the payment — over the cell, a right panel from 1024 px. *@
-                <MembershipIssueSheet TenantId="@(_tenantId ?? default)" PresetClientId="_issueFor" CanTakePayment="_onlineProviderConnected" OnIssued="MembershipIssuedAsync" OnClose="ClearSelection" />
+                <MembershipIssueSheet TenantId="@(_tenantId ?? default)" PresetClientId="_issueFor" PresetPlanId="RequestedIssuePlan" CanTakePayment="_onlineProviderConnected" OnIssued="MembershipIssuedAsync" OnClose="ClearSelection" />
             }
             else if (_extendingMembership is { } extending)
             {
@@ -1530,6 +1530,10 @@
 
     [SupplyParameterFromQuery(Name = "for")]
     public Guid? RequestedIssueFor { get; set; }
+
+    // D52-X6 — the kind made through «+ Новий вид» of that sheet: the sheet opens with it chosen.
+    [SupplyParameterFromQuery(Name = "plan")]
+    public Guid? RequestedIssuePlan { get; set; }
 
     private bool _issueHonoured;
     private Guid? _issueFor;
