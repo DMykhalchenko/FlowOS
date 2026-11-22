@@ -195,7 +195,7 @@
                           Conditions="@_model.ConditionBadges"
                           Nearby="@StudentNearby"
                           CancelLine="@StudentCancelLine"
-                          GateLine="@StudentGateLine"
+                          GateLine="@(AsPage ? StudentGateLine : null)"
                           Notice="@_notice"
                           PayChoice="@PayChoice()"
                           AttendanceChoice="@AttendanceChoice()" />
@@ -2956,6 +2956,7 @@ else if (payOptions.Length == 1)
             return;
 
         var keys = new List<DockKey> { DockKey.Exit(Localizer, EventCallback.Factory.Create(this, CloseAsync)) };
+        string? gateNote = null;
 
         // A STEP owns the dock while it is open (#2494): the body carries the input, the dock carries the
         // confirm — and «Назад» leaves the step without acting, rather than a scrim you must find.
@@ -3418,7 +3419,10 @@ else if (payOptions.Length == 1)
             // why (same law as the two branches above this one — keys = the guards).
             else if (!_model.IsBookingOpen)
             {
-                // no booking key — the gate line above says why
+                // no booking key — and in its place, ONE passive line that says when booking opens (#11012, boards DetailGateClosed, DeskDetailGateClosed): the foot of the sheet on a phone, the foot
+                // of the panel from 768 px. Only for a SHEET: the page opened by a link has nothing to swipe and keeps «Назад» in the dock, so its line stays in the body (EventStudentView.GateLine).
+                if (StudentViewShown && !AsPage)
+                    gateNote = StudentGateLine;
             }
             // #6767 — an individual session has one seat and no queue (WaitlistEntry.Join refuses it): when the seat is
             // taken the row above says «Зайнято», and the key is withheld rather than offered and refused on tap.
@@ -3451,13 +3455,14 @@ else if (payOptions.Length == 1)
 
             // EventFollower (owner, 2026-10-22): the follower's dock is ONE wide «Записатися» in a sheet (opened from «Календар» / «Актуальне»), which closes by swipe or scrim; on the page
             // opened by a link there is nothing to swipe, and «Назад» stays (as on StudentCard).
-            if ((FollowerViewShown || StudentViewShown) && !AsPage && keys.Count > 1)
+            // The note takes the place of the key it explains, so «Назад» is no longer the dock's only key: the sheet closes by swipe or scrim (D52-E2), as with any other student sheet.
+            if ((FollowerViewShown || StudentViewShown) && !AsPage && (keys.Count > 1 || gateNote is not null))
                 keys.RemoveAt(0);
         }
 
         _dockToken = Dock.Enter(new DockContext(
             OnSave: EventCallback.Empty, SaveLabel: string.Empty,
-            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys, Note: gateNote));
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();
