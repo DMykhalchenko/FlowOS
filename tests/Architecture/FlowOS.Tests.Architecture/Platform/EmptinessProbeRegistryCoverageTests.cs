@@ -130,6 +130,9 @@ public sealed class EmptinessProbeRegistryCoverageTests
     {
         // #9975, DEC-139 — a module-local copy of Platform.SubjectHiding's effective level, built from its outbox event. The person's data is the source row, covered by the Platform.SubjectHiding
         // probe above; this projection holds nothing of their own and is rebuilt by replay.
+        // shortcut: ContactRequest (DEC-422, #11042) has no table yet, so there is nothing to probe — add its emptiness probe with the migration of the persistence layer and remove this line then.
+        ["FlowOS.Modules.Relationships.Domain.Aggregates.ContactRequest"] =
+            "domain only so far (layer 1 of #11042): no table exists until the persistence layer; its emptiness probe is added there",
         ["FlowOS.Modules.Practitioner.Domain.Hiding.HiddenActor"] =
             "a projection of Platform.SubjectHiding (covered there), rebuilt from the outbox log — not the person's own data",
         ["FlowOS.Modules.Scheduling.Domain.Hiding.HiddenActor"] =

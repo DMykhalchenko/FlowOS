@@ -798,6 +798,29 @@ Scope: **no marker** — a conversation has a person on one side and a person or
 
 ---
 
+## Relationships
+
+This file lists one aggregate of the module so far; the others (`StudentProfile`, `TeacherStudentEdge`, `FollowEdge`, `CollaborationRecommendation` …) are described in `invariants.md` (INV-REL-*) and `.tmp/flowos/diagrams/modules/Relationships.mmd`.
+
+### Aggregate: ContactRequest
+- Purpose: a space or a teacher asks a person who keeps their contact closed to open it («Попросити контакти», DEC-422, D52-V3, #11042).
+- Scope: platform-scoped, `IPlatformOwned` — the person asked owns it (`ActorId`). The asker is a `ContactAskerRef` (Space or Teacher, a Guid), never a `TenantId`. No tenant filter protects a read by the asker, so the Web layer proves the right to ask and to read.
+- Invariants:
+  - the same asker may not ask the same person again until 30 days after the latest decline (INV-REL-015, enforced by the handler through `EnsureMayAsk`)
+  - one open request at most per asker and person (partial unique index, persistence layer)
+  - nobody asks themselves; the reason is at most 500 characters
+  - an answer is legal only from Open; «Відкрити» needs at least one channel
+- State machine: `Open → Opened | Declined`
+- Behaviors:
+  - ask (with an optional reason)
+  - open (the person chooses the channels)
+  - decline («Не зараз»)
+  - anonymise the requester when their account is erased
+- Domain events:
+  - ContactAsked
+  - ContactAskOpened
+  - ContactAskDeclined
+
 ## Cross-Aggregate Policies
 
 - Do not share internal entity state directly across contexts.

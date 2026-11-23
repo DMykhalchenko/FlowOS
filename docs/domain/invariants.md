@@ -321,6 +321,15 @@ This is a source of truth for:
 - Notes: Enforced by the aggregate. A race between two links is refused by the row's `xmin` concurrency token.
   TRC-INDIVIDUAL-001, TRC-INTEREST-001.
 
+
+### INV-REL-015
+- Context: Relationships
+- Aggregate: ContactRequest (Relationships module, `IPlatformOwned`, DEC-422, #11042)
+- Rule: The same asker (a space or a teacher, as a pair of kind and id) may not ask the same person again until 30 days after the answer time of the latest declined request; one open request at most per asker and person. The waiting time counts over the asker, not over whoever pressed the button, so a second administrator of one space cannot step round it.
+- Severity: Medium
+- Error Code: `relationships.contact_ask_cooldown`
+- Notes: **Application-enforced**, like INV-REL-008 — a rule over several instances cannot live in one. The pure rule is `ContactRequest.EnsureMayAsk(lastDeclinedAtUtc, now)` (30 days from `WaitAfterDecline`, allowed at exactly 30 days, clock passed in); the handler that reads the latest declined row and the partial unique index of the open request arrive with the persistence layer. In-aggregate refusals on the same type: `relationships.contact_ask_self_forbidden`, `relationships.contact_ask_reason_too_long` (the trimmed reason exceeds `MaxReasonLength` = 500 — free text sent to a third party and copied into the outbox payload), `relationships.contact_ask_not_open` (an answer is legal only from Open), `relationships.contact_ask_channel_required` («Відкрити» with no channel is «Не зараз»), `relationships.contact_asker_invalid` (an empty asker id).
+
 ### INV-REL-011
 - Context: Relationships
 - Aggregate: CollaborationRecommendation (Relationships module, `IPlatformOwned`)
