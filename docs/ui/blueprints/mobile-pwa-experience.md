@@ -44,6 +44,7 @@ Define the mobile and Progressive Web App experience: how FlowOS behaves on smal
 - A service worker caches the app shell and static assets so the shell loads offline; data requests degrade gracefully — cached reads where safe, clear "you're offline" state for writes (no silent data loss).
 - The shell cache belongs to one asset version and answers only for that version: a request pinned to a different `?v=` goes to the network, so after a deploy the outgoing worker cannot hand the new build's markup the previous build's CSS/JS (#6244).
 - Tenant-owned data is never served cross-tenant from cache; the cache is scoped/cleared on tenant switch and sign-out (consistent with `data-access-patterns.md`).
+- **Cache Storage holds no user data, ever** (#3839). The one exception on the device is the opt-in snapshot of the person's own schedule of ADR-0031: an IndexedDB database written by the page (not the worker), off by default per device, keyed by actor, at most seven days and never past the session bound, deleted at sign-out, at a different actor, at a space switch and when switched off; it holds no money, no other people's data and no access links, and the band says «збережене» only while a fresh snapshot exists. Until its implementation ships (`Release.Pwa.OfflineSnapshot`) the band does not say it.
 - Mutations attempted offline are blocked with a retry-when-online affordance, not optimistically confirmed (payments/bookings must reconcile from server state).
 
 ## Push Notification Readiness
