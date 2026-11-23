@@ -491,7 +491,7 @@ function Get-CiSummary {
     }
     else { $null }
 
-    return [ordered]@{
+    $document = [ordered]@{
         schemaVersion = $script:CiSummarySchemaVersion
         generatedAt   = [datetime]::UtcNow.ToString("o")
         stage         = $Stage
@@ -512,6 +512,9 @@ function Get-CiSummary {
         steps         = @($steps)
         tests         = $tests
     }
+    # Only the nightly stage measures coverage (#11149); the field is absent, never zero, on every other run.
+    if ($script:CoverageFigure) { $document["coverage"] = $script:CoverageFigure }
+    return $document
 }
 
 # Writes the document next to the other run artifacts. Never throws: a summary that cannot be written

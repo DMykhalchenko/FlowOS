@@ -226,6 +226,17 @@ try {
         Remove-Item Env:GITHUB_SHA, Env:GITHUB_EVENT_NAME, Env:FLOWOS_CI_HEAD_SHA -ErrorAction SilentlyContinue
     }
 
+    # #11149 — coverage is the nightly's field: absent (not zero) on every other run, present with the line figure after the nightly measured it.
+    Assert-True (-not (Get-CiSummary -Stage "ci").Contains("coverage")) "a run that measured no coverage has no coverage field, not a zero"
+    try {
+        $script:CoverageFigure = [ordered]@{ line = 41.5 }
+        $nightly = Get-CiSummary -Stage "nightly"
+        Assert-True ($nightly.coverage.line -eq 41.5 -and $nightly.schemaVersion -eq 1) "the nightly's figure reaches the document under schemaVersion 1"
+    }
+    finally {
+        $script:CoverageFigure = $null
+    }
+
     $jsonPath = Join-Path $detailDir "out/ci-summary.json"
     Write-CiSummaryFile -Stage "ci" -Path $jsonPath
     $roundTrip = Get-Content -LiteralPath $jsonPath -Raw | ConvertFrom-Json
