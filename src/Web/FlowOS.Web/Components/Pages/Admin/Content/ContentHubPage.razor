@@ -1,19 +1,47 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/admin/content"
+@layout MainLayout
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Components.Shared.Settings
 @using FlowOS.Web.Settings
+@using Microsoft.AspNetCore.Components.Authorization
 @inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
-@* /admin/content is no longer a screen. Since #6954 (epic #6941) the studio's page catalogue lives in
-   the settings tree — Простір → Сторінки студії (ContentPagesSettingsBody) — not in the feed, so this
-   route survives only as a redirect carrying existing links and bookmarks there. (It redirected to the
-   «Сторінки» feed cell between #2510 and #6954; that cell is gone.)
+@* «Сторінки» of a space — its own page (D52-N17, #10622, behind Release.Menu.OwnPages; board ContentPages, DeskContentPages): the catalogue of the studio's pages with the shape of the settings category it replaces
+   (ContentPagesSettingsBody). The EDITOR is untouched (/admin/content/new, /admin/content/{id}) — a create/edit surface is a form and is not folded (page-canon §6). With the flag off this is the redirect
+   it has been since #6954, so a bookmark or an e-mail link still lands on the category. *@
 
-   The EDITOR is untouched (/admin/content/new, /admin/content/{id}) — a create/edit surface is a form,
-   and a form is not folded (page-canon §6). The catalogue only lists and links; the editor is where the
-   page lifecycle (Чернетка → Опубліковано → Архів) lives, which is why this index never had per-row
-   actions to carry across the move. *@
+@if (_ownPage)
+{
+    <PageTitle>@Localizer["Feed.GroupContent"] — FlowOS</PageTitle>
+    <MenuPageHead Title="@Localizer["Feed.GroupContent"].Value" />
+    <ContentPagesSettingsBody Studio="true" Tenant="_tenantId" />
+}
 
 @code {
-    protected override void OnInitialized() =>
-        Nav.NavigateTo($"/settings?active={SettingsTree.SpacePages}", replace: true);
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _ownPage;
+    private TenantId? _tenantId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages))
+        {
+            Nav.NavigateTo($"/settings?active={SettingsTree.SpacePages}", replace: true);
+            return;
+        }
+
+        if (AuthState is not null)
+        {
+            var user = (await AuthState).User;
+            var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
+            _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? new TenantId(g) : null;
+        }
+
+        _ownPage = true;
+    }
 }

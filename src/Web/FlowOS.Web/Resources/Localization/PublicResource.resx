@@ -9086,6 +9086,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Membership.Plans.BackMenu" xml:space="preserve">
     <value>Menu</value>
   </data>
+  <data name="Pages.OwnTitle.Teacher" xml:space="preserve">
+    <value>My pages</value>
+  </data>
   <data name="Membership.Issue.Visits.One" xml:space="preserve">
     <value>{0} visit</value>
   </data>

@@ -688,7 +688,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void MenuBoard_OwnPagesOn_ASpacesPlansLeadToItsPage_ButItsPagesStayACategory()
+    public void MenuBoard_OwnPagesOn_ASpacesPlansAndPagesLeadToTheirPages()
     {
         MenuBoardAndOwnPagesOn();
         GivenSpaceNamed("Простір Дихання");
@@ -702,7 +702,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var hrefs = cut.FindAll(".dp-all .dp-ar:not(.dp-ar--settings)").Select(a => a.GetAttribute("href")!).ToArray();
         Assert.Contains("/admin/learning-paths", hrefs);
         Assert.DoesNotContain("/settings?active=space-learning-paths", hrefs);
-        Assert.Contains("/settings?active=space-pages", hrefs);                                          // rows 1, 2, 7 wait for the owner's boards
+        Assert.Contains("/admin/content", hrefs);
+        Assert.DoesNotContain("/settings?active=space-pages", hrefs);
     }
 
     // The space's tiles (board MenuPlacesSpace); «Усе про простір» is its second level: Розклад / Люди / Гроші / Вміст (board MenuPlacesSpaceAll), then «Налаштування простору».

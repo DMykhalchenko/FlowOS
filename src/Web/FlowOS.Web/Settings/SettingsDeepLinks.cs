@@ -48,12 +48,16 @@ public static class SettingsDeepLinks
     public const string SpaceLearningPathsRoute = "/admin/learning-paths";
     public const string TeacherLearningPathsRoute = "/practitioner/learning-paths";
     public const string MyTeachersRoute = "/me/teachers";
+    public const string SpacePagesRoute = "/admin/content";
+    public const string TeacherPagesRoute = "/practitioner/content";
 
     public static string? OwnPageFor(string? active) => active?.ToLowerInvariant() switch
     {
         SettingsTree.SpaceLearningPaths => SpaceLearningPathsRoute,
         SettingsTree.LearningPaths => TeacherLearningPathsRoute,
         SettingsTree.StudentPeople => MyTeachersRoute,
+        SettingsTree.SpacePages => SpacePagesRoute,
+        SettingsTree.Pages => TeacherPagesRoute,
         SettingsTree.MembershipPlans => MembershipPlansRoute,
         _ => null,
     };
