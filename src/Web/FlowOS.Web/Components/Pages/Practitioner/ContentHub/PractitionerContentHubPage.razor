@@ -1,20 +1,35 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @page "/practitioner/content"
+@layout MainLayout
 @attribute [Authorize]
+@using FlowOS.Web.Components.Shared.Settings
 @using FlowOS.Web.Settings
 @using Microsoft.AspNetCore.Authorization
 @inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
-@* /practitioner/content is no longer a screen. Since #6954 (epic #6941) the teacher's own page catalogue
-   lives in the settings tree — Викладач → Сторінки (ContentPagesSettingsBody) — so this route survives
-   only as a redirect carrying existing links and bookmarks there. It was a standalone list page before;
-   the list logic moved into the settings body, which reads the same IPlatformContentAdminClient.
+@* «Мої сторінки» of a teacher — its own page (D52-N17, #10622, behind Release.Menu.OwnPages; board PractitionerPages, DeskPractitionerPages): her own pages with the shape of the settings category it replaces
+   (ContentPagesSettingsBody). The EDITOR is untouched (/practitioner/content/new, /{id}) — a form is not folded (page-canon §6). With the flag off this is the redirect it has been since #6954. *@
 
-   The EDITOR is untouched (/practitioner/content/new, /practitioner/content/{id}) — a create/edit surface
-   is a form, not folded (page-canon §6). Those editors' «Назад» targets this route, which now forwards to
-   the catalogue in settings. *@
+@if (_ownPage)
+{
+    <PageTitle>@Localizer["Pages.OwnTitle.Teacher"] — FlowOS</PageTitle>
+    <MenuPageHead Title="@Localizer["Pages.OwnTitle.Teacher"].Value" />
+    <ContentPagesSettingsBody Studio="false" />
+}
 
 @code {
-    protected override void OnInitialized() =>
-        Nav.NavigateTo($"/settings?active={SettingsTree.Pages}", replace: true);
+    private bool _ownPage;
+
+    protected override void OnInitialized()
+    {
+        if (!ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.MenuOwnPages))
+        {
+            Nav.NavigateTo($"/settings?active={SettingsTree.Pages}", replace: true);
+            return;
+        }
+
+        _ownPage = true;
+    }
 }

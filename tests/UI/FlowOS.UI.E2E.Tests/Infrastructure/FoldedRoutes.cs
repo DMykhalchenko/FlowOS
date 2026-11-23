@@ -24,10 +24,8 @@ public static class FoldedRoutes
         new("/admin/crm", "/me/feed?group=clients", "#2540/#2613"),
         new("/admin/schedule", "/me/feed?group=studio&view=all", "#2473/#6269"),
         new("/admin/memberships", "/me/feed?group=memberships", "#2473"),
-        // #6954 — the page catalogues moved from the feed into the settings tree (epic #6941); both
-        // content index routes are now redirects into it. («Сторінки студії» / «Сторінки».)
-        new("/admin/content", "/settings?active=space-pages", "#2473/#6954"),
-        new("/practitioner/content", "/settings?active=pages", "#6954"),
+        // /admin/content and /practitioner/content are real screens again (D52-N17, #10622): their pages are
+        // pages of their own in «Меню», not redirects into the settings tree.
 
         // Not #2473 folds — route CONSOLIDATIONS, found by the guard rather than by anyone reading the
         // suite. Listed here because the hazard is identical: the E2E suite names them, Playwright follows
