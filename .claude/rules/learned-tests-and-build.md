@@ -14,10 +14,20 @@ Scoped to tests, projects and migrations on purpose: loaded when a matching file
 
 ## Entries
 
+### A GitHub Actions job summary is not in the run log — read it from the run page
+- **Symptom:** «0 files scanned» in the job summary could not be found: `gh run view --log` grepped for `scanned`, `secret`, `files` over three runs and a history-secrets run, eight calls, and no line said it; the repo had no such string either.
+- **Cause / check:** what a step appends to `$GITHUB_STEP_SUMMARY` (the «Step timings» table of `scripts/tooling/step-timing.ps1`) is rendered on the run page and is not stdout, so the log never holds it. Open `https://github.com/<owner>/<repo>/actions/runs/<id>` in the browser and read the page text; the table row for the step showed empty counts (#11311).
+- 2026-11-24 · Tesseract
+
 ### gitleaks' own `--baseline-path` cannot be committed to a public repository
 - **Symptom:** a baseline report with `Author`, `Email`, `Message` and `Date` blanked matched nothing — `leaks found: 7` again, exit 3 (#11157).
 - **Cause / check:** gitleaks 8.18.4 compares every field of a finding, so a usable baseline carries the author's e-mail and the commit message. Keep a list of fingerprints (`commit:file:rule:line`, already in the history) and compare in the script: `./dev.ps1 history-secrets`; drop one line from `.gitleaks-history-baseline.txt` and the stage must name exactly that finding and exit 1.
 - 2026-11-23 · Brushka
+
+### A new `public bool` transition in `Payment.cs` breaks `MembershipGrantCoversEverySettlementEvent` without touching an event
+- **Symptom:** Architecture 1501/1502, `EverySettlementEvent_HasARegisteredMembershipGrantHandler` shows `PaymentRefundOwed` in the expected list after `MarkPosChargeCompletedAfterFailure` went from `void` to `bool` (#11263).
+- **Cause / check:** the guard splits the file on `\n    public void `, so a `public bool` method is not a split point and its body (with its `PaymentRefundOwed`) is read as part of the previous settlement method. Keep a new Payment transition `void` (the monobank/LiqPay mirrors are `bool` only because their handlers use the result); run the WHOLE Architecture project after any edit of `Payment.cs`.
+- 2026-11-23 · Tesseract
 
 ### A new release flag is four places, not one — `main` went red twice for it
 - **Symptom:** after #11184 (`Release.Account.SpaceContactSharing`) CI failed `ReleaseFlagOpsListTests.MirrorEqualsDeclaredFlagNames`, then flowos-ops CI failed `ReleaseFlagPassthroughGuardTests` (`stand: "prod"`); the flag table row and `appsettings.Staging.json` were done, and neither failure shows in a local Component/Architecture run.
@@ -35,7 +45,7 @@ Scoped to tests, projects and migrations on purpose: loaded when a matching file
 - 2026-08-13 … 2026-10-17 · Tesseract
 
 ### A contract change breaks test code the Web build never compiles — grep the tests first
-- **Symptom:** `FlowOS.Web.csproj` and Architecture green, CI red: (1) a test builds a changed record/DTO positionally; (2) an integration class with its own `ServiceCollection` fails «Unable to resolve service for type …» after a handler gained a dependency (`ErasePersonHandler`, #7450); (3) `main` red on five tests after a new exception subclass or default interface method (#10505/#10508).
+- **Symptom:** `FlowOS.Web.csproj` and Architecture green, CI red: (1) a test builds a changed record/DTO positionally; (2) an integration class with its own `ServiceCollection` fails «Unable to resolve service for type …» after a handler gained a dependency (`ErasePersonHandler`, #7450); (3) `main` red on five tests after a new exception subclass or default interface method (#10505/#10508); (4) `main` red on two `tests/Component` guards that read a stylesheet as TEXT after a rule moved from `@media (min-width: 1024px)` to `@container wizhost (min-width: 1164px)` (#11304 → #11305). For (4) grep the OLD query and selector in `tests` before the PR and run the WHOLE Component project, not a filter.
 - **Cause / check:** the host project does not compile `tests/**`, and a hand-built DI names dependencies where the compiler cannot see them. `grep -rn "new TypeName" src tests`; `git grep -n "AddScoped<TheHandler>" -- tests` and `new TheHandler(`, then the WHOLE integration project, not a filter. A new exception subclass breaks every `Assert.Throws<Base>` (grep `Throws.*<BaseType>` in ALL test projects; the strict build also wants the three standard constructors, RCS1194); a new default interface method makes an NSubstitute double answer empty — stub what the code now calls. Before `issue finish`: the grep, the strict non-incremental SOLUTION build, the Architecture project.
 - 2026-07-08 … 2026-11-16 · Tesseract
 
