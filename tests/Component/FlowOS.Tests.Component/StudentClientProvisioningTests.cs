@@ -85,6 +85,9 @@ public sealed class StudentClientProvisioningTests
         public Task<IReadOnlyList<StudentProfile>> GetContactOfferCandidatesAsync(int batchSize, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<StudentProfile>>([]);
 
+        public Task<IReadOnlyList<StudentProfile>> GetContactOffersDueAsync(DateTimeOffset now, int batchSize, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<StudentProfile>>([]);
+
         public Task AddAsync(StudentProfile profile, CancellationToken ct)
         {
             _store[profile.Id] = profile;

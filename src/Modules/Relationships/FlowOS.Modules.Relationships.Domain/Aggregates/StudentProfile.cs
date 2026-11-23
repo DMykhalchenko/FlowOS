@@ -34,6 +34,12 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
     // DEC-422 item 7 (D52-V4, D52-X7b): the one-time offer to show the contact to the person's teachers. null = never offered; the state never goes back, so a person is asked ONCE.
     public ContactOfferState? ContactOffer { get; private set; }
 
+    // D52-X7c (owner, 2026-11-23): an offer nobody answers lapses after thirty days and counts as declined — it is never made again, and its row does not stand in «Потребує дії» for good.
+    public static readonly TimeSpan ContactOfferExpiresAfter = TimeSpan.FromDays(30);
+
+    // When the offer was made: what the thirty days are counted from. null until it is.
+    public DateTimeOffset? ContactOfferedAtUtc { get; private set; }
+
     // The DEC-391 migration moment: a profile created before it was given no choice when it was made (item 7 of DEC-422).
     public static readonly DateTimeOffset ContactOfferCutoffUtc = new(2026, 11, 1, 7, 20, 15, TimeSpan.Zero);
 
@@ -184,8 +190,21 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
             return false;
 
         ContactOffer = ContactOfferState.Pending;
+        ContactOfferedAtUtc = now;
         AddDomainEvent(new StudentContactOfferMade(ActorId, Id, now));
         return true;
+    }
+
+    // The sweep asks this; the aggregate does not expire itself.
+    public bool IsContactOfferDue(DateTimeOffset now) =>
+        ContactOffer == ContactOfferState.Pending && ContactOfferedAtUtc is { } offered && now >= offered + ContactOfferExpiresAfter;
+
+    // Nobody answered in ContactOfferExpiresAfter: it counts as «Не зараз» — the state is Declined, so the offer is never made again — but the event says it lapsed, so the row closes as lapsed and not as put off by the person.
+    public void ExpireContactOffer(DateTimeOffset now)
+    {
+        EnsureOfferPending();
+        ContactOffer = ContactOfferState.Declined;
+        AddDomainEvent(new StudentContactOfferExpired(ActorId, Id, now));
     }
 
     // «Не зараз»: never asks again.

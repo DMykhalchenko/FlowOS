@@ -34,6 +34,37 @@ public sealed class OfferContactOnceHandler
     }
 }
 
+// Internal sweep: the offers nobody answered in thirty days lapse and count as declined (D52-X7c).
+public sealed record ExpireContactOffersCommand(DateTimeOffset Now, int BatchSize = ExpireContactOffersCommand.DefaultBatchSize)
+{
+    public const int DefaultBatchSize = 200;
+}
+
+public sealed class ExpireContactOffersHandler
+{
+    private readonly IStudentProfileRepository _profiles;
+
+    public ExpireContactOffersHandler(IStudentProfileRepository profiles) => _profiles = profiles;
+
+    // Returns how many offers lapsed this call. One save for the batch: the events reach the outbox in the same commit as the state.
+    public async Task<int> HandleAsync(ExpireContactOffersCommand command, CancellationToken cancellationToken)
+    {
+        var due = await _profiles.GetContactOffersDueAsync(command.Now, command.BatchSize, cancellationToken).ConfigureAwait(false);
+
+        var expired = 0;
+        foreach (var profile in due.Where(p => p.IsContactOfferDue(command.Now)))
+        {
+            profile.ExpireContactOffer(command.Now);
+            expired++;
+        }
+
+        if (expired > 0)
+            await _profiles.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return expired;
+    }
+}
+
 public sealed record DeclineContactOfferCommand(PlatformActorId ActorId);
 
 public sealed record AcceptContactOfferCommand(PlatformActorId ActorId, bool Phone, bool Email);

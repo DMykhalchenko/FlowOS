@@ -26,6 +26,9 @@ internal sealed class FakeStudentProfileRepository : IStudentProfileRepository
     public Task<IReadOnlyList<StudentProfile>> GetContactOfferCandidatesAsync(int batchSize, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<StudentProfile>>([.. _store.Values.Where(p => p.ContactOffer is null).Take(batchSize)]);
 
+    public Task<IReadOnlyList<StudentProfile>> GetContactOffersDueAsync(DateTimeOffset now, int batchSize, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<StudentProfile>>([.. _store.Values.Where(p => p.IsContactOfferDue(now)).Take(batchSize)]);
+
     public Task AddAsync(StudentProfile profile, CancellationToken ct)
     {
         _store[profile.Id] = profile;

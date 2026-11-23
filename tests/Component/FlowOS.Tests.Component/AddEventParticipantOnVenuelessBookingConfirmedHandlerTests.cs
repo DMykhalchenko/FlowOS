@@ -185,6 +185,9 @@ public sealed class AddEventParticipantOnVenuelessBookingConfirmedHandlerTests
         public Task<IReadOnlyList<StudentProfile>> GetContactOfferCandidatesAsync(int batchSize, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<StudentProfile>>([]);
 
+        public Task<IReadOnlyList<StudentProfile>> GetContactOffersDueAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StudentProfile>>([]);
+
         public Task AddAsync(StudentProfile profile, CancellationToken cancellationToken)
         {
             Added.Add(profile);

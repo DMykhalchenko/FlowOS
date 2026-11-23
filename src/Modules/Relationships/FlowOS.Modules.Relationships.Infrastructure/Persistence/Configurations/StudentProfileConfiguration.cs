@@ -69,6 +69,7 @@ internal sealed class StudentProfileConfiguration : IEntityTypeConfiguration<Stu
          .HasConversion<string>()
          .HasMaxLength(16)
          .HasColumnName("contact_offer");
+        b.Property(p => p.ContactOfferedAtUtc).HasColumnName("contact_offered_at");
 
         b.HasIndex(nameof(StudentProfile.ActorId))
          .IsUnique()

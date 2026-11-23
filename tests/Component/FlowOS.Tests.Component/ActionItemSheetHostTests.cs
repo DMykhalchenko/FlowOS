@@ -58,8 +58,21 @@ public sealed class ActionItemSheetHostTests : FlowOSTestContext
 
         Assert.Equal(ActionItemSheetKind.ContactOffer, ActionItemSheets.KindOf(row));
         Assert.True(row.IsControl);
-        Assert.Equal("Actual.Actions.Verb.Open", ActionItemPresentation.VerbKey(row.Item));
+        Assert.Equal("Actual.Actions.Verb.Show", ActionItemPresentation.VerbKey(row.Item));
         Assert.Equal("phone", ActionItemPresentation.Icon(row.Item.Type));
+    }
+
+    // D52-X7c (board ActualContact): the two contact rows read «контакти відкрито» once opened and «відкладено» once the person put them off — and «час минув» once it lapsed.
+    [Theory]
+    [InlineData(ActionItemType.ContactAsk)]
+    [InlineData(ActionItemType.ContactOffer)]
+    public void TheContactRows_ReadOpened_PutOff_OrLapsed_InThePastTense(ActionItemType type)
+    {
+        var item = Row(type, ActionItemSubjectKind.ContactRequest).Item;
+
+        Assert.Equal("MyNotifications.Action.DoneContactOpened", ActionItemPresentation.DoneKey(item with { Status = ActionItemStatus.Done }));
+        Assert.Equal("MyNotifications.Action.DoneContactDeferred", ActionItemPresentation.DoneKey(item with { Status = ActionItemStatus.Expired, ClosedBy = ActionItemClosedBy.Person }));
+        Assert.Equal("MyNotifications.Action.DoneExpired", ActionItemPresentation.DoneKey(item with { Status = ActionItemStatus.Expired, ClosedBy = ActionItemClosedBy.Event }));
     }
 
     // Bug #10301 — a refund owed after a cancelled class resolves to a slot through its payment's booking, and used to open that (cancelled) class, which has no refund on it.

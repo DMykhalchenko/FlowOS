@@ -4425,7 +4425,16 @@ Email: {Email}
     <value>Цієї пропозиції вже немає.</value>
   </data>
   <data name="Actual.Actions.ContactOffer" xml:space="preserve">
-    <value>Ваші контакти закриті</value>
+    <value>Викладачі не бачать ваших контактів</value>
+  </data>
+  <data name="Actual.Actions.Verb.Show" xml:space="preserve">
+    <value>Показати</value>
+  </data>
+  <data name="MyNotifications.Action.DoneContactOpened" xml:space="preserve">
+    <value>контакти відкрито</value>
+  </data>
+  <data name="MyNotifications.Action.DoneContactDeferred" xml:space="preserve">
+    <value>відкладено</value>
   </data>
   <data name="MyStudentCard.Call" xml:space="preserve">
     <value>Подзвонити</value>

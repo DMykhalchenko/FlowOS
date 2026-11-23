@@ -4452,7 +4452,16 @@ Submitted: {SubmittedAt}</value>
     <value>This offer is no longer there.</value>
   </data>
   <data name="Actual.Actions.ContactOffer" xml:space="preserve">
-    <value>Your contact is closed</value>
+    <value>Teachers cannot see your contact</value>
+  </data>
+  <data name="Actual.Actions.Verb.Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="MyNotifications.Action.DoneContactOpened" xml:space="preserve">
+    <value>contacts opened</value>
+  </data>
+  <data name="MyNotifications.Action.DoneContactDeferred" xml:space="preserve">
+    <value>put off</value>
   </data>
   <data name="MyStudentCard.Call" xml:space="preserve">
     <value>Call</value>
