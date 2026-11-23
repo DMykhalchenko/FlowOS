@@ -13,6 +13,12 @@
   <PropertyGroup>
     <VersionPrefix Condition="Exists('$(MSBuildThisFileDirectory)VERSION')">$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)VERSION').Trim())</VersionPrefix>
   </PropertyGroup>
+  <!-- #11150 — the target framework is written ONCE, here, and every project inherits it: a canary on the next .NET is
+       `-p:FlowOsTfm=net11.0`, one switch instead of 135 edits. The default is what the SDK pinned in global.json builds. -->
+  <PropertyGroup>
+    <FlowOsTfm Condition="'$(FlowOsTfm)' == ''">net10.0</FlowOsTfm>
+    <TargetFramework>$(FlowOsTfm)</TargetFramework>
+  </PropertyGroup>
   <PropertyGroup>
     <Nullable>enable</Nullable>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
