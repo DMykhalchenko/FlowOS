@@ -98,6 +98,7 @@ else
     @if (_sheet is Sheet.Detail or Sheet.Channel && _status is { IsConnected: true })
     {
         <FlowSheet CssClass="tsb-sheet" Label="@Localizer["TelegramSettings.ChannelName"]" OnClose="CloseSheet">
+          <div class="tsb-panel">
             @if (_sheet == Sheet.Detail)
             {
                 <h2 class="tsb-sheet-title">@Localizer["TelegramSettings.ChannelName"]</h2>
@@ -168,8 +169,9 @@ else
                 }
                 @SheetMessage
             }
-            @* From 1024 px the sheet is the right-hand panel and the shared dock is not drawn; the keys are the foot of this panel (board DeskIntegrationsTelegramOn, D52-K19, #11183 — an EnterOver sheet brings its own). *@
+            @* From 1024 px the sheet is the right-hand panel and the shared dock is not drawn; the keys are the foot of this panel, at its bottom edge (board DeskIntegrationsTelegramOn, D52-K19, #11183 — an EnterOver sheet brings its own). *@
             <FlowPanelActions />
+          </div>
         </FlowSheet>
     }
 
