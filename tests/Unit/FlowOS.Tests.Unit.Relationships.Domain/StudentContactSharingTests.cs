@@ -166,7 +166,7 @@ public sealed class StudentContactSharingTests
 
         var before = await read.HandleAsync(new GetStudentContactForSpaceQuery(student), CancellationToken.None);
         await new SetStudentContactSharingHandler(profiles).HandleAsync(
-            new SetStudentContactSharingCommand(student, TeacherContactDisclosureKind.Phone, false, WithSpaces: true), CancellationToken.None);
+            new SetStudentContactSharingCommand(student, TeacherContactDisclosureKind.Phone, false, ContactAudience.Spaces), CancellationToken.None);
         var after = await read.HandleAsync(new GetStudentContactForSpaceQuery(student), CancellationToken.None);
 
         Assert.True(before.Phone);

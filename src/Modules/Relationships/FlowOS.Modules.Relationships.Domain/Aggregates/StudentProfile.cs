@@ -31,6 +31,12 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
     public bool ShareContactPhoneWithSpaces { get; private set; }
     public bool ShareContactEmailWithSpaces { get; private set; }
 
+    // DEC-422 item 7 (D52-V4, D52-X7b): the one-time offer to show the contact to the person's teachers. null = never offered; the state never goes back, so a person is asked ONCE.
+    public ContactOfferState? ContactOffer { get; private set; }
+
+    // The DEC-391 migration moment: a profile created before it was given no choice when it was made (item 7 of DEC-422).
+    public static readonly DateTimeOffset ContactOfferCutoffUtc = new(2026, 11, 1, 7, 20, 15, TimeSpan.Zero);
+
     // Source for derived practice-time ("практикує N років") on the hero — set once at creation.
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
@@ -143,6 +149,70 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
 
         if (changed)
             AddDomainEvent(new StudentContactSharingSet(ActorId, Id, channel, shared, now));
+    }
+
+    // D52-X7b: one switch per channel AND audience. Writes only the SPACES' flag of the channel; the teachers' flag stays as it is. Raises the event only when the stored value changes.
+    public void SetContactSharedWithSpaces(TeacherContactDisclosureKind channel, bool shared, DateTimeOffset now)
+    {
+        bool changed;
+        switch (channel)
+        {
+            case TeacherContactDisclosureKind.Phone:
+                changed = ShareContactPhoneWithSpaces != shared;
+                ShareContactPhoneWithSpaces = shared;
+                break;
+            case TeacherContactDisclosureKind.Email:
+                changed = ShareContactEmailWithSpaces != shared;
+                ShareContactEmailWithSpaces = shared;
+                break;
+            default:
+                throw new InvalidOperationException("student.teacher_contact_kind_invalid");
+        }
+
+        if (changed)
+            AddDomainEvent(new StudentContactSharingSet(ActorId, Id, channel, shared, now, ForSpaces: true));
+    }
+
+    // Who the offer is for (D52-X7b): an active profile created before the DEC-391 migration whose channels FOR TEACHERS are both closed, and that was never offered. The spaces' flags are NOT part of it.
+    public bool IsEligibleForContactOffer =>
+        ContactOffer is null && Status == StudentStatus.Active && CreatedAtUtc < ContactOfferCutoffUtc && !ShareContactPhone && !ShareContactEmail;
+
+    // «Once per account»: does nothing (false) unless the person was never offered and is eligible. The sweep calls it for every candidate and the aggregate decides.
+    public bool OfferContactOnce(DateTimeOffset now)
+    {
+        if (!IsEligibleForContactOffer)
+            return false;
+
+        ContactOffer = ContactOfferState.Pending;
+        AddDomainEvent(new StudentContactOfferMade(ActorId, Id, now));
+        return true;
+    }
+
+    // «Не зараз»: never asks again.
+    public void DeclineContactOffer(DateTimeOffset now)
+    {
+        EnsureOfferPending();
+        ContactOffer = ContactOfferState.Declined;
+        AddDomainEvent(new StudentContactOfferDeclined(ActorId, Id, now));
+    }
+
+    // «Показати»: turns on the chosen channels FOR TEACHERS ONLY — the spaces' switches are not touched (D52-X7b). At least one channel: opening nothing is «Не зараз».
+    public void AcceptContactOffer(bool phone, bool email, DateTimeOffset now)
+    {
+        EnsureOfferPending();
+        if (!phone && !email)
+            throw new InvalidOperationException("relationships.contact_ask_channel_required");
+
+        if (phone) ShareContactPhone = true;
+        if (email) ShareContactEmail = true;
+        ContactOffer = ContactOfferState.Opened;
+        AddDomainEvent(new StudentContactOfferOpened(ActorId, Id, phone, email, now));
+    }
+
+    private void EnsureOfferPending()
+    {
+        if (ContactOffer != ContactOfferState.Pending)
+            throw new InvalidOperationException("relationships.contact_offer_not_pending");
     }
 
     public void Suspend(string reasonCode)

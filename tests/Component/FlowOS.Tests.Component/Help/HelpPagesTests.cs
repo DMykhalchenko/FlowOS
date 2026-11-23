@@ -47,14 +47,45 @@ public sealed class HelpPagesTests : FlowOSTestContext
         var teaching = cut.FindAll(".hi-group").Single(g => g.QuerySelector(".hf-group")!.TextContent.Contains("ВИКЛАДАННЯ", StringComparison.OrdinalIgnoreCase));
 
         Assert.Equal(3, teaching.QuerySelectorAll("a.hf-link").Length);
-        Assert.Equal("Усі 4 ›", teaching.QuerySelector("button.hi-all")!.TextContent.Trim());
-        Assert.Empty(cut.FindAll(".hi-group").Single(g => g.QuerySelector(".hf-group")!.TextContent.Contains("НАВЧАННЯ", StringComparison.OrdinalIgnoreCase)).QuerySelectorAll("button.hi-all"));
+        Assert.Equal("Усі " + Services.GetRequiredService<IHelpCatalogue>().OfRole(HelpRole.Teaching).Count + " ›", teaching.QuerySelector("button.hi-all")!.TextContent.Trim());
+        var learning = cut.FindAll(".hi-group").Single(g => g.QuerySelector(".hf-group")!.TextContent.Contains("НАВЧАННЯ", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(3, learning.QuerySelectorAll("a.hf-link").Length);
+        Assert.Equal("Усі " + Services.GetRequiredService<IHelpCatalogue>().OfRole(HelpRole.Learning).Count + " ›", learning.QuerySelector("button.hi-all")!.TextContent.Trim());
 
-        cut.Find("button.hi-all").Click();
+        teaching.QuerySelector("button.hi-all")!.Click();
 
         var opened = cut.FindAll(".hi-group").Single(g => g.QuerySelector(".hf-group")!.TextContent.Contains("ВИКЛАДАННЯ", StringComparison.OrdinalIgnoreCase));
         Assert.Equal(4, opened.QuerySelectorAll("a.hf-link").Length);
         Assert.Empty(opened.QuerySelectorAll("button.hi-all"));
+    }
+
+    // The branch the real catalogue no longer reaches (every role has more than three articles): a role with three or fewer shows them all and no «Усі N».
+    [Fact]
+    public void Index_ARoleWithThreeArticlesOrFewer_ShowsThemAll_AndNoButton()
+    {
+        HelpArticle Article(string slug) => new(slug, "Стаття " + slug, HelpRole.Learning, "Розділ", "/me/feed", 1, new DateOnly(2026, 11, 23), [], [new HelpStep(1, "Крок", "Текст", "body", "/me/feed")], string.Empty);
+        Services.AddSingleton<IHelpCatalogue>(new FixedCatalogue([Article("a"), Article("b"), Article("c")]));
+
+        var cut = Render<HelpIndexPage>();
+
+        var learning = cut.FindAll(".hi-group").Single(g => g.QuerySelector(".hf-group")!.TextContent.Contains("НАВЧАННЯ", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(3, learning.QuerySelectorAll("a.hf-link").Length);
+        Assert.Empty(learning.QuerySelectorAll("button.hi-all"));
+    }
+
+    private sealed class FixedCatalogue(IReadOnlyList<HelpArticle> all) : IHelpCatalogue
+    {
+        public IReadOnlyList<HelpArticle> All => all;
+
+        public IReadOnlyList<string> Failed => [];
+
+        public HelpArticle? Find(string slug) => all.FirstOrDefault(x => x.Slug == slug);
+
+        public IReadOnlyList<HelpArticle> OfRole(HelpRole role) => [.. all.Where(x => x.Role == role)];
+
+        public HelpArticle? ForRoute(string path) => null;
+
+        public IReadOnlyList<HelpArticle> Search(string query) => string.IsNullOrWhiteSpace(query) ? all : [];
     }
 
     [Fact]

@@ -34,6 +34,7 @@ MarkNotificationsReadByRecipientHandler	person-addressed
 AdvanceConversionLeadHandler	platform-scope
 CaptureConversionLeadHandler	platform-scope
 CollectExpiredDataExportArchivesHandler	platform-scope
+OfferContactOnceHandler	platform-scope
 ConsumeDataExportLinkHandler	platform-scope
 CountOpenFeedbackSubmissionsQueryHandler	platform-scope
 FailStalledDataExportPackagesHandler	platform-scope

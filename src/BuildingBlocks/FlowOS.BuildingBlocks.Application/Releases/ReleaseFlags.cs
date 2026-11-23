@@ -256,7 +256,15 @@ public static class ReleaseFlags
         name: "Release.Account.SpaceContactSharing",
         owner: "DMykhalchenko",
         removalDeadline: new DateOnly(2027, 2, 28),
-        purpose: "The «Показувати викладачам і просторам» switch and the space reading the shared contact (D52-V1, #11042). Also «Попросити контакти» for the asker (D52-V3, DEC-422). Dark until staging shows a space card reading the contact; then the flag goes.");
+        purpose: "The two switches «Бачать викладачі» / «Бачать простори» and the space reading the shared contact (D52-V1, D52-X7b, #11042). Also «Попросити контакти» for the asker (D52-V3, DEC-422). Dark until staging shows a space card reading the contact; then the flag goes.");
+
+    /// <summary>DEC-422 item 7 (D52-V4, D52-X7b, #11042): the ONE-TIME offer to a person who closed their contact to teachers before the DEC-391 migration («Викладачі не бачать ваших контактів · Показати»). It puts a row into the
+    /// «Потребує дії» of every such old account (27 on production when measured, 2026-11-23), so it merges dark and the sweep does nothing while it is off; on at staging for the live check, on in production by the owner's word.</summary>
+    public static readonly ReleaseFlag AccountContactOfferOnce = new(
+        name: "Release.Account.ContactOfferOnce",
+        owner: "DMykhalchenko",
+        removalDeadline: new DateOnly(2027, 2, 28),
+        purpose: "The one-time offer to show the contact to the teachers (D52-V4, DEC-422): the sweep, the row in «Потребує дії» and its sheet. Dark until staging shows the row for an old closed profile; then the flag goes.");
 
     /// <summary>The space's Google Business Profile (#10258, google-integration-v2.md G4): connect it in «Інтеграції», then take the name, address and phone into the space page and point the
     /// profile's booking link at the space's page. Dark because the Business Profile API has zero quota until Google approves the access request, so a connected profile cannot yet be read; and
@@ -312,5 +320,5 @@ public static class ReleaseFlags
         removalDeadline: new DateOnly(2027, 3, 31),
         purpose: "The leader's «Конфіденційне заняття» switch (#7673, D49-D12). Dark in production until the privacy-policy paragraph (D52-X10 Q7) is through the lawyer; then the flag goes.");
 
-    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass];
+    public static readonly IReadOnlyList<ReleaseFlag> All = [ReleaseNotifications, BookingEmbedWidget, SchedulingEventWizard, SchedulingEventWizardSelf, SchedulingClassPlaceItem, AttendanceWalkInUnmarkedItem, SchedulingMinBookingsCancel, AttendanceStudioLessOccurrence, AttendanceSealedRosterCorrection, LeasingFindHall, FeedClassRow, NotificationsClassTermsChanged, ShellDesktopRail, ShellMenuBoard, MenuOwnPages, PlatformOperatorPro, CalendarMyRequests, BookingRouteByOwner, FeedSoonBanner, AccountTelegramSignIn, LandingDirections, ClassesCatalogue, AccountReviewAccount, AccountSpaceContactSharing, IntegrationsGoogleBusinessProfile, IntegrationsGoogleMeetLink, IntegrationsPowerSchedule, IntegrationsZoom, IntegrationsAirAlarmSource, SchedulingConfidentialClass, AccountContactOfferOnce];
 }

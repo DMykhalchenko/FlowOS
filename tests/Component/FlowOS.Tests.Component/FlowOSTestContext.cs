@@ -485,6 +485,7 @@ public abstract class FlowOSTestContext : BunitContext
         // D52-V3: nobody has asked anyone for contacts by default (state None); a test that needs a request registers its own.
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Relationships.IContactAskClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Relationships.IContactAskAnswerClient>());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Relationships.IContactOfferClient>());
         // D52-V2: no «хто побачить ваш телефон» line by default; a test that needs one registers its own.
         var bookingContact = NSubstitute.Substitute.For<FlowOS.Web.Student.IBookingContactClient>();
         NSubstitute.SubstituteExtensions.Returns(

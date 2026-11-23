@@ -11,4 +11,6 @@ public sealed record StudentContactSharingSet(
     StudentProfileId ProfileId,
     TeacherContactDisclosureKind Channel,
     bool Shared,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt,
+    // D52-X7b: true when the SPACES' flag of the channel changed, not the teachers'.
+    bool ForSpaces = false);
