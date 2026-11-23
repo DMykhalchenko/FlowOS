@@ -176,7 +176,7 @@
     // «+ Додати інструктора» in the sheet «Хто веде»: the page owns the quick-add sheet and the tenant, so this only asks. No delegate = no such key in the sheet.
     [Parameter] public EventCallback OnAddInstructor { get; set; }
 
-    private bool TrialPolicyApplies => (StudioTrialPolicy || StudioTrialStart.IsOn(StudioTrial)) && !Model.IsPersonal && Model.Price > 0;
+    private bool TrialPolicyApplies => Model.TrialPriceApplies && (StudioTrialPolicy || StudioTrialStart.IsOn(StudioTrial)) && !Model.IsPersonal && Model.Price > 0;
 
     // #9410 — the fact line says what the studio's policy really is: free, or a discounted price (never above the class's own, #9042).
     private string TrialPolicyLine =>

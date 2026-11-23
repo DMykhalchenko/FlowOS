@@ -181,6 +181,24 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
         Assert.Equal(2, cut.FindAll(".wzo-err").Count);
     }
 
+    // #11235 (owner 2026-11-22, #11190) — the fact line is for an ordinary class only: an individual and a masterclass, though priced under an active policy, carry no line. The class is the positive half of the same test.
+    [Theory]
+    [InlineData(EventType.Class, true)]
+    [InlineData(EventType.Individual, false)]
+    [InlineData(EventType.Masterclass, false)]
+    public void TheTrialFact_IsShownForAnOrdinaryClassOnly(EventType type, bool expected)
+    {
+        _model.Price = 350;
+        _model.Type = type;
+
+        var cut = Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.Instructors, OneTeacher)
+            .Add(x => x.StudioTrialPolicy, true));
+
+        Assert.Equal(expected, cut.FindAll(".wzo-fact").Count == 1);
+    }
+
     // «Перше заняття безкоштовне» is a studio policy shown as a FACT line, not a switch (owner 2026-10-20). Drawn only while the policy is on AND the class has a
     // price (a trial is a discount on a priced class, #5010). The positive case is in the same test as the absences, so a missing selector cannot pass them.
     [Theory]

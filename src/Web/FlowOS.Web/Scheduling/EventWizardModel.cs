@@ -264,6 +264,10 @@ public sealed class EventWizardModel
     // «Індивідуальне» is a one-on-one class: exactly one seat, and step 4 hides the «Місць» control for it (owner Q5).
     public bool IsIndividual => Type == EventType.Individual;
 
+    // #11235 (owner 2026-11-22, #11190) — the trial price is for an ordinary group class and nothing else: not an individual, not a masterclass, not a series (several days chosen now, or a class that already belongs to one:
+    // a series slot is read back as a Class, the wizard locks its type, so only InSeries tells it apart). What the wizard shows about a trial must ask this, as the booking does.
+    public bool TrialPriceApplies => Type == EventType.Class && !IsSeries && !InSeries;
+
     // Step 4 «Хто й скільки». The teacher «Веде», the seats and the price; the memberships, the trial/queue switches and the
     // person/space payment blocks arrive in later slices. Seats default to the chosen hall's capacity (set by the host and
     // capped by the stepper); price is in UAH wall value — 0 is a free class, converted to kopecks at save (S5).
