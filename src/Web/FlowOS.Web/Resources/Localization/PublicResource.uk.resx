@@ -7872,6 +7872,9 @@
   <data name="Home.DirAud9" xml:space="preserve">
     <value>Після поранень</value>
   </data>
+  <data name="Home.Dir2NoteOpen" xml:space="preserve">
+    <value>веде фахівець; учасників бачить лише ведучий</value>
+  </data>
   <data name="Home.DirAudSoon" xml:space="preserve">
     <value>пунктир — незабаром</value>
   </data>

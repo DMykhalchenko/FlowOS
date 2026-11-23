@@ -279,7 +279,7 @@ public sealed class CreateScheduleSlotHandler
         slot.SetMinBookingsRule(command.MinBookings);
         if (command.Confidential)
             slot.SetConfidential(true, leaderOwnsTheData: slot.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings: false);
-        ConfidentialDefaultStamp.Apply(slot, _confidentialDefaults);
+        await ConfidentialDefaultStamp.ApplyAsync(slot, _confidentialDefaults, cancellationToken).ConfigureAwait(false);
 
         if (command.OpenForBooking)
             slot.OpenBooking();

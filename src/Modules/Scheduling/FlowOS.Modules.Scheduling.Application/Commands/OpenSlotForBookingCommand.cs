@@ -77,7 +77,7 @@ public sealed class OpenSlotForBookingHandler
         }
 
         // D52-X10b — a draft was born without the stamp (no taxonomy in the draft path), and it is booked from this moment.
-        ConfidentialDefaultStamp.Apply(slot, _confidentialDefaults);
+        await ConfidentialDefaultStamp.ApplyAsync(slot, _confidentialDefaults, cancellationToken).ConfigureAwait(false);
         slot.OpenBooking(hallCapacity: hallCapacity, location: hallName);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

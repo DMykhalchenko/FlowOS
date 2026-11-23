@@ -2,6 +2,9 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -24,30 +27,70 @@ public sealed class ConfidentialClassDefaultsTests
             [new("Art Therapy", "Wood", "Art Therapy", Confidential: true), new("Hatha", "Wood", "Hatha")];
     }
 
-    private static ConfidentialClassDefaults Defaults(bool flagOn) =>
-        new(new Taxonomy(), flagOn ? new OnlyReleaseFlagGate(ReleaseFlags.SchedulingConfidentialClass) : new OnlyReleaseFlagGate());
+    private static readonly PlatformActorId Leader = PlatformActorId.New();
+
+    private sealed class Profiles(params string[] audiences) : IPractitionerProfileRepository
+    {
+        public Task<PractitionerProfile?> FindByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        {
+            if (audiences.Length == 0)
+                return Task.FromResult<PractitionerProfile?>(null);
+
+            var profile = PractitionerProfile.Create(actorId, "Olena");
+            profile.SetAudiences(audiences, Start, allowSensitive: true);
+            return Task.FromResult<PractitionerProfile?>(profile);
+        }
+
+        public Task<PractitionerProfile?> FindAsync(PractitionerProfileId id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PractitionerProfile?> FindBySlugAsync(PractitionerSlug slug, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(string disciplineName, int skip, int take, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> SearchAsync(IReadOnlyList<string>? disciplineNames, string? elementCluster, int skip, int take, CancellationToken cancellationToken, IReadOnlyList<PractitionerProfileId>? profileIdAllowList = null, string? nameContains = null) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> GetByActorIdsAsync(IReadOnlyList<PlatformActorId> actorIds, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PublicPractitionerRef>> ListPublicProfilesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task AddAsync(PractitionerProfile profile, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    private static ConfidentialClassDefaults Defaults(bool flagOn, params string[] audiences) =>
+        new(new Taxonomy(), flagOn ? new OnlyReleaseFlagGate(ReleaseFlags.SchedulingConfidentialClass) : new OnlyReleaseFlagGate(), new Profiles(audiences));
 
     private static ScheduleSlot Slot(string discipline, SlotOwner owner) => ScheduleSlot.CreateHistoricalFixture(
         Hall, discipline, new TimeRange(Start, Start.AddHours(1)), 10, discipline, HallId.New(), ownedBy: owner);
 
+    private static Task<bool> For(ConfidentialClassDefaults defaults, string? discipline) => defaults.ForClassAsync(discipline, Leader.Value, CancellationToken.None);
+
     [Fact]
-    public void ADisciplineThatIsConfidential_IsConfidentialByDefault_OnlyWhileTheFlagIsOn()
+    public async Task ADisciplineThatIsConfidential_IsConfidentialByDefault_OnlyWhileTheFlagIsOn()
     {
-        Assert.True(Defaults(flagOn: true).ForDiscipline("Art Therapy"));
-        Assert.True(Defaults(flagOn: true).ForDiscipline("  art therapy "));
-        Assert.False(Defaults(flagOn: false).ForDiscipline("Art Therapy"));
-        Assert.False(Defaults(flagOn: true).ForDiscipline("Hatha"));
-        Assert.False(Defaults(flagOn: true).ForDiscipline(null));
+        Assert.True(await For(Defaults(flagOn: true), "Art Therapy"));
+        Assert.True(await For(Defaults(flagOn: true), "  art therapy "));
+        Assert.False(await For(Defaults(flagOn: false), "Art Therapy"));
+        Assert.False(await For(Defaults(flagOn: true), "Hatha"));
+        Assert.False(await For(Defaults(flagOn: true), null));
+    }
+
+    // D52-X10 Q1 — the leader who declares veterans, military families, displaced or pregnant has confidential classes whatever the discipline; «Після поранень» and the neutral ones do not.
+    [Theory]
+    [InlineData("audience.veterans", true)]
+    [InlineData("audience.military-families", true)]
+    [InlineData("audience.displaced", true)]
+    [InlineData("audience.pregnant", true)]
+    [InlineData("audience.post-injury", false)]
+    [InlineData("audience.children", false)]
+    public async Task ALeadersAudience_MakesTheirClassesConfidentialByDefault_OnlyForTheOnesTheOwnerNamed(string audience, bool expected)
+    {
+        Assert.Equal(expected, await For(Defaults(flagOn: true, audience), "Hatha"));
+        Assert.False(await For(Defaults(flagOn: false, audience), "Hatha"));
     }
 
     [Fact]
-    public void TheStamp_IsWrittenWhereTheLeaderOwnsTheData_AndNotOnASpacesOwnClass()
+    public async Task TheStamp_IsWrittenWhereTheLeaderOwnsTheData_AndNotOnASpacesOwnClass()
     {
         var leaders = Slot("Art Therapy", SlotOwner.Practitioner(PlatformActorId.New()));
         var spaces = Slot("Art Therapy", SlotOwner.Studio(Hall));
 
-        ConfidentialDefaultStamp.Apply(leaders, Defaults(flagOn: true));
-        ConfidentialDefaultStamp.Apply(spaces, Defaults(flagOn: true));
+        await ConfidentialDefaultStamp.ApplyAsync(leaders, Defaults(flagOn: true), CancellationToken.None);
+        await ConfidentialDefaultStamp.ApplyAsync(spaces, Defaults(flagOn: true), CancellationToken.None);
 
         Assert.True(leaders.ConfidentialByDefault);
         Assert.True(leaders.IsConfidential);
@@ -56,31 +99,31 @@ public sealed class ConfidentialClassDefaultsTests
     }
 
     [Fact]
-    public void WithTheFlagOffOrNoPort_NothingIsStamped()
+    public async Task WithTheFlagOffOrNoPort_NothingIsStamped()
     {
         var off = Slot("Art Therapy", SlotOwner.Practitioner(PlatformActorId.New()));
         var noPort = Slot("Art Therapy", SlotOwner.Practitioner(PlatformActorId.New()));
 
-        ConfidentialDefaultStamp.Apply(off, Defaults(flagOn: false));
-        ConfidentialDefaultStamp.Apply(noPort, null);
+        await ConfidentialDefaultStamp.ApplyAsync(off, Defaults(flagOn: false), CancellationToken.None);
+        await ConfidentialDefaultStamp.ApplyAsync(noPort, null, CancellationToken.None);
 
         Assert.False(off.IsConfidential);
         Assert.False(noPort.IsConfidential);
     }
 
     [Fact]
-    public void TheStamp_NeverTurnsOff_WhenTheDisciplineIsLaterOrdinary()
+    public async Task TheStamp_NeverTurnsOff_WhenTheClassIsLaterOrdinary()
     {
         var slot = Slot("Art Therapy", SlotOwner.Practitioner(PlatformActorId.New()));
-        ConfidentialDefaultStamp.Apply(slot, Defaults(flagOn: true));
+        await ConfidentialDefaultStamp.ApplyAsync(slot, Defaults(flagOn: true), CancellationToken.None);
 
-        ConfidentialDefaultStamp.Apply(slot, new Always(false));
+        await ConfidentialDefaultStamp.ApplyAsync(slot, new Always(false), CancellationToken.None);
 
         Assert.True(slot.IsConfidential);
     }
 
     private sealed class Always(bool answer) : IConfidentialClassDefaults
     {
-        public bool ForDiscipline(string? discipline) => answer;
+        public Task<bool> ForClassAsync(string? discipline, Guid leaderActorId, CancellationToken cancellationToken) => Task.FromResult(answer);
     }
 }

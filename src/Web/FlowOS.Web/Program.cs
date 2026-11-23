@@ -567,6 +567,8 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.NotificationRetenti
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.RefundOwedActionItemBackfillWorker>(
     "refund-owed-action-item-backfill", FlowOS.Web.Notifications.ActionItems.RefundOwedActionItemBackfillWorker.SweepInterval);
 builder.Services.AddScoped<FlowOS.Modules.Scheduling.Application.Commands.IConfidentialClassDefaults, FlowOS.Web.Scheduling.ConfidentialClassDefaults>();
+builder.Services.AddScoped<FlowOS.Web.Scheduling.ConfidentialClassStamper>();
+builder.Services.AddScoped<FlowOS.BuildingBlocks.Infrastructure.Outbox.IOutboxEventHandler, FlowOS.Web.Scheduling.ConfidentialClassAudienceHandler>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.ConfidentialDefaultBackfillWorker>(
     "confidential-default-backfill", FlowOS.Web.Scheduling.ConfidentialDefaultBackfillWorker.SweepInterval);
 builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();

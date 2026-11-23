@@ -67,6 +67,21 @@ public sealed class LandingDirectionsTests : FlowOSTestContext
         Assert.Equal(Localizer("Home.Dir2Name"), notes[0].ParentElement!.QuerySelector(".ld-name")!.TextContent);
     }
 
+    // D51-L5 / D51-L6 (#7673, layer 9, R11) — the dashes come off together with the confidential-class rule, and the tile's note loses its «soon».
+    [Fact]
+    public void WithTheConfidentialClassRuleOn_NoAudienceIsDashed_AndTheTileNoteHasNoSoon()
+    {
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.LandingDirections, ReleaseFlags.SchedulingConfidentialClass));
+
+        var cut = Render<LandingDirections>();
+
+        Assert.Equal(9, cut.FindAll(".ld-chip").Count);
+        Assert.Empty(cut.FindAll(".ld-chip--soon"));
+        Assert.Empty(cut.FindAll(".ld-aud-legend"));
+        Assert.Equal(Localizer("Home.Dir2NoteOpen"), cut.FindAll(".ld-note").Single().TextContent);
+        Assert.DoesNotContain(Localizer("Home.Dir2Note"), cut.Markup);
+    }
+
     [Fact]
     public void TheAudiences_AreNine_AndTheLastFourAreDashed()
     {

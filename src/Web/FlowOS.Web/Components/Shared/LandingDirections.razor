@@ -29,7 +29,7 @@
                                 <span class="ld-lines">@Localizer[$"Home.Dir{direction.Number}Lines"]</span>
                                 @if (direction.HasNote)
                                 {
-                                    <span class="ld-note">@Localizer[$"Home.Dir{direction.Number}Note"]</span>
+                                    <span class="ld-note">@Localizer[ConfidentialOpen ? $"Home.Dir{direction.Number}NoteOpen" : $"Home.Dir{direction.Number}Note"]</span>
                                 }
                             </span>
                             <span class="ld-go"><span class="ld-go-desk">@Localizer["Home.DirFind"]</span><span class="ld-go-phone" aria-hidden="true">›</span></span>
@@ -41,9 +41,12 @@
                 <span class="ld-aud-label">@Localizer["Home.DirAudLabel"]</span>
                 @for (var n = 1; n <= LandingDirectionCatalogue.AudienceCount; n++)
                 {
-                    <span class="ld-chip @(n > LandingDirectionCatalogue.AudiencesBuilt ? "ld-chip--soon" : null) @(n > LandingDirectionCatalogue.AudiencesPhone ? "ld-chip--wide-only" : null)">@Localizer[$"Home.DirAud{n}"]</span>
+                    <span class="ld-chip @(n > AudiencesOpen ? "ld-chip--soon" : null) @(n > LandingDirectionCatalogue.AudiencesPhone ? "ld-chip--wide-only" : null)">@Localizer[$"Home.DirAud{n}"]</span>
                 }
-                <span class="ld-aud-legend">@Localizer["Home.DirAudSoon"]</span>
+                @if (AudiencesOpen < LandingDirectionCatalogue.AudienceCount)
+                {
+                    <span class="ld-aud-legend">@Localizer["Home.DirAudSoon"]</span>
+                }
             </div>
             <p class="ld-custom-phone">@Localizer["Home.DirCustomPhone"] <a class="ld-custom-link" href="@TeachHref">@Localizer["Home.DirCustomPhoneLink"]</a></p>
             <div class="ld-custom">
@@ -59,6 +62,11 @@
 }
 
 @code {
+    // D51-L5 / D51-L6 (#7673, layer 9, R11): the four sensitive audiences and the note of «Психологічна підтримка» lose their «незабаром» together with the confidential-class rule they were waiting for — never before it.
+    private bool ConfidentialOpen => ReleaseGate.IsEnabled(ReleaseFlags.SchedulingConfidentialClass);
+
+    private int AudiencesOpen => ConfidentialOpen ? LandingDirectionCatalogue.AudienceCount : LandingDirectionCatalogue.AudiencesBuilt;
+
     // D52-C13 (#9976, 4d): a direction that has exactly one discipline group leads to that group's catalogue page — in the city with the most classes of it — when the page exists; every other direction keeps «Знайти →» in the directory.
     private readonly Dictionary<string, string> _groupPages = new(StringComparer.Ordinal);
 

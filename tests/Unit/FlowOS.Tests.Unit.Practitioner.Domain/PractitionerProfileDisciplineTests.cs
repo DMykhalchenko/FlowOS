@@ -188,6 +188,28 @@ public sealed class PractitionerProfileDisciplineTests
         Assert.Empty(profile.Audiences);
     }
 
+    [Theory]
+    [InlineData("audience.veterans")]
+    [InlineData("audience.military-families")]
+    [InlineData("audience.displaced")]
+    [InlineData("audience.post-injury")]
+    public void TheSensitiveAudiences_AreWritten_WhenTheRuleIsOn_InTheCataloguesOrder(string key)
+    {
+        var profile = MakeProfile();
+
+        profile.SetAudiences([key, "audience.beginners"], Now, allowSensitive: true);
+
+        Assert.Equal(["audience.beginners", key], profile.Audiences);
+    }
+
+    [Fact]
+    public void AnAudienceThatIsConfidentialByDefault_IsAKnownOne_AndPostInjuryIsNot()
+    {
+        Assert.All(PractitionerAudiences.ConfidentialByDefault, k => Assert.Contains(k, PractitionerAudiences.All));
+        Assert.Equal(["audience.veterans", "audience.military-families", "audience.displaced", "audience.pregnant"], PractitionerAudiences.ConfidentialByDefault);
+        Assert.DoesNotContain("audience.post-injury", PractitionerAudiences.ConfidentialByDefault);
+    }
+
     [Fact]
     public void AnUnknownAudience_IsRefused_AndADisciplineKeyIsNotOne()
     {
