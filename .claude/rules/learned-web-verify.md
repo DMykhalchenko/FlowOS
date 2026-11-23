@@ -15,6 +15,11 @@ it; no duplicate of the core; no host, address or token).
 
 ## Entries
 
+### A «the step is gone» check passes when the step never opened — assert the open step in the same run, and chain a guarded push with `&&`
+- **Symptom:** a staging probe of «× and Esc return from the pay choice to the class» printed `PASS … the step is gone` twice, with 0 radio rows before and after: the pay key had not been found, so no step had opened (#11046; the same probe on the real key failed both, and ✕ closed the whole panel). Separately, `sed … && git add … && git commit …; git push` ran the push after the `sed` failed.
+- **Cause / check:** an absence passes for every reason it can be absent. Open the step with the real click and assert its rows are drawn (`radios >= 3`) in the same run, then the absence, then the thing that must be back; a control that passes on a panel never stepped into says whether the key can close anything. Chain with `&&` to the end, or the `;` pushes whatever is checked out.
+- 2026-11-23 · Brushka
+
 ### A credential file's shape is not fixed, so a mask keyed on `:` or `=` prints it
 - **Symptom:** `sed -E 's/([:=]).*/\1 <masked>/' ~/.flowos/cf-access` printed the Cloudflare Access service token in full; the file is two raw lines (id, then secret) with no separator, and the token is now in the transcript (it needs rotating).
 - **Cause / check:** `scripts/tooling/stand-session.ps1` documents two shapes (raw lines or `Name=value`), and the secret-guard stops `grep`/`cat` of a credential path but not a `sed` that names it. Never display such a file to see its shape: `wc -l` and `awk '{print length}'`, or read each line into a variable inside the command that uses it and print nothing.
