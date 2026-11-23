@@ -603,7 +603,7 @@ else
     private PublicClassSlot ClassCardSlot(AvailableSlotDto slot) => new(
         slot.Id, slot.Title, slot.StartUtc, slot.EndUtc, slot.Capacity, Math.Max(0, slot.Capacity - slot.Available),
         PublicClassStatus.Open, slot.PriceKopecks, slot.InstructorName, slot.ImageUrl, EventType: slot.EventType,
-        TeacherAvatarRef: TeacherAvatarRefFor(slot.InstructorId), Format: slot.Format);
+        TeacherAvatarRef: TeacherAvatarRefFor(slot.InstructorId), Format: slot.Format, Confidential: slot.Confidential);
 
     private string? TeacherAvatarRefFor(Guid? instructorId)
     {

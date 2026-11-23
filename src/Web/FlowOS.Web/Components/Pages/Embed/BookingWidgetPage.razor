@@ -212,7 +212,17 @@
                             <span class="bw-class-name">@c.Title</span>
                             <span class="bw-class-price">@PriceText(c)</span>
                             <span class="bw-class-sub">@SubLine(c)</span>
-                            <span class="bw-class-fill"><FlowFillDots Booked="@c.Booked" Capacity="@c.Capacity" Individual="@c.Individual" Compact="true" /></span>
+                            @* #7673 (D52-X10 Q3): a confidential class is one bit on a third-party site, never a fill bar. *@
+                            <span class="bw-class-fill">
+                                @if (c.Confidential)
+                                {
+                                    @Localizer["Public.SeatsBitOpen"]
+                                }
+                                else
+                                {
+                                    <FlowFillDots Booked="@c.Booked" Capacity="@c.Capacity" Individual="@c.Individual" Compact="true" />
+                                }
+                            </span>
                         </button>
                     }
                 }

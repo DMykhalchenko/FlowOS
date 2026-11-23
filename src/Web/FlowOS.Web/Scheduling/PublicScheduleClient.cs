@@ -338,7 +338,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             return new PublicSlotLookup(null, AlreadyStarted: false);
 
         var confirmed = await sp.GetRequiredService<IBookingRepository>().CountConfirmedForSlotAsync(tenant.Id, new SlotId(slotId), cancellationToken).ConfigureAwait(false);
-        var available = SeatsLeft(slot.Capacity, confirmed);
+        var available = ClassConfidentiality.SeatsToShow(slot.Confidential, slot.Capacity ?? 0, SeatsLeft(slot.Capacity, confirmed));
 
         // #3884 — the slot's own cover image, or its hall's photo, or nothing (same chain the discovery
         // views resolve in GetAvailableSlotsHandler.ImageUrl — one slot here, so no batching to do).

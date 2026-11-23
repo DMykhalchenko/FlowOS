@@ -23,7 +23,9 @@ public sealed record ClassCatalogueRow(
     int? FreeSeats = null,
     long? TrialKopecks = null,
     Guid? TeacherId = null,
-    string? TeacherSlug = null);
+    string? TeacherSlug = null,
+    // #7673 (D52-X10 Q3) — a confidential class is listed with one bit, «Є місця» / «Запис закрито», and no count of seats.
+    bool Confidential = false);
 
 /// <summary>What a page shows: its rows in time order and the figures its opening sentence is made of.</summary>
 public sealed record ClassCataloguePageContent(
@@ -43,7 +45,7 @@ public sealed record ClassCataloguePageContent(
                 p.Slot.SlotId, p.Slot.StartUtc, p.Slot.EndUtc, p.Slot.Title, p.Group,
                 string.IsNullOrWhiteSpace(p.Slot.InstructorDisplayName) ? null : p.Slot.InstructorDisplayName.Trim(),
                 p.Place?.Slug, p.Place?.Name, p.Place?.StreetAddress, p.Slot.PriceKopecks, p.City == ICityReference.OnlineSlug,
-                p.Slot.Discipline, p.FreeSeats, p.TrialKopecks, p.Slot.InstructorActorId ?? p.Slot.OwnerActorId, p.TeacherSlug))
+                p.Slot.Discipline, p.FreeSeats, p.TrialKopecks, p.Slot.InstructorActorId ?? p.Slot.OwnerActorId, p.TeacherSlug, p.Slot.Confidential))
             .ToList();
 
         var teachers = placed.Where(p => Belongs(target, p))

@@ -607,7 +607,7 @@ else
         if (Started(slot)) return "closed";
         var available = Available(slot);
         if (available == 0) return "full";
-        if (available <= FillingUpThreshold) return "urgent";
+        if (!slot.Confidential && available <= FillingUpThreshold) return "urgent";
         return "open";
     }
 
@@ -833,6 +833,8 @@ else
         if (started) return Localizer["SlotStatus.BookingClosed"].Value;
         var available = Available(slot);
         if (individual) return available == 0 ? Localizer["Detail.SeatTaken"].Value : "";
+        // #7673 (D52-X10 Q3): a confidential class says one bit, never a number of seats.
+        if (slot.Confidential) return Localizer[available == 0 ? "Public.SeatsBitFull" : "Public.SeatsBitOpen"].Value;
         return available == 0
             ? Localizer["Feed.Full"].Value
             : ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", available);
