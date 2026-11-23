@@ -166,4 +166,15 @@ ARG VERSION
 ENV FLOWOS_VERSION=${VERSION}
 EXPOSE 8080
 
+# Non-root (#11148). The aspnet image ships the `app` user (uid 1654, .NET 8+); nothing below needs root, and
+# a compromised process should not be root in the container. Every path the app WRITES is under /var/flowos
+# (appsettings.json: the DataProtection key ring, Media, Privacy:Export and Signing:Artifacts filesystem
+# roots) — created and handed to `app` here so a fresh volume mounted over one inherits that ownership.
+# VOLUMES THAT ALREADY EXIST are root-owned and keep it: the deploy composes mount dp-keys and media with
+# `:U` (flowos-ops, same issue) so podman chowns them at start — that change has to be live BEFORE this image.
+# Nothing under /app is written at runtime (it is read-only for `app`); a new write path belongs under /var/flowos.
+RUN mkdir -p /var/flowos/dp-keys /var/flowos/media /var/flowos/privacy-exports /var/flowos/signed-artifacts \
+    && chown -R app:app /var/flowos
+USER app
+
 ENTRYPOINT ["dotnet", "FlowOS.Web.dll"]
