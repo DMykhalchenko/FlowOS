@@ -34,7 +34,10 @@ public sealed record DockKey(
     string? VisibleLabel = null,
     // #9483 (boards StudentCardMore, DeskStudentCardMore) — a key that holds rows opens them in a menu over itself instead of acting: the key is pressed (aria-expanded) while it is open,
     // a press of a row closes the menu and runs the row. A key with a Menu has no action of its own; OnClick is not called for it.
-    IReadOnlyList<DockMenuItem>? Menu = null)
+    IReadOnlyList<DockMenuItem>? Menu = null,
+    // D52-X13 (#10560, board AlarmManualOn) — the label under a main key drawn in the take green instead of the shared grey: «Відбій» of a manual alarm. Every other key keeps the
+    // owner ruling of 04.11 (a label under every key, in the ink of the row; only a danger key recolours it).
+    bool TakeLabel = false)
 {
     // #2491 — the detail-sheet family's exit key (component-canon §6b): every member is entered via a
     // drill-in (FlowMasterDetail from a feed row), so leaving it is BACK navigation, not a dismissal to

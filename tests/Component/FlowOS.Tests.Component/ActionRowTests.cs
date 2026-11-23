@@ -45,6 +45,18 @@ public sealed class ActionRowTests : FlowOSTestContext
         Assert.All(keys, k => Assert.Single(k.QuerySelectorAll(".ar-label")));
         Assert.Contains("ar-key--main", keys[1].ClassName);
     }
+    // D52-X13 (#10560, board AlarmManualOn) — only a key that opts in draws its label in the take green; the other main keys keep the grey one.
+    [Fact]
+    public void OnlyAMainKeyThatAsksForIt_DrawsItsLabelInTheTakeGreen()
+    {
+        var plain = Render<ActionRow>(p => p.Add(r => r.Keys, [Key("Прийняти", DockKeyKind.Primary)]));
+        var green = Render<ActionRow>(p => p.Add(r => r.Keys, [new DockKey("Відбій", "check", EventCallback.Empty, DockKeyKind.Primary, TakeLabel: true)]));
+
+        Assert.DoesNotContain("ar-key--take-label", plain.Find(".ar-key").ClassName);
+        Assert.Contains("ar-key--take-label", green.Find(".ar-key").ClassName);
+        Assert.Contains("ar-key--main", green.Find(".ar-key").ClassName);
+    }
+
     // D52-K19 (board DockKeyGrid, #10413) — the keys stand on a grid of three cells; the row says which grid it is.
     private static DockKey RoleKey(string label, string? role) =>
         new(label, "check", EventCallback.Empty, DockKeyKind.Default, Role: role);

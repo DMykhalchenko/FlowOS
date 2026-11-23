@@ -155,7 +155,7 @@
 
     private static string KindClass(DockKey key) => key.Kind switch
     {
-        DockKeyKind.Primary => "ar-key--main",
+        DockKeyKind.Primary => key.TakeLabel ? "ar-key--main ar-key--take-label" : "ar-key--main",
         DockKeyKind.Danger or DockKeyKind.Destructive => "ar-key--danger",
         _ => "",
     };
