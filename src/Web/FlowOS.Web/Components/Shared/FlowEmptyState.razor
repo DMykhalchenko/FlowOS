@@ -3,19 +3,37 @@
    relevant action (component-canon §4), a single centred block that OWNS the vertical fill so no surface
    strands a lone message over a void (the host «Оплати» blank-void). NOT for inside a feed drum — §6a keeps
    the assist-row law there; the payments cell is the one canon-sanctioned exception (see spec Discrepancies). *@
-<div class="fes @(Compact ? "fes--compact" : null)">
-    @* D16-E5 (boards InboxEmpty, SpaceEmpty) — a dashed circle with a sign, then ONE phrase, then at most one action. *@
-    <span class="fes-icon" aria-hidden="true">
-        @if (!string.IsNullOrEmpty(Sign))
+<div class="fes @(Compact ? "fes--compact" : null) @(Titled ? "fes--titled" : null)">
+    @if (Titled)
+    {
+        @* D29-E1 / D29-K10 (#7507, boards MyStudentsEmpty, MyTeachersEmpty): not «nothing here» but HOW the list fills — the title, one line, 2–3 numbered ways, the one action. No circle. *@
+        <h2 class="fes-title">@Title</h2>
+        <p class="fes-msg">@Message</p>
+        @if (Steps is { Count: > 0 })
         {
-            @Sign
+            <ol class="fes-steps" role="list">
+                @foreach (var step in Steps)
+                {
+                    <li class="fes-step">@step</li>
+                }
+            </ol>
         }
-        else
-        {
-            <FlowIcon Name="@Icon" Size="26" />
-        }
-    </span>
-    <p class="fes-msg">@Message</p>
+    }
+    else
+    {
+        @* D16-E5 (boards InboxEmpty, SpaceEmpty) — a dashed circle with a sign, then ONE phrase, then at most one action. *@
+        <span class="fes-icon" aria-hidden="true">
+            @if (!string.IsNullOrEmpty(Sign))
+            {
+                @Sign
+            }
+            else
+            {
+                <FlowIcon Name="@Icon" Size="26" />
+            }
+        </span>
+        <p class="fes-msg">@Message</p>
+    }
     @if (!string.IsNullOrEmpty(ActionText))
     {
         @if (!string.IsNullOrEmpty(ActionHref))
@@ -36,7 +54,13 @@
     // When null the circle holds the Icon instead.
     [Parameter] public string? Sign { get; set; }
 
+    // D29-E1 (#7507): the heading of the titled variant. Set → the titled layout (no circle, so Icon/Sign are not drawn); null → the plain one.
+    [Parameter] public string? Title { get; set; }
+
     [Parameter, EditorRequired] public string Message { get; set; } = string.Empty;
+
+    // D29-E1 (#7507): the 2–3 numbered ways the list fills, in this order. Drawn in the titled variant only; the caller gives 2–3, nothing is cut or padded here.
+    [Parameter] public IReadOnlyList<string>? Steps { get; set; }
 
     [Parameter] public string? ActionText { get; set; }
 
@@ -47,4 +71,6 @@
     // #2900 — Compact drops the page-level vertical fill for inline/settings contexts (a settings body's
     // empty is a small section, not a full-viewport void), so the same primitive fits both surfaces.
     [Parameter] public bool Compact { get; set; }
+
+    private bool Titled => !string.IsNullOrEmpty(Title);
 }
