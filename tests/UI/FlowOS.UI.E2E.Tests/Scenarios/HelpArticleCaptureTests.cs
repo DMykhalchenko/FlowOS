@@ -47,7 +47,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
 
         // One state at a time: an agent holds at most two, and a state is released as soon as its articles are done. With states, an article is walked on the state its front matter names (`state:`), else on the default of its role;
         // without them (the explicit override), the person is the suite's own, one group per role.
-        foreach (var group in articles.GroupBy(a => useStates ? StateOf(a) + "|" + string.Join(",", a.Overlays ?? []) : (a.Role == HelpRole.Learning ? "learning" : "teaching")))
+        foreach (var group in articles.GroupBy(a => useStates ? HelpArticleStates.StateOf(a) + "|" + string.Join(",", a.Overlays ?? []) : (a.Role == HelpRole.Learning ? "learning" : "teaching")))
         {
             var role = group.First().Role;
             var stateName = group.Key.Split('|')[0];
@@ -116,13 +116,6 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
             return false;
         }
     }
-
-    // The catalogue state an article is walked on: its own `state:`, else the default of its role (FLOWOS_HELP_HOST_STATE / FLOWOS_HELP_STUDENT_STATE name another default).
-    private static string StateOf(HelpArticle article) =>
-        article.State
-        ?? (article.Role == HelpRole.Learning
-            ? Environment.GetEnvironmentVariable("FLOWOS_HELP_STUDENT_STATE") ?? "student-payments"
-            : Environment.GetEnvironmentVariable("FLOWOS_HELP_HOST_STATE") ?? "host-first-day");
 
     private async Task<IBrowserContext> NewContextAsync(int width, int height, Theme theme, HelpRole role, string? standEmail, System.Net.Cookie? sessionCookie = null)
     {
