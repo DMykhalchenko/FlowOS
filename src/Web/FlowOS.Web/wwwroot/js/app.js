@@ -45,7 +45,8 @@ document.addEventListener('click', function (e) {
     };
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done);
+        // Refused (no user activation, no permission): the button stays as it was, and nothing is left unhandled.
+        navigator.clipboard.writeText(text).then(done).catch(function () { });
         return;
     }
 
