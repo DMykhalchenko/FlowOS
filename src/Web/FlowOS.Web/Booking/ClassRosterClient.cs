@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Privacy;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -70,7 +71,11 @@ public sealed record ClassRosterView(
     // nothing here: they are not new money.
     long? PaidKopecks,
     IReadOnlyList<ClassRosterRow> Rows,
-    IReadOnlyList<ClassRosterQueueRow> Queue);
+    IReadOnlyList<ClassRosterQueueRow> Queue,
+    // #7673 (R1, R3, D52-X10 Q4) — the SPACE's view of a confidential class: no rows, no queue, no money, and `Registered` is the count of everyone booked (clients and people booked by their own route) only from
+    // AggregateDisclosure.MinimumGroupSize; below it `FewerThanMinimum` is true and `Registered` is 0, so a screen can say «менше 3» and never a 1 or a 2.
+    bool Concealed = false,
+    bool FewerThanMinimum = false);
 
 public interface IClassRosterClient
 {
@@ -197,6 +202,17 @@ public sealed class ClassRosterClient : IClassRosterClient
         var paidKopecks = role.OwnsSpace()
             ? roster.Entries.Where(e => marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid).Sum(e => marks[e.BookingId.Value].Kopecks)
             : (long?)null;
+
+        // #7673 — one reading of «is this class confidential» (ClassConfidentiality; the discipline and audience inputs join here when they are wired). The leader keeps the roster; the space
+        // gets a count from three. Clients booked before the switch was turned on are still rows in the database and are counted, never shown.
+        if (ClassConfidentiality.IsConfidential(disciplineDefault: false, audienceDefault: false, leaderSwitch: slot.Confidential) && !role.Leads())
+        {
+            var everyone = rows.Count + roster.ActorSeatCount;
+            var disclosable = AggregateDisclosure.IsDisclosable(everyone);
+            return new ClassRosterView(
+                role, slot.Capacity ?? 0, disclosable ? everyone : 0, 0, 0, 0, 0,
+                PaidKopecks: null, Rows: [], Queue: [], Concealed: true, FewerThanMinimum: !disclosable);
+        }
 
         return new ClassRosterView(
             role, slot.Capacity ?? 0, rows.Count, queue.Count,

@@ -122,6 +122,35 @@ public sealed class EventAccessTests
         Assert.True(space.Shows(EventField.BookedCount));
     }
 
+    // #7673 (D52-X10, R3) — a student of a confidential class reads no count of the others and keeps their own booking and queue place; the space has no queue, no money of each and no source; the leader keeps everything.
+    [Fact]
+    public void AConfidentialClass_TakesTheCountFromAStudent_AndTheQueueAndTheMoneyFromTheSpace_NeverFromTheLeader()
+    {
+        var confidential = new EventFacts(Confidential: true);
+
+        var student = EventAccess.For(Of(OccurrenceRelationFlags.Booked), confidential);
+        var queued = EventAccess.For(Of(OccurrenceRelationFlags.Waitlisted), confidential);
+        var space = EventAccess.For(Of(inOwnSpace: true), confidential);
+        var leader = EventAccess.For(Of(OccurrenceRelationFlags.Leads), confidential);
+
+        Assert.False(student.Shows(EventField.BookedCount));
+        Assert.True(student.Shows(EventField.OwnBooking));
+        Assert.True(queued.Shows(EventField.OwnQueuePlace));
+        Assert.False(space.Shows(EventField.Queue));
+        Assert.False(space.Shows(EventField.PaymentSum));
+        Assert.False(space.Shows(EventField.BookedFrom));
+        Assert.True(space.Shows(EventField.BookedCount));
+        Assert.True(leader.Shows(EventField.BookedCount));
+        Assert.True(leader.Shows(EventField.Queue));
+    }
+
+    [Fact]
+    public void AnOrdinaryClass_KeepsTheStudentsCountAndTheSpacesQueue()
+    {
+        Assert.True(EventAccess.For(Of(OccurrenceRelationFlags.Booked), Plain).Shows(EventField.BookedCount));
+        Assert.True(EventAccess.For(Of(inOwnSpace: true), Plain).Shows(EventField.Queue));
+    }
+
     [Fact]
     public void AnOwnerWhoLeadsAConfidentialClassInHerOwnSpace_StillSeesTheNames_AsTheLeader()
     {

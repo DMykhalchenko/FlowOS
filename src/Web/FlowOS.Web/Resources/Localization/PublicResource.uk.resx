@@ -6069,6 +6069,18 @@
   <data name="EventOwner.StripAria" xml:space="preserve">
     <value>Заняття в цифрах</value>
   </data>
+  <data name="EventOwner.FewerThanMinimum" xml:space="preserve">
+    <value>менше 3</value>
+  </data>
+  <data name="EventOwner.ConcealedLabel" xml:space="preserve">
+    <value>Учасники</value>
+  </data>
+  <data name="EventOwner.ConcealedFew" xml:space="preserve">
+    <value>Записаних менше трьох, тому число не показуємо: за такою кількістю можна впізнати людей. Імена бачить лише ведуча. Коли записаних стане три й більше, тут з’явиться кількість.</value>
+  </data>
+  <data name="EventOwner.ConcealedCount" xml:space="preserve">
+    <value>Учасників: {0}. Імена бачить лише ведуча — так домовлено для груп психологічної підтримки й ветеранських груп. Вам — кількість, щоб підготувати зал.</value>
+  </data>
   <data name="EventOwner.Booked" xml:space="preserve">
     <value>записано</value>
   </data>

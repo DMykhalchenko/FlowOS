@@ -72,7 +72,7 @@ public sealed class SendToBookedClientTests(ScenarioWorld world) : IClassFixture
     }
 
     // A class of the studio led by a person with an account (DEC-032: the roster row is linked to the actor), optionally for a given leader.
-    private static async Task<Guid> SeedClassLedByAsync(IServiceProvider services, TenantId studio, PlatformActorId leader, string title)
+    private static async Task<Guid> SeedClassLedByAsync(IServiceProvider services, TenantId studio, PlatformActorId leader, string title, bool confidential = false)
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
@@ -82,6 +82,8 @@ public sealed class SendToBookedClientTests(ScenarioWorld world) : IClassFixture
         var start = new DateTimeOffset(2030, 1, 14, 9, 0, 0, TimeSpan.Zero);
         var slot = ScheduleSlot.Create(studio, title, new TimeRange(start, start.AddHours(1)), 12, "Yoga", null, instructorId: instructor.Id);
         slot.OpenBooking();
+        if (confidential)
+            slot.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
         db.ScheduleSlots.Add(slot);
         await db.SaveChangesAsync();
         return slot.Id.Value;
@@ -202,6 +204,25 @@ public sealed class SendToBookedClientTests(ScenarioWorld world) : IClassFixture
         Assert.Equal(leader.Value, hers.Last.AuthorActorId);
         Assert.Equal(ConversationsResultKind.NotFound, otherLeaderPreview.Kind);
         Assert.Equal(ConversationsResultKind.NotFound, otherLeaderSend.Kind);
+    }
+
+    // #7673 (R3, R6, D52-X10) — the names of a confidential class are the leader's: the space gets the same NotFound as a stranger, for the preview and for the send, and the leader still sees and writes to the booked.
+    [Fact]
+    public async Task AConfidentialClass_IsNotFoundForTheSpace_AndStillWorksForItsLeader()
+    {
+        var w = await BuildAsync();
+        using var _ = w.Factory;
+        var leader = PlatformActorId.New();
+        var confidentialClass = await SeedClassLedByAsync(w.Services, w.Studio, leader, "Група підтримки", confidential: true);
+        await BookAsync(w.Services, w.Studio, confidentialClass, "Ірина Мороз", withAccount: true);
+
+        var spacePreview = await w.Client.PreviewAsync(w.Host.Value, w.Studio.Value, confidentialClass, default);
+        var spaceSend = await w.Client.SendAsync(w.Host.Value, w.Studio.Value, confidentialClass, "Привіт", default);
+        var leaderPreview = await w.Client.PreviewAsync(leader.Value, w.Studio.Value, confidentialClass, default);
+
+        Assert.Equal(ConversationsResultKind.NotFound, spacePreview.Kind);
+        Assert.Equal(ConversationsResultKind.NotFound, spaceSend.Kind);
+        Assert.Equal(["Ірина Мороз"], leaderPreview.Value!.Recipients.Select(r => r.Name));
     }
 
     [Fact]

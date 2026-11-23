@@ -11,6 +11,7 @@ using FlowOS.Modules.Conversations.Application;
 using FlowOS.Modules.Conversations.Application.Commands;
 using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
 using SchedulingSlotId = FlowOS.Modules.Scheduling.Domain.ValueObjects.ScheduleSlotId;
@@ -129,13 +130,21 @@ public sealed class SendToBookedClient : ISendToBookedClient
         var tenant = new TenantId(tenantId);
         var actor = new PlatformActorId(actorId);
 
-        if (await sp.GetRequiredService<IScheduleSlotRepository>()
-                .FindAsync(new SchedulingSlotId(slotId), tenant, cancellationToken).ConfigureAwait(false) is null)
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
+            .FindAsync(new SchedulingSlotId(slotId), tenant, cancellationToken).ConfigureAwait(false);
+        if (slot is null)
             return null;
 
+        var leadsThisClass = (slot.Owner.Kind == SlotOwnerKind.Practitioner && slot.Owner.Id == actor.Value)
+            || await sp.GetRequiredService<IsActorSlotInstructorHandler>()
+                .HandleAsync(new IsActorSlotInstructorQuery(new SchedulingSlotId(slotId), actor), cancellationToken).ConfigureAwait(false);
+
         if (!await sp.GetRequiredService<ISpaceAuthority>().IsOwnerOrAdminAsync(actor, tenant, cancellationToken).ConfigureAwait(false)
-            && !await sp.GetRequiredService<IsActorSlotInstructorHandler>()
-                .HandleAsync(new IsActorSlotInstructorQuery(new SchedulingSlotId(slotId), actor), cancellationToken).ConfigureAwait(false))
+            && !leadsThisClass)
+            return null;
+
+        // #7673 (R3, R6, D52-X10) — the names of a confidential class are the leader's: the space gets neither a list nor a count of who could be written to, the same NotFound as for a stranger, and writes through the leader.
+        if (ClassConfidentiality.IsConfidential(disciplineDefault: false, audienceDefault: false, leaderSwitch: slot.Confidential) && !leadsThisClass)
             return null;
 
         // Only people who HOLD a seat: a confirmed booking by a CRM client. A requested or cancelled one is not «записаний».

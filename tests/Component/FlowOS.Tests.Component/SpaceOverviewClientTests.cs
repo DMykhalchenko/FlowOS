@@ -122,6 +122,23 @@ public sealed class SpaceOverviewClientTests
         Assert.Equal(new DateOnly(2026, 10, 12), unfinished.FirstDay);
     }
 
+    // #7673 (R3c, F14) — a confidential class is out of the breakdown, the attendance and the fill: with it in, the total minus the other classes would be its number.
+    [Fact]
+    public async Task AConfidentialClass_IsLeftOutOfTheBreakdownAndTheTotals()
+    {
+        var sources = new Sources();
+        Close(sources, Slot("Хатха", Evening(10, 5)), 8);
+        var confidential = Slot("Група підтримки", Evening(10, 6));
+        confidential.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
+        Close(sources, confidential, 7);
+
+        var overview = await Build(sources).GetAsync(Space, OverviewPeriod.Month, CancellationToken.None);
+
+        Assert.Equal(8, overview.Attendance!.Value);
+        var row = Assert.Single(overview.Classes!);
+        Assert.Equal("Хатха", row.Title);
+    }
+
     [Fact]
     public async Task ACancelledClass_AndAnotherSpacesClass_AreNotCounted()
     {

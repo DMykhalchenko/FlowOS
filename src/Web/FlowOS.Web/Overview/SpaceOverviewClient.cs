@@ -89,7 +89,9 @@ public sealed class SpaceOverviewClient : ISpaceOverviewClient
         var slots = await sp.GetRequiredService<GetTenantSlotsInWindowQueryHandler>()
             .HandleAsync(new GetTenantSlotsInWindowQuery(tenant, from, to.AddTicks(-1)), cancellationToken).ConfigureAwait(false);
 
+        // #7673 (R3c, F14) — a confidential class is out of the breakdown and of everything beside it: with it in, the total minus the others is its number.
         var started = slots
+            .Where(s => !s.Confidential)
             .Where(s => s.StartUtc >= from && s.StartUtc < to && s.StartUtc <= now && s.Status != nameof(Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Cancelled))
             .ToList();
 

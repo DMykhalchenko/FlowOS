@@ -6066,6 +6066,18 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.StripAria" xml:space="preserve">
     <value>The class in numbers</value>
   </data>
+  <data name="EventOwner.FewerThanMinimum" xml:space="preserve">
+    <value>fewer than 3</value>
+  </data>
+  <data name="EventOwner.ConcealedLabel" xml:space="preserve">
+    <value>Participants</value>
+  </data>
+  <data name="EventOwner.ConcealedFew" xml:space="preserve">
+    <value>Fewer than three are booked, so the number is not shown: a count that small can identify people. Only the leader sees the names. From three booked, the count appears here.</value>
+  </data>
+  <data name="EventOwner.ConcealedCount" xml:space="preserve">
+    <value>Participants: {0}. Only the leader sees the names, as agreed for support and veterans’ groups. You get the count to prepare the hall.</value>
+  </data>
   <data name="EventOwner.Booked" xml:space="preserve">
     <value>booked</value>
   </data>
