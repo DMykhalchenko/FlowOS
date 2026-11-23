@@ -13,6 +13,11 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 
 ## Entries
 
+### A container query on `.flow-content` is the viewport minus the rail AND its gap (116 px at 1280) — measure it, and `H.open` takes `W`/`H`, not `vp`
+- **Symptom:** a wide-frame threshold of 1176 px «content» (1280 less a 104 px rail) left the 1280 px window in the one-column layout (#11275); a probe that looped `H.open({...a, vp})` printed `iw: 1080` for every width.
+- **Cause / check:** the rail column and its gap are 116 px (`content` 1163 at 1279, 1164 at 1280, 908 at 1024), and `open()` reads `o.W`/`o.H`, which `args()` already filled from the CLI `vp`. Print `innerWidth` and `.flow-content` width at each size (`.tmp/probe-11275-width.js` pattern, pass `W` and `H`) before choosing the number; a screenshot pair at 1279 and 1280 is the proof the switch is where the ruling says.
+- 2026-11-23 · Tesseract
+
 ### `autofocus` on a field shows no keyboard in an installed iOS PWA, and a tap on the already-focused field often does not open one
 - **Symptom:** S1 on prod (#11161): on an iPhone, in the installed PWA, the sign-in door's number field never opened the keyboard, so nobody could sign in by phone; Chrome here showed nothing wrong.
 - **Cause / check:** iOS standalone gives an autofocused field focus without a gesture and shows no keyboard. Remove `autofocus` from the field (on `SignInPage` both the number and the code field) so focus comes from the person's tap; a component test that the rendered step has no `[autofocus]` is red on the old markup. Only an iPhone in PWA mode proves the keyboard, so the PR says what to tap and the owner runs it.
