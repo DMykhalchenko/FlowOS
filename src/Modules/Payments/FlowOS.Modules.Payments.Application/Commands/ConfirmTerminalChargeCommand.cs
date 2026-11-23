@@ -77,7 +77,7 @@ public sealed class ConfirmTerminalChargeHandler
 
         // Expired stays askable: an expiry is a presumption, and a late success must still land (INV-PAY-016). So does Failed
         // (#10905 H5): a refusal is the bank's word at one moment, and a success read afterwards is money that moved — it lands as
-        // RefundOwed, the way a Monobank success after a failure does.
+        // RefundOwed after the refusal's grace lapsed and completes inside it (#11263), the way a Monobank success after a failure does.
         if (payment.Status is not (PaymentStatus.Pending or PaymentStatus.Expired or PaymentStatus.Failed))
             return TerminalChargeOutcome.AlreadyResolved;
 

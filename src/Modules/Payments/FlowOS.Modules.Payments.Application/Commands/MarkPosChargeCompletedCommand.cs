@@ -95,7 +95,7 @@ public sealed class MarkPosChargeCompletedHandler
         }
     }
 
-    // #10905 (audit H5) — a charge the bank reported failed and then reports paid is not completed over its refusal: it is owed back.
+    // #10905 (audit H5) — a charge the bank reported failed and then reports paid after the grace lapse is owed back; inside the grace it completes (#11263). The aggregate decides which.
     private static void Complete(Payment payment, string bankReference, DateTimeOffset now)
     {
         if (payment.Status is PaymentStatus.Failed)

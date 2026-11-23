@@ -101,11 +101,12 @@ public sealed class PaymentPosChargeTests
 
     // #10905 (audit H5) — the sticky Failed state above stays: a late completion never flips the row to Completed, but the bank's money is real and says so.
     [Fact]
-    public void MarkPosChargeCompletedAfterFailure_FromFailed_MovesToRefundOwed_EmitsRefundOwed()
+    public void MarkPosChargeCompletedAfterFailure_AfterTheGraceLapse_MovesToRefundOwed_EmitsRefundOwed()
     {
         var p = Pending();
         p.InitiatePosCharge(Token, Now);
         p.MarkPosChargeFailed("terminal.declined", Now);
+        p.LapseAfterFailure(Now);
 
         p.MarkPosChargeCompletedAfterFailure("bank-ref", Now);
 
@@ -114,6 +115,24 @@ public sealed class PaymentPosChargeTests
         Assert.Equal("bank-ref", p.CallbackData);
         var raised = Assert.Single(p.DomainEvents.OfType<PaymentRefundOwed>());
         Assert.Equal(RefundOwedReason.LateSettlementAfterFailure, raised.Reason);
+    }
+
+    // #11263 — inside the grace window nothing the refusal implied has been undone, so the bank's success completes the charge as the monobank and LiqPay mirrors do (#10908).
+    [Fact]
+    public void MarkPosChargeCompletedAfterFailure_InsideTheGrace_CompletesThroughTheOrdinaryPath()
+    {
+        var p = Pending();
+        p.InitiatePosCharge(Token, Now);
+        p.MarkPosChargeFailed("terminal.declined", Now);
+
+        p.MarkPosChargeCompletedAfterFailure("bank-ref", Now);
+
+        Assert.Equal(PaymentStatus.Completed, p.Status);
+        Assert.Equal("bank-ref", p.CallbackData);
+        Assert.Single(p.DomainEvents.OfType<PosChargeCompleted>());
+        Assert.Empty(p.DomainEvents.OfType<PaymentRefundOwed>());
+        p.MarkPosChargeCompletedAfterFailure("bank-ref", Now);
+        Assert.Single(p.DomainEvents.OfType<PosChargeCompleted>());
     }
 
     [Fact]
@@ -127,6 +146,7 @@ public sealed class PaymentPosChargeTests
         var failed = Pending();
         failed.InitiatePosCharge(Token, Now);
         failed.MarkPosChargeFailed("terminal.declined", Now);
+        failed.LapseAfterFailure(Now);
         failed.MarkPosChargeCompletedAfterFailure("bank-ref", Now);
         failed.MarkPosChargeCompletedAfterFailure("bank-ref", Now);
 
