@@ -164,6 +164,21 @@ public sealed class GetPaymentStatusByOrderIdQueryTests
         return payment;
     }
 
+    // #11046 — the acquirer of the attempt under this reference reaches the view, so a pay step can tell that an abandoned checkout on it will be resumed whichever acquirer the payer now picks.
+    [Fact]
+    public async Task TheAttemptsAcquirer_ReachesTheView_AndAPaymentWithNoneReadsNull()
+    {
+        var onMonobank = Booking("booking-mono", withSettlement: false);
+        onMonobank.Payments.Seed(Payment.Create(Tenant, onMonobank.Order.Id, onMonobank.Order.ClientId, "booking-mono", 30000, "Хатха-йога", provider: PaymentProvider.Monobank));
+        var noProvider = Booking("booking-none");
+
+        var mono = await onMonobank.Handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-mono"), CancellationToken.None);
+        var none = await noProvider.Handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-none"), CancellationToken.None);
+
+        Assert.Equal(PaymentProvider.Monobank, mono.AttemptProvider);
+        Assert.Null(none.AttemptProvider);
+    }
+
     [Fact]
     public async Task ReturnsPending_WhileTheCallbackHasNotLandedYet()
     {

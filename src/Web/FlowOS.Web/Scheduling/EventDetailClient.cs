@@ -1507,6 +1507,10 @@ public sealed class EventDetailClient : IEventDetailClient
         // #11046 — the online acquirers the owner has connected: two of them make the pay step a choice (board PayTwoOnline).
         var onlineProviders = await sp.GetRequiredService<GenerateOnlineCheckoutHandler>()
             .ConnectedOnlineProvidersAsync(detail.Owner.ToPayee(), cancellationToken).ConfigureAwait(false);
+        // An abandoned checkout that can be resumed comes back whichever acquirer the payer now picks (the provider-facing reference is unique per booking), so no choice is offered beside it:
+        // the sheet shows the one acquirer that checkout is on, and the checkout is asked with no choice.
+        if (status.CanResumeCheckout && status.AttemptProvider is { } attemptProvider)
+            onlineProviders = [attemptProvider];
 
         return new BookingPaymentState(flow, OwedKopecks(status, detail.PriceKopecks ?? 0), canPay, status.HasOutstandingDebt, mark, status.OrderAmountDueKopecks, status.PayByUtc, onSiteAvailable, onlineProviders);
     }
