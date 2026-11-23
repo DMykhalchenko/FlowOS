@@ -20,6 +20,14 @@ rows below that had shipped. Hook wiring against the same docs: #6259 — `if` f
 `filter-build-output` no longer self-approving, and the `StopFailure`/`PostModelSwitch` rows below
 (detail and live measurements in `.claude/rules/hooks.md`).
 
+**Permission lists — decision of flowos-ops#2645 (2026-11-23), so the next audit does not re-walk it.**
+An agent does not edit `permissions.*` in any file, `core-edit:ok` or not (security settings); the owner or the host's own user does. What is decided:
+- **Where an entry lives.** Shared `.claude/settings.json`: the safe set common to every host (read-only git, `git push` of a feature branch — `deny` keeps `origin main|master`, `ask` keeps the force forms —, `flowos` non-admin verbs, build/test, `gh` reads). Local: this host only, and a prefix rule (`Bash(cmd:*)`), never a pasted command line with a scratchpad path, pid, IP or token. User-level: the permission mode.
+- **`git push` is out of `ask`** and the stranded-push guard is the hook, not a prompt (QA's and Tesseract's point on the issue: a prompt only asks «sure?»).
+- **The mode matters more than the list.** On Zenbook, QA's host and flowos-dev-host `~/.claude/settings.json` has `defaultMode: auto` (an `autoMode` classifier), so what stops work there is hooks and the classifier; their local lists say little about what a default-mode host would stop on. Measure a shared change on a default-mode host.
+- **The compound-command trap.** A compound line prompts if ANY part is unlisted — 91% of 18 418 measured Bash calls were compound. Not the verb but the shape: a `for … do … done` loop, `$var` in an argument, backticks inside double quotes, `GH_TOKEN=$(cat …)`. Write one `gh … --jq` call or one `flowos` call instead; a pattern with a backtick goes in single quotes.
+- **A local file is audited by pattern, not by reading it** (it holds credentials): count entries that match scratchpad paths, `echo "exit=…"`, `kill -0 <pid>`, `nohup … $!`, LAN IPs, an old org name, a token shape, a line over 200 characters, an exact duplicate. Measured 2026-11-23 on flowos-dev-host: FlowOS-local 927 entries, 271 match (13 token-shaped), 9 exact duplicates; flowos-ops-local 929 / 271 / 9, and flowos-ops has no shared allow list at all.
+
 **#6447 (2026-09-28), follow-up to #6260's two live findings:** (1) no `.claude/hooks/*.py`,
 `.claude/agents/*.md`, `CLAUDE.md`, or `AGENTS.md` text assumes a `Monitor` survives unattended past
 its 30-minute cap — the re-arm recipe in CLAUDE.md matches this session's own observed behaviour
