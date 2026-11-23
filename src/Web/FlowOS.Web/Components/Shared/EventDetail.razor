@@ -5111,6 +5111,20 @@ else if (payOptions.Length == 1)
         StateHasChanged();
     }
 
+    // #11046 (board DeskPay: «× / Esc go back to the class»): from 1024 px the pay choice is the panel's content and the panel's ✕ and Esc belong to the page that hosts it, which would close the whole class. The host asks
+    // this first; true means the choice was open and the class is back, false leaves the dismissal to the host.
+    public bool PayChoiceOpen => _step == Step.Pay && _payChoosing;
+
+    public async Task<bool> StepBackFromPayChoiceAsync()
+    {
+        if (!PayChoiceOpen)
+            return false;
+
+        _payChoosing = false;
+        await BackFromStep();
+        return true;
+    }
+
     private void SelectPayWay(PayWaySheet.PayWayKey way)
     {
         _payWay = way;

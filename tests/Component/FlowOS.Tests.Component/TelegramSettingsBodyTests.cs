@@ -197,6 +197,21 @@ public sealed class TelegramSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[name=telegram-add-channel]"));
     }
 
+    // #11183, board DeskIntegrationsTelegramOn: from 1024 px the shared dock is not drawn, so the sheet must draw its own two keys as the foot of its panel — measured on staging 2026-11-23, build 95ba0a472: the keys
+    // were in the dock state and in the DOM, and the sheet stood over them.
+    [Fact]
+    public void TheBotSheet_DrawsItsTwoKeysAsItsOwnPanelFoot()
+    {
+        var cut = RenderWith(On, channels: [Channel("Синтез · клієнти")]);
+        cut.WaitForAssertion(() => cut.Find("[name=telegram-row]"));
+
+        cut.Find("[name=telegram-row]").Click();
+
+        cut.WaitForAssertion(() => cut.Find("[name=telegram-disconnect]"));
+        var foot = cut.Find(".tsb-sheet .fpa");
+        Assert.Equal(["Add a channel", "Done"], foot.QuerySelectorAll(".fpa-key").Select(k => k.GetAttribute("aria-label")!).ToArray());
+    }
+
     [Fact]
     public async Task AddChannel_StepGeneratesTheCode_AndShowsTheCommandWithACopyControl()
     {
