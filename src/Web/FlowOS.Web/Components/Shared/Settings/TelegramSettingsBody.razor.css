@@ -249,3 +249,19 @@ button.tsb-line:focus-visible,
     line-height: 1.45;
     color: var(--sumi-2);
 }
+
+/* #11183 (board DeskIntegrationsTelegramOn): from 1024 px the sheet is the right-hand panel, as tall as the screen; its two keys are the foot at the BOTTOM edge of that panel, not a row under the last line. The panel is a fixed box with both
+   insets set, so a percentage height resolves; its top padding is 26px. The foot stays at the bottom while the content is short and sticks there when it scrolls. */
+@media (min-width: 1024px) {
+    .tsb-panel {
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100% - 26px);
+    }
+
+    .tsb-panel ::deep .fpa {
+        margin-top: auto;
+        position: sticky;
+        bottom: 0;
+    }
+}
