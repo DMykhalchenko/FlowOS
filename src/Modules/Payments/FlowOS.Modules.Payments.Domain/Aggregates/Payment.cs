@@ -63,6 +63,9 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public DateTimeOffset? RefundedAt { get; private set; }
     public string? RefundReason { get; private set; }
     public DateTimeOffset? RefundOwedAt { get; private set; }
+
+    // D52-X17 / #11261 — when the host kept a late settlement (RefundOwed → Completed through CreditLateSettlement); null for every other row. The marker that makes the credit idempotent.
+    public DateTimeOffset? CreditedAt { get; private set; }
     public DateTimeOffset? ExpiredAt { get; private set; }
 
     // #3832 / owner ruling on #3845 — when this REFUSED attempt's grace window ran out, if it ever did.
@@ -629,6 +632,26 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         FailureCode = failureCode;
         FailedAt = now;
         _events.Add(new PosChargeFailed(TenantId, Id, ProviderOrderRef, failureCode, now));
+    }
+
+    // D52-X17 / #11261 — «Зарахувати»: the host keeps a payment that arrived after a refusal instead of refunding it. The row held the money since it arrived and the order's own consequences (the booking, the voided order)
+    // are the caller's, in one orchestration with this transition; this method states only what the PAYMENT may do — leave RefundOwed for Completed, and only a row that is owed back for exactly this reason. It is not a
+    // widening of MarkCompleted* (which require IsSettleable and would raise a first-time settlement again). A replay on an already credited row is silent.
+    [ExemptFromMoneyTransitionCoverage(
+        "the host attests that a late settlement is kept: RefundOwed to Completed on a row that already held the money — not a first-time settlement, so no consumer of one may run")]
+    public void CreditLateSettlement(DateTimeOffset now)
+    {
+        if (Status == PaymentStatus.Completed && CreditedAt is not null)
+            return;
+
+        if (Status != PaymentStatus.RefundOwed || RefundReason != RefundOwedReason.LateSettlementAfterFailure)
+            throw new InvalidOperationException("payment.credit_requires_late_settlement");
+
+        Status = PaymentStatus.Completed;
+        RefundReason = null;
+        RefundOwedAt = null;
+        CreditedAt = now;
+        _events.Add(new LateSettlementCredited(TenantId, Id, ProviderOrderRef, now));
     }
 
     // #3444 — the host's settle action reaches a row AFTER MarkRefundOwed has already moved it to

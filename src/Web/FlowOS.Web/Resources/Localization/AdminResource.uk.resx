@@ -8245,6 +8245,12 @@
   <data name="Payments.RefundSheet.Amount" xml:space="preserve">
     <value>Сума</value>
   </data>
+  <data name="Payments.CreditLate.Key" xml:space="preserve">
+    <value>Зарахувати</value>
+  </data>
+  <data name="Payments.CreditLate.Note" xml:space="preserve">
+    <value>Перша спроба оплати не пройшла, а за кілька хвилин людина оплатила той самий рахунок. Зарахуйте оплату — заняття буде оплачено, — або поверніть гроші на картку.</value>
+  </data>
   <data name="Payments.RefundSheet.Key" xml:space="preserve">
     <value>Повернути</value>
   </data>

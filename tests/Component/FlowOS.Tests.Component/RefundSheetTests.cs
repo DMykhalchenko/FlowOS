@@ -57,6 +57,63 @@ public sealed class RefundSheetTests : FlowOSTestContext
         Assert.Equal("https://pay.example/deeplink", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
     }
 
+    // D52-X17 (#11261, boards PaymentLateAfterFailure, DeskPaymentLateAfterFailure) — a payment that arrived after a refusal is kept («Зарахувати», cell 3) or returned («Повернути», cell 1); any other owed payment keeps one key.
+    private static PaymentDto LateSettled() => Owed() with { RefundReason = "payment.late_settlement_after_failure" };
+
+    private IReadOnlyList<FlowOS.Web.Components.DockKey> DockKeys() => Services.GetRequiredService<FlowOS.Web.Components.ShellDockState>().Current!.Keys!;
+
+    [Fact]
+    public void ALateSettlement_HasBothKeys_AndTheLineThatSaysWhatEachDoes()
+    {
+        var cut = RenderSheet(Substitute.For<IHostPaymentClient>(), LateSettled());
+
+        Assert.Equal(2, DockKeys().Count);
+        Assert.Equal("Credit it", DockKeys()[1].Label);
+        Assert.Single(cut.FindAll("[data-testid=refund-sheet-late-note]"));
+    }
+
+    [Fact]
+    public void AnOrdinaryOwedPayment_HasOnlyTheRefundKey_AndNoLateNote()
+    {
+        var cut = RenderSheet(Substitute.For<IHostPaymentClient>(), Owed());
+
+        Assert.Single(DockKeys());
+        Assert.Empty(cut.FindAll("[data-testid=refund-sheet-late-note]"));
+    }
+
+    [Fact]
+    public async Task PressingCredit_KeepsThePayment_NotRefundsIt_AndTellsTheOwner()
+    {
+        var credited = false;
+        var payment = LateSettled();
+        var client = Substitute.For<IHostPaymentClient>();
+        Services.AddScoped(_ => client);
+        var cut = Render<RefundSheet>(p => p
+            .Add(c => c.Payment, payment).Add(c => c.TenantId, TenantGuid)
+            .Add(c => c.OnSettled, () => { }).Add(c => c.OnCredited, () => credited = true).Add(c => c.OnClose, () => { }));
+
+        await cut.InvokeAsync(() => DockKeys()[1].OnClick.InvokeAsync());
+
+        await client.Received(1).CreditLateSettlementAsync(TenantGuid, payment.Id, Arg.Any<CancellationToken>());
+        await client.DidNotReceiveWithAnyArgs().SettleRefundAsync(default, default, default, default!, default!, default);
+        Assert.True(credited);
+    }
+
+    [Fact]
+    public async Task ARefusedCredit_IsShownInTheSheet_AndTheKeyStays()
+    {
+        var payment = LateSettled();
+        var client = Substitute.For<IHostPaymentClient>();
+        client.CreditLateSettlementAsync(TenantGuid, payment.Id, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException("payment.credit_needs_live_booking")));
+        var cut = RenderSheet(client, payment);
+
+        await cut.InvokeAsync(() => DockKeys()[1].OnClick.InvokeAsync());
+
+        Assert.Contains("refund", cut.Find("[data-testid=refund-sheet-notice]").TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(2, DockKeys().Count);
+    }
+
     [Fact]
     public void AnOrdinaryCharge_ShowsNoTerminalNote()
     {

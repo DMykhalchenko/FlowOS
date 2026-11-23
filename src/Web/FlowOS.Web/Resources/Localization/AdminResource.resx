@@ -8245,6 +8245,12 @@
   <data name="Payments.RefundSheet.Amount" xml:space="preserve">
     <value>Amount</value>
   </data>
+  <data name="Payments.CreditLate.Key" xml:space="preserve">
+    <value>Credit it</value>
+  </data>
+  <data name="Payments.CreditLate.Note" xml:space="preserve">
+    <value>The first attempt to pay failed, and a few minutes later the person paid the same invoice. Credit the payment — the class will be paid — or return the money to the card.</value>
+  </data>
   <data name="Payments.RefundSheet.Key" xml:space="preserve">
     <value>Refund</value>
   </data>

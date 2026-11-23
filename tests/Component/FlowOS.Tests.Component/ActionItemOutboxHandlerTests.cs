@@ -241,6 +241,21 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         Assert.All(await AllAsync(), item => Assert.Equal(ActionItemStatus.Done, item.Status));
     }
 
+    // D52-X17 (#11261) — «Зарахувати»: the host kept the late payment, so the «Потрібно повернути» item it opened is done, not left standing.
+    [Fact]
+    public async Task AKeptLateSettlement_ClosesTheRefundOwedItem()
+    {
+        var payment = PaymentId.New();
+        await SendAsync(
+            new PaymentMonobankSettledAfterFailureActionItemHandler(Create(), _time),
+            new MonobankPaymentSettledAfterFailure(Studio, payment, "order-3", new MonobankInvoiceId("inv-3"), "monobank.provider_failed", Now));
+        Assert.True(Assert.Single(await AllAsync()).IsOpen);
+
+        await SendAsync(new LateSettlementCreditedActionItemHandler(Resolve(), _time), new LateSettlementCredited(Studio, payment, "order-3", Now));
+
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+    }
+
     // #10901 — the late-settlement event, its replay and the PaymentRefundOwed of the same payment all name one subject: one item, never two.
     [Fact]
     public async Task TheSamePaymentOwedByTwoEventsAndAReplay_IsOneItem()
