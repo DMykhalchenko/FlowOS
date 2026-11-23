@@ -1,7 +1,7 @@
 {
-  "window": "2026-W46",
-  "commit": "13d9544a11fe517001deb2bda8a1b096cc794d46",
-  "capturedAt": "2026-11-09T23:05:56.9957216+00:00",
+  "window": "2026-W48",
+  "commit": "4b4b8141f82c",
+  "capturedAt": "2026-11-23T06:40:08.0794902+00:00",
   "shots": [
     {
       "slug": "accept-payment",
@@ -1561,6 +1561,246 @@
         "y": 568,
         "width": 152,
         "height": 144
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 1,
+      "width": 390,
+      "theme": "dark",
+      "file": "pay-by-link/1-390-dark.jpg",
+      "imageWidth": 390,
+      "imageHeight": 497,
+      "marker": {
+        "x": 0,
+        "y": 16,
+        "width": 390,
+        "height": 464
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 1,
+      "width": 390,
+      "theme": "light",
+      "file": "pay-by-link/1-390-light.jpg",
+      "imageWidth": 390,
+      "imageHeight": 497,
+      "marker": {
+        "x": 0,
+        "y": 16,
+        "width": 390,
+        "height": 464
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 1,
+      "width": 1440,
+      "theme": "dark",
+      "file": "pay-by-link/1-1440-dark.jpg",
+      "imageWidth": 452,
+      "imageHeight": 497,
+      "marker": {
+        "x": 16,
+        "y": 16,
+        "width": 420,
+        "height": 464
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 1,
+      "width": 1440,
+      "theme": "light",
+      "file": "pay-by-link/1-1440-light.jpg",
+      "imageWidth": 452,
+      "imageHeight": 497,
+      "marker": {
+        "x": 16,
+        "y": 16,
+        "width": 420,
+        "height": 464
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 2,
+      "width": 390,
+      "theme": "dark",
+      "file": "pay-by-link/2-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 48,
+        "y": 345,
+        "width": 684,
+        "height": 88
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 2,
+      "width": 390,
+      "theme": "light",
+      "file": "pay-by-link/2-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 48,
+        "y": 345,
+        "width": 684,
+        "height": 88
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 2,
+      "width": 1440,
+      "theme": "dark",
+      "file": "pay-by-link/2-1440-dark.jpg",
+      "imageWidth": 404,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 173,
+        "width": 372,
+        "height": 44
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 2,
+      "width": 1440,
+      "theme": "light",
+      "file": "pay-by-link/2-1440-light.jpg",
+      "imageWidth": 404,
+      "imageHeight": 390,
+      "marker": {
+        "x": 16,
+        "y": 173,
+        "width": 372,
+        "height": 44
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 3,
+      "width": 390,
+      "theme": "dark",
+      "file": "pay-by-link/3-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 479,
+        "y": 345,
+        "width": 253,
+        "height": 88
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 3,
+      "width": 390,
+      "theme": "light",
+      "file": "pay-by-link/3-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 479,
+        "y": 345,
+        "width": 253,
+        "height": 88
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 3,
+      "width": 1440,
+      "theme": "dark",
+      "file": "pay-by-link/3-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 263,
+        "y": 345,
+        "width": 253,
+        "height": 88
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 3,
+      "width": 1440,
+      "theme": "light",
+      "file": "pay-by-link/3-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 263,
+        "y": 345,
+        "width": 253,
+        "height": 88
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 4,
+      "width": 390,
+      "theme": "dark",
+      "file": "pay-by-link/4-390-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 48,
+        "y": 339,
+        "width": 257,
+        "height": 104
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 4,
+      "width": 390,
+      "theme": "light",
+      "file": "pay-by-link/4-390-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 48,
+        "y": 339,
+        "width": 257,
+        "height": 104
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 4,
+      "width": 1440,
+      "theme": "dark",
+      "file": "pay-by-link/4-1440-dark.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 262,
+        "y": 339,
+        "width": 257,
+        "height": 104
+      }
+    },
+    {
+      "slug": "pay-by-link",
+      "step": 4,
+      "width": 1440,
+      "theme": "light",
+      "file": "pay-by-link/4-1440-light.jpg",
+      "imageWidth": 780,
+      "imageHeight": 780,
+      "marker": {
+        "x": 262,
+        "y": 339,
+        "width": 257,
+        "height": 104
       }
     },
     {
