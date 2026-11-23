@@ -10,6 +10,7 @@ The audit of `.claude/hooks` on 2026-11-22 became a stack of five issues in flow
 |---|---|---|---|
 | 1 | #3062 | timeouts, async, the watch-gate test | `docs/process/hook-timeouts.md` |
 | 2 | #3063 | `core-guard` on every hook, `config-watch` | `hooks.md` → `core-guard`, `config-watch` |
+| 3 | #3059 | `secret-guard`, `danger-guard` | below |
 | 4 | #3060 | tests cannot be deleted, moved away or ignored without a reason | below |
 | 5 | #3061 | `spawn-budget`, `instructions-audit`, `tool-failure-log` | below |
 
@@ -69,3 +70,36 @@ zero. Tests `tool-failure-log.test.py` (a mutation that turns the scrub off fail
 Tests `flowos-edit-guard.test.py`: 16 refused and 8 allowed attribute cases, 18 refused and 15 allowed command cases (build output, in-`tests/` renames, reads,
 a quoted `rm` in an `echo`, a heredoc body), the marker and the leading override, and the run-time-path limit as a case that passes. Mutation-checked: with `rm`
 not read 13 cases fail, with `[Ignore]` not read 2.
+
+## secret-guard and danger-guard (flowos-ops#3059)
+
+`permissions.deny` is a PREFIX match. `Read(.env)` is denied and `cat .env` is not; `rm -rf *` is denied and `env rm -rf x`, `bash -c 'rm -rf x'` and `find x -delete`
+are not; nothing guarded `~/.ssh`, `~/.flowos/tokens/*.pat`, `~/.aws`, `~/.config/gh`, `git reset --hard`, `git clean -f`, `git checkout -- .`, `git branch -D`, a force-push
+of another branch or `gh repo delete`. Both guards read the command with **`shell_segments.py`** (shared): `shlex` with punctuation, so a quoted string stays one word (a
+commit message that says «don't cat .env» is text), `( ) ; | & < >` split commands, a command substitution (`GH_TOKEN=$(cat …) gh …`) becomes its own command, leading
+assignments and `env`/`sudo`/`timeout`/`nohup` wrappers are dropped, and a `bash -c '…'` string is read in turn (three levels). Ports of `protect-secrets`,
+`block-dangerous-commands` and `git-safety` of karanb192/claude-code-hooks (MIT), with the FlowOS paths added. Both are guards: synchronous, exit 2 with the reason and the safe
+form, fail-open on a payload or a bug they cannot read, and a logged **leading** `FLOWOS_SECRET_GUARD_OFF=1` / `FLOWOS_DANGER_GUARD_OFF=1` for a genuine exception — which is a
+speed bump and not a barrier against an agent that types it (the command is the agent's): the barrier is that it is visible and logged.
+
+**`secret-guard`** — `PreToolUse(Read|Grep)` by path and `PreToolUse(Bash)` by command, 10 s. Protected: `.env` and `.env.*` (not `.example/.sample/.template/.dist`), the
+repo's `secrets/`, `~/.ssh` (not `*.pub`), `~/.aws`, `~/.config/gh`, `~/.gnupg`, `~/.kube/config`, `~/.docker/config.json`, `~/.npmrc`, `~/.pypirc`, `~/.netrc`,
+`~/.git-credentials`, `~/.config/sops/age`, `/run/age`, `~/.flowos/tokens` and the `*.pat` / `review-token` files, `~/.config/flowos/grant-secret`, and any `*.pem`, `*.key`, `*.p12`,
+`*.pfx`, `*.kdbx`, `id_rsa`/`id_ed25519`/`id_ecdsa`. Named by literal path, `~`, `$HOME`, `..`, or a glob (expanded against the real filesystem; a pattern for the `.env` family is
+the family even when it matches nothing yet). A program that READS or SENDS one is refused: a reader (`cat head grep sed awk base64 xxd strings jq …`), a copy or transfer (`cp mv scp
+rsync tar curl wget nc dd tee …`), an editor, `source`, a `< path` redirect, `find … -exec`, or an interpreter whose `-c` text names the path. Listing, `stat`, `test -f` and
+`ssh -i <key>` pass. The refusal says a FlowOS credential is used through its tool (`flowos pr review` finds its own review credential). **This closes `GH_TOKEN=$(cat
+~/.flowos/tokens/x.pat) gh …`, the per-command token habit of the older instructions** — `flowos pr review` and `flowos grant` are the way. Limits: a path built at run time, `eval`, a
+script file and `xargs` are not seen. Tests `secret-guard.test.py`: 10 Read and 5 Read-allowed cases, Grep, 28 refused and 20 allowed commands, the override and its log, and a
+bogus protected list that lets the same path through (the instrument can answer «no»); mutation: readers not checked → 26 fail.
+
+**`danger-guard`** — `PreToolUse(Bash)`, unconditional (an `if` would miss `env rm`), 20 s. **Branch- and tree-aware** (it asks git, 3 s per call): `git reset --hard` is refused on
+`main`/`master`/`release/*` and on a tree with changes, and passes on a clean feature branch; `git checkout -- .` / `git restore .` only with changes; `git clean -f/-d/-x` always
+(`-n` passes); `git push --force`/`-f`/`+refspec` anywhere (use `--force-with-lease`), **`--force-with-lease` only onto the checked-out non-protected branch — own feature branch
+stays allowed**, any force or delete onto a protected branch; `git branch -D` of a protected or the current branch, and of another branch only when it holds commits on no remote
+and its PR is not merged (`gh pr list --head … --state merged`, 8 s; unreadable counts as not merged); `gh repo delete`, `gh api -X DELETE repos/…`; `rm -r` and `find -delete`
+outside `/tmp`, `$TMPDIR`, `.tmp/` and build output (`bin obj node_modules TestResults …`), and `/`, `~`, `.`, `..`, `*` always; `mkfs`, `dd of=/dev/…`, `chmod/chown -R /`. Outside a repo
+or on a timeout the tree-aware rules cannot measure and the command passes. Tests `danger-guard.test.py` run against a throwaway repository with a bare origin (feature, pushed,
+merged and unpushed branches, a dirty and a clean tree): 38 allowed (clean tree, feature branch) and 35 refused commands, 5 more refused only because the tree has changes, the protected/other-branch cases, the override, and a bogus protected list (the
+instrument can answer «no»); mutation: `rm` not checked → 8 fail, `push` not checked → 12, `bash -c` not unwrapped → 3.
+

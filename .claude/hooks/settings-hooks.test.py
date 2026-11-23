@@ -82,6 +82,8 @@ check(
                 "flowos-edit-guard",
                 "block-edit-on-main",
                 "spawn-budget",
+                "secret-guard",
+                "danger-guard",
             )
         )
     ),
