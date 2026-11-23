@@ -14,9 +14,11 @@ public static class HelpManifestWriter
     public static HelpShotManifest Merge(HelpShotManifest? existing, string window, string? commit, DateTimeOffset capturedAt, IReadOnlyCollection<HelpShot> taken)
     {
         var retaken = taken.Select(s => s.Slug).ToHashSet(StringComparer.Ordinal);
-        var kept = existing?.Shots.Where(s => !retaken.Contains(s.Slug)) ?? [];
+        // A kept picture keeps the commit it was taken at; one written before rows carried a commit is stamped with the manifest's, the last place the file said it was current. A retaken one takes this run's.
+        var kept = existing?.Shots.Where(s => !retaken.Contains(s.Slug)).Select(s => s with { Commit = s.Commit ?? existing.Commit }) ?? [];
+        var stamped = taken.Select(s => s with { Commit = commit });
 
-        var shots = kept.Concat(taken)
+        var shots = kept.Concat(stamped)
             .OrderBy(s => s.Slug, StringComparer.Ordinal)
             .ThenBy(s => s.Step)
             .ThenBy(s => s.Width)
