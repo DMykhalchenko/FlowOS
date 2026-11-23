@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Queries;
 
@@ -13,11 +14,13 @@ public sealed class SetPractitionerAudiencesHandler
     private readonly IPractitionerProfileRepository _repository;
 
     private readonly TimeProvider _time;
+    private readonly IReleaseFlagGate? _flags;
 
-    public SetPractitionerAudiencesHandler(IPractitionerProfileRepository repository, TimeProvider time)
+    public SetPractitionerAudiencesHandler(IPractitionerProfileRepository repository, TimeProvider time, IReleaseFlagGate? flags = null)
     {
         _repository = repository;
         _time = time;
+        _flags = flags;
     }
 
     public async Task<PractitionerProfileDto> HandleAsync(SetPractitionerAudiencesCommand command, CancellationToken cancellationToken)
@@ -25,7 +28,8 @@ public sealed class SetPractitionerAudiencesHandler
         var profile = await _repository.FindByActorAsync(command.ActorId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("practitioner.profile_not_found");
 
-        profile.SetAudiences(command.AudienceKeys, _time.GetUtcNow());
+        // #7673 (R11) — the four sensitive audiences are written only while the confidential-class rule is on: declaring one is what makes the leader's classes confidential, so it must not be possible while that rule is dark.
+        profile.SetAudiences(command.AudienceKeys, _time.GetUtcNow(), allowSensitive: _flags?.IsEnabled(ReleaseFlags.SchedulingConfidentialClass) == true);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

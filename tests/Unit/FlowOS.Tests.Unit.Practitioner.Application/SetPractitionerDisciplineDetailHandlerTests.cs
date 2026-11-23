@@ -97,6 +97,27 @@ public sealed class SetPractitionerDisciplineDetailHandlerTests
         Assert.Equal("practitioner.audience_not_yet_available", ex.Message);
     }
 
+    // #7673 (R11) — the four sensitive audiences are written only while the confidential-class rule is on.
+    [Fact]
+    public async Task TheSensitiveAudiences_AreWritten_OnlyWhileTheConfidentialClassRuleIsOn()
+    {
+        var (repo, _) = await RepoWithDisciplinesAsync();
+
+        var off = new SetPractitionerAudiencesHandler(repo, Time, new Gate(on: false));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            off.HandleAsync(new SetPractitionerAudiencesCommand(Actor, ["audience.veterans"]), CancellationToken.None));
+        Assert.Equal("practitioner.audience_not_yet_available", ex.Message);
+
+        var on = new SetPractitionerAudiencesHandler(repo, Time, new Gate(on: true));
+        var dto = await on.HandleAsync(new SetPractitionerAudiencesCommand(Actor, ["audience.veterans", "audience.beginners"]), CancellationToken.None);
+        Assert.Equal(["audience.beginners", "audience.veterans"], dto.Audiences);
+    }
+
+    private sealed class Gate(bool on) : FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate
+    {
+        public bool IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag flag) => on && flag == FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingConfidentialClass;
+    }
+
     // The domain's audience keys and the shipped catalogue's must be one list: nine entries, the four sensitive ones named apart.
     [Fact]
     public void TheDomainsAudienceKeys_AreTheShippedCatalogueAudiences()

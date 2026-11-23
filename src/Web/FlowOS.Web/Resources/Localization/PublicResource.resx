@@ -7869,6 +7869,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Home.DirAud9" xml:space="preserve">
     <value>After injury</value>
   </data>
+  <data name="Home.Dir2NoteOpen" xml:space="preserve">
+    <value>led by a specialist; only the host sees who attends</value>
+  </data>
   <data name="Home.DirAudSoon" xml:space="preserve">
     <value>Dashed ones are coming soon</value>
   </data>

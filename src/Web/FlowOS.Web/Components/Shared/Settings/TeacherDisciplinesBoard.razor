@@ -12,6 +12,7 @@
 @using FlowOS.Web.Practitioner
 @inject ShellGateState ShellGate
 @inject IPractitionerClient PractitionerClient
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 @inject IPractitionerDisciplineDetailClient DetailClient
 @inject ICatalogueReader Catalogue
 @inject PractitionerGateState Gate
@@ -127,7 +128,9 @@ else
             <div class="tdb-chips">
                 @foreach (var audience in Catalogue.GetAll(CatalogueKind.Audience))
                 {
-                    var neutral = PractitionerAudiences.Neutral.Contains(audience.Key);
+                    @* #7673 (R11) — the four sensitive audiences open together with the confidential-class rule: declaring one is what makes the leader's classes confidential by default, so it cannot be possible while that rule is dark. *@
+                    var neutral = PractitionerAudiences.Neutral.Contains(audience.Key)
+                        || (PractitionerAudiences.Sensitive.Contains(audience.Key) && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingConfidentialClass));
                     var on = _profile!.Audiences?.Contains(audience.Key) == true;
                     <button type="button" role="checkbox" aria-checked="@(on ? "true" : "false")" disabled="@(!neutral || _busy)"
                             class="tdb-chip @(on ? "tdb-chip--on" : "") @(neutral ? "" : "tdb-chip--soon")" @onclick="() => ToggleAudience(audience.Key)">

@@ -34,8 +34,19 @@ public sealed class TeacherDisciplinesBoardTests : FlowOSTestContext
     private readonly IPractitionerDisciplineDetailClient _detail = Substitute.For<IPractitionerDisciplineDetailClient>();
     private PractitionerProfileDto _profile = Profile([new DisciplineDto("Vinyasa", "Wood", "Wood", IsMain: true, SinceYear: 2012)]);
 
+    // #7673 (R11) — the four sensitive audiences open only with the confidential-class rule.
+    private sealed class ToggleGate : FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate
+    {
+        public bool On { get; set; }
+
+        public bool IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlag flag) => On && flag == FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingConfidentialClass;
+    }
+
+    private readonly ToggleGate _gate = new();
+
     public TeacherDisciplinesBoardTests()
     {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(_gate);
         Services.AddSingleton<TimeProvider>(new FixedTime(Now));
         Services.AddSingleton(_client);
         Services.AddSingleton(_detail);
@@ -157,6 +168,22 @@ public sealed class TeacherDisciplinesBoardTests : FlowOSTestContext
         cut.FindAll(".tdb-chip").First(c => c.TextContent.Contains("Children") || c.TextContent.Contains("Діти")).Click();
 
         _detail.Received(1).SetAudiencesAsync(Actor, Arg.Is<IReadOnlyList<string>>(k => k.SequenceEqual(new[] { "audience.children" })), Arg.Any<CancellationToken>());
+    }
+
+    // D52-X10b (#7673, layer 9, R11) — with the confidential-class rule on, the four sensitive audiences are ordinary chips: declaring one is what makes the leader's classes confidential by default.
+    [Fact]
+    public void WithTheRuleOn_TheSensitiveAudiences_AreNoLongerDashed_AndASensitiveOneIsSaved()
+    {
+        _gate.On = true;
+        _detail.SetAudiencesAsync(Arg.Any<PlatformActorId>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(_profile = Profile(_profile.Disciplines, ["audience.veterans"])));
+        var cut = RenderBoard();
+
+        Assert.Empty(cut.FindAll(".tdb-chip--soon"));
+
+        cut.FindAll(".tdb-chip").First(c => c.TextContent.Contains("Veterans") || c.TextContent.Contains("Ветерани")).Click();
+
+        _detail.Received(1).SetAudiencesAsync(Actor, Arg.Is<IReadOnlyList<string>>(k => k.SequenceEqual(new[] { "audience.veterans" })), Arg.Any<CancellationToken>());
     }
 
     [Fact]

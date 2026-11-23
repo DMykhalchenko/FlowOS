@@ -243,7 +243,7 @@ public sealed class UpdateScheduleSlotHandler
         }
 
         // D52-X10b — an edit can change what the class is (its discipline); the default only ever turns on here, never off.
-        ConfidentialDefaultStamp.Apply(slot, _confidentialDefaults);
+        await ConfidentialDefaultStamp.ApplyAsync(slot, _confidentialDefaults, cancellationToken).ConfigureAwait(false);
 
         // #3261 — reassign the instructor only when one is named AND it actually changed, so an ordinary edit does not raise a spurious SlotInstructorAssigned event on
         // every save. A null InstructorId means "leave the current assignment" (a caller that does not manage the instructor at all). Deliberately the LAST mutation before
