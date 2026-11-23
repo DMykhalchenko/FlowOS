@@ -53,13 +53,13 @@ public sealed class FormSwitchFlatLineCssGuardTests
     }
 
     [Fact]
-    public void TheTypeOfTheFirstStep_IsAChoiceRowBelow1024_AndTheLineChoiceFrom1024()
+    public void TheTypeOfTheFirstStep_IsAChoiceRowInTheOneColumnFrame_AndTheLineChoiceInTheWideFrame()
     {
         var css = StripComments(ReadText("src", "Web", "FlowOS.Web", "Components", "Pages", "Scheduling", "EventWizardWhatStep.razor.css"));
 
         Assert.Matches(@"\.wzt-type-row\s*\{\s*display:\s*block;\s*\}", css);
         Assert.Matches(@"\.wzt-type-line\s*\{\s*display:\s*none;\s*\}", css);
-        Assert.Matches(@"@media \(min-width: 1024px\)\s*\{\s*\.wzt-type-row\s*\{\s*display:\s*none;\s*\}\s*\.wzt-type-line\s*\{\s*display:\s*block;\s*\}\s*\}", css);
+        Assert.Matches(@"@container wizhost \(min-width: 1164px\)\s*\{\s*\.wzt-type-row\s*\{\s*display:\s*none;\s*\}\s*\.wzt-type-line\s*\{\s*display:\s*block;\s*\}\s*\}", css);
     }
 
     private static string StripComments(string css) => Regex.Replace(css, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
