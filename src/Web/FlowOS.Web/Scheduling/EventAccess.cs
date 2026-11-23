@@ -85,6 +85,15 @@ public static class EventAccess
         if (facts.Confidential && roles == PersonOccurrenceRoles.Following)
             fields &= ~EventField.Availability;
 
+        // #7673 (D52-X10, R3): of a confidential class the space gets names none and no queue, no money of each person and no source; a count it has only from three (the roster client's rule, a value and not a field),
+        // and a student gets none at all — the count of «who else is in» is the first thing that names a small group. The student keeps their own booking and their own place in the queue.
+        if (facts.Confidential && !roles.HasFlag(PersonOccurrenceRoles.Teaching))
+        {
+            fields &= ~(EventField.Queue | EventField.PaymentSum | EventField.BookedFrom);
+            if (!roles.HasFlag(PersonOccurrenceRoles.OwnSpace))
+                fields &= ~EventField.BookedCount;
+        }
+
         // A student sees how many are booked, never who: Names was never in their view; a count of a confidential class stays for the space.
         return view with { Fields = fields };
     }

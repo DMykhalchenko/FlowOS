@@ -188,6 +188,71 @@ public sealed class ClassRosterClientTests
         Assert.All(view.Rows, r => Assert.Null(r.Note));
     }
 
+    // #7673 (R1, R3, D52-X10 Q4) — the space never gets a row of a confidential class, and a count only from three; the leader keeps the roster.
+    private static void BookByActor(Fixture f, int people)
+    {
+        var slotId = new BookingSlotId(f.Slot.Id.Value);
+        var start = f.Slot.ScheduledRange.StartUtc;
+        var list = new List<BookingAggregate> { f.AnnaBooking };
+        list.AddRange(Enumerable.Range(0, people).Select(_ =>
+        {
+            var b = BookingAggregate.CreateForActorOnTenantSlot(
+                PlatformActorId.New(), Studio, slotId, slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true,
+                slotStartUtc: start, nowUtc: Now, attribution: null);
+            b.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, Now);
+            return b;
+        }));
+        f.Bookings.GetBySlotAsync(Arg.Any<TenantId>(), slotId, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<BookingAggregate>>(list));
+    }
+
+    [Fact]
+    public async Task AConfidentialClass_GivesTheSpaceNoRowsAndNoNumber_BelowThree()
+    {
+        var f = Setup();
+        f.Slot.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
+        BookByActor(f, people: 1);
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
+
+        Assert.NotNull(view);
+        Assert.True(view.Concealed);
+        Assert.True(view.FewerThanMinimum);
+        Assert.Equal(0, view.Registered);
+        Assert.Empty(view.Rows);
+        Assert.Empty(view.Queue);
+        Assert.Null(view.PaidKopecks);
+    }
+
+    [Fact]
+    public async Task AConfidentialClass_GivesTheSpaceTheCountFromThree_CountingClientsAndPeopleOfTheirOwnRoute()
+    {
+        var f = Setup();
+        f.Slot.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
+        BookByActor(f, people: 2);
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Host, CancellationToken.None);
+
+        Assert.NotNull(view);
+        Assert.True(view.Concealed);
+        Assert.False(view.FewerThanMinimum);
+        Assert.Equal(3, view.Registered);
+        Assert.Empty(view.Rows);
+    }
+
+    [Fact]
+    public async Task AConfidentialClass_StillGivesItsLeaderTheRoster()
+    {
+        var f = Setup();
+        f.Slot.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
+
+        var view = await f.Client.GetAsync(Studio.Value, f.Slot.Id.Value, f.Teacher, CancellationToken.None);
+
+        Assert.NotNull(view);
+        Assert.False(view.Concealed);
+        Assert.Equal(2, view.Rows.Count);
+    }
+
     [Fact]
     public async Task AStranger_GetsNull_AndTheBookingModuleIsNotAsked()
     {

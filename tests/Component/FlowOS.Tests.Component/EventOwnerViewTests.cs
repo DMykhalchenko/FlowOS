@@ -42,6 +42,39 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
             .Add(c => c.CanAdd, canAdd)
             .Add(c => c.OnAdd, EventCallback.Empty));
 
+    // #7673 (boards EventConfidential, EventConfidentialFew; D52-X10 Q4) — the space's view of a confidential class: one number or «менше 3», the sentence that says why, and no money, queue, rows or attendance.
+    private static ClassRosterView Concealed(int registered, bool fewer)
+        => new(ClassRosterRole.Space, 12, registered, 0, 0, 0, 0, null, [], [], Concealed: true, FewerThanMinimum: fewer);
+
+    [Fact]
+    public void AConcealedRosterBelowThree_SaysFewerThanThreeAndWhy_AndShowsNothingBesides()
+    {
+        var cut = Draw(Concealed(0, fewer: true));
+
+        Assert.Equal("fewer than 3", cut.Find("[data-testid=eov-booked-num]").TextContent.Trim());
+        Assert.Contains("Fewer than three are booked", cut.Find("[data-testid=eov-concealed]").TextContent);
+        Assert.Single(cut.FindAll(".eov-cell"));
+        Assert.Empty(cut.FindAll(".eov-row[data-testid=eov-came-row]"));
+    }
+
+    [Fact]
+    public void AConcealedRosterFromThree_ShowsTheCount_AndStillNoRowsOrMoney()
+    {
+        var cut = Draw(Concealed(7, fewer: false));
+
+        Assert.Equal("7 / 12", cut.Find("[data-testid=eov-booked-num]").TextContent.Trim());
+        Assert.Contains("Participants: 7", cut.Find("[data-testid=eov-concealed]").TextContent);
+        Assert.Single(cut.FindAll(".eov-cell"));
+    }
+
+    [Fact]
+    public void AnOrdinaryRoster_HasNoConcealedNote()
+    {
+        var cut = Draw(Roster([Row("Ірина Шевчук", BookingPaymentMark.Paid, paid: 30000)]));
+
+        Assert.Empty(cut.FindAll("[data-testid=eov-concealed]"));
+    }
+
     // #10828 (boards SlotPaused, SlotAlarm, SlotMovedPending, EventOwnerStarted): a class that is running, paused, held by an alarm or moved says so in the eyebrow, after the space, and in one band under the time.
     [Fact]
     public void AStateEyebrowReplacesTheWhyAndWhenOne_AndTheBandStandsBetweenTheTimeAndTheStrip()

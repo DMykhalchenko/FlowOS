@@ -623,7 +623,7 @@
                         }
                     </div>
                 }
-                @if (!_model.IsIndividual && _model.Capacity > 0)
+                @if (!_model.IsIndividual && _model.Capacity > 0 && _bookedCountVisible)
                 {
                     <div class="ev-bfact" data-testid="ev-booked-others">
                         <span class="ev-bfact-label">@Localizer["Detail.Booked.Others"]</span>
@@ -2212,6 +2212,9 @@ else if (payOptions.Length == 1)
         }
     }
 
+    // #7673 (D52-X10, R3) — «Записано X з Y» is the count of who else is in; EventAccess takes it from a student of a confidential class. True where nothing says otherwise.
+    private bool _bookedCountVisible = true;
+
     private string BookedOthersLine
     {
         get
@@ -2862,6 +2865,7 @@ else if (payOptions.Length == 1)
             {
                 var access = await EventAccessClient.GetAsync(viewerForAccess, SlotId, CancellationToken.None);
                 accessResult = access;
+                _bookedCountVisible = access.View.Fields.HasFlag(FlowOS.Web.Scheduling.EventField.BookedCount) || !access.View.Visible;
                 followerView = access.FollowsOnly;
                 leadsOwnClass = access.LeadsOwnClass;
                 ownsSpaceNotLeading = access.OwnsSpaceNotLeading;
