@@ -161,7 +161,7 @@ Every row is LOCAL (the demo seed profile). `?` means no seed file names the acc
 
 ## The stand's states — which account sees which (#10125, `VerificationStandStatesScenario`)
 
-One idempotent scenario (`verification-stand-states`, in the `demo`, `dev-rich` and `reference` profiles, after `verification-stand-classes`) makes each state **once**, dated in days from today in studio time; a run on a later day tops up what has aged out, a run on the same day changes nothing. Marker: the slug `vstand` and the e-mail domain `@vstand.flowos.ua`, so `verification-stand-cleanup` removes it. Password of every account: `Demo!People#2026`.
+One idempotent scenario (`verification-stand-states`, in the `demo`, `dev-rich` and `reference` profiles, after `verification-stand-classes`) makes each state **once**, dated in days from today in studio time; a run on a later day tops up what has aged out, a run on the same day changes nothing. Marker: the slug `vstand` and the e-mail domain `@vstand.flowos.ua`, so a reset of the state `stand-verification` archives it. Password of every account: `Demo!People#2026`.
 
 | State | Account | Where | What to find |
 |---|---|---|---|

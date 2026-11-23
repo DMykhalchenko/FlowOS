@@ -47,7 +47,7 @@ namespace FlowOS.Web.Seeding;
 // students who have visits, three people asking for the same class, rent for a studio-less teacher). ONE scenario creates each ONCE and names the
 // account that sees it (references/credentials.md).
 //
-// Same marker as the rest of the stand — the slug `vstand` and the e-mail domain — so verification-stand-cleanup removes it. Nothing is dated in
+// Same marker as the rest of the stand — the slug `vstand` and the e-mail domain — so a reset of the state stand-verification archives it. Nothing is dated in
 // absolute terms: every class is placed N days after today in studio time and found again by its title in the next 30 days, so a run on a later day
 // tops up what has aged out and a run on the same day changes nothing. It does nothing when the tenant is absent.
 //
