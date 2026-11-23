@@ -195,6 +195,31 @@ public sealed class ContactRequestPersistenceTests : IClassFixture<OutboxFixture
         Assert.Equal(0, await read.ContactRequests.CountAsync(r => r.RequestedBy == requester));
     }
 
+    // A teacher who is erased leaves no id on the row as the asker either, and two erased teachers' rows to the same person do not collide on the open-request index (each gets its own id).
+    [Fact]
+    public async Task AnonymisingATeacherAsker_IsPersisted_WithAFreshAskerId_ForEveryRow()
+    {
+        var student = PlatformActorId.New();
+        var teacherOne = PlatformActorId.New();
+        var teacherTwo = PlatformActorId.New();
+        var one = await SeedAsync(Fresh(ContactAskerRef.Teacher(teacherOne.Value), student, teacherOne));
+        var two = await SeedAsync(Fresh(ContactAskerRef.Teacher(teacherTwo.Value), student, teacherTwo));
+
+        foreach (var teacher in new[] { teacherOne, teacherTwo })
+        {
+            await using var db = Relationships();
+            var handler = new FlowOS.Modules.Relationships.Application.Commands.AnonymiseContactRequestsHandler(new EfContactRequestRepository(db));
+            Assert.Equal(1, await handler.HandleAsync(new FlowOS.Modules.Relationships.Application.Commands.AnonymiseContactRequestsCommand(teacher), default));
+        }
+
+        await using var read = Relationships();
+        var rows = await read.ContactRequests.AsNoTracking().Where(r => r.Id == one.Id || r.Id == two.Id).ToListAsync();
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, r => Assert.Equal(ContactAskerKind.Teacher, r.AskerKind));
+        Assert.DoesNotContain(rows, r => r.AskerId == teacherOne.Value || r.AskerId == teacherTwo.Value);
+        Assert.Equal(2, rows.Select(r => r.AskerId).Distinct().Count());
+    }
+
     [Fact]
     public async Task TheEmptinessProbe_ReadsNonZeroForThePersonAskedAndForWhoPressed_AndZeroForAnyoneElse()
     {
