@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "ci-fast", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration", "mutate")]
+    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "ci-fast", "nightly", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration", "mutate")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -1049,6 +1049,35 @@ function Invoke-CoverageReport {
     }
 }
 
+# #11149 — the one number the nightly run exists to produce, read off the Cobertura file reportgenerator merged
+# from every test run of the stage. Unlike Invoke-CoverageReport (which skips with a yellow line when the tool or
+# the XML is missing, right for a developer's laptop), this THROWS: a night that measured nothing must report
+# `failed`, never a green with no figure, and no threshold is applied to the number (policy: trend first).
+function Invoke-CoverageFigure {
+    Invoke-Step -Name "Coverage figure (ci-summary)" -Action {
+        $cobertura = Join-Path $coverageReportDir "Cobertura.xml"
+        if (-not (Test-Path -LiteralPath $cobertura)) {
+            throw "No merged coverage report at $cobertura — the coverage step did not run (reportgenerator missing, or no test produced coverage), so there is no figure to report."
+        }
+
+        $root = ([xml](Get-Content -LiteralPath $cobertura -Raw)).coverage
+        $line = [double]::Parse($root.'line-rate', [System.Globalization.CultureInfo]::InvariantCulture) * 100
+        if ($line -le 0) {
+            throw "The merged coverage report says $line % line coverage — a report that counted nothing is not a measurement."
+        }
+
+        $figure = [ordered]@{ line = [math]::Round($line, 2) }
+        $branchRaw = $root.'branch-rate'
+        if ($branchRaw) {
+            $branch = [double]::Parse($branchRaw, [System.Globalization.CultureInfo]::InvariantCulture) * 100
+            if ($branch -gt 0) { $figure.branch = [math]::Round($branch, 2) }
+        }
+
+        $script:CoverageFigure = $figure
+        Write-Host "  line coverage $($figure.line) %$(if ($figure.Contains('branch')) { ", branch $($figure.branch) %" })" -ForegroundColor Green
+    }
+}
+
 # Resolve a local flowos-ops checkout: FLOWOS_OPS_PATH env override, else a sibling directory of
 # this repo. Shared by Invoke-Tool (packs the flowos CLI from source) and the demo-* stages
 # (flowos-ops#909 moved compose.demo.yaml's canonical home into flowos-ops/deploy/flowos/demo/).
@@ -1851,6 +1880,18 @@ switch ($Stage) {
             # hook a full `ci` already passed on this tree.
             Write-BuildStamp -Stage "ci"
         }
+    }
+    "nightly" {
+        # #11149 — the scheduled full run (.github/workflows/nightly.yml): every suite including the container-backed
+        # ones, with coverage, and the coverage figure in ci-summary.json (flowos-ops#3067 reads it). Same steps as the
+        # `integration` stage plus the figure; strict build so it compiles what `ci` compiles. Not a gate and no
+        # build stamp: it proves nothing a later push could lean on.
+        Invoke-Restore
+        Invoke-Build -NoRestore -StrictWarnings
+        Invoke-Test -NoBuild -CollectCoverage
+        Invoke-ContainerTest -NoBuild -CollectCoverage
+        Invoke-CoverageReport
+        Invoke-CoverageFigure
     }
     "ci-fast" {
         # FlowOS#7710: the set a push to a DRAFT pull request runs (docs/agents/coordination.md → Draft →

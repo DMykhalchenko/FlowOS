@@ -405,6 +405,10 @@ Coverage workflow baseline:
 - CI: `dotnet test` with `XPlat Code Coverage` and `trx` logs, on the **default branch only** — one
   data point per merge. Collecting it on every PR head roughly doubles a run and PR CI is the
   throughput bottleneck, so a PR's coverage section is deliberately empty.
+- Nightly (#11149): `./dev.ps1 nightly`, run by `.github/workflows/nightly.yml` at 01:30 UTC and on `workflow_dispatch` — every suite including the
+  container-backed ones, with coverage, and `coverage.line` (and `coverage.branch` when known) in the `ci-summary` artifact. Not a required check and no
+  threshold. A night with no merged coverage report fails the run, so «not measured» never reads as a green; the ingest into the badge and the line in
+  the `ci` topic are flowos-ops#3067.
 
 ### Where the numbers actually surface (FlowOS#4211)
 
