@@ -398,6 +398,61 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         }
     }
 
+    // D52-V3 (boards MyStudentCardAsk, MyStudentCardAsked, MyStudentCardAskDeclined): where the contact is closed «Подзвонити» gives its place to «Попросити контакти»; asked, it is a quiet cell with the state.
+    private FlowOS.Web.Relationships.IContactAskClient SetUpAsk(FlowOS.Modules.Relationships.Application.Queries.ContactAskState state, bool flagOn = true)
+    {
+        var ask = NSubstitute.Substitute.For<FlowOS.Web.Relationships.IContactAskClient>();
+        NSubstitute.SubstituteExtensions.Returns(
+            ask.GetStateForTeacherAsync(NSubstitute.Arg.Any<PlatformActorId>(), NSubstitute.Arg.Any<PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
+            Task.FromResult(state));
+        Services.AddSingleton(ask);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(flagOn
+            ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountSpaceContactSharing)
+            : new OffReleaseFlagGate());
+        return ask;
+    }
+
+    private static PersonRowDto ClosedContactRow() => Row(channelOpen: true) with { ContactShared = false };
+
+    [Fact]
+    public void WhereTheContactIsClosed_TheAskButtonStandsAndSendsAtOnceWithNoReason()
+    {
+        var ask = SetUpAsk(FlowOS.Modules.Relationships.Application.Queries.ContactAskState.None);
+        var student = ClosedContactRow();
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-ask]")));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-call]"));
+
+        cut.Find("[data-testid=my-student-card-ask]").Click();
+
+        cut.WaitForAssertion(() => NSubstitute.SubstituteExtensions.Received(ask, 1).SendForTeacherAsync(NSubstitute.Arg.Any<PlatformActorId>(), student.ActorId, null, NSubstitute.Arg.Any<CancellationToken>()));
+    }
+
+    [Theory]
+    [InlineData(FlowOS.Modules.Relationships.Application.Queries.ContactAskState.Sent, "запит надіслано", "request sent")]
+    [InlineData(FlowOS.Modules.Relationships.Application.Queries.ContactAskState.Declined, "запит відхилено", "request declined")]
+    public void AfterTheAsk_TheCellIsNotAButton_AndSaysWhereItStands(FlowOS.Modules.Relationships.Application.Queries.ContactAskState state, string uk, string en)
+    {
+        SetUpAsk(state);
+        var student = ClosedContactRow();
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.Contains(cut.Find("[data-testid=my-student-card-asked]").TextContent, new[] { uk, en }));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-ask]"));
+        Assert.Equal("SPAN", cut.Find("[data-testid=my-student-card-asked]").TagName);
+    }
+
+    [Fact]
+    public void WhenThePhoneIsShared_ThereIsNoAskCell()
+    {
+        SetUpAsk(FlowOS.Modules.Relationships.Application.Queries.ContactAskState.None);
+        var shared = Row(channelOpen: true);
+        var cut = RenderCard([shared], shared.ActorId.Value, phone: "+380671234567");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-call]")));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-ask]"));
+    }
+
     private sealed class FakePeople(IReadOnlyList<PersonRowDto> students, string? phone, StudentNextClass? next, string? note, IReadOnlyList<PlanChoice> choices) : IPeopleClient
     {
         // #10732 — the first N reads fail, so the error state and its retry can be tested.

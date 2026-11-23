@@ -283,6 +283,73 @@ public sealed class ClientDetailTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cc-edit-link"));
     }
 
+    // D52-V3 (boards StudentCardAsk, StudentCardAsked, StudentCardAskDeclined): «Попросити контакти» is a key of the dock while nothing has been asked; once asked it leaves and the body says «запит надіслано» / «запит відхилено».
+    private (Guid Student, FlowOS.Web.Relationships.IContactAskClient Ask) SetUpAskable(FlowOS.Modules.Relationships.Application.Queries.ContactAskState state, bool flagOn = true)
+    {
+        var clientId = Guid.NewGuid();
+        var student = Guid.NewGuid();
+        _crmClient.Card = MakeCard(clientId, email: null, phone: null) with { IsLinked = true };
+        _crmClient.Client = new ClientDto(clientId, "Олена", "К.", null, null, "Active", true, false, LinkedActorId: student);
+        var ask = NSubstitute.Substitute.For<FlowOS.Web.Relationships.IContactAskClient>();
+        NSubstitute.SubstituteExtensions.Returns(
+            ask.GetStateForSpaceAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), NSubstitute.Arg.Any<TenantId>(), NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
+            Task.FromResult(state));
+        Services.AddSingleton(ask);
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(flagOn
+            ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountSpaceContactSharing)
+            : new OffReleaseFlagGate());
+        Services.AddSingleton<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>(new SignedInViewer(Guid.NewGuid()));
+        return (clientId, ask);
+    }
+
+    [Fact]
+    public void TheAskKey_StandsInTheDock_WhileNothingHasBeenAsked_AndSendsAtOnceWithNoReason()
+    {
+        var (clientId, ask) = SetUpAskable(FlowOS.Modules.Relationships.Application.Queries.ContactAskState.None);
+
+        var cut = Render<ClientDetail>(p => p.Add(c => c.ClientId, clientId).Add(c => c.TenantId, Guid.NewGuid()));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Попросити контакти" || k.Label == "Ask for contacts"));
+        Assert.Empty(cut.FindAll("[data-row=contacts]"));
+
+        cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label is "Попросити контакти" or "Ask for contacts").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => NSubstitute.SubstituteExtensions.Received(ask, 1).SendForSpaceAsync(
+            NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), NSubstitute.Arg.Any<TenantId>(), NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), null, NSubstitute.Arg.Any<CancellationToken>()));
+    }
+
+    [Theory]
+    [InlineData(FlowOS.Modules.Relationships.Application.Queries.ContactAskState.Sent, "запит надіслано", "request sent")]
+    [InlineData(FlowOS.Modules.Relationships.Application.Queries.ContactAskState.Declined, "запит відхилено", "request declined")]
+    public void AfterTheAsk_TheKeyIsGone_AndTheBodyReadsContactsWithTheState(FlowOS.Modules.Relationships.Application.Queries.ContactAskState state, string uk, string en)
+    {
+        var (clientId, _) = SetUpAskable(state);
+
+        var cut = Render<ClientDetail>(p => p.Add(c => c.ClientId, clientId).Add(c => c.TenantId, Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.Contains(cut.Find("[data-row=contacts] .cc-row-main").TextContent, new[] { uk, en }));
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label is "Попросити контакти" or "Ask for contacts");
+    }
+
+    [Fact]
+    public void WithTheFlagOff_ThereIsNoAskKeyAndNoRow()
+    {
+        var (clientId, _) = SetUpAskable(FlowOS.Modules.Relationships.Application.Queries.ContactAskState.Sent, flagOn: false);
+
+        var cut = Render<ClientDetail>(p => p.Add(c => c.ClientId, clientId).Add(c => c.TenantId, Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-name")));
+        Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label is "Попросити контакти" or "Ask for contacts");
+    }
+
+    private sealed class SignedInViewer(Guid actor) : Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider
+    {
+        public override Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState> GetAuthenticationStateAsync() =>
+            Task.FromResult(new Microsoft.AspNetCore.Components.Authorization.AuthenticationState(new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+                [new System.Security.Claims.Claim(FlowClaimTypes.PlatformActorId, actor.ToString())], "test"))));
+    }
+
     private static void EnterEditMode(Bunit.IRenderedComponent<ClientDetail> cut)
     {
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cc-edit-link")));
@@ -324,8 +391,10 @@ public sealed class ClientDetailTests : FlowOSTestContext
         public Task<IReadOnlyList<ClientDto>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => throw new NotSupportedException("Not exercised by this test.");
 
+        public ClientDto? Client { get; set; }
+
         public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
-            => throw new NotSupportedException("Not exercised by this test.");
+            => Client is { } client ? Task.FromResult<ClientDto?>(client) : throw new NotSupportedException("Not exercised by this test.");
 
         public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string? email, string? phone, CancellationToken cancellationToken)
             => throw new NotSupportedException("Not exercised by this test.");

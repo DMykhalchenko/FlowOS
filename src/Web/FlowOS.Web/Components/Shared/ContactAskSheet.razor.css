@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Запит контактів» (boards ContactAsk / DeskContactAsk): the title, «Що відкрити …» as a small caps line, then lines of 52 px with a hairline — a label and its switch — and a muted note. */
+.cas { display: flex; flex-direction: column; gap: 2px; padding: 8px 20px 110px; }
+.cas-muted { margin: 0; color: var(--sumi-2); }
+.cas-title { margin: 0; font: 600 26px/1.1 var(--display); color: var(--sumi); }
+.cas-what { margin: 14px 0 2px; font: 700 11px/1.2 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sumi-2); }
+.cas-line { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line-row); }
+.cas-label { flex: 1 1 0; min-width: 0; }
+.cas-name { display: block; font: 400 15px/1.3 var(--sans); color: var(--sumi); }
+.cas-sub { display: block; font: 400 12px/1.3 var(--sans); color: var(--sumi-2); }
+.cas-always { font: 600 14px/1.3 var(--sans); color: var(--sumi-2); }
+.cas-note { margin: 2px 0 0; font: 400 13px/1.4 var(--sans); color: var(--sumi-2); }

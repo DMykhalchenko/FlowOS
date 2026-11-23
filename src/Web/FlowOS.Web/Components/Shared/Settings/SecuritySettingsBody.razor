@@ -362,17 +362,7 @@
         }
     }
 
-    // «+380 67 ••• 12 45» — the number read back without the whole of it on screen (board SecurityFull).
-    private static string MaskPhone(string? phone)
-    {
-        var digits = new string((phone ?? string.Empty).Where(char.IsDigit).ToArray());
-        if (digits.Length < 9)
-            return phone ?? string.Empty;
-
-        return digits.Length == 12 && digits.StartsWith("380", StringComparison.Ordinal)
-            ? $"+380 {digits[3..5]} ••• {digits[8..10]} {digits[10..12]}"
-            : $"+{digits[..^7]} ••• {digits[^4..^2]} {digits[^2..]}";
-    }
+    private static string MaskPhone(string? phone) => FlowOS.Web.Presentation.PhoneMask.Of(phone);
 
     private string PhoneDetail => string.IsNullOrWhiteSpace(_phoneNumber)
         ? Localizer["SecuritySettings.NotAdded"].Value

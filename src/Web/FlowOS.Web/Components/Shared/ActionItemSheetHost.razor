@@ -37,6 +37,10 @@
             @* DEC-257 (#9859) — «Запрошення до адміністрування»: the person's answer to the owner's invitation (board AccessInviteReceive). The space is the item's own tenant. *@
             <SpaceInvitationSheet Actor="Actor" Space="new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(invitingSpace)" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
             break;
+        case ActionItemSheetKind.ContactAsk when Pane == ActionItemSheetPane.Sheet:
+            @* DEC-422 (D52-V3, boards ContactAsk / DeskContactAsk / ContactAskTeacher) — «Запит контактів»: the asked person's answer, «Відкрити» or «Не зараз». The request is the item's subject; who may answer it is the person it is addressed to. *@
+            <ContactAskSheet Actor="Actor" RequestId="new FlowOS.Modules.Relationships.Domain.ValueObjects.ContactRequestId(row.Item.SubjectId)" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
+            break;
         case ActionItemSheetKind.HostingRequest when Pane == ActionItemSheetPane.Sheet && row.Item.TenantId is { } studio:
             @* #7431 S6d — «Підтвердити заняття»: the studio's answer to a teacher's request (board HostingRequest). The studio is the item's own tenant, the answer is the account's to give. *@
             <HostingRequestSheet Actor="Actor" StudioTenantId="studio" RequestId="row.RequestId!.Value" OnClose="OnClose" OnAnswered="@(() => OnResolved.InvokeAsync(row))" />
