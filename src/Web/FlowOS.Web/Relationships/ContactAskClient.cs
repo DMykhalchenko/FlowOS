@@ -8,6 +8,7 @@ using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Relationships;
 
@@ -35,11 +36,13 @@ public sealed class ContactAskClient : IContactAskClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IReleaseFlagGate _release;
+    private readonly ILogger<ContactAskClient> _logger;
 
-    public ContactAskClient(IServiceScopeFactory scopeFactory, IReleaseFlagGate release)
+    public ContactAskClient(IServiceScopeFactory scopeFactory, IReleaseFlagGate release, ILogger<ContactAskClient> logger)
     {
         _scopeFactory = scopeFactory;
         _release = release;
+        _logger = logger;
     }
 
     private bool Enabled => _release.IsEnabled(ReleaseFlags.AccountSpaceContactSharing);
@@ -99,7 +102,7 @@ public sealed class ContactAskClient : IContactAskClient
     private static Task<ContactAskState> StateAsync(IServiceProvider services, ContactAskerRef asker, PlatformActorId student, CancellationToken cancellationToken)
         => services.GetRequiredService<GetContactAskStateHandler>().HandleAsync(new GetContactAskStateQuery(asker, student), cancellationToken);
 
-    private static async Task<bool> MaySpaceAskAsync(IServiceProvider services, PlatformActorId viewer, TenantId space, PlatformActorId student, CancellationToken cancellationToken)
+    private async Task<bool> MaySpaceAskAsync(IServiceProvider services, PlatformActorId viewer, TenantId space, PlatformActorId student, CancellationToken cancellationToken)
     {
         try
         {
@@ -108,11 +111,14 @@ public sealed class ContactAskClient : IContactAskClient
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            // Failing closed is right, but a broken registration or a database that is down must not read, to everyone, as «this space may not ask» with nothing in a log: the day the button vanishes for every space there is a line to find.
+            // The space and the cause, never a person's id.
+            _logger.LogWarning(ex, "The proof of the right to ask for space {Space} could not be read; answering no", space.Value);
             return false;
         }
     }
 
-    private static async Task<bool> MayTeacherAskAsync(IServiceProvider services, PlatformActorId teacher, PlatformActorId student, CancellationToken cancellationToken)
+    private async Task<bool> MayTeacherAskAsync(IServiceProvider services, PlatformActorId teacher, PlatformActorId student, CancellationToken cancellationToken)
     {
         try
         {
@@ -121,6 +127,7 @@ public sealed class ContactAskClient : IContactAskClient
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            _logger.LogWarning(ex, "The proof of an open teacher edge could not be read; answering no");
             return false;
         }
     }

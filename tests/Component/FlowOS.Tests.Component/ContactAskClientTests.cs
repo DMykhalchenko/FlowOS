@@ -10,6 +10,8 @@ using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Web.Relationships;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
 
@@ -61,7 +63,7 @@ public sealed class ContactAskClientTests
         return services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
     }
 
-    private ContactAskClient Client() => new(Scopes(), _flags);
+    private ContactAskClient Client(ILogger<ContactAskClient>? logger = null) => new(Scopes(), _flags, logger ?? NullLogger<ContactAskClient>.Instance);
 
     private static string Code(Exception ex) => ex.Message;
 
@@ -120,6 +122,23 @@ public sealed class ContactAskClientTests
         await _requests.DidNotReceiveWithAnyArgs().GetLatestForPairAsync(default, default, default);
     }
 
+    // The proof is read as «no» and the cause must not vanish: one Warning that names the space and the exception, and never a person's id.
+    [Fact]
+    public async Task AProofThatThrows_IsLogged_WithTheSpaceAndTheCause_AndNeverAPersonsId()
+    {
+        _authority.IsOwnerOrAdminAsync(Viewer, SpaceA, Arg.Any<CancellationToken>()).Returns<bool>(_ => throw new InvalidOperationException("the database is down"));
+        var logger = new ListLogger<ContactAskClient>();
+
+        await Client(logger).GetStateForSpaceAsync(Viewer, SpaceA, Student, default);
+
+        var line = Assert.Single(logger.Lines);
+        Assert.Equal(LogLevel.Warning, line.Level);
+        Assert.Contains(SpaceA.Value.ToString(), line.Message);
+        Assert.Contains("the database is down", line.Error);
+        Assert.DoesNotContain(Viewer.Value.ToString(), line.Message + line.Error);
+        Assert.DoesNotContain(Student.Value.ToString(), line.Message + line.Error);
+    }
+
     [Fact]
     public async Task WithTheFlagOff_NothingIsSent_AndTheStateReadsNone_WithoutTouchingTheRepository()
     {
@@ -151,6 +170,18 @@ public sealed class ContactAskClientTests
         _requests.GetLatestForPairAsync(ContactAskerRef.Space(SpaceA.Value), Student, Arg.Any<CancellationToken>()).Returns(ask);
 
         Assert.Equal(ContactAskState.Sent, await Client().GetStateForSpaceAsync(Viewer, SpaceA, Student, default));
+    }
+
+    [Fact]
+    public async Task ATeacherProofThatThrows_IsLoggedToo_AndAnswersNo()
+    {
+        var teacher = PlatformActorId.New();
+        _edges.FindTeacherEdgeAsync(teacher, Student, Arg.Any<CancellationToken>()).Returns<TeacherStudentEdge?>(_ => throw new InvalidOperationException("boom"));
+        var logger = new ListLogger<ContactAskClient>();
+
+        Assert.Equal(ContactAskState.None, await Client(logger).GetStateForTeacherAsync(teacher, Student, default));
+
+        Assert.Equal(LogLevel.Warning, Assert.Single(logger.Lines).Level);
     }
 
     [Fact]
@@ -204,5 +235,17 @@ public sealed class ContactAskClientTests
         Assert.Equal("причина", sheet.Reason);
         await answers.DeclineAsync(Student, ask.Id, default);
         Assert.Equal(ContactRequestStatus.Declined, ask.Status);
+    }
+
+    private sealed class ListLogger<T> : ILogger<T>
+    {
+        public List<(LogLevel Level, string Message, string Error)> Lines { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Lines.Add((logLevel, formatter(state, exception), exception?.ToString() ?? string.Empty));
     }
 }
