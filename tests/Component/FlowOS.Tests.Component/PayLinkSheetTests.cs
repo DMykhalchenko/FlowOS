@@ -122,6 +122,33 @@ public sealed class PayLinkSheetTests : FlowOSTestContext
         Assert.Single(cut.FindAll("[data-testid=pay-link-share]"));
     }
 
+    // #11287 — share.js answers a STRING ('shared' / 'copied' / 'failed' / 'unsupported' / 'cancelled'); reading it as a bool is a JsonException, which the sheet's JS filter does not catch, so a press that worked dropped the circuit.
+    [Theory]
+    [InlineData("shared")]
+    [InlineData("copied")]
+    [InlineData("cancelled")]
+    [InlineData("failed")]
+    [InlineData("unsupported")]
+    public void TheShareKey_ReadsTheStringResultOfTheShareModule_AndTheSheetStaysOpen(string result)
+    {
+        var shareModule = JSInterop.SetupModule($"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        shareModule.Setup<string>("shareOrCopy", _ => true).SetResult(result);
+        var occ = Occ("Хатха", 2, 35000);
+        var checkout = new OnlineCheckoutResult(PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.example/abc");
+        _links.CreateForClassAsync(Tenant, Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), _clientId, occ, 35000, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(PayLinkResult.Linked(checkout));
+        var cut = RenderSheet(_clientId, occ);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=pay-link-class]")));
+        cut.Find("[data-testid=pay-link-class]").Click();
+        cut.FindAll("button.plk-key").Single(b => b.GetAttribute("aria-label") == "Create").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=pay-link-share]")));
+
+        cut.Find("[data-testid=pay-link-share]").Click();
+
+        cut.WaitForAssertion(() => shareModule.VerifyInvoke("shareOrCopy"));
+        Assert.Single(cut.FindAll("[data-testid=pay-link-qr]"));
+    }
+
     [Fact]
     public void ARefusal_IsSaidInWords_AndNoQrIsShown()
     {
