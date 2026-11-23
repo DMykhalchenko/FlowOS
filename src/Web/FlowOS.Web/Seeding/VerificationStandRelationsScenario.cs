@@ -22,7 +22,7 @@ namespace FlowOS.Web.Seeding;
 
 // #10657 — the relations of a viewer to a class that the conformance pass (#10655) could not reach: a person who only follows (EventFollower), the space
 // owner booked on a class a teacher leads (EventOwnerBooked), an individual class with a booked and a not-booked student, and a studio-less class with a
-// booked and a not-booked student. Same marker as the rest of the stand (the e-mail domain), so verification-stand-cleanup removes it; every piece is
+// booked and a not-booked student. Same marker as the rest of the stand (the e-mail domain), so a reset of the state stand-verification archives it; every piece is
 // create-once and found again by title or by the booking, so a re-run changes nothing. It builds on the classes of VerificationStandStatesScenario and
 // VerificationStandExtrasScenario and does nothing while either is missing.
 internal sealed class VerificationStandRelationsScenario : ISeedScenario
