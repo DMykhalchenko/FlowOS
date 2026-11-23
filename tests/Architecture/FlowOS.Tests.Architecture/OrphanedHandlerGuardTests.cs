@@ -57,7 +57,7 @@ public sealed class OrphanedHandlerGuardTests
     private static readonly string RepoRoot = FindRepoRoot();
 
     private static readonly Regex Declaration = new(
-        @"^\s*(?:public|internal)\s+(?:sealed\s+)?(?:abstract\s+)?class\s+([A-Za-z0-9_]*Handler)\b",
+        @"^\s*(?:public|internal)\s+(?:sealed\s+)?(?<abstract>abstract\s+)?class\s+(?<name>[A-Za-z0-9_]*Handler)\b",
         RegexOptions.Compiled | RegexOptions.Multiline);
 
     // AddScoped<IFoo, FooHandler>() — resolved through the interface, so no caller ever names the type.
@@ -285,6 +285,13 @@ public sealed class OrphanedHandlerGuardTests
         ["MoveTeacherPartHandler"] = "#7432 — the host's sheet «Заміна викладача» on an open class is the first caller (#7428 built the command)",
         // #7427 — the leader-replacement command layer, landed ahead of the surfaces that call it (DEC-255). The host's sheet «Заміна викладача» and the actions in
         // «Потребує дії» («Прийняти / Відмовитись», «Замінити») are #7432, which is blocked by this task; the student's free cancel is on #7432 too.
+        // #11245 — the guard no longer counts the file that DEFINES a handler as its caller; these six were hidden by it. Each is registered and has no caller in src (four are read by a unit test only): wire it to its surface or delete it, per #11313.
+        ["FilterMarketingRecipientsHandler"] = "#11313 — no mailing path calls it yet; wire it to the first marketing send or delete it",
+        ["GetCollaborationsByTenantHandler"] = "#11313 — read only by a unit test; wire it to the studio's collaborations list or delete it",
+        ["GetOpenActionCountQueryHandler"] = "#11313 — no badge or count surface reads it; wire it or delete it",
+        ["GetTeacherMembershipPlansHandler"] = "#11313 — read only by a test; the teacher's own packages (#9266) is its first caller or it goes",
+        ["GetTeacherMembershipsForStudentsHandler"] = "#11313 — read only by a test; the teacher's own packages (#9266) is its first caller or it goes",
+        ["WithdrawBookingInvitationHandler"] = "#11313 — read only by a unit test; the teacher's withdraw of an invitation has no surface yet",
     };
 
     [Fact]
@@ -298,38 +305,7 @@ public sealed class OrphanedHandlerGuardTests
                         && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .ToDictionary(f => f, File.ReadAllText);
 
-        // Start from what is DECLARED, not from what is registered — unregistering must not be an exit.
-        var declared = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (file, content) in text)
-            foreach (Match m in Declaration.Matches(content))
-                declared.TryAdd(m.Groups[1].Value, file);
-
-        var resolvedThroughInterface = text.Values
-            .SelectMany(t => InterfaceRegistration.Matches(t).Select(m => m.Groups[1].Value))
-            .ToHashSet(StringComparer.Ordinal);
-
-        var orphans = new List<string>();
-
-        foreach (var (handler, _) in declared)
-        {
-            if (resolvedThroughInterface.Contains(handler))
-                continue;
-
-            // A caller is a file that names the handler and is NEITHER its own definition file NOR a DI
-            // wiring file. The definition lives beside the command it handles (CreateFooCommand.cs holds
-            // CreateFooHandler), so match by the command's name rather than by the file name alone.
-            var stem = handler.EndsWith("QueryHandler", StringComparison.Ordinal)
-                ? handler[..^"QueryHandler".Length]
-                : handler[..^"Handler".Length];
-
-            var hasCaller = text.Any(kv =>
-                kv.Value.Contains(handler, StringComparison.Ordinal)
-                && !kv.Key.EndsWith("InfrastructureExtensions.cs", StringComparison.Ordinal)
-                && !Path.GetFileName(kv.Key).StartsWith(stem, StringComparison.Ordinal));
-
-            if (!hasCaller)
-                orphans.Add(handler);
-        }
+        var orphans = FindOrphans(text);
 
         var appeared = orphans.Where(o => !KnownOrphans.ContainsKey(o)).OrderBy(o => o, StringComparer.Ordinal).ToList();
         var resolved = KnownOrphans.Keys.Where(k => !orphans.Contains(k)).OrderBy(k => k, StringComparer.Ordinal).ToList();
@@ -347,6 +323,89 @@ public sealed class OrphanedHandlerGuardTests
             resolved.Count == 0,
             "These handlers now HAVE callers — remove them from KnownOrphans so the list keeps meaning what "
             + "it says (#2559):\n  " + string.Join("\n  ", resolved));
+    }
+
+    // Start from what is DECLARED, not from what is registered — unregistering must not be an exit.
+    private static List<string> FindOrphans(IReadOnlyDictionary<string, string> text)
+    {
+        var declared = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (file, content) in text)
+            foreach (Match m in Declaration.Matches(content))
+            {
+                // An abstract handler is never named by a caller — its concrete subclasses are, and they are declared and checked here (#11245).
+                if (!m.Groups["abstract"].Success)
+                    declared.TryAdd(m.Groups["name"].Value, file);
+            }
+
+        var resolvedThroughInterface = text.Values
+            .SelectMany(t => InterfaceRegistration.Matches(t).Select(m => m.Groups[1].Value))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var orphans = new List<string>();
+
+        foreach (var (handler, definedIn) in declared)
+        {
+            if (resolvedThroughInterface.Contains(handler))
+                continue;
+
+            // A caller is a file that names the handler and is NEITHER its own definition file NOR a DI
+            // wiring file. The definition lives beside the command it handles (CreateFooCommand.cs holds
+            // CreateFooHandler), so a file named after the command's stem is the definition too — and so is
+            // the file that DECLARES the handler whatever it is called: a handler written beside another in
+            // one file is declared in a file named after the first, and counting that file as its caller made
+            // such a handler impossible to orphan (#11245).
+            var stem = handler.EndsWith("QueryHandler", StringComparison.Ordinal)
+                ? handler[..^"QueryHandler".Length]
+                : handler[..^"Handler".Length];
+
+            var hasCaller = text.Any(kv =>
+                kv.Value.Contains(handler, StringComparison.Ordinal)
+                && !string.Equals(kv.Key, definedIn, StringComparison.Ordinal)
+                && !kv.Key.EndsWith("InfrastructureExtensions.cs", StringComparison.Ordinal)
+                && !Path.GetFileName(kv.Key).StartsWith(stem, StringComparison.Ordinal));
+
+            if (!hasCaller)
+                orphans.Add(handler);
+        }
+
+        return orphans;
+    }
+
+    // #11245 — the control the guard lacked: two handlers in ONE file named after the first, nobody calling the second.
+    [Fact]
+    public void AHandlerDefinedBesideAnotherInOneFile_IsAnOrphan_WhenOnlyItsOwnFileNamesIt()
+    {
+        var text = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["src/A/AlphaCommand.cs"] = "public sealed class AlphaHandler { }\npublic sealed class BetaHandler { }",
+            ["src/Web/Page.razor"] = "@inject AlphaHandler Alpha",
+        };
+
+        Assert.Equal(["BetaHandler"], FindOrphans(text));
+    }
+
+    [Fact]
+    public void AnAbstractHandler_IsNeverAnOrphan_ItsConcreteSubclassesAreTheOnesChecked()
+    {
+        var text = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["src/A/AlphaHandlers.cs"] = "internal abstract class BaseEndedHandler<T> { }\npublic sealed class AlphaHandler : BaseEndedHandler<int> { }",
+            ["src/Web/Page.razor"] = "@inject AlphaHandler Alpha",
+        };
+
+        Assert.Empty(FindOrphans(text));
+    }
+
+    [Fact]
+    public void AHandlerNamedByAnotherFile_IsNotAnOrphan()
+    {
+        var text = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["src/A/AlphaCommand.cs"] = "public sealed class AlphaHandler { }\npublic sealed class BetaHandler { }",
+            ["src/Web/Page.razor"] = "@inject AlphaHandler Alpha\n@inject BetaHandler Beta",
+        };
+
+        Assert.Empty(FindOrphans(text));
     }
 
     [Fact]
