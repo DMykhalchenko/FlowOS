@@ -103,12 +103,10 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
     // finding, one that is merely late is not (a single variant — one theme at one width — reporting what the others photographed was this). An optional action (`?click`) does not wait: it asks only «is it there now».
     private static async Task<bool> AppearsAsync(ILocator element, bool optional = false)
     {
-        if (optional)
-            return await element.CountAsync() > 0;
-
         try
         {
-            await element.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5_000 });
+            // An optional control is one a phone has and a desktop does not (or the reverse): it is looked for for a moment, not once, because the circuit draws the page's keys a beat after the network is idle — a key that is only late must not be read as one that is absent.
+            await element.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = optional ? 2_000 : 5_000 });
             return true;
         }
         catch (TimeoutException)
@@ -148,7 +146,9 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
     {
         try
         {
-            return await PhotographAsync(page, article, step, width, height, theme, shotsDir);
+            // A step that misses its control is walked once more from the address: a control the page really lost misses twice, one the circuit drew late (seen at 390 in the dark theme, a different step on every run) does not. A finding is a step that fails twice.
+            var first = await PhotographAsync(page, article, step, width, height, theme, shotsDir);
+            return first.Shot is not null ? first : await PhotographAsync(page, article, step, width, height, theme, shotsDir);
         }
         catch (PlaywrightException)
         {
@@ -182,7 +182,17 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
 
         var target = page.Locator(step.Selector).Locator("visible=true").First;
         if (!await AppearsAsync(target))
-            return (null, $"{label}: selector {step.Selector} is not on {path}");
+        {
+            // «Not on the page» and «on the page but not drawn» are different findings (a phone and a desktop draw a key in different places): say how many elements the DOM holds.
+            var inDom = await page.Locator(step.Selector).CountAsync();
+            if (Environment.GetEnvironmentVariable("FLOWOS_HELP_MISS_DIR") is { Length: > 0 } missDir)
+            {
+                Directory.CreateDirectory(missDir);
+                await page.ScreenshotAsync(new() { Path = Path.Combine(missDir, $"{article.Slug}-{step.Number}-{width}-{theme}.png") });
+            }
+
+            return (null, $"{label}: selector {step.Selector} is not on {path} ({inDom} in the DOM, none visible)");
+        }
 
         await target.ScrollIntoViewIfNeededAsync();
         var rect = await target.BoundingBoxAsync();
@@ -276,7 +286,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
             }
 
             await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-            await page.WaitForTimeoutAsync(500);
+            await page.WaitForTimeoutAsync(1_000);
         }
 
         return null;

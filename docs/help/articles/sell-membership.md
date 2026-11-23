@@ -5,7 +5,7 @@ role: space
 section: Гроші
 route: /me/feed?group=memberships
 minutes: 2
-updated: 2026-11-19
+updated: 2026-11-23
 state: host-membership-consumption
 related: [accept-payment, invite-student]
 steps:
@@ -25,7 +25,8 @@ steps:
     at: /me/feed?group=memberships&issue=true
   - title: Торкніться «Видати»
     text: "Абонемент з’явиться в списку. Якщо ввімкнено «Взяти оплату», далі відкриється посилання на оплату карткою."
-    selector: ".mis-switch"
+    selector: "button.ar-key--main[aria-label='Видати']"
     route: /me/feed?group=memberships
     at: /me/feed?group=memberships&issue=true
+    do: "click .mis-opt"
 ---

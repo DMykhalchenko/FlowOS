@@ -23,7 +23,7 @@ dotnet test tests/UI/FlowOS.UI.E2E.Tests --no-build --filter "FullyQualifiedName
 
 No login is given: the run takes each article's catalogue state (`state:` in its frontmatter, default `host-first-day` / `student-payments`), resets it to a new generation, lays the article's `overlays:` on top, signs in through the stand's signed door and releases the state before the next one (`docs/process/test-data-and-environments.md` → *The help capture reads its person and data from the catalogue*). `--no-build` matters: a build through MSBuild's reused server loses the session that taking a state needs. The personal link of «Як оплатити за посиланням» is not a variable either: the stand derives it from its secret for the booking of `student-payments` (`{stand:booking-link:demo-pays}` in the article). `FLOWOS_E2E_EMAIL` / `FLOWOS_E2E_PASSWORD` stay only as an explicit override for a stand that has no catalogue.
 
-`FLOWOS_HELP_ARTICLE=<slug>` limits the run to one article (the other articles' pictures stay in the manifest); `FLOWOS_HELP_SHOTS_DIR` writes the pictures elsewhere; `FLOWOS_HELP_RESET=0` skips the reset to a new generation. Commit the manifest and the pictures it names.
+`FLOWOS_HELP_ARTICLE=<slug>` limits the run to one article (the other articles' pictures stay in the manifest); `FLOWOS_HELP_SHOTS_DIR` writes the pictures elsewhere; `FLOWOS_HELP_RESET=0` skips the reset to a new generation; `FLOWOS_HELP_MISS_DIR=<dir>` saves the screen of every step that missed its control, so a finding can be read as a picture. Commit the manifest and the pictures it names.
 
 A step whose selector is not on its page is a **finding**: the page changed and the article did not. The run still writes what it could take and then fails once, naming every such step.
 
