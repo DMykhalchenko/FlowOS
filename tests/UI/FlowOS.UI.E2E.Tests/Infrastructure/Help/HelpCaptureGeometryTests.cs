@@ -112,6 +112,26 @@ public sealed class HelpCaptureGeometryTests
     }
 
     [Fact]
+    public void Merge_EveryPictureKeepsTheCommitItWasTakenAt_APartialRunDoesNotRestampTheOthers()
+    {
+        var old = new HelpShotManifest("2026-W45", "aaa", DateTimeOffset.UnixEpoch,
+        [
+            Shot("a", 1, 390, "light", "a-old.jpg"),
+            Shot("b", 1, 390, "light", "b-old.jpg"),
+            Shot("c", 1, 390, "light", "c-old.jpg") with { Commit = "ccc" },
+        ]);
+
+        var merged = HelpManifestWriter.Merge(old, "2026-W46", "bbb", DateTimeOffset.UnixEpoch.AddDays(7), [Shot("a", 1, 390, "light", "a-new.jpg")]);
+
+        Assert.Equal(["bbb", "aaa", "ccc"], merged.Shots.Select(s => s.Commit));
+
+        var again = HelpManifestWriter.Merge(merged, "2026-W47", "ddd", DateTimeOffset.UnixEpoch.AddDays(14), [Shot("b", 1, 390, "light", "b-new.jpg")]);
+
+        Assert.Equal(["bbb", "ddd", "ccc"], again.Shots.Select(s => s.Commit));
+        Assert.Equal("ddd", again.Commit);
+    }
+
+    [Fact]
     public void TheManifestTheWriterWrites_IsTheOneThePageReads()
     {
         var dir = Directory.CreateTempSubdirectory("help-manifest").FullName;
