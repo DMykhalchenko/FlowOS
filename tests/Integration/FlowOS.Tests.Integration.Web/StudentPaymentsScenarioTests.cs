@@ -85,9 +85,9 @@ public sealed class StudentPaymentsScenarioTests : IAsyncLifetime
     }
 
     // A reset ARCHIVES the old generation without deleting its booking, and the link hash is unique: the second generation must still take the derived link (the first reset on staging threw on this), and the archived booking
-    // must hold a different, random one.
+    // must give its link up (a link it was handed instead would fail for a cancelled one, #11172).
     [Fact]
-    public async Task AResetToASecondGeneration_GivesTheNewBookingTheDerivedLink_AndTheArchivedOneAnotherHash()
+    public async Task AResetToASecondGeneration_GivesTheNewBookingTheDerivedLink_AndTheArchivedOneHoldsNone()
     {
         await SeedAsync();
         await DrainTheOutboxAsync();
@@ -102,10 +102,43 @@ public sealed class StudentPaymentsScenarioTests : IAsyncLifetime
 
         var derived = FlowOS.Modules.Booking.Application.Commands.BookingPersonalLink.Hash(StandBookingLink.Token(StandSecret, DemoStudentPaymentsScenario.TenantSlug));
         Assert.Equal(1, await CountAsync($"booking.bookings where personal_link_hash = '{derived}'"));
-        Assert.Equal(2, await CountAsync("booking.bookings where personal_link_hash is not null"));
+        Assert.Equal(1, await CountAsync("booking.bookings where personal_link_hash is not null"));
         Assert.Equal(1, await CountAsync(
             "booking.bookings b join platform.tenants t on t.id = b.tenant_id "
             + $"where t.slug = '{DemoStudentPaymentsScenario.TenantSlug}' and b.personal_link_hash = '{derived}'"));
+    }
+
+    // FlowOS#11172 — an unpaid booking of an archived generation ends up CANCELLED with time, and a cancelled booking cannot take a new link. The old step then quietly gave up: the new booking kept no link and the derived
+    // token went on opening the OLD cancelled booking («Запис скасовано»), which is what the first capture against a chargeable rail photographed. The archived booking must give the hash up instead.
+    [Fact]
+    public async Task AResetWhoseArchivedBookingWasCancelled_StillGivesTheNewBookingTheDerivedLink()
+    {
+        await SeedAsync();
+        await DrainTheOutboxAsync();
+
+        var derived = FlowOS.Modules.Booking.Application.Commands.BookingPersonalLink.Hash(StandBookingLink.Token(StandSecret, DemoStudentPaymentsScenario.TenantSlug));
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Booking.Application.Queries.IBookingRepository>();
+            var first = await repository.FindByPersonalLinkHashAsync(derived, CancellationToken.None);
+            var now = TimeProvider.System.GetUtcNow();
+            first!.Cancel(now, now.AddDays(2), TimeSpan.FromHours(2), "student_cancelled");
+            await repository.SaveChangesAsync(CancellationToken.None);
+        }
+
+        await DrainTheOutboxAsync();
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var reset = new StandStateReset(scope.ServiceProvider, new StagingEnvironment(), TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<StandStateReset>.Instance);
+            await reset.ResetAsync("student-payments", CancellationToken.None);
+        }
+
+        await DrainTheOutboxAsync();
+
+        Assert.Equal(1, await CountAsync(
+            "booking.bookings b join platform.tenants t on t.id = b.tenant_id "
+            + $"where t.slug = '{DemoStudentPaymentsScenario.TenantSlug}' and b.personal_link_hash = '{derived}'"));
+        Assert.Equal(1, await CountAsync("booking.bookings where personal_link_hash is not null"));
     }
 
     private sealed class StagingEnvironment : Microsoft.Extensions.Hosting.IHostEnvironment
