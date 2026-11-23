@@ -151,6 +151,27 @@ public sealed class BookingRepositoryTenantScopeTests(SharedPostgresContainer po
         Assert.Empty(await repository.GetBySlotAsync(stranger, slot, CancellationToken.None));
         Assert.Empty(await repository.GetActiveSlotIdsByClientsAsync(stranger, [client], CancellationToken.None));
     }
+    // #8670 / DEC-423 — the trial right is held by a LIVE booking and handed back by a cancelled one, whoever cancelled it. The lookup reads only this query, so the whole rule is what it returns.
+    [Fact]
+    public async Task GetConfirmedSlotIds_ReturnsALiveBooking_AndNotACancelledOne()
+    {
+        var tenant = TenantId.New();
+        var client = ClientId.New();
+        var live = SlotId.New();
+        var cancelledByStudent = SlotId.New();
+        var cancelledWithClass = SlotId.New();
+        var cancelledByStudentBooking = ConfirmedClientBooking(tenant, client, cancelledByStudent);
+        cancelledByStudentBooking.Cancel(Now, ClassStart, TimeSpan.FromHours(2), "student_request");
+        var cancelledWithClassBooking = ConfirmedClientBooking(tenant, client, cancelledWithClass);
+        cancelledWithClassBooking.CancelBecauseClassCancelled(Now);
+        await SaveAsync(ConfirmedClientBooking(tenant, client, live), cancelledByStudentBooking, cancelledWithClassBooking);
+
+        await using var ctx = new BookingDbContext(Options());
+        var ids = await new BookingRepository(ctx).GetConfirmedSlotIdsByClientAsync(tenant, client, CancellationToken.None);
+
+        Assert.Equal([live], ids);
+    }
+
     // #7370 / DEC-233 — the mode is stored by ordinal and the hall's count reads in-person bookings only, over the real column.
     [Fact]
     public async Task AttendanceMode_IsPersistedAndTheHallCountIgnoresOnlineBookings()

@@ -12413,3 +12413,16 @@ broken one (#4788).
 - Impacted Docs: `docs/domain/aggregates.md`, `docs/domain/invariants.md`, `docs/domain/events.md`, `docs/domain/ubiquitous-language.md` («запит контактів», «питач», «разова пропозиція»), `docs/process/feature-flags.md`, the help article of the path with the last layer.
 - Not read when this was written: DEC-032, DEC-153 and DEC-283 in full (they are named as related, nothing here relies on their text beyond what DEC-421 quotes), and the exact structure of the `ContactAsk` / `ContactOpenOnce` boards beyond their strings. Check both before layer 2.
 - Next Action: the owner's answer to items 10–13 and the ratification of DEC-421 and this one; then layer 1 of the stack above.
+
+## DEC-423
+- Title: What spends the one-trial-per-discipline right — attendance, not a booking that was cancelled (D52-X8, AUD-BOOK-005, #8670)
+- Status: **ACCEPTED** — owner ruling 2026-11-23 (D52-X8) and the owner's confirmation of items 2–3 in chat on 2026-11-23. Supersedes the 2026-10-26 reading «a booking cancelled by the student counts as the used trial» (O3).
+- Owner: Danylo
+- Related: #8670, #3257, #9277, D52-X8, ADR-0029
+- Decision:
+  1. The right to one trial class per discipline is spent by **attendance** or a **no-show**. A cancellation — by the student at any moment, or because the class was cancelled — hands it back.
+  2. While a booking is live (confirmed, not yet attended) it **holds** the right, otherwise a student could book several trials in one discipline at once. Cancelling it frees the right.
+  3. The cross-slot race (the advisory lock is per slot, so two simultaneous trial claims on different slots in one discipline both pass) is **accepted**. Worst case: one extra class at the trial price. No per-client lock is added over ADR-0029.
+- Code: already as decided — `BookingRepository.GetConfirmedSlotIdsByClientAsync` returns confirmed bookings only and `TrialEligibilityLookup` adds attended slots. Pinned by `GetConfirmedSlotIds_ReturnsALiveBooking_AndNotACancelledOne` (real PostgreSQL).
+- Not checked: a no-show on a booking that stays `Confirmed` is read as holding the right through that booking; a no-show that cancels its booking would hand the right back — not traced in code.
+- Next Action: none.

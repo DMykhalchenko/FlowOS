@@ -67,6 +67,7 @@ public sealed class TrialEligibilityLookup
         if (!policy.Enabled)
             return TrialEligibility.None;
 
+        // #8670 / DEC-423 — a LIVE booking holds the right (else several trials could be booked at once); a cancelled one, by the student or with the class, hands it back; attendance spends it. The race of two parallel claims on different slots is accepted (DEC-423).
         // #9277 — a prior class is a CONFIRMED BOOKING or an ATTENDANCE. A student the studio taught in person and
         // took cash from holds the second and never the first (the studio marked her present at the door), so
         // counting bookings alone read her as a newcomer and charged her the first-class price.
