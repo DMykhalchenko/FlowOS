@@ -12,6 +12,8 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.BuildingBlocks.Infrastructure.Privacy;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Web.Privacy;
 using Microsoft.EntityFrameworkCore;
@@ -34,8 +36,8 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
     private OutboxDbContext Log() => new(new DbContextOptionsBuilder<OutboxDbContext>()
         .UseNpgsql(_db.ConnectionString).Options);
 
-    private DataExportPackageAssembler Assembler(OutboxDbContext log, IAccountProfileSource? account = null) =>
-        new(log, new ExportTrustHistoryHandler(new NoTrustLedger()), Conversations(), ClientNotes(), MarketingConsents(), account ?? new NoAccount(), TimeProvider.System);
+    private DataExportPackageAssembler Assembler(OutboxDbContext log, IAccountProfileSource? account = null, StudentProfile? student = null) =>
+        new(log, new ExportTrustHistoryHandler(new NoTrustLedger()), Conversations(), ClientNotes(), MarketingConsents(), new ExportStudentProfileHandler(new StudentProfileRepositoryDouble(student)), account ?? new NoAccount(), TimeProvider.System);
 
     private ExportMarketingConsentsHandler MarketingConsents() => new(new ClientRepository(
         new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>().UseNpgsql(_db.ConnectionString).Options)));
@@ -110,6 +112,30 @@ public sealed class DataExportPackageAssemblerTests : IClassFixture<OutboxFixtur
         Assert.Contains("ніна@example.com", everything, StringComparison.Ordinal);
         Assert.DoesNotContain("олег@example.com", everything, StringComparison.Ordinal);
         Assert.DoesNotContain("хтось@example.com", everything, StringComparison.Ordinal);
+    }
+
+    // #7673 (R8, F11) — the disciplines a person declared and their city were held in no export. The profile is read directly (it changes after it was created), and only for the person asking.
+    [Fact]
+    public async Task Archive_CarriesTheStudentProfileOfTheActor_AndOfNoOneElse()
+    {
+        await using var log = Log();
+        var (subject, stranger) = await SeedAsync(log);
+
+        var profile = StudentProfile.Provision(subject, "Ніна");
+        profile.SetDisciplinePreferences(["yoga", "pilates"]);
+        profile.SetLocation(new FlowOS.Modules.Relationships.Domain.ValueObjects.Location("Львів"));
+
+        var mine = Read(await Assembler(log, student: profile).AssembleAsync(subject, CancellationToken.None));
+        var entry = JsonDocument.Parse(mine["relationships.student_profile.json"]).RootElement;
+        Assert.Equal("Ніна", entry.GetProperty("display_name").GetString());
+        Assert.Equal(["yoga", "pilates"], entry.GetProperty("disciplines").EnumerateArray().Select(d => d.GetString()!).ToArray());
+        Assert.Equal("Львів", entry.GetProperty("city").GetString());
+        Assert.Contains(JsonDocument.Parse(mine["manifest.json"]).RootElement.GetProperty("Sections").EnumerateArray(),
+            s => s.GetProperty("Section").GetString() == "relationships.student_profile");
+
+        var theirs = Read(await Assembler(log, student: profile).AssembleAsync(stranger, CancellationToken.None));
+        Assert.DoesNotContain("relationships.student_profile.json", theirs.Keys);
+        Assert.DoesNotContain("Львів", string.Join("\n", theirs.Values), StringComparison.Ordinal);
     }
 
     [Fact]

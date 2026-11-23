@@ -6,6 +6,7 @@ using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Privacy;
 using FlowOS.Modules.Platform.Infrastructure.Identity;
+using FlowOS.Modules.Relationships.Application.Commands;
 using Microsoft.AspNetCore.Identity;
 
 namespace FlowOS.Web.Privacy;
@@ -51,6 +52,10 @@ public sealed class PlatformAccountErasureHandler : IOutboxEventHandler
         // The history of the spaces first (it needs the links the account still carries), the account tombstone last.
         await scope.ServiceProvider.GetRequiredService<ErasePersonClientsHandler>()
             .HandleAsync(actorId, cancellationToken).ConfigureAwait(false);
+
+        // #7673 (R8, F11) — the profile the person kept as a student (declared disciplines, city) is theirs and goes with the account; it stays a row for the edges that point at it.
+        await scope.ServiceProvider.GetRequiredService<EraseStudentProfileHandler>()
+            .HandleAsync(new EraseStudentProfileCommand(actorId), cancellationToken).ConfigureAwait(false);
 
         await scope.ServiceProvider.GetRequiredService<EraseDeletedAccountHandler>()
             .HandleAsync(new EraseDeletedAccountCommand(actorId), cancellationToken).ConfigureAwait(false);
