@@ -385,6 +385,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Payment.OrderNotFoundForRefund] = Names.General,
         [DomainErrorCodes.Payment.CreditRequiresLateSettlement] = Names.General,
         [DomainErrorCodes.Payment.CreditNeedsLiveBooking] = Names.General,
+        [DomainErrorCodes.Payment.CreditSeatTaken] = Names.General,
         [DomainErrorCodes.Payment.CreditNotSupportedForSubject] = Names.General,
         [DomainErrorCodes.Payment.ActorNotPayee] = Names.General,
         [DomainErrorCodes.Payment.LiqPayNotConfigured] = Names.General,

@@ -2,6 +2,9 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -31,7 +34,7 @@ public sealed class HostPaymentClientCreditTests
         public required IPaymentRepository Payments { get; init; }
     }
 
-    private static Rig Build(string subjectRef, Func<BookingAggregate?> booking, bool voided = false)
+    private static Rig Build(string subjectRef, Func<BookingAggregate?> booking, bool voided = false, ScheduleSlot? slot = null, int confirmedInSlot = 0)
     {
         var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), subjectRef, 50000, "Йога", Moment);
         if (voided)
@@ -50,14 +53,34 @@ public sealed class HostPaymentClientCreditTests
         orders.FindAsync(order.Id, Tenant, Arg.Any<CancellationToken>()).Returns(order);
         var bookings = Substitute.For<IBookingRepository>();
         bookings.FindAsync(Arg.Any<BookingId>(), Tenant, Arg.Any<CancellationToken>()).Returns(_ => booking());
+        bookings.CountConfirmedForSlotAsync(Tenant, Arg.Any<BookingSlotId>(), Arg.Any<CancellationToken>()).Returns(confirmedInSlot);
+        bookings.ExecuteUnderSlotCapacityLockAsync(Arg.Any<BookingSlotId>(), Arg.Any<Func<CancellationToken, Task<bool>>>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.ArgAt<Func<CancellationToken, Task<bool>>>(1)(call.ArgAt<CancellationToken>(2)));
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.GetByIdsAsync(Tenant, Arg.Any<IReadOnlyCollection<ScheduleSlotId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ScheduleSlot>>(slot is null ? [] : [slot]));
 
         var services = new ServiceCollection();
         services.AddSingleton(payments);
         services.AddSingleton(orders);
         services.AddSingleton(bookings);
+        services.AddSingleton(slots);
+        services.AddSingleton<TimeProvider>(new FixedClock());
+        services.AddScoped<GetSlotsByIdsQueryHandler>();
         services.AddScoped<CreditLateSettlementHandler>();
         return new Rig { Client = new HostPaymentClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>()), Payment = payment, Payments = payments };
     }
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Moment.AddDays(1);
+    }
+
+    private static ScheduleSlot FutureSlot(int capacity) =>
+        ScheduleSlot.CreateHistoricalFixture(Tenant, "Йога", new TimeRange(Moment.AddDays(30), Moment.AddDays(30).AddHours(1)), capacity, "Yoga", null);
+
+    private static ScheduleSlot BegunSlot() =>
+        ScheduleSlot.CreateHistoricalFixture(Tenant, "Йога", new TimeRange(Moment.AddHours(-2), Moment.AddHours(-1)), 1, "Yoga", null);
 
     private static BookingAggregate ConfirmedBooking()
     {
@@ -81,28 +104,66 @@ public sealed class HostPaymentClientCreditTests
         await rig.Payments.Received(1).TrySaveConcurrentlyAsync(rig.Payment, Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task ACancelledBooking_IsRefused_AndThePaymentStaysOwed()
+    private static BookingAggregate CancelledBy(string reason)
     {
         var booking = ConfirmedBooking();
-        booking.Cancel(Moment, Moment.AddDays(30), TimeSpan.FromHours(2), "payment_failed");
-        var rig = Build(BookingPaymentOrderId.For(booking.Id.Value), () => booking);
+        booking.Cancel(Moment, Moment.AddDays(30), TimeSpan.FromHours(2), reason);
+        return booking;
+    }
+
+    // Layer 2 (D52-X17a): a booking the failed payment's lapse cancelled is given back and its voided order reopened — a future class only with a free seat, a begun class without a seat check.
+    [Fact]
+    public async Task ABookingTheLapseCancelled_IsGivenBack_WithTheVoidedOrder_WhenTheSeatIsFree()
+    {
+        var booking = CancelledBy("payment_failed");
+        var rig = Build(BookingPaymentOrderId.For(booking.Id.Value), () => booking, voided: true, slot: FutureSlot(capacity: 2), confirmedInSlot: 1);
+
+        await rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None);
+
+        Assert.Equal(FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Confirmed, booking.Status);
+        Assert.Equal(PaymentStatus.Completed, rig.Payment.Status);
+        Assert.Contains(booking.DomainEvents, e => e is FlowOS.Modules.Booking.Domain.Events.BookingConfirmed);
+    }
+
+    [Fact]
+    public async Task ABookingTheLapseCancelled_IsRefused_WhenTheSeatWasTaken_AndNothingChanges()
+    {
+        var booking = CancelledBy("payment_failed");
+        var rig = Build(BookingPaymentOrderId.For(booking.Id.Value), () => booking, voided: true, slot: FutureSlot(capacity: 2), confirmedInSlot: 2);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None));
 
-        Assert.Equal("payment.credit_needs_live_booking", ex.Message);
+        Assert.Equal("payment.credit_seat_taken", ex.Message);
+        Assert.Equal(FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Cancelled, booking.Status);
         Assert.Equal(PaymentStatus.RefundOwed, rig.Payment.Status);
     }
 
     [Fact]
-    public async Task AVoidedOrder_IsRefused_EvenWithALiveBooking()
+    public async Task ABookingTheLapseCancelled_OnAClassThatHasBegun_IsGivenBack_WithoutASeatCheck()
     {
-        var booking = ConfirmedBooking();
-        var rig = Build(BookingPaymentOrderId.For(booking.Id.Value), () => booking, voided: true);
+        var booking = CancelledBy("payment_failed");
+        var rig = Build(BookingPaymentOrderId.For(booking.Id.Value), () => booking, voided: true, slot: BegunSlot(), confirmedInSlot: 1);
+
+        await rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None);
+
+        Assert.Equal(FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Confirmed, booking.Status);
+        Assert.Equal(PaymentStatus.Completed, rig.Payment.Status);
+    }
+
+    [Theory]
+    [InlineData("client_request")]
+    [InlineData("class_cancelled")]
+    [InlineData("host_transfer")]
+    public async Task ABookingSomeoneElseCancelled_StaysCancelled_AndThePaymentStaysOwed(string reason)
+    {
+        var booking = CancelledBy(reason);
+        var rig = Build(BookingPaymentOrderId.For(booking.Id.Value), () => booking, voided: true, slot: FutureSlot(capacity: 5));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None));
 
         Assert.Equal("payment.credit_needs_live_booking", ex.Message);
+        Assert.Equal(FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Cancelled, booking.Status);
+        Assert.Equal(PaymentStatus.RefundOwed, rig.Payment.Status);
     }
 
     [Fact]

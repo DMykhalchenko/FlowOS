@@ -605,6 +605,35 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         AddEvent(new BookingConfirmed(TenantIdOrNull, Id, Subject, SlotId, MembershipId, IsTrial, nowUtc, IsDiscountedTrial, AttendanceMode));
     }
 
+    // D52-X17a (#11261, layer 2) — «Зарахувати» of a payment that arrived after the refusal's grace lapsed: the lapse took the seat back (BookingCancelled, reason `payment_failed`), the money came anyway and the host kept it, so the
+    // booking is given back. ONLY a booking the failed payment cancelled is given back — one a person, the host or a class cancellation ended stays ended (booking.not_cancelled_by_failed_payment). A class that has not begun needs a
+    // free seat (`remainingCapacity`, counted by the caller as for Confirm); one that has begun is given back without a seat check, the host marks attendance as always (owner, D52-X17a). The same event as a confirmation is raised,
+    // so the feed, the roster and the person's own screens, which learn of a booking from BookingConfirmed alone, show it again.
+    public void ReinstateAfterLateSettlement(int remainingCapacity, bool classHasBegun, DateTimeOffset nowUtc, ClassFormat slotFormat = ClassFormat.InPerson)
+    {
+        if (Status == BookingStatus.Confirmed)
+        {
+            return;
+        }
+
+        if (Status != BookingStatus.Cancelled || CancellationReasonCode != "payment_failed")
+        {
+            throw new InvalidOperationException("booking.not_cancelled_by_failed_payment");
+        }
+
+        var seatsApply = !classHasBegun && !(slotFormat == ClassFormat.Hybrid && AttendanceMode == AttendanceMode.Online);
+        if (seatsApply && remainingCapacity <= 0)
+        {
+            throw new InvalidOperationException("booking.class_is_full");
+        }
+
+        Status = BookingStatus.Confirmed;
+        ConfirmedAtUtc = nowUtc;
+        CancelledAtUtc = null;
+        CancellationReasonCode = null;
+        AddEvent(new BookingConfirmed(TenantIdOrNull, Id, Subject, SlotId, MembershipId, IsTrial, nowUtc, IsDiscountedTrial, AttendanceMode));
+    }
+
     // #7370 / DEC-233 item 4 — the person changes how they attend a hybrid class, until it starts. Moving to the hall needs a
     // seat of the hall (`remainingInPersonSeats` excludes this booking, which holds none while Online); moving online never
     // needs one. A class that is not hybrid has nothing to choose, and from the start on the choice is read-only.
