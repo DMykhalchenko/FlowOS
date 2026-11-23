@@ -12391,7 +12391,7 @@ broken one (#4788).
 
 ## DEC-422
 - Title: A person is asked to open their contact, at most once per 30 days per asker, and an old account is offered it once (D52-V3, D52-V4, #11042)
-- Status: PROPOSED — for the owner to ratify. Items 1–2 restate the owner's rulings of 2026-11-20 (`decisions-D52-owner-chat.md`, D52-V3 «в — да» and D52-V4 «б — да»); items 3–9 are the author's design reading (flowos-domain-designer, from the code as of 2026-11-23) and the questions in items 10–13 are the owner's to answer. Code for layers 3–4 of #11042 does not start before this is ratified.
+- Status: **ACCEPTED for items 1–9 — owner approved and merged PR #11231 on 2026-11-23**; items 10–13 stay `[open: owner]` and are not decided by that approval (each would be a value added at the end of an append-only enum, or a rule in a later layer). Items 1–2 restate the owner's rulings of 2026-11-20 (`decisions-D52-owner-chat.md`, D52-V3 «в — да» and D52-V4 «б — да»); items 3–9 are the author's design reading (flowos-domain-designer, from the code as of 2026-11-23). Layers built on it: 3/7 the domain (#11242), 4/7 the persistence and the handlers.
 - Owner: Danylo
 - Related: #11042, DEC-421, DEC-391, DEC-361, DEC-153, DEC-032, DEC-283, D52-V3, D52-V4
 - Refines: DEC-421 (layer 1 gives a person one switch for teachers and spaces; this DEC adds the way an asker can ask a person who has it closed, and the one-time offer). DEC-421 is itself still PROPOSED and V3 presupposes its space flags: ratify it first or together with this one.
