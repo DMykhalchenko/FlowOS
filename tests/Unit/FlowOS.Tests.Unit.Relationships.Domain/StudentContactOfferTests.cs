@@ -180,4 +180,59 @@ public sealed class StudentContactOfferTests
         Assert.False(profile.ShareContactPhoneWithSpaces);
         Assert.True(profile.ShareContactPhone);
     }
+
+    // D52-X7c (owner, 2026-11-23): an offer nobody answered in thirty days lapses and counts as declined — never made again.
+    [Fact]
+    public void AnOfferNobodyAnswered_LapsesAfterThirtyDays_CountsAsDeclined_AndIsNeverMadeAgain()
+    {
+        var profile = Old();
+        profile.OfferContactOnce(Now);
+        profile.ClearDomainEvents();
+
+        Assert.False(profile.IsContactOfferDue(Now + StudentProfile.ContactOfferExpiresAfter - TimeSpan.FromMinutes(1)));
+        Assert.True(profile.IsContactOfferDue(Now + StudentProfile.ContactOfferExpiresAfter));
+
+        profile.ExpireContactOffer(Now + StudentProfile.ContactOfferExpiresAfter);
+
+        Assert.Equal(ContactOfferState.Declined, profile.ContactOffer);
+        Assert.IsType<StudentContactOfferExpired>(Assert.Single(profile.DomainEvents));
+        Assert.False(profile.OfferContactOnce(Now.AddDays(365)));
+        Assert.Equal("relationships.contact_offer_not_pending", Assert.Throws<InvalidOperationException>(() => profile.AcceptContactOffer(true, false, Now)).Message);
+    }
+
+    [Fact]
+    public void AnAnsweredOffer_IsNeverDue_AndNeverExpires()
+    {
+        var shown = Old();
+        shown.OfferContactOnce(Now);
+        shown.AcceptContactOffer(true, false, Now.AddDays(1));
+        var declined = Old();
+        declined.OfferContactOnce(Now);
+        declined.DeclineContactOffer(Now.AddDays(1));
+
+        Assert.False(shown.IsContactOfferDue(Now.AddDays(90)));
+        Assert.False(declined.IsContactOfferDue(Now.AddDays(90)));
+        Assert.Equal("relationships.contact_offer_not_pending", Assert.Throws<InvalidOperationException>(() => shown.ExpireContactOffer(Now.AddDays(90))).Message);
+    }
+
+    [Fact]
+    public async Task TheExpirySweep_LapsesOnlyTheDueOffers_AndSavesOnce()
+    {
+        var repo = new FakeStudentProfileRepository();
+        var due = Old();
+        var young = Old();
+        var never = Old();
+        due.OfferContactOnce(Now);
+        young.OfferContactOnce(Now.AddDays(20));
+        foreach (var profile in new[] { due, young, never })
+            await repo.AddAsync(profile, default);
+
+        var expired = await new ExpireContactOffersHandler(repo).HandleAsync(new ExpireContactOffersCommand(Now.AddDays(30)), default);
+
+        Assert.Equal(1, expired);
+        Assert.Equal(ContactOfferState.Declined, due.ContactOffer);
+        Assert.Equal(ContactOfferState.Pending, young.ContactOffer);
+        Assert.Null(never.ContactOffer);
+        Assert.Equal(0, await new ExpireContactOffersHandler(repo).HandleAsync(new ExpireContactOffersCommand(Now.AddDays(30)), default));
+    }
 }

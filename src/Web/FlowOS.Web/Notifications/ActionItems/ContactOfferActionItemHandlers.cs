@@ -53,10 +53,15 @@ internal abstract class ContactOfferAnsweredActionItemHandler<TEvent> : ActionIt
 
     protected abstract Guid ProfileOf(TEvent domainEvent);
 
+    // «Не зараз» closes the row as put off BY THE PERSON, a lapse closes it as lapsed (D52-X7c); «Показати» closes it as done. The board ActualContact reads them «контакти відкрито» / «відкладено».
+    protected virtual bool AsExpired => false;
+
+    protected virtual ActionItemClosedBy ClosedBy => ActionItemClosedBy.Event;
+
     protected override async Task HandleAsync(TEvent domainEvent, CancellationToken cancellationToken)
     {
         await _resolve.HandleAsync(
-            new ResolveActionItemsCommand(ActionItemType.ContactOffer, ActionItemSubjectKind.StudentProfile, ProfileOf(domainEvent), _time.GetUtcNow()),
+            new ResolveActionItemsCommand(ActionItemType.ContactOffer, ActionItemSubjectKind.StudentProfile, ProfileOf(domainEvent), _time.GetUtcNow(), AsExpired: AsExpired, ClosedBy: ClosedBy),
             cancellationToken).ConfigureAwait(false);
     }
 }
@@ -65,6 +70,10 @@ internal sealed class ContactOfferDeclinedActionItemHandler(ResolveActionItemsHa
     : ContactOfferAnsweredActionItemHandler<StudentContactOfferDeclined>(resolve, time)
 {
     public override string EventType => typeof(StudentContactOfferDeclined).FullName!;
+
+    protected override bool AsExpired => true;
+
+    protected override ActionItemClosedBy ClosedBy => ActionItemClosedBy.Person;
 
     protected override Guid ProfileOf(StudentContactOfferDeclined domainEvent) => domainEvent.ProfileId.Value;
 }
@@ -75,4 +84,15 @@ internal sealed class ContactOfferOpenedActionItemHandler(ResolveActionItemsHand
     public override string EventType => typeof(StudentContactOfferOpened).FullName!;
 
     protected override Guid ProfileOf(StudentContactOfferOpened domainEvent) => domainEvent.ProfileId.Value;
+}
+
+// D52-X7c: nobody answered in thirty days. The offer counts as declined, and its row closes as lapsed.
+internal sealed class ContactOfferExpiredActionItemHandler(ResolveActionItemsHandler resolve, TimeProvider time)
+    : ContactOfferAnsweredActionItemHandler<StudentContactOfferExpired>(resolve, time)
+{
+    public override string EventType => typeof(StudentContactOfferExpired).FullName!;
+
+    protected override bool AsExpired => true;
+
+    protected override Guid ProfileOf(StudentContactOfferExpired domainEvent) => domainEvent.ProfileId.Value;
 }

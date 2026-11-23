@@ -117,4 +117,39 @@ public sealed class StudentContactOfferPersistenceTests : IClassFixture<OutboxFi
         Assert.Equal(1, await EventsAsync<StudentContactOfferOpened>(shown.Id));
         Assert.Equal(1, await EventsAsync<StudentContactOfferDeclined>(declined.Id));
     }
+
+    // D52-X7c: an offer nobody answered in thirty days lapses on real PostgreSQL — the moment it was made is stored, only a Pending offer past its thirty days is found, and it becomes Declined with its event.
+    [Fact]
+    public async Task AnOfferNobodyAnswered_IsFoundWhenDue_AndLapsesToDeclined_WithItsEvent()
+    {
+        var old = Old();
+        var young = Old();
+        await SeedAsync(old, young);
+        await using (var db = Relationships())
+        {
+            var repository = new EfStudentProfileRepository(db);
+            var offered = (await repository.GetContactOfferCandidatesAsync(500, default)).Where(p => p.Id == old.Id || p.Id == young.Id).ToList();
+            offered.Single(p => p.Id == old.Id).OfferContactOnce(Now);
+            offered.Single(p => p.Id == young.Id).OfferContactOnce(Now.AddDays(20));
+            await repository.SaveChangesAsync(default);
+        }
+
+        var later = Now + StudentProfile.ContactOfferExpiresAfter;
+        await using (var db = Relationships())
+        {
+            var due = await new EfStudentProfileRepository(db).GetContactOffersDueAsync(later, 500, default);
+            Assert.Contains(due, p => p.Id == old.Id);
+            Assert.DoesNotContain(due, p => p.Id == young.Id);
+        }
+
+        await using (var db = Relationships())
+            Assert.True(await new ExpireContactOffersHandler(new EfStudentProfileRepository(db)).HandleAsync(new ExpireContactOffersCommand(later, 500), default) >= 1);
+
+        await using var check = Relationships();
+        Assert.Equal(ContactOfferState.Declined, (await check.StudentProfiles.SingleAsync(p => p.Id == old.Id)).ContactOffer);
+        Assert.Equal(ContactOfferState.Pending, (await check.StudentProfiles.SingleAsync(p => p.Id == young.Id)).ContactOffer);
+        Assert.NotNull((await check.StudentProfiles.SingleAsync(p => p.Id == old.Id)).ContactOfferedAtUtc);
+        Assert.Equal(1, await EventsAsync<StudentContactOfferExpired>(old.Id));
+        Assert.Equal(0, await EventsAsync<StudentContactOfferExpired>(young.Id));
+    }
 }

@@ -5,7 +5,7 @@ using FlowOS.Modules.Relationships.Application.Commands;
 
 namespace FlowOS.Web.Relationships;
 
-// DEC-422 item 7 (D52-V4, D52-X7b) — the clock around OfferContactOnceHandler, and the one-time backfill with it: the first ticks offer to every old profile the aggregate says is eligible, and a profile once offered is never found
+// DEC-422 item 7 (D52-V4, D52-X7b, D52-X7c) — the clock around OfferContactOnceHandler and ExpireContactOffersHandler, and the one-time backfill with it: the first ticks offer to every old profile the aggregate says is eligible, and a profile once offered is never found
 // again. It puts a row into the feed of every such account, so it does nothing while Release.Account.ContactOfferOnce is off. Registered with a heartbeat (WorkerHeartbeatCoverageGuardTests).
 internal sealed class ContactOfferWorker : PeriodicWorker
 {
@@ -37,10 +37,11 @@ internal sealed class ContactOfferWorker : PeriodicWorker
             return;
 
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var offer = scope.ServiceProvider.GetRequiredService<OfferContactOnceHandler>();
-        var offered = await offer.HandleAsync(new OfferContactOnceCommand(_timeProvider.GetUtcNow()), cancellationToken).ConfigureAwait(false);
+        var now = _timeProvider.GetUtcNow();
+        var offered = await scope.ServiceProvider.GetRequiredService<OfferContactOnceHandler>().HandleAsync(new OfferContactOnceCommand(now), cancellationToken).ConfigureAwait(false);
+        var expired = await scope.ServiceProvider.GetRequiredService<ExpireContactOffersHandler>().HandleAsync(new ExpireContactOffersCommand(now), cancellationToken).ConfigureAwait(false);
 
-        if (offered > 0)
-            _logger.LogInformation("ContactOffer: offered the one-time contact offer to {Count} profile(s) this sweep.", offered);
+        if (offered > 0 || expired > 0)
+            _logger.LogInformation("ContactOffer: offered the one-time contact offer to {Offered} profile(s) and let {Expired} lapse this sweep.", offered, expired);
     }
 }

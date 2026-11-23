@@ -27,6 +27,17 @@ public sealed class EfStudentProfileRepository : IStudentProfileRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<StudentProfile>> GetContactOffersDueAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    {
+        var cutoff = now - StudentProfile.ContactOfferExpiresAfter;
+        return await _db.StudentProfiles
+            .Where(p => p.ContactOffer == ContactOfferState.Pending && p.ContactOfferedAtUtc != null && p.ContactOfferedAtUtc <= cutoff)
+            .OrderBy(p => p.ContactOfferedAtUtc)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public Task AddAsync(StudentProfile profile, CancellationToken cancellationToken)
     {
         _db.StudentProfiles.Add(profile);

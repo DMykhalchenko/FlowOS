@@ -60,10 +60,13 @@ internal abstract class ContactAskAnsweredActionItemHandler<TEvent> : ActionItem
     // An ask nobody answered did not get its thing done: the item closes as Expired, an informational row, not one that says the person answered.
     protected virtual bool AsExpired => false;
 
+    // «Не зараз» closes the row as put off BY THE PERSON (the board ActualContact reads it «відкладено»); the opening answer closes it as done.
+    protected virtual ActionItemClosedBy ClosedBy => ActionItemClosedBy.Event;
+
     protected override async Task HandleAsync(TEvent domainEvent, CancellationToken cancellationToken)
     {
         await _resolve.HandleAsync(
-            new ResolveActionItemsCommand(ActionItemType.ContactAsk, ActionItemSubjectKind.ContactRequest, RequestOf(domainEvent), _time.GetUtcNow(), AsExpired: AsExpired),
+            new ResolveActionItemsCommand(ActionItemType.ContactAsk, ActionItemSubjectKind.ContactRequest, RequestOf(domainEvent), _time.GetUtcNow(), AsExpired: AsExpired, ClosedBy: ClosedBy),
             cancellationToken).ConfigureAwait(false);
     }
 }
@@ -80,6 +83,10 @@ internal sealed class ContactAskDeclinedActionItemHandler(ResolveActionItemsHand
     : ContactAskAnsweredActionItemHandler<ContactAskDeclined>(resolve, time)
 {
     public override string EventType => typeof(ContactAskDeclined).FullName!;
+
+    protected override bool AsExpired => true;
+
+    protected override ActionItemClosedBy ClosedBy => ActionItemClosedBy.Person;
 
     protected override Guid RequestOf(ContactAskDeclined domainEvent) => domainEvent.RequestId.Value;
 }

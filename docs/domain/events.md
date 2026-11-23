@@ -692,11 +692,20 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: none — platform-scoped
 - Idempotency Considerations: the aggregate offers once (`ContactOffer` is no longer null); the item is unique per subject, so a redelivery opens nothing
 
+### StudentContactOfferExpired
+- Classification: Domain Event
+- Description: The one-time offer was not answered for 30 days (D52-X7c) and counts as declined: the state is Declined, so it is never made again. Raised by `ExpireContactOffersHandler`, run by `ContactOfferWorker` behind `Release.Account.ContactOfferOnce`.
+- Producer Context: Relationships (`StudentProfile`)
+- Consumer Contexts: Notifications — `ContactOfferExpiredActionItemHandler` (Web) closes the item as Expired (lapsed)
+- Required Data: ActorId, ProfileId, OccurredAt
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: dedupe by ProfileId; a Declined profile is not found by the sweep again
+
 ### StudentContactOfferDeclined
 - Classification: Domain Event
 - Description: The person answered «Не зараз»: the offer is never made again.
 - Producer Context: Relationships (`StudentProfile`)
-- Consumer Contexts: Notifications — `ContactOfferDeclinedActionItemHandler` (Web) closes the item as Done
+- Consumer Contexts: Notifications — `ContactOfferDeclinedActionItemHandler` (Web) closes the item as Expired by the person («відкладено», board ActualContact)
 - Required Data: ActorId, ProfileId, OccurredAt
 - Tenant Requirements: none — platform-scoped
 - Idempotency Considerations: dedupe by ProfileId

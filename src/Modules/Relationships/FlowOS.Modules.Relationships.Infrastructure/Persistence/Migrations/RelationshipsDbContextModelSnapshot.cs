@@ -488,6 +488,10 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("contact_offer");
 
+                    b.Property<DateTimeOffset?>("ContactOfferedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("contact_offered_at");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");

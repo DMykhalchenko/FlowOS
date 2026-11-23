@@ -113,7 +113,7 @@ public sealed class ContactAskActionItemTests : IDisposable
     }
 
     [Fact]
-    public async Task TheDecliningAnswer_ClosesTheItemAsDone_AndOnlyThatRequests()
+    public async Task TheDecliningAnswer_ClosesTheItemAsPutOffByThePerson_AndOnlyThatRequests()
     {
         var request = Ask(ContactAskerRef.Space(Guid.NewGuid()));
         var other = Ask(ContactAskerRef.Teacher(Guid.NewGuid()));
@@ -125,7 +125,9 @@ public sealed class ContactAskActionItemTests : IDisposable
         await SendAsync(new ContactAskDeclinedActionItemHandler(new ResolveActionItemsHandler(Items()), _time), request.DomainEvents.OfType<ContactAskDeclined>().Single());
 
         var items = await AllAsync();
-        Assert.Equal(ActionItemStatus.Done, items.Single(i => i.SubjectId == request.Id.Value).Status);
+        var closed = items.Single(i => i.SubjectId == request.Id.Value);
+        Assert.Equal(ActionItemStatus.Expired, closed.Status);
+        Assert.Equal(ActionItemClosedBy.Person, closed.ClosedBy);
         Assert.Equal(ActionItemStatus.Open, items.Single(i => i.SubjectId == other.Id.Value).Status);
     }
 
@@ -153,7 +155,7 @@ public sealed class ContactAskActionItemTests : IDisposable
         var teacher = space with { TenantId = null };
 
         Assert.Equal("Actual.Actions.Verb.Reply", ActionItemPresentation.VerbKey(space));
-        Assert.Equal("MyNotifications.Action.DoneReply", ActionItemPresentation.DoneKey(space with { Status = ActionItemStatus.Done }));
+        Assert.Equal("MyNotifications.Action.DoneContactOpened", ActionItemPresentation.DoneKey(space with { Status = ActionItemStatus.Done }));
         Assert.Equal(ActionItemSheetKind.ContactAsk, ActionItemSheets.KindOf(new ActionItemRow(space, "Запит контактів", null)));
         Assert.Equal(ActionItemSheetKind.ContactAsk, ActionItemSheets.KindOf(new ActionItemRow(teacher, "Запит контактів", null)));
     }
@@ -197,7 +199,7 @@ public sealed class ContactAskActionItemTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task EitherAnswer_ClosesTheOffersItemAsDone(bool show)
+    public async Task TheOffersAnswer_ClosesItsItem_AsDoneWhenShown_AndAsPutOffByThePersonWhenNotNow(bool show)
     {
         var profile = OfferedProfile();
         await SendAsync(new ContactOfferMadeActionItemHandler(new CreateActionItemHandler(Items()), _time), profile.DomainEvents.OfType<StudentContactOfferMade>().Single());
@@ -213,6 +215,24 @@ public sealed class ContactAskActionItemTests : IDisposable
             await SendAsync(new ContactOfferDeclinedActionItemHandler(new ResolveActionItemsHandler(Items()), _time), profile.DomainEvents.OfType<StudentContactOfferDeclined>().Single());
         }
 
-        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+        var item = Assert.Single(await AllAsync());
+        Assert.Equal(show ? ActionItemStatus.Done : ActionItemStatus.Expired, item.Status);
+        Assert.Equal(show ? ActionItemClosedBy.Event : ActionItemClosedBy.Person, item.ClosedBy);
+    }
+
+    // D52-X7c: an offer nobody answered in thirty days lapses; its row closes as lapsed, not as put off by the person.
+    [Fact]
+    public async Task AnOfferThatLapsed_ClosesItsItemAsExpired_ByTheWorld()
+    {
+        var profile = OfferedProfile();
+        await SendAsync(new ContactOfferMadeActionItemHandler(new CreateActionItemHandler(Items()), _time), profile.DomainEvents.OfType<StudentContactOfferMade>().Single());
+        profile.ClearDomainEvents();
+        profile.ExpireContactOffer(Now.AddDays(30));
+
+        await SendAsync(new ContactOfferExpiredActionItemHandler(new ResolveActionItemsHandler(Items()), _time), profile.DomainEvents.OfType<StudentContactOfferExpired>().Single());
+
+        var item = Assert.Single(await AllAsync());
+        Assert.Equal(ActionItemStatus.Expired, item.Status);
+        Assert.Equal(ActionItemClosedBy.Event, item.ClosedBy);
     }
 }
