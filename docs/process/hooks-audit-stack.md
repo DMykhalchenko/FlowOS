@@ -10,6 +10,7 @@ The audit of `.claude/hooks` on 2026-11-22 became a stack of five issues in flow
 |---|---|---|---|
 | 1 | #3062 | timeouts, async, the watch-gate test | `docs/process/hook-timeouts.md` |
 | 2 | #3063 | `core-guard` on every hook, `config-watch` | `hooks.md` → `core-guard`, `config-watch` |
+| 4 | #3060 | tests cannot be deleted, moved away or ignored without a reason | below |
 | 5 | #3061 | `spawn-budget`, `instructions-audit`, `tool-failure-log` | below |
 
 ## spawn-budget (flowos-ops#3061)
@@ -47,3 +48,24 @@ a section «Tool failures by command» with the count per tool/family and the co
 also covers a host without the hook). `--report [session]` counts by tool and family. **What this event cannot give:** a failure of a hook is not
 a tool failure, so the «rate per hook» the issue mentions is not observable here, and `--report` and this section say so instead of printing a
 zero. Tests `tool-failure-log.test.py` (a mutation that turns the scrub off fails one check) and the digest case in `retro-improve.test.py`.
+
+## Tests that vanish or are switched off — flowos-edit-guard (flowos-ops#3060)
+
+`flowos-edit-guard` refused only a `[Fact(Skip = "…")]` with no `#N`. Two more shapes made a red suite green without fixing it, and a third hid a skip:
+
+- **`--bash-gate`** (new mode of `flowos-edit-guard.py`; `PreToolUse(Bash)`, wired with one `if` handler each for `rm`, `git rm`, `mv`, `git mv` and `find`, 10 s):
+  refuses a command that takes a file under `tests/` away — `rm` / `git rm` (incl. `--cached`) of a test or a directory of them, `mv` / `git mv` of a test **out of
+  `tests/`** or to a backup name (`.bak .orig .old .disabled .skip .tmp ~`), `find tests … -delete` / `-exec rm`. A rename or move INSIDE `tests/`, a copy, a read, and
+  build output under `tests/` (`bin`, `obj`, `TestResults`, `node_modules`, `__pycache__`, `playwright-report`) pass. The command is read with `shlex`, segment by
+  segment (`&&`, `||`, `;`, `|`, newline), through `sudo`/`env`/`timeout`/`nohup` wrappers, `git -C`, `cd tests/Unit && rm X.cs`, and a heredoc body is text.
+  The way out is written in the refusal: an obsolete test is deleted in a PR that says so under `## Found along the way`, with `# flowos-guard:allow` in the
+  command or a LEADING `FLOWOS_GUARD_OFF=1` (not one later in the line). **Limits, stated:** a path built at run time (`$DIR`, a glob the shell expands) is not
+  seen, and `if` in settings.json does not see through `env`/`timeout` wrappers (`hooks.md`).
+- **Skip and Ignore in an edit** (the existing Edit/Write mode): a verbatim or interpolated Skip (`Skip = @"…"`, `$"…"`) without `#N` is refused (the plain-quote
+  pattern read it as no Skip at all); a Skip whose reason is a constant (`Skip = Reasons.Flaky`) is refused, because it hides whether a `#N` is there (attributes only —
+  `Skip = x` as an ordinary assignment is not touched); a bare `[Ignore]` or one with no `#N` is refused. Removing a skip adds nothing and stays allowed; comment
+  and doc lines that name `Skip` / `[Ignore]` are not skips.
+
+Tests `flowos-edit-guard.test.py`: 16 refused and 8 allowed attribute cases, 18 refused and 15 allowed command cases (build output, in-`tests/` renames, reads,
+a quoted `rm` in an `echo`, a heredoc body), the marker and the leading override, and the run-time-path limit as a case that passes. Mutation-checked: with `rm`
+not read 13 cases fail, with `[Ignore]` not read 2.
