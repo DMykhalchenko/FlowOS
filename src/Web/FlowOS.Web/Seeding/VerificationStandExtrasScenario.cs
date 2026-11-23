@@ -18,7 +18,7 @@ namespace FlowOS.Web.Seeding;
 //    «350 ₴ · оплата на місці» only for a slot that has a price (VenuelessBookingPage, owner 28.10), and the
 //    only seeded venueless class has none.
 //
-// Same marker as the rest of the stand (the e-mail domain), so verification-stand-cleanup removes them.
+// Same marker as the rest of the stand (the e-mail domain), so a reset of the state stand-verification archives them.
 // Create-once per account; the priced class is topped up when none falls in the next 30 days, the way
 // demo-solo-teacher keeps its own, so the stand does not age out.
 internal sealed class VerificationStandExtrasScenario : ISeedScenario
