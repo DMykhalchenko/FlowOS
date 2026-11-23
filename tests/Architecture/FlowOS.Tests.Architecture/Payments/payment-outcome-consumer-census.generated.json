@@ -18,7 +18,8 @@
     {
       "event": "LateSettlementCredited",
       "subject": "MembershipPurchase",
-      "status": "justifiedAbsence"
+      "status": "consumer",
+      "consumer": "MembershipOnLateSettlementCreditedHandler"
     },
     {
       "event": "LateSettlementCredited",

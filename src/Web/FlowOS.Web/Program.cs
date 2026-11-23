@@ -1416,6 +1416,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipPu
 // drainer marks an event with no subscriber handled and says nothing.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnPaymentCompletedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnMonobankPaymentCompletedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnLateSettlementCreditedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnPaymentAcceptedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnPosChargeCompletedHandler>();
 // #9826 (D52-M5) — the payment of a membership EXTENSION: four registrations for the same reason as the four above (a settlement transition without a line here is the bug again).

@@ -534,6 +534,14 @@ public sealed class HostPaymentClient : IHostPaymentClient
         // A replay on an already credited row is not asked about its booking again.
         if (payment.CreditedAt is null)
         {
+            if (FlowOS.Web.Payments.MembershipPurchaseOrderId.TryParsePurchaseId(order.CurrentSubjectRef, out var purchaseId))
+            {
+                await ReopenMembershipPurchaseAsync(sp, order, purchaseId, tenant, cancellationToken).ConfigureAwait(false);
+                await sp.GetRequiredService<CreditLateSettlementHandler>()
+                    .HandleAsync(new CreditLateSettlementCommand(tenant, ConnectionOwner.Studio(tenant), new PaymentId(paymentId)), cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
             if (!BookingPaymentOrderId.TryParseBookingId(order.CurrentSubjectRef, out var bookingId))
                 throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.CreditNotSupportedForSubject);
 
@@ -562,6 +570,28 @@ public sealed class HostPaymentClient : IHostPaymentClient
 
         await sp.GetRequiredService<CreditLateSettlementHandler>()
             .HandleAsync(new CreditLateSettlementCommand(tenant, ConnectionOwner.Studio(tenant), new PaymentId(paymentId)), cancellationToken).ConfigureAwait(false);
+    }
+
+    // Layer 3 (D52-X17a): a membership purchase the failed payment's lapse cancelled is reopened and its voided order with it; the credit event then grants the membership (MembershipOnLateSettlementCreditedHandler),
+    // as «видає абонемент» on the board PaymentLateTerminal. A purchase that is already Completed holds its membership — paying it twice is not «Зарахувати»; one cancelled any other way stays cancelled. Both are refused.
+    private static async Task ReopenMembershipPurchaseAsync(IServiceProvider sp, Order order, Guid purchaseId, TenantId tenant, CancellationToken cancellationToken)
+    {
+        var purchases = sp.GetRequiredService<FlowOS.Modules.Memberships.Application.Queries.IMembershipPurchaseRepository>();
+        var purchase = await purchases.FindAsync(new FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipPurchaseId(purchaseId), tenant, cancellationToken).ConfigureAwait(false);
+        if (purchase is null || purchase.Status == FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPurchaseStatus.Completed)
+            throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.CreditNotSupportedForSubject);
+
+        try
+        {
+            purchase.ReinstateAfterLateSettlement();
+            order.ReinstateAfterLateSettlement();
+        }
+        catch (InvalidOperationException)
+        {
+            throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.CreditNotSupportedForSubject);
+        }
+
+        await purchases.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task ReinstateBookingAsync(

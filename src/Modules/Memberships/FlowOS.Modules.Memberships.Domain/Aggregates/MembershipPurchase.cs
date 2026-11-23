@@ -169,6 +169,24 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
     }
 
     /// <summary>
+    /// D52-X17a (#11261, layer 3) — «Зарахувати» of a late payment for this purchase: the lapse of a refused charge cancelled it (`membership_purchase.payment_failed`), the money came anyway and the host kept it, so it is
+    /// open again and the credit event grants the membership as any settlement does. ONLY a purchase the failed payment cancelled is reopened — one cancelled any other way stays cancelled
+    /// (membership.purchase_not_cancelled_by_failed_payment), and a Completed one already holds its membership (nothing to do). Raises no event: the purchase was never announced as paid.
+    /// </summary>
+    public void ReinstateAfterLateSettlement()
+    {
+        if (Status != MembershipPurchaseStatus.Cancelled)
+            return;
+
+        if (CancellationReason != "membership_purchase.payment_failed")
+            throw new InvalidOperationException("membership.purchase_not_cancelled_by_failed_payment");
+
+        Status = MembershipPurchaseStatus.Requested;
+        CancelledAt = null;
+        CancellationReason = null;
+    }
+
+    /// <summary>
     /// The validity window the membership issued from this purchase must carry, computed from the SNAPSHOT
     /// rather than the live plan. Shares its arithmetic with <see cref="MembershipPlan.ValidityWindowFrom"/>
     /// (see <see cref="MembershipValidity"/>) so the two cannot answer differently for the same terms.
