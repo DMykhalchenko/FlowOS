@@ -782,6 +782,16 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         PersonalLinkHash = tokenHash;
     }
 
+    // The booking gives up its address, whatever its status: an archived generation of a stand state hands the token's hash to the next generation, and a cancelled booking cannot take a new link
+    // (IssuePersonalLink), so without this the old cancelled booking would keep the hash and the new one would get none. The return key hangs from the link and goes with it. Idempotent.
+    public void RevokePersonalLink()
+    {
+        PersonalLinkHash = null;
+        ReturnKeyHash = null;
+        ReturnKeySealedToken = null;
+        ReturnKeyExpiresAtUtc = null;
+    }
+
     // One key per booking: a new checkout replaces the previous key. It is the booking's way back from the provider and nothing else.
     public void IssueReturnKey(string keyHash, string sealedToken, DateTimeOffset nowUtc, TimeSpan lifetime)
     {

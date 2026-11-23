@@ -64,4 +64,41 @@ public sealed class BookingPersonalLinkTests
 
         Assert.Equal("booking.personal_link_requires_active", ex.Message);
     }
+
+    [Fact]
+    public void RevokePersonalLink_ForgetsTheHashAndTheReturnKeyThatHangsFromIt()
+    {
+        var booking = AConfirmedBooking();
+        booking.IssuePersonalLink(AHash);
+        booking.IssueReturnKey(new string('c', BookingAggregate.ReturnKeyHashLength), "sealed", new DateTimeOffset(2026, 1, 12, 9, 0, 0, TimeSpan.Zero), TimeSpan.FromMinutes(30));
+
+        booking.RevokePersonalLink();
+
+        Assert.Null(booking.PersonalLinkHash);
+        Assert.Null(booking.ReturnKeyHash);
+        Assert.Null(booking.ReturnKeySealedToken);
+        Assert.Null(booking.ReturnKeyExpiresAtUtc);
+    }
+
+    [Fact]
+    public void RevokePersonalLink_WorksOnACancelledBooking_WhichCannotTakeANewLink()
+    {
+        var booking = AConfirmedBooking();
+        booking.IssuePersonalLink(AHash);
+        booking.Cancel(new DateTimeOffset(2026, 1, 12, 10, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 1, 13, 9, 0, 0, TimeSpan.Zero), TimeSpan.FromHours(2), "student_cancelled");
+
+        booking.RevokePersonalLink();
+
+        Assert.Null(booking.PersonalLinkHash);
+    }
+
+    [Fact]
+    public void RevokePersonalLink_OnABookingWithNoLink_ChangesNothing()
+    {
+        var booking = AConfirmedBooking();
+
+        booking.RevokePersonalLink();
+
+        Assert.Null(booking.PersonalLinkHash);
+    }
 }

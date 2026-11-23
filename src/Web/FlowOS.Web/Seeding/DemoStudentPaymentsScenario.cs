@@ -158,20 +158,12 @@ internal sealed class DemoStudentPaymentsScenario : ISeedScenario
             ?? throw new InvalidOperationException("booking.not_found");
         var hash = BookingPersonalLink.Hash(StandBookingLink.Token(secret, TenantSlug));
 
-        // The hash is unique and the token is the same for every generation, and a reset ARCHIVES the old generation without deleting its booking, which still holds the hash. The old booking is handed a fresh random
-        // link first (a second issue replaces the first, so its old address stops working, which is right for an archived generation) and saved on its own, so the unique index is never violated between the two writes.
-        // An old booking that was cancelled cannot take a new link: the new generation then keeps none, and the article's step says so, instead of the whole reset failing.
+        // The hash is unique and the token is the same for every generation, and a reset ARCHIVES the old generation without deleting its booking, which still holds the hash. The old booking gives its link up first
+        // (so its old address stops working, which is right for an archived generation) and is saved on its own, so the unique index is never violated between the two writes. It is revoked, not re-issued: an old
+        // booking that was CANCELLED (an unpaid one is, with time) cannot take a new link, and when this step quietly kept going the token went on opening that cancelled booking and the new generation had none (#11172).
         if (await repository.FindByPersonalLinkHashAsync(hash, cancellationToken).ConfigureAwait(false) is { } previous && previous.Id != booking.Id)
         {
-            try
-            {
-                previous.IssuePersonalLink(BookingPersonalLink.Hash(BookingPersonalLink.NewToken()));
-            }
-            catch (InvalidOperationException)
-            {
-                return;
-            }
-
+            previous.RevokePersonalLink();
             await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
