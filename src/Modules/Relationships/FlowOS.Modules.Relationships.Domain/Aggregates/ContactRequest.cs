@@ -118,6 +118,10 @@ public sealed class ContactRequest : IPlatformOwned, IHasDomainEvents
     // and carrying their words. A FRESH id, not Guid.Empty: several anonymised rows for one pair must not collide on a shared placeholder (as CollaborationRecommendation.AnonymiseRecommender).
     public void AnonymiseRequester()
     {
+        // A teacher asks as themself: the asker IS the person who pressed, so the erased teacher's id would stay on the row as AskerId and still point at them. It gets a fresh id too (a space's id is not a person's, and stays).
+        if (AskerKind == ContactAskerKind.Teacher && AskerId == RequestedBy.Value)
+            AskerId = Guid.NewGuid();
+
         RequestedBy = new PlatformActorId(Guid.NewGuid());
         Reason = null;
     }
