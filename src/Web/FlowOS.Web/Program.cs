@@ -539,6 +539,8 @@ builder.Services.AddScoped<ITrustLedgerClient, TrustLedgerClient>();
 builder.Services.AddScoped<FlowOS.Web.People.IPeopleClient, FlowOS.Web.People.PeopleClient>();
 builder.Services.AddScoped<FlowOS.Web.People.IMyTeachersClient, FlowOS.Web.People.MyTeachersClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.IContactSharingClient, FlowOS.Web.Student.ContactSharingClient>();
+builder.Services.AddScoped<FlowOS.Web.Relationships.IContactAskClient, FlowOS.Web.Relationships.ContactAskClient>();
+builder.Services.AddScoped<FlowOS.Web.Relationships.IContactAskAnswerClient, FlowOS.Web.Relationships.ContactAskAnswerClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.IBookingContactClient, FlowOS.Web.Student.BookingContactClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentEdgeClient, FlowOS.Web.Relationships.TeacherStudentEdgeClient>();
 builder.Services.AddSingleton<FlowOS.Web.Relationships.TeacherInvitationRateLimiter>();
@@ -883,6 +885,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SpaceAdministratorInvitedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SpaceInvitationAcceptedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.SpaceInvitationWithdrawnActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactAskedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactAskOpenedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactAskDeclinedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingConfirmedClassInvitationActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingInvitationDeclinedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingInvitationWithdrawnActionItemHandler>();

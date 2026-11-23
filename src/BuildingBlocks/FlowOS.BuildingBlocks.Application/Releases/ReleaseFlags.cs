@@ -251,12 +251,12 @@ public static class ReleaseFlags
 
     /// <summary>D52-V1 (#11042, owner 20.11): the one switch beside a person's phone and e-mail in «Безпека» shows the contact to teachers AND to the spaces where the person trains, and a space reads the
     /// account's contact under the student's own choice instead of only the phone its record carries (DEC-032). It changes what a space sees and what the switch means, so it merges dark; on at staging for the
-    /// live check, on in production by the owner's word.</summary>
+    /// live check, on in production by the owner's word. «Попросити контакти» (D52-V3, DEC-422) rides on it: the asker's button, the send and the state of an ask — the person's answer to an ask already sent is not gated.</summary>
     public static readonly ReleaseFlag AccountSpaceContactSharing = new(
         name: "Release.Account.SpaceContactSharing",
         owner: "DMykhalchenko",
         removalDeadline: new DateOnly(2027, 2, 28),
-        purpose: "The «Показувати викладачам і просторам» switch and the space reading the shared contact (D52-V1, #11042). Dark until staging shows a space card reading the contact; then the flag goes.");
+        purpose: "The «Показувати викладачам і просторам» switch and the space reading the shared contact (D52-V1, #11042). Also «Попросити контакти» for the asker (D52-V3, DEC-422). Dark until staging shows a space card reading the contact; then the flag goes.");
 
     /// <summary>The space's Google Business Profile (#10258, google-integration-v2.md G4): connect it in «Інтеграції», then take the name, address and phone into the space page and point the
     /// profile's booking link at the space's page. Dark because the Business Profile API has zero quota until Google approves the access request, so a connected profile cannot yet be read; and

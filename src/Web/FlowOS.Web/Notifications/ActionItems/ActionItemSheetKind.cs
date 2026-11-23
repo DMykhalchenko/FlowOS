@@ -47,6 +47,9 @@ public enum ActionItemSheetKind
 
     /// <summary>«Подвійна оплата після злиття» (#7486 layer 8d, boards MergeDoublePay / DeskMergeDoublePay): a client merge left one booking paid twice — the sheet is the credit's own CreditDetail with the two payments and the keys «Повернути одну» / «Залишити як переплату».</summary>
     MergeDoublePaid,
+
+    /// <summary>«Запит контактів» (DEC-422, D52-V3, #11042, boards ContactAsk / DeskContactAsk): who asks, the reason and the two answers «Відкрити» / «Не зараз» — the sheet itself is drawn by a later layer. The asker may be a teacher, and a teacher has no space, so the item carries no tenant.</summary>
+    ContactAsk,
 }
 
 // Which half of a page a host instance stands in: over the page, or as the detail of its master-detail.
@@ -68,6 +71,7 @@ public static class ActionItemSheets
         { SlotId: not null, Item.Type: ActionItemType.ClassPlace } => ActionItemSheetKind.ClassPlace,
         { SlotId: not null, Item: { Type: ActionItemType.PaymentAwaiting, TenantId: not null } } => ActionItemSheetKind.UnpaidBooking,
         { Item.Type: ActionItemType.ClassInvitation } => ActionItemSheetKind.ClassInvitation,
+        { Item: { Type: ActionItemType.ContactAsk, SubjectKind: ActionItemSubjectKind.ContactRequest } } => ActionItemSheetKind.ContactAsk,
         { Item: { Type: ActionItemType.SpaceAccessInvitation, TenantId: not null } } => ActionItemSheetKind.SpaceInvitation,
         { RequestId: not null, Item: { Type: ActionItemType.SubstitutionRequest, TenantId: not null } } => ActionItemSheetKind.SubstitutionRequest,
         { SlotId: not null, Item: { Type: ActionItemType.LeaderNeeded, TenantId: not null } } => ActionItemSheetKind.LeaderNeeded,

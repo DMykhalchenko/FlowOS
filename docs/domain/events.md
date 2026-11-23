@@ -651,7 +651,7 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Classification: Domain Event
 - Description: A space or a teacher asked a person who keeps their contact closed to open it («Попросити контакти», DEC-422, D52-V3, #11042).
 - Producer Context: Relationships (`ContactRequest`)
-- Consumer Contexts: none yet — the «Потребує дії» row of the person is created by a Web-layer `IOutboxEventHandler` in a later layer of #11042
+- Consumer Contexts: Notifications — `ContactAskedActionItemHandler` (Web, #11042) opens a `ContactAsk` item in the person's «Потребує дії» (`actor:<PlatformActorId>`; tenant = the space for a space asker, none for a teacher; no deadline; unique per request, so a redelivery opens no second one)
 - Required Data: ContactRequestId, StudentId (the person asked), Asker (`ContactAskerRef`: Space or Teacher and a Guid), RequestedBy, Reason (optional, at most 500 characters), OccurredAtUtc
 - Tenant Requirements: none — platform-scoped, the person owns it (`IPlatformOwned`); the asking space is a Guid inside `ContactAskerRef`, never a `TenantId`
 - Idempotency Considerations: dedupe by ContactRequestId
@@ -660,7 +660,7 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Classification: Domain Event
 - Description: The person answered «Відкрити» and chose the channels to open (flags only, never the contact). The asker is not told which.
 - Producer Context: Relationships (`ContactRequest`)
-- Consumer Contexts: none yet — a later layer turns the answer into the person's switches (DEC-422 item 6) and resolves the feed row
+- Consumer Contexts: Notifications — `ContactAskOpenedActionItemHandler` (Web, #11042) closes the request's item as Done. The person's switches are turned on by `OpenContactRequestHandler` in the same commit (DEC-422 item 6), not by a consumer of this event
 - Required Data: ContactRequestId, StudentId, Asker, OpensPhone, OpensEmail, OccurredAtUtc
 - Tenant Requirements: none — platform-scoped
 - Idempotency Considerations: dedupe by ContactRequestId
@@ -669,7 +669,7 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Classification: Domain Event
 - Description: The person answered «Не зараз». The same asker may not ask the same person again for 30 days from this moment (INV-REL-015).
 - Producer Context: Relationships (`ContactRequest`)
-- Consumer Contexts: none yet — a later layer resolves the feed row
+- Consumer Contexts: Notifications — `ContactAskDeclinedActionItemHandler` (Web, #11042) closes the request's item as Done
 - Required Data: ContactRequestId, StudentId, Asker, OccurredAtUtc
 - Tenant Requirements: none — platform-scoped
 - Idempotency Considerations: dedupe by ContactRequestId
