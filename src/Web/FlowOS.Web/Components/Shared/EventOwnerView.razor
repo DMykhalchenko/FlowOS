@@ -44,23 +44,27 @@
         </div>
     }
 
-    @if (Past is not null)
+    @if (PastShown is not null)
     {
         @* Board EventOwnerPast (#9425): «8 з 9 прийшли · 2 700 ₴ оплачено · 1 не прийшла» — what came of the class. The sum is the space's: a leader who does not host it has none. *@
         <div class="eov-strip eov-strip--three" role="group" aria-label="@Localizer["EventOwner.StripAria"]" data-testid="eov-past-strip">
-            <div class="eov-cell"><div class="eov-num">@Past.PresentCount / @Roster.Registered</div><div class="eov-cap">@Localizer["EventOwner.Came"]</div></div>
+            <div class="eov-cell"><div class="eov-num">@PastShown.PresentCount / @Roster.Registered</div><div class="eov-cap">@Localizer["EventOwner.Came"]</div></div>
             @if (!LeaderOnly)
             {
                 <div class="eov-cell"><div class="eov-num">@Money(Roster.PaidKopecks ?? 0)</div><div class="eov-cap">@Localizer["EventOwner.Paid"]</div></div>
             }
-            <div class="eov-cell"><div class="eov-num">@Math.Max(0, Roster.Registered - Past.PresentCount)</div><div class="eov-cap">@Localizer["EventOwner.NotCame"]</div></div>
+            <div class="eov-cell"><div class="eov-num">@Math.Max(0, Roster.Registered - PastShown.PresentCount)</div><div class="eov-cap">@Localizer["EventOwner.NotCame"]</div></div>
         </div>
     }
     else
     {
-    <div class="eov-strip @(YouLead && !LeaderOnly ? "" : "eov-strip--three")" role="group" aria-label="@Localizer["EventOwner.StripAria"]">
-        <div class="eov-cell"><div class="eov-num">@Roster.Registered / @Roster.Capacity</div><div class="eov-cap">@Localizer["EventOwner.Booked"]</div></div>
-        @if (YouLead)
+    <div class="eov-strip @(Roster.Concealed ? "eov-strip--one" : YouLead && !LeaderOnly ? "" : "eov-strip--three")" role="group" aria-label="@Localizer["EventOwner.StripAria"]">
+        <div class="eov-cell"><div class="eov-num" data-testid="eov-booked-num">@(Roster.FewerThanMinimum ? Localizer["EventOwner.FewerThanMinimum"].Value : $"{Roster.Registered} / {Roster.Capacity}")</div><div class="eov-cap">@Localizer["EventOwner.Booked"]</div></div>
+        @if (Roster.Concealed)
+        {
+            @* #7673 (boards EventConfidential, EventConfidentialFew): the space sees the one number and nothing beside it — no queue, no money, no rows. *@
+        }
+        else if (YouLead)
         {
             <div class="eov-cell"><div class="eov-num">@Roster.Paid</div><div class="eov-cap">@Localizer["EventOwner.Paid"]</div></div>
             <div class="eov-cell"><div class="eov-num">@Roster.Queued</div><div class="eov-cap">@Localizer["EventOwner.Queued"]</div></div>
@@ -79,6 +83,12 @@
     </div>
     }
 
+    @if (Roster.Concealed)
+    {
+        <h3 class="eov-label"><span>@Localizer["EventOwner.ConcealedLabel"]</span></h3>
+        <p class="eov-concealed" data-testid="eov-concealed">@(Roster.FewerThanMinimum ? Localizer["EventOwner.ConcealedFew"].Value : string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["EventOwner.ConcealedCount"].Value, Roster.Registered))</p>
+    }
+
     @if (!string.IsNullOrWhiteSpace(LeaderName))
     {
         <h3 class="eov-label"><span>@Localizer["EventFollower.Leads"]</span></h3>
@@ -89,14 +99,14 @@
                 <span class="eov-sub">@Localizer[LeaderOnly ? "EventOwner.YouLeader" : YouLead ? "EventOwner.YouOwner" : "EventOwner.Leader"]</span>
             </span>
             @* DEC-255 D21-S1 (#7432, board EventOwner, #10377): «Замінити» opens the sheet «Заміна викладача»; drawn only where ScheduleSlot.ReplaceLeader would accept it. *@
-            @if (CanReplaceLeader && Past is null)
+            @if (CanReplaceLeader && PastShown is null)
             {
                 <button type="button" class="eov-replace" disabled="@Busy" @onclick="OnReplaceLeader">@Localizer["EventOwner.ReplaceLeader"]</button>
             }
         </div>
     }
 
-    @if (Past is not null)
+    @if (PastShown is not null)
     {
         @* Board EventOwnerPast: «Хто прийшов» — the people marked present, three and then «Ще N». Who did NOT come, and when the list was sealed, the read does not carry per person: not drawn. *@
         <h3 class="eov-label"><span>@Localizer["EventOwner.WhoCame"]</span></h3>
@@ -242,6 +252,9 @@
     // #10770 (board EventOwnerPast): the attendance of a class that is over; non-null turns the view into the finished one. Null for a class that has not ended, or one whose attendance the read did not give.
     [Parameter] public FlowOS.Web.Profile.PastClassDto? Past { get; set; }
 
+    // #7673 (R3, R7) — the space's view of a confidential class carries no attendance: who came is a name, and how many came, below three, is a person.
+    private FlowOS.Web.Profile.PastClassDto? PastShown => Roster.Concealed ? null : Past;
+
     private bool _expanded;
 
     private ClassRosterRow? OwnRow => !YouLead && OwnBookingId is { } own ? Roster.Rows.FirstOrDefault(r => r.BookingId == own) : null;
@@ -256,7 +269,7 @@
 
     private int Hidden => Math.Max(0, Roster.Rows.Count - CollapsedRows);
 
-    private IReadOnlyList<FlowOS.Web.Profile.PastClassAttendeeDto> Attendees => Past?.Attendees ?? [];
+    private IReadOnlyList<FlowOS.Web.Profile.PastClassAttendeeDto> Attendees => PastShown?.Attendees ?? [];
 
     private IEnumerable<FlowOS.Web.Profile.PastClassAttendeeDto> VisibleAttendees => _expanded ? Attendees : Attendees.Take(CollapsedRows);
 
@@ -316,7 +329,7 @@
                 1 => Localizer["EventFollower.Tomorrow"].Value,
                 _ => FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "EventFollower.InDays", days),
             };
-            if (Past is not null)
+            if (PastShown is not null)
                 return LeaderOnly ? $"{Localizer["EventOwner.YourClass"]} · {Localizer["EventOwner.Finished"]}"
                     : string.IsNullOrWhiteSpace(SpaceName) ? Localizer["EventOwner.Finished"].Value : $"{SpaceName} · {Localizer["EventOwner.Finished"]}";
 

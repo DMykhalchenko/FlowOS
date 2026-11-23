@@ -57,10 +57,13 @@ internal abstract class ContactAskAnsweredActionItemHandler<TEvent> : ActionItem
 
     protected abstract Guid RequestOf(TEvent domainEvent);
 
+    // An ask nobody answered did not get its thing done: the item closes as Expired, an informational row, not one that says the person answered.
+    protected virtual bool AsExpired => false;
+
     protected override async Task HandleAsync(TEvent domainEvent, CancellationToken cancellationToken)
     {
         await _resolve.HandleAsync(
-            new ResolveActionItemsCommand(ActionItemType.ContactAsk, ActionItemSubjectKind.ContactRequest, RequestOf(domainEvent), _time.GetUtcNow()),
+            new ResolveActionItemsCommand(ActionItemType.ContactAsk, ActionItemSubjectKind.ContactRequest, RequestOf(domainEvent), _time.GetUtcNow(), AsExpired: AsExpired),
             cancellationToken).ConfigureAwait(false);
     }
 }
@@ -79,4 +82,14 @@ internal sealed class ContactAskDeclinedActionItemHandler(ResolveActionItemsHand
     public override string EventType => typeof(ContactAskDeclined).FullName!;
 
     protected override Guid RequestOf(ContactAskDeclined domainEvent) => domainEvent.RequestId.Value;
+}
+
+internal sealed class ContactAskExpiredActionItemHandler(ResolveActionItemsHandler resolve, TimeProvider time)
+    : ContactAskAnsweredActionItemHandler<ContactAskExpired>(resolve, time)
+{
+    public override string EventType => typeof(ContactAskExpired).FullName!;
+
+    protected override bool AsExpired => true;
+
+    protected override Guid RequestOf(ContactAskExpired domainEvent) => domainEvent.RequestId.Value;
 }

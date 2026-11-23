@@ -7,13 +7,14 @@ using FlowOS.Modules.Relationships.Domain.ValueObjects;
 namespace FlowOS.Modules.Relationships.Application.Queries;
 
 // What the ASKER sees (DEC-422 item 2) and nothing more: never the reason, the time of the answer or the end of the waiting time. After «Відкрити» the contact shows through the ordinary disclosure gate, so the state is
-// only «Opened» and the button is gone; after the waiting time the button is back, which reads as None.
+// only «Opened» and the button is gone; after the waiting time the button is back, which reads as None. An ask nobody answered reads as Expired («запит без відповіді») and the button is back at once.
 public enum ContactAskState
 {
     None = 0,
     Sent = 1,
     Declined = 2,
     Opened = 3,
+    Expired = 4,
 }
 
 public sealed record GetContactAskStateQuery(ContactAskerRef Asker, PlatformActorId StudentId);
@@ -39,6 +40,7 @@ public sealed class GetContactAskStateHandler
         {
             ContactRequestStatus.Open => ContactAskState.Sent,
             ContactRequestStatus.Opened => ContactAskState.Opened,
+            ContactRequestStatus.Expired => ContactAskState.Expired,
             _ => latest.AnsweredAtUtc is { } answered && _clock.GetUtcNow() < answered + ContactRequest.WaitAfterDecline
                 ? ContactAskState.Declined
                 : ContactAskState.None,

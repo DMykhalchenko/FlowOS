@@ -41,6 +41,23 @@ public sealed class ClientVisitsClientTests
         Assert.Equal(3, summary.Visits);
     }
 
+    // #7673 (R3c) — a visit to a confidential class is not in the space's visit count or in «last came».
+    [Fact]
+    public async Task AVisitToAConfidentialClass_IsNotCounted()
+    {
+        var actor = PlatformActorId.New();
+        var client = Client(linkedActor: actor);
+        var ordinary = Slot(Now.AddDays(-10));
+        var confidential = Slot(Now.AddDays(-2));
+        confidential.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
+
+        var summaries = await Reader([ordinary, confidential], [Visit(actor, ordinary), Visit(actor, confidential)])
+            .GetSummariesAsync(Tenant, [client], CancellationToken.None);
+
+        Assert.Equal(1, summaries[client.Id].Visits);
+        Assert.Equal(ordinary.ScheduledRange.StartUtc, summaries[client.Id].LastVisitUtc);
+    }
+
     // DEC-057: a person with no account is recorded under a surrogate keyed by their client id (a walk-in, an anonymous visitor).
     // They have visits like anyone else — the list must not read them as «never came».
     [Fact]

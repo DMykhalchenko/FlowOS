@@ -37,6 +37,18 @@ public sealed class ModalLayerDocumentScrollLockCssGuardTests
         Assert.True(unlock >= 0 && lockAt > unlock);
     }
 
+    // #11264 — the reading frame (/help, a public article) lifts the lock the way the landing does, and a modal layer over it still wins the tie.
+    [Fact]
+    public void TheReadingFrame_LiftsTheDocumentLock_BeforeTheSheetRules()
+    {
+        var css = Read();
+        Assert.Matches(new Regex(@"html:has\(body \.rd-root\),\s*body:has\(\.rd-root\)\s*\{[^}]*height:\s*auto;[^}]*overflow:\s*auto"), css);
+        Assert.Matches(new Regex(@"body:has\(\.rd-root\)\s*\{\s*overflow:\s*visible"), css);
+        var unlock = css.IndexOf("body:has(.rd-root) {", StringComparison.Ordinal);
+        Assert.True(unlock >= 0 && css.IndexOf("body:has(.fsh-scrim)", StringComparison.Ordinal) > unlock);
+        Assert.True(css.IndexOf("body:has(.shs-layer[data-open=\"true\"])", StringComparison.Ordinal) > unlock);
+    }
+
     private static string Read()
     {
         var dir = AppContext.BaseDirectory;

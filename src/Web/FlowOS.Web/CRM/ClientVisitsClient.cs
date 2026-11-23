@@ -75,7 +75,8 @@ public sealed class ClientVisitsClient : IClientVisitsClient
         foreach (var chunk in slotsByClient.Values.SelectMany(s => s).Distinct().Chunk(SlotLookupChunk))
         {
             var found = await slotHandler.HandleAsync(new GetSlotsByIdsQuery(tenantId, chunk), cancellationToken).ConfigureAwait(false);
-            foreach (var slot in found)
+            // #7673 (R3c, D52-X10) — a visit to a confidential class is nobody's count but the leader's: a client who attended one as an account would otherwise read in the space's list as «came 3 times».
+            foreach (var slot in found.Where(s => !s.Confidential))
                 starts[slot.Id] = slot.StartUtc;
         }
 

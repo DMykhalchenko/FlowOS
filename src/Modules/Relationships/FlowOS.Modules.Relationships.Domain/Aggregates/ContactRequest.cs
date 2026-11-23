@@ -23,6 +23,9 @@ public sealed class ContactRequest : IPlatformOwned, IHasDomainEvents
     // DEC-422 item 5: counted from the answer time of the latest declined request of the same asker and person.
     public static readonly TimeSpan WaitAfterDecline = TimeSpan.FromDays(30);
 
+    // DEC-422 item 10 (owner, D52-X7a): an ask nobody answers lapses. Its row leaves the person's «Потребує дії», the asker's card reads «запит без відповіді», and the asker may ask again at once (no waiting time, unlike a decline). There is no withdrawal: an eternal row would be pressure on the person.
+    public static readonly TimeSpan ExpiresAfter = TimeSpan.FromDays(30);
+
     private readonly List<object> _domainEvents = [];
 
     public ContactRequestId Id { get; private set; }
@@ -103,6 +106,17 @@ public sealed class ContactRequest : IPlatformOwned, IHasDomainEvents
         Status = ContactRequestStatus.Opened;
         AnsweredAtUtc = now;
         _domainEvents.Add(new ContactAskOpened(Id, StudentId, Asker, OpensPhone: phone, OpensEmail: email, now));
+    }
+
+    // The sweep asks this; the aggregate does not expire itself.
+    public bool IsDue(DateTimeOffset now) => Status == ContactRequestStatus.Open && now >= RequestedAtUtc + ExpiresAfter;
+
+    // Nobody answered in ExpiresAfter. A distinct state, not a decline: no answer time is recorded and no waiting time follows, so the pair is free to ask again.
+    public void Expire(DateTimeOffset now)
+    {
+        EnsureOpen();
+        Status = ContactRequestStatus.Expired;
+        _domainEvents.Add(new ContactAskExpired(Id, StudentId, Asker, now));
     }
 
     // «Не зараз».

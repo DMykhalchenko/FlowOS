@@ -6,6 +6,7 @@
    «Наступне», «Оплати», «Навчання» are the card's other rows (layer 7b, IClientCardFactsClient) — each only when the person has it.
    The Контакт section stays as it was, so that no way to reach a person is dropped in silence.
    Trust is NEVER shown (invariant: довіра never exposed on client card). *@
+@using FlowOS.Modules.Relationships.Application.Queries
 @using FlowOS.Web.CRM
 @using System.Globalization
 @inject IStringLocalizer<AdminResource> Localizer
@@ -41,6 +42,14 @@
     </div>
 
     <div class="cc-rows">
+        @* StudentCardAsked / StudentCardAskDeclined / StudentCardAskExpired: what became of the space's request for this person's contacts, the first row. «Відкрито» has no row — the contacts are then on the card; none asked, none shown. *@
+        @if (AskState is ContactAskState.Sent or ContactAskState.Declined or ContactAskState.Expired)
+        {
+            <div class="cc-row" data-row="contacts">
+                <span class="cc-row-key">@Localizer["ClientCard.RowContacts"]</span>
+                <span class="cc-row-body"><span class="cc-row-main">@(AskState switch { ContactAskState.Sent => Localizer["ClientCard.ContactsAsked"], ContactAskState.Expired => Localizer["ClientCard.ContactsExpired"], _ => Localizer["ClientCard.ContactsDeclined"] })</span></span>
+            </div>
+        }
         @* #3802 — one row per usable membership, in the module's consumption order: the FIRST is the one a booking draws from. «Разові» is an answer the
            operator needs (the client pays per class), not an absence. *@
         @if (Card.UsableMemberships.Count > 0)
@@ -187,6 +196,8 @@
     [Parameter] public ClientVisitSummary? Visits { get; set; }
     // #8286 layer 7b — «Наступне», «Оплати», «Навчання»; null (or a null part) = that row is absent.
     [Parameter] public ClientCardFacts? Facts { get; set; }
+    // D52-V3 — where the space's request for this person's contacts stands (None when none was asked or the viewer may not ask).
+    [Parameter] public ContactAskState AskState { get; set; } = ContactAskState.None;
     // #7470 (D25-S4) — the note is for the owner and the administrators of the space; the host answers it from the space's authority. Defaults to true so a host that does not ask keeps the card as it was.
     [Parameter] public bool NoteVisible { get; set; } = true;
     // #8286 — the origin and the day the relationship began, for «Звідки в списку». Null origin = unknown = no block.

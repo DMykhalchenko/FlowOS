@@ -226,6 +226,20 @@
     grid-template-columns: repeat(3, 1fr);
 }
 
+/* #7673 (boards EventConfidential, EventConfidentialFew) — the space's view of a confidential class: one number or «менше 3», and the sentence that says why. */
+.eov-strip--one {
+    grid-template-columns: 1fr;
+}
+
+.eov-concealed {
+    margin: 10px 0 0;
+    padding: 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--sumi) 5%, transparent);
+    font: var(--text-sm)/1.5 var(--sans);
+    color: var(--sumi);
+}
+
 /* Board EventOwnerBooked: the viewer's own booking — a green band with the way out of it on the right, in the danger ink. */
 .eov-own {
     display: flex;

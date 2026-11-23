@@ -1,13 +1,17 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Relationships.Application.Queries
 @using FlowOS.Web.CRM
+@using FlowOS.Web.Relationships
 @using FlowOS.Web.Localization
 @inject ICrmAdminClient Crm
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IClientVisitsClient ClientVisits
 @inject IClientCardFactsClient ClientFacts
 @inject IClientNoteAccess NoteAccess
+@inject IContactAskClient ContactAsk
+@inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate Release
 @inject ShellDockState Dock
 @inject NavigationManager Nav
 @inject AuthenticationStateProvider AuthState
@@ -56,7 +60,7 @@
         }
 
         <CrmClientDetail Card="@_card"
-                         Visits="@_visits" Facts="@_facts" NoteVisible="@_noteVisible" Origin="@_origin" RelationshipStartedAt="@_startedAt"
+                         Visits="@_visits" Facts="@_facts" AskState="@_askState" NoteVisible="@_noteVisible" Origin="@_origin" RelationshipStartedAt="@_startedAt"
                          OnEditClick="@(_card.IsErased || _editing || _askingInactivate ? default : EventCallback.Factory.Create(this, ToggleEdit))"
                          SaveNote="@SaveNoteAsync" />
 
@@ -136,6 +140,9 @@
     private bool _noteVisible;
     private string? _origin;
     private DateTimeOffset? _startedAt;
+    // D52-V3 (DEC-422): where this space's request for the person's contacts stands. None also when the right to ask is not proved or the release flag is off — the key is then absent.
+    private ContactAskState _askState = ContactAskState.None;
+    private Guid? _student;
     private bool _loading = true;
     private bool _busy;
     private bool _editing;
@@ -215,6 +222,8 @@
         _noteVisible = false;
         _origin = null;
         _startedAt = null;
+        _askState = ContactAskState.None;
+        _student = null;
         if (_card is null)
             return;
 
@@ -240,12 +249,65 @@
             _visits = summaries.TryGetValue(client.Id, out var summary) ? summary : null;
             var viewer = await ViewerAsync();
             _facts = await ClientFacts.GetAsync(new TenantId(TenantId), client, viewer, CancellationToken.None);
+            _student = client.LinkedActorId;
+            await LoadAskStateAsync();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // The card is its own read and stands without them: no «Відвідування» row and no «Звідки» block is a smaller card, not a wrong one.
             _visits = null;
         }
+    }
+
+    // Read on its own: a request that cannot be read is no key and no row, never a wrong card. The client proves the right to ask (the viewer owns or administers this space and the person is its linked client).
+    private async Task LoadAskStateAsync()
+    {
+        _askState = ContactAskState.None;
+        if (_student is not { } student || _card is not { IsErased: false } || _card.Status == "Blocked" || await ViewerActorAsync() is not { } viewer)
+            return;
+
+        try
+        {
+            _askState = await ContactAsk.GetStateForSpaceAsync(viewer, new TenantId(TenantId), new PlatformActorId(student), CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _askState = ContactAskState.None;
+        }
+    }
+
+    // The key stands only while the release flag is on, for the owner and the administrators (the same authority as the note, DEC-271), while nothing has been asked and the person's contact is not already shown to the space (the card has no phone to call); the handler is the authority and refuses the rest.
+    private bool CanAskContacts => Release.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountSpaceContactSharing) && _noteVisible && _askState is ContactAskState.None or ContactAskState.Expired && _student is not null && _card is { IsErased: false } && _card.Status != "Blocked" && CallNumber is null;
+
+    private async Task AskContactsAsync()
+    {
+        if (_busy || _student is not { } student || await ViewerActorAsync() is not { } viewer)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        try
+        {
+            await ContactAsk.SendForSpaceAsync(viewer, new TenantId(TenantId), new PlatformActorId(student), reason: null, CancellationToken.None);
+            await LoadAskStateAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _notice = Admin["ClientCard.ContactAskErrorBody"];
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+            StateHasChanged();
+        }
+    }
+
+    private async Task<PlatformActorId?> ViewerActorAsync()
+    {
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        return Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out var actor) ? new PlatformActorId(actor) : null;
     }
 
     // THE KEYS ARE THE AGGREGATE'S RULES, NOT THE OLD SCREEN'S. Read from `Client`'s own guards rather
@@ -290,6 +352,10 @@
 
                 if (CallNumber is { } number)
                     keys.Add(new DockKey(Admin["ClientCard.ActionCall"].Value, "phone", EventCallback.Factory.Create(this, () => Nav.NavigateTo($"tel:{number}", forceLoad: true))));
+
+                // StudentCardAsk: «Попросити контакти» is a key of the dock; once asked it leaves, and the card says so in its body (StudentCardAsked, StudentCardAskDeclined).
+                if (CanAskContacts)
+                    keys.Add(new DockKey(Admin["ClientCard.ActionAskContacts"].Value, "phone", EventCallback.Factory.Create(this, AskContactsAsync), Enabled: !_busy, VisibleLabel: Admin["ClientCard.ActionAskContactsVisible"].Value));
 
                 keys.Add(new DockKey(Admin["ClientCard.More"].Value, "more", EventCallback.Empty, Enabled: !_busy,
                     Menu: MoreActions.Select(a => new DockMenuItem(Admin[a.LabelKey].Value, a.Icon, a.Callback, a.TestId)).ToList()));

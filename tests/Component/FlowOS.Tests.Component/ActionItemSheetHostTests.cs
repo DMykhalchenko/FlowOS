@@ -36,6 +36,20 @@ public sealed class ActionItemSheetHostTests : FlowOSTestContext
         Assert.Equal(ActionItemSheetKind.Class, ActionItemSheets.KindOf(personal));
     }
 
+    // DEC-422 (D52-V3, board ActualContact) — a request for the person's contacts opens its sheet from the row: the row is a control, with the glyph and verb of an answer, whoever asks (a teacher has no space, so no tenant).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AContactAsk_IsAControlThatOpensItsSheet_WithOrWithoutASpace(bool bySpace)
+    {
+        var row = Row(ActionItemType.ContactAsk, ActionItemSubjectKind.ContactRequest, tenantId: bySpace ? Guid.NewGuid() : null);
+
+        Assert.Equal(ActionItemSheetKind.ContactAsk, ActionItemSheets.KindOf(row));
+        Assert.True(row.IsControl);
+        Assert.Equal("Actual.Actions.Verb.Reply", ActionItemPresentation.VerbKey(row.Item));
+        Assert.Equal("phone", ActionItemPresentation.Icon(row.Item.Type));
+    }
+
     // Bug #10301 — a refund owed after a cancelled class resolves to a slot through its payment's booking, and used to open that (cancelled) class, which has no refund on it.
     // #10937 H6 (board ActualHostOverpaid) — an over-settled order of a booking leads to its class, and opens the credit sheet, never the class.
     [Fact]

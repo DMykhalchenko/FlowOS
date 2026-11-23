@@ -4325,6 +4325,72 @@ Email: {Email}
   <data name="MyStudentCard.NotFound" xml:space="preserve">
     <value>Цього учня немає у вашому списку</value>
   </data>
+  <data name="MyStudentCard.AskContacts" xml:space="preserve">
+    <value>Попросити контакти</value>
+  </data>
+  <data name="MyStudentCard.ContactsAsked" xml:space="preserve">
+    <value>запит надіслано</value>
+  </data>
+  <data name="MyStudentCard.ContactsDeclined" xml:space="preserve">
+    <value>запит відхилено</value>
+  </data>
+  <data name="MyStudentCard.AskFailed" xml:space="preserve">
+    <value>Не вдалося надіслати запит. Спробуйте ще раз.</value>
+  </data>
+  <data name="ContactAsk.Sheet" xml:space="preserve">
+    <value>Запит контактів</value>
+  </data>
+  <data name="ContactAsk.Title" xml:space="preserve">
+    <value>{0} просить ваші контакти</value>
+  </data>
+  <data name="ContactAsk.TitleBare" xml:space="preserve">
+    <value>У вас просять контакти</value>
+  </data>
+  <data name="ContactAsk.WhatSpace" xml:space="preserve">
+    <value>Що відкрити простору</value>
+  </data>
+  <data name="ContactAsk.WhatTeacher" xml:space="preserve">
+    <value>Що відкрити викладачу</value>
+  </data>
+  <data name="ContactAsk.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="ContactAsk.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="ContactAsk.Messages" xml:space="preserve">
+    <value>Повідомлення у FlowOS</value>
+  </data>
+  <data name="ContactAsk.Always" xml:space="preserve">
+    <value>завжди</value>
+  </data>
+  <data name="ContactAsk.NoteSpace" xml:space="preserve">
+    <value>Змінити можна будь-коли в «Безпеці». Якщо відкласти, простір зможе попросити знову не раніше ніж за 30 днів.</value>
+  </data>
+  <data name="ContactAsk.NoteTeacher" xml:space="preserve">
+    <value>Змінити можна будь-коли в «Безпеці». Якщо відкласти, викладач зможе попросити знову не раніше ніж за 30 днів.</value>
+  </data>
+  <data name="ContactAsk.NotNow" xml:space="preserve">
+    <value>Не зараз</value>
+  </data>
+  <data name="ContactAsk.Open" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
+  <data name="ContactAsk.Gone" xml:space="preserve">
+    <value>Цього запиту вже немає.</value>
+  </data>
+  <data name="Actual.Actions.ContactAsk" xml:space="preserve">
+    <value>Запит контактів · {0}</value>
+  </data>
+  <data name="Actual.Actions.ContactAskBare" xml:space="preserve">
+    <value>Запит контактів</value>
+  </data>
+  <data name="MyStudentCard.RowContacts" xml:space="preserve">
+    <value>Контакти</value>
+  </data>
+  <data name="MyStudentCard.ContactsExpired" xml:space="preserve">
+    <value>запит без відповіді</value>
+  </data>
   <data name="MyStudentCard.Call" xml:space="preserve">
     <value>Подзвонити</value>
   </data>

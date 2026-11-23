@@ -142,6 +142,62 @@ public sealed class ContactRequestPersistenceTests : IClassFixture<OutboxFixture
     }
 
     // Every read is scoped to the pair, so another asker's rows — and another person's — are never seen. There is no tenant filter on a platform-owned row: this is the isolation there is (DEC-422 item 4).
+    // DEC-422 item 10 (D52-X7a): the expiry on real PostgreSQL — the status stored by name, only OPEN rows past the lifetime found, the event in the outbox, and the pair free to ask again through the partial index.
+    [Fact]
+    public async Task AnExpiredAsk_IsStoredByName_FoundOnlyWhenOpenAndDue_RaisesItsEvent_AndFreesThePair()
+    {
+        var asker = ContactAskerRef.Space(Guid.NewGuid());
+        var student = PlatformActorId.New();
+        var old = await SeedAsync(Fresh(asker, student));
+        var young = await SeedAsync(ContactRequest.Ask(ContactAskerRef.Space(Guid.NewGuid()), PlatformActorId.New(), student, null, Moment.AddDays(10)));
+        var now = Moment + ContactRequest.ExpiresAfter;
+
+        await using (var db = Relationships())
+        {
+            var due = await new EfContactRequestRepository(db).GetOpenDueAsync(now, 100, default);
+            Assert.DoesNotContain(due, r => r.Id == young.Id);
+            var row = Assert.Single(due, r => r.Id == old.Id);
+            row.Expire(now);
+            Assert.True(await new EfContactRequestRepository(db).TrySaveConcurrentlyAsync(row, default));
+        }
+
+        await using (var db = Relationships())
+        {
+            var raw = await db.Database.SqlQuery<string>($"SELECT status AS \"Value\" FROM relationships.contact_requests WHERE id = {old.Id.Value}").SingleAsync();
+            Assert.Equal("Expired", raw);
+            Assert.DoesNotContain(await new EfContactRequestRepository(db).GetOpenDueAsync(now, 100, default), r => r.Id == old.Id);
+        }
+
+        Assert.Equal(1, await EventsAsync<ContactAskExpired>(old.Id));
+        await SeedAsync(Fresh(asker, student));
+    }
+
+    [Fact]
+    public async Task TheSweep_LosesTheRace_ToTheStudentsAnswer_AndLeavesTheRowAnswered()
+    {
+        var student = PlatformActorId.New();
+        var row = await SeedAsync(Fresh(ContactAskerRef.Space(Guid.NewGuid()), student));
+        var now = Moment + ContactRequest.ExpiresAfter;
+
+        await using var sweep = Relationships();
+        var sweepRepo = new EfContactRequestRepository(sweep);
+        var held = (await sweepRepo.GetOpenDueAsync(now, 100, default)).Single(r => r.Id == row.Id);
+
+        await using (var answer = Relationships())
+        {
+            var answered = await new EfContactRequestRepository(answer).FindAsync(row.Id, default);
+            answered!.Decline(Moment.AddDays(5));
+            await new EfContactRequestRepository(answer).SaveChangesAsync(default);
+        }
+
+        held.Expire(now);
+        Assert.False(await sweepRepo.TrySaveConcurrentlyAsync(held, default));
+
+        await using var check = Relationships();
+        Assert.Equal(ContactRequestStatus.Declined, (await check.ContactRequests.SingleAsync(r => r.Id == row.Id)).Status);
+        Assert.Equal(0, await EventsAsync<ContactAskExpired>(row.Id));
+    }
+
     [Fact]
     public async Task Queries_AreScopedToThePair_AndTheLastDeclinedIsTheLatestOne()
     {

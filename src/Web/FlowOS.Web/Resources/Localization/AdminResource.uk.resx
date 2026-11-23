@@ -238,6 +238,27 @@
   <data name="ClientCard.ActionCall" xml:space="preserve">
     <value>Подзвонити</value>
   </data>
+  <data name="ClientCard.ActionAskContacts" xml:space="preserve">
+    <value>Попросити контакти</value>
+  </data>
+  <data name="ClientCard.ActionAskContactsVisible" xml:space="preserve">
+    <value>Попросити</value>
+  </data>
+  <data name="ClientCard.ContactsExpired" xml:space="preserve">
+    <value>запит без відповіді</value>
+  </data>
+  <data name="ClientCard.RowContacts" xml:space="preserve">
+    <value>Контакти</value>
+  </data>
+  <data name="ClientCard.ContactsAsked" xml:space="preserve">
+    <value>запит надіслано</value>
+  </data>
+  <data name="ClientCard.ContactsDeclined" xml:space="preserve">
+    <value>запит відхилено</value>
+  </data>
+  <data name="ClientCard.ContactAskErrorBody" xml:space="preserve">
+    <value>Не вдалося надіслати запит. Спробуйте ще раз.</value>
+  </data>
   <data name="ClientCard.SectionNote" xml:space="preserve">
     <value>Приватна нотатка</value>
   </data>

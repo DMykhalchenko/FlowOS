@@ -32,6 +32,7 @@ public sealed class EventAccessClientTests
         _followed.ListAsync(_person, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns([]);
 
         var services = new ServiceCollection();
+        services.AddSingleton(_slots);
         services.AddScoped(_ => new PersonOccurrenceReader(_rows, _spaces, _slots, _followed));
         _client = new EventAccessClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
@@ -71,5 +72,30 @@ public sealed class EventAccessClientTests
         Assert.False(result.FollowsOnly);
         Assert.Equal(PersonOccurrenceRoles.Attending, result.Roles);
         Assert.True(result.View.Allows(EventAction.CancelOwnBooking));
+    }
+
+    // #7673 — the client feeds the leader's switch to EventAccess: a booked student of a confidential class no longer reads the count of who else is in, and still reads their own booking.
+    [Fact]
+    public async Task ABookedStudentOfAConfidentialClass_SeesNoCount_ButTheirOwnBooking()
+    {
+        _slot.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
+        _rows.SlotStarts[_slot.Id] = Start;
+        await _rows.TryAddAsync(PersonOccurrenceRelation.Begin(_person, _slot.Id, OccurrenceRelationFlags.Booked, Start, Start), default);
+
+        var result = await _client.GetAsync(_person, _slot.Id.Value, CancellationToken.None);
+
+        Assert.False(result.View.Shows(EventField.BookedCount));
+        Assert.True(result.View.Shows(EventField.OwnBooking));
+    }
+
+    [Fact]
+    public async Task ABookedStudentOfAnOrdinaryClass_StillSeesTheCount()
+    {
+        _rows.SlotStarts[_slot.Id] = Start;
+        await _rows.TryAddAsync(PersonOccurrenceRelation.Begin(_person, _slot.Id, OccurrenceRelationFlags.Booked, Start, Start), default);
+
+        var result = await _client.GetAsync(_person, _slot.Id.Value, CancellationToken.None);
+
+        Assert.True(result.View.Shows(EventField.BookedCount));
     }
 }

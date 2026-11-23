@@ -810,16 +810,19 @@ This file lists one aggregate of the module so far; the others (`StudentProfile`
   - one open request at most per asker and person (partial unique index, persistence layer)
   - nobody asks themselves; the reason is at most 500 characters
   - an answer is legal only from Open; «Відкрити» needs at least one channel
-- State machine: `Open → Opened | Declined`
+  - an open request nobody answered in 30 days (`ExpiresAfter`) expires; there is no withdrawal (owner, D52-X7a)
+- State machine: `Open → Opened | Declined | Expired`
 - Behaviors:
   - ask (with an optional reason)
   - open (the person chooses the channels)
   - decline («Не зараз»)
+  - expire (the sweep, after 30 days without an answer; no answer time is recorded, no waiting time follows)
   - anonymise the requester when their account is erased
 - Domain events:
   - ContactAsked
   - ContactAskOpened
   - ContactAskDeclined
+  - ContactAskExpired
 
 ## Cross-Aggregate Policies
 
