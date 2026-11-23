@@ -198,7 +198,7 @@ public sealed class RescheduleClient : IRescheduleClient
 
         // #7480 — a practitioner's class in this studio's hall is not the studio's to book into: moving onto it would mint the studio a CRM
         // client and a booking the studio does not own. Treated like the venue-less target above until a move between owners is built.
-        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId))
+        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential))
             return RescheduleOutcome.NotFound;
 
         var tenantId = new TenantId(newTenantIdValue);
@@ -231,7 +231,7 @@ public sealed class RescheduleClient : IRescheduleClient
             return RescheduleOutcome.NotFound;
 
         // #7480 — see the self-service path above: the given studio Client has no booking to receive on a practitioner's hall class.
-        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId))
+        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential))
             return RescheduleOutcome.NotFound;
 
         var tenantId = new TenantId(newTenantIdValue);
@@ -278,6 +278,7 @@ public sealed class RescheduleClient : IRescheduleClient
                         // #4343 — the status half of IsBookableAt for the reschedule TARGET slot: a student
                         // must not be able to "move" onto a class that is Cancelled or still a Draft.
                         SlotStatusIsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),
+                        SlotIsConfidential: detail.Confidential,
                         MembershipId: membershipId,
                         TrialRequested: movesATrial,
                         SlotIsRegularClass: TrialEligibilityLookup.IsRegularClass(detail.EventType),

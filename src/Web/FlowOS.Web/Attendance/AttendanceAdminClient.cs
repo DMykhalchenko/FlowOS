@@ -456,7 +456,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
 
         var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
         var stillUnlinked = unlinkedStudents.Where(u => u.BookingId is not { } b || !mergedBookingIds.Contains(b)).ToList();
-        var practitionerInHall = scope.ServiceProvider.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId);
+        var practitionerInHall = scope.ServiceProvider.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential);
         // One call for the whole list: a face is the person's, and a surrogate (CRM-client) subject has none.
         var faces = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Profile.IPersonAvatarClient>()
             .GetManyAsync([.. rows.Where(r => r.ActorId is not null).Select(r => new PlatformActorId(r.ActorId!.Value)).Distinct()], cancellationToken)

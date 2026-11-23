@@ -199,6 +199,7 @@ internal static class PublicBookingEndpoints
                         // Draft, or already started.
                         SlotStartUtc: slot.ScheduledRange.StartUtc,
                         SlotStatusIsBookingOpen: slot.Status == ScheduleSlotStatus.BookingOpen,
+                        SlotIsConfidential: slot.Confidential,
                         MembershipId: membershipId,
                         // #3745 — the launch gate, checked again here even though a gated tenant already
                         // 404s on GET /slots/{id} above: this POST is a door of its own, and the aggregate

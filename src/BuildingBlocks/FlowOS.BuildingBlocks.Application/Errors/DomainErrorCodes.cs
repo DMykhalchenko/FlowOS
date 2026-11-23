@@ -248,6 +248,7 @@ public static class DomainErrorCodes
         // #6311 — a venue-less booking is cancelled by the owner of its slot, and only by them.
         public const string NotVenueless = "booking.not_venueless";
         public const string SlotNotFound = "booking.slot_not_found";
+        public const string ConfidentialClassHasNoClient = "booking.confidential_class_has_no_client";
         public const string CancelNotSlotOwner = "booking.cancel_not_slot_owner";
         public const string DuplicateWaitlistEntry = "booking.duplicate_waitlist_entry";
         public const string SlotNotAtCapacity = "booking.slot_not_at_capacity";
