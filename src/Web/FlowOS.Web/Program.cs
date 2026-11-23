@@ -1234,6 +1234,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.CompletePriva
 // same PrivacyRequestCompleted event above, filtered to AccountDeletion.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Practitioner.PractitionerIntegrationGdprErasureHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.CollaborationRecommendationErasureHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Relationships.ContactRequestErasureHandler>();
 // DEC-303 (#7556) — the person's own account: passkeys, tokens, then the tombstone.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Privacy.PlatformAccountErasureHandler>();
 builder.Services.AddScoped<FlowOS.Web.Privacy.ErasePersonClientsHandler>();

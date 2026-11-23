@@ -28,7 +28,12 @@ public sealed class ContactRequest : IPlatformOwned, IHasDomainEvents
     public ContactRequestId Id { get; private set; }
     public PlatformActorId ActorId => StudentId;
     public PlatformActorId StudentId { get; private set; }
-    public ContactAskerRef Asker { get; private set; }
+
+    // Stored as two scalars, like FollowEdge's pair: a discriminator that lives only in C# is one the database cannot index, and this pair is what the open-request index and the waiting time are keyed on.
+    public ContactAskerKind AskerKind { get; private set; }
+    public Guid AskerId { get; private set; }
+
+    public ContactAskerRef Asker => new(AskerKind, AskerId);
 
     // Who pressed the button on the asker's side — for the person's sheet and for audit, never the pair the waiting time counts over: a second administrator of one space must not step round it.
     public PlatformActorId RequestedBy { get; private set; }
@@ -54,7 +59,8 @@ public sealed class ContactRequest : IPlatformOwned, IHasDomainEvents
     {
         Id = id;
         StudentId = student;
-        Asker = asker;
+        AskerKind = asker.Kind;
+        AskerId = asker.Id;
         RequestedBy = requestedBy;
         Reason = reason;
         Status = ContactRequestStatus.Open;

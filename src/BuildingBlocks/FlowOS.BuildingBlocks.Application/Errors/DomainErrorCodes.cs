@@ -721,6 +721,18 @@ public static class DomainErrorCodes
         // Missing, or not addressed to the acting actor — one code for both, so an id guess reveals nothing.
         public const string RecommendationNotFound = "relationships.recommendation_not_found";
 
+        // «Попросити контакти» (DEC-422, #11042). The first six are the aggregate's own refusals; the rest look at siblings or at other aggregates, so the handlers raise them.
+        public const string ContactAskSelfForbidden = "relationships.contact_ask_self_forbidden";
+        public const string ContactAskReasonTooLong = "relationships.contact_ask_reason_too_long";
+        public const string ContactAskNotOpen = "relationships.contact_ask_not_open";
+        public const string ContactAskChannelRequired = "relationships.contact_ask_channel_required";
+        public const string ContactAskCooldown = "relationships.contact_ask_cooldown";
+        public const string ContactAskerInvalid = "relationships.contact_asker_invalid";
+        public const string ContactAskAlreadyOpen = "relationships.contact_ask_already_open";
+        public const string ContactAlreadyShared = "relationships.contact_already_shared";
+        // Missing, or not addressed to the acting person — ONE code for both, so a guessed id reveals nothing.
+        public const string ContactAskNotFound = "relationships.contact_ask_not_found";
+
         // «Люди» (#6950) — the codes its row actions can raise from the owning handlers, registered so the list
         // can say them in words instead of showing the key.
         public const string NoClientRelationship = "relationships.no_client_relationship";

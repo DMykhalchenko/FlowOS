@@ -32,6 +32,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<ISessionInterestRequestRepository, EfSessionInterestRequestRepository>();
         services.AddScoped<ITeacherStudentInvitationRepository, EfTeacherStudentInvitationRepository>();
         services.AddScoped<ICollaborationRecommendationRepository, EfCollaborationRecommendationRepository>();
+        services.AddScoped<IContactRequestRepository, EfContactRequestRepository>();
 
         services.AddScoped<ProvisionStudentProfileHandler>();
         services.AddScoped<SetEdgeContactDisclosureHandler>();
@@ -96,6 +97,12 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<SupersedeCollaborationRecommendationsHandler>();
         services.AddScoped<AnonymiseCollaborationRecommendationsHandler>();
         services.AddScoped<GetMyCollaborationRecommendationsHandler>();
+        services.AddScoped<SendContactRequestHandler>();
+        services.AddScoped<OpenContactRequestHandler>();
+        services.AddScoped<DeclineContactRequestHandler>();
+        services.AddScoped<AnonymiseContactRequestsHandler>();
+        services.AddScoped<GetContactAskStateHandler>();
+        services.AddScoped<GetContactRequestForStudentHandler>();
         services.AddScoped<GetRecommendationForRecipientHandler>();
 
         services.AddScoped<IEmptinessProbe, StudentProfileEmptinessProbe>();
@@ -107,6 +114,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<IEmptinessProbe, SessionInterestRequestEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, TeacherStudentInvitationEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, CollaborationRecommendationEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, ContactRequestEmptinessProbe>();
 
         return services;
     }
