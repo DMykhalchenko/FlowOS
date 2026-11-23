@@ -401,6 +401,12 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("confidential");
 
+                    b.Property<bool>("ConfidentialByDefault")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("confidential_by_default");
+
                     b.Property<string>("CoverImageUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)")

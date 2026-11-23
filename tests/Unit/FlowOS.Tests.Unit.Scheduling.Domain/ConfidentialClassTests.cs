@@ -104,4 +104,45 @@ public sealed class ConfidentialClassTests
     [InlineData(false, 10, 0, 0)]
     public void SeatsToShow_CollapsesAConfidentialClassToOneBit(bool confidential, int capacity, int left, int expected)
         => Assert.Equal(expected, ClassConfidentiality.SeatsToShow(confidential, capacity, left));
+
+    // D52-X10b (#7673, layer 8) — the one answer every reader asks is the default OR the leader's switch, and the leader cannot take the default off.
+    [Fact]
+    public void IsConfidential_IsTheDefaultOrTheLeadersSwitch()
+    {
+        var neither = ASlot();
+        var bySwitch = ASlot();
+        bySwitch.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
+        var byDefault = ASlot();
+        byDefault.SetConfidentialByDefault(true);
+
+        Assert.False(neither.IsConfidential);
+        Assert.True(bySwitch.IsConfidential);
+        Assert.True(byDefault.IsConfidential);
+        Assert.False(byDefault.Confidential);
+    }
+
+    [Fact]
+    public void TheDefault_IsNotTheLeadersSwitch_SoSwitchingOffLeavesItStanding()
+    {
+        var slot = ASlot();
+        slot.SetConfidentialByDefault(true);
+        slot.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
+
+        slot.SetConfidential(false, leaderOwnsTheData: true, hasBookings: false);
+
+        Assert.False(slot.Confidential);
+        Assert.True(slot.IsConfidential);
+    }
+
+    [Fact]
+    public void SetConfidentialByDefault_IsIdempotent()
+    {
+        var slot = ASlot();
+
+        slot.SetConfidentialByDefault(true);
+        var sequence = slot.Sequence;
+        slot.SetConfidentialByDefault(true);
+
+        Assert.Equal(sequence, slot.Sequence);
+    }
 }

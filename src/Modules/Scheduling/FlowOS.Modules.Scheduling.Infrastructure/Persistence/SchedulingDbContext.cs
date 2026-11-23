@@ -212,6 +212,8 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(s => s.IncludeInPublicFeed).HasColumnName("include_in_public_feed").HasDefaultValue(true);
             b.Property(s => s.ByInvitation).HasColumnName("by_invitation").HasDefaultValue(false);
             b.Property(s => s.Confidential).HasColumnName("confidential").HasDefaultValue(false);
+            b.Property(s => s.ConfidentialByDefault).HasColumnName("confidential_by_default").HasDefaultValue(false);
+            b.Ignore(s => s.IsConfidential);
             // #6978 / DEC-163 — a STRING, not ordinal, so the column has no renumbering trap (the OUTBOX
             // still serialises the enum by ordinal; ClassFormat pins its numbers for that). Existing rows
             // are all in-person, which is the default the migration backfills.

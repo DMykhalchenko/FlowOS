@@ -32,7 +32,7 @@ public sealed class ActorSlotBooker
     // the studio a client, and a confidential class must never mint one, so it cannot wait for the flag.
     public bool CanBook(ScheduleSlot slot) => BookingRouteSelector.For(slot) switch
     {
-        { Kind: BookingRouteKind.Actor } when slot.Confidential => true,
+        { Kind: BookingRouteKind.Actor } when slot.IsConfidential => true,
         { Kind: BookingRouteKind.Actor, TenantOfPlace: null } => true,
         { Kind: BookingRouteKind.Actor } => _flags.IsEnabled(ReleaseFlags.BookingRouteByOwner),
         _ => false,

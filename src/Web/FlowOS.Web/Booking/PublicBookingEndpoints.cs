@@ -70,7 +70,7 @@ internal static class PublicBookingEndpoints
                 return Results.NotFound();
 
             var confirmed = await bookingRepo.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), ct);
-            var available = ClassConfidentiality.SeatsToShow(slot.Confidential, slot.Capacity ?? 0, (slot.Capacity ?? 0) - confirmed);
+            var available = ClassConfidentiality.SeatsToShow(slot.IsConfidential, slot.Capacity ?? 0, (slot.Capacity ?? 0) - confirmed);
 
             return Results.Ok(new SlotDetailDto(
                 slot.Id.Value,
@@ -199,7 +199,7 @@ internal static class PublicBookingEndpoints
                         // Draft, or already started.
                         SlotStartUtc: slot.ScheduledRange.StartUtc,
                         SlotStatusIsBookingOpen: slot.Status == ScheduleSlotStatus.BookingOpen,
-                        SlotIsConfidential: slot.Confidential,
+                        SlotIsConfidential: slot.IsConfidential,
                         MembershipId: membershipId,
                         // #3745 — the launch gate, checked again here even though a gated tenant already
                         // 404s on GET /slots/{id} above: this POST is a door of its own, and the aggregate

@@ -98,7 +98,7 @@ public sealed class GetPublicOpenSlotsHandler
                     s.EventType.ToString(),
                     s.Format.ToString(),
                     s.BookingOpenedAtUtc,
-                    s.Confidential);
+                    s.IsConfidential);
             })
             .ToList();
     }

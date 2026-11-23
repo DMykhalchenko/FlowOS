@@ -155,7 +155,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
                     // #4343 — this path already refuses via IsBookableAt above (status half included); the
                     // aggregate guard is a second lock on a door this caller had bolted, same as #3067.
                     SlotStatusIsBookingOpen: slot.Status == ScheduleSlotStatus.BookingOpen,
-                    SlotIsConfidential: slot.Confidential,
+                    SlotIsConfidential: slot.IsConfidential,
                     MembershipId: membershipId,
                     SlotFormat: slot.Format, AttendanceMode: FlowOS.Web.Booking.AttendanceModeDefaults.For(slot.Format)),
                 cancellationToken);

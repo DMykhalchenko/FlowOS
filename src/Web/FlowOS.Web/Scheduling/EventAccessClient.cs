@@ -28,8 +28,7 @@ internal sealed class EventAccessClient : IEventAccessClient
         var filter = occurrence.Roles == PersonOccurrenceRoles.Following ? PersonOccurrenceRoles.Following : PersonOccurrenceRoles.None;
         var slot = await scope.ServiceProvider.GetRequiredService<IScheduleSlotRepository>()
             .FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
-        var facts = new EventFacts(Confidential: slot is not null
-            && ClassConfidentiality.IsConfidential(disciplineDefault: false, audienceDefault: false, leaderSwitch: slot.Confidential));
+        var facts = new EventFacts(Confidential: slot is { IsConfidential: true });
         return new EventAccessResult(occurrence.Roles, EventAccess.For(occurrence, facts, filter));
     }
 }

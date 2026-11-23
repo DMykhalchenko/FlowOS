@@ -103,6 +103,20 @@ public sealed class ClassCatalogueSupplyBuilderTests
         Assert.DoesNotContain(supply.Pages, p => p.Group == "art-therapy");
     }
 
+    // D52-X10b (#7673) — a class of a confidential discipline that the host stamped confidential (its leader owns the data) is listed, and counted like any other: the row then carries the bit, never a number (Q3).
+    // The one that was not stamped — a space's own class, or any class while the release flag is off, when nothing is stamped — stays out, as before.
+    [Fact]
+    public void AConfidentialDisciplineClass_IsListedWhenStamped_AndLeftOutWhenNot()
+    {
+        var stamped = Slot("Vinyasa", KyivTenant) with { Confidential = true };
+        var notStamped = Slot("Vinyasa", KyivTenant);
+
+        var supply = Build([stamped, notStamped], confidential: "Vinyasa");
+
+        Assert.Equal(1, Page(supply, "kyiv", "yoga").Classes);
+        Assert.Equal(1, supply.NotPlacedByReason[ClassCatalogueSupplyBuilder.Reasons.Confidential]);
+    }
+
     [Fact]
     public void ATenantTheListingDoesNotList_IsNotPlaced()
     {

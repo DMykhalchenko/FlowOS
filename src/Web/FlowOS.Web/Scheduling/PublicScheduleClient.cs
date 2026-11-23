@@ -338,7 +338,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             return new PublicSlotLookup(null, AlreadyStarted: false);
 
         var confirmed = await sp.GetRequiredService<IBookingRepository>().CountConfirmedForSlotAsync(tenant.Id, new SlotId(slotId), cancellationToken).ConfigureAwait(false);
-        var available = ClassConfidentiality.SeatsToShow(slot.Confidential, slot.Capacity ?? 0, SeatsLeft(slot.Capacity, confirmed));
+        var available = ClassConfidentiality.SeatsToShow(slot.IsConfidential, slot.Capacity ?? 0, SeatsLeft(slot.Capacity, confirmed));
 
         // #3884 — the slot's own cover image, or its hall's photo, or nothing (same chain the discovery
         // views resolve in GetAvailableSlotsHandler.ImageUrl — one slot here, so no batching to do).
@@ -387,7 +387,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc, slot.Capacity ?? 0, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description, instructorName, instructorProfileSlug,
             instructorAvatarUrl, string.IsNullOrEmpty(tenant.LogoRef) ? null : $"/media/{tenant.LogoRef}",
             slot.EventType.ToString(), slot.Format.ToString(), tenant.Accent?.Hex, tenant.Accent?.InkHex, instructorNameable);
-        detail = detail with { BookingOpenedAtUtc = slot.BookingOpenedAtUtc, Confidential = slot.Confidential };   // #10148 — Offer.validFrom
+        detail = detail with { BookingOpenedAtUtc = slot.BookingOpenedAtUtc, Confidential = slot.IsConfidential };   // #10148 — Offer.validFrom
         return new PublicSlotLookup(detail, AlreadyStarted: false);
     }
 
