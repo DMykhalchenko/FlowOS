@@ -23,6 +23,7 @@ public sealed class OpenSlotForBookingHandler
     private readonly IPlanQuotaQuery? _quota;
     private readonly IScheduleTimeZone? _zone;
     private readonly IHallRentalClosure? _closure;
+    private readonly IConfidentialClassDefaults? _confidentialDefaults;
 
     // `halls`, `taxonomy`, `quota` and `zone` are optional so a caller that only ever opens slots created whole (the seed
     // scenarios, which never pass through a draft) needs nothing more; the container supplies them. For a slot
@@ -34,8 +35,10 @@ public sealed class OpenSlotForBookingHandler
         IDisciplineTaxonomyReader? taxonomy = null,
         IPlanQuotaQuery? quota = null,
         IScheduleTimeZone? zone = null,
-        IHallRentalClosure? closure = null)
+        IHallRentalClosure? closure = null,
+        IConfidentialClassDefaults? confidentialDefaults = null)
     {
+        _confidentialDefaults = confidentialDefaults;
         _closure = closure;
         _repository = repository;
         _halls = halls;
@@ -73,6 +76,8 @@ public sealed class OpenSlotForBookingHandler
             hallName = hall.Name;
         }
 
+        // D52-X10b — a draft was born without the stamp (no taxonomy in the draft path), and it is booked from this moment.
+        ConfidentialDefaultStamp.Apply(slot, _confidentialDefaults);
         slot.OpenBooking(hallCapacity: hallCapacity, location: hallName);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

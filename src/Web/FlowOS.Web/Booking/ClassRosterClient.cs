@@ -205,7 +205,7 @@ public sealed class ClassRosterClient : IClassRosterClient
 
         // #7673 — one reading of «is this class confidential» (ClassConfidentiality; the discipline and audience inputs join here when they are wired). The leader keeps the roster; the space
         // gets a count from three. Clients booked before the switch was turned on are still rows in the database and are counted, never shown.
-        if (ClassConfidentiality.IsConfidential(disciplineDefault: false, audienceDefault: false, leaderSwitch: slot.Confidential) && !role.Leads())
+        if (slot.IsConfidential && !role.Leads())
         {
             var everyone = rows.Count + roster.ActorSeatCount;
             var disclosable = AggregateDisclosure.IsDisclosable(everyone);

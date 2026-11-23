@@ -155,6 +155,13 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
 
     // DEC-354 / D52-X10 (#7673) — the leader's own switch: a confidential class shows its names to the leader only. It is one of the inputs of ClassConfidentiality, never read alone.
     public bool Confidential { get; private set; }
+
+    // D52-X10b (#7673, layer 8) — «confidential by default»: stamped by the host from what the class is (its discipline today, the leader's audiences from layer 9), and the leader cannot take it off. Together with the
+    // switch it is what every reader asks, through IsConfidential; none reads either alone. Maintained by the creation and the edit, and by a one-time backfill.
+    public bool ConfidentialByDefault { get; private set; }
+
+    // The ONE answer to «is this class confidential» (R4): the default OR the leader's switch. The stored default stands for the discipline default and, from layer 9, the audience default.
+    public bool IsConfidential => ClassConfidentiality.IsConfidential(disciplineDefault: ConfidentialByDefault, audienceDefault: false, leaderSwitch: Confidential);
     // #6978 / DEC-163 — where the class is held. Fixed at creation (INV-SCH-011): changing it on a class
     // that may already have bookings changes what clients signed up for, so a host cancels and recreates.
     public ClassFormat Format { get; private set; }
@@ -1514,6 +1521,17 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             throw new InvalidOperationException("schedule.payment_terms_locked");
 
         PaymentTerms = terms;
+        Touch();
+    }
+
+    // D52-X10b — no leader's word, no booking state: the host says what the class is. A repeat of the current value is a silent no-op. Raises no event; readers poll the slot. Not refused on a cancelled class: the backfill
+    // stamps every class that is still read, and a cancelled one is never booked.
+    public void SetConfidentialByDefault(bool byDefault)
+    {
+        if (byDefault == ConfidentialByDefault)
+            return;
+
+        ConfidentialByDefault = byDefault;
         Touch();
     }
 

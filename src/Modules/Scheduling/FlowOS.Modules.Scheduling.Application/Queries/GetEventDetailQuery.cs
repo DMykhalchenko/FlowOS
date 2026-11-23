@@ -83,6 +83,6 @@ public sealed class GetEventDetailHandler
             slot.AlarmSinceUtc,
             slot.WhatToBring,
             slot.MeetingLink is { } room ? room.Provider.ToString() : null,
-            slot.Confidential);
+            slot.IsConfidential);
     }
 }

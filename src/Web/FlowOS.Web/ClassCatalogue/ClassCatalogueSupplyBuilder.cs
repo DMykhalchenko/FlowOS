@@ -63,7 +63,9 @@ public static class ClassCatalogueSupplyBuilder
                 continue;
             }
 
-            if (confidential.Contains(slot.Discipline))
+            // D52-X10b — a class of a confidential discipline whose leader owns the data is confidential in the one sense every reader asks (the slot's stamp), and the catalogue lists it with the bit and no counter (Q3).
+            // One that is not stamped — a space's own class with an instructor, or any class while Release.Scheduling.ConfidentialClass is off, when nothing is stamped — stays out, as it always has.
+            if (confidential.Contains(slot.Discipline) && !slot.Confidential)
             {
                 Skip(Reasons.Confidential);
                 continue;

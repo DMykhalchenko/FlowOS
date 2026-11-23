@@ -53,14 +53,14 @@ public sealed class GetAvailableSlotsHandler
             if (available > 0)
                 result.Add(new AvailableSlotDto(
                     slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc,
-                    slot.Capacity ?? 0, ClassConfidentiality.SeatsToShow(slot.Confidential, slot.Capacity ?? 0, available), InstructorName(slot.InstructorId, namesById),
+                    slot.Capacity ?? 0, ClassConfidentiality.SeatsToShow(slot.IsConfidential, slot.Capacity ?? 0, available), InstructorName(slot.InstructorId, namesById),
                     ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId),
                     slot.PriceKopecks,
                     slot.Owner.Kind == SlotOwnerKind.Practitioner ? slot.Owner.Id : null,
                     slot.EventType.ToString(),
                     slot.InstructorId?.Value,
                     slot.Format.ToString(),
-                    Confidential: slot.Confidential));
+                    Confidential: slot.IsConfidential));
         }
 
         return result;

@@ -71,7 +71,7 @@ public sealed record ScheduleSlotDto(
         slot.IncludeInPublicFeed,
         PriceKopecks: slot.PriceKopecks,
         ByInvitation: slot.ByInvitation,
-        Confidential: slot.Confidential,
+        Confidential: slot.IsConfidential,
         Format: slot.Format.ToString(),
         MovedOnlineAtUtc: slot.MovedOnlineAtUtc,
         OriginalStart: slot.OriginalStart,

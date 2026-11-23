@@ -73,6 +73,7 @@ public sealed class UpdateScheduleSlotHandler
     private readonly IStudioInstructorRepository _instructors;
     private readonly IPractitionerAvailabilityRepository _availability;
     private readonly IDisciplineTaxonomyReader _taxonomy;
+    private readonly IConfidentialClassDefaults? _confidentialDefaults;
     private readonly TimeProvider _clock;
     private readonly IHallRentalClosure? _closure;
     private readonly ISlotBookedCountReader? _bookedCounts;
@@ -85,8 +86,10 @@ public sealed class UpdateScheduleSlotHandler
         IDisciplineTaxonomyReader taxonomy,
         TimeProvider? clock = null,
         IHallRentalClosure? closure = null,
-        ISlotBookedCountReader? bookedCounts = null)
+        ISlotBookedCountReader? bookedCounts = null,
+        IConfidentialClassDefaults? confidentialDefaults = null)
     {
+        _confidentialDefaults = confidentialDefaults;
         _closure = closure;
         _bookedCounts = bookedCounts;
         _repository = repository;
@@ -238,6 +241,9 @@ public sealed class UpdateScheduleSlotHandler
                 : _bookedCounts is null || await _bookedCounts.CountAsync(slot.Id, cancellationToken).ConfigureAwait(false) > 0;
             slot.SetConfidential(confidential, leaderOwnsTheData: slot.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings);
         }
+
+        // D52-X10b — an edit can change what the class is (its discipline); the default only ever turns on here, never off.
+        ConfidentialDefaultStamp.Apply(slot, _confidentialDefaults);
 
         // #3261 — reassign the instructor only when one is named AND it actually changed, so an ordinary edit does not raise a spurious SlotInstructorAssigned event on
         // every save. A null InstructorId means "leave the current assignment" (a caller that does not manage the instructor at all). Deliberately the LAST mutation before

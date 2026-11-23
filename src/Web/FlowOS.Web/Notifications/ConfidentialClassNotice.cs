@@ -12,7 +12,7 @@ internal static class ConfidentialClassNotice
     private static readonly string[] NamingKeys = ["ClassName", "Where", "Name", "Changes", "Leader", "PreviousLeader"];
 
     public static bool Applies(ScheduleSlot? slot)
-        => slot is not null && ClassConfidentiality.IsConfidential(disciplineDefault: false, audienceDefault: false, leaderSwitch: slot.Confidential);
+        => slot is { IsConfidential: true };
 
     public static T Neutralise<T>(ScheduleSlot? slot, T parameters) where T : IDictionary<string, string>
     {

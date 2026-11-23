@@ -144,7 +144,7 @@ public sealed class SendToBookedClient : ISendToBookedClient
             return null;
 
         // #7673 (R3, R6, D52-X10) — the names of a confidential class are the leader's: the space gets neither a list nor a count of who could be written to, the same NotFound as for a stranger, and writes through the leader.
-        if (ClassConfidentiality.IsConfidential(disciplineDefault: false, audienceDefault: false, leaderSwitch: slot.Confidential) && !leadsThisClass)
+        if (slot.IsConfidential && !leadsThisClass)
             return null;
 
         // Only people who HOLD a seat: a confirmed booking by a CRM client. A requested or cancelled one is not «записаний».

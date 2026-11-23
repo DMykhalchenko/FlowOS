@@ -78,6 +78,7 @@ public sealed class CreateSlotSeriesHandler
     private readonly IScheduleSlotRepository _repository;
     private readonly IHallRepository _halls;
     private readonly IDisciplineTaxonomyReader _taxonomy;
+    private readonly IConfidentialClassDefaults? _confidentialDefaults;
     private readonly ILeasedHostGrantRepository _grants;
     private readonly IPlanQuotaQuery? _quota;
     private readonly IScheduleTimeZone? _zone;
@@ -92,8 +93,10 @@ public sealed class CreateSlotSeriesHandler
         ILeasedHostGrantRepository grants,
         IPlanQuotaQuery? quota = null,
         IScheduleTimeZone? zone = null,
-        IHallRentalClosure? closure = null)
+        IHallRentalClosure? closure = null,
+        IConfidentialClassDefaults? confidentialDefaults = null)
     {
+        _confidentialDefaults = confidentialDefaults;
         _closure = closure;
         _repository = repository;
         _halls = halls;
@@ -245,6 +248,7 @@ public sealed class CreateSlotSeriesHandler
             slot.SetMinBookingsRule(command.MinBookings);
             if (command.Confidential)
                 slot.SetConfidential(true, leaderOwnsTheData: slot.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings: false);
+            ConfidentialDefaultStamp.Apply(slot, _confidentialDefaults);
             slots.Add(slot);
         }
 

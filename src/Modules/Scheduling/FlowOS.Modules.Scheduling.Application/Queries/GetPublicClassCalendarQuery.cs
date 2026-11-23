@@ -70,7 +70,7 @@ public sealed class GetPublicClassCalendarHandler
             var booked = await getConfirmedCount(slot.Id.Value).ConfigureAwait(false);
             result.Add(new PublicClassSlot(
                 slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc,
-                slot.Capacity ?? 0, (slot.Capacity ?? 0) - ClassConfidentiality.SeatsToShow(slot.Confidential, slot.Capacity ?? 0, (slot.Capacity ?? 0) - booked), PublicClassStatus.Open, slot.PriceKopecks,
+                slot.Capacity ?? 0, (slot.Capacity ?? 0) - ClassConfidentiality.SeatsToShow(slot.IsConfidential, slot.Capacity ?? 0, (slot.Capacity ?? 0) - booked), PublicClassStatus.Open, slot.PriceKopecks,
                 GetAvailableSlotsHandler.InstructorName(slot.InstructorId, namesById),
                 GetAvailableSlotsHandler.ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId),
                 slot.Description,
@@ -81,7 +81,7 @@ public sealed class GetPublicClassCalendarHandler
                 EventType: slot.EventType.ToString(),
                 Format: slot.Format.ToString(),
                 BookingOpenedAtUtc: slot.BookingOpenedAtUtc,
-                Confidential: slot.Confidential));
+                Confidential: slot.IsConfidential));
         }
 
         return result;
