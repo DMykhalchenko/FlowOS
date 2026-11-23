@@ -235,6 +235,14 @@ body:has(.fsh-scrim) .fpa {
     z-index: 31;
 }
 
+/* #11241 (board DeskIntegrationsTelegramOn) — a sheet that brings its own foot (an EnterOver sheet with <FlowPanelActions /> inside it, from 1024 px a side panel) draws the dock's keys itself;
+   the foot of the page's panel behind it draws the same keys, so a strip of it showed beside the sheet. While such a sheet is open, only its foot is drawn. */
+@media (min-width: 1024px) {
+    body:has(.fsh-sheet .fpa) .fpa:not(.fsh-sheet .fpa) {
+        display: none;
+    }
+}
+
 @media (max-width: 63.99rem) {
     html:has(body .bk-sheet-page), body:has(.bk-sheet-page) {
         overflow: hidden;
