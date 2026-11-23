@@ -332,6 +332,18 @@ public sealed class ClientDetailTests : FlowOSTestContext
         Assert.DoesNotContain(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label is "Попросити контакти" or "Ask for contacts");
     }
 
+    // D52-V3 / D52-X7a (board StudentCardAskExpired): an ask nobody answered for 30 days reads «запит без відповіді» and the key is back, so the space can ask again.
+    [Fact]
+    public void AfterAnAskNobodyAnswered_TheBodySaysSo_AndTheAskKeyIsBack()
+    {
+        var (clientId, _) = SetUpAskable(FlowOS.Modules.Relationships.Application.Queries.ContactAskState.Expired);
+
+        var cut = Render<ClientDetail>(p => p.Add(c => c.ClientId, clientId).Add(c => c.TenantId, Guid.NewGuid()));
+
+        cut.WaitForAssertion(() => Assert.Contains(cut.Find("[data-row=contacts] .cc-row-main").TextContent, new[] { "запит без відповіді", "no answer to the request" }));
+        Assert.Contains(Services.GetRequiredService<ShellDockState>().AllKeys(), k => k.Label is "Попросити контакти" or "Ask for contacts");
+    }
+
     [Fact]
     public void WithTheFlagOff_ThereIsNoAskKeyAndNoRow()
     {

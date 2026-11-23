@@ -42,12 +42,12 @@
     </div>
 
     <div class="cc-rows">
-        @* StudentCardAsked / StudentCardAskDeclined: what became of the space's request for this person's contacts, the first row. «Відкрито» has no row — the contacts are then on the card; none asked, none shown. *@
-        @if (AskState is ContactAskState.Sent or ContactAskState.Declined)
+        @* StudentCardAsked / StudentCardAskDeclined / StudentCardAskExpired: what became of the space's request for this person's contacts, the first row. «Відкрито» has no row — the contacts are then on the card; none asked, none shown. *@
+        @if (AskState is ContactAskState.Sent or ContactAskState.Declined or ContactAskState.Expired)
         {
             <div class="cc-row" data-row="contacts">
                 <span class="cc-row-key">@Localizer["ClientCard.RowContacts"]</span>
-                <span class="cc-row-body"><span class="cc-row-main">@(AskState == ContactAskState.Sent ? Localizer["ClientCard.ContactsAsked"] : Localizer["ClientCard.ContactsDeclined"])</span></span>
+                <span class="cc-row-body"><span class="cc-row-main">@(AskState switch { ContactAskState.Sent => Localizer["ClientCard.ContactsAsked"], ContactAskState.Expired => Localizer["ClientCard.ContactsExpired"], _ => Localizer["ClientCard.ContactsDeclined"] })</span></span>
             </div>
         }
         @* #3802 — one row per usable membership, in the module's consumption order: the FIRST is the one a booking draws from. «Разові» is an answer the

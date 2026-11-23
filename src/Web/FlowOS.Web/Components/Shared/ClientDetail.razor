@@ -277,7 +277,7 @@
     }
 
     // The key stands only while the release flag is on, for the owner and the administrators (the same authority as the note, DEC-271), while nothing has been asked and the person's contact is not already shown to the space (the card has no phone to call); the handler is the authority and refuses the rest.
-    private bool CanAskContacts => Release.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountSpaceContactSharing) && _noteVisible && _askState == ContactAskState.None && _student is not null && _card is { IsErased: false } && _card.Status != "Blocked" && CallNumber is null;
+    private bool CanAskContacts => Release.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountSpaceContactSharing) && _noteVisible && _askState is ContactAskState.None or ContactAskState.Expired && _student is not null && _card is { IsErased: false } && _card.Status != "Blocked" && CallNumber is null;
 
     private async Task AskContactsAsync()
     {

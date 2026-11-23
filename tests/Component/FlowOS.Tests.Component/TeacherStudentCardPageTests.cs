@@ -443,6 +443,22 @@ public sealed class TeacherStudentCardPageTests : FlowOSTestContext
         Assert.Equal("SPAN", cut.Find("[data-testid=my-student-card-asked]").TagName);
     }
 
+    // D52-X7a (board MyStudentCardAskExpired): an ask nobody answered for 30 days reads «запит без відповіді» in the body, and the button is back so the teacher can ask again.
+    [Fact]
+    public void AfterAnAskNobodyAnswered_TheBodySaysSo_AndTheAskButtonIsBack()
+    {
+        var ask = SetUpAsk(FlowOS.Modules.Relationships.Application.Queries.ContactAskState.Expired);
+        var student = ClosedContactRow();
+        var cut = RenderCard([student], student.ActorId.Value);
+
+        cut.WaitForAssertion(() => Assert.Contains(cut.Find("[data-testid=my-student-card-contacts] .tc-line-v").TextContent, new[] { "запит без відповіді", "no answer to the request" }));
+        Assert.NotEmpty(cut.FindAll("[data-testid=my-student-card-ask]"));
+        Assert.Empty(cut.FindAll("[data-testid=my-student-card-asked]"));
+
+        cut.Find("[data-testid=my-student-card-ask]").Click();
+        cut.WaitForAssertion(() => NSubstitute.SubstituteExtensions.Received(ask, 1).SendForTeacherAsync(NSubstitute.Arg.Any<PlatformActorId>(), student.ActorId, null, NSubstitute.Arg.Any<CancellationToken>()));
+    }
+
     [Fact]
     public void WhenThePhoneIsShared_ThereIsNoAskCell()
     {

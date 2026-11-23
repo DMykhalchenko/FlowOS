@@ -212,4 +212,61 @@ public sealed class ContactRequestTests
         Assert.Equal(0, (int)ContactAskerKind.Space);
         Assert.Equal(1, (int)ContactAskerKind.Teacher);
     }
+
+    // DEC-422 item 10 (owner, D52-X7a): an ask nobody answered lapses after thirty days — a state of its own, not a decline.
+    [Fact]
+    public void IsDue_OnlyForAnOpenRequest_FromTheThirtiethDay()
+    {
+        var request = Open();
+
+        Assert.False(request.IsDue(Now + ContactRequest.ExpiresAfter - TimeSpan.FromMinutes(1)));
+        Assert.True(request.IsDue(Now + ContactRequest.ExpiresAfter));
+
+        request.Decline(Now.AddDays(1));
+        Assert.False(request.IsDue(Now + ContactRequest.ExpiresAfter + TimeSpan.FromDays(5)));
+    }
+
+    [Fact]
+    public void Expire_MovesAnOpenRequestToExpired_RecordsNoAnswer_AndRaisesTheEvent()
+    {
+        var request = Open();
+        request.ClearDomainEvents();
+
+        request.Expire(Now + ContactRequest.ExpiresAfter);
+
+        Assert.Equal(ContactRequestStatus.Expired, request.Status);
+        Assert.Null(request.AnsweredAtUtc);
+        var raised = Assert.IsType<ContactAskExpired>(Assert.Single(request.DomainEvents));
+        Assert.Equal(request.Id, raised.RequestId);
+        Assert.Equal(Student, raised.StudentId);
+        Assert.Equal(Space, raised.Asker);
+    }
+
+    [Theory]
+    [InlineData("opened")]
+    [InlineData("declined")]
+    [InlineData("expired")]
+    public void Expire_RefusesARequestThatIsNotOpen(string answered)
+    {
+        var request = Open();
+        switch (answered)
+        {
+            case "opened": request.Open(phone: true, email: false, Now); break;
+            case "declined": request.Decline(Now); break;
+            default: request.Expire(Now + ContactRequest.ExpiresAfter); break;
+        }
+
+        var error = Assert.Throws<InvalidOperationException>(() => request.Expire(Now + ContactRequest.ExpiresAfter));
+        Assert.Equal("relationships.contact_ask_not_open", error.Message);
+    }
+
+    [Fact]
+    public void AnExpiredRequest_CannotBeAnswered()
+    {
+        var request = Open();
+        request.Expire(Now + ContactRequest.ExpiresAfter);
+
+        Assert.Equal("relationships.contact_ask_not_open", Assert.Throws<InvalidOperationException>(() => request.Decline(Now + ContactRequest.ExpiresAfter)).Message);
+        Assert.Equal("relationships.contact_ask_not_open", Assert.Throws<InvalidOperationException>(() => request.Open(true, false, Now + ContactRequest.ExpiresAfter)).Message);
+    }
 }

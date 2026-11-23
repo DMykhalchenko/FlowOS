@@ -295,6 +295,57 @@ public sealed class ContactRequestHandlerTests
         Assert.Equal(ContactAskState.Opened, await State().HandleAsync(query, CancellationToken.None));
     }
 
+    private ExpireContactRequestsHandler Expire() => new(_requests, Microsoft.Extensions.Logging.Abstractions.NullLogger<ExpireContactRequestsHandler>.Instance);
+
+    // DEC-422 item 10 (D52-X7a): thirty days without an answer lapse the ask; the asker's state reads «Expired» and may ask again AT ONCE (no waiting time, unlike a decline).
+    [Fact]
+    public async Task AnAskNobodyAnswered_ExpiresAfterThirtyDays_ReadsExpired_AndTheAskerMayAskAgainAtOnce()
+    {
+        await ClosedProfileAsync();
+        var query = new GetContactAskStateQuery(Space, Student);
+        var id = await AskAsync(Space, AdminOne);
+
+        _now = Now + ContactRequest.ExpiresAfter - TimeSpan.FromMinutes(1);
+        Assert.Equal(0, await Expire().HandleAsync(new ExpireContactRequestsCommand(_now), CancellationToken.None));
+        Assert.Equal(ContactAskState.Sent, await State().HandleAsync(query, CancellationToken.None));
+
+        _now = Now + ContactRequest.ExpiresAfter;
+        Assert.Equal(1, await Expire().HandleAsync(new ExpireContactRequestsCommand(_now), CancellationToken.None));
+        Assert.Equal(ContactRequestStatus.Expired, _requests.Rows.Single(r => r.Id == id).Status);
+        Assert.Equal(ContactAskState.Expired, await State().HandleAsync(query, CancellationToken.None));
+
+        var again = await AskAsync(Space, AdminTwo);
+        Assert.NotEqual(id, again);
+        Assert.Equal(ContactAskState.Sent, await State().HandleAsync(query, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TheExpirySweep_ExpiresEachRowItself_AndLeavesARowTheStudentAnsweredWhileItHeldIt()
+    {
+        await ClosedProfileAsync();
+        var first = await AskAsync(Space, AdminOne);
+        var second = await AskAsync(OtherSpace, AdminOne);
+        _requests.LoseRaceFor.Add(first);
+
+        _now = Now + ContactRequest.ExpiresAfter;
+        var expired = await Expire().HandleAsync(new ExpireContactRequestsCommand(_now), CancellationToken.None);
+
+        Assert.Equal(1, expired);
+        Assert.Equal(ContactRequestStatus.Expired, _requests.Rows.Single(r => r.Id == second).Status);
+    }
+
+    [Fact]
+    public async Task AnAnsweredRequest_IsNeverExpired()
+    {
+        await ClosedProfileAsync();
+        var id = await AskAsync(Space, AdminOne);
+        await Decline().HandleAsync(new DeclineContactRequestCommand(id, Student), CancellationToken.None);
+
+        _now = Now + ContactRequest.ExpiresAfter + TimeSpan.FromDays(10);
+        Assert.Equal(0, await Expire().HandleAsync(new ExpireContactRequestsCommand(_now), CancellationToken.None));
+        Assert.Equal(ContactRequestStatus.Declined, _requests.Rows.Single().Status);
+    }
+
     [Fact]
     public async Task AskState_OfAnotherAskersRequest_ReadsNone()
     {

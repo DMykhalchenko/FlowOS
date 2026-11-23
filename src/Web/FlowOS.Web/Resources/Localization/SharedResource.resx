@@ -4412,6 +4412,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.ContactAskBare" xml:space="preserve">
     <value>Request for contacts</value>
   </data>
+  <data name="MyStudentCard.RowContacts" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="MyStudentCard.ContactsExpired" xml:space="preserve">
+    <value>no answer to the request</value>
+  </data>
   <data name="MyStudentCard.Call" xml:space="preserve">
     <value>Call</value>
   </data>

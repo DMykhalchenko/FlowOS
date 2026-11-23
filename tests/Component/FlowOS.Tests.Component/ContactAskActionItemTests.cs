@@ -98,6 +98,20 @@ public sealed class ContactAskActionItemTests : IDisposable
         Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
     }
 
+    // DEC-422 item 10 (D52-X7a): an ask nobody answered closes the item as EXPIRED — a row that says it lapsed, never one that says the person answered.
+    [Fact]
+    public async Task AnAskThatLapsed_ClosesTheItemAsExpired_NotAsDone()
+    {
+        var request = Ask(ContactAskerRef.Space(Guid.NewGuid()));
+        await OpenItemAsync(request);
+        request.ClearDomainEvents();
+        request.Expire(Now.AddDays(30));
+
+        await SendAsync(new ContactAskExpiredActionItemHandler(new ResolveActionItemsHandler(Items()), _time), request.DomainEvents.OfType<ContactAskExpired>().Single());
+
+        Assert.Equal(ActionItemStatus.Expired, Assert.Single(await AllAsync()).Status);
+    }
+
     [Fact]
     public async Task TheDecliningAnswer_ClosesTheItemAsDone_AndOnlyThatRequests()
     {

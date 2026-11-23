@@ -4385,6 +4385,12 @@ Email: {Email}
   <data name="Actual.Actions.ContactAskBare" xml:space="preserve">
     <value>Запит контактів</value>
   </data>
+  <data name="MyStudentCard.RowContacts" xml:space="preserve">
+    <value>Контакти</value>
+  </data>
+  <data name="MyStudentCard.ContactsExpired" xml:space="preserve">
+    <value>запит без відповіді</value>
+  </data>
   <data name="MyStudentCard.Call" xml:space="preserve">
     <value>Подзвонити</value>
   </data>
