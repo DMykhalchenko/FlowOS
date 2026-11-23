@@ -152,6 +152,9 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
     // without it is an ordinary open one-seat slot. Who the person is lives with their booking — Scheduling
     // holds no reference to them.
     public bool ByInvitation { get; private set; }
+
+    // DEC-354 / D52-X10 (#7673) — the leader's own switch: a confidential class shows its names to the leader only. It is one of the inputs of ClassConfidentiality, never read alone.
+    public bool Confidential { get; private set; }
     // #6978 / DEC-163 — where the class is held. Fixed at creation (INV-SCH-011): changing it on a class
     // that may already have bookings changes what clients signed up for, so a host cancels and recreates.
     public ClassFormat Format { get; private set; }
@@ -1511,6 +1514,26 @@ public sealed class ScheduleSlot : IHasDomainEvents, INullableTenantOwned
             throw new InvalidOperationException("schedule.payment_terms_locked");
 
         PaymentTerms = terms;
+        Touch();
+    }
+
+    // DEC-354 / D52-X10 (#7673, R2, R5) — the leader's switch. ON is refused for a class whose data its leader does not own (the payee of a space-owned class sees the payer, so the row cannot
+    // be hidden); OFF is refused once anyone has booked, because they booked under the promise. Both facts are the caller's: Scheduling holds no booking state and does not know who leads «особисто»
+    // (the same hand-over as SetPaymentTerms). A repeat of the current value is a silent no-op, before either check. Raises no event; readers poll the slot.
+    public void SetConfidential(bool confidential, bool leaderOwnsTheData, bool hasBookings)
+    {
+        EnsureNotCancelled();
+
+        if (confidential == Confidential)
+            return;
+
+        if (confidential && !leaderOwnsTheData)
+            throw new InvalidOperationException("schedule.confidential_requires_leader_owned");
+
+        if (!confidential && hasBookings)
+            throw new InvalidOperationException("schedule.confidential_locked");
+
+        Confidential = confidential;
         Touch();
     }
 
