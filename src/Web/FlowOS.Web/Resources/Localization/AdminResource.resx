@@ -238,6 +238,24 @@
   <data name="ClientCard.ActionCall" xml:space="preserve">
     <value>Call client</value>
   </data>
+  <data name="ClientCard.ActionAskContacts" xml:space="preserve">
+    <value>Ask for contacts</value>
+  </data>
+  <data name="ClientCard.ActionAskContactsVisible" xml:space="preserve">
+    <value>Ask</value>
+  </data>
+  <data name="ClientCard.RowContacts" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="ClientCard.ContactsAsked" xml:space="preserve">
+    <value>request sent</value>
+  </data>
+  <data name="ClientCard.ContactsDeclined" xml:space="preserve">
+    <value>request declined</value>
+  </data>
+  <data name="ClientCard.ContactAskErrorBody" xml:space="preserve">
+    <value>Could not send the request. Try again.</value>
+  </data>
   <data name="ClientCard.SectionNote" xml:space="preserve">
     <value>Private note</value>
   </data>
