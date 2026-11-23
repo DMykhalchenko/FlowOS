@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -34,11 +36,11 @@ public sealed class HostPaymentClientCreditTests
         public required IPaymentRepository Payments { get; init; }
     }
 
-    private static Rig Build(string subjectRef, Func<BookingAggregate?> booking, bool voided = false, ScheduleSlot? slot = null, int confirmedInSlot = 0)
+    private static Rig Build(string subjectRef, Func<BookingAggregate?> booking, bool voided = false, ScheduleSlot? slot = null, int confirmedInSlot = 0, MembershipPurchase? purchase = null, string voidReason = "booking.cancelled")
     {
         var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), subjectRef, 50000, "Йога", Moment);
         if (voided)
-            order.Void([], "booking.cancelled", Moment);
+            order.Void([], voidReason, Moment);
 
         var payment = Payment.Create(Tenant, order.Id, order.ClientId, subjectRef, 50000, "Йога");
         payment.AttachMonobankInvoice(new MonobankInvoiceId("inv"), "https://pay.example/inv", Moment);
@@ -65,6 +67,9 @@ public sealed class HostPaymentClientCreditTests
         services.AddSingleton(orders);
         services.AddSingleton(bookings);
         services.AddSingleton(slots);
+        var purchases = Substitute.For<IMembershipPurchaseRepository>();
+        purchases.FindAsync(Arg.Any<FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipPurchaseId>(), Tenant, Arg.Any<CancellationToken>()).Returns(purchase);
+        services.AddSingleton(purchases);
         services.AddSingleton<TimeProvider>(new FixedClock());
         services.AddScoped<GetSlotsByIdsQueryHandler>();
         services.AddScoped<CreditLateSettlementHandler>();
@@ -177,12 +182,58 @@ public sealed class HostPaymentClientCreditTests
     }
 
     [Theory]
-    [InlineData("membership-purchase-" + "00000000000000000000000000000001")]
     [InlineData("shop-order-1")]
     [InlineData("walk-in-1")]
     public async Task AnOrderThatIsNotAClassBooking_IsRefused_ThePaymentIsReturnedNotCredited(string subjectRef)
     {
         var rig = Build(subjectRef, () => ConfirmedBooking());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None));
+
+        Assert.Equal("payment.credit_not_supported_for_subject", ex.Message);
+        Assert.Equal(PaymentStatus.RefundOwed, rig.Payment.Status);
+    }
+
+    private static MembershipPurchase RequestedPurchase()
+    {
+        var plan = MembershipPlan.Create(Tenant, "8 занять", 8, false, 30, 120_000);
+        return MembershipPurchase.Request(plan, FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId.New(), Moment);
+    }
+
+    // Layer 3 (D52-X17a): a membership purchase the lapse cancelled is reopened with its voided order, so the credit event grants the membership (MembershipOnLateSettlementCreditedHandler); any other purchase is refused.
+    [Fact]
+    public async Task AMembershipPurchaseTheLapseCancelled_IsReopened_WithItsOrder_AndThePaymentIsKept()
+    {
+        var purchase = RequestedPurchase();
+        purchase.Cancel("membership_purchase.payment_failed", Moment);
+        var rig = Build(MembershipPurchaseOrderId.For(purchase.Id.Value), () => null, voided: true, purchase: purchase, voidReason: "membership_purchase.payment_failed");
+
+        await rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None);
+
+        Assert.Equal(MembershipPurchaseStatus.Requested, purchase.Status);
+        Assert.Equal(PaymentStatus.Completed, rig.Payment.Status);
+    }
+
+    [Fact]
+    public async Task AMembershipPurchaseCancelledAnyOtherWay_IsRefused_AndThePaymentStaysOwed()
+    {
+        var purchase = RequestedPurchase();
+        purchase.Cancel("membership_purchase.client_cancelled", Moment);
+        var rig = Build(MembershipPurchaseOrderId.For(purchase.Id.Value), () => null, voided: true, purchase: purchase, voidReason: "membership_purchase.payment_failed");
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None));
+
+        Assert.Equal("payment.credit_not_supported_for_subject", ex.Message);
+        Assert.Equal(MembershipPurchaseStatus.Cancelled, purchase.Status);
+        Assert.Equal(PaymentStatus.RefundOwed, rig.Payment.Status);
+    }
+
+    [Fact]
+    public async Task ACompletedMembershipPurchase_IsRefused_ItAlreadyHoldsItsMembership()
+    {
+        var purchase = RequestedPurchase();
+        purchase.Complete(FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipId.New(), Moment);
+        var rig = Build(MembershipPurchaseOrderId.For(purchase.Id.Value), () => null, purchase: purchase);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None));
 

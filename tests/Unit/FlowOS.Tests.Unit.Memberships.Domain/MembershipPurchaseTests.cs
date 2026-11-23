@@ -254,4 +254,40 @@ public sealed class MembershipPurchaseTests
         Assert.Equal(covers, purchase.CoversIndividualSessions);
         Assert.Equal(covers, Assert.Single(purchase.DomainEvents.OfType<MembershipPurchaseRequested>()).CoversIndividualSessions);
     }
+
+    // D52-X17a (#11261, layer 3) — a purchase the failed payment's lapse cancelled is reopened by «Зарахувати»; one cancelled any other way is not; a live one is left alone.
+    [Fact]
+    public void ReinstateAfterLateSettlement_ReopensAPurchaseTheFailedPaymentCancelled()
+    {
+        var purchase = Requested();
+        purchase.Cancel("membership_purchase.payment_failed", Now);
+
+        purchase.ReinstateAfterLateSettlement();
+
+        Assert.Equal(MembershipPurchaseStatus.Requested, purchase.Status);
+        Assert.Null(purchase.CancellationReason);
+        Assert.Null(purchase.CancelledAt);
+    }
+
+    [Fact]
+    public void ReinstateAfterLateSettlement_RefusesAPurchaseCancelledAnyOtherWay()
+    {
+        var purchase = Requested();
+        purchase.Cancel("membership_purchase.client_cancelled", Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => purchase.ReinstateAfterLateSettlement());
+
+        Assert.Equal("membership.purchase_not_cancelled_by_failed_payment", ex.Message);
+        Assert.Equal(MembershipPurchaseStatus.Cancelled, purchase.Status);
+    }
+
+    [Fact]
+    public void ReinstateAfterLateSettlement_OnALivePurchase_IsSilent()
+    {
+        var purchase = Requested();
+
+        purchase.ReinstateAfterLateSettlement();
+
+        Assert.Equal(MembershipPurchaseStatus.Requested, purchase.Status);
+    }
 }

@@ -585,4 +585,15 @@ public sealed class OrderTests
 
         Assert.False(order.IsVoided);
     }
+
+    [Fact]
+    public void ReinstateAfterLateSettlement_ReopensAnOrderAFailedMembershipPurchaseVoided()
+    {
+        var order = NewOrder();
+        order.Void([], "membership_purchase.payment_failed", Now);
+
+        order.ReinstateAfterLateSettlement();
+
+        Assert.False(order.IsVoided);
+    }
 }
