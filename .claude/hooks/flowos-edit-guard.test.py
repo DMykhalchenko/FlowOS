@@ -548,5 +548,143 @@ def run():
     return 1 if failures else 0
 
 
+# ---------------------------------------------------------------------------------------------------------
+# flowos-ops#3060 — a test that is switched off or taken away
+# ---------------------------------------------------------------------------------------------------------
+import json  # noqa: E402
+import os  # noqa: E402
+import subprocess  # noqa: E402
+import tempfile  # noqa: E402
+
+failures3060 = []
+
+
+def check3060(name, ok):
+    print(("  ✓ " if ok else "  ✗ ") + name)
+    if not ok:
+        failures3060.append(name)
+
+
+T = "tests/Unit/BarTests.cs"
+# a Skip/Ignore that must be refused
+for label, content in (
+    ("verbatim Skip without issue", '[Fact(Skip = @"flaky")]'),
+    ("interpolated Skip without issue", '[Fact(Skip = $"flaky {x}")]'),
+    ("empty Skip reason", '[Fact(Skip = "")]'),
+    ("Skip with a constant", "[Fact(Skip = Reasons.Flaky)]"),
+    ("Theory Skip with a constant", "[Theory(Skip = Reason)]"),
+    ("bare [Ignore]", "[Ignore]"),
+    ("[Ignore] with a reason and no issue", '[Ignore("flaky")]'),
+):
+    check3060(f"refused: {label}", blocks(T, content))
+# …and the allow controls
+for label, content in (
+    ("Skip with an issue", '[Fact(Skip = "flaky, #1234")]'),
+    ("verbatim Skip with an issue", '[Fact(Skip = @"blocked by #77")]'),
+    ("Ignore with an issue", '[Ignore("blocked by #1234")]'),
+    ("a skip removed (nothing added)", "[Fact]"),
+    ("a comment that names Skip", "// a [Fact(Skip = Reason)] is refused"),
+    ("a doc line that names Ignore", "/// use [Ignore] sparingly"),
+    (
+        "a plain assignment named Skip (not an attribute)",
+        "var o = new Options { Skip = skip };",
+    ),
+    ("LastSkip is not a Skip", "LastSkip = skip;"),
+):
+    check3060(f"allowed: {label}", not blocks(T, content))
+
+HOOK = pathlib.Path(__file__).with_name("flowos-edit-guard.py")
+
+
+with tempfile.TemporaryDirectory() as _root:
+    os.makedirs(os.path.join(_root, "tests", "Unit"))
+
+    def gate(command, **env):
+        e = {**os.environ, "CLAUDE_PROJECT_DIR": _root, **env}
+        if "FLOWOS_GUARD_OFF" not in env:
+            e.pop("FLOWOS_GUARD_OFF", None)
+        return subprocess.run(
+            [sys.executable, str(HOOK), "--bash-gate"],
+            input=json.dumps({"cwd": _root, "tool_input": {"command": command}}),
+            capture_output=True,
+            text=True,
+            env=e,
+        )
+
+    for command in (
+        "rm tests/Unit/BarTests.cs",
+        "rm -f tests/Unit/BarTests.cs",
+        "rm -rf tests/Unit",
+        "git rm tests/Unit/BarTests.cs",
+        "git rm --cached tests/Unit/BarTests.cs",
+        "git -C . rm tests/Unit/BarTests.cs",
+        "mv tests/Unit/BarTests.cs /tmp/BarTests.cs",
+        "mv tests/Unit/BarTests.cs tests/Unit/BarTests.cs.bak",
+        "git mv tests/Unit/BarTests.cs src/BarTests.cs",
+        "mv tests/Unit/BarTests.cs tests/Unit/BarTests.cs.orig",
+        "cd tests/Unit && rm BarTests.cs",
+        "true && rm tests/Unit/BarTests.cs",
+        "sudo rm tests/Unit/BarTests.cs",
+        "env X=1 rm tests/Unit/BarTests.cs",
+        "timeout 5 rm tests/Unit/BarTests.cs",
+        "find tests -name '*Bar*' -delete",
+        "find tests/Unit -name '*.cs' -exec rm {} +",
+        "rm ./tests/../tests/Unit/BarTests.cs",
+    ):
+        r = gate(command)
+        check3060(
+            f"refused: {command[:56]}",
+            r.returncode == 2 and "#3060" in r.stderr,
+        )
+    for command in (
+        "rm -rf tests/Unit/bin tests/Unit/obj",
+        "rm -rf tests/UI/TestResults",
+        "rm src/Foo.cs",
+        "rm -rf .tmp/x",
+        "mv tests/Unit/BarTests.cs tests/Unit/BazTests.cs",
+        "mv tests/Unit/BarTests.cs tests/Integration/BarTests.cs",
+        "mv src/Foo.cs tests/Unit/Foo.cs",
+        "git mv tests/Unit/BarTests.cs tests/Unit/RenamedTests.cs",
+        "cp tests/Unit/BarTests.cs /tmp/x",
+        "ls tests/Unit && cat tests/Unit/BarTests.cs",
+        "grep -rn Skip tests/ | head",
+        "dotnet test tests/Unit",
+        "find tests -name '*.cs' -print",
+        "echo 'rm tests/Unit/BarTests.cs' > /tmp/note.txt",
+        "cat > /tmp/x.md <<'EOF'\nrm tests/Unit/BarTests.cs\nEOF",
+    ):
+        check3060(f"allowed: {command[:56]}", gate(command).returncode == 0)
+    check3060(
+        "a marker in the command lets an obsolete test go",
+        gate("rm tests/Unit/BarTests.cs  # flowos-guard:allow").returncode == 0,
+    )
+    check3060(
+        "the leading override lets it go",
+        gate("FLOWOS_GUARD_OFF=1 rm tests/Unit/BarTests.cs").returncode == 0,
+    )
+    check3060(
+        "an override that is NOT leading does not",
+        gate("echo x && FLOWOS_GUARD_OFF=1 rm tests/Unit/BarTests.cs").returncode == 2,
+    )
+    check3060(
+        "garbage stdin fails open",
+        subprocess.run(
+            [sys.executable, str(HOOK), "--bash-gate"],
+            input="not json",
+            capture_output=True,
+            text=True,
+        ).returncode
+        == 0,
+    )
+    check3060(
+        "a path built at run time is not seen (stated limit)",
+        gate('D=tests/Unit; rm "$D/BarTests.cs"').returncode == 0,
+    )
+
+print(
+    "\nALL #3060 PASSED" if not failures3060 else f"\n{len(failures3060)} #3060 FAILED"
+)
+
+
 if __name__ == "__main__":
-    sys.exit(run())
+    sys.exit(run() or (1 if failures3060 else 0))
