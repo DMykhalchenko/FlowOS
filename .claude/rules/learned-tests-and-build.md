@@ -14,6 +14,11 @@ Scoped to tests, projects and migrations on purpose: loaded when a matching file
 
 ## Entries
 
+### gitleaks' own `--baseline-path` cannot be committed to a public repository
+- **Symptom:** a baseline report with `Author`, `Email`, `Message` and `Date` blanked matched nothing — `leaks found: 7` again, exit 3 (#11157).
+- **Cause / check:** gitleaks 8.18.4 compares every field of a finding, so a usable baseline carries the author's e-mail and the commit message. Keep a list of fingerprints (`commit:file:rule:line`, already in the history) and compare in the script: `./dev.ps1 history-secrets`; drop one line from `.gitleaks-history-baseline.txt` and the stage must name exactly that finding and exit 1.
+- 2026-11-23 · Brushka
+
 ### A new release flag is four places, not one — `main` went red twice for it
 - **Symptom:** after #11184 (`Release.Account.SpaceContactSharing`) CI failed `ReleaseFlagOpsListTests.MirrorEqualsDeclaredFlagNames`, then flowos-ops CI failed `ReleaseFlagPassthroughGuardTests` (`stand: "prod"`); the flag table row and `appsettings.Staging.json` were done, and neither failure shows in a local Component/Architecture run.
 - **Cause / check:** the flag must also be in `tests/Unit/FlowOS.Tests.Unit.BuildingBlocks.Application/ops-release-flags.txt`, flowos-ops `deploy/flowos/release-flags.txt`, and forwarded as `Release__<Area>__<Name>: ${…:-<default>}` in flowos-ops `deploy/flowos/{staging,prod,demo}/compose.yaml`. Before the PR: `dotnet test tests/Unit/FlowOS.Tests.Unit.BuildingBlocks.Application --filter FullyQualifiedName~ReleaseFlag` with the flowos-ops checkout beside it — the guards read ITS WORKING TREE, so put it on a branch that has ops `main` and your lines (a peer's flag merged only on one side fails `MirrorEquals…` until both land; the checkout is shared, restore its branch after) — and open the ops PR in the same turn (`flowos pr open --repo <FlowOS> --pr-repo <flowos-ops> --branch <head> --issue N --relates`, then `flowos pr body`).
