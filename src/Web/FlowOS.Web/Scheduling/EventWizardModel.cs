@@ -221,6 +221,17 @@ public sealed class EventWizardModel
 
     // A discount needs a price to take it from: a free class carries no offer whatever the control last said (the domain refuses one: scheduling.discount_on_free_class).
     public PaymentTerms? TermsForSave() => IsPersonal ? PaymentTerms.Create(PayTiming, Price > 0 ? TrialOffer : TrialOffer.None) : null;
+
+    // #7673 (D49-D12, D52-X10; boards EventPayTermsConfidential, EventPayLockedConfidential) — the leader's switch «Конфіденційне заняття». Offered only for «особисто»: the class of a teacher whose data it is (R2); a studio's class, a
+    // hall's rental or a request has no such row. Once anyone has booked a confidential class it stays so (R5) — the same lock the payment terms have, stated by the count the page already holds; the handler is the authority.
+    public bool Confidential { get; set; }
+
+    public bool ConfidentialLocked => IsEditing && Confidential && BookedCount > 0;
+
+    public bool ConfidentialForCreate => IsSelf && Confidential;
+
+    public bool? ConfidentialForEdit => IsSelf ? Confidential : null;
+
     public Guid? HallId { get; set; }
     // The chosen hall's capacity travels with its id so the seat ceiling is a MODEL bound every path sees — the stepper,
     // a progress-jump and the save — not a UI-only clamp that holds solely while step 4 is on screen (code review #7317 S4a).
@@ -603,6 +614,7 @@ public sealed class EventWizardModel
             FollowingInSeries = slot.InSeries ? slot.FollowingCount : null,
             IncludeInPublicFeed = slot.IncludeInPublicFeed,
             OriginalIncludeInPublicFeed = slot.IncludeInPublicFeed,
+            Confidential = slot.Confidential,
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore);
@@ -657,6 +669,7 @@ public sealed class EventWizardModel
             Start = timeOfDay,
             DurationMinutes = (int)Math.Round((slot.EndUtc - slot.StartUtc).TotalMinutes),
             IncludeInPublicFeed = slot.IncludeInPublicFeed,
+            Confidential = slot.Confidential,
         };
         model._type = Enum.TryParse<EventType>(slot.EventType, ignoreCase: true, out var type) ? type : EventType.Class;
         model.ReadMinBookings(slot.MinBookingsCount, slot.MinBookingsHoursBefore);

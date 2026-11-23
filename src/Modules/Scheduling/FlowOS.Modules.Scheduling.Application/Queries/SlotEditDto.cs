@@ -43,7 +43,9 @@ public sealed record SlotEditDto(
     string? WhatToBring = null,
     // D52-B1 (#10300) — «Скасувати, якщо мало записів» as the edit form reads it back; both null = the rule is off.
     int? MinBookingsCount = null,
-    int? MinBookingsHoursBefore = null)
+    int? MinBookingsHoursBefore = null,
+    // #7673 — the leader's confidentiality switch, for the edit form's row (the wizard's step 4).
+    bool Confidential = false)
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -66,5 +68,6 @@ public sealed record SlotEditDto(
         IncludeInPublicFeed: slot.IncludeInPublicFeed,
         WhatToBring: slot.WhatToBring,
         MinBookingsCount: slot.MinBookingsCount,
-        MinBookingsHoursBefore: slot.MinBookingsHoursBefore);
+        MinBookingsHoursBefore: slot.MinBookingsHoursBefore,
+        Confidential: slot.Confidential);
 }

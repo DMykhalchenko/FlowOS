@@ -83,6 +83,8 @@ public sealed record CreateScheduleSlotCommand(
     IReadOnlyList<SlotPartInput>? Parts = null,
     // D52-B1 (#10300) — «Скасувати, якщо мало записів». Null = the rule is off (every class before it).
     MinBookingsRule? MinBookings = null,
+    // #7673 (D49-D12) — the leader's confidentiality switch from the wizard's step 4; true only where the class's data is its leader's (a practitioner-owned class), else the aggregate refuses.
+    bool Confidential = false,
     // DEC-406 (#10259) — the id the class is born with, when its Google event was made first under the same id.
     Guid? SlotId = null);
 
@@ -272,6 +274,8 @@ public sealed class CreateScheduleSlotHandler
 
         slot.SetWhatToBring(command.WhatToBring);
         slot.SetMinBookingsRule(command.MinBookings);
+        if (command.Confidential)
+            slot.SetConfidential(true, leaderOwnsTheData: slot.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings: false);
 
         if (command.OpenForBooking)
             slot.OpenBooking();

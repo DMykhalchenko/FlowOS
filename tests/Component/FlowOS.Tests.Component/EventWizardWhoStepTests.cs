@@ -399,5 +399,48 @@ public sealed class EventWizardWhoStepTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".seg"));               // when it is paid only
         Assert.Empty(cut.FindAll(".wzo-disc"));
     }
-}
 
+    // #7673 (boards EventPayTermsConfidential, EventPayLockedConfidential) — the leader's switch: only for «особисто», only with the flag on, locked once someone has booked.
+    private IRenderedComponent<EventWizardWhoStep> RenderConfidential(bool flagOn, bool self)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+            flagOn ? new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingConfidentialClass) : new OffReleaseFlagGate());
+        if (self)
+            _model.SetOrganiser(EventOrganiser.Self);
+
+        return Render<EventWizardWhoStep>(p => p
+            .Add(x => x.Model, _model)
+            .Add(x => x.PrepayAvailable, true)
+            .Add(x => x.OnChanged, EventCallback.Factory.Create(this, () => _changes++)));
+    }
+
+    [Fact]
+    public void TheConfidentialSwitch_IsDrawnOnlyForAPersonalClass_WithTheFlagOn()
+    {
+        Assert.Single(RenderConfidential(flagOn: true, self: true).FindAll("[data-testid=wzo-confidential]"));
+    }
+
+    [Fact]
+    public void TheConfidentialSwitch_IsNotDrawn_WithTheFlagOff_OrForAStudiosClass()
+    {
+        Assert.Empty(RenderConfidential(flagOn: false, self: true).FindAll("[data-testid=wzo-confidential]"));
+    }
+
+    [Fact]
+    public void TheConfidentialSwitch_IsNotDrawn_ForAStudiosOwnClass()
+    {
+        Assert.Empty(RenderConfidential(flagOn: true, self: false).FindAll("[data-testid=wzo-confidential]"));
+    }
+
+    [Fact]
+    public void TappingTheConfidentialSwitch_WritesItToTheModel_AndSaysItToThePage()
+    {
+        var cut = RenderConfidential(flagOn: true, self: true);
+
+        cut.Find("[data-testid=wzo-confidential] button[role=switch]").Click();
+
+        Assert.True(_model.Confidential);
+        Assert.True(_model.ConfidentialForCreate);
+        Assert.Equal(1, _changes);
+    }
+}

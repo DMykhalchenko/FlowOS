@@ -35,7 +35,9 @@ public sealed record CreateSlotSeriesDraftCommand(
     // D52-G1 (#9684) — as on CreateSlotSeriesCommand: the picked days replace the rule (Frequency, OccurrenceCount and UntilUtc are not read), one draft per start.
     IReadOnlyList<DateTimeOffset>? ExplicitStartsUtc = null,
     // D52-B1 (#10300) — copied into every occurrence; each is checked on its own.
-    MinBookingsRule? MinBookings = null);
+    MinBookingsRule? MinBookings = null,
+    // #7673 — see CreateScheduleSlotCommand.Confidential.
+    bool Confidential = false);
 
 public sealed class CreateSlotSeriesDraftHandler
 {
@@ -101,6 +103,8 @@ public sealed class CreateSlotSeriesDraftHandler
                 paymentTerms: command.PaymentTerms, recurrenceGroupId: groupId);
             draft.SetWhatToBring(command.WhatToBring);
             draft.SetMinBookingsRule(command.MinBookings);
+            if (command.Confidential)
+                draft.SetConfidential(true, leaderOwnsTheData: draft.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings: false);
             slots.Add(draft);
         }
 
