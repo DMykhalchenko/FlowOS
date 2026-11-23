@@ -85,6 +85,11 @@
     color: var(--cta-ink);
 }
 
+/* D52-X13 (#10560, board AlarmManualOn): the «Відбій» of a manual alarm names itself in the take green — a key opts in with DockKey.TakeLabel, the other main keys keep the grey label. */
+.ar-key--take-label .ar-label {
+    color: var(--take-ink);
+}
+
 .ar-key--danger .ar-circle {
     color: var(--rose-ink);
 }

@@ -264,6 +264,7 @@ public sealed class AlarmSourceSettingsBodyTests : FlowOSTestContext
             var key = Assert.Single(Dock.Current!.Keys!);
             Assert.Equal("All clear", key.Label);
             Assert.Equal(FlowOS.Web.Components.DockKeyKind.Primary, key.Kind);
+            Assert.True(key.TakeLabel);
             Assert.Contains("alarm by hand since", cut.Find("[data-testid=alarm-source-state]").TextContent);
             Assert.Contains("announced by", cut.Find("[data-testid=alarm-source-state]").TextContent);
         });
