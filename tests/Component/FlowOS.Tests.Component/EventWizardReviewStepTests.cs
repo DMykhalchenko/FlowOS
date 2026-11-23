@@ -35,6 +35,20 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
         return m;
     }
 
+    private static EventWizardModel OfType(EventType type)
+    {
+        var m = Model();
+        m.Type = type;
+        return m;
+    }
+
+    private static EventWizardModel SeveralDays()
+    {
+        var m = Model();
+        m.SetPickedDays([new DateOnly(2026, 10, 14), new DateOnly(2026, 10, 21)], new DateOnly(2026, 10, 14));
+        return m;
+    }
+
     private IRenderedComponent<EventWizardReviewStep> RenderReview(EventWizardModel model) =>
         Render<EventWizardReviewStep>(p => p
             .Add(x => x.Model, model)
@@ -233,6 +247,40 @@ public sealed class EventWizardReviewStepTests : FlowOSTestContext
         Assert.Contains("14", rows[^1].TextContent);   // the seats-and-price row is the fifth and last
         Assert.Equal(expected, rows[^1].TextContent.Contains("first class free"));
         Assert.DoesNotContain("first class free", string.Concat(rows.Take(4).Select(r => r.TextContent)));
+    }
+
+    // #11235 (owner 2026-11-22, #11190) — the trial suffix is for an ordinary class only: an individual, a masterclass, a series being made (several days) and a class that already belongs to a series show the price alone, though the
+    // studio's policy is on and the price is above zero. The class case is the positive half of the same test, so a missing selector cannot pass the absences.
+    [Theory]
+    [InlineData("class", true)]
+    [InlineData("individual", false)]
+    [InlineData("masterclass", false)]
+    [InlineData("series", false)]
+    [InlineData("inseries", false)]
+    public void TheTrialSuffix_IsShownForAnOrdinaryClassOnly(string kind, bool expected)
+    {
+        var model = kind switch
+        {
+            "individual" => OfType(EventType.Individual),
+            "masterclass" => OfType(EventType.Masterclass),
+            "series" => SeveralDays(),
+            "inseries" => EventWizardModel.FromSlot(
+                new SlotEditDto(Guid.NewGuid(), "Вечірня віньяса", new DateTimeOffset(2031, 3, 12, 17, 0, 0, TimeSpan.Zero), new DateTimeOffset(2031, 3, 12, 18, 0, 0, TimeSpan.Zero), 14, HallId, "vinyasa",
+                    35000, "BookingOpen", null, null, TeacherId) with
+                { InSeries = true, FollowingCount = 2 }, new DateTime(2031, 3, 10), hallCapacity: 14),
+            _ => Model(),
+        };
+
+        var cut = Render<EventWizardReviewStep>(p => p
+            .Add(x => x.Model, model)
+            .Add(x => x.Halls, Halls)
+            .Add(x => x.Instructors, Teachers)
+            .Add(x => x.Disciplines, Disciplines)
+            .Add(x => x.StudioTrialPolicy, true));
+
+        var priceRow = cut.FindAll(".wzr-row")[^1].TextContent;
+        Assert.Contains("350", priceRow);
+        Assert.Equal(expected, priceRow.Contains("first class free"));
     }
 
     // #7431 — a personal class in a RENTED hall names that hall on the review, not the studio's own halls list (which it does not have).

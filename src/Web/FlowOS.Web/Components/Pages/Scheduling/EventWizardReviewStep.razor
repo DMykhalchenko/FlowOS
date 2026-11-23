@@ -196,7 +196,7 @@
                 : string.Format(Shared["Wizard.Review.PriceUah"].Value, Model.Price.ToString("0.##", CultureInfo.CurrentUICulture));
 
             // The studio's first-class-free policy shows beside a priced class (board EditOverview: «14 у залі · 350 ₴ · перше безкоштовне»).
-            if ((StudioTrialPolicy || StudioTrialStart.IsOn(StudioTrial) || (Model.IsRequest && Model.Trial == EventTrial.Free)) && Model.Price > 0)
+            if (Model.TrialPriceApplies && (StudioTrialPolicy || StudioTrialStart.IsOn(StudioTrial) || (Model.IsRequest && Model.Trial == EventTrial.Free)) && Model.Price > 0)
             {
                 var suffix = StudioTrialStart.EffectiveDiscountedKopecks(StudioTrial, Model.Price) is { } discounted && !Model.IsRequest
                     ? string.Format(Shared["Wizard.Review.TrialSuffixDiscounted"].Value, AdminMoneyDisplay.Format(discounted))
