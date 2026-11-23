@@ -10,8 +10,13 @@ public sealed record EraseStudentProfileCommand(PlatformActorId ActorId);
 public sealed class EraseStudentProfileHandler
 {
     private readonly IStudentProfileRepository _repository;
+    private readonly TimeProvider _clock;
 
-    public EraseStudentProfileHandler(IStudentProfileRepository repository) => _repository = repository;
+    public EraseStudentProfileHandler(IStudentProfileRepository repository, TimeProvider? clock = null)
+    {
+        _repository = repository;
+        _clock = clock ?? TimeProvider.System;
+    }
 
     public async Task<bool> HandleAsync(EraseStudentProfileCommand command, CancellationToken cancellationToken)
     {
@@ -19,7 +24,7 @@ public sealed class EraseStudentProfileHandler
         if (profile is null)
             return false;
 
-        profile.Erase();
+        profile.Erase(_clock.GetUtcNow());
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }

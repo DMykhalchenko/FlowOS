@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Domain.Events;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using Xunit;
 
@@ -11,6 +12,8 @@ namespace FlowOS.Tests.Unit.Relationships.Domain;
 // #7673 (R8, F11) — the profile of a student held the declared disciplines and the city in no export and no erasure.
 public sealed class StudentProfileErasureTests
 {
+    private static readonly DateTimeOffset Now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+
     private static StudentProfile Declared(PlatformActorId actor)
     {
         var profile = StudentProfile.Provision(actor, "Nina");
@@ -24,7 +27,7 @@ public sealed class StudentProfileErasureTests
     {
         var profile = Declared(PlatformActorId.New());
 
-        profile.Erase();
+        profile.Erase(Now);
 
         Assert.Equal(StudentProfile.ErasedDisplayName, profile.DisplayName);
         Assert.Empty(profile.DisciplinePreferences);
@@ -35,6 +38,56 @@ public sealed class StudentProfileErasureTests
         Assert.False(profile.ShareContactEmailWithSpaces);
     }
 
+    private static StudentProfile OldWithBothChannelsClosed()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Nina");
+        typeof(StudentProfile).GetProperty(nameof(StudentProfile.CreatedAtUtc))!.SetValue(profile, StudentProfile.ContactOfferCutoffUtc.AddDays(-30));
+        profile.SetContactShared(TeacherContactDisclosureKind.Phone, false, Now);
+        profile.SetContactShared(TeacherContactDisclosureKind.Email, false, Now);
+        return profile;
+    }
+
+    // Review of #11290 — a profile made before the cutoff with both teacher channels closed is what the one-time offer sweep picks; Erase closes both channels, so without this the erased account was offered a contact.
+    [Fact]
+    public void Erase_ClosesTheOneTimeOffer_ForAnAccountThatWasNeverOffered()
+    {
+        var profile = OldWithBothChannelsClosed();
+        Assert.True(profile.IsEligibleForContactOffer);
+
+        profile.Erase(Now);
+
+        Assert.Equal(ContactOfferState.Declined, profile.ContactOffer);
+        Assert.False(profile.IsEligibleForContactOffer);
+        Assert.False(profile.OfferContactOnce(Now));
+    }
+
+    [Fact]
+    public void Erase_ExpiresAPendingOffer_SoItsRowCloses()
+    {
+        var profile = OldWithBothChannelsClosed();
+        Assert.True(profile.OfferContactOnce(Now.AddDays(-1)));
+        profile.ClearDomainEvents();
+
+        profile.Erase(Now);
+
+        Assert.Equal(ContactOfferState.Declined, profile.ContactOffer);
+        Assert.IsType<StudentContactOfferExpired>(Assert.Single(profile.DomainEvents));
+    }
+
+    [Fact]
+    public void Erase_LeavesAnAnsweredOfferAsItWas()
+    {
+        var profile = OldWithBothChannelsClosed();
+        profile.OfferContactOnce(Now.AddDays(-1));
+        profile.DeclineContactOffer(Now.AddHours(-1));
+        profile.ClearDomainEvents();
+
+        profile.Erase(Now);
+
+        Assert.Equal(ContactOfferState.Declined, profile.ContactOffer);
+        Assert.Empty(profile.DomainEvents);
+    }
+
     [Fact]
     public void Erase_IsIdempotent_AndKeepsTheRowItsEdgesPointAt()
     {
@@ -42,8 +95,8 @@ public sealed class StudentProfileErasureTests
         var id = profile.Id;
         var actor = profile.ActorId;
 
-        profile.Erase();
-        profile.Erase();
+        profile.Erase(Now);
+        profile.Erase(Now);
 
         Assert.Equal(id, profile.Id);
         Assert.Equal(actor, profile.ActorId);

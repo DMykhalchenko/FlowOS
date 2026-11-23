@@ -130,7 +130,9 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
     // account, the declared disciplines (and, once the audiences are unlocked, the audiences) and the city go, and nothing is shared with anyone. Idempotent — the outbox delivers at least once.
     public const string ErasedDisplayName = "Видалений обліковий запис";
 
-    public void Erase()
+    // The one-time contact offer must never reach an erased account: a profile made before ContactOfferCutoffUtc with both teacher channels closed is exactly what the sweep offers to, and Erase closes them. So a never-made
+    // offer becomes Declined (never made), and a Pending one expires now — the event closes its «Потребує дії» row as lapsed.
+    public void Erase(DateTimeOffset now)
     {
         DisplayName = ErasedDisplayName;
         DisciplinePreferences = [];
@@ -139,6 +141,11 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
         ShareContactEmail = false;
         ShareContactPhoneWithSpaces = false;
         ShareContactEmailWithSpaces = false;
+
+        if (ContactOffer == ContactOfferState.Pending)
+            ExpireContactOffer(now);
+        else if (ContactOffer is null)
+            ContactOffer = ContactOfferState.Declined;
     }
 
     public void SetLocation(Location location)
