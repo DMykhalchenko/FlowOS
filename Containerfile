@@ -69,7 +69,13 @@ COPY --from=projects /projects/ ./
 # graph WITHOUT it, `--no-restore` publish then honours that graph, and the published image silently
 # loses the script `App.razor` loads: a blank app, from a build that succeeds and a CI that is green
 # (CI does not build this file at all). Measured, not reasoned: 448 files published against 454.
-RUN dotnet restore FlowOS.sln -p:RequiresAspNetWebAssets=true
+#
+# `-r linux-x64` (#11148): restore must carry the SAME runtime identifier as the publish below, or the
+# `--no-restore` publish fails NETSDK1047 (the assets file has no target for the RID). Without a RID the
+# publish carries every `runtimes/<rid>/` native asset of every package (win, osx, musl, loongarch):
+# 229 MB published, 125 MB of it natives that never run in this Debian image. The runtime stage below is
+# linux-x64 Debian; an arm64 host needs this RID and the base-image tag changed together.
+RUN dotnet restore FlowOS.sln -r linux-x64 -p:RequiresAspNetWebAssets=true
 
 COPY src/ ./src/
 # tests/ is deliberately NOT copied here: the only reason it was ever in the build stage was to let
@@ -115,7 +121,7 @@ COPY docs/guides/ ./docs/guides/
 # as is the FLOWOS_VERSION env below. Restoring the old stamping would mean putting this ARG back
 # above the restore, which is the defect this comment is about.
 ARG VERSION
-RUN dotnet publish ./src/Web/FlowOS.Web/FlowOS.Web.csproj -c Release -o /app/publish --no-restore \
+RUN dotnet publish ./src/Web/FlowOS.Web/FlowOS.Web.csproj -c Release -r linux-x64 --self-contained false -o /app/publish --no-restore \
     -p:InformationalVersion=${VERSION} \
     && test -f /app/publish/wwwroot/_framework/blazor.web.js
 
