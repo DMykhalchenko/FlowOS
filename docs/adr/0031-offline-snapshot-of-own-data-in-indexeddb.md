@@ -1,7 +1,7 @@
 # ADR-0031: An Offline Snapshot of the Person's Own Schedule — a Narrow Read Model in IndexedDB, Off by Default, Keyed by Actor, Short-Lived, Cleaned at Every Change of Hands
 
 Trace ID: TRC-ADR-0031
-Status: Proposed (for owner ratification — it is a product and privacy decision, and its acceptance records the DEC DEC-285 item 3 asks for)
+Status: Accepted (2026-11-24 — the owner approved and merged #11318 with the five questions below answered as proposed; the wording of items 4–6 was made testable after the technical review of that PR)
 Related: D29-K1 (`docs/ui/redesign/decisions-D29-connection-empty.md`), DEC-285 item 3, #7506, #3839 (`service-worker.js`), DEC-336 (an optional channel is off until the person switches it on), `docs/ui/blueprints/mobile-pwa-experience.md` → *Offline & Degraded-Network Behavior*, ADR-0014 (the circuit), ADR-0008
 
 ## Context
@@ -10,7 +10,7 @@ DEC-285 replaced the reconnect card with a thin band («Немає звʼязк�
 
 What an offline copy can and cannot be here. FlowOS is Blazor Server: every screen is rendered by the server over a circuit. When the circuit is lost on a screen that is already drawn, the screen stays readable (the band mutes it) — that needs no cache. What cannot work without one is **opening the installed app with no connection at all**: the worker answers `/offline.html` because there is nothing to render a page from. A «saved» view is therefore a second, small renderer on the device, reading a copy the server handed it earlier. That is the whole size of the feature, and it is why its content must be narrow.
 
-## Decision (proposed)
+## Decision
 
 1. **Where: IndexedDB, never Cache Storage.** The guarantee of #3839 stays word for word true of the worker: nothing carrying tenant or user data is ever put in Cache Storage and the worker never intercepts a data request or a navigation. The snapshot is written by the page (JS interop, as `IDraftStore` is, DEC-285 item 5) into one IndexedDB database of the origin, and read by one static offline page the worker already serves. The text of `service-worker.js` and the blueprint get one added sentence saying exactly that, and nothing else about the worker changes.
 
@@ -18,11 +18,11 @@ What an offline copy can and cannot be here. FlowOS is Blazor Server: every scre
 
 3. **Off by default, switched on by the person.** A setting «Зберігати розклад на цьому пристрої» (Налаштування → Пристрій), off until switched on, per device — the same rule DEC-336 set for an optional e-mail. While it is off nothing is written, and the band never says «збережене». Switching it off deletes the snapshot on the spot.
 
-4. **Key: the actor.** One snapshot per `PlatformActorId` per device (`flowos-offline/<actorId>`); every entry carries the `tenantId` it came from, and the offline page draws only entries of the actor that the device's last live session belonged to. A snapshot of another actor is never drawn and is deleted when found.
+4. **Key: the actor.** One snapshot per `PlatformActorId` per device (`flowos-offline/<actorId>`); every entry carries the `tenantId` it came from. The offline page has no server to ask, so the snapshot carries its own `actorId` and `expiresAt`, and the same writer keeps one `lastActor` record that the page compares them with: it draws a snapshot only when the two agree, and a snapshot whose actor record is missing or different is deleted, not drawn. When several tabs write, the write is one transaction that replaces the entries (last writer wins), and a write from a tab of another actor deletes first.
 
-5. **Term: seven days from the last successful write, and never past the session.** The write happens on each live load of the schedule (the entries are replaced, not appended). The snapshot records `writtenAt` and the end of the session it was written under; the offline page draws it only inside both, shows «Збережено <коли>» so the age is never hidden, and deletes it when either has passed (on the next open, online or not). Entries of past classes are not kept.
+5. **Term: seven days from the last successful write, and never past the session bound.** The write happens on each live load of the schedule (the entries are replaced, not appended). The auth cookie slides and is HttpOnly, so the page cannot read where the session ends; what is meant is a conservative bound the server hands the writer — `writtenAt + SessionLifetime.Duration`, which offline nothing extends — and the term is `min(7 days, that bound)`. The offline page draws the snapshot only inside it, shows «Збережено <коли>» so the age is never hidden, and deletes it when it has passed (on the next open, online or not). An empty store is «нічого не збережено», never an error. Entries of past classes are not kept. On iOS the storage of an installed home-screen PWA is exempt from the seven-day purge of script-writable storage and a plain Safari tab is not, so seven days is the most that can be relied on there and the snapshot may vanish earlier under storage pressure.
 
-6. **Cleaning, at every change of hands.** The snapshot is deleted by the same message that purges the worker's caches at **sign-out**; at **sign-in as a different actor** (the stored actor differs from the one signing in); at a **switch of the active space** or a change of the facet (entries of the space left are removed, the page refills on the next live load); on **account erasure**; and when the setting of item 3 is switched off. A sign-out that did not happen (a session that expired, a phone handed over) is covered by the term and the session bound of item 5, not by hope.
+6. **Cleaning, at every change of hands.** The snapshot is deleted by the same message that purges the worker's caches at **sign-out**; at **sign-in as a different actor** (the stored actor differs from the one signing in); at a **switch of the active space** or a change of the facet (entries of the space left are removed, the page refills on the next live load); on **account erasure** done on that device; and when the setting of item 3 is switched off. The server cannot reach another device's IndexedDB, so for a sign-out that did not happen, an erasure done elsewhere, a session that expired or a phone handed over, what covers it is the term and the session bound of item 5 and the actor mismatch on the next live load of item 4 — not hope. The delete is one more consumer of the signal the worker and the draft store already act on (the redirect to `/account/sign-in?signedOut=1`).
 
 7. **A shared phone.** The protection is not encryption — IndexedDB is readable by anyone who holds the unlocked device and the browser profile, and a key kept on the same device would add a claim without adding safety, so none is made. The protection is, in order: off by default (item 3); a narrow set that holds no contact data and no money (item 2); a short term bound to the session (item 5); deletion at sign-out and at a change of actor (item 6). The offline page says in one line that the schedule is stored on this device and how to remove it (the switch). A person who must not leave a trace on a borrowed phone leaves the switch off or signs out.
 
@@ -35,15 +35,16 @@ What an offline copy can and cannot be here. FlowOS is Blazor Server: every scre
 - The guarantee of #3839 is unchanged for Cache Storage and gains a precise companion: the only user data on the device outside the browser's own session is this snapshot, in IndexedDB, off by default, with the content, term and cleaning above. A test per rule (what is never written, the term, each cleaning event, the actor mismatch) is part of the implementation Task.
 - A second, static renderer exists (the offline page). Its drawing is board-driven like every screen: the boards come before its code.
 - Staleness is shown, not hidden: «Збережено <коли>» is the cost of promising «збережене» at all.
+- The offline page is a second renderer with its own strings and theme: it reads the language and theme from what the device already holds (localStorage or a cookie carrier), because nothing is rendered by the server.
 - Nothing about hosts, teachers or administrators works offline in this version; a person who needs the host view offline is out of scope, on purpose, because that view is other people's data.
 
-## Open questions for the owner
+## Questions put to the owner — answered as proposed on 2026-11-24
 
-1. **Off by default or on?** This ADR proposes off, with the switch in Налаштування → Пристрій, because the feature stores personal data on a device that may be shared. The cost: most people never switch it on and the offline view is empty for them. The alternative is on for an **installed** PWA only, off in a browser tab; the cost is a copy of the schedule on a phone the person did not choose to share.
-2. **The term: seven days** is a proposal. Shorter (24 h) is safer on a shared phone and still covers a trip; longer helps a person who is offline for a week and is less defensible.
-3. **How many entries and how far ahead** (14 days, 30 entries) — a number to confirm, not a technical limit.
-4. **Is an access-granting link ever stored?** The proposal says no: an online class shows the time, and the join link appears only when the live app is back. Say if the join link must work offline.
-5. **Host and teacher views:** out of scope here. If the owner wants a teacher's own day offline, that is another decision, because it holds the names of students.
+1. **Off by default.** The switch «Зберігати розклад на цьому пристрої» stays off until the person turns it on; «on for an installed PWA only» was the alternative and is not taken.
+2. **Term: seven days**, bounded by the session (item 5).
+3. **Fourteen days ahead, thirty entries.**
+4. **No access-granting link is stored.** An online class shows its time; the join link comes back with the live app.
+5. **No host, teacher or administrator view offline** in this version.
 
 ## Alternatives considered
 

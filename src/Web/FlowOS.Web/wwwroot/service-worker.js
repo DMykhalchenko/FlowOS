@@ -9,6 +9,11 @@
 // guarantee than clearing a tenant-keyed cache on switch/sign-out: there is no tenant data in the
 // cache to leak in the first place. Sign-out still purges every cache (see the 'message' handler
 // below) as defense-in-depth, not as the load-bearing safety mechanism.
+//
+// ADR-0031 (#7506): this guarantee is about Cache Storage and is unchanged. The one place user data may sit on
+// the device outside the browser's own session is an opt-in snapshot of the person's own schedule in
+// IndexedDB, written by the page and never by this worker, off by default, with its own term and cleaning.
+// Nothing here reads, writes or serves it; the worker still never intercepts a data request or a navigation.
 const CACHE_VERSION = new URL(self.location).searchParams.get('v') || '0';
 const CACHE_NAME = 'flowos-shell-v1-' + CACHE_VERSION;
 
