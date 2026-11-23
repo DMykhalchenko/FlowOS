@@ -15,6 +15,16 @@ it; no duplicate of the core; no host, address or token).
 
 ## Entries
 
+### A credential file's shape is not fixed, so a mask keyed on `:` or `=` prints it
+- **Symptom:** `sed -E 's/([:=]).*/\1 <masked>/' ~/.flowos/cf-access` printed the Cloudflare Access service token in full; the file is two raw lines (id, then secret) with no separator, and the token is now in the transcript (it needs rotating).
+- **Cause / check:** `scripts/tooling/stand-session.ps1` documents two shapes (raw lines or `Name=value`), and the secret-guard stops `grep`/`cat` of a credential path but not a `sed` that names it. Never display such a file to see its shape: `wc -l` and `awk '{print length}'`, or read each line into a variable inside the command that uses it and print nothing.
+- 2026-11-23 · Tesseract
+
+### A capture that misses every selector at step 1 of every variant did not reach the page — read the URL before the markup
+- **Symptom:** `HelpArticleCaptureTests` said «selector .bkl-shell is not on /b/<token>» for all 16 variants, twice; the same link answered the right page to `curl`. The first time it was read as a product defect and explained with a plausible but unrelated cause.
+- **Cause / check:** the test opens `{FLOWOS_E2E_BASE_URL}{path}`, and the base URL carried a trailing `/` (`https://host//b/…`); `~/.flowos/stand-urls` can also hold `staging=<url>`. Strip both (`URL="${URL%/}"`, `sed 's/^staging=//'`). When everything misses, `curl` the exact address the browser got, with the Access headers read inside the command, and compare before theorising.
+- 2026-11-23 · Tesseract
+
 ### A layer that must not close its issue: `issue finish` links the branch, and the link closes the issue on merge anyway
 - **Symptom:** `flowos issue finish 11164 --body-file …` opened PR #11211 with `Related:` only, then `pr validate` said `LINKED_BUT_NOT_CLOSING` (the branch is linked to the issue by `issue start`); auto-merge was already armed.
 - **Cause / check:** `issue start` links the branch to the issue (Development panel), so GitHub lists it as a closing reference whatever the body says. For a non-last layer use `flowos pr open --issue N --relates --stack k/n --body-file …` (it unlinks first) and not `issue finish`; if the PR is already open, `gh pr merge <N> --disable-auto`, close it and reopen that way. Check: `gh pr view <N> --json closingIssuesReferences` is empty.
