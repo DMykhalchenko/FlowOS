@@ -183,6 +183,9 @@
                 case HostSettleRefundResult.Rejected:
                     _notice = AdminLocalizer["Payments.RefundRejected"];
                     break;
+                case HostSettleRefundResult.RejectedInsufficientFunds:
+                    _notice = AdminLocalizer["Payments.RefundRejectedInsufficientFunds"];
+                    break;
                 case HostSettleRefundResult.AwaitingVerification:
                     _notice = AdminLocalizer["Payments.RefundAwaitingVerification"];
                     break;

@@ -148,6 +148,20 @@ public sealed class RefundSheetTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task InsufficientFunds_NamesTheCause_AndTheButtonRemainsAsRetry()
+    {
+        var client = Substitute.For<IHostPaymentClient>();
+        client.SettleRefundAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(HostSettleRefundResult.RejectedInsufficientFunds);
+        var cut = RenderSheet(client, Owed(), () => { });
+
+        await cut.InvokeAsync(PressRefundKeyAsync);
+
+        Assert.Equal(AdminText.Get("Payments.RefundRejectedInsufficientFunds"), cut.Find("[data-testid=refund-sheet-notice]").TextContent.Trim());
+        Assert.Equal(AdminText.Get("Payments.RefundSheet.Retry"), RefundKeyLabel());
+    }
+
+    [Fact]
     public async Task Refusal_IsShownInTheSheet_TheButtonRemainsAsRetry_AndOnSettledIsNotRaised()
     {
         var settled = false;

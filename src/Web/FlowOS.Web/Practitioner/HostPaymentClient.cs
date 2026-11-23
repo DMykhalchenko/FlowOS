@@ -225,6 +225,9 @@ public enum HostSettleRefundResult
     ConfirmedInCash,
     ConfirmedSameWayCashOff,
     ConfirmedSameWayPartial,
+
+    // #11291 — appended: monobank refused the cancel because the acquiring balance cannot cover it; the sheet names the cause and the two ways out.
+    RejectedInsufficientFunds,
 }
 
 // #6424 — the Start command's own new attempt, for the sheet's poll to watch.
@@ -666,6 +669,8 @@ public sealed class HostPaymentClient : IHostPaymentClient
                 RefundWay.CashCoversWholePaymentOnly => HostSettleRefundResult.ConfirmedSameWayPartial,
                 _ => HostSettleRefundResult.Confirmed,
             },
+            PaymentStatus.RefundFailed when result.Refund.FailureCode == MonobankCancelStatus.InsufficientFundsCode
+                => HostSettleRefundResult.RejectedInsufficientFunds,
             PaymentStatus.RefundFailed => HostSettleRefundResult.Rejected,
             _ => HostSettleRefundResult.AwaitingVerification,
         };

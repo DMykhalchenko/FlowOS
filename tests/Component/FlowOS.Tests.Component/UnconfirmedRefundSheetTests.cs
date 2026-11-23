@@ -15,15 +15,15 @@ public sealed class UnconfirmedRefundSheetTests : FlowOSTestContext
     private static readonly Guid TenantGuid = Guid.NewGuid();
     private static readonly DateTimeOffset Moment = new(2026, 10, 29, 12, 0, 0, TimeSpan.Zero);
 
-    private static PaymentDto Owed() => new(
+    private static PaymentDto Owed(string provider = "LiqPay") => new(
         Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 25000,
         "Мобільність", "RefundOwed", Moment,
-        null, null, null, "Ірина Мороз", null, null, null, "booking.cancelled", Moment, "Charge", Provider: "LiqPay");
+        null, null, null, "Ірина Мороз", null, null, null, "booking.cancelled", Moment, "Charge", Provider: provider);
 
-    private static PaymentDto AttemptOf(PaymentDto owed) => new(
+    private static PaymentDto AttemptOf(PaymentDto owed, string provider = "LiqPay") => new(
         Guid.NewGuid(), $"{owed.OrderId}:refund:1", Guid.Empty, 25000,
         "Мобільність", "Pending", Moment.AddDays(-1),
-        null, null, null, "Ірина Мороз", null, null, null, null, null, "Refund", Provider: "LiqPay");
+        null, null, null, "Ірина Мороз", null, null, null, null, null, "Refund", Provider: provider);
 
     private IRenderedComponent<UnconfirmedRefundSheet> RenderSheet(IHostPaymentClient client, PaymentDto owed, PaymentDto attempt, Action? onResolved = null, Action? onReopened = null)
     {
@@ -51,6 +51,18 @@ public sealed class UnconfirmedRefundSheetTests : FlowOSTestContext
         var note = cut.Find("[data-testid=unconfirmed-refund-note]");
         Assert.Contains(AdminText.Get("Payments.UnconfirmedRefund.NoteLink"), note.TextContent);
         Assert.Equal("https://www.liqpay.ua/", note.QuerySelector("a")!.GetAttribute("href"));
+    }
+
+    [Fact]
+    public void ForAMonobankPayment_TheNoteNamesMonobank_NotLiqPay_AndTheLinkIsMonobanks()
+    {
+        var owed = Owed("Monobank");
+        var cut = RenderSheet(Substitute.For<IHostPaymentClient>(), owed, AttemptOf(owed, "Monobank"));
+
+        var note = cut.Find("[data-testid=unconfirmed-refund-note]");
+        Assert.Contains(AdminText.Get("Payments.UnconfirmedRefund.NoteLinkMonobank"), note.TextContent);
+        Assert.DoesNotContain("LiqPay", note.TextContent);
+        Assert.Equal("https://www.monobank.ua/", note.QuerySelector("a")!.GetAttribute("href"));
     }
 
     // The two keys are the host's choice, in the sheet's dock (D52-K19: cells 1 and 3); there is no button in the body.

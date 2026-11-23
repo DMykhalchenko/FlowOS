@@ -2959,6 +2959,9 @@
   <data name="Payments.RefundRejected" xml:space="preserve">
     <value>Платіжний провайдер відхилив повернення. Можна спробувати ще раз.</value>
   </data>
+  <data name="Payments.RefundRejectedInsufficientFunds" xml:space="preserve">
+    <value>На рахунку еквайрингу бракує коштів для повернення. Зачекайте на зарахування виплати або поверніть кошти вручну.</value>
+  </data>
   <data name="Payments.ClientPlaceholder" xml:space="preserve">
     <value>Клієнт</value>
   </data>
@@ -10284,6 +10287,12 @@
   </data>
   <data name="Payments.UnconfirmedRefund.NoteLink" xml:space="preserve">
     <value>кабінеті LiqPay</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.NoteMonobank" xml:space="preserve">
+    <value>monobank не підтвердив повернення. Перевірте в {0}.</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.NoteLinkMonobank" xml:space="preserve">
+    <value>кабінеті monobank</value>
   </data>
   <data name="Payments.UnconfirmedRefund.KeyMade" xml:space="preserve">
     <value>Повернення пройшло</value>
