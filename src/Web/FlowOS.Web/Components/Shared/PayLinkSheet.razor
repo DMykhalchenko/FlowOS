@@ -440,7 +440,7 @@
         try
         {
             var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
-            await module.InvokeAsync<bool>("shareOrCopy", Link, _createdSubject);
+            await module.InvokeAsync<string>("shareOrCopy", Link, _createdSubject);
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException)
         {
