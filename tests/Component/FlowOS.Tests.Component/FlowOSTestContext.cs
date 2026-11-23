@@ -482,6 +482,9 @@ public abstract class FlowOSTestContext : BunitContext
             sharing.GetAsync(NSubstitute.Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), NSubstitute.Arg.Any<CancellationToken>()),
             Task.FromResult(new FlowOS.Web.Student.ContactSharingDto(false, false, false)));
         Services.AddSingleton(sharing);
+        // D52-V3: nobody has asked anyone for contacts by default (state None); a test that needs a request registers its own.
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Relationships.IContactAskClient>());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Relationships.IContactAskAnswerClient>());
         // D52-V2: no «хто побачить ваш телефон» line by default; a test that needs one registers its own.
         var bookingContact = NSubstitute.Substitute.For<FlowOS.Web.Student.IBookingContactClient>();
         NSubstitute.SubstituteExtensions.Returns(

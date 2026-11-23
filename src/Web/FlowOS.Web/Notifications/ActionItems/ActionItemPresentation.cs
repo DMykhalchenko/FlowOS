@@ -25,6 +25,7 @@ public static class ActionItemPresentation
         ActionItemType.AlarmUnended => "bell",
         ActionItemType.ClassInvitation => "add",
         ActionItemType.SpaceAccessInvitation => "key",
+        ActionItemType.ContactAsk => "phone",
         ActionItemType.SubstitutionRequest or ActionItemType.LeaderNeeded or ActionItemType.LeaderChanged => "swap",
         _ => "info",
     };

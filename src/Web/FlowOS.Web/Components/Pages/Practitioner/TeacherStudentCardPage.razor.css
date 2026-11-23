@@ -97,6 +97,13 @@
     color: var(--take-ink);
 }
 
+.tc-act--note {
+    border-style: dashed;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--sumi-2);
+}
+
 .tc-line {
     display: flex;
     align-items: center;

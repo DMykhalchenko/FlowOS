@@ -1,0 +1,149 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Relationships.Application.Queries
+@using FlowOS.Modules.Relationships.Domain.ValueObjects
+@using FlowOS.Web.Components
+@using FlowOS.Web.Relationships
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IContactAskAnswerClient Answers
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<ContactAskSheet> Logger
+
+@* «Запит контактів» (boards ContactAsk, DeskContactAsk, ContactAskTeacher; DEC-422, D52-V3, #11042): a space or a teacher asks for the person's contacts. «<хто> просить ваші контакти», «Що відкрити простору / викладачу», the
+   two switches (the phone read back masked, the e-mail) and «Повідомлення у FlowOS · завжди» as a fact, then the note that it can be changed in «Безпека» and that a «Не зараз» lets the asker ask again no sooner than in 30
+   days. The dock is the two answers: «Не зараз» and «Відкрити». No reason is shown (owner 23.11): the request carries none in this version. A request that is no longer open says so and offers nothing. *@
+<FlowSheet Label="@Shared["ContactAsk.Sheet"].Value" OnClose="CloseAsync">
+    <div class="cas">
+        @if (_loading)
+        {
+            <p class="cas-muted" role="status">@Shared["Common.Loading"]</p>
+        }
+        else if (_view is not { } view || view.Sheet.Status != ContactRequestStatus.Open)
+        {
+            <p class="cas-muted" role="status" data-testid="contact-ask-gone">@Shared["ContactAsk.Gone"]</p>
+        }
+        else
+        {
+            <h2 class="cas-title" data-testid="contact-ask-title">@(string.IsNullOrWhiteSpace(view.AskerName) ? Shared["ContactAsk.TitleBare"].Value : string.Format(Shared["ContactAsk.Title"].Value, view.AskerName))</h2>
+            <h3 class="cas-what">@(view.IsTeacher ? Shared["ContactAsk.WhatTeacher"] : Shared["ContactAsk.WhatSpace"])</h3>
+            @if (view.MaskedPhone is { } masked)
+            {
+                <div class="cas-line" data-channel="phone">
+                    <span class="cas-label"><span class="cas-name">@Shared["ContactAsk.Phone"]</span><span class="cas-sub">@masked</span></span>
+                    <FlowSwitch Checked="_phone" aria-label="@Shared["ContactAsk.Phone"]" Disabled="_busy" OnToggle="() => _phone = !_phone" />
+                </div>
+            }
+            @if (view.HasEmail)
+            {
+                <div class="cas-line" data-channel="email">
+                    <span class="cas-label"><span class="cas-name">@Shared["ContactAsk.Email"]</span></span>
+                    <FlowSwitch Checked="_email" aria-label="@Shared["ContactAsk.Email"]" Disabled="_busy" OnToggle="() => _email = !_email" />
+                </div>
+            }
+            <div class="cas-line cas-line--fixed">
+                <span class="cas-label"><span class="cas-name">@Shared["ContactAsk.Messages"]</span></span>
+                <span class="cas-always">@Shared["ContactAsk.Always"]</span>
+            </div>
+            <p class="cas-note">@(view.IsTeacher ? Shared["ContactAsk.NoteTeacher"] : Shared["ContactAsk.NoteSpace"])</p>
+            @if (_failed)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="contact-ask-error">@Shared["Common.UnexpectedError"]</p>
+            }
+        }
+    </div>
+    @* From 768 px the dock is not drawn, so the two answers are the foot of the panel (an EnterOver sheet brings its own). *@
+    <FlowPanelActions />
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter, EditorRequired] public ContactRequestId RequestId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The person answered, «Відкрити» or «Не зараз»: the page takes the row off its list and closes the sheet.</summary>
+    [Parameter] public EventCallback OnAnswered { get; set; }
+
+    private ContactAskView? _view;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _failed;
+    // The board draws the phone on and the e-mail off: the person opens what they choose, and the e-mail is the one they must switch on themselves.
+    private bool _phone = true;
+    private bool _email;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        RefreshDock();
+        try
+        {
+            _view = await Answers.GetViewAsync(Actor, RequestId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the request for contacts {Request} failed", RequestId.Value);
+            _view = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        RefreshDock();
+    }
+
+    // The board's dock: «Не зараз» ✕ and «Відкрити» ✓, the main one last, no «Назад» (a sheet closes by swipe, scrim, Esc or system back).
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>();
+        if (_view is { Sheet.Status: ContactRequestStatus.Open })
+        {
+            keys.Add(new DockKey(Shared["ContactAsk.NotNow"].Value, "close", EventCallback.Factory.Create(this, DeclineAsync), Enabled: !_busy));
+            keys.Add(new DockKey(Shared["ContactAsk.Open"].Value, "check", EventCallback.Factory.Create(this, OpenAsync), DockKeyKind.Primary, Enabled: !_busy));
+        }
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+
+        StateHasChanged();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task OpenAsync() => AnswerAsync(() => Answers.OpenAsync(Actor, RequestId, _phone && _view?.MaskedPhone is not null, _email && _view?.HasEmail == true, CancellationToken.None));
+
+    private Task DeclineAsync() => AnswerAsync(() => Answers.DeclineAsync(Actor, RequestId, CancellationToken.None));
+
+    private async Task AnswerAsync(Func<Task> answer)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _failed = false;
+        RefreshDock();
+        try
+        {
+            await answer();
+            await OnAnswered.InvokeAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Answering the request for contacts {Request} failed", RequestId.Value);
+            _failed = true;
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

@@ -33,7 +33,7 @@ public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? Slot
 {
     // A row opens a sheet when there is something to open: a class, a hosting request, or an invitation to administer a space (its sheet reads the item's own tenant). Anything else says
     // its verb and is not a control (#7311 slice 2).
-    public bool IsControl => SlotId is not null || RequestId is not null || ActionItemSheets.KindOf(this) is ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.AlarmUnended or ActionItemSheetKind.OverSettled or ActionItemSheetKind.MergeDoublePaid;
+    public bool IsControl => SlotId is not null || RequestId is not null || ActionItemSheets.KindOf(this) is ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.ContactAsk or ActionItemSheetKind.AlarmUnended or ActionItemSheetKind.OverSettled or ActionItemSheetKind.MergeDoublePaid;
 }
 
 // «Потребує дії» (D14-H1, #7311): the open items the person can act on now. The list is the screen's single source —
@@ -128,6 +128,7 @@ public sealed class ActionItemsClient : IActionItemsClient
             payerOf[itemId] = walkIn;
         var inviterOf = await ResolveInvitersAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var spaceAccessOf = await ResolveSpaceInvitationTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var contactAskOf = await ResolveContactAskTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var leaderNeededOf = await ResolveLeaderNeededTitlesAsync(sp, items, slotOf, cancellationToken).ConfigureAwait(false);
         var spaceNameOf = await ResolveAlarmSpaceNamesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var alarmSinceOf = await ResolveAlarmSinceAsync(sp, items, cancellationToken).ConfigureAwait(false);
@@ -174,6 +175,9 @@ public sealed class ActionItemsClient : IActionItemsClient
 
             if (spaceAccessOf.TryGetValue(item.Id, out var spaceTitle))
                 return row with { Title = spaceTitle };
+
+            if (contactAskOf.TryGetValue(item.Id, out var contactTitle))
+                return row with { Title = contactTitle };
 
             if (leaderNeededOf.TryGetValue(item.Id, out var leaderTitle))
                 return row with { Title = leaderTitle };
@@ -558,6 +562,27 @@ public sealed class ActionItemsClient : IActionItemsClient
 
             if (name is not null)
                 result[item.Id] = name;
+        }
+
+        return result;
+    }
+
+    // DEC-422 (D52-V3, board ActualContact) — «Запит контактів · Простір Дихання»: the row of a request for the person's contacts names who asks, a space or a teacher (the sheet says what is asked). Who asks is read from the request;
+    // a name that cannot be read (an erased teacher, a removed space) leaves the bare «Запит контактів», never a wrong name.
+    private static async Task<Dictionary<Guid, string>> ResolveContactAskTitlesAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var asks = items.Where(i => i is { Type: ActionItemType.ContactAsk, SubjectKind: ActionItemSubjectKind.ContactRequest }).ToList();
+        var result = new Dictionary<Guid, string>();
+        if (asks.Count == 0)
+            return result;
+
+        var requests = sp.GetRequiredService<FlowOS.Modules.Relationships.Application.Queries.IContactRequestRepository>();
+        var localizer = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+        foreach (var item in asks)
+        {
+            var request = await requests.FindAsync(new FlowOS.Modules.Relationships.Domain.ValueObjects.ContactRequestId(item.SubjectId), cancellationToken).ConfigureAwait(false);
+            var name = request is null ? string.Empty : await FlowOS.Web.Relationships.ContactAskAnswerClient.AskerNameAsync(sp, request.Asker, cancellationToken).ConfigureAwait(false);
+            result[item.Id] = string.IsNullOrWhiteSpace(name) ? localizer["Actual.Actions.ContactAskBare"].Value : string.Format(localizer["Actual.Actions.ContactAsk"].Value, name);
         }
 
         return result;

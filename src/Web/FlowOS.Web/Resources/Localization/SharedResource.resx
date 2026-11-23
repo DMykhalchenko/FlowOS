@@ -4352,6 +4352,66 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudentCard.NotFound" xml:space="preserve">
     <value>This student is not in your list</value>
   </data>
+  <data name="MyStudentCard.AskContacts" xml:space="preserve">
+    <value>Ask for contacts</value>
+  </data>
+  <data name="MyStudentCard.ContactsAsked" xml:space="preserve">
+    <value>request sent</value>
+  </data>
+  <data name="MyStudentCard.ContactsDeclined" xml:space="preserve">
+    <value>request declined</value>
+  </data>
+  <data name="MyStudentCard.AskFailed" xml:space="preserve">
+    <value>Could not send the request. Try again.</value>
+  </data>
+  <data name="ContactAsk.Sheet" xml:space="preserve">
+    <value>Request for contacts</value>
+  </data>
+  <data name="ContactAsk.Title" xml:space="preserve">
+    <value>{0} asks for your contacts</value>
+  </data>
+  <data name="ContactAsk.TitleBare" xml:space="preserve">
+    <value>Someone asks for your contacts</value>
+  </data>
+  <data name="ContactAsk.WhatSpace" xml:space="preserve">
+    <value>What to open to the space</value>
+  </data>
+  <data name="ContactAsk.WhatTeacher" xml:space="preserve">
+    <value>What to open to the teacher</value>
+  </data>
+  <data name="ContactAsk.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="ContactAsk.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="ContactAsk.Messages" xml:space="preserve">
+    <value>Messages in FlowOS</value>
+  </data>
+  <data name="ContactAsk.Always" xml:space="preserve">
+    <value>always</value>
+  </data>
+  <data name="ContactAsk.NoteSpace" xml:space="preserve">
+    <value>You can change this any time in «Security». If you put it off, the space can ask again no sooner than in 30 days.</value>
+  </data>
+  <data name="ContactAsk.NoteTeacher" xml:space="preserve">
+    <value>You can change this any time in «Security». If you put it off, the teacher can ask again no sooner than in 30 days.</value>
+  </data>
+  <data name="ContactAsk.NotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="ContactAsk.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="ContactAsk.Gone" xml:space="preserve">
+    <value>This request is no longer there.</value>
+  </data>
+  <data name="Actual.Actions.ContactAsk" xml:space="preserve">
+    <value>Request for contacts · {0}</value>
+  </data>
+  <data name="Actual.Actions.ContactAskBare" xml:space="preserve">
+    <value>Request for contacts</value>
+  </data>
   <data name="MyStudentCard.Call" xml:space="preserve">
     <value>Call</value>
   </data>
