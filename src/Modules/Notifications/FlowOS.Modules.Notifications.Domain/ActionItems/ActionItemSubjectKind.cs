@@ -18,4 +18,7 @@ public enum ActionItemSubjectKind
 
     // The ORDER of a payment (#10937 H6): an over-settled order is not backed by any one payment in RefundOwed, so its action names the order. Appended — the kind is persisted.
     Order,
+
+    // The CONTACT REQUEST of «Попросити контакти» (DEC-422, #11042): the row asks the person to answer one request. Appended — the kind is persisted.
+    ContactRequest,
 }

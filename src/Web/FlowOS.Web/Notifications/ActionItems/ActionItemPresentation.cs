@@ -56,7 +56,7 @@ public static class ActionItemPresentation
         ActionItemType.AlarmUnended => "Actual.Actions.Verb.EndAlarm",
         ActionItemType.LeaderNeeded => "Actual.Actions.Verb.Replace",
         ActionItemType.LeaderChanged => "Actual.Actions.Verb.View",
-        ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest => "Actual.Actions.Verb.Reply",
+        ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest or ActionItemType.ContactAsk => "Actual.Actions.Verb.Reply",
         _ => "Actual.Actions.Verb.Open",
     };
 
@@ -79,7 +79,7 @@ public static class ActionItemPresentation
             ActionItemType.JoinOnline => "MyNotifications.Action.DoneJoinOnline",
             ActionItemType.MovedClass => "MyNotifications.Action.DoneMoved",
             ActionItemType.ClassPlace => "MyNotifications.Action.DonePlace",
-            ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest => "MyNotifications.Action.DoneReply",
+            ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest or ActionItemType.ContactAsk => "MyNotifications.Action.DoneReply",
             ActionItemType.LeaderNeeded => "MyNotifications.Action.DoneLeaderFound",
             ActionItemType.LeaderChanged => "MyNotifications.Action.DoneLeaderChanged",
             ActionItemType.AlarmUnended => item.ClosedBy == ActionItemClosedBy.Person ? "MyNotifications.Action.DoneAlarmEnded" : "MyNotifications.Action.DoneAlarmClear",
