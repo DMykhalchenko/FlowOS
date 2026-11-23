@@ -937,4 +937,67 @@ public sealed class BookingTests
             Assert.Equal("booking.cancellation_window_expired", ex.Message);
         }
     }
+
+    // D52-X17a (#11261, layer 2) — «Зарахувати» gives back ONLY a booking the failed payment's lapse cancelled; a future class needs a free seat, a class that has begun does not.
+    private static BookingAggregate ConfirmedBooking()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: FixedSlotStart.AddDays(10), nowUtc: FixedNow);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, FixedNow);
+        return booking;
+    }
+
+    [Fact]
+    public void ReinstateAfterLateSettlement_GivesBackABookingThePaymentLapseCancelled()
+    {
+        var booking = ConfirmedBooking();
+        booking.Cancel(FixedNow, FixedSlotStart.AddDays(10), TimeSpan.FromHours(2), "payment_failed");
+        booking.ClearDomainEvents();
+
+        booking.ReinstateAfterLateSettlement(remainingCapacity: 1, classHasBegun: false, FixedNow.AddMinutes(5));
+
+        Assert.Equal(BookingStatus.Confirmed, booking.Status);
+        Assert.Null(booking.CancelledAtUtc);
+        Assert.Null(booking.CancellationReasonCode);
+        Assert.Single(booking.DomainEvents.OfType<BookingConfirmed>());
+    }
+
+    [Fact]
+    public void ReinstateAfterLateSettlement_NeedsAFreeSeat_ForAClassThatHasNotBegun_ButNotForOneThatHas()
+    {
+        var booking = ConfirmedBooking();
+        booking.Cancel(FixedNow, FixedSlotStart.AddDays(10), TimeSpan.FromHours(2), "payment_failed");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => booking.ReinstateAfterLateSettlement(remainingCapacity: 0, classHasBegun: false, FixedNow));
+        Assert.Equal("booking.class_is_full", ex.Message);
+        Assert.Equal(BookingStatus.Cancelled, booking.Status);
+
+        booking.ReinstateAfterLateSettlement(remainingCapacity: 0, classHasBegun: true, FixedNow);
+        Assert.Equal(BookingStatus.Confirmed, booking.Status);
+    }
+
+    [Theory]
+    [InlineData("client_request")]
+    [InlineData("class_cancelled")]
+    [InlineData("host_transfer")]
+    public void ReinstateAfterLateSettlement_RefusesABookingSomeoneElseCancelled(string reason)
+    {
+        var booking = ConfirmedBooking();
+        booking.Cancel(FixedNow, FixedSlotStart.AddDays(10), TimeSpan.FromHours(2), reason);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => booking.ReinstateAfterLateSettlement(remainingCapacity: 5, classHasBegun: false, FixedNow));
+
+        Assert.Equal("booking.not_cancelled_by_failed_payment", ex.Message);
+        Assert.Equal(BookingStatus.Cancelled, booking.Status);
+    }
+
+    [Fact]
+    public void ReinstateAfterLateSettlement_OnALiveBooking_IsSilent()
+    {
+        var booking = ConfirmedBooking();
+        booking.ClearDomainEvents();
+
+        booking.ReinstateAfterLateSettlement(remainingCapacity: 0, classHasBegun: false, FixedNow);
+
+        Assert.Empty(booking.DomainEvents);
+    }
 }

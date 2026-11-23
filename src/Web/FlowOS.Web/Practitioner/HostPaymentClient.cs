@@ -537,14 +537,63 @@ public sealed class HostPaymentClient : IHostPaymentClient
             if (!BookingPaymentOrderId.TryParseBookingId(order.CurrentSubjectRef, out var bookingId))
                 throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.CreditNotSupportedForSubject);
 
-            var booking = await sp.GetRequiredService<FlowOS.Modules.Booking.Application.Queries.IBookingRepository>()
-                .FindAsync(new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(bookingId), tenant, cancellationToken).ConfigureAwait(false);
-            if (booking is null || booking.Status != FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Confirmed || order.IsVoided)
+            var bookings = sp.GetRequiredService<FlowOS.Modules.Booking.Application.Queries.IBookingRepository>();
+            var booking = await bookings.FindAsync(new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(bookingId), tenant, cancellationToken).ConfigureAwait(false);
+            if (booking is null)
                 throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.CreditNeedsLiveBooking);
+
+            // Layer 2 (D52-X17a): a booking the failed payment's lapse cancelled is given back — a class that has not begun only if its seat is still free, a class that has begun without a seat check.
+            // One the person, the host or the class's own cancellation ended is NOT (Booking refuses it) and stays «Повернути». The seat count and the save are one step under the slot's capacity lock.
+            if (booking.Status != FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Confirmed)
+                await ReinstateBookingAsync(sp, bookings, booking, tenant, cancellationToken).ConfigureAwait(false);
+
+            if (order.IsVoided)
+            {
+                try
+                {
+                    order.ReinstateAfterLateSettlement();
+                }
+                catch (InvalidOperationException)
+                {
+                    throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.CreditNeedsLiveBooking);
+                }
+            }
         }
 
         await sp.GetRequiredService<CreditLateSettlementHandler>()
             .HandleAsync(new CreditLateSettlementCommand(tenant, ConnectionOwner.Studio(tenant), new PaymentId(paymentId)), cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task ReinstateBookingAsync(
+        IServiceProvider sp, FlowOS.Modules.Booking.Application.Queries.IBookingRepository bookings, FlowOS.Modules.Booking.Domain.Entities.Booking booking, TenantId tenant, CancellationToken cancellationToken)
+    {
+        var slot = (await sp.GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler>()
+                .HandleAsync(new FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQuery(tenant, [booking.SlotId.Value]), cancellationToken).ConfigureAwait(false))
+            .FirstOrDefault()
+            ?? throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.CreditNeedsLiveBooking);
+        var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
+        var format = Enum.TryParse<FlowOS.BuildingBlocks.Domain.Online.ClassFormat>(slot.Format, ignoreCase: true, out var parsed) ? parsed : FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson;
+
+        try
+        {
+            await bookings.ExecuteUnderSlotCapacityLockAsync(booking.SlotId, async ct =>
+            {
+                var confirmed = format == FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Hybrid
+                    ? (await bookings.CountConfirmedInPersonForSlotsAsync([booking.SlotId], ct).ConfigureAwait(false)).GetValueOrDefault(booking.SlotId)
+                    : await bookings.CountConfirmedForSlotAsync(tenant, booking.SlotId, ct).ConfigureAwait(false);
+                booking.ReinstateAfterLateSettlement(slot.CapacityTotal - confirmed, classHasBegun: slot.StartUtc <= now, now, format);
+                await bookings.SaveChangesAsync(ct).ConfigureAwait(false);
+                return true;
+            }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Booking.ClassIsFull)
+        {
+            throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.CreditSeatTaken);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "booking.not_cancelled_by_failed_payment")
+        {
+            throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.CreditNeedsLiveBooking);
+        }
     }
 
     public async Task RefundManuallyAsync(Guid tenantId, Guid paymentId, string reason, string actorId,

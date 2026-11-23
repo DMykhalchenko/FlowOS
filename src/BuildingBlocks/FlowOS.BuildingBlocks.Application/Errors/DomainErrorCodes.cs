@@ -450,6 +450,7 @@ public static class DomainErrorCodes
         public const string OrderNotFoundForRefund = "payment.order_not_found";
         public const string CreditRequiresLateSettlement = "payment.credit_requires_late_settlement";
         public const string CreditNeedsLiveBooking = "payment.credit_needs_live_booking";
+        public const string CreditSeatTaken = "payment.credit_seat_taken";
         public const string CreditNotSupportedForSubject = "payment.credit_not_supported_for_subject";
         // INV-PAY-040 (#9066) — money that belongs to a payee is moved by that payee: the acting party of an
         // accept, a record or a refund is not the order's Payee.
