@@ -174,6 +174,22 @@ public sealed class ContactRequestTests
         Assert.Equal(ContactRequestStatus.Open, request.Status);
     }
 
+    // A teacher asks as themself: the asker IS the person who pressed, so the erased teacher's id would stay on the row as AskerId. It is replaced too — and a space's id, which is not a person's, stays (the test above).
+    [Fact]
+    public void AnonymiseRequester_ForATeacherAsker_AlsoForgetsTheirIdAsTheAsker()
+    {
+        var teacher = PlatformActorId.New();
+        var request = ContactRequest.Ask(ContactAskerRef.Teacher(teacher.Value), teacher, Student, "причина", Now);
+
+        request.AnonymiseRequester();
+
+        Assert.NotEqual(teacher.Value, request.AskerId);
+        Assert.Equal(ContactAskerKind.Teacher, request.AskerKind);
+        Assert.NotEqual(teacher, request.RequestedBy);
+        Assert.Null(request.Reason);
+        Assert.Equal(Student, request.ActorId);
+    }
+
     [Fact]
     public void AnonymiseRequester_GivesEachRowItsOwnPlaceholder()
     {
