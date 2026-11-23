@@ -674,6 +674,15 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: none — platform-scoped
 - Idempotency Considerations: dedupe by ContactRequestId
 
+### ContactAskExpired
+- Classification: Domain Event
+- Description: An ask nobody answered for 30 days lapsed (DEC-422 item 10, owner D52-X7a). The person's row leaves «Потребує дії»; the asker reads «запит без відповіді» and may ask again at once — no waiting time, unlike a decline.
+- Producer Context: Relationships (`ContactRequest`, by `ExpireContactRequestsHandler`, run hourly by `ContactRequestExpiryWorker`)
+- Consumer Contexts: Notifications — `ContactAskExpiredActionItemHandler` (Web, #11042) closes the request's item as Expired
+- Required Data: ContactRequestId, StudentId, Asker, OccurredAtUtc
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: dedupe by ContactRequestId; an expired request is not found by the sweep again
+
 ### SessionInterestRequested
 - Classification: Domain Event
 - Description: A student asked a practitioner for a session at a specific future day/time, in a chosen format (individual or group, #6768); no slot needs to exist.

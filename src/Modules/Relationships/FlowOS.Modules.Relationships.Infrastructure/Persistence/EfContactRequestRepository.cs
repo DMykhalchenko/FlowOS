@@ -40,6 +40,42 @@ public sealed class EfContactRequestRepository : IContactRequestRepository
             .OrderByDescending(r => r.RequestedAtUtc)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<ContactRequest>> GetOpenDueAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    {
+        var cutoff = now - ContactRequest.ExpiresAfter;
+        return await _db.ContactRequests
+            .Where(r => r.Status == ContactRequestStatus.Open && r.RequestedAtUtc <= cutoff)
+            .OrderBy(r => r.RequestedAtUtc)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // The same per-row commit as CollaborationRecommendation: the person answering while the sweep holds the row is a lost race, not a failure, and it must not roll back the other rows of the batch.
+    public async Task<bool> TrySaveConcurrentlyAsync(ContactRequest request, CancellationToken cancellationToken)
+    {
+        var before = new HashSet<object>(
+            _db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added).Select(e => e.Entity),
+            ReferenceEqualityComparer.Instance);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Drop only what THIS attempt added (the request's own outbox rows) and detach the row, so whatever commits on this scope next is not poisoned by a Modified row that lost its race.
+            foreach (var added in _db.ChangeTracker.Entries()
+                         .Where(e => e.State == EntityState.Added && !before.Contains(e.Entity))
+                         .ToList())
+                added.State = EntityState.Detached;
+
+            _db.Entry(request).State = EntityState.Detached;
+            return false;
+        }
+    }
+
     public async Task<IReadOnlyList<ContactRequest>> GetTrackedForRequesterAsync(PlatformActorId requester, CancellationToken cancellationToken)
         => await _db.ContactRequests
             .Where(r => r.RequestedBy == requester)

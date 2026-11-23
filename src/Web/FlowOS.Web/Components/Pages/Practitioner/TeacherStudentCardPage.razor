@@ -65,7 +65,7 @@
                     <a class="tc-act" href="tel:@_phone" data-testid="my-student-card-call">@Shared["MyStudentCard.Call"]</a>
                 }
                 @* MyStudentCardAsk / Asked / AskDeclined: «Подзвонити» needs the phone, so where the contact is closed its place is «Попросити контакти»; once asked it is a quiet dashed cell, not a button. *@
-                @if (AskVisible && _askState == ContactAskState.None)
+                @if (AskVisible && _askState is ContactAskState.None or ContactAskState.Expired)
                 {
                     <button type="button" class="tc-act" disabled="@_askBusy" @onclick="AskContactsAsync" data-testid="my-student-card-ask">@Shared["MyStudentCard.AskContacts"]</button>
                 }
@@ -79,6 +79,15 @@
         @if (_askFailed)
         {
             <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="my-student-card-ask-error">@Shared["MyStudentCard.AskFailed"]</p>
+        }
+
+        @* MyStudentCardAskExpired: an ask nobody answered for 30 days reads «запит без відповіді» in the body, the first row, and the button is back. *@
+        @if (AskVisible && _askState == ContactAskState.Expired)
+        {
+            <div class="tc-line" data-testid="my-student-card-contacts">
+                <span class="tc-line-k">@Shared["MyStudentCard.RowContacts"]</span>
+                <span class="tc-line-v">@Shared["MyStudentCard.ContactsExpired"]</span>
+            </div>
         }
 
         <div class="tc-line" data-testid="my-student-card-visits">

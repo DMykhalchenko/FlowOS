@@ -244,6 +244,9 @@
   <data name="ClientCard.ActionAskContactsVisible" xml:space="preserve">
     <value>Попросити</value>
   </data>
+  <data name="ClientCard.ContactsExpired" xml:space="preserve">
+    <value>запит без відповіді</value>
+  </data>
   <data name="ClientCard.RowContacts" xml:space="preserve">
     <value>Контакти</value>
   </data>

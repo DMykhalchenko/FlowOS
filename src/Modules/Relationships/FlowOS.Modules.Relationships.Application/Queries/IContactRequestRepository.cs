@@ -20,6 +20,12 @@ public interface IContactRequestRepository
     // The newest request of the pair in any status, read-only: what the asker's button is derived from.
     Task<ContactRequest?> GetLatestForPairAsync(ContactAskerRef asker, PlatformActorId student, CancellationToken cancellationToken);
 
+    // The open requests whose time has run out (ContactRequest.ExpiresAfter), oldest first, tracked — what the expiry sweep closes. A bounded batch per call.
+    Task<IReadOnlyList<ContactRequest>> GetOpenDueAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
+
+    // Commits one row of the sweep. False when the person answered it while the sweep held it: the row is dropped from the context and left as answered, nothing else is rolled back.
+    Task<bool> TrySaveConcurrentlyAsync(ContactRequest request, CancellationToken cancellationToken);
+
     // Every row the requester pressed, in any status. Tracked — an account erasure anonymises them.
     Task<IReadOnlyList<ContactRequest>> GetTrackedForRequesterAsync(PlatformActorId requester, CancellationToken cancellationToken);
 
