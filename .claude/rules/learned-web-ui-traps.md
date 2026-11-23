@@ -48,16 +48,6 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 - **Cause / check:** every tinted plane here is a `color-mix()`, which computes to `color(srgb 0.43 0.54 0.31 / 0.14)` with channels in 0..1; a regex that reads three numbers as 0..255 sees a near-black plane. Handle the `color(srgb …)` form before trusting a ratio — print the parsed channels once.
 - 2026-08-05 · Tesseract
 
-### `cdpshot.js` names a shot by route and theme only — a two-viewport loop overwrites the first
-- **Symptom:** a loop over `390x844` then `1440x900` into one directory left two files for «four shots»; both were real screenshots.
-- **Cause / check:** the viewport is not in the filename. Shoot each viewport into its own directory (`.tmp/shots/<vp>/`), then `find` and count before reading any of them.
-- 2026-09-04 · Tesseract
-
-### A stale `dotnet run` holding the dev port serves the OLD build, and the scoped-CSS bundle is NEW
-- **Symptom:** twelve screenshots and a «clean rebuild» recheck all showed three refactored sheets broken (#2964); they were fine.
-- **Cause / check:** the restart bound nothing (`pkill -f` exits 144 without killing, and the follow-up `dotnet run` cannot bind the taken port), so the old server kept serving old Razor markup next to regenerated CSS. Kill by the port owner's PID (`ss -ltnp | grep ':5000'`), assert the port is free, start ONE server and check its `etime` is short before trusting any screenshot.
-- 2026-07-18 · Tesseract
-
 ### `claude-in-chrome` on `localhost:5000` may be another machine's server
 - **Symptom:** the tab showed a peer's build (a raw resource key, a different category list, a signed-in session) while this host's server held `:5000` with a different DLL; clicks acted on the peer's app.
 - **Cause / check:** the extension's browser is not necessarily on this host, so loopback can be elsewhere. Before using it against localhost, find a string only your change adds on the page; otherwise use the raw-CDP path (`/verify`, `_cdp.js`, the headless-shell container).
@@ -82,4 +72,9 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 - **Symptom:** after adding the row «Мої оплати» the existing test «has no MyPayments tile» went red (`Assert.DoesNotContain` matched a `.dp-tile`), though the row was never in the tile list (#11061 layer 3).
 - **Cause / check:** `LauncherSheet.TileFallback` fills the tiles from the rows of `AllOf(place)`. A row that must stay a row is created with `NotATile: true` (`MenuRow`) and the fallback skips it; keep the no-tile assertion next to the positive one (the row is there, last) — the red run without the flag is the proof the guard discriminates.
 - 2026-11-21 · Tesseract
+
+### A new `ActionItemSheetKind` opens nothing from the feed until two hand-written lists name it
+- **Symptom:** the row of a new action item stood in «Потребує дії» with the right title and pill, and a click did nothing (#11042 layer 6: the sheet, its client and the host case were all there).
+- **Cause / check:** `ActionItemSheetHost` is only the third place: `FeedPage.OpenActionAsync` (a pattern list of kinds) and `NotificationsPage` (`case … or …`) each list the kinds that open a sheet. Grep the neighbour kind (`SpaceInvitation`) across `src/Web` for every place, and press the row with a real click before calling it done — a component test of the sheet cannot see it.
+- 2026-11-23 · Tesseract
 

@@ -33,6 +33,7 @@ it; no duplicate of the core; no host, address or token).
 ### A layer that must not close its issue: `issue finish` links the branch, and the link closes the issue on merge anyway
 - **Symptom:** `flowos issue finish 11164 --body-file …` opened PR #11211 with `Related:` only, then `pr validate` said `LINKED_BUT_NOT_CLOSING` (the branch is linked to the issue by `issue start`); auto-merge was already armed.
 - **Cause / check:** `issue start` links the branch to the issue (Development panel), so GitHub lists it as a closing reference whatever the body says. For a non-last layer use `flowos pr open --issue N --relates --stack k/n --body-file …` (it unlinks first) and not `issue finish`; if the PR is already open, `gh pr merge <N> --disable-auto`, close it and reopen that way. Check: `gh pr view <N> --json closingIssuesReferences` is empty.
+- **Also:** prose «does not close #N» is read as a closing verb (`RELATED_BUT_CLOSING`; write «leaves the issue open», `docs/process/git-and-pr-flow-gotchas.md`). An approved PR is merged by the owner within minutes: read `flowos pr checks <N>` for a `MERGED` line before every push to a layer branch, carry the rest from a fresh `main`, and never rewrite a merged PR's body to describe what did not merge (a correction names what merged and links the PR that carries the rest).
 - **Same session, a Bash call that only names a `src/Web/**` page** (a `grep … FeedPage.razor` next to a test edit) is refused whole by `board-gate`, and nothing in it runs: keep such paths out of the command that edits.
 - 2026-11-23 · Brushka
 
@@ -62,3 +63,9 @@ it; no duplicate of the core; no host, address or token).
 - **Symptom:** `/me/feed?group=payments&item=<order id>` listed the credit row but opened no sheet; after the live pass `compliance.contact_disclosures` and `notifications.action_items` held rows for the scratch order that deleting the order and its payments did not remove.
 - **Cause / check:** `?item=` is honoured only by some cells; for a credit, tag the row by its text (`Переплата` + the class) and use a real click (`_harness.js` `s.click`). Each open of the sheet writes one `Order`-kind disclosure row, and a worker adds an action item: after the pass `select count(*) from compliance.contact_disclosures where subject_id=<order>` and the same on `notifications.action_items.subject_id` must be 0.
 - 2026-11-20 · Tesseract
+
+### A probe that clicks the first element matching a dock key's label hits a hidden 0×0 copy
+- **Symptom:** a real click on «Попросити контакти» changed nothing and no handler ran (no log, no row); the key was drawn and `find` matched it.
+- **Cause / check:** the label exists twice — a hidden `.ar-key.ar-dock` inside `.dock-wrap` (rect 0×0) and the visible `.fpa-key`. Select by `getBoundingClientRect().width > 0` or by `.fpa-key`, and print the rect of what you are about to click; the browser container reaches the dev server as `http://host.containers.internal:5000`, not `localhost`.
+- 2026-11-23 · Tesseract
+
