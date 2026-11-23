@@ -27,3 +27,19 @@ entries into the core at the weekly review (`docs/process/learned-rules-review.m
 - **End of every report:** one or two lines — what you skipped or did not check, and the risk the reader must know (next to the thing you did, as a limit, never in place of a done item: `AGENTS.md` → *A task is finished by its PR*).
 - **A deliberate shortcut** is marked `// shortcut: <the limit>, <when to upgrade>`; a bug or debt found is `TODO … #N`. `pwsh scripts/tooling/debt-ledger.ps1` lists both and tags `no-ref` / `no-trigger` rows (`-Strict` exits 2); run it at a `/garden`.
 - 2026-11-22 · Brushka (ponytail review)
+
+### A «nobody answered in N days» state is a stored status, a sweep that commits per row, and an event that closes the person's row
+- **Held:** three times — `CollaborationRecommendation` (#6776), the contact ask (#11270, D52-X7a) and the one-time contact offer (layer 8 of #11042, D52-X7c). A derived «expired» read would need the rule in every reader and a lazy transition on the next ask.
+- **Shape / check:** append the status (`Expired`, string-stored, no migration); `IsDue(now)` and `Expire(now)` on the aggregate (the sweep asks, the aggregate does not expire itself); a handler that reads `GetOpenDueAsync(now, batch)` and commits ONE ROW at a time through `TrySaveConcurrentlyAsync` (the person answering mid-sweep is a lost race, not a failure); a `PeriodicWorker` with a heartbeat; an outbox handler that resolves the item `AsExpired`. Copy `ExpireCollaborationRecommendationsHandler`.
+- 2026-11-23 · Tesseract
+
+### Prove a time-driven sweep live by aging a row in the LOCAL scratch database and restarting the stand
+- **Held:** twice (the ask's expiry, the offer's lapse; 2026-11-23). The worker ticks at start, so nothing needs to wait thirty days.
+- **How / check:** do the action through the product first (a real click), `UPDATE … SET requested_at = requested_at - interval '31 days'` on the local dev database only (never staging or prod), kill the stand by its port's PID and start it again; the worker's own log line («expired 1 request(s)») plus the row's new status and the closed item are the evidence.
+- 2026-11-23 · Tesseract
+
+### A scratchpad path typed by hand drifts — `…-dmykhalchenko/FlowOS/…` for `…-dmykhalchenko-FlowOS/…` writes a stray directory
+- **Held:** five times in one session (Write, `cat >`, a `--body-file`): the next call says «no such file» or the gate says «body file not found», and the real file was never written.
+- **Check:** set the directory once in the same command (`S=<the path the environment names>`) and `ls "$S/<file>"` before passing it to `--file`, `--body-file` or `Read`.
+- 2026-11-23 · Tesseract
+
