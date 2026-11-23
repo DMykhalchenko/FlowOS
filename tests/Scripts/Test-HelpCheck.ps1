@@ -97,6 +97,19 @@ steps:
     $r = Invoke-Check @('-Changed', '-Base', $base, '-Strict')
     Assert-True ($r.Code -eq 0) 'touching the article in the same change clears the finding'
 
+    # #11232: the manifest's own commit is the LAST run's; a picture taken earlier carries its own and is measured from it.
+    $head = (& git -C $repo rev-parse HEAD).Trim()
+    $row = '"slug":"thing","step":1,"width":390,"theme":"light","file":"thing/1.jpg","imageWidth":1,"imageHeight":1,"marker":{"x":0,"y":0,"width":1,"height":1}'
+    Set-Content $manifest ('{"window":"2026-W47","commit":"' + $head + '","shots":[{' + $row + ',"commit":"' + $head + '"}]}')
+    $r = Invoke-Check @('-Staleness')
+    Assert-True ($r.Out -match 'no findings') 'control: a picture taken at the current commit is not stale'
+    Set-Content $manifest ('{"window":"2026-W47","commit":"' + $head + '","shots":[{' + $row + ',"commit":"' + $base + '"}]}')
+    $r = Invoke-Check @('-Staleness')
+    Assert-True ($r.Out -match 'changed after its screenshots' -and $r.Out -match $base.Substring(0, 7)) 'a picture taken at an old commit is measured from it, whatever commit the last run stamped on the manifest'
+    Set-Content $manifest ('{"window":"2026-W47","shots":[{' + $row + '}]}')
+    $r = Invoke-Check @('-Staleness')
+    Assert-True ($r.Out -match 'cannot tell') 'a picture with no commit in a manifest with none is «cannot tell»'
+
     Set-Content $manifest '{"window":"2026-W46","commit":"0000000000000000000000000000000000000000","shots":[{"slug":"thing","step":1,"width":390,"theme":"light","file":"x","imageWidth":1,"imageHeight":1,"marker":{"x":0,"y":0,"width":1,"height":1}}]}'
     $r = Invoke-Check @('-Staleness')
     Assert-True ($r.Out -match 'cannot tell') 'a capture commit this checkout does not have is «cannot tell», not fine'
