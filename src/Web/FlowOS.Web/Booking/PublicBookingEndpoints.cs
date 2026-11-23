@@ -70,7 +70,7 @@ internal static class PublicBookingEndpoints
                 return Results.NotFound();
 
             var confirmed = await bookingRepo.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), ct);
-            var available = (slot.Capacity ?? 0) - confirmed;
+            var available = ClassConfidentiality.SeatsToShow(slot.Confidential, slot.Capacity ?? 0, (slot.Capacity ?? 0) - confirmed);
 
             return Results.Ok(new SlotDetailDto(
                 slot.Id.Value,

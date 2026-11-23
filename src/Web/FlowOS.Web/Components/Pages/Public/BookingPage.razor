@@ -986,6 +986,7 @@ else
         @if (Slot is not null)
         {
             <FlowEventFacts StartUtc="@Slot.StartUtc" EndUtc="@Slot.EndUtc" Booked="@Booked" Capacity="@Slot.Capacity"
+                            ConfidentialText="@(Slot.Confidential ? Localizer[IsFull ? "Public.SeatsBitFull" : "Public.SeatsBitOpen"].Value : null)"
                             Individual="@IsIndividual" IndividualText="@Localizer[IsFull ? "Detail.SeatTaken" : "Detail.SeatFree"].Value"
                             PriceFree="@(!IsPriced)" Price="@FactPrice" Online="@(Slot.IsOnline)" />
         }

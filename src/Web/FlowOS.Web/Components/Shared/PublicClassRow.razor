@@ -68,6 +68,10 @@
         if (cancelled || started || individual)
             return "";
 
+        // #7673 (D52-X10 Q3) — a confidential class says one bit, never a number of seats.
+        if (Slot.Confidential)
+            return Localizer[full ? "Public.SeatsBitFull" : "Public.SeatsBitOpen"].Value;
+
         return full
             ? Localizer["Feed.Full"].Value
             : ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", available);
@@ -87,8 +91,8 @@
         else if (!cancelled && !started && !individual)
         {
             if (full)
-                parts.Add(Localizer["Feed.Full"].Value);
-            else if (available <= FewPlacesAtMost)
+                parts.Add(Localizer[Slot.Confidential ? "Public.SeatsBitFull" : "Feed.Full"].Value);
+            else if (!Slot.Confidential && available <= FewPlacesAtMost)
                 parts.Add(ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", available));
         }
 

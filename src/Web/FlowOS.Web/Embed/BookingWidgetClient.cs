@@ -25,7 +25,9 @@ public sealed record BookingWidgetClass(
     string? TeacherAvatarUrl,
     string? Discipline,
     bool Online,
-    bool Individual);
+    bool Individual,
+    // #7673 (D52-X10 Q3) — a confidential class draws the bit «Є місця» in place of the fill dots, and its Booked is already the collapsed 0 (the producer never reports a count of it).
+    bool Confidential = false);
 
 public sealed record BookingWidgetView(
     string Slug,
@@ -96,7 +98,8 @@ public sealed class BookingWidgetClient : IBookingWidgetClient
                 string.IsNullOrEmpty(s.TeacherAvatarRef) ? null : $"/media/{s.TeacherAvatarRef}",
                 string.IsNullOrWhiteSpace(s.Discipline) ? null : s.Discipline,
                 Online: s.Format == "Online",
-                Individual: s.EventType == "Individual"))
+                Individual: s.EventType == "Individual",
+                Confidential: s.Confidential))
             .ToList();
 
         return new BookingWidgetView(

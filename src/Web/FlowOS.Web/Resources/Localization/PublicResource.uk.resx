@@ -5248,6 +5248,9 @@
   <data name="Detail.FactPrice" xml:space="preserve">
     <value>Ціна</value>
   </data>
+  <data name="Detail.FactSeats" xml:space="preserve">
+    <value>Місця</value>
+  </data>
   <data name="Detail.FactEnrolled" xml:space="preserve">
     <value>Записані</value>
   </data>
@@ -6023,6 +6026,12 @@
   </data>
   <data name="EventFollower.Seats" xml:space="preserve">
     <value>Місця</value>
+  </data>
+  <data name="Public.SeatsBitOpen" xml:space="preserve">
+    <value>Є місця</value>
+  </data>
+  <data name="Public.SeatsBitFull" xml:space="preserve">
+    <value>Запис закрито</value>
   </data>
   <data name="EventFollower.HasSpots" xml:space="preserve">
     <value>Є місця</value>
