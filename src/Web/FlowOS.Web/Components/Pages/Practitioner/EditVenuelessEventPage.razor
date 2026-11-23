@@ -395,7 +395,8 @@ else if (_model is not null)
                 wizard.Discipline.Trim(),
                 wizard.PriceKopecksForSave(),
                 string.IsNullOrWhiteSpace(wizard.Description) ? null : wizard.Description.Trim(),
-                CancellationToken.None);
+                CancellationToken.None,
+                confidential: wizard.ConfidentialForEdit);
 
             Navigation.NavigateTo("/calendar");
         }

@@ -2864,6 +2864,15 @@ Email: {Email}
   <data name="Wizard.Who.Price" xml:space="preserve">
     <value>Ціна, ₴</value>
   </data>
+  <data name="Wizard.Who.Confidential" xml:space="preserve">
+    <value>Конфіденційне заняття</value>
+  </data>
+  <data name="Wizard.Who.ConfidentialSub" xml:space="preserve">
+    <value>Імена бачите лише ви. Простір бачить кількість, на сторінці лічильника немає.</value>
+  </data>
+  <data name="Wizard.Who.ConfidentialLocked" xml:space="preserve">
+    <value>Вимкнути не можна: хтось уже записався з цією обіцянкою.</value>
+  </data>
   <data name="Wizard.Who.MinBookings" xml:space="preserve">
     <value>Скасувати, якщо мало записів</value>
   </data>
