@@ -15,8 +15,10 @@ With the flag lit the old `?active=<id>` leaves `/settings` for the page, the re
 | `space-learning-paths` | Простір · Плани навчання студії | `/admin/learning-paths` |
 | `learning-paths` | Викладач · Плани навчання | `/practitioner/learning-paths` |
 | `student-people` | Учень · Викладачі | `/me/teachers` |
+| `space-pages` | Простір · Сторінки студії | `/admin/content` |
+| `pages` | Викладач · Сторінки | `/practitioner/content` |
 
-Rows 1, 2, 7 of the inventory («Сторінки» of a space and of a teacher, «Види абонементів») wait for the owner's boards of the lists.
+«Види абонементів» (row 7) left the tree on its own, flag or no flag (#10946). Rows 1 and 2 («Сторінки» of a space and of a teacher) are the last two, on the boards ContentPages, DeskContentPages, PractitionerPages, DeskPractitionerPages (D52-X16).
 
 ## Role categories → the button of «Меню» that opens them (the address does not change)
 

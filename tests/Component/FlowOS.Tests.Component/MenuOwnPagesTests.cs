@@ -1,6 +1,8 @@
 using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.Web.Components.Pages.Admin.Content;
 using FlowOS.Web.Components.Pages.Admin.LearningPaths;
 using FlowOS.Web.Components.Pages.Admin.Memberships;
+using FlowOS.Web.Components.Pages.Practitioner.ContentHub;
 using FlowOS.Web.Components.Pages.Practitioner.LearningPaths;
 using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Components.Shared.Settings;
@@ -29,11 +31,13 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
     [InlineData(SettingsTree.LearningPaths, "/practitioner/learning-paths")]
     [InlineData(SettingsTree.StudentPeople, "/me/teachers")]
     [InlineData(SettingsTree.MembershipPlans, "/admin/memberships/plans")]
-    public void TheFourIds_HaveAnOwnPage_AndNoOtherIdDoes(string id, string route)
+    [InlineData(SettingsTree.SpacePages, "/admin/content")]
+    [InlineData(SettingsTree.Pages, "/practitioner/content")]
+    public void TheSixIds_HaveAnOwnPage_AndNoOtherIdDoes(string id, string route)
     {
         Assert.Equal(route, SettingsDeepLinks.OwnPageFor(id));
         Assert.Equal(route, SettingsDeepLinks.OwnPageFor(id.ToUpperInvariant()));
-        Assert.Null(SettingsDeepLinks.OwnPageFor(SettingsTree.SpacePages));
+        Assert.Null(SettingsDeepLinks.OwnPageFor(SettingsTree.SpaceProfile));
         Assert.Null(SettingsDeepLinks.OwnPageFor(null));
     }
 
@@ -112,5 +116,43 @@ public sealed class MenuOwnPagesTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotNull(cut.FindComponent<Stub<LearningPathsSettingsBody>>()));
         Assert.Equal(before, PathAndQuery);
+    }
+
+    [Fact]
+    public void FlagOff_ThePagesAddresses_LeaveForTheirCategories()
+    {
+        AssertRouted<ContentHubPage>("/admin/content");
+        Render<ContentHubPage>();
+        Assert.Equal("/settings?active=space-pages", PathAndQuery);
+
+        AssertRouted<PractitionerContentHubPage>("/practitioner/content");
+        Render<PractitionerContentHubPage>();
+        Assert.Equal("/settings?active=pages", PathAndQuery);
+    }
+
+    [Fact]
+    public void FlagOn_TheSpacesPages_IsAPageWithTheMenuHead_AndTheBody()
+    {
+        FlagOn();
+        ComponentFactories.AddStub<ContentPagesSettingsBody>();
+        var before = PathAndQuery;
+
+        var cut = Render<ContentHubPage>();
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.FindComponent<Stub<ContentPagesSettingsBody>>()));
+        Assert.Equal("/me/feed?menu=1", cut.Find("[data-testid=menu-back]").GetAttribute("href"));
+        Assert.Equal(before, PathAndQuery);
+    }
+
+    [Fact]
+    public void FlagOn_TheTeachersPages_IsAPageWithTheMenuHead_AndTheOwnTitle()
+    {
+        FlagOn();
+        ComponentFactories.AddStub<ContentPagesSettingsBody>();
+
+        var cut = Render<PractitionerContentHubPage>();
+
+        Assert.NotNull(cut.FindComponent<Stub<ContentPagesSettingsBody>>());
+        Assert.Equal("My pages", cut.Find("h1.mph-title").TextContent);
     }
 }
