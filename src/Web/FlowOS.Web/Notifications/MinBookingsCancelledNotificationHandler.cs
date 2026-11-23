@@ -17,13 +17,17 @@ namespace FlowOS.Web.Notifications;
 
 // D52-B1 / #10300 — «Заняття скасовано: записів 2 з 3». The teacher and the space are told that a class was cancelled BY THE RULE, with the numbers the event carries
 // (the bookings are cancelled by this same event, so a count taken here would read 0). Only that reason: a class cancelled by hand needs no notice to the person who
-// did it. Email only for now — the Telegram twin needs the messenger catalogue's approved template first (the catalogue is provisioned ahead of the transport, #3680).
+// did it. Email AND in-app (#11302): an e-mail that is not mandatory is off until the person switches it on (DEC-336), so on its own the notice never reached anyone who had
+// not — on staging a class cancelled by the rule produced no request at all, the refusal being swallowed below as a domain error. The in-app row is the notice that cannot be
+// switched off by default. The Telegram twin needs the messenger catalogue's approved template first (the catalogue is provisioned ahead of the transport, #3680).
 //
 // WHO: the person the class's bookings are reported to (BookingHostRecipientResolver: the linked teacher, else the space's host) AND the practitioner who owns the
 // class when that is someone else; a class with no studio has only its owner. Duplicates collapse — one person is told once.
 public sealed class MinBookingsCancelledNotificationHandler : IOutboxEventHandler
 {
     public const string TemplateKey = "class.cancelled_min_bookings";
+
+    private static readonly NotificationChannel[] Channels = [NotificationChannel.InApp, NotificationChannel.Email];
 
     private readonly BookingHostRecipientResolver _recipients;
     private readonly ITenantHostResolver _hosts;
@@ -85,27 +89,30 @@ public sealed class MinBookingsCancelledNotificationHandler : IOutboxEventHandle
 
         foreach (var actor in actors.Distinct())
         {
-            try
+            foreach (var channel in Channels)
             {
-                await _requestNotification.HandleAsync(
-                    new RequestNotificationCommand(
-                        cancelled.TenantId,
-                        NotificationChannel.Email,
-                        TemplateKey,
-                        RecipientRef.ForActor(actor.Value).ToString(),
-                        cancelled.SlotId.Value.ToString(),
-                        parameters,
-                        IsRequeue: message.WasRequeued),
-                    cancellationToken).ConfigureAwait(false);
-            }
-            catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
-            {
-            }
-            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
-            {
-                _logger.LogWarning(
-                    "Domain refused the {TemplateKey} notice for class {SlotId}: {Code}. Not retried — a rejection does not become acceptance.",
-                    TemplateKey, cancelled.SlotId.Value, ex.Message);
+                try
+                {
+                    await _requestNotification.HandleAsync(
+                        new RequestNotificationCommand(
+                            cancelled.TenantId,
+                            channel,
+                            TemplateKey,
+                            RecipientRef.ForActor(actor.Value).ToString(),
+                            cancelled.SlotId.Value.ToString(),
+                            parameters,
+                            IsRequeue: message.WasRequeued),
+                        cancellationToken).ConfigureAwait(false);
+                }
+                catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
+                {
+                }
+                catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+                {
+                    _logger.LogWarning(
+                        "Domain refused the {TemplateKey} notice on {Channel} for class {SlotId}: {Code}. Not retried — a rejection does not become acceptance.",
+                        TemplateKey, channel, cancelled.SlotId.Value, ex.Message);
+                }
             }
         }
     }
