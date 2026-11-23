@@ -3422,7 +3422,7 @@ else if (payOptions.Length == 1)
                         keys.Add(MoveDockKey());
                         moveAdded = true;
                     }
-                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, BookedFactsShown ? "hryvnia" : "check", EventCallback.Factory.Create(this, OpenPayWay), DockKeyKind.Primary, Enabled: !_busy));
+                    keys.Add(new DockKey(Localizer["Detail.Pay"].Value, BookedFactsShown ? "hryvnia" : "check", EventCallback.Factory.Create(this, () => OpenPayWay()), DockKeyKind.Primary, Enabled: !_busy));
                 }
 
                 // #9239 — «Зберегти як» sits before the destructive key. Not while the booking owes payment: EventStudentUnpaid draws «Сплатити · Скасувати запис» («У календар» leaves the
@@ -5098,10 +5098,11 @@ else if (payOptions.Length == 1)
         await OnBookingChanged.InvokeAsync();
     }
 
-    private void OpenPayWay()
+    private void OpenPayWay(bool keepNotice = false)
     {
         if (_busy || _model is null || _myBookingId is null || _actor is null) return;
-        _notice = null;
+        if (!keepNotice)
+            _notice = null;
         _checkout = null;
         _payWay = FirstOnlineWay;
         _payChoosing = true;
@@ -5239,8 +5240,15 @@ else if (payOptions.Length == 1)
         // After LoadAsync deliberately: OpenPayFromDock needs `_myBookingId`, and RegisterAsync's inline
         // outbox drain (#3675) has already provisioned the order this checkout is for, so the reload above
         // sees a payment state that is current rather than one that has not drained yet.
+        // #11046 — with two online acquirers connected the payer chooses which one first (board PayTwoOnline, and DeskPay at 1440 where the step replaces the panel); with one there is nothing to
+        // choose and the checkout opens at once, as before.
         if (outcome == RegisterOutcome.BookedPaymentDue)
-            await OpenPayFromDock(keepNotice: true);
+        {
+            if (OnlineProviders.Count > 1)
+                OpenPayWay(keepNotice: true);
+            else
+                await OpenPayFromDock(keepNotice: true);
+        }
     }
 
     // #2278/#2488 — opens the roster STEP. The occurrence opens itself: a class that was not cancelled has

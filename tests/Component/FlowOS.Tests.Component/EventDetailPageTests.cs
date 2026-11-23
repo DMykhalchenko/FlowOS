@@ -2746,6 +2746,48 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("Spot reserved. Pay", cut.Markup);
     }
 
+    // #11046 — «Оплатити зараз» in a space with BOTH online acquirers connected: the booking lands on the choice (monobank / LiqPay), not straight in one hosted checkout, and the picked one is what opens.
+    [Fact]
+    public async Task PayNow_WithTwoConnectedAcquirers_OpensTheChoiceFirst_AndTheChosenOneOpens()
+    {
+        var id = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000))
+        {
+            PayFlow = BookingPayFlow.Choice,
+            RegisterResult = RegisterOutcome.BookedPaymentDue,
+            BookingIdAfterRegister = bookingId,
+            PaymentState = new BookingPaymentState(
+                BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true,
+                OnlineProviders: [FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay]),
+            Checkout = FlowOS.Modules.Payments.Application.Commands.OnlineCheckoutResult.FromLiqPay(
+                new FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult("encoded-data", "sig", bookingId)),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".pw-way").Count));
+        Assert.False(client.PaymentInitiated);
+
+        cut.FindAll(".pw-way")[1].Click();
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label.StartsWith(PayKeyLabel + " ", StringComparison.Ordinal)).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
+        Assert.Equal(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay, client.ChosenProvider);
+    }
+
     // #6655 — on the pay step the dock offers «Оплатити», never the «Записатися» key for the thing just
     // done, and the body says the fact once instead of banner + notice + hint.
     [Fact]
