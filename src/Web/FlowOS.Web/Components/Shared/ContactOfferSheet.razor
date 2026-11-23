@@ -1,0 +1,175 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Components
+@using FlowOS.Web.Relationships
+@implements IDisposable
+@inject ShellDockState Dock
+@inject IContactOfferClient Offer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<ContactOfferSheet> Logger
+
+@* «Викладачі не бачать ваших контактів» (board ContactOpenOnce; DEC-422 item 7, D52-V4, D52-X7b): the ONE-TIME offer to a person who closed their contact to teachers before the DEC-391 migration. The title and the question, who WOULD see
+   it («Побачать: …»), the phone read back masked and the e-mail as two switches (phone on, e-mail off, as drawn), «Повідомлення у FlowOS · завжди», the note that it is asked once and where to change it, and the dock «Не зараз» / «Показати».
+   «Показати» turns on the chosen channels FOR TEACHERS ONLY — the spaces' switches stay as they are. An offer already answered says so and offers nothing. *@
+<FlowSheet Label="@Shared["ContactOffer.Sheet"].Value" OnClose="CloseAsync">
+    <div class="cos">
+        @if (_loading)
+        {
+            <p class="cos-muted" role="status">@Shared["Common.Loading"]</p>
+        }
+        else if (_view is not { Pending: true } view)
+        {
+            <p class="cos-muted" role="status" data-testid="contact-offer-gone">@Shared["ContactOffer.Gone"]</p>
+        }
+        else
+        {
+            <h2 class="cos-title" data-testid="contact-offer-title">@Shared["ContactOffer.Title"]</h2>
+            <p class="cos-body">@Shared["ContactOffer.Body"]</p>
+            @if (SeesLine(view) is { } sees)
+            {
+                <h3 class="cos-sees" data-testid="contact-offer-sees">@sees</h3>
+            }
+            @if (view.MaskedPhone is { } masked)
+            {
+                <div class="cos-line" data-channel="phone">
+                    <span class="cos-label"><span class="cos-name">@Shared["ContactAsk.Phone"]</span><span class="cos-sub">@masked</span></span>
+                    <FlowSwitch Checked="_phone" aria-label="@Shared["ContactAsk.Phone"]" Disabled="_busy" OnToggle="TogglePhone" />
+                </div>
+            }
+            @if (view.HasEmail)
+            {
+                <div class="cos-line" data-channel="email">
+                    <span class="cos-label"><span class="cos-name">@Shared["ContactAsk.Email"]</span></span>
+                    <FlowSwitch Checked="_email" aria-label="@Shared["ContactAsk.Email"]" Disabled="_busy" OnToggle="ToggleEmail" />
+                </div>
+            }
+            <div class="cos-line cos-line--fixed">
+                <span class="cos-label"><span class="cos-name">@Shared["ContactAsk.Messages"]</span></span>
+                <span class="cos-always">@Shared["ContactAsk.Always"]</span>
+            </div>
+            <p class="cos-note">@Shared["ContactOffer.Note"]</p>
+            @if (_failed)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert" data-testid="contact-offer-error">@Shared["Common.UnexpectedError"]</p>
+            }
+        }
+    </div>
+    @* From 768 px the dock is not drawn, so the two answers are the foot of the panel (an EnterOver sheet brings its own). *@
+    <FlowPanelActions />
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public PlatformActorId Actor { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The person answered, «Показати» or «Не зараз»: the page takes the row off its list and closes the sheet.</summary>
+    [Parameter] public EventCallback OnAnswered { get; set; }
+
+    private ContactOfferView? _view;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _failed;
+    // The board draws the phone on and the e-mail off.
+    private bool _phone = true;
+    private bool _email;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        RefreshDock();
+        try
+        {
+            _view = await Offer.GetViewAsync(Actor, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the one-time contact offer failed");
+            _view = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        RefreshDock();
+    }
+
+    // «Побачать: Олег Ткач · Марія Бондар · ще 2» — the first two names and the rest as a count; no teachers with an open channel, no line.
+    private string? SeesLine(ContactOfferView view)
+    {
+        if (view.TeacherNames.Count == 0)
+            return null;
+
+        var shown = string.Join(" · ", view.TeacherNames.Take(2));
+        var rest = view.TeacherNames.Count - 2;
+        return string.Format(Shared["ContactOffer.Sees"].Value, rest > 0 ? shown + " · " + string.Format(Shared["ContactOffer.More"].Value, rest) : shown);
+    }
+
+    // The board's dock: «Не зараз» ✕ and «Показати» ✓, the main one last, no «Назад» (a sheet closes by swipe, scrim, Esc or system back). «Показати» needs a channel: with none switched on it is «Не зараз».
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>();
+        if (_view is { Pending: true })
+        {
+            keys.Add(new DockKey(Shared["ContactAsk.NotNow"].Value, "close", EventCallback.Factory.Create(this, DeclineAsync), Enabled: !_busy));
+            keys.Add(new DockKey(Shared["ContactOffer.Show"].Value, "check", EventCallback.Factory.Create(this, ShowAsync), DockKeyKind.Primary, Enabled: !_busy && ChosenAny));
+        }
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+
+        StateHasChanged();
+    }
+
+    // The main key waits on a channel, so a switch re-hands the dock.
+    private void TogglePhone()
+    {
+        _phone = !_phone;
+        RefreshDock();
+    }
+
+    private void ToggleEmail()
+    {
+        _email = !_email;
+        RefreshDock();
+    }
+
+    private bool ChosenAny => (_phone && _view?.MaskedPhone is not null) || (_email && _view?.HasEmail == true);
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task ShowAsync() => AnswerAsync(() => Offer.ShowAsync(Actor, _phone && _view?.MaskedPhone is not null, _email && _view?.HasEmail == true, CancellationToken.None));
+
+    private Task DeclineAsync() => AnswerAsync(() => Offer.DeclineAsync(Actor, CancellationToken.None));
+
+    private async Task AnswerAsync(Func<Task> answer)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _failed = false;
+        RefreshDock();
+        try
+        {
+            await answer();
+            await OnAnswered.InvokeAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Answering the one-time contact offer failed");
+            _failed = true;
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

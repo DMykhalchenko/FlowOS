@@ -511,6 +511,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Relationships.ContactAskSelfForbidden] = Names.General,
         [DomainErrorCodes.Relationships.ContactAskReasonTooLong] = Names.Note,
         [DomainErrorCodes.Relationships.ContactAskNotOpen] = Names.General,
+        [DomainErrorCodes.Relationships.ContactOfferNotPending] = Names.General,
         [DomainErrorCodes.Relationships.ContactAskChannelRequired] = Names.General,
         [DomainErrorCodes.Relationships.ContactAskCooldown] = Names.General,
         [DomainErrorCodes.Relationships.ContactAskerInvalid] = Names.General,

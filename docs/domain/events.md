@@ -683,6 +683,33 @@ reference to a studio the student named — a reference, not ownership (ADR-0016
 - Tenant Requirements: none — platform-scoped
 - Idempotency Considerations: dedupe by ContactRequestId; an expired request is not found by the sweep again
 
+### StudentContactOfferMade
+- Classification: Domain Event
+- Description: The one-time offer to show the contact to the person's teachers was made (DEC-422 item 7, D52-V4, D52-X7b). Raised by `OfferContactOnceHandler`, run every 30 minutes by `ContactOfferWorker` behind `Release.Account.ContactOfferOnce`, for a profile created before the DEC-391 migration whose phone and e-mail are both closed to teachers and that was never offered.
+- Producer Context: Relationships (`StudentProfile`)
+- Consumer Contexts: Notifications — `ContactOfferMadeActionItemHandler` (Web, #11042) opens the `ContactOffer` item for the person, with no space, about their profile
+- Required Data: ActorId, ProfileId, OccurredAt (no contact value)
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: the aggregate offers once (`ContactOffer` is no longer null); the item is unique per subject, so a redelivery opens nothing
+
+### StudentContactOfferDeclined
+- Classification: Domain Event
+- Description: The person answered «Не зараз»: the offer is never made again.
+- Producer Context: Relationships (`StudentProfile`)
+- Consumer Contexts: Notifications — `ContactOfferDeclinedActionItemHandler` (Web) closes the item as Done
+- Required Data: ActorId, ProfileId, OccurredAt
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: dedupe by ProfileId
+
+### StudentContactOfferOpened
+- Classification: Domain Event
+- Description: The person answered «Показати» and chose the channels to show to TEACHERS (flags only, never the contact). The spaces' switches are not touched (D52-X7b).
+- Producer Context: Relationships (`StudentProfile`)
+- Consumer Contexts: Notifications — `ContactOfferOpenedActionItemHandler` (Web) closes the item as Done
+- Required Data: ActorId, ProfileId, OpensPhone, OpensEmail, OccurredAt
+- Tenant Requirements: none — platform-scoped
+- Idempotency Considerations: dedupe by ProfileId
+
 ### SessionInterestRequested
 - Classification: Domain Event
 - Description: A student asked a practitioner for a session at a specific future day/time, in a chosen format (individual or group, #6768); no slot needs to exist.

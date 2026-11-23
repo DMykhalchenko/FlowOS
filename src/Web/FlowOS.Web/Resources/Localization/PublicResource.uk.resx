@@ -7596,11 +7596,11 @@
   <data name="Detail.Booked.WalletSoon" xml:space="preserve">
     <value>Пропуск у Wallet поки недоступний. Заняття можна додати в календар.</value>
   </data>
-  <data name="SecuritySettings.ShowToTeachers" xml:space="preserve">
-    <value>Показувати викладачам</value>
+  <data name="SecuritySettings.SeenByTeachers" xml:space="preserve">
+    <value>Бачать викладачі</value>
   </data>
-  <data name="SecuritySettings.ShowToTeachersAndSpaces" xml:space="preserve">
-    <value>Показувати викладачам і просторам</value>
+  <data name="SecuritySettings.SeenBySpaces" xml:space="preserve">
+    <value>Бачать простори</value>
   </data>
   <data name="SecuritySettings.ShareFailed" xml:space="preserve">
     <value>Не вдалося зберегти. Спробуйте ще раз.</value>

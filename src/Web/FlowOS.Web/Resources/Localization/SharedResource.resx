@@ -4418,6 +4418,33 @@ Submitted: {SubmittedAt}</value>
   <data name="MyStudentCard.ContactsExpired" xml:space="preserve">
     <value>no answer to the request</value>
   </data>
+  <data name="ContactOffer.Sheet" xml:space="preserve">
+    <value>Show the contact to teachers</value>
+  </data>
+  <data name="ContactOffer.Title" xml:space="preserve">
+    <value>Teachers cannot see your contact</value>
+  </data>
+  <data name="ContactOffer.Body" xml:space="preserve">
+    <value>The teachers you train with cannot see your phone and e-mail. Show them, so they can tell you about changes?</value>
+  </data>
+  <data name="ContactOffer.Sees" xml:space="preserve">
+    <value>They will see: {0}</value>
+  </data>
+  <data name="ContactOffer.More" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="ContactOffer.Note" xml:space="preserve">
+    <value>We ask once. You can change this any time in «Security», and for one teacher in «My teachers».</value>
+  </data>
+  <data name="ContactOffer.Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="ContactOffer.Gone" xml:space="preserve">
+    <value>This offer is no longer there.</value>
+  </data>
+  <data name="Actual.Actions.ContactOffer" xml:space="preserve">
+    <value>Your contact is closed</value>
+  </data>
   <data name="MyStudentCard.Call" xml:space="preserve">
     <value>Call</value>
   </data>

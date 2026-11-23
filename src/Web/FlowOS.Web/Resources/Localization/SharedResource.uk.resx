@@ -4391,6 +4391,33 @@ Email: {Email}
   <data name="MyStudentCard.ContactsExpired" xml:space="preserve">
     <value>запит без відповіді</value>
   </data>
+  <data name="ContactOffer.Sheet" xml:space="preserve">
+    <value>Показати контакти викладачам</value>
+  </data>
+  <data name="ContactOffer.Title" xml:space="preserve">
+    <value>Викладачі не бачать ваших контактів</value>
+  </data>
+  <data name="ContactOffer.Body" xml:space="preserve">
+    <value>Викладачі, з якими ви займаєтесь, не бачать ваш телефон і пошту. Показати їм, щоб вони могли повідомити про зміни?</value>
+  </data>
+  <data name="ContactOffer.Sees" xml:space="preserve">
+    <value>Побачать: {0}</value>
+  </data>
+  <data name="ContactOffer.More" xml:space="preserve">
+    <value>ще {0}</value>
+  </data>
+  <data name="ContactOffer.Note" xml:space="preserve">
+    <value>Питаємо один раз. Змінити можна будь-коли в «Безпеці», а для окремого викладача — у «Мої викладачі».</value>
+  </data>
+  <data name="ContactOffer.Show" xml:space="preserve">
+    <value>Показати</value>
+  </data>
+  <data name="ContactOffer.Gone" xml:space="preserve">
+    <value>Цієї пропозиції вже немає.</value>
+  </data>
+  <data name="Actual.Actions.ContactOffer" xml:space="preserve">
+    <value>Ваші контакти закриті</value>
+  </data>
   <data name="MyStudentCard.Call" xml:space="preserve">
     <value>Подзвонити</value>
   </data>

@@ -25,7 +25,7 @@ public static class ActionItemPresentation
         ActionItemType.AlarmUnended => "bell",
         ActionItemType.ClassInvitation => "add",
         ActionItemType.SpaceAccessInvitation => "key",
-        ActionItemType.ContactAsk => "phone",
+        ActionItemType.ContactAsk or ActionItemType.ContactOffer => "phone",
         ActionItemType.SubstitutionRequest or ActionItemType.LeaderNeeded or ActionItemType.LeaderChanged => "swap",
         _ => "info",
     };
@@ -58,6 +58,7 @@ public static class ActionItemPresentation
         ActionItemType.LeaderNeeded => "Actual.Actions.Verb.Replace",
         ActionItemType.LeaderChanged => "Actual.Actions.Verb.View",
         ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest or ActionItemType.ContactAsk => "Actual.Actions.Verb.Reply",
+        ActionItemType.ContactOffer => "Actual.Actions.Verb.Open",
         _ => "Actual.Actions.Verb.Open",
     };
 
@@ -80,7 +81,7 @@ public static class ActionItemPresentation
             ActionItemType.JoinOnline => "MyNotifications.Action.DoneJoinOnline",
             ActionItemType.MovedClass => "MyNotifications.Action.DoneMoved",
             ActionItemType.ClassPlace => "MyNotifications.Action.DonePlace",
-            ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest or ActionItemType.ContactAsk => "MyNotifications.Action.DoneReply",
+            ActionItemType.ClassInvitation or ActionItemType.SpaceAccessInvitation or ActionItemType.SubstitutionRequest or ActionItemType.ContactAsk or ActionItemType.ContactOffer => "MyNotifications.Action.DoneReply",
             ActionItemType.LeaderNeeded => "MyNotifications.Action.DoneLeaderFound",
             ActionItemType.LeaderChanged => "MyNotifications.Action.DoneLeaderChanged",
             ActionItemType.AlarmUnended => item.ClosedBy == ActionItemClosedBy.Person ? "MyNotifications.Action.DoneAlarmEnded" : "MyNotifications.Action.DoneAlarmClear",

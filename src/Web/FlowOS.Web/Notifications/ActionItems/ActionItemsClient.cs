@@ -33,7 +33,7 @@ public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? Slot
 {
     // A row opens a sheet when there is something to open: a class, a hosting request, or an invitation to administer a space (its sheet reads the item's own tenant). Anything else says
     // its verb and is not a control (#7311 slice 2).
-    public bool IsControl => SlotId is not null || RequestId is not null || ActionItemSheets.KindOf(this) is ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.ContactAsk or ActionItemSheetKind.AlarmUnended or ActionItemSheetKind.OverSettled or ActionItemSheetKind.MergeDoublePaid;
+    public bool IsControl => SlotId is not null || RequestId is not null || ActionItemSheets.KindOf(this) is ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.ContactAsk or ActionItemSheetKind.ContactOffer or ActionItemSheetKind.AlarmUnended or ActionItemSheetKind.OverSettled or ActionItemSheetKind.MergeDoublePaid;
 }
 
 // «Потребує дії» (D14-H1, #7311): the open items the person can act on now. The list is the screen's single source —
@@ -178,6 +178,10 @@ public sealed class ActionItemsClient : IActionItemsClient
 
             if (contactAskOf.TryGetValue(item.Id, out var contactTitle))
                 return row with { Title = contactTitle };
+
+            // D52-V4 (board ActualContact): «Ваші контакти закриті» — the offer names nobody, it is about the person's own contact.
+            if (item.Type == ActionItemType.ContactOffer)
+                return row with { Title = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()["Actual.Actions.ContactOffer"].Value };
 
             if (leaderNeededOf.TryGetValue(item.Id, out var leaderTitle))
                 return row with { Title = leaderTitle };

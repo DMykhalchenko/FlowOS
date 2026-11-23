@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Modules.Relationships.Infrastructure.Persistence;
 
-internal sealed class EfStudentProfileRepository : IStudentProfileRepository
+public sealed class EfStudentProfileRepository : IStudentProfileRepository
 {
     private readonly RelationshipsDbContext _db;
 
@@ -18,6 +18,14 @@ internal sealed class EfStudentProfileRepository : IStudentProfileRepository
 
     public Task<StudentProfile?> FindByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => _db.StudentProfiles.FirstOrDefaultAsync(p => p.ActorId == actorId, cancellationToken);
+
+    public async Task<IReadOnlyList<StudentProfile>> GetContactOfferCandidatesAsync(int batchSize, CancellationToken cancellationToken)
+        => await _db.StudentProfiles
+            .Where(p => p.ContactOffer == null && p.Status == StudentStatus.Active && p.CreatedAtUtc < StudentProfile.ContactOfferCutoffUtc && !p.ShareContactPhone && !p.ShareContactEmail)
+            .OrderBy(p => p.CreatedAtUtc)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
     public Task AddAsync(StudentProfile profile, CancellationToken cancellationToken)
     {
