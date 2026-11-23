@@ -69,14 +69,15 @@
 @* #7319 3b-2 — embedded over `/p`, the page above owns the title and the head. *@
 @if (ReturnHref is null)
 {
-<PageTitle>@(Slot is not null ? Localizer["Booking.PageTitlePrefix"] + Slot.Title : Localizer["Booking.PageTitleDefault"])</PageTitle>
+<PageTitle>@(Slot is not null && !Slot.Confidential ? Localizer["Booking.PageTitlePrefix"] + Slot.Title : Localizer["Booking.PageTitleDefault"])</PageTitle>
 <HeadContent>
     @if (Slot is not null)
     {
         var studioUrl = PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/classes";
         var eventUrl = PublicSite.Origin(Nav.BaseUri) + "/s/" + Slug + "/book/" + SlotId;
-        var title = Localizer["Booking.PageTitlePrefix"] + Slot.Title;
-        var description = Localizer["Booking.MetaDescription", Slot.Title, Slot.StudioName].Value;
+        @* #7673 (R7) — a link preview, a search snippet and the analytics page view name no class and no space for a confidential class. *@
+        var title = Slot.Confidential ? Localizer["Booking.PageTitleDefault"].Value : Localizer["Booking.PageTitlePrefix"] + Slot.Title;
+        var description = Slot.Confidential ? Localizer["Booking.MetaDescriptionConfidential"].Value : Localizer["Booking.MetaDescription", Slot.Title, Slot.StudioName].Value;
         <meta name="description" content="@description" />
         <meta property="og:title" content="@title" />
         <meta property="og:description" content="@description" />
@@ -94,11 +95,14 @@
             <meta property="og:image" content="@absoluteImageUrl" />
             <meta name="twitter:image" content="@absoluteImageUrl" />
         }
-        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Event(Slot, new JsonLdSchemas.EventListContext(
-            PublicSite.Origin(Nav.BaseUri), Slug, JsonLdSchemas.BusinessId(PublicSite.Origin(Nav.BaseUri), Slug), Slot.StudioName, _nap?.StreetAddress, _nap?.AddressLocality,
-            _nap?.Business?.TimeZoneId ?? StudioBusinessFacts.DefaultTimeZoneId, DateTimeOffset.MinValue,
-            _nap is { IsBookingOpen: false } ? _nap.BookingOpensAtUtc : null)))</script>
-        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["Booking.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (Slot.StudioName + Localizer["Booking.BreadcrumbClassesSuffix"], studioUrl), (Localizer["Booking.BreadcrumbBookPrefix"] + Slot.Title, eventUrl)]))</script>
+        @if (!Slot.Confidential)
+        {
+            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Event(Slot, new JsonLdSchemas.EventListContext(
+                PublicSite.Origin(Nav.BaseUri), Slug, JsonLdSchemas.BusinessId(PublicSite.Origin(Nav.BaseUri), Slug), Slot.StudioName, _nap?.StreetAddress, _nap?.AddressLocality,
+                _nap?.Business?.TimeZoneId ?? StudioBusinessFacts.DefaultTimeZoneId, DateTimeOffset.MinValue,
+                _nap is { IsBookingOpen: false } ? _nap.BookingOpensAtUtc : null)))</script>
+            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["Booking.BreadcrumbHome"].Value, PublicSite.BaseUri(Nav.BaseUri)), (Slot.StudioName + Localizer["Booking.BreadcrumbClassesSuffix"], studioUrl), (Localizer["Booking.BreadcrumbBookPrefix"] + Slot.Title, eventUrl)]))</script>
+        }
     }
 </HeadContent>
 }

@@ -89,6 +89,7 @@ internal sealed class ClassMovedOnlineNotificationHandler : IOutboxEventHandler
             ["ClassName"] = slot.Title,
             ["When"] = _studioTime.ToDisplay(slot.ScheduledRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of()),
         };
+        ConfidentialClassNotice.Neutralise(slot, parameters);
 
         foreach (var booking in bookings.Where(b => b.Status == BookingStatus.Confirmed && b.RequestedAtUtc < moved.MovedOnlineAtUtc))
             await TellAsync(booking, tenant, parameters, message, cancellationToken).ConfigureAwait(false);

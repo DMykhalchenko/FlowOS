@@ -834,6 +834,9 @@
   <data name="Booking.MetaDescription" xml:space="preserve">
     <value>Запишіться на «{0}» у {1} на FlowOS.</value>
   </data>
+  <data name="Booking.MetaDescriptionConfidential" xml:space="preserve">
+    <value>Запис на заняття на FlowOS.</value>
+  </data>
   <data name="Booking.NotAvailableTitle" xml:space="preserve">
     <value>Заняття недоступне</value>
   </data>

@@ -136,6 +136,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
         var where = await ResolveWhereAsync(slot, tenantId, cancellationToken).ConfigureAwait(false);
         if (where is not null)
             parameters["Where"] = where;
+        ConfidentialClassNotice.Neutralise(slot, parameters);
 
         foreach (var channel in channels)
         {

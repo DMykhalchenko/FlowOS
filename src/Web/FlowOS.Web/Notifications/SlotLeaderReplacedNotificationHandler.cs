@@ -95,6 +95,7 @@ internal sealed class SlotLeaderReplacedNotificationHandler : IOutboxEventHandle
             ["Leader"] = now.DisplayName,
             ["PreviousLeader"] = before.DisplayName,
         };
+        ConfidentialClassNotice.Neutralise(slot, parameters);
 
         foreach (var booking in bookings.Where(b => b.Status == BookingStatus.Confirmed && b.RequestedAtUtc < replaced.OccurredAtUtc))
             await TellAsync(booking, tenant, parameters, message, cancellationToken).ConfigureAwait(false);

@@ -82,6 +82,7 @@ internal sealed class ClassMoveBookedNotifier
             ["ClassName"] = slot.Title,
             ["When"] = _studioTime.ToDisplay(at).ToString("d MMMM, HH:mm", NotificationCulture.Of()),
         };
+        ConfidentialClassNotice.Neutralise(slot, parameters);
 
         foreach (var booking in bookings.Where(b => b.Status == BookingStatus.Confirmed && (bookedBefore is null || b.RequestedAtUtc < bookedBefore)))
             await TellOneAsync(booking, tenant, templateKey, occurredAtUtc, parameters, message, cancellationToken).ConfigureAwait(false);
