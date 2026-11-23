@@ -855,11 +855,20 @@ function Invoke-SecretScan {
             & tar -x -f $archive -C $tree
             if ($LASTEXITCODE -ne 0) { throw "Extracting the committed tree failed — cannot scan it." }
 
+            # gitleaks --no-git prints no count, so «no leaks found» reads the same whether it walked the tree or nothing (#11311): count what was handed to it, and an empty tree is no scan.
+            $scanned = @(Get-ChildItem -LiteralPath $tree -Recurse -File -Force).Count
+            if ($scanned -eq 0) {
+                Write-StepCount -Checked 0 -Failed $null -Note "the extracted tree is empty"
+                throw "The committed tree extracted to no files — nothing was scanned, which is no result and not a clean one."
+            }
+
             & $gitleaks detect --no-git --source $tree -c $config --redact --no-banner --exit-code 1
             if ($LASTEXITCODE -ne 0) {
+                Write-StepCount -Checked $scanned -Failed $null -Note "gitleaks matched"
                 throw "Secret scan FAILED — gitleaks matched sensitive data in the committed tree (see the finding above). Remove the secret, or add a scoped allowlist entry to .gitleaks.toml if it is a false positive."
             }
-            Write-Host "  [secrets] No leaks in the committed tree." -ForegroundColor Green
+            Write-StepCount -Checked $scanned -Failed 0
+            Write-Host "  [secrets] No leaks in the committed tree ($scanned files read)." -ForegroundColor Green
         }
         finally {
             Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
@@ -927,17 +936,21 @@ function Invoke-HistorySecretScan {
             $remaining = @($baseline | Where-Object { $seen.Contains($_) }).Count
             $gone = @($baseline | Where-Object { -not $seen.Contains($_) }).Count
 
+            $commitsScanned = [int](& git -C $repoRoot rev-list --count --all)
+            Write-StepCount -Checked $commitsScanned -Failed $new.Count -Note "commits"
+            if ($commitsScanned -eq 0) { throw "The history has no commits to scan — that is no result, not a clean one." }
+
             $summaryDir = Join-Path $repoRoot "artifacts"
             New-Item -ItemType Directory -Path $summaryDir -Force | Out-Null
             [ordered]@{
                 generatedAt       = [datetime]::UtcNow.ToString("o")
-                commitsScanned    = [int](& git -C $repoRoot rev-list --count --all)
+                commitsScanned    = $commitsScanned
                 baselineRemaining = $remaining
                 baselineGone      = $gone
                 newFindings       = @($new | ForEach-Object { [ordered]@{ rule = $_.RuleID; file = $_.File; line = $_.StartLine; commit = $_.Commit } })
             } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $summaryDir "history-secrets.json") -Encoding utf8NoBOM
 
-            $line = "history secret scan: $remaining known finding(s) remain in the baseline ($gone gone from history), $($new.Count) new"
+            $line = "history secret scan: $commitsScanned commit(s) read, $remaining known finding(s) remain in the baseline ($gone gone from history), $($new.Count) new"
             Write-Host "  [history-secrets] $line" -ForegroundColor $(if ($new.Count -gt 0) { "Red" } else { "Green" })
             if ($env:GITHUB_STEP_SUMMARY) {
                 Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "**$line**"
