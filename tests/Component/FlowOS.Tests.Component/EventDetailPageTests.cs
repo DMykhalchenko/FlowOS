@@ -2788,6 +2788,46 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay, client.ChosenProvider);
     }
 
+    // #11046, board DeskPay («× / Esc go back to the class»): while the choice of how to pay is open, the host's ✕ and Esc ask the detail to step back first. Measured on staging 2026-11-23, build 95ba0a472: the ✕ closed the
+    // whole panel and left the feed. True means the choice was open and the class is back; asked again, with nothing to step back from, it answers false and the host closes the panel as before.
+    [Fact]
+    public async Task PayChoice_StepBackFromIt_ReturnsToTheClass_AndAnswersFalseWhenThereIsNothingToStepBackFrom()
+    {
+        var id = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000))
+        {
+            PayFlow = BookingPayFlow.Choice,
+            RegisterResult = RegisterOutcome.BookedPaymentDue,
+            BookingIdAfterRegister = bookingId,
+            PaymentState = new BookingPaymentState(
+                BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true,
+                OnlineProviders: [FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay]),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        var detail = cut.FindComponent<EventDetail>().Instance;
+
+        Assert.False(await cut.InvokeAsync(() => detail.StepBackFromPayChoiceAsync()));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".pw-way").Count));
+
+        Assert.True(await cut.InvokeAsync(() => detail.StepBackFromPayChoiceAsync()));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".pw-way")));
+        Assert.False(await cut.InvokeAsync(() => detail.StepBackFromPayChoiceAsync()));
+    }
+
     // #6655 — on the pay step the dock offers «Оплатити», never the «Записатися» key for the thing just
     // done, and the body says the fact once instead of banner + notice + hint.
     [Fact]
