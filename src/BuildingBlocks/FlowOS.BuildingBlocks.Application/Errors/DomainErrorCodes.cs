@@ -732,6 +732,7 @@ public static class DomainErrorCodes
         public const string ContactAskSelfForbidden = "relationships.contact_ask_self_forbidden";
         public const string ContactAskReasonTooLong = "relationships.contact_ask_reason_too_long";
         public const string ContactAskNotOpen = "relationships.contact_ask_not_open";
+        public const string ContactOfferNotPending = "relationships.contact_offer_not_pending";
         public const string ContactAskChannelRequired = "relationships.contact_ask_channel_required";
         public const string ContactAskCooldown = "relationships.contact_ask_cooldown";
         public const string ContactAskerInvalid = "relationships.contact_asker_invalid";

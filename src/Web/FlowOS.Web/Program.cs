@@ -541,6 +541,7 @@ builder.Services.AddScoped<FlowOS.Web.People.IMyTeachersClient, FlowOS.Web.Peopl
 builder.Services.AddScoped<FlowOS.Web.Student.IContactSharingClient, FlowOS.Web.Student.ContactSharingClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IContactAskClient, FlowOS.Web.Relationships.ContactAskClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.IContactAskAnswerClient, FlowOS.Web.Relationships.ContactAskAnswerClient>();
+builder.Services.AddScoped<FlowOS.Web.Relationships.IContactOfferClient, FlowOS.Web.Relationships.ContactOfferClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.IBookingContactClient, FlowOS.Web.Student.BookingContactClient>();
 builder.Services.AddScoped<FlowOS.Web.Relationships.ITeacherStudentEdgeClient, FlowOS.Web.Relationships.TeacherStudentEdgeClient>();
 builder.Services.AddSingleton<FlowOS.Web.Relationships.TeacherInvitationRateLimiter>();
@@ -557,6 +558,8 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.CollaborationRecomm
     "relationships-collaboration-recommendation-expiry", FlowOS.Web.Relationships.CollaborationRecommendationExpiryWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.ContactRequestExpiryWorker>(
     "relationships-contact-request-expiry", FlowOS.Web.Relationships.ContactRequestExpiryWorker.SweepInterval);
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.ContactOfferWorker>(
+    "relationships-contact-offer", FlowOS.Web.Relationships.ContactOfferWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Relationships.TeacherInvitationRetentionWorker>(
     "relationships-teacher-invitation-retention", FlowOS.Web.Relationships.TeacherInvitationRetentionWorker.SweepInterval);
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.NotificationRetentionWorker>(
@@ -892,6 +895,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionI
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactAskOpenedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactAskDeclinedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactAskExpiredActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactOfferMadeActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactOfferDeclinedActionItemHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ContactOfferOpenedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingConfirmedClassInvitationActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingInvitationDeclinedActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.BookingInvitationWithdrawnActionItemHandler>();

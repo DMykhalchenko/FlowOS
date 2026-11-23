@@ -102,6 +102,8 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<DeclineContactRequestHandler>();
         services.AddScoped<AnonymiseContactRequestsHandler>();
         services.AddScoped<ExpireContactRequestsHandler>();
+        services.AddScoped<OfferContactOnceHandler>();
+        services.AddScoped<ContactOfferHandlers>();
         services.AddScoped<GetContactAskStateHandler>();
         services.AddScoped<GetContactRequestForStudentHandler>();
         services.AddScoped<GetRecommendationForRecipientHandler>();

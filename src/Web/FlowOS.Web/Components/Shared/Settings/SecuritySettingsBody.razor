@@ -86,7 +86,7 @@
                     </button>
                 </Trailing>
             </AssistRow>
-            @ShareRow(TeacherContactDisclosureKind.Phone, _sharing.Phone, _phoneNumber)
+            @ShareRow(TeacherContactDisclosureKind.Phone, _sharing.Phone, _sharing.PhoneWithSpaces, _phoneNumber)
 
             @* ── ключ доступу: a reserve way IN (DEC-116), removing the last one is allowed. The «add» control is
                `hidden` until passkey.js finds WebAuthn: whether an authenticator exists is a fact only the browser
@@ -228,7 +228,7 @@
                     </button>
                 </Trailing>
             </AssistRow>
-            @ShareRow(TeacherContactDisclosureKind.Email, _sharing.Email, _email)
+            @ShareRow(TeacherContactDisclosureKind.Email, _sharing.Email, _sharing.EmailWithSpaces, _email)
         </div>
     }
 
@@ -632,21 +632,25 @@
             passkey.IsBackedUp ? "SecuritySettings.PasskeySynced" : "SecuritySettings.PasskeyThisDevice",
             passkey.CreatedAt.ToString("yyyy-MM-dd")].Value;
 
-    // D52-V1: behind the flag the one switch also speaks for the spaces where the person trains.
-    private string ShareLabel => Localizer[ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.AccountSpaceContactSharing)
-        ? "SecuritySettings.ShowToTeachersAndSpaces"
-        : "SecuritySettings.ShowToTeachers"].Value;
-
     // A channel the account does not have shows no switch (DEC-391 item 4), and neither does a person with no student profile:
     // there is nobody to show it to. The value stays the account's; this holds only the choice.
-    private RenderFragment ShareRow(TeacherContactDisclosureKind channel, bool shared, string? value) =>
+    // D52-X7b (boards SecurityFull, SecurityFullShareOff): two switches under a channel — «Бачать викладачі» and «Бачать простори» — because one for both audiences showed «on» while teachers could not see the contact. The spaces'
+    // switch is drawn only behind Release.Account.SpaceContactSharing; without it the teachers' switch is the only one.
+    private RenderFragment ShareRow(TeacherContactDisclosureKind channel, bool teachers, bool spaces, string? value) =>
         @<text>
             @if (_sharing.HasProfile && !string.IsNullOrWhiteSpace(value))
             {
-                <div class="sec-share" data-channel="@channel">
-                    <span class="sec-share-title">@ShareLabel</span>
-                    <FlowSwitch Checked="shared" aria-label="@ShareLabel" Disabled="_shareBusy" OnToggle="() => ToggleShareAsync(channel, shared)" />
+                <div class="sec-share" data-channel="@channel" data-audience="Teachers">
+                    <span class="sec-share-title">@Localizer["SecuritySettings.SeenByTeachers"]</span>
+                    <FlowSwitch Checked="teachers" aria-label="@Localizer["SecuritySettings.SeenByTeachers"]" Disabled="_shareBusy" OnToggle="() => ToggleShareAsync(channel, FlowOS.Modules.Relationships.Domain.ValueObjects.ContactAudience.Teachers, teachers)" />
                 </div>
+                @if (_sharing.SpacesSwitches)
+                {
+                    <div class="sec-share" data-channel="@channel" data-audience="Spaces">
+                        <span class="sec-share-title">@Localizer["SecuritySettings.SeenBySpaces"]</span>
+                        <FlowSwitch Checked="spaces" aria-label="@Localizer["SecuritySettings.SeenBySpaces"]" Disabled="_shareBusy" OnToggle="() => ToggleShareAsync(channel, FlowOS.Modules.Relationships.Domain.ValueObjects.ContactAudience.Spaces, spaces)" />
+                    </div>
+                }
                 @if (!string.IsNullOrEmpty(_shareError))
                 {
                     <p class="flow-inline-message flow-inline-message-error" role="alert">@_shareError</p>
@@ -654,13 +658,13 @@
             }
         </text>;
 
-    private async Task ToggleShareAsync(TeacherContactDisclosureKind channel, bool shared)
+    private async Task ToggleShareAsync(TeacherContactDisclosureKind channel, FlowOS.Modules.Relationships.Domain.ValueObjects.ContactAudience audience, bool shared)
     {
         if (_actorId is not { } actor || _shareBusy) return;
         _shareBusy = true;
         _shareError = null;
 
-        var rejection = await DomainAction.TryAsync(() => ContactSharing.SetAsync(actor, channel, !shared, CancellationToken.None));
+        var rejection = await DomainAction.TryAsync(() => ContactSharing.SetAsync(actor, channel, audience, !shared, CancellationToken.None));
         if (rejection is null)
             _sharing = await ContactSharing.GetAsync(actor, CancellationToken.None);
         else

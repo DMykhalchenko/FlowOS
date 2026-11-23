@@ -162,4 +162,57 @@ public sealed class ContactAskActionItemTests : IDisposable
     {
         public override DateTimeOffset GetUtcNow() => now;
     }
+
+    // DEC-422 item 7 (D52-V4, D52-X7b, board ActualContact) — «Ваші контакти закриті»: the ONE-TIME offer's item, about the person's own profile, with no space.
+    private StudentProfile OfferedProfile()
+    {
+        var profile = StudentProfile.Provision(_student, "Марія");
+        typeof(StudentProfile).GetProperty(nameof(StudentProfile.CreatedAtUtc))!.SetValue(profile, StudentProfile.ContactOfferCutoffUtc.AddDays(-30));
+        profile.SetContactShared(TeacherContactDisclosureKind.Phone, false, Now);
+        profile.SetContactShared(TeacherContactDisclosureKind.Email, false, Now);
+        profile.ClearDomainEvents();
+        profile.OfferContactOnce(Now);
+        return profile;
+    }
+
+    [Fact]
+    public async Task TheOffer_OpensThePersonsItem_AboutTheirProfile_WithNoTenantAndNoDeadline_AndNeverTwice()
+    {
+        var profile = OfferedProfile();
+        var made = profile.DomainEvents.OfType<StudentContactOfferMade>().Single();
+        var handler = new ContactOfferMadeActionItemHandler(new CreateActionItemHandler(Items()), _time);
+
+        await SendAsync(handler, made);
+        await SendAsync(handler, made);
+
+        var item = Assert.Single(await AllAsync());
+        Assert.Equal(ActionItemType.ContactOffer, item.Type);
+        Assert.Equal(ActionItemSubjectKind.StudentProfile, item.SubjectKind);
+        Assert.Equal(profile.Id.Value, item.SubjectId);
+        Assert.Null(item.TenantId);
+        Assert.Null(item.DeadlineUtc);
+        Assert.Contains(_student.Value.ToString(), item.RecipientRef);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EitherAnswer_ClosesTheOffersItemAsDone(bool show)
+    {
+        var profile = OfferedProfile();
+        await SendAsync(new ContactOfferMadeActionItemHandler(new CreateActionItemHandler(Items()), _time), profile.DomainEvents.OfType<StudentContactOfferMade>().Single());
+        profile.ClearDomainEvents();
+        if (show)
+        {
+            profile.AcceptContactOffer(phone: true, email: false, Now.AddHours(1));
+            await SendAsync(new ContactOfferOpenedActionItemHandler(new ResolveActionItemsHandler(Items()), _time), profile.DomainEvents.OfType<StudentContactOfferOpened>().Single());
+        }
+        else
+        {
+            profile.DeclineContactOffer(Now.AddHours(1));
+            await SendAsync(new ContactOfferDeclinedActionItemHandler(new ResolveActionItemsHandler(Items()), _time), profile.DomainEvents.OfType<StudentContactOfferDeclined>().Single());
+        }
+
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
+    }
 }

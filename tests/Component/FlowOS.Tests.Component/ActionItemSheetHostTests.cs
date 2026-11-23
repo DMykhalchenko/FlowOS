@@ -50,6 +50,18 @@ public sealed class ActionItemSheetHostTests : FlowOSTestContext
         Assert.Equal("phone", ActionItemPresentation.Icon(row.Item.Type));
     }
 
+    // D52-V4 (board ActualContact): the one-time contact offer opens its own sheet, is a control, and has no space.
+    [Fact]
+    public void TheOneTimeContactOffer_IsAControlThatOpensItsSheet_WithNoSpace()
+    {
+        var row = Row(ActionItemType.ContactOffer, ActionItemSubjectKind.StudentProfile);
+
+        Assert.Equal(ActionItemSheetKind.ContactOffer, ActionItemSheets.KindOf(row));
+        Assert.True(row.IsControl);
+        Assert.Equal("Actual.Actions.Verb.Open", ActionItemPresentation.VerbKey(row.Item));
+        Assert.Equal("phone", ActionItemPresentation.Icon(row.Item.Type));
+    }
+
     // Bug #10301 — a refund owed after a cancelled class resolves to a slot through its payment's booking, and used to open that (cancelled) class, which has no refund on it.
     // #10937 H6 (board ActualHostOverpaid) — an over-settled order of a booking leads to its class, and opens the credit sheet, never the class.
     [Fact]

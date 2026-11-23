@@ -22,6 +22,10 @@ internal sealed class FakeStudentProfileRepository : IStudentProfileRepository
         return Task.FromResult(profile);
     }
 
+    // The real query narrows by the eligibility; the aggregate decides again, so the fake only has to leave out what was already offered.
+    public Task<IReadOnlyList<StudentProfile>> GetContactOfferCandidatesAsync(int batchSize, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<StudentProfile>>([.. _store.Values.Where(p => p.ContactOffer is null).Take(batchSize)]);
+
     public Task AddAsync(StudentProfile profile, CancellationToken ct)
     {
         _store[profile.Id] = profile;

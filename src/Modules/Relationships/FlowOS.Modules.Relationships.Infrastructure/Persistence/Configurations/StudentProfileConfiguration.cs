@@ -64,6 +64,12 @@ internal sealed class StudentProfileConfiguration : IEntityTypeConfiguration<Stu
         b.Property(p => p.ShareContactPhoneWithSpaces).HasColumnName("share_contact_phone_with_spaces").IsRequired();
         b.Property(p => p.ShareContactEmailWithSpaces).HasColumnName("share_contact_email_with_spaces").IsRequired();
 
+        // DEC-422 item 7 — the one-time offer. null = never offered. A STRING, stated here: the numbers carry no storage meaning. No model default, no migration default: null is the value of every existing row.
+        b.Property(p => p.ContactOffer)
+         .HasConversion<string>()
+         .HasMaxLength(16)
+         .HasColumnName("contact_offer");
+
         b.HasIndex(nameof(StudentProfile.ActorId))
          .IsUnique()
          .HasDatabaseName("ix_student_profiles_actor_id");

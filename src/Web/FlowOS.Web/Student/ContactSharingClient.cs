@@ -10,13 +10,14 @@ namespace FlowOS.Web.Student;
 
 // DEC-391 — the «Показувати викладачам» switches beside the phone and the e-mail in «Безпека». HasProfile is false for a
 // person who has never been a student: there is nobody to show anything to, so the screen draws no switch.
-public sealed record ContactSharingDto(bool HasProfile, bool Phone, bool Email);
+// D52-X7b: Phone and Email are what TEACHERS see; PhoneWithSpaces and EmailWithSpaces what SPACES see — two switches per channel, because one for both audiences showed «on» while teachers could not see the contact. SpacesSwitches says whether the spaces' switches are drawn at all (Release.Account.SpaceContactSharing).
+public sealed record ContactSharingDto(bool HasProfile, bool Phone, bool Email, bool PhoneWithSpaces = false, bool EmailWithSpaces = false, bool SpacesSwitches = false);
 
 public interface IContactSharingClient
 {
     Task<ContactSharingDto> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
-    Task SetAsync(PlatformActorId actorId, TeacherContactDisclosureKind channel, bool shared, CancellationToken cancellationToken);
+    Task SetAsync(PlatformActorId actorId, TeacherContactDisclosureKind channel, ContactAudience audience, bool shared, CancellationToken cancellationToken);
 }
 
 // SCOPE ISOLATION (ADR-0014, #2453) — every operation resolves its handlers from a fresh DI child scope.
@@ -31,8 +32,7 @@ public sealed class ContactSharingClient : IContactSharingClient
         _release = release;
     }
 
-    // D52-V1: with the flag on the one switch speaks for teachers AND spaces. It reads ON while either is on, so an old account whose teacher choice stayed off but whose spaces read
-    // on does not look closed while a space is reading it; switching it writes both. With the flag off nothing about the spaces is read or written.
+    // With the flag off nothing about the spaces is read or written: the teachers' switch is the only one.
     private bool WithSpaces => _release.IsEnabled(ReleaseFlags.AccountSpaceContactSharing);
 
     public async Task<ContactSharingDto> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken)
@@ -42,15 +42,16 @@ public sealed class ContactSharingClient : IContactSharingClient
             .HandleAsync(new GetStudentProfileQuery(actorId), cancellationToken).ConfigureAwait(false);
         return profile is null
             ? new ContactSharingDto(false, false, false)
-            : WithSpaces
-                ? new ContactSharingDto(true, profile.ShareContactPhone || profile.ShareContactPhoneWithSpaces, profile.ShareContactEmail || profile.ShareContactEmailWithSpaces)
-                : new ContactSharingDto(true, profile.ShareContactPhone, profile.ShareContactEmail);
+            : new ContactSharingDto(true, profile.ShareContactPhone, profile.ShareContactEmail, profile.ShareContactPhoneWithSpaces, profile.ShareContactEmailWithSpaces, WithSpaces);
     }
 
-    public async Task SetAsync(PlatformActorId actorId, TeacherContactDisclosureKind channel, bool shared, CancellationToken cancellationToken)
+    public async Task SetAsync(PlatformActorId actorId, TeacherContactDisclosureKind channel, ContactAudience audience, bool shared, CancellationToken cancellationToken)
     {
+        if (audience == ContactAudience.Spaces && !WithSpaces)
+            return;
+
         await using var scope = _scopeFactory.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<SetStudentContactSharingHandler>()
-            .HandleAsync(new SetStudentContactSharingCommand(actorId, channel, shared, WithSpaces), cancellationToken).ConfigureAwait(false);
+            .HandleAsync(new SetStudentContactSharingCommand(actorId, channel, shared, audience), cancellationToken).ConfigureAwait(false);
     }
 }
