@@ -296,6 +296,22 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         _events.Add(new OrderVoided(TenantId, Id, reason, now));
     }
 
+    // D52-X17a (#11261, layer 2) — «Зарахувати» of a late payment whose booking the lapse cancelled: the obligation the void said was gone is real again (its booking is given back and the money is kept). Only an order a CANCELLED
+    // booking voided («booking.cancelled») is reopened; any other void is the host's or the system's word and stays. Idempotent on an order that is not voided. Raises no event of its own: LateSettlementCredited of the payment
+    // saved with it is the record, and the order was never announced as paid.
+    [ExemptFromMoneyTransitionCoverage("reopens an order a cancelled booking voided, together with the credit of a payment that already held the money; settles nothing and moves no money")]
+    public void ReinstateAfterLateSettlement()
+    {
+        if (!IsVoided)
+            return;
+
+        if (VoidReason != "booking.cancelled")
+            throw new InvalidOperationException("payment.order_void_not_reopenable");
+
+        VoidedAt = null;
+        VoidReason = null;
+    }
+
     // #7329 (A7) — the host's «Нагадати»: ask for ONE reminder to the payer. Refused when there is nothing to remind about — the order is
     // paid, the obligation was voided, its window lapsed, money came back, or the online attempt expired — and when one was asked less than
     // ReminderInterval ago. It records the request and announces it; sending is the subscriber's, and no money moves. The balance is the
