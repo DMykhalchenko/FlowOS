@@ -24,6 +24,7 @@ public sealed class PanelFocusTests
         El.prototype.querySelector = function () { return this.heading; };
         El.prototype.closest = function () { return this.master; };
         El.prototype.matches = function () { return this.focusable; };
+        El.prototype.contains = function (node) { return node === this || (this.heading !== null && node === this.heading) || (this.inside || []).indexOf(node) >= 0; };
 
         var row = new El('row');
         var other = new El('other');
@@ -168,6 +169,34 @@ public sealed class PanelFocusTests
 
         // `after` holds nothing the keyboard can reach and has no focusable child (the stub's querySelector gives null).
         Assert.Equal("before", Active(js));
+    }
+
+    // #11240 — a dismissal that stepped back inside the open panel took the focused control out of the page; the focus is in the body, and the panel's own Esc never hears the next key.
+    [Fact]
+    public void KeepInside_PutsTheFocusBackOnThePanelsTitle_WhenItFellToTheBody()
+    {
+        var js = Load();
+        js.Execute("open('a', panel); row.isConnected = false; document.activeElement = document.body; keepInside(panel);");
+
+        Assert.Equal("title", Active(js));
+    }
+
+    [Fact]
+    public void KeepInside_LeavesAFocusThatIsStillInsideThePanel()
+    {
+        var js = Load();
+        js.Execute("var key = new El('key'); panel.inside = [key]; open('a', panel); document.activeElement = key; keepInside(panel);");
+
+        Assert.Equal("key", Active(js));
+    }
+
+    [Fact]
+    public void KeepInside_WithNoPanel_DoesNothing()
+    {
+        var js = Load();
+        js.Execute("document.activeElement = document.body; keepInside(null);");
+
+        Assert.Equal("body", Active(js));
     }
 
     private static string Active(Engine js) => js.Evaluate("document.activeElement.name").AsString();

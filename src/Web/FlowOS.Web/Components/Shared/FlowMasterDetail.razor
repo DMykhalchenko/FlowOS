@@ -69,6 +69,8 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await SyncPanelFocusAsync(firstRender);
+        if (_keepFocusInside)
+            await KeepFocusInsideAsync();
 
         var want = Sheet && DetailOpen && Detail is not null && OnDismiss.HasDelegate;
         if (want && !_attached)
@@ -116,8 +118,28 @@
     [JSInvokable]
     public Task SwipeClose() => InvokeAsync(() => OnDismiss.InvokeAsync());
 
-    private Task OnDetailKeyDown(KeyboardEventArgs e) =>
-        e.Key == "Escape" && Sheet && DetailOpen && OnDismiss.HasDelegate ? OnDismiss.InvokeAsync() : Task.CompletedTask;
+    // #11240: an Escape that the page answers by stepping back INSIDE the panel (the pay choice → the class) leaves the panel open and the focused row gone, so the focus must be put back in the panel or the next Escape is never heard.
+    // The flag is set AFTER the page answered, so the render that follows the answer is the one that checks the focus, not a render in the middle of it.
+    private bool _keepFocusInside;
+
+    private async Task OnDetailKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key != "Escape" || !Sheet || !DetailOpen || !OnDismiss.HasDelegate)
+            return;
+
+        await OnDismiss.InvokeAsync();
+        _keepFocusInside = true;
+    }
+
+    private async Task KeepFocusInsideAsync()
+    {
+        _keepFocusInside = false;
+        if (!DetailOpen || Detail is null)
+            return;
+
+        _focus ??= await OptionalJsModule.ImportAsync(JS, "panel-focus", Logger);
+        await OptionalJsModule.InvokeVoidAsync(_focus, Logger, "keepInside", _detail);
+    }
 
     public async ValueTask DisposeAsync()
     {

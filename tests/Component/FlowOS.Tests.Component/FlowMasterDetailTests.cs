@@ -2,6 +2,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -214,6 +215,49 @@ public sealed class FlowMasterDetailTests : FlowOSTestContext
         cut.Render(ps => ps.Add(p => p.Detail, (RenderFragment)(b => b.AddMarkupContent(0, "<h2>Another</h2>"))));
 
         Assert.Single(module.Invocations["open"]);
+    }
+
+    // #11240 — an Escape the page answers by stepping back INSIDE the open panel (the pay choice → the class) takes the focused row out of the page: the panel asks the browser to put the focus back in it.
+    // An Escape that closes the panel leaves that to the close path, which returns the focus to the row that opened it.
+    [Fact]
+    public void AnEscapeThatLeavesThePanelOpen_PutsTheFocusBackInsideIt()
+    {
+        var module = JSInterop.SetupModule($"./js/panel-focus.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.SetupVoid("open", _ => true).SetVoidResult();
+        module.SetupVoid("close", _ => true).SetVoidResult();
+        module.SetupVoid("keepInside", _ => true).SetVoidResult();
+        var cut = Render<FlowMasterDetail>(ps => ps
+            .Add(p => p.Master, (RenderFragment)(b => b.AddMarkupContent(0, "<span>m</span>")))
+            .Add(p => p.Detail, (RenderFragment)(b => b.AddMarkupContent(0, "<span>d</span>")))
+            .Add(p => p.Sheet, true)
+            .Add(p => p.DetailOpen, true)
+            .Add(p => p.OnDismiss, EventCallback.Factory.Create(this, () => { })));
+
+        cut.Find(".fmd-detail").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+        cut.WaitForAssertion(() => Assert.Single(module.Invocations["keepInside"]));
+    }
+
+    [Fact]
+    public void AnEscapeThatClosesThePanel_DoesNotAskForTheFocusInside()
+    {
+        var module = JSInterop.SetupModule($"./js/panel-focus.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.SetupVoid("open", _ => true).SetVoidResult();
+        module.SetupVoid("close", _ => true).SetVoidResult();
+        module.SetupVoid("keepInside", _ => true).SetVoidResult();
+        IRenderedComponent<FlowMasterDetail>? cut = null;
+        cut = Render<FlowMasterDetail>(ps => ps
+            .Add(p => p.Master, (RenderFragment)(b => b.AddMarkupContent(0, "<span>m</span>")))
+            .Add(p => p.Detail, (RenderFragment)(b => b.AddMarkupContent(0, "<span>d</span>")))
+            .Add(p => p.Sheet, true)
+            .Add(p => p.DetailOpen, true)
+            .Add(p => p.OnDismiss, EventCallback.Factory.Create(this, () =>
+                cut!.Render(x => x.Add(p => p.DetailOpen, false)))));
+
+        cut.Find(".fmd-detail").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+        cut.WaitForState(() => module.Invocations["close"].Count == 1);
+        Assert.Empty(module.Invocations["keepInside"]);
     }
 
     // #9556 (D52-K1): a tablet has no Esc, so a panel that can be dismissed always carries its own ✕ in the head.
