@@ -1,0 +1,9 @@
+# Known findings of the full-history secret scan (#11157): one gitleaks fingerprint (commit:file:rule:line) per line.
+# Written by FLOWOS_HISTORY_BASELINE_WRITE=1 ./dev.ps1 history-secrets. A line leaves this file only when its commit leaves the history (#4183).
+3312eef5578a030aef1c92fdb1b6509ed0376ee3:tests/Integration/FlowOS.Tests.Integration.Web/ChangeEmailEndpointTests.cs:flowos-connection-string-password:244
+6fee692dff524192901e81e6f4837403e34fc809:compose.prod.yaml:flowos-connection-string-password:31
+6fee692dff524192901e81e6f4837403e34fc809:compose.prod.yaml:flowos-connection-string-password:32
+6fee692dff524192901e81e6f4837403e34fc809:compose.staging.yaml:flowos-connection-string-password:33
+6fee692dff524192901e81e6f4837403e34fc809:compose.staging.yaml:flowos-connection-string-password:34
+793abccb787e19627b0f033db0d91222fa021b75:compose.demo.yaml:flowos-connection-string-password:39
+793abccb787e19627b0f033db0d91222fa021b75:compose.demo.yaml:flowos-connection-string-password:40

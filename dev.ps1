@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "ci-fast", "nightly", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration", "mutate")]
+    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "ci-fast", "nightly", "history-secrets", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration", "mutate")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -860,6 +860,94 @@ function Invoke-SecretScan {
                 throw "Secret scan FAILED — gitleaks matched sensitive data in the committed tree (see the finding above). Remove the secret, or add a scoped allowlist entry to .gitleaks.toml if it is a false positive."
             }
             Write-Host "  [secrets] No leaks in the committed tree." -ForegroundColor Green
+        }
+        finally {
+            Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+# #11157 — the secret scan of the WHOLE history, not of the tree a pull request carries. `Invoke-SecretScan` above reads
+# `git archive HEAD`; what becomes public with the repository (#1080) is every commit, and past commits still carry what HEAD
+# no longer does (#4183). Report-only against a baseline of the findings already known: a finding whose fingerprint is not in
+# `.gitleaks-history-baseline.txt` fails the run, and the remaining baseline count is what shows the burn-down.
+#
+# The baseline is a list of fingerprints and NOT a gitleaks report on purpose. gitleaks' own `--baseline-path` compares every
+# field of a finding, author, e-mail and commit message included, so a usable baseline file would put those into a public
+# repository; a fingerprint is `commit:file:rule:line`, which the history already says. The comparison is therefore done here.
+# Nothing printed or written ever carries the matched text: gitleaks runs with --redact and only rule, file, line and commit are kept.
+# `FLOWOS_HISTORY_BASELINE_WRITE=1` rewrites the baseline from the current findings (a deliberate act, reviewed as a diff).
+function Invoke-HistorySecretScan {
+    Invoke-Step -Name "Secret scan (gitleaks, full git history)" -Action {
+        $config = Join-Path $repoRoot ".gitleaks.toml"
+        if (-not (Test-Path -LiteralPath $config)) { throw "No .gitleaks.toml — the history scan has no rules to apply." }
+
+        $exeSuffix = if ($IsWindows) { ".exe" } else { "" }
+        $gitleaks = Join-Path $repoRoot ".flowos-tooling/bin/gitleaks$exeSuffix"
+        if (-not (Test-Path -LiteralPath $gitleaks)) {
+            $found = Get-Command "gitleaks$exeSuffix" -ErrorAction SilentlyContinue
+            if (-not $found) { $found = Get-Command "gitleaks" -ErrorAction SilentlyContinue }
+            if ($found) { $gitleaks = $found.Source } else { Install-Gitleaks; $gitleaks = Join-Path $repoRoot ".flowos-tooling/bin/gitleaks$exeSuffix" }
+        }
+        if (-not (Test-Path -LiteralPath $gitleaks)) { throw "gitleaks not found and could not be installed — the history scan cannot be skipped silently." }
+
+        # A shallow clone scans only the commits it has and would report a clean history: say so instead.
+        if ((& git -C $repoRoot rev-parse --is-shallow-repository).Trim() -eq "true") {
+            throw "This checkout is shallow — a scan of it is not a scan of the history. Fetch full history (actions/checkout fetch-depth: 0)."
+        }
+
+        $work = Join-Path ([System.IO.Path]::GetTempPath()) ("flowos-history-secrets-" + [Guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory -Path $work -Force | Out-Null
+        try {
+            $report = Join-Path $work "report.json"
+            & $gitleaks detect --source $repoRoot -c $config --redact --no-banner --report-format json --report-path $report --exit-code 0
+            if ($LASTEXITCODE -ne 0) { throw "gitleaks failed to scan the history (exit $LASTEXITCODE) — that is no result, not a clean one." }
+            if (-not (Test-Path -LiteralPath $report)) { throw "gitleaks wrote no report — the scan did not complete." }
+
+            $findings = @(Get-Content -LiteralPath $report -Raw | ConvertFrom-Json)
+            $baselinePath = Join-Path $repoRoot ".gitleaks-history-baseline.txt"
+
+            if ($env:FLOWOS_HISTORY_BASELINE_WRITE -eq "1") {
+                $header = @(
+                    "# Known findings of the full-history secret scan (#11157): one gitleaks fingerprint (commit:file:rule:line) per line.",
+                    "# Written by FLOWOS_HISTORY_BASELINE_WRITE=1 ./dev.ps1 history-secrets. A line leaves this file only when its commit leaves the history (#4183)."
+                )
+                Set-Content -LiteralPath $baselinePath -Value ($header + @($findings | ForEach-Object { $_.Fingerprint } | Sort-Object -Unique)) -Encoding utf8NoBOM
+                Write-Host "  [history-secrets] baseline rewritten: $(@($findings).Count) fingerprint(s) in $baselinePath" -ForegroundColor Yellow
+            }
+
+            $baseline = @()
+            if (Test-Path -LiteralPath $baselinePath) {
+                $baseline = @(Get-Content -LiteralPath $baselinePath | Where-Object { $_ -and -not $_.StartsWith("#") })
+            }
+            $known = [System.Collections.Generic.HashSet[string]]::new([string[]]$baseline)
+            $seen = [System.Collections.Generic.HashSet[string]]::new([string[]]@($findings | ForEach-Object { $_.Fingerprint }))
+
+            $new = @($findings | Where-Object { -not $known.Contains($_.Fingerprint) })
+            $remaining = @($baseline | Where-Object { $seen.Contains($_) }).Count
+            $gone = @($baseline | Where-Object { -not $seen.Contains($_) }).Count
+
+            $summaryDir = Join-Path $repoRoot "artifacts"
+            New-Item -ItemType Directory -Path $summaryDir -Force | Out-Null
+            [ordered]@{
+                generatedAt       = [datetime]::UtcNow.ToString("o")
+                commitsScanned    = [int](& git -C $repoRoot rev-list --count --all)
+                baselineRemaining = $remaining
+                baselineGone      = $gone
+                newFindings       = @($new | ForEach-Object { [ordered]@{ rule = $_.RuleID; file = $_.File; line = $_.StartLine; commit = $_.Commit } })
+            } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $summaryDir "history-secrets.json") -Encoding utf8NoBOM
+
+            $line = "history secret scan: $remaining known finding(s) remain in the baseline ($gone gone from history), $($new.Count) new"
+            Write-Host "  [history-secrets] $line" -ForegroundColor $(if ($new.Count -gt 0) { "Red" } else { "Green" })
+            if ($env:GITHUB_STEP_SUMMARY) {
+                Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "**$line**"
+                foreach ($f in $new) { Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- NEW ``$($f.RuleID)`` in ``$($f.File):$($f.StartLine)`` at ``$($f.Commit.Substring(0, 9))``" }
+            }
+
+            if ($new.Count -gt 0) {
+                foreach ($f in $new) { Write-Host "  NEW  $($f.RuleID)  $($f.File):$($f.StartLine)  commit $($f.Commit.Substring(0, 9))" -ForegroundColor Red }
+                throw "History secret scan FAILED — $($new.Count) finding(s) outside the baseline (rule, file, line and commit above; the value is never printed). Remove the secret from the history, or, for a documented placeholder, scope an allowlist entry in .gitleaks.toml."
+            }
         }
         finally {
             Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
@@ -1892,6 +1980,10 @@ switch ($Stage) {
         Invoke-ContainerTest -NoBuild -CollectCoverage
         Invoke-CoverageReport
         Invoke-CoverageFigure
+    }
+    "history-secrets" {
+        # #11157 — the weekly full-history scan (.github/workflows/history-secrets.yml). No restore, no build: it reads git, not code.
+        Invoke-HistorySecretScan
     }
     "ci-fast" {
         # FlowOS#7710: the set a push to a DRAFT pull request runs (docs/agents/coordination.md → Draft →
