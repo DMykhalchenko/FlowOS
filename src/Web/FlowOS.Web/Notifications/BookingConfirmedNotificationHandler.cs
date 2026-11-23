@@ -126,6 +126,7 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         var where = await _where.ResolveAsync(slot, tenantId, cancellationToken).ConfigureAwait(false);
         if (where is not null)
             sharedParameters["Where"] = where;
+        ConfidentialClassNotice.Neutralise(slot, sharedParameters);
 
         // Delivery is at-least-once, so this handler WILL sometimes see the same event twice — a
         // crash between the send and the stamp is enough. Idempotency is not added here: it already

@@ -834,6 +834,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.MetaDescription" xml:space="preserve">
     <value>Book {0} at {1} on FlowOS.</value>
   </data>
+  <data name="Booking.MetaDescriptionConfidential" xml:space="preserve">
+    <value>Book a class on FlowOS.</value>
+  </data>
   <data name="Booking.NotAvailableTitle" xml:space="preserve">
     <value>Class not available</value>
   </data>

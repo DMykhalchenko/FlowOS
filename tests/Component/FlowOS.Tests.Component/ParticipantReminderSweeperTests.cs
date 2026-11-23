@@ -93,6 +93,30 @@ public sealed class ParticipantReminderSweeperTests
     }
 
     // The control: nothing resolves (the hall and the tenant are unknown) — no «Де» is sent, and the reminder is still requested as before.
+    // #7673 (R6) — the reminder of a confidential class names no class: the Subject and the lock screen are read on a shared device. The time and the way to the event stay.
+    [Fact]
+    public async Task Reminder_OfAConfidentialClass_NamesNoClass_AndStillTellsWhenAndWhere()
+    {
+        var tenantId = TenantId.New();
+        var actorId = PlatformActorId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New());
+        slot.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
+        var client = Client.CreateLinked(tenantId, actorId, "student@example.com", "Student");
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStart);
+
+        var h = new Harness([slot], [booking], [client]);
+        h.HasTelegramBinding(tenantId, actorId);
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        var only = Assert.Single(h.Attempted);
+        Assert.False(only.Parameters.ContainsKey("ClassName"));
+        Assert.False(only.Parameters.ContainsKey("Where"));
+        Assert.True(only.Parameters.ContainsKey("When"));
+        Assert.True(only.Parameters.ContainsKey(NotificationParameterKeys.TargetRoute));
+    }
+
     [Fact]
     public async Task Reminder_WithNoPlaceToName_CarriesNoWhere_AndIsStillRequested()
     {

@@ -126,6 +126,7 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
             ["When"] = _studioTime.ToDisplay(changed.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of()),
             ["Changes"] = await DescribeAsync(changed, tenant, cancellationToken).ConfigureAwait(false),
         };
+        ConfidentialClassNotice.Neutralise(slot, parameters);
 
         foreach (var booking in toTell)
             await TellAsync(booking, tenant, parameters, changed.ChangeId, message, cancellationToken).ConfigureAwait(false);

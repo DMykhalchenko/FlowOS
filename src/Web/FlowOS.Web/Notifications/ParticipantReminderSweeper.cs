@@ -175,6 +175,7 @@ internal sealed class ParticipantReminderSweeper
         // D52-P8 (owner 09.11 22:09): the person is about to leave, so the reminder says WHERE — hall · address · its «Уточнення»; absent when nothing resolves, and the letter then reads as before.
         if (await _where.ResolveAsync(slot, tenantId, cancellationToken).ConfigureAwait(false) is { } where)
             parameters["Where"] = where;
+        ConfidentialClassNotice.Neutralise(slot, parameters);
 
         var sent = 0;
         foreach (var booking in allConfirmed.Where(b => b.SubjectKind == BookingSubjectKind.PlatformActor))

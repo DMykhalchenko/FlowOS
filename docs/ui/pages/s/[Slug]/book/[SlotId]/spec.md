@@ -324,6 +324,7 @@ Single primary action button (`bk-confirm-btn`, plain — not yet the canon lit-
 | mutation pending | `_isSubmitting` disables the Confirm button and swaps its label to a localized "Submitting…" — this is the **one page in the whole facet** that correctly implements the mutation-pending row (contrast with sign-in, forgot/reset-password, sign-out, activate, onboarding-host, all of which lack this). |
 | mutation success | Success state, as above. |
 | mutation failure | Inline error box mapped from the domain exception's message key — or, since #5567, from a client-side refusal key (`booking.payment_terms_changed`) `ConfirmAsync` assigns itself before any command runs; state stays Ready so the user can retry without re-navigating or losing the slot context. |
+| confidential class (#7673, R7) | The page's head — `<title>`, `og:title`, `twitter:title`, the description and both JSON-LD blocks (event, breadcrumb) — names neither the class nor the space: the title is `Booking.PageTitleDefault`, the description `Booking.MetaDescriptionConfidential`, the JSON-LD is absent. No pixel of the page changes; the visible one-bit seats are layer 5. |
 
 ## Discrepancies / backlog
 
