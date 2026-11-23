@@ -213,7 +213,8 @@ function Invoke-ReleasePublishCheck {
         try {
             Invoke-DotNet -Arguments @(
                 "publish", "./src/Web/FlowOS.Web/FlowOS.Web.csproj",
-                "-c", "Release", "-o", $publishDir, "--nologo", "-v", "minimal")
+                "-c", "Release", "-r", "linux-x64", "--self-contained", "false",
+                "-o", $publishDir, "--nologo", "-v", "minimal")
 
             # The Containerfile's own `test -f` assert, kept verbatim in meaning: a publish that exits
             # 0 without writing the Blazor bundle produces an image that serves no app, and the exit
