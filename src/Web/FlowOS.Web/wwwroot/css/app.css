@@ -2488,8 +2488,8 @@ html.flow-reconnecting::after {
     margin: 0 0 20px;
 }
 
-/* #9483 (boards DeskWizard…) — a wizard's foot from 1024 px takes the FORM's column of the three-zone grid (FlowWizardShell.razor.css), under the form and not under the page; the keys are its own (`.fpa` belongs to FlowPanelActions, hence here). */
-@media (min-width: 1024px) {
+/* #9483 (boards DeskWizard…) — a wizard's foot in the wide frame (D52-X18: a content width of 1164 px, one column below it) takes the FORM's column of the three-zone grid (FlowWizardShell.razor.css), under the form and not under the page; the keys are its own (`.fpa` belongs to FlowPanelActions, hence here). */
+@container wizhost (min-width: 1164px) {
     .flow-create-view.wiz > .fpa {
         grid-column: 2;
         grid-row: 4;
@@ -2500,8 +2500,8 @@ html.flow-reconnecting::after {
     }
 }
 
-/* D52-K1 / D52-L5 (#9636, boards DeskEditOverview, DeskRentRequest, DeskWizard): from 1024 px the foot of a create/edit form or wizard puts the keys on the EDGES of the form column — back/cancel (first) at the left edge, the main key (last) at the right edge, a secondary key between them — not on equal cells centred in it. Below 1024 the foot keeps ActionRow's equal cells (768–1023) and the dock. */
-@media (min-width: 1024px) {
+/* D52-K1 / D52-L5 (#9636, boards DeskEditOverview, DeskRentRequest, DeskWizard): in the wide frame (D52-X18: a content width of 1164 px) the foot of a create/edit form or wizard puts the keys on the EDGES of the form column — back/cancel (first) at the left edge, the main key (last) at the right edge, a secondary key between them — not on equal cells centred in it. Below 1024 the foot keeps ActionRow's equal cells (768–1023) and the dock. */
+@container wizhost (min-width: 1164px) {
     .flow-create-view > .fpa .ar--foot {
         justify-content: space-between;
     }
@@ -2570,8 +2570,8 @@ html.flow-reconnecting::after {
 
 .flow-create-summary { display: none; }
 
-/* D52-L5 / page-canon §2 (owner 2026-11-04, #9605): a create or edit form on a wide screen is never a narrow centred column. From 1024 px the form takes the list column — 760 px from the rail, left-aligned — and its foot sits under that column. A form with a live summary card is a wizard (`.wiz`, the three-zone grid above) and keeps its own geometry; a form without one — «Новий абонемент», «Новий вид абонемента», «Нова сторінка», the schedule import — has the column and the foot and nothing at its right (the Summary slot stays empty, owner ruling). */
-@media (min-width: 1024px) {
+/* D52-L5 / page-canon §2 (owner 2026-11-04, #9605): a create or edit form on a wide screen is never a narrow centred column. D52-X18 (#11275, owner 23.11): from 768 to 1279 px a page without a feed is ONE centred column of up to 640 px; from a content width of 1164 px (a 1280 px window less the rail and its gap, 116 px; a desktop browser with a 15 px classic scrollbar reaches it 15 px later) the form takes the list column — 760 px from the rail, left-aligned — and its foot sits under that column. A form with a live summary card is a wizard (`.wiz`, the three-zone grid above) and keeps its own geometry; a form without one — «Новий абонемент», «Новий вид абонемента», «Нова сторінка», the schedule import — has the column and the foot and nothing at its right (the Summary slot stays empty, owner ruling). */
+@container wizhost (min-width: 1164px) {
     .flow-create-view:not(.wiz) .flow-create-head {
         max-width: 800px;
         margin: 0;

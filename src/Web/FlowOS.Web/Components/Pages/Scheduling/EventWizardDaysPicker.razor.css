@@ -60,8 +60,8 @@
 /* The dark boards (EventWhenDaysDark): the chosen tint is the take green over the dark paper, not the light plaque; the ink is the theme's own --take-ink. */
 [data-theme="dark"] .wzdy-pill--on, [data-theme="dark"] .wzdy-chip--on, [data-theme="dark"] .wzdy-cell--on { background: color-mix(in srgb, var(--take) 22%, transparent); color: var(--take-ink); }
 
-/* From 1024 (DeskEventWhenDays): two months side by side at 34 px circles, and the paging arrows move out of the way into the header's row. */
-@media (min-width: 1024px) {
+/* From the wide frame of the wizard (DeskEventWhenDays; D52-X18: a content width of 1164 px, as FlowWizardShell): two months side by side at 34 px circles, and the paging arrows move out of the way into the header's row. */
+@container wizhost (min-width: 1164px) {
     .wzdy-month { flex: 0 0 290px; }
     .wzdy-month--second { display: block; }
     .wzdy-cellbox { height: 38px; }
