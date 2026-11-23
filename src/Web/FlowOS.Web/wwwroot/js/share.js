@@ -13,21 +13,46 @@ export async function shareOrCopy(url, title) {
         }
     }
 
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(url);
-        return 'copied';
-    }
+    // The click reaches the browser through the Blazor Server round trip, so Safari may no longer count it as a user gesture and refuse the write. A refusal is a result, never an exception:
+    // an exception escaping a JS-interop call drops the circuit (prod S2, 2026-11-23, #11285).
+    if (!(navigator.clipboard && navigator.clipboard.writeText) && !document.execCommand) return 'unsupported';
 
-    return 'unsupported';
+    return (await writeToClipboard(url)) ? 'copied' : 'failed';
 }
 
 // #7249 — copy only, never the native share sheet: for text the person is about to paste somewhere
 // (the booking widget's code), a share sheet is the wrong tool. Returns whether the copy happened.
 export async function copyText(text) {
+    return writeToClipboard(text);
+}
+
+async function writeToClipboard(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-        return true;
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch {
+            // Refused (no user activation left, no permission): try the legacy copy before giving up.
+        }
     }
 
-    return false;
+    return legacyCopy(text);
+}
+
+// A selection copy inside the page works in the cases where the async clipboard API is refused; it too may be refused, and then the answer is false.
+function legacyCopy(text) {
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.setAttribute('readonly', '');
+    field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.appendChild(field);
+    try {
+        field.select();
+        field.setSelectionRange(0, text.length);
+        return document.execCommand('copy') === true;
+    } catch {
+        return false;
+    } finally {
+        field.remove();
+    }
 }
