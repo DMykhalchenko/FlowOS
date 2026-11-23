@@ -4675,6 +4675,62 @@ public sealed class PaymentApplicationTests
             new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()),
             NullLogger<ReconcileMonobankInvoicesHandler>.Instance);
 
+    // D52-X17 / #11261 — «Зарахувати»: a payment that arrived after the grace lapsed is kept. The payee only; a replay is silent; the failed attempt of the same order leaves the window list.
+    private static async Task<Payment> ALateSettledMonobankPaymentAsync(IPaymentRepository repo, IOrderRepository orders, string orderRef)
+    {
+        var payment = await APendingMonobankInvoiceAsync(repo, orders, orderRef);
+        var now = new DateTimeOffset(2026, 11, 19, 10, 26, 0, TimeSpan.Zero);
+        payment.MarkFailedByMonobank("mono.decline", "{}", now);
+        payment.LapseAfterFailure(now);
+        payment.MarkCompletedByMonobankAfterFailure("{}", now);
+        Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
+        return payment;
+    }
+
+    [Fact]
+    public async Task CreditLateSettlement_KeepsThePayment_ForItsPayee_AndAReplayIsSilent()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await ALateSettledMonobankPaymentAsync(repo, orders, "mono-credit");
+        var handler = new CreditLateSettlementHandler(repo, orders);
+
+        await handler.HandleAsync(new CreditLateSettlementCommand(Tenant, ConnectionOwner.Studio(Tenant), payment.Id), CancellationToken.None);
+        await handler.HandleAsync(new CreditLateSettlementCommand(Tenant, ConnectionOwner.Studio(Tenant), payment.Id), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+        Assert.NotNull(payment.CreditedAt);
+        Assert.Single(payment.DomainEvents.OfType<LateSettlementCredited>());
+    }
+
+    [Fact]
+    public async Task CreditLateSettlement_IsRefused_ForAnotherParty_AndLeavesThePaymentOwed()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await ALateSettledMonobankPaymentAsync(repo, orders, "mono-credit-other");
+
+        await Assert.ThrowsAnyAsync<Exception>(() => new CreditLateSettlementHandler(repo, orders).HandleAsync(
+            new CreditLateSettlementCommand(Tenant, ConnectionOwner.Studio(TenantId.New()), payment.Id), CancellationToken.None));
+
+        Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
+        Assert.Null(payment.CreditedAt);
+    }
+
+    [Fact]
+    public async Task CreditLateSettlement_LosesConcurrencyRace_ThrowsConcurrentModification()
+    {
+        var repo = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var payment = await ALateSettledMonobankPaymentAsync(repo, orders, "mono-credit-race");
+        repo.NextSaveLosesTheConcurrencyRace = true;
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new CreditLateSettlementHandler(repo, orders).HandleAsync(
+            new CreditLateSettlementCommand(Tenant, ConnectionOwner.Studio(Tenant), payment.Id), CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.ConcurrentModification, ex.Message);
+    }
+
     private static async Task<Payment> APendingMonobankInvoiceAsync(
         IPaymentRepository repo, IOrderRepository orders, string orderRef)
     {

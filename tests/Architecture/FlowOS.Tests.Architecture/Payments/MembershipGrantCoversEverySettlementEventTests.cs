@@ -85,6 +85,11 @@ public sealed class MembershipGrantCoversEverySettlementEventTests
             if (Regex.IsMatch(body, @"Kind is not SettlementKind\.Refund\b"))
                 continue;
 
+            // D52-X17 (#11261) — a transition whose only starting point is RefundOwed relabels money that ALREADY landed (CreditLateSettlement: the host keeps a late payment): the grant was decided when the money arrived,
+            // so this is not a settlement for the grant to follow. Recognised by the aggregate's own guard, not by the method's name.
+            if (Regex.IsMatch(body, @"Status != PaymentStatus\.RefundOwed\b"))
+                continue;
+
             foreach (Match raised in Regex.Matches(body, @"_events\.Add\(new (\w+)\("))
                 events.Add(EventsNamespace + raised.Groups[1].Value);
         }

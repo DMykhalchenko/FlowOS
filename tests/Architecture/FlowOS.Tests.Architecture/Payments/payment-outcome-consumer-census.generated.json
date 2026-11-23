@@ -11,6 +11,26 @@
   ],
   "cells": [
     {
+      "event": "LateSettlementCredited",
+      "subject": "Booking",
+      "status": "justifiedAbsence"
+    },
+    {
+      "event": "LateSettlementCredited",
+      "subject": "MembershipPurchase",
+      "status": "justifiedAbsence"
+    },
+    {
+      "event": "LateSettlementCredited",
+      "subject": "Shop",
+      "status": "justifiedAbsence"
+    },
+    {
+      "event": "LateSettlementCredited",
+      "subject": "WalkIn",
+      "status": "justifiedAbsence"
+    },
+    {
       "event": "LiqPayPaymentSettledAfterFailure",
       "subject": "Booking",
       "status": "justifiedAbsence",

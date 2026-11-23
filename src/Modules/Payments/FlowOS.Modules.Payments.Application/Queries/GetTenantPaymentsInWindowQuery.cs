@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Queries;
 
@@ -37,8 +38,19 @@ public sealed class GetTenantPaymentsInWindowQueryHandler
             .GetByTenantInWindowAsync(query.TenantId, query.From, query.To, cancellationToken)
             .ConfigureAwait(false);
 
+        // D52-X17 (#11261) — once the host has kept a late payment («Зарахувати»), the failed attempt of the SAME order is history of how it got there, not a failure to read: «Оплата не вдалася» leaves the list and the
+        // payment stands as an ordinary row. Read through the order, since the attempts under it are siblings (ADR-0017); only for the few Failed rows of the window, one read each.
+        var creditedOrders = new HashSet<OrderId>();
+        foreach (var failedOrderId in payments.Where(p => p.Status == PaymentStatus.Failed).Select(p => p.OrderId).Distinct())
+        {
+            var siblings = await _repository.GetByOrderAsync(failedOrderId, query.TenantId, cancellationToken).ConfigureAwait(false);
+            if (siblings.Any(s => s.CreditedAt is not null))
+                creditedOrders.Add(failedOrderId);
+        }
+
         return payments
             .Where(p => p.Kind is not SettlementKind.Refund)
+            .Where(p => !(p.Status == PaymentStatus.Failed && creditedOrders.Contains(p.OrderId)))
             .Select(PaymentDto.From)
             .ToList();
     }
