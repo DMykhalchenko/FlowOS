@@ -239,6 +239,42 @@ public sealed class MembershipGrantOnSettlementHandlerTests
 
     private static StudioTime StudioTime() => new(new ConfigurationBuilder().Build());
 
+    // D52-X17a (#11261, layer 3) — «Зарахувати» of a late payment for a membership purchase: the credit event is a settlement, so the membership is granted — once, and not for a purchase that is still cancelled.
+    private MembershipOnLateSettlementCreditedHandler CreditedHandler(MembershipPurchase purchase, IMembershipRepository memberships) =>
+        new(PurchaseRepository(purchase), memberships, StudioTime(), NullLogger<MembershipOnLateSettlementCreditedHandler>.Instance);
+
+    private OutboxMessage CreditedMessage(MembershipPurchase purchase) =>
+        Message(
+            "FlowOS.Modules.Payments.Domain.Events.LateSettlementCredited",
+            new LateSettlementCredited(_tenant, PaymentId.New(), MembershipPurchaseOrderId.For(purchase.Id.Value), new DateTimeOffset(2026, 11, 19, 10, 30, 0, TimeSpan.Zero)));
+
+    [Fact]
+    public async Task AKeptLatePayment_GrantsTheMembership_OfAPurchaseTheLapseReopened()
+    {
+        var purchase = Purchase();
+        purchase.Cancel("membership_purchase.payment_failed", new DateTimeOffset(2026, 11, 19, 10, 30, 0, TimeSpan.Zero));
+        purchase.ReinstateAfterLateSettlement();
+        var memberships = MembershipRepository();
+
+        await CreditedHandler(purchase, memberships).HandleAsync(CreditedMessage(purchase), CancellationToken.None);
+
+        Assert.Equal(MembershipPurchaseStatus.Completed, purchase.Status);
+        Assert.Equal(Created(memberships).Id, purchase.MembershipId);
+    }
+
+    [Fact]
+    public async Task AKeptLatePayment_GrantsNothing_ForAPurchaseThatIsStillCancelled()
+    {
+        var purchase = Purchase();
+        purchase.Cancel("membership_purchase.payment_failed", new DateTimeOffset(2026, 11, 19, 10, 30, 0, TimeSpan.Zero));
+        var memberships = MembershipRepository();
+
+        await CreditedHandler(purchase, memberships).HandleAsync(CreditedMessage(purchase), CancellationToken.None);
+
+        Assert.Equal(MembershipPurchaseStatus.Cancelled, purchase.Status);
+        await memberships.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
     private static IMembershipRepository MembershipRepository() => Substitute.For<IMembershipRepository>();
 
     /// <summary>The membership the handler actually added — the only way to assert on what it built.</summary>

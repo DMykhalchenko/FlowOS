@@ -305,7 +305,7 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
         if (!IsVoided)
             return;
 
-        if (VoidReason != "booking.cancelled")
+        if (VoidReason is not ("booking.cancelled" or "membership_purchase.payment_failed"))
             throw new InvalidOperationException("payment.order_void_not_reopenable");
 
         VoidedAt = null;

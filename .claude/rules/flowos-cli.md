@@ -7,3 +7,4 @@ Always loaded and small on purpose (the living-always budget of `size_limits.py`
 ## Known gaps
 
 - `git worktree add|remove` flips `core.bare=true` in the shared `.git/config` and every checkout then fails «must be run in a work tree» → no worktrees in the shared clone (`docs/process/pair-mode.md`); set it back with `git config core.bare false` → flowos-ops#2778
+- `issue start` links the branch to the issue; a non-last layer of a stack opened with `pr open --issue N --relates --stack k/n` still CLOSES the issue when it merges (#11261 layer 1, #7673 layer 1) → cut layer branches by hand (`git switch -c`, no `issue start` link) and reopen the issue with a comment after the first merge → flowos-ops#3111
