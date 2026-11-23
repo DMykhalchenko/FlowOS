@@ -8,4 +8,9 @@ public static class ClassConfidentiality
 {
     public static bool IsConfidential(bool disciplineDefault, bool audienceDefault, bool leaderSwitch)
         => disciplineDefault || audienceDefault || leaderSwitch;
+
+    // D52-X10 Q3 — a public surface of a confidential class is one bit, «Є місця» / «Запис закрито», and no number. The seats a producer reports for such a class are the whole capacity while any seat is left and none when the
+    // class is full, so what a view derives from them (capacity − seats = registered) is 0 or everyone, never a count of people.
+    public static int SeatsToShow(bool confidential, int capacity, int seatsLeft)
+        => confidential ? (seatsLeft > 0 ? capacity : 0) : seatsLeft;
 }

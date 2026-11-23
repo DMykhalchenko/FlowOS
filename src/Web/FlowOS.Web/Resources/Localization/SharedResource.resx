@@ -2891,6 +2891,15 @@ Submitted: {SubmittedAt}</value>
   <data name="Wizard.Who.Price" xml:space="preserve">
     <value>Price, ₴</value>
   </data>
+  <data name="Wizard.Who.Confidential" xml:space="preserve">
+    <value>Confidential class</value>
+  </data>
+  <data name="Wizard.Who.ConfidentialSub" xml:space="preserve">
+    <value>Only you see the names. The space sees the count, and there is no counter on the page.</value>
+  </data>
+  <data name="Wizard.Who.ConfidentialLocked" xml:space="preserve">
+    <value>It cannot be switched off: someone has already booked on this promise.</value>
+  </data>
   <data name="Wizard.Who.MinBookings" xml:space="preserve">
     <value>Cancel if too few bookings</value>
   </data>

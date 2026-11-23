@@ -1511,7 +1511,7 @@ else
                 var seriesIds = await ScheduleClient.CreateSlotSeriesDraftAsync(
                     wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, RecurrenceFrequency.Weekly, null, null, wizard.Seats,
                     string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
-                    CancellationToken.None, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: PickedStartsUtc(wizard), minBookings: wizard.MinBookingsForSave);
+                    CancellationToken.None, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: PickedStartsUtc(wizard), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate);
                 await SaveDraftPlaceAsync(wizard, actor, seriesIds);
                 _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
                 return;
@@ -1521,7 +1521,7 @@ else
             var draftId = await ScheduleClient.CreateSlotDraftAsync(
                 wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, wizard.Seats,
                 discipline: string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
-                CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave);
+                CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate);
             await SaveDraftPlaceAsync(wizard, actor, [draftId]);
             await RecordMeetAsync(wizard, meet, draftId);
             meetKept = true;
@@ -1739,14 +1739,14 @@ else
                     createdId = (await ScheduleClient.CreateVenuelessSeriesAsync(
                         teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, RecurrenceFrequency.Weekly, null, null,
                         discipline, online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description,
-                        CancellationToken.None, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave)).FirstOrDefault()?.Id;
+                        CancellationToken.None, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate)).FirstOrDefault()?.Id;
                 }
                 else
                 {
                     createdId = (await ScheduleClient.CreateSlotSeriesAsync(
                         _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, RecurrenceFrequency.Weekly, null, null,
                         hallId, discipline, wizard.InstructorId, priceKopecks, description, coverImageUrl: null,
-                        CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink, explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave)).FirstOrDefault()?.Id;
+                        CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink, explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate)).FirstOrDefault()?.Id;
                 }
             }
             else
@@ -1776,7 +1776,7 @@ else
                         {
                             draftId = await ScheduleClient.CreateSlotDraftAsync(
                                 null, wizard.Title.Trim(), teacher, startUtc, endUtc, wizard.Seats, discipline, hallId: null, instructorId: null,
-                                priceKopecks, description, format, meetingLink, CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave);
+                                priceKopecks, description, format, meetingLink, CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate);
                             await ScheduleClient.PlaceDraftInLeasedHallAsync(teacher, draftId.Value, new TenantId(rentedStudio), rentedHall, CancellationToken.None);
                             await ScheduleClient.OpenOwnSlotAsync(teacher, draftId.Value, CancellationToken.None);
                             createdId = draftId;
@@ -1803,7 +1803,7 @@ else
                         createdId = (await ScheduleClient.CreateVenuelessSlotAsync(
                             teacher, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, discipline,
                             online ? null : wizard.Address.Trim(), geoLocation: null, priceKopecks, description, CancellationToken.None,
-                            eventType: eventType, byInvitation: false, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave)).Id;
+                            eventType: eventType, byInvitation: false, format: format, meetingLink: meetingLink, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate)).Id;
                     }
                 }
                 else
@@ -1812,7 +1812,7 @@ else
                         _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, discipline,
                         wizard.InstructorId, priceKopecks, description, coverImageUrl: null, CancellationToken.None,
                         eventType: eventType, openForBooking: true, createdByActorId: actor, byInvitation: false,
-                        format: format, meetingLink: meetingLink, minBookings: wizard.MinBookingsForSave)).Id;
+                        format: format, meetingLink: meetingLink, minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate)).Id;
                 }
             }
 

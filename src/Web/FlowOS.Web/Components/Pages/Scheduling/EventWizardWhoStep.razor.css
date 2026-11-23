@@ -66,4 +66,5 @@
 .wzo-mb-title { font-size: 16px; color: var(--sumi); }
 .wzo-mb-title--plain { flex: 1 1 0; font-size: 15px; }
 .wzo-mb-sub { font-size: 12px; color: var(--sumi-2); }
+.wzo-mb-title--locked { color: var(--sumi-2); }
 .wzo-mb-note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--sumi-2); }

@@ -309,7 +309,8 @@ else
                             }
                             @if (row.FreeSeats is { } seats)
                             {
-                                <span class="cc-seats @(seats == 0 ? "cc-seats--full" : null)">@(seats > 0 ? _text!.Count("Catalogue.Seats", seats) : Localizer["Catalogue.Full"].Value)</span>
+                                @* #7673 (D52-X10 Q3): a confidential class is listed with one bit, «Є місця» or «Запис закрито», never a number of seats. *@
+                                <span class="cc-seats @(seats == 0 ? "cc-seats--full" : null)">@(row.Confidential ? Localizer[seats > 0 ? "Public.SeatsBitOpen" : "Public.SeatsBitFull"].Value : seats > 0 ? _text!.Count("Catalogue.Seats", seats) : Localizer["Catalogue.Full"].Value)</span>
                             }
                         </span>
                         <span class="cc-book" aria-hidden="true">@Localizer["Catalogue.Book"]</span>

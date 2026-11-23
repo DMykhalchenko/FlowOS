@@ -94,4 +94,14 @@ public sealed class ConfidentialClassTests
     [InlineData(true, true, true, true)]
     public void IsConfidential_IsTheOrOfTheThreeInputs(bool discipline, bool audience, bool leaderSwitch, bool expected)
         => Assert.Equal(expected, ClassConfidentiality.IsConfidential(discipline, audience, leaderSwitch));
+
+    // D52-X10 Q3 — what a public surface may say: for a confidential class the seats are the whole capacity while any is left and none when full, so «capacity − seats» is 0 or everyone, never a count.
+    [Theory]
+    [InlineData(true, 10, 7, 10)]
+    [InlineData(true, 10, 1, 10)]
+    [InlineData(true, 10, 0, 0)]
+    [InlineData(false, 10, 7, 7)]
+    [InlineData(false, 10, 0, 0)]
+    public void SeatsToShow_CollapsesAConfidentialClassToOneBit(bool confidential, int capacity, int left, int expected)
+        => Assert.Equal(expected, ClassConfidentiality.SeatsToShow(confidential, capacity, left));
 }

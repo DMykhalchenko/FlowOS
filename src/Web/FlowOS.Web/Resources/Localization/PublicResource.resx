@@ -5245,6 +5245,9 @@ Your feedback no. {1}</value>
   <data name="Detail.FactPrice" xml:space="preserve">
     <value>Price</value>
   </data>
+  <data name="Detail.FactSeats" xml:space="preserve">
+    <value>Seats</value>
+  </data>
   <data name="Detail.FactEnrolled" xml:space="preserve">
     <value>Enrolled</value>
   </data>
@@ -6020,6 +6023,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="EventFollower.Seats" xml:space="preserve">
     <value>Seats</value>
+  </data>
+  <data name="Public.SeatsBitOpen" xml:space="preserve">
+    <value>Seats available</value>
+  </data>
+  <data name="Public.SeatsBitFull" xml:space="preserve">
+    <value>Booking closed</value>
   </data>
   <data name="EventFollower.HasSpots" xml:space="preserve">
     <value>There is room</value>

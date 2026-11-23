@@ -94,7 +94,8 @@
     {
         var parts = new List<string>(2);
         if (!string.IsNullOrWhiteSpace(slot.InstructorName)) parts.Add(slot.InstructorName);
-        if (slot.Available <= FewPlacesAtMost)
+        // #7673 (D52-X10 Q3): a confidential class never says how many seats are left.
+        if (!slot.Confidential && slot.Available <= FewPlacesAtMost)
             parts.Add(ProfileMetaFormatter.Plural(Localizer, "ProfileSocial.HallCapacity", slot.Available));
         return parts.Count == 0 ? null : string.Join(" · ", parts);
     }

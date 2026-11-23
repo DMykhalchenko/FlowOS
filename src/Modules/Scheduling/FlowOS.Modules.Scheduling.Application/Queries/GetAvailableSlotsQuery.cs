@@ -53,13 +53,14 @@ public sealed class GetAvailableSlotsHandler
             if (available > 0)
                 result.Add(new AvailableSlotDto(
                     slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc,
-                    slot.Capacity ?? 0, available, InstructorName(slot.InstructorId, namesById),
+                    slot.Capacity ?? 0, ClassConfidentiality.SeatsToShow(slot.Confidential, slot.Capacity ?? 0, available), InstructorName(slot.InstructorId, namesById),
                     ImageUrl(slot.CoverImageUrl, slot.HallId?.Value, photoUrlsByHallId),
                     slot.PriceKopecks,
                     slot.Owner.Kind == SlotOwnerKind.Practitioner ? slot.Owner.Id : null,
                     slot.EventType.ToString(),
                     slot.InstructorId?.Value,
-                    slot.Format.ToString()));
+                    slot.Format.ToString(),
+                    Confidential: slot.Confidential));
         }
 
         return result;
@@ -131,4 +132,7 @@ public sealed record AvailableSlotDto(
     // the face (the photo is the PERSON's, FlowOSUser.AvatarRef, which Scheduling cannot read). Null = no instructor.
     Guid? InstructorId = null,
     // #7178 / DEC-163 — "InPerson" | "Online", so the studio-home card says «Онлайн». Never the meeting link.
-    string Format = "InPerson");
+    string Format = "InPerson",
+    // #7673 (D49-D12, D52-X10 Q3) — a confidential class on a public surface is one bit, «Є місця» / «Запис закрито», and no counter. The producer has already collapsed the count (it reports the whole capacity as free
+    // while the class is open), so a view that forgets this flag still shows no registered number; the flag lets a view draw the bit instead of a number of seats.
+    bool Confidential = false);

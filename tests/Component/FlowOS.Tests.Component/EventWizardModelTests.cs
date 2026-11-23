@@ -1293,4 +1293,31 @@ public sealed class EventWizardModelTests
 
         Assert.Null(model.ZoomPicked);
     }
+
+    // #7673 — the switch is the personal class's: a studio's class never carries it, and once a confidential class has a booking the form holds it locked (the handler is the authority).
+    [Fact]
+    public void Confidential_IsSentOnlyForAPersonalClass()
+    {
+        var model = EventWizardModel.CreateDefault(new DateTime(2026, 10, 14, 17, 25, 0));
+        model.Confidential = true;
+
+        Assert.False(model.ConfidentialForCreate);
+        Assert.Null(model.ConfidentialForEdit);
+
+        model.SetOrganiser(EventOrganiser.Self);
+
+        Assert.True(model.ConfidentialForCreate);
+        Assert.True(model.ConfidentialForEdit);
+    }
+
+    [Fact]
+    public void Confidential_StaysLockedOnceAnEditedClassHasBookings()
+    {
+        var slot = new SlotEditDto(
+            Guid.NewGuid(), "Група", new DateTimeOffset(2030, 1, 7, 10, 0, 0, TimeSpan.Zero), new DateTimeOffset(2030, 1, 7, 11, 0, 0, TimeSpan.Zero), 10, null, "Yin", null, "BookingOpen",
+            Confidential: true);
+
+        Assert.False(EventWizardModel.FromSlot(slot, new DateTime(2030, 1, 7, 10, 0, 0), null, bookedCount: 0).ConfidentialLocked);
+        Assert.True(EventWizardModel.FromSlot(slot, new DateTime(2030, 1, 7, 10, 0, 0), null, bookedCount: 1).ConfidentialLocked);
+    }
 }
