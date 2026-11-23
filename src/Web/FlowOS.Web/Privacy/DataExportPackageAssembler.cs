@@ -11,6 +11,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Privacy;
 using FlowOS.Modules.Conversations.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Relationships.Application.Queries;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Web.Privacy;
@@ -55,6 +56,8 @@ public sealed class DataExportPackageAssembler
     // record is written when the client is created and the note changes afterwards, so it could never be current.
     private const string ClientNotesEntry = "crm.client_notes.json";
     private const string MarketingConsentsEntry = "crm.marketing_consents.json";
+    // #7673 (R8, F11) — the profile the person keeps as a student: the disciplines they declared and the city. Read directly, because the profile changes after it was created and nothing described it to the projection.
+    private const string StudentProfileEntry = "relationships.student_profile.json";
     private const int SchemaVersion = 1;
 
     // Indented and NOT \u-escaped. The default encoder escapes every non-ASCII character, so a Ukrainian
@@ -73,6 +76,7 @@ public sealed class DataExportPackageAssembler
     private readonly ExportConversationsHandler _conversations;
     private readonly ExportClientNotesHandler _clientNotes;
     private readonly ExportMarketingConsentsHandler _marketingConsents;
+    private readonly ExportStudentProfileHandler _studentProfile;
     private readonly IAccountProfileSource _account;
     private readonly TimeProvider _clock;
 
@@ -82,6 +86,7 @@ public sealed class DataExportPackageAssembler
         ExportConversationsHandler conversations,
         ExportClientNotesHandler clientNotes,
         ExportMarketingConsentsHandler marketingConsents,
+        ExportStudentProfileHandler studentProfile,
         IAccountProfileSource account,
         TimeProvider clock)
     {
@@ -90,6 +95,7 @@ public sealed class DataExportPackageAssembler
         _conversations = conversations;
         _clientNotes = clientNotes;
         _marketingConsents = marketingConsents;
+        _studentProfile = studentProfile;
         _account = account;
         _clock = clock;
     }
@@ -122,6 +128,10 @@ public sealed class DataExportPackageAssembler
 
         var marketingConsents = await _marketingConsents
             .HandleAsync(new ExportMarketingConsentsQuery(actorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        var studentProfile = await _studentProfile
+            .HandleAsync(new ExportStudentProfileQuery(actorId), cancellationToken)
             .ConfigureAwait(false);
 
         // #4698 — read directly, like the trust history above and for the same reason: Identity raises no
@@ -165,6 +175,22 @@ public sealed class DataExportPackageAssembler
                 Write(archive, MarketingConsentsEntry, JsonSerializer.Serialize(
                     marketingConsents.Select(m => new { space_id = m.TenantId.Value, client_id = m.ClientId.Value, given_at = m.GivenAtUtc, version = m.Version, channel = m.Channel.ToString() }), Json));
                 sections.Add(new SectionManifest("crm.marketing_consents", marketingConsents.Count));
+            }
+
+            if (studentProfile is not null)
+            {
+                Write(archive, StudentProfileEntry, JsonSerializer.Serialize(new
+                {
+                    display_name = studentProfile.DisplayName,
+                    disciplines = studentProfile.DisciplinePreferences,
+                    city = studentProfile.City,
+                    share_contact_phone_with_teachers = studentProfile.ShareContactPhone,
+                    share_contact_email_with_teachers = studentProfile.ShareContactEmail,
+                    share_contact_phone_with_spaces = studentProfile.ShareContactPhoneWithSpaces,
+                    share_contact_email_with_spaces = studentProfile.ShareContactEmailWithSpaces,
+                    created_at = studentProfile.CreatedAtUtc,
+                }, Json));
+                sections.Add(new SectionManifest("relationships.student_profile", 1));
             }
 
             if (trustHistory is not null)

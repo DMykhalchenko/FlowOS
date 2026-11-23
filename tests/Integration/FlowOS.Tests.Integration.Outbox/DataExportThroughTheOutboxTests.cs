@@ -23,6 +23,7 @@ using FlowOS.Modules.Platform.Infrastructure.Audit;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Privacy;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Tests.TestKit;
 using FlowOS.Web.Privacy;
@@ -167,7 +168,7 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
                 .AddInMemoryCollection(new Dictionary<string, string?> { ["Account:BaseUrl"] = baseUrl })
                 .Build(),
             new DataExportPackageAssembler(
-                log, new ExportTrustHistoryHandler(new NoTrustLedger()), NoConversations(), NoClientNotes(), NoMarketingConsents(), _accountProfile, TimeProvider.System),
+                log, new ExportTrustHistoryHandler(new NoTrustLedger()), NoConversations(), NoClientNotes(), NoMarketingConsents(), NoStudentProfile(), _accountProfile, TimeProvider.System),
             new RecordingStore(_archives, () => _storeRefuses),
             new DataExportPackageRepository(db),
             new BuildDataExportPackageHandler(new DataExportPackageRepository(db), new RecordingStore(_archives, () => false)),
@@ -187,6 +188,8 @@ public sealed class DataExportThroughTheOutboxTests : IAsyncLifetime
     // #7465 — the export reads CRM's private notes too; this world holds none.
     private ExportClientNotesHandler NoClientNotes() => new(new ClientRepository(
         new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>().UseNpgsql(_connectionString).Options)));
+
+    private static ExportStudentProfileHandler NoStudentProfile() => new(new StudentProfileRepositoryDouble());
 
     private ExportMarketingConsentsHandler NoMarketingConsents() => new(new ClientRepository(
         new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>().UseNpgsql(_connectionString).Options)));

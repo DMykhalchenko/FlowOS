@@ -126,6 +126,21 @@ public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
         AddDomainEvent(new StudentDisciplinePreferencesSet(ActorId, Id, DisciplinePreferences, DateTimeOffset.UtcNow));
     }
 
+    // #7673 (R8, F11) — the person's account was erased: the profile stays as a row (the edges and the offers that point at its id keep their shape) and stops describing them. The name reads as the erased
+    // account, the declared disciplines (and, once the audiences are unlocked, the audiences) and the city go, and nothing is shared with anyone. Idempotent — the outbox delivers at least once.
+    public const string ErasedDisplayName = "Видалений обліковий запис";
+
+    public void Erase()
+    {
+        DisplayName = ErasedDisplayName;
+        DisciplinePreferences = [];
+        Location = null;
+        ShareContactPhone = false;
+        ShareContactEmail = false;
+        ShareContactPhoneWithSpaces = false;
+        ShareContactEmailWithSpaces = false;
+    }
+
     public void SetLocation(Location location)
     {
         Location = location;
