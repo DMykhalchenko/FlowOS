@@ -350,6 +350,10 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTimeOffset?>("CreditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("credited_at");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(512)

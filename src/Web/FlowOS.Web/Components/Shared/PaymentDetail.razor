@@ -269,6 +269,9 @@
     // leave the feed: it stays visible in the settled history, now carrying the refunded record.
     [Parameter] public EventCallback OnSettled { get; set; }
 
+    /// <summary>D52-X17 — the host kept a late payment («Зарахувати»); the owner reloads its row. Where the owner names none, <see cref="OnSettled"/> stands for it.</summary>
+    [Parameter] public EventCallback OnCredited { get; set; }
+
     // Invoked when the sheet is dismissed (§4d). Defaults to a no-op so a bare PaymentDetail still renders.
     [Parameter] public EventCallback OnClose { get; set; }
 
@@ -456,6 +459,13 @@
             // moment the sheet opens and only disables while the call is in flight.
             keys.Add(new DockKey(AdminLocalizer["Payments.Settle"].Value, "check", EventCallback.Factory.Create(this, SettleAsync), DockKeyKind.Primary,
                 Enabled: !_busy));
+
+            // D52-X17 (#11261, boards PaymentLateAfterFailure, DeskPaymentLateAfterFailure): a payment that arrived after a refusal is kept («Зарахувати», cell 3) or returned («Повернути», cell 1).
+            if (Payment.Payment.RefundReason == FlowOS.Modules.Payments.Domain.Aggregates.RefundOwedReason.LateSettlementAfterFailure)
+            {
+                keys.Add(new DockKey(AdminLocalizer["Payments.CreditLate.Key"].Value, "check", EventCallback.Factory.Create(this, CreditAsync), DockKeyKind.Primary,
+                    Enabled: !_busy));
+            }
         }
 
         _dockToken = Dock.Enter(new DockContext(
@@ -509,6 +519,39 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Accepting payment {PaymentId} failed", Payment.Payment.Id);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // D52-X17 (#11261) — «Зарахувати»: the payment is kept as paid. The page that owns this sheet reloads its row through OnCredited (OnSettled where it names none).
+    private async Task CreditAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await PaymentClient.CreditLateSettlementAsync(TenantId, Payment.Payment.Id, CancellationToken.None);
+            _busy = false;
+            await (OnCredited.HasDelegate ? OnCredited : OnSettled).InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Crediting late payment {PaymentId} failed", Payment.Payment.Id);
             _notice = Shared["Common.UnexpectedError"];
         }
 

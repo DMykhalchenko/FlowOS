@@ -69,6 +69,10 @@ public sealed class BookingPaymentOutcomeCoverageTests
 
         // #5886 — the LiqPay mirror of the entry directly above (same reasoning, other rail).
         ["LiqPayPaymentSettledAfterFailure"] = "#5886 — read directly off Payment, same RefundOwed read path",
+
+        // D52-X17 (#11261) — «Зарахувати»: the host keeps a late payment that was already settled and owed back. The row leaves RefundOwed for Completed; the booking is checked live by the orchestration that calls it (HostPaymentClient)
+        // and is untouched, and nothing is settled a second time, so no consumer of a first-time settlement may run.
+        ["LateSettlementCredited"] = "D52-X17 — the host keeps money already settled; the booking is checked live by the caller and untouched",
     };
 
     /// <summary>
@@ -111,11 +115,11 @@ public sealed class BookingPaymentOutcomeCoverageTests
     // found no registrations) would let the assertion above pass vacuously and keep passing through the
     // very defect it exists for — same discipline as every sibling guard in this namespace.
     [Fact]
-    public void TheParse_FindsAllSixteenKnownTerminalTransitions()
+    public void TheParse_FindsAllSeventeenKnownTerminalTransitions()
     {
         var events = TerminalOutcomeEvents();
 
-        Assert.Equal(16, events.Count);
+        Assert.Equal(17, events.Count);
         Assert.Contains(EventsNamespace + "PaymentExpired", events.Keys);
         Assert.Contains(EventsNamespace + "PaymentAbandonmentLapsed", events.Keys);
         Assert.Contains(EventsNamespace + "PaymentCompleted", events.Keys);

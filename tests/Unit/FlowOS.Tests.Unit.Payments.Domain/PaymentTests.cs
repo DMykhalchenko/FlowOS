@@ -336,6 +336,59 @@ public sealed class PaymentTests
         Assert.Equal("payment.refund_requires_completed", ex.Message);
     }
 
+    // D52-X17 / #11261 — «Зарахувати»: the host keeps a payment that arrived after a refusal. RefundOwed (for exactly that reason) becomes Completed, the owed-back marks leave, one event says so, and a replay is silent.
+    private static Payment LateSettled()
+    {
+        var p = Pending();
+        p.AttachMonobankInvoice(new MonobankInvoiceId("inv_credit"), "https://pay.monobank.ua/inv_credit", Now);
+        p.MarkFailedByMonobank("mono.decline", "{}", Now);
+        p.LapseAfterFailure(Now);
+        p.MarkCompletedByMonobankAfterFailure("{}", Now);
+        p.ClearDomainEvents();
+        return p;
+    }
+
+    [Fact]
+    public void CreditLateSettlement_MovesTheRowToCompleted_AndClearsTheOwedBackMarks()
+    {
+        var p = LateSettled();
+
+        p.CreditLateSettlement(Now.AddHours(1));
+
+        Assert.Equal(PaymentStatus.Completed, p.Status);
+        Assert.Null(p.RefundReason);
+        Assert.Null(p.RefundOwedAt);
+        Assert.Equal(Now.AddHours(1), p.CreditedAt);
+        Assert.Single(p.DomainEvents.OfType<LateSettlementCredited>());
+        Assert.Empty(p.DomainEvents.OfType<MonobankPaymentCompleted>());
+    }
+
+    [Fact]
+    public void CreditLateSettlement_OnAnAlreadyCreditedRow_IsSilent()
+    {
+        var p = LateSettled();
+        p.CreditLateSettlement(Now);
+        p.ClearDomainEvents();
+
+        p.CreditLateSettlement(Now.AddHours(1));
+
+        Assert.Equal(Now, p.CreditedAt);
+        Assert.Empty(p.DomainEvents);
+    }
+
+    [Fact]
+    public void CreditLateSettlement_RefusesARowThatIsNotOwedBackForALateSettlement()
+    {
+        var pending = Pending();
+        Assert.Equal("payment.credit_requires_late_settlement", Assert.Throws<InvalidOperationException>(() => pending.CreditLateSettlement(Now)).Message);
+
+        var ordinaryRefundOwed = Pending();
+        ordinaryRefundOwed.MarkCompleted("{}", Now);
+        ordinaryRefundOwed.MarkRefundOwed(RefundOwedReason.BookingCancelled, Now);
+        Assert.Equal("payment.credit_requires_late_settlement", Assert.Throws<InvalidOperationException>(() => ordinaryRefundOwed.CreditLateSettlement(Now)).Message);
+        Assert.Equal(PaymentStatus.RefundOwed, ordinaryRefundOwed.Status);
+    }
+
     [Fact]
     public void MarkCompletedByMonobankAfterFailure_FromPending_IsANoOp()
     {

@@ -78,6 +78,7 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<GetPendingPaymentsForHostQueryHandler>();
         services.AddScoped<AcceptPaymentHandler>();
         services.AddScoped<RefundPaymentHandler>();
+        services.AddScoped<CreditLateSettlementHandler>();
         services.AddScoped<RecordRefundHandler>();
         services.AddScoped<MarkMergeDuplicateRefundOwedHandler>();
         // DEC-069-A (#3419) — LiqPay-only v1 behind the IRefundProvider seam (ruling #3). #5054 made the

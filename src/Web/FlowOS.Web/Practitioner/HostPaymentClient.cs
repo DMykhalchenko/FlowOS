@@ -184,6 +184,10 @@ public interface IHostPaymentClient
     // spec) — it exists for support tooling and is exercised directly at the application layer.
     Task RefundManuallyAsync(Guid tenantId, Guid paymentId, string reason, string actorId, string providerTransactionReference, CancellationToken cancellationToken);
 
+    // D52-X17 / #11261 — the host's «Зарахувати» of a payment that arrived after a refusal (RefundOwed, LateSettlementAfterFailure): the payment is kept as paid. Refusals bubble as InvalidOperationException with a payment.* code:
+    // the order's booking is already off the roster, or the order is not a class booking (a membership, a shop order and a walk-in stay «Повернути» only — owner, D52-X17a). Default refuses so a fake that is never asked needs no stub.
+    Task CreditLateSettlementAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     // #3419 — the host-facing "Повернути" action: calls the real IRefundProvider. Returns the outcome so
     // the caller can distinguish confirmed-success (row is now Refunded), confirmed-rejection, and the
     // ambiguous case (row stays RefundOwed, retry or the reconciliation worker resolves it later).
@@ -512,6 +516,35 @@ public sealed class HostPaymentClient : IHostPaymentClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<AcceptPaymentHandler>();
         await handler.HandleAsync(new AcceptPaymentCommand(new TenantId(tenantId), ConnectionOwner.Studio(new TenantId(tenantId)), new PaymentId(paymentId), method), cancellationToken).ConfigureAwait(false);
+    }
+
+    // Layer 1 of #11261 credits a payment whose booking is still on the roster (a class that has begun is never cancelled by the lapse, #5566, so the booking of the 19.11 incident is). A booking the lapse already cancelled
+    // and an order it voided need the booking and the order given back — layer 2; until then the answer is a typed refusal and the host keeps «Повернути».
+    public async Task CreditLateSettlementAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var tenant = new TenantId(tenantId);
+
+        var payment = await sp.GetRequiredService<IPaymentRepository>().FindAsync(new PaymentId(paymentId), tenant, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("payment.not_found");
+        var order = await sp.GetRequiredService<IOrderRepository>().FindAsync(payment.OrderId, tenant, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.OrderNotFoundForRefund);
+
+        // A replay on an already credited row is not asked about its booking again.
+        if (payment.CreditedAt is null)
+        {
+            if (!BookingPaymentOrderId.TryParseBookingId(order.CurrentSubjectRef, out var bookingId))
+                throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.CreditNotSupportedForSubject);
+
+            var booking = await sp.GetRequiredService<FlowOS.Modules.Booking.Application.Queries.IBookingRepository>()
+                .FindAsync(new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(bookingId), tenant, cancellationToken).ConfigureAwait(false);
+            if (booking is null || booking.Status != FlowOS.Modules.Booking.Domain.Entities.BookingStatus.Confirmed || order.IsVoided)
+                throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.CreditNeedsLiveBooking);
+        }
+
+        await sp.GetRequiredService<CreditLateSettlementHandler>()
+            .HandleAsync(new CreditLateSettlementCommand(tenant, ConnectionOwner.Studio(tenant), new PaymentId(paymentId)), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task RefundManuallyAsync(Guid tenantId, Guid paymentId, string reason, string actorId,
