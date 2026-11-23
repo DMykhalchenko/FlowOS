@@ -1,5 +1,5 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* UnconfirmedRefundSheet — «Повернення не підтверджено» (boards RefundUnconfirmed, DeskRefundUnconfirmed, #10937 layer 7, owner 22.11). LiqPay could not confirm the refund for the configured time (24 h by
+@* UnconfirmedRefundSheet — «Повернення не підтверджено» (boards RefundUnconfirmed, DeskRefundUnconfirmed, #10937 layer 7, owner 22.11). The provider of the payment (LiqPay or monobank) could not confirm the refund for the configured time (24 h by
    default), so the sweep stopped asking and the host looks in the LiqPay cabinet and chooses with two round keys of the sheet's own dock (D52-K19, cells 1 and 3): «Не пройшло» fails the attempt and the
    payment is «Потрібно повернути» again; «Повернення пройшло» records the refund as made. No reason is asked; who, when and which key are kept on the attempt. The sheet closes by FlowSheet's own means. *@
 @using FlowOS.BuildingBlocks.Application.Errors
@@ -38,7 +38,7 @@
                 <dd data-testid="unconfirmed-refund-attempt">@AttemptMade</dd>
             </div>
         </dl>
-        <p class="urs-note" data-testid="unconfirmed-refund-note">@NotePrefix<a class="urs-link" href="@CabinetUrl" target="_blank" rel="noopener noreferrer">@AdminLocalizer["Payments.UnconfirmedRefund.NoteLink"]</a>@NoteSuffix</p>
+        <p class="urs-note" data-testid="unconfirmed-refund-note">@NotePrefix<a class="urs-link" href="@CabinetUrl" target="_blank" rel="noopener noreferrer">@AdminLocalizer[IsMonobank ? "Payments.UnconfirmedRefund.NoteLinkMonobank" : "Payments.UnconfirmedRefund.NoteLink"]</a>@NoteSuffix</p>
         @if (_notice is not null)
         {
             <p class="urs-notice" role="alert" data-testid="unconfirmed-refund-notice">@_notice</p>
@@ -49,8 +49,14 @@
 </FlowSheet>
 
 @code {
-    // The front page of the LiqPay cabinet: a payment carries no address of its own there (the data gap named on the board PR), so the link opens the cabinet and the host finds the payment by its reference.
-    private const string CabinetUrl = "https://www.liqpay.ua/";
+    // The front page of the provider's cabinet: a payment carries no address of its own there (the data gap named on the board PR), so the link opens the cabinet and the host finds the payment by its reference.
+    // #11291 — the provider is the attempt's own (boards RefundUnconfirmedMonobank, DeskRefundUnconfirmedMonobank); the monobank address is the public site, a data gap to confirm with the owner.
+    private const string LiqPayCabinetUrl = "https://www.liqpay.ua/";
+    private const string MonobankCabinetUrl = "https://www.monobank.ua/";
+
+    private bool IsMonobank => string.Equals(Attempt.Provider ?? Payment.Provider, nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank), StringComparison.Ordinal);
+
+    private string CabinetUrl => IsMonobank ? MonobankCabinetUrl : LiqPayCabinetUrl;
 
     private bool _busy;
     private string? _notice;
@@ -118,7 +124,7 @@
 
     private string NoteSuffix => NoteParts.Length > 1 ? NoteParts[1] : string.Empty;
 
-    private string[] NoteParts => AdminLocalizer["Payments.UnconfirmedRefund.Note"].Value.Split("{0}", 2);
+    private string[] NoteParts => AdminLocalizer[IsMonobank ? "Payments.UnconfirmedRefund.NoteMonobank" : "Payments.UnconfirmedRefund.Note"].Value.Split("{0}", 2);
 
     private async Task ResolveAsync(bool refundMade)
     {

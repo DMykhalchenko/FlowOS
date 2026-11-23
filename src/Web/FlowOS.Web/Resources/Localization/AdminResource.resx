@@ -2959,6 +2959,9 @@
   <data name="Payments.RefundRejected" xml:space="preserve">
     <value>The payment provider rejected this refund. You can retry it.</value>
   </data>
+  <data name="Payments.RefundRejectedInsufficientFunds" xml:space="preserve">
+    <value>The acquiring balance cannot cover this refund. Wait for the payout to settle or refund by hand.</value>
+  </data>
   <data name="Payments.ClientPlaceholder" xml:space="preserve">
     <value>Client</value>
   </data>
@@ -10284,6 +10287,12 @@
   </data>
   <data name="Payments.UnconfirmedRefund.NoteLink" xml:space="preserve">
     <value>the LiqPay cabinet</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.NoteMonobank" xml:space="preserve">
+    <value>monobank did not confirm the refund. Check in {0}.</value>
+  </data>
+  <data name="Payments.UnconfirmedRefund.NoteLinkMonobank" xml:space="preserve">
+    <value>the monobank cabinet</value>
   </data>
   <data name="Payments.UnconfirmedRefund.KeyMade" xml:space="preserve">
     <value>Refund went through</value>
