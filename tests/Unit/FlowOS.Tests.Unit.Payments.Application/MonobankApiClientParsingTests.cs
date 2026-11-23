@@ -122,4 +122,26 @@ public sealed class MonobankApiClientParsingTests
 
         Assert.Null(await client.CancelInvoiceAsync("p2_9", "ref", 4200, "x-token", CancellationToken.None));
     }
+
+    [Fact]
+    public async Task Cancel_On400WithErrCode1001_IsADefiniteRefusal()
+    {
+        var body = """{"errCode":"1001","errText":"insufficient funds"}""";
+        var client = new MonobankApiClient(new HttpClient(new CannedHandler(HttpStatusCode.BadRequest, body)), NullLogger<MonobankApiClient>.Instance);
+
+        var result = await client.CancelInvoiceAsync("p2_9", "ref", 4200, "x-token", CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal("1001", result.ErrorCode);
+    }
+
+    [Theory]
+    [InlineData("""{"errCode":"1002","errText":"other"}""")]
+    [InlineData("not json")]
+    public async Task Cancel_On400WithAnotherBody_StaysInconclusive(string body)
+    {
+        var client = new MonobankApiClient(new HttpClient(new CannedHandler(HttpStatusCode.BadRequest, body)), NullLogger<MonobankApiClient>.Instance);
+
+        Assert.Null(await client.CancelInvoiceAsync("p2_9", "ref", 4200, "x-token", CancellationToken.None));
+    }
 }

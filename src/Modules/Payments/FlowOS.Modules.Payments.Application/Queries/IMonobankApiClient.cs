@@ -50,8 +50,12 @@ public interface IMonobankApiClient
         string invoiceId, string extRef, long amountKopecks, string merchantToken, CancellationToken cancellationToken);
 }
 
-/// <summary>What POST /api/merchant/invoice/cancel answered. <paramref name="RawBody"/> is the evidence.</summary>
-public sealed record MonobankCancelResult(string Status, string RawBody);
+/// <summary>
+/// What POST /api/merchant/invoice/cancel answered. <paramref name="RawBody"/> is the evidence.
+/// <paramref name="ErrorCode"/> is monobank's <c>errCode</c> of a 400 that names a definite refusal (#11291), null for
+/// an answer that carried a status word.
+/// </summary>
+public sealed record MonobankCancelResult(string Status, string RawBody, string? ErrorCode = null);
 
 /// <summary>
 /// One entry of an invoice's <c>cancelList</c> — a single cancellation against that invoice.
