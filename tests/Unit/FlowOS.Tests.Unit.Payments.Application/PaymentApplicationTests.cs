@@ -991,7 +991,7 @@ public sealed class PaymentApplicationTests
     }
 
     // #10905 (audit H5) — a refused terminal charge was never asked again: AlreadyResolved, no event, no log, no item. A bank that later reports the same operation paid
-    // moved real money, so the charge lands RefundOwed (not Completed over its refusal), exactly as a Monobank success after a failure does.
+    // moved real money, so once the refusal's grace has lapsed the charge lands RefundOwed (not Completed over its refusal), exactly as a Monobank success after a failure does.
     [Fact]
     public async Task ConfirmTerminalCharge_BankReportsPaidAfterARefusal_LandsRefundOwed()
     {
@@ -1000,7 +1000,9 @@ public sealed class PaymentApplicationTests
         var id = await OpenT2PAttemptAsync(payments, connections, "order-t2p-paid-after-refusal");
         await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("rejected", txn: null, internalId: null, responseCode: "05")))
             .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
-        Assert.Equal(PaymentStatus.Failed, (await payments.FindAsync(id, Tenant, CancellationToken.None))!.Status);
+        var refused = (await payments.FindAsync(id, Tenant, CancellationToken.None))!;
+        Assert.Equal(PaymentStatus.Failed, refused.Status);
+        refused.LapseAfterFailure(new DateTimeOffset(2026, 11, 23, 12, 0, 0, TimeSpan.Zero));
 
         var outcome = await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("success")))
             .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
@@ -1009,6 +1011,26 @@ public sealed class PaymentApplicationTests
         var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
         Assert.Equal(PaymentStatus.RefundOwed, payment!.Status);
         Assert.Equal(RefundOwedReason.LateSettlementAfterFailure, payment.RefundReason);
+        Assert.Equal("21255300123", payment.CallbackData);
+    }
+
+    // #11263 — inside the grace window nothing the refusal implied has been undone, so the bank's success completes the charge, as a Monobank success inside the grace does (#10908).
+    [Fact]
+    public async Task ConfirmTerminalCharge_BankReportsPaidInsideTheGrace_Completes()
+    {
+        var payments = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
+        var id = await OpenT2PAttemptAsync(payments, connections, "order-t2p-paid-inside-grace");
+        await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("rejected", txn: null, internalId: null, responseCode: "05")))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        var outcome = await ConfirmHandler(payments, connections, new ScriptedTerminalStatus(Found("success")))
+            .HandleAsync(new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
+
+        Assert.Equal(TerminalChargeOutcome.Completed, outcome);
+        var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
+        Assert.Null(payment.RefundReason);
         Assert.Equal("21255300123", payment.CallbackData);
     }
 

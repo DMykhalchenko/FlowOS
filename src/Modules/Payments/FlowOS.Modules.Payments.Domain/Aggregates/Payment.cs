@@ -591,10 +591,11 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // #10905 (audit H5) — the terminal rail's mirror of MarkCompletedByMonobankAfterFailure, for the same reason: a POS charge the bank
     // reported failed is Failed and its consequences may already have run, then the bank's own status read says the money did move.
     // MarkPosChargeCompleted no-ops on a Failed row (IsSettleable is false), so that success used to vanish with no event, no log, no item.
-    // The money is real and the seat may be sold on, so the row goes to RefundOwed, never to Completed.
+    // The money is real. After the grace lapse the seat may be sold on, so the row goes to RefundOwed; INSIDE the grace window (FailureLapsedAt still null) nothing the refusal implied has been undone, so — as for the monobank
+    // and LiqPay mirrors since #10908 — the success completes the payment through the ordinary path (#11263).
     [ExemptFromMoneyTransitionCoverage(
-        "lands the row in RefundOwed, not Completed/Accepted — money is real but immediately owed back, " +
-        "not a first-time settlement, and it starts from Failed rather than ending an attempt there")]
+        "after the grace lapse lands the row in RefundOwed, not Completed/Accepted — money is real but immediately owed back, " +
+        "not a first-time settlement; inside the grace it completes through MarkPosChargeCompleted, which carries the settlement coverage itself")]
     public void MarkPosChargeCompletedAfterFailure(string bankReference, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(bankReference);
@@ -606,6 +607,13 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
         if (PosOperationToken is null)
             throw new InvalidOperationException("payment.pos_charge_not_initiated");
+
+        if (FailureLapsedAt is null)
+        {
+            ReopenWithinFailureGrace();
+            MarkPosChargeCompleted(bankReference, now);
+            return;
+        }
 
         Status = PaymentStatus.RefundOwed;
         CallbackData = bankReference;
