@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
+using ContactEmail = FlowOS.BuildingBlocks.Domain.Contact.Email;
 
 namespace FlowOS.Modules.CRM.Application.Commands;
 
@@ -55,6 +56,15 @@ public sealed class ConfirmClientImportHandler
                     await _clients.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                     results.Add(ClientImportConfirmRowResult.Success(row.RowNumber, ClientDto.From(existing)));
                     continue;
+                }
+
+                // A repeated import is idempotent (#7485): the review offers «Обʼєднати» for a contact the space already has, so a row that arrives here WITHOUT the merge and with an e-mail the space already holds
+                // (a second press, a second tab, a file read twice) is refused, never created again. The phone has its own guard in CreateClientHandler.
+                if (!string.IsNullOrWhiteSpace(row.Email))
+                {
+                    var email = ContactEmail.TryCreate(row.Email, out var parsed) ? parsed.Value : row.Email.Trim();
+                    if (await _clients.FindByEmailAsync(command.TenantId, email, cancellationToken).ConfigureAwait(false) is not null)
+                        throw new InvalidOperationException(DomainErrorCodes.Crm.ImportEmailExists);
                 }
 
                 var dto = await _create.HandleAsync(
