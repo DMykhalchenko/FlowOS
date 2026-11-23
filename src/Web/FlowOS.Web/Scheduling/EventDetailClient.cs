@@ -781,7 +781,7 @@ public sealed class EventDetailClient : IEventDetailClient
 
         // #7480 — a practitioner's class in this studio's hall is booked by the practitioner's route: no CRM client in this studio and none of
         // its gates (launch, email/phone confirmation, membership, trial, checkout), because the studio does not own the class (§9 Q3).
-        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId))
+        if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential))
             return await RegisterOnActorRouteAsync(sp, slotId, tenantId, actor, detail, attendanceMode, cancellationToken).ConfigureAwait(false);
 
         // #3745 — the launch gate. This path is reachable from /calendar, /me/event/{id}, /me/feed —
@@ -855,6 +855,7 @@ public sealed class EventDetailClient : IEventDetailClient
                     // #4343 — same shape as SlotStartUtc above, the STATUS half of IsBookableAt: this path
                     // asked nothing, so a Cancelled or Draft slot was offered «Записатися» and confirmed.
                     SlotStatusIsBookingOpen: detail.Status == nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen),
+                    SlotIsConfidential: detail.Confidential,
                     MembershipId: membershipId,
                     TrialRequested: trial.TrialApplies,
                     SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(detail.EventType),
@@ -1045,7 +1046,7 @@ public sealed class EventDetailClient : IEventDetailClient
 
         // #7480 / DEC-282 (#8781) — a practitioner's class in this studio's hall is queued for as the person's own actor under the hall's tenant,
         // never as a studio Client: no CRM record is minted for them and the host sees a number (D27-G2). Flag off, it is queued as before.
-        var actorRoute = sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId);
+        var actorRoute = sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential);
 
         // #3745 — the launch gate: joining a waitlist is a commitment the studio makes to a person, the
         // same class of thing #3671/#3672/#3684/#3655 are still not ready to honour before 28.08.

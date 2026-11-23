@@ -69,7 +69,9 @@ public sealed record PublicSlotDetail(
     // #9977, DEC-139 — whether the teacher may be NAMED in this page's structured data: false when the person is hidden from the catalogue (or the hiding projection is not seeded); the name on the card is untouched.
     bool InstructorNameableInMarkup = true,
     // #10148 — when the class was published (ScheduleSlot.BookingOpenedAtUtc); null for a class opened before the field existed. Says Offer.validFrom in the page's Event markup.
-    DateTimeOffset? BookingOpenedAtUtc = null)
+    DateTimeOffset? BookingOpenedAtUtc = null,
+    // #7673 — the leader's confidentiality switch: the Client route of this page refuses a confidential class (R1). Never shown.
+    bool Confidential = false)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 }
@@ -385,7 +387,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.ScheduledRange.StartUtc, slot.ScheduledRange.EndUtc, slot.Capacity ?? 0, available, tenant.Name, tenant.Id, slot.Owner, slot.PriceKopecks, slot.Discipline, imageUrl, slot.Description, instructorName, instructorProfileSlug,
             instructorAvatarUrl, string.IsNullOrEmpty(tenant.LogoRef) ? null : $"/media/{tenant.LogoRef}",
             slot.EventType.ToString(), slot.Format.ToString(), tenant.Accent?.Hex, tenant.Accent?.InkHex, instructorNameable);
-        detail = detail with { BookingOpenedAtUtc = slot.BookingOpenedAtUtc };   // #10148 — Offer.validFrom
+        detail = detail with { BookingOpenedAtUtc = slot.BookingOpenedAtUtc, Confidential = slot.Confidential };   // #10148 — Offer.validFrom
         return new PublicSlotLookup(detail, AlreadyStarted: false);
     }
 

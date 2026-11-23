@@ -61,7 +61,10 @@ public sealed record CreateBookingCommand(
     ClassFormat SlotFormat = ClassFormat.InPerson,
     AttendanceMode? AttendanceMode = null,
     // DEC-281 — the platform terms and policy in force at a door that records consent by the act (the public page, the widget); null where none is recorded.
-    ConsentRecord? Consent = null);
+    ConsentRecord? Consent = null,
+    // #7673 (R1) — the slot's confidentiality switch, reported by the caller (Booking cannot reference Scheduling). A confidential class is booked by the person's own route and mints no CRM client of the space, so this
+    // command, which is the Client route, refuses it. Trailing and defaulted like its siblings: the guard is the last line, the route choice at each door is the first (ActorSlotBooker).
+    bool SlotIsConfidential = false);
 
 public sealed class CreateBookingHandler
 {
@@ -86,6 +89,9 @@ public sealed class CreateBookingHandler
 
     public async Task<BookingDto> HandleAsync(CreateBookingCommand command, CancellationToken cancellationToken)
     {
+        if (command.SlotIsConfidential)
+            throw new InvalidOperationException(DomainErrorCodes.Booking.ConfidentialClassHasNoClient);
+
         // #10012, DEC-139 — a class of a person hidden everywhere is not there to be booked; the lists leave it out and so does the write.
         if (_hidingGate is not null && await _hidingGate.IsHiddenAsync(command.SlotId, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException(DomainErrorCodes.Booking.SlotNotFound);

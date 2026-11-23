@@ -265,6 +265,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Booking.CancellationReasonRequired] = Names.Reason,
         [DomainErrorCodes.Booking.NotVenueless] = Names.General,
         [DomainErrorCodes.Booking.SlotNotFound] = Names.General,
+        [DomainErrorCodes.Booking.ConfidentialClassHasNoClient] = Names.General,
         [DomainErrorCodes.Booking.CancelNotSlotOwner] = Names.General,
         [DomainErrorCodes.Booking.DuplicateWaitlistEntry] = Names.General,
         [DomainErrorCodes.Booking.SlotNotAtCapacity] = Names.General,

@@ -28,8 +28,11 @@ public sealed class ActorSlotBooker
 
     // False for a slot this door must not book: a studio's own class (the Client route), or — flag off — a practitioner's class in a
     // hall, which is booked as before.
+    // #7673 (R1): a confidential class is booked by the actor route whatever Release.Booking.RouteByOwner says — the flag decides when a hall class stops minting
+    // the studio a client, and a confidential class must never mint one, so it cannot wait for the flag.
     public bool CanBook(ScheduleSlot slot) => BookingRouteSelector.For(slot) switch
     {
+        { Kind: BookingRouteKind.Actor } when slot.Confidential => true,
         { Kind: BookingRouteKind.Actor, TenantOfPlace: null } => true,
         { Kind: BookingRouteKind.Actor } => _flags.IsEnabled(ReleaseFlags.BookingRouteByOwner),
         _ => false,
@@ -37,8 +40,9 @@ public sealed class ActorSlotBooker
 
     // The same answer for a caller that holds a slot's read model, not the aggregate: a practitioner-owned class in a hall is on the actor
     // route only while the flag is on. A venue-less one is excluded — those callers refuse it on the missing tenant already.
-    public bool IsActorRouteInHall(SlotOwner owner, Guid? tenantOfPlace) =>
-        owner.Kind == SlotOwnerKind.Practitioner && tenantOfPlace is not null && _flags.IsEnabled(ReleaseFlags.BookingRouteByOwner);
+    // #7673 (R1): `confidential` is the slot's own switch (ScheduleSlotDto.Confidential); a confidential practitioner class in a hall is on the actor route with the flag off too.
+    public bool IsActorRouteInHall(SlotOwner owner, Guid? tenantOfPlace, bool confidential = false) =>
+        owner.Kind == SlotOwnerKind.Practitioner && tenantOfPlace is not null && (confidential || _flags.IsEnabled(ReleaseFlags.BookingRouteByOwner));
 
     // A door with no choice books a hybrid class in the hall (AttendanceModeDefaults).
     public Task<VenuelessBookingDto> BookAsync(

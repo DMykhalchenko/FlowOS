@@ -79,6 +79,18 @@ public sealed class ActorSlotBookerTests
         Assert.True(Booker(flagOn: true).Booker.CanBook(slot));
     }
 
+    // #7673 (R1) — a confidential class never mints the studio a client, so its route cannot wait for the flag that moves ordinary hall classes onto the actor route.
+    [Fact]
+    public void AConfidentialPractitionersClassInAHall_IsBookedByTheActorRoute_WhateverTheFlagSays()
+    {
+        var slot = PractitionersClassInAHall();
+        slot.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
+
+        Assert.True(Booker(flagOn: false).Booker.CanBook(slot));
+        Assert.True(Booker(flagOn: false).Booker.IsActorRouteInHall(slot.Owner, slot.TenantId?.Value, confidential: true));
+        Assert.False(Booker(flagOn: false).Booker.IsActorRouteInHall(slot.Owner, slot.TenantId?.Value, confidential: false));
+    }
+
     [Fact]
     public void AStudiosOwnClass_IsNeverThisDoors_FlagOrNot()
     {

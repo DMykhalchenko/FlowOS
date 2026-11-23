@@ -2043,6 +2043,9 @@ else
 
         try
         {
+            // #7673 (R1) — this page is the Client route: it resolves a CRM client of the studio before it books. A confidential class has none to give, so it stops here, before anything is written.
+            if (Slot.Confidential)
+                throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Booking.ConfidentialClassHasNoClient);
             var tenantStatus = await TenantStatus.GetStatusAsync(Slot.TenantId, CancellationToken.None);
             var suspended = tenantStatus == FlowOS.Modules.Platform.Domain.Tenants.TenantStatus.Suspended;
             // #7012 — the tenant's launch gate (Tenant.IsBookingOpen), re-checked HERE at submit, not only
@@ -2447,6 +2450,9 @@ else
 
         try
         {
+            // #7673 (R1) — this page is the Client route: it resolves a CRM client of the studio before it books. A confidential class has none to give, so it stops here, before anything is written.
+            if (Slot.Confidential)
+                throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Booking.ConfidentialClassHasNoClient);
             if (!FlowOS.Web.Booking.PublicBookingGuestName.TrySplit(_guestFullName, out var firstName, out var lastName))
             {
                 // Unreachable through the form (SendGuestCodeAsync already validated this before the code

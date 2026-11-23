@@ -302,6 +302,7 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
                 slot.TenantId, new ClientId(crmClientId), new SlotId(slotId),
                 slot.Capacity, suspended, bookerIsSlotInstructor, slot.StartUtc,
                 SlotStatusIsBookingOpen: true,
+                SlotIsConfidential: slot.Confidential,
                 TenantBookingClosed: bookingClosed,
                 MembershipId: membershipId,
                 Attribution: attribution,

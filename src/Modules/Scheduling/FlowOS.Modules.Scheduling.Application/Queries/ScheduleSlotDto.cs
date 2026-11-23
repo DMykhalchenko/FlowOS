@@ -33,6 +33,8 @@ public sealed record ScheduleSlotDto(
     // without a second slot read. Null = no price set, 0 = free (ScheduleSlot.PriceKopecks' own meaning).
     long? PriceKopecks = null,
     bool ByInvitation = false,
+    // DEC-354 / #7673 — the leader's own switch, only. Whether a class is confidential is ClassConfidentiality's answer; the route of a booking asks this part of it.
+    bool Confidential = false,
     // #6978 — the FORMAT only. The meeting link is deliberately not a member of this shared DTO: every public
     // reader maps through it, and a link added here would reach all of them (DEC-163).
     string Format = "InPerson",
@@ -69,6 +71,7 @@ public sealed record ScheduleSlotDto(
         slot.IncludeInPublicFeed,
         PriceKopecks: slot.PriceKopecks,
         ByInvitation: slot.ByInvitation,
+        Confidential: slot.Confidential,
         Format: slot.Format.ToString(),
         MovedOnlineAtUtc: slot.MovedOnlineAtUtc,
         OriginalStart: slot.OriginalStart,

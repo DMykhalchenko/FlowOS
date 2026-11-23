@@ -57,4 +57,6 @@ public sealed record EventDetailDto(
     string? WhatToBring = null,
     // #7377 — the platform the class's room link is on (MeetingProvider name: Zoom, GoogleMeet, Teams, YouTube, Other), read off the link's host and null
     // without a link. A NAME only: the link itself never leaves the guarded OnlineJoinClient (DEC-163 item 4).
-    string? MeetingProvider = null);
+    string? MeetingProvider = null,
+    // #7673 — the leader's confidentiality switch; the route of a booking asks it (ActorSlotBooker.IsActorRouteInHall).
+    bool Confidential = false);
