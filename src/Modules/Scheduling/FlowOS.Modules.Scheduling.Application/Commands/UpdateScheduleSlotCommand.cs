@@ -59,7 +59,10 @@ public sealed record UpdateScheduleSlotCommand(
     // #7476 — null = leave the current text; blank = clear it; otherwise replace it. Silent: an edit after bookings notifies nobody.
     string? WhatToBring = null,
     // D52-B1 (#10300) — null = leave the rule as it is; an edit with a null Rule switches it off; otherwise sets it. On a series edit every repeat gets it.
-    MinBookingsEdit? MinBookings = null);
+    MinBookingsEdit? MinBookings = null,
+    // #7673 (D49-D12, D52-X10) — the leader's confidentiality switch: null = leave it; true/false sets it. Unlike the payment terms the booking fact is NOT the caller's: the handler reads it (ISlotBookedCountReader) and the
+    // owner fact from the slot itself, so neither can be stated wrongly from a form. On a series edit every later repeat gets it; a repeat that has bookings refuses the switching off and is listed as a conflict of the series result, the others change.
+    bool? Confidential = null);
 
 public sealed record MinBookingsEdit(MinBookingsRule? Rule);
 
@@ -225,6 +228,16 @@ public sealed class UpdateScheduleSlotHandler
 
         if (command.MinBookings is { } minBookings)
             slot.SetMinBookingsRule(minBookings.Rule, _clock.GetUtcNow());
+
+        // #7673 — R2: only a class whose data its leader owns (a practitioner-owned slot) may be confidential; R5: once anyone has booked, it cannot be switched off. An unreadable booking count reads as «has bookings» —
+        // the safe side for the one direction that needs it.
+        if (command.Confidential is { } confidential)
+        {
+            var hasBookings = confidential == slot.Confidential
+                ? false
+                : _bookedCounts is null || await _bookedCounts.CountAsync(slot.Id, cancellationToken).ConfigureAwait(false) > 0;
+            slot.SetConfidential(confidential, leaderOwnsTheData: slot.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings);
+        }
 
         // #3261 — reassign the instructor only when one is named AND it actually changed, so an ordinary edit does not raise a spurious SlotInstructorAssigned event on
         // every save. A null InstructorId means "leave the current assignment" (a caller that does not manage the instructor at all). Deliberately the LAST mutation before

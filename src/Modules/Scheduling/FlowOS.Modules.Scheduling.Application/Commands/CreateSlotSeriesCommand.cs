@@ -66,7 +66,9 @@ public sealed record CreateSlotSeriesCommand(
     // rule: Frequency, OccurrenceCount and UntilUtc are not read, every class lasts EndUtc − StartUtc, and the same checks run on each class as on a rule-made series.
     IReadOnlyList<DateTimeOffset>? ExplicitStartsUtc = null,
     // D52-B1 (#10300) — copied unchanged onto every occurrence; each is checked on its own. Null = off.
-    MinBookingsRule? MinBookings = null);
+    MinBookingsRule? MinBookings = null,
+    // #7673 — see CreateScheduleSlotCommand.Confidential; every class of the series gets it.
+    bool Confidential = false);
 
 public sealed class CreateSlotSeriesHandler
 {
@@ -241,6 +243,8 @@ public sealed class CreateSlotSeriesHandler
 
             slot.SetWhatToBring(command.WhatToBring);
             slot.SetMinBookingsRule(command.MinBookings);
+            if (command.Confidential)
+                slot.SetConfidential(true, leaderOwnsTheData: slot.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings: false);
             slots.Add(slot);
         }
 

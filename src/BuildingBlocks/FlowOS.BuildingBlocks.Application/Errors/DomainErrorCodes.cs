@@ -113,6 +113,8 @@ public static class DomainErrorCodes
         public const string SlotAlreadyClaimed = "schedule.slot_already_claimed";
         public const string SlotCapacityExceedsHall = "schedule.slot_capacity_exceeds_hall";
         public const string CapacityBelowBooked = "scheduling.capacity_below_booked";
+        public const string ConfidentialRequiresLeaderOwned = "schedule.confidential_requires_leader_owned";
+        public const string ConfidentialLocked = "schedule.confidential_locked";
         public const string PriceNegative = "schedule.price_negative";
         public const string DisciplineRequired = "schedule.discipline_required";
         public const string RecurrenceFrequencyInvalid = "schedule.recurrence_frequency_invalid";
