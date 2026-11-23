@@ -269,6 +269,63 @@ public sealed class ClientImportHandlerTests
         Assert.Single(await clients.SearchAsync(Tenant, null, 0, 50, CancellationToken.None));
     }
 
+    // #7485 (D27-S4, DEC-277 item 4) — a repeated import is idempotent: the people the first pass created are in the space, so the same file read again offers a merge for every
+    // row that carries a phone or an email, and a «create» that ignores that offer is refused by the same guards a typed-in student meets. The second pass adds nobody.
+    private const string TwoPeople = "Ірина Мороз,067 123 45 67\nОлена Петрук,olena@example.com\n";
+
+    [Fact]
+    public async Task TheSameFileTwice_SecondPassOffersTheMergeForEveryRowWithAContact_AndNoRowIsReadyToCreate()
+    {
+        var clients = new FakeClientRepository();
+        var confirm = new ConfirmClientImportHandler(new CreateClientHandler(clients), clients);
+        var first = await Parse(TwoPeople, clients);
+        Assert.Equal(2, first.ReadyCount);
+
+        var created = await confirm.HandleAsync(new ConfirmClientImportCommand(Tenant, first.Rows.Select(r => new ClientImportConfirmRow(r.Row.RowNumber, r.Draft!.FirstName, r.Draft.LastName, r.Draft.Email, r.Draft.Phone)).ToList()), CancellationToken.None);
+        Assert.All(created, r => Assert.NotNull(r.Created));
+
+        var second = await Parse(TwoPeople, clients);
+
+        Assert.Equal(0, second.ReadyCount);
+        Assert.Equal(2, second.ProblemCount);
+        Assert.Equal(
+            [DomainErrorCodes.Crm.ImportPhoneExists, DomainErrorCodes.Crm.ImportEmailExists],
+            second.Rows.Select(r => r.Problem ?? string.Empty).ToArray());
+        Assert.All(second.Rows, r => Assert.NotNull(r.ExistingClientId));
+    }
+
+    [Fact]
+    public async Task TheSameFileTwice_CreatingTheRowsAgainWithoutTheMerge_IsRefused_AndNobodyIsAdded()
+    {
+        var clients = new FakeClientRepository();
+        var confirm = new ConfirmClientImportHandler(new CreateClientHandler(clients), clients);
+        var rows = new List<ClientImportConfirmRow>
+        {
+            new(2, "Ірина", "Мороз", null, "+380671234567"),
+            new(3, "Олена", "Петрук", "olena@example.com", null),
+        };
+        await confirm.HandleAsync(new ConfirmClientImportCommand(Tenant, rows), CancellationToken.None);
+        var before = (await clients.SearchAsync(Tenant, null, 0, 50, CancellationToken.None)).Count;
+
+        var again = await confirm.HandleAsync(new ConfirmClientImportCommand(Tenant, rows), CancellationToken.None);
+
+        Assert.All(again, r => Assert.NotNull(r.Error));
+        Assert.Equal(before, (await clients.SearchAsync(Tenant, null, 0, 50, CancellationToken.None)).Count);
+    }
+
+    [Fact]
+    public async Task ARowWithOnlyAnEmail_IsReady_AndMatchesAnExistingStudentByThatEmailOnTheSecondPass()
+    {
+        var clients = new FakeClientRepository();
+        var existing = Client.Create(Tenant, "Олена", "Петрук", "olena@example.com", null, gdprConsentGiven: true);
+        await clients.AddAsync(existing, CancellationToken.None);
+
+        var row = Assert.Single((await Parse("Олена Петрук,OLENA@example.com", clients)).Rows);
+
+        Assert.Equal(DomainErrorCodes.Crm.ImportEmailExists, row.Problem);
+        Assert.Equal(existing.Id.Value, row.ExistingClientId);
+    }
+
     [Fact]
     public async Task Confirm_Merge_IntoAStudentThatIsNotThere_IsAVisibleFailureForThatRow()
     {
