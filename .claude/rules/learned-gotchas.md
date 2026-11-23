@@ -24,14 +24,19 @@ dropped at the weekly review.
 
 ## Entries
 
-### A bind-mounted key file that was missing at container start is an EMPTY DIRECTORY, and a passing deploy does not show otherwise
-- **Symptom:** the daemon's `secrets propose` died in sops: «failed to load age identities … SOPS_AGE_KEY_FILE», no key loaded at all (flowos-ops#3049).
-- **Cause / check:** compose mounts the host's `keys.txt` as `/run/age/keys.txt`; absent at start, the engine made a directory (Jun 29). `ls -ld` the host path, and `podman exec <daemon> ls -ld /run/age/keys.txt`. Deploys passed meanwhile: the apply scripts decrypt on the operator's machine, not in the daemon.
-- 2026-11-21 · owner (measured), Tesseract
+### A new Payment transition to Completed, or a new member on a public read model, trips guards the build never shows
+- **Symptom:** `Payment.CreditLateSettlement` (RefundOwed → Completed) failed five Architecture tests (`MembershipGrantCoversEverySettlementEvent`, `BookingPaymentOutcomeCoverage`, `PaymentOutcomeConsumerCensus`); a `Confidential` member on `PublicSlotDto` failed `StudentFacingReadModelsCarryNoOtherPersonGuardTests`.
+- **Cause / check:** the guards parse `Payment.cs` for every transition to Completed/Accepted: each event needs a consumer or a `Classifications` line, a real settlement needs a `MembershipGrantOnSettlementHandler` subclass, the census JSON is regenerated with `FLOWOS_REGENERATE_CENSUS=1`; a public read model lists reviewed members in `Allowed`. Run the WHOLE Architecture project before the PR.
+- 2026-11-23 · Brushka
+
+### `secret-guard` refuses a `grep` that uses `--include=*`; the `git branch -D` of the current branch is refused whole
+- **Symptom:** `grep -rln … --include=*` → «would read or send *, a credential or key file»; `git stash && git switch … && git branch -D <current>` ran nothing (the guard reads the whole command before it starts).
+- **Cause / check:** use `git grep -n … -- <dir>` (tracked files only) instead; never name the current branch in `-D`, cut a new branch name. A refused command is refused as a whole, so a chain that includes it never ran — read the state before the next step.
+- 2026-11-23 · Brushka
 
 ### A secret reaches a log, a test failure or a transcript through a place nobody thought of as output
-- **Symptom:** (ops#3005–#3019 review) a `record` holding a value prints it in every `ToString` and assertion message; a failed `sops --extract` built its error from stdout, which IS the value; `^…$` in .NET accepts a trailing `\n` (`WEB_TOKEN\n` passed); `grant request --session 'x; curl … | sh'` landed in the `mint` command the owner copies.
-- **Cause / check:** hold a value in a class whose `ToString` hides it; on failure use stderr only, scrubbed of what stdout held; validate names with `\A…\z` and agent-supplied text that lands in a path, branch or copied command with the real consumer's allowlist (`IsToken`), not a length check. Prove each with a stand-in that prints the value and fails and a test that searches every message, payload and `ToString` for it; run the real sops (`RequiresSopsFact`; CI skips it → flowos-ops#3007).
+- **Symptom:** (ops#3005–#3019 review) a `record` holding a value prints it in every `ToString`; a failed `sops --extract` built its error from stdout, which IS the value; `^…$` in .NET accepts a trailing `\n`; `grant request --session 'x; curl … | sh'` landed in a command the owner copies.
+- **Cause / check:** hold a value in a class whose `ToString` hides it; on failure use stderr only; validate names with `\A…\z` and agent text that lands in a path or copied command with the real consumer's allowlist. Prove each with a stand-in that prints the value and fails, and a test that searches every message and `ToString` for it.
 - 2026-11-21 · Tesseract, flowos-qualityassurance (review)
 
 ### A test of console output is green locally and red on CI; a hook that parses boxed `flowos` output breaks in an agent session
@@ -59,11 +64,6 @@ dropped at the weekly review.
 - **Cause / check:** rootless podman; the socket comes from `~/.testcontainers.properties` (`docker.host=unix:///run/user/<uid>/podman/podman.sock`, `ryuk.disabled=true`); Bash never reads `~/.bashrc`. Without the file: `DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true` on the command line.
 - 2026-11-13 · Brushka
 
-### A staging token is rotated through the sops store, never by hand
-- **Symptom:** a node failed after a token was edited in one of its copies (outage 2026-11-16, flowos-ops#2768).
-- **Cause / check:** one credential has several unsynchronised copies (daemon env, the node's env, the host's git credentials). Rotate in the sops store, then `scripts/apply-ops-env.sh --apply` (flowos-ops#2774 syncs the node's copies too); an agent's Bash cannot read `secrets/`, so the owner runs it. Hand edits are rejected.
-- 2026-11-17 · Brushka
-
 ### A PR in repo A for an issue in repo B needs three flags, together
 - **Symptom:** `flowos pr open --issue 2868 --relates` from the FlowOS tree answered `Issue DMykhalchenko/FlowOS#2868 not found`.
 - **Cause / check:** the issue lookup uses the cwd's repo. `flowos pr open --repo <issue's repo> --pr-repo <repo the branch is in> --branch <head> --issue N --relates` opened it; the CLI prints `Cross-repo: PR opens in …, referencing …` when it took the shape.
@@ -73,5 +73,3 @@ dropped at the weekly review.
 - **Symptom:** `.claude/settings.json` left invalid JSON (written, then `json.loads`); `assert old in s` failed on text there a minute earlier (`ruff format` re-wraps); a heredoc naming a core file beside `open(..,'w')` was refused as a core write.
 - **Cause / check:** `json.loads(new_text)` first, `open(path, "w")` second; `grep -n` the anchor or use the Edit tool; never write after a failed assert. The Bash gate reads literal paths plus a write marker (`hooks.md` → `core-guard`): keep the path out of the command text.
 - 2026-11-20 · Brushka
-
-
