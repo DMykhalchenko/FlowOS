@@ -5461,6 +5461,15 @@
   <data name="Widget.Confirm" xml:space="preserve">
     <value>Записатись</value>
   </data>
+  <data name="Widget.Header" xml:space="preserve">
+    <value>{0} · лише вільні місця</value>
+  </data>
+  <data name="Widget.City.Kyiv" xml:space="preserve">
+    <value>Київ</value>
+  </data>
+  <data name="Widget.Tomorrow" xml:space="preserve">
+    <value>Завтра</value>
+  </data>
   <data name="Widget.StudioClock" xml:space="preserve">
     <value>Час студії · {0}</value>
   </data>

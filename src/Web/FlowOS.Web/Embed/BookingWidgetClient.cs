@@ -102,7 +102,8 @@ public sealed class BookingWidgetClient : IBookingWidgetClient
                 Confidential: s.Confidential))
             .ToList();
 
+        var (colour, ink) = WidgetColours.For(settings.ColourHex, settings.InkHex, tenant.Accent);
         return new BookingWidgetView(
-            tenant.Slug, tenant.Name, settings.ColourHex, settings.InkHex, settings.FirstStep, classes);
+            tenant.Slug, tenant.Name, colour, ink, settings.FirstStep, classes);
     }
 }
