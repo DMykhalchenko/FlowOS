@@ -278,17 +278,6 @@ window.flowosCrop = (function () {
             return;
         }
 
-        var handle = e.target.closest('.fu-crop-handle');
-        if (handle !== null) {
-            var box = stage.getBoundingClientRect();
-            drag = {
-                stage: stage, frame: true, x: e.clientX, y: e.clientY, W: box.width, H: box.height,
-                sx: handle.dataset.corner.indexOf('r') >= 0 ? 1 : -1,
-                sy: handle.dataset.corner.indexOf('b') >= 0 ? 1 : -1
-            };
-            return;
-        }
-
         drag = { stage: stage, x: e.clientX, y: e.clientY, cx: num(stage, 'cx', 0.5), cy: num(stage, 'cy', 0.5) };
     });
 
@@ -306,18 +295,6 @@ window.flowosCrop = (function () {
         }
 
         if (drag === null) return;
-
-        if (drag.frame) {
-            // Dragging a corner of a `Free` frame changes its proportion; the stage keeps its width.
-            drag.stage.dataset.ratio = geometry.frameRatio(drag.W, drag.H, e.clientX - drag.x, e.clientY - drag.y, drag.sx, drag.sy);
-            drag.stage.style.aspectRatio = drag.stage.dataset.ratio;
-            fit(drag.stage);
-            markRatio(drag.stage, 'free');
-            layout(drag.stage);
-            syncRange(drag.stage);
-            e.preventDefault();
-            return;
-        }
 
         var img = imgOf(drag.stage);
         if (!img || !img.offsetWidth) return;

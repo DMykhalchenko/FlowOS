@@ -136,18 +136,10 @@
         }
     }
 
-    // `Free` frame: dragging a corner (sx, sy = -1 for the left/top edge, +1 for the right/bottom one)
-    // changes the frame's proportion. The stage keeps its width — the sheet owns that — so the answer is
-    // the aspect the dragged box would have, held between 1:3 and 3:1 so the frame cannot collapse.
-    function frameRatio(W, H, dx, dy, sx, sy) {
-        var w = Math.max(1, W + sx * dx), h = Math.max(1, H + sy * dy);
-        return clamp(w / h, 1 / 3, 3);
-    }
-
     var api = {
         clamp: clamp, cover: cover, zoomCeiling: zoomCeiling, frame: frame, sourceRect: sourceRect, outputScale: outputScale,
         orient: orient, orientMatrix: orientMatrix, rotateFocal: rotateFocal, flipFocal: flipFocal,
-        wheelFactor: wheelFactor, pinchZoom: pinchZoom, keyStep: keyStep, frameRatio: frameRatio
+        wheelFactor: wheelFactor, pinchZoom: pinchZoom, keyStep: keyStep
     };
 
     root.flowosCropGeometry = api;

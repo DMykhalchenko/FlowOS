@@ -110,7 +110,7 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Free_AddsTheRatioPresetsAndCornerHandles_ThatSquareAndWideDoNot()
+    public void Free_AddsTheRatioPresets_AndNoCornerHandles_ThatSquareAndWideDoNot()
     {
         var cut = Render<FlowUpload>(p => p
             .Add(c => c.Label, "Додати фото")
@@ -120,10 +120,10 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
 
         var presets = cut.FindAll(".fu-ratio");
 
-        Assert.Equal(["free", "1-1", "4-3", "3-4", "16-9"], presets.Select(b => b.GetAttribute("data-ratio")));
-        Assert.Equal("0.75", presets.Single(b => b.GetAttribute("data-ratio") == "3-4").GetAttribute("data-value"));
+        Assert.Equal(["free", "1-1", "4-5", "16-9"], presets.Select(b => b.GetAttribute("data-ratio")));
+        Assert.Equal("0.8", presets.Single(b => b.GetAttribute("data-ratio") == "4-5").GetAttribute("data-value"));
         Assert.Equal("true", presets[0].GetAttribute("aria-pressed"));
-        Assert.Equal(4, cut.FindAll(".fu-crop-handle").Count);
+        Assert.Empty(cut.FindAll(".fu-crop-handle"));
     }
 
     // A rotate is the browser's business: pressing it must not raise OnCropped, and what the caller then
@@ -398,7 +398,7 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
     [Theory]
     [InlineData(CropShape.Square, "Crop photo", "Drag the photo so the face sits in the circle. Only what is in the circle is saved.")]
     [InlineData(CropShape.Wide, "Crop cover", "Drag the photo so what matters sits in the frame. Only what is in the frame is saved.")]
-    [InlineData(CropShape.Free, "Crop photo", "Drag the photo and pull the frame corners. Only what is in the frame is saved.")]
+    [InlineData(CropShape.Free, "Crop photo", "Drag the photo and pinch to zoom. What is in the frame is saved.")]
     public void TheCropStep_DrawsTheBoardsTitleAndInstruction_ForEachShape(CropShape shape, string title, string instruction)
     {
         var cut = RenderWithCrop(_ => { }, shape);

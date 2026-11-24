@@ -211,37 +211,6 @@ public sealed class CropGeometryTests
         Assert.Equal(FrameW / SourceH, f.Cover, 9);
     }
 
-    // #9156 — the adjustable frame. A corner dragged outward widens the proportion; the bounds keep the
-    // frame from collapsing into a sliver.
-    [Fact]
-    public void DraggingACornerOutwards_ChangesTheFrameProportion()
-    {
-        var wider = Eval<double>("flowosCropGeometry.frameRatio(300, 300, 60, 0, 1, 1)");
-        var taller = Eval<double>("flowosCropGeometry.frameRatio(300, 300, 0, 60, 1, 1)");
-        var leftEdge = Eval<double>("flowosCropGeometry.frameRatio(300, 300, -60, 0, -1, -1)");
-
-        Assert.Equal(360.0 / 300.0, wider, 9);
-        Assert.Equal(300.0 / 360.0, taller, 9);
-        Assert.Equal(360.0 / 300.0, leftEdge, 9);
-    }
-
-    [Fact]
-    public void TheAdjustableFrame_NeverCollapsesBelowOneToThree_OrAboveThreeToOne()
-    {
-        Assert.Equal(3, Eval<double>("flowosCropGeometry.frameRatio(300, 300, 5000, 0, 1, 1)"), 9);
-        Assert.Equal(1.0 / 3.0, Eval<double>("flowosCropGeometry.frameRatio(300, 300, 0, 5000, 1, 1)"), 9);
-        Assert.Equal(1.0 / 3.0, Eval<double>("flowosCropGeometry.frameRatio(300, 300, -5000, 0, 1, 1)"), 9);
-    }
-
-    [Fact]
-    public void AFreeFrame_StillRespectsTheOneToOneCeiling_WhateverItsProportion()
-    {
-        var ratio = Eval<double>("flowosCropGeometry.frameRatio(366, 366, 120, 0, 1, 1)");
-        var f = Frame(FrameW, FrameW / ratio, SourceW, SourceH, cx: 0.5, cy: 0.5, z: 1_000);
-
-        Assert.True(f.Scale <= 1.0 + 1e-9, $"scale {f.Scale} exceeds 1:1 of the source");
-    }
-
     // #9156 — wheel and pinch zoom.
     [Fact]
     public void TheWheel_ZoomsInScrollingUp_AndOutScrollingDown_AndNotchesAgree()

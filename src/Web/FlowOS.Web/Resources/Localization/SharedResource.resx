@@ -95,7 +95,7 @@
     <value>Drag the photo so what matters sits in the frame. Only what is in the frame is saved.</value>
   </data>
   <data name="Common.Crop.InstructionFree" xml:space="preserve">
-    <value>Drag the photo and pull the frame corners. Only what is in the frame is saved.</value>
+    <value>Drag the photo and pinch to zoom. What is in the frame is saved.</value>
   </data>
   <data name="Common.Crop.Rotate" xml:space="preserve">
     <value>Rotate</value>
@@ -107,10 +107,10 @@
     <value>Frame proportions</value>
   </data>
   <data name="Common.Crop.RatioFree" xml:space="preserve">
-    <value>Free</value>
+    <value>Original</value>
   </data>
   <data name="Common.Crop.HintTouch" xml:space="preserve">
-    <value>Pinching with two fingers zooms too.</value>
+    <value>The frame stays put — the photo moves.</value>
   </data>
   <data name="Common.Crop.HintKeys" xml:space="preserve">
     <value>The arrow keys move the photo and plus and minus zoom it. The mouse wheel zooms too.</value>
