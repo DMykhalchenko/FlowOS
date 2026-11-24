@@ -14,12 +14,12 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 ## Entries
 
 ### A container query on `.flow-content` is the viewport minus the rail AND its gap (116 px at 1280) — measure it, and `H.open` takes `W`/`H`, not `vp`
-- **Symptom:** a wide-frame threshold of 1176 px «content» (1280 less a 104 px rail) left the 1280 px window in the one-column layout (#11275); a probe that looped `H.open({...a, vp})` printed `iw: 1080` for every width.
-- **Cause / check:** the rail column and its gap are 116 px (`content` 1163 at 1279, 1164 at 1280, 908 at 1024), and `open()` reads `o.W`/`o.H`, which `args()` already filled from the CLI `vp`. Print `innerWidth` and `.flow-content` width at each size (`.tmp/probe-11275-width.js` pattern, pass `W` and `H`) before choosing the number; a screenshot pair at 1279 and 1280 is the proof the switch is where the ruling says.
+- **Symptom:** a wide-frame threshold of 1176 px «content» (1280 less a 104 px rail) left the 1280 px window one-column (#11275); a probe looping `H.open({...a, vp})` printed `iw: 1080` for every width.
+- **Cause / check:** the rail column and its gap are 116 px (`content` 1163 at 1279, 1164 at 1280, 908 at 1024), and `open()` reads `o.W`/`o.H`, which `args()` already filled from the CLI `vp`. Print `innerWidth` and `.flow-content` width at each size (pass `W` and `H`) before choosing the number; a screenshot pair at 1279 and 1280 proves the switch.
 - 2026-11-23 · Tesseract
 
 ### `autofocus` on a field shows no keyboard in an installed iOS PWA, and a tap on the already-focused field often does not open one
-- **Symptom:** S1 on prod (#11161): on an iPhone, in the installed PWA, the sign-in door's number field never opened the keyboard, so nobody could sign in by phone; Chrome here showed nothing wrong.
+- **Symptom:** S1 on prod (#11161): in the installed iPhone PWA the sign-in number field never opened the keyboard, so nobody could sign in by phone; Chrome here showed nothing wrong.
 - **Cause / check:** iOS standalone gives an autofocused field focus without a gesture and shows no keyboard. Remove `autofocus` from the field (on `SignInPage` both the number and the code field) so focus comes from the person's tap; a component test that the rendered step has no `[autofocus]` is red on the old markup. Only an iPhone in PWA mode proves the keyboard, so the PR says what to tap and the owner runs it.
 - 2026-11-22 · owner's report, Brushka
 
@@ -44,8 +44,8 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 - 2026-11-17 · Tesseract
 
 ### A CSS-only change looks like it failed: the browser serves the cached stylesheet
-- **Symptom:** the container was rebuilt and the page still rendered the old rule.
-- **Cause / check:** `css/app.css` is not fingerprinted, so the loaded `<link rel=stylesheet>` stays cached after the rebuild. Reload with the cache ignored and confirm the served file: `fetch('/css/app.css',{cache:'no-store'})` and look for your rule. Do not probe with an injected `<style>` — the CSP (`style-src 'self'`) drops it silently; use `element.style.setProperty` or fix and cache-bust.
+- **Symptom:** after a rebuild the page still rendered the old rule.
+- **Cause / check:** `css/app.css` is not fingerprinted, so the loaded `<link rel=stylesheet>` stays cached after the rebuild. Reload with the cache ignored and confirm the served file: `fetch('/css/app.css',{cache:'no-store'})` and look for your rule. An injected `<style>` is dropped silently by the CSP (`style-src 'self'`): use `element.style.setProperty`.
 - 2026-09-04 · Tesseract
 
 ### `getComputedStyle(...).backgroundColor` is `color(srgb 0..1)` for anything built with `color-mix()`
@@ -54,13 +54,13 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 - 2026-08-05 · Tesseract
 
 ### `claude-in-chrome` on `localhost:5000` may be another machine's server
-- **Symptom:** the tab showed a peer's build (a raw resource key, a different category list, a signed-in session) while this host's server held `:5000` with a different DLL; clicks acted on the peer's app.
+- **Symptom:** the tab showed a peer's build (a raw resource key, another category list) while this host's server held `:5000` with a different DLL; clicks acted on the peer's app.
 - **Cause / check:** the extension's browser is not necessarily on this host, so loopback can be elsewhere. Before using it against localhost, find a string only your change adds on the page; otherwise use the raw-CDP path (`/verify`, `_cdp.js`, the headless-shell container).
 - 2026-10-06 · Tesseract
 
 ### The UI PR gate reads the body file BEFORE the command runs, wants a `Table:` line per route, and an override only as the first token
-- **Symptom:** `flowos issue finish` / `pr open` refused with «body file … not found — write it in an earlier call» (older: «body cannot be read from the command») when the same Bash call had just written the body; or «no `Table:` line» for a route the change did not touch.
-- **Cause / check:** (1) write the body with the Write tool in an earlier call. (2) Every route the PR's files serve needs `Table: #8226 · <route> · <state>` (`CreateSlotPage.razor` serves two), the state exactly equal to the live #8226 row (сверяется / совпадает / дефект P# #N / нет доски, and `—` for a row not checked yet — accepted since #11000; if the row says `—` the PR says `—`). (2b) `Board:` and `Table:` start the line: written as a bullet (`- Board: …`) the gate answers «no `Board:` line» (#11297, 2026-11-23). (3) `FLOWOS_BOARD_GATE_OFF=1` is read only as the FIRST token (not after `cd … &&`), is the owner's word to use, and the PR Notes say the gate was overridden and why. Never edit #8226's body whole — ask the row's holder (lost update).
+- **Symptom:** `flowos issue finish` / `pr open` refused with «body file … not found — write it in an earlier call» when the same Bash call had just written the body; or «no `Table:` line» for a route the change did not touch.
+- **Cause / check:** (1) write the body with the Write tool in an earlier call. (2) Every route the PR's files serve needs `Table: #8226 · <route> · <state>` (`CreateSlotPage.razor` serves two), the state exactly equal to the live #8226 row (сверяется / совпадает / дефект P# #N / нет доски; if the row says `—` the PR says `—`). (2b) `Board:` and `Table:` start the line: written as a bullet (`- Board: …`) the gate answers «no `Board:` line» (#11297, 2026-11-23). (3) `FLOWOS_BOARD_GATE_OFF=1` is read only as the FIRST token (not after `cd … &&`), is the owner's word to use, and the PR Notes say the gate was overridden and why. Never edit #8226's body whole — ask the row's holder (lost update).
 - 2026-10-25 · Tesseract
 
 ### Blazor renders `aria-checked="@bool"` as an empty attribute

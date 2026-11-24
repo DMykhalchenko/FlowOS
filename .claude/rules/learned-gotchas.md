@@ -25,51 +25,51 @@ dropped at the weekly review.
 ## Entries
 
 ### A new Payment transition to Completed, or a new member on a public read model, trips guards the build never shows
-- **Symptom:** `Payment.CreditLateSettlement` (RefundOwed → Completed) failed five Architecture tests (`MembershipGrantCoversEverySettlementEvent`, `BookingPaymentOutcomeCoverage`, `PaymentOutcomeConsumerCensus`); a `Confidential` member on `PublicSlotDto` failed `StudentFacingReadModelsCarryNoOtherPersonGuardTests`.
-- **Cause / check:** the guards parse `Payment.cs` for every transition to Completed/Accepted: each event needs a consumer or a `Classifications` line, a real settlement needs a `MembershipGrantOnSettlementHandler` subclass, the census JSON is regenerated with `FLOWOS_REGENERATE_CENSUS=1`; a public read model lists reviewed members in `Allowed`. Run the WHOLE Architecture project before the PR.
+- **Symptom:** `Payment.CreditLateSettlement` (RefundOwed → Completed) failed five Architecture tests (settlement-event, outcome-coverage and consumer-census guards); a `Confidential` member on `PublicSlotDto` failed `StudentFacingReadModelsCarryNoOtherPersonGuardTests`.
+- **Cause / check:** the guards parse `Payment.cs` for every transition to Completed/Accepted: each event needs a consumer or a `Classifications` line, a real settlement a `MembershipGrantOnSettlementHandler` subclass, the census JSON is regenerated with `FLOWOS_REGENERATE_CENSUS=1`; a public read model lists reviewed members in `Allowed`. Run the WHOLE Architecture project.
 - 2026-11-23 · Brushka
 
-### `secret-guard` refuses a `grep` that uses `--include=*`; the `git branch -D` of the current branch is refused whole
-- **Symptom:** `grep -rln … --include=*` → «would read or send *, a credential or key file»; `git stash && git switch … && git branch -D <current>` ran nothing (the guard reads the whole command before it starts).
-- **Cause / check:** use `git grep -n … -- <dir>` (tracked files only) instead; never name the current branch in `-D`, cut a new branch name. A refused command is refused as a whole, so a chain that includes it never ran — read the state before the next step.
-- 2026-11-23 · Brushka
+### Guards refuse by command shape, as a whole — and the way round is not the override
+- **Symptom:** `grep … --include=*` → «would read or send *, a credential or key file»; `… && git branch -D <current>` ran nothing; `git clean -f <path>` → `danger-guard` (`rm` is deny-listed, a `mv` of a test out of `tests/` is refused too), and the `FLOWOS_DANGER_GUARD_OFF=1` retry was denied by the auto-mode classifier («Undermining Oversight») even though the user had said to delete it.
+- **Cause / check:** a guard reads the whole command before it starts, so a chain holding a refused part never ran — read the state before the next step. Use `git grep -n … -- <dir>`; never name the current branch in `-D`. Write scratch probes in the scratchpad, never in `tests/` (an untracked file there also fails the clock guard locally); if one is there, `git clean -n <path>` shows it and the USER deletes it by name — do not retype it with the override.
+- 2026-11-23 · Brushka; 2026-11-24 · Tesseract, retro-improver
 
 ### A secret reaches a log, a test failure or a transcript through a place nobody thought of as output
-- **Symptom:** (ops#3005–#3019 review) a `record` holding a value prints it in every `ToString`; a failed `sops --extract` built its error from stdout, which IS the value; `^…$` in .NET accepts a trailing `\n`; `grant request --session 'x; curl … | sh'` landed in a command the owner copies.
-- **Cause / check:** hold a value in a class whose `ToString` hides it; on failure use stderr only; validate names with `\A…\z` and agent text that lands in a path or copied command with the real consumer's allowlist. Prove each with a stand-in that prints the value and fails, and a test that searches every message and `ToString` for it.
+- **Symptom:** (ops#3005–#3019) a `record` holding a value prints it in every `ToString`; a failed `sops --extract` built its error from stdout, which IS the value; `^…$` in .NET accepts a trailing `\n`; `grant request --session 'x; curl … | sh'` landed in a command the owner copies.
+- **Cause / check:** hold a value in a class whose `ToString` hides it; on failure use stderr only; validate names with `\A…\z`, and agent text that lands in a path or a copied command with the consumer's allowlist. Prove it with a stand-in that prints the value and fails, and a test searching every message and `ToString` for it.
 - 2026-11-21 · Tesseract, flowos-qualityassurance (review)
 
 ### A test of console output is green locally and red on CI; a hook that parses boxed `flowos` output breaks in an agent session
-- **Symptom:** `PlainConsoleTests` failed only on GitHub Actions (flowos-ops#2965); `flowos` prints plain output when `CLAUDECODE=1` (#2968).
-- **Cause / check:** Spectre's environment enrichers re-enable ANSI over `NoColors` (`GITHUB_ACTIONS`, `COLORTERM`): run such tests with `GITHUB_ACTIONS=true`. A hook that greps the boxes must pass `FLOWOS_OUTPUT=decorated`; check with a recording `flowos` stub on `PATH`.
+- **Symptom:** `PlainConsoleTests` failed only on GitHub Actions (flowos-ops#2965); `flowos` prints plain output under `CLAUDECODE=1` (#2968).
+- **Cause / check:** Spectre's environment enrichers re-enable ANSI over `NoColors` (`GITHUB_ACTIONS`, `COLORTERM`): run such tests with `GITHUB_ACTIONS=true`. A hook that greps the boxes must pass `FLOWOS_OUTPUT=decorated` (test it with a recording `flowos` stub).
 - 2026-11-21 · Brushka
 
 ### A merge step using a domain transition inherits every consumer of its event
 - **Symptom:** the client-merge step withdrew a duplicate enrolment; review found `EnrollmentWithdrawn` reverses its points (#11051 → #11052).
-- **Cause / check:** an outbox event has handlers wherever `IOutboxEventHandler` names its `EventType`: `grep -rn "typeof(<Event>).FullName" src` before using a transition (Withdraw, Cancel) in a step; move or skip instead.
+- **Cause / check:** an event has handlers wherever `IOutboxEventHandler` names its `EventType`: `grep -rn "typeof(<Event>).FullName" src` before using a transition (Withdraw, Cancel) in a step; move or skip instead.
 - 2026-11-20 · Tesseract (review), Brushka
 
 ### A PR can merge before its CI reports — run the CI gate locally before `pr open`
 - **Symptom:** `main` went red five times in 11-09…18 after PRs merged within minutes of opening.
-- **Cause / check:** auto-merge is armed at open and CI builds with `-p:FlowOsStrictWarnings=true`, so a plain `dotnet test` misses what it refuses (xUnit1031, CA5394, a test project that cannot resolve a new dependency). Beyond `docs/process/pair-mode.md` → *Minimum before a push*: the strict SOLUTION build when a DI registration or a constructor changed or a member was removed or renamed; the WHOLE Component suite, not a filter, when a handler or a `DomainErrorCodes.*` changed; gate the chain on exit codes, not a grep. A `tests/UI` change needs the WHOLE Architecture project (its route guard reads every `/account|me|admin/…` string, API endpoints too: #11138). A new handler needs `HandlerScopeAllowlist.txt`, `KnownOrphans` if it has no caller yet, `typeof(...).FullName!` in Web/Privacy subscribers; a new error code needs `DomainErrorCodes`, uk+en in `DomainErrorLocalizer` AND `DomainErrorFields`.
+- **Cause / check:** auto-merge is armed at open and CI builds with `-p:FlowOsStrictWarnings=true`, so a plain `dotnet test` misses xUnit1031, CA5394 and a test project that cannot resolve a new dependency. Beyond `pair-mode.md` → *Minimum before a push*: the strict SOLUTION build when a DI registration, a constructor or a member changed; the WHOLE Component suite when a handler or a `DomainErrorCodes.*` changed; the WHOLE Architecture project for a `tests/UI` change (its route guard reads every `/account|me|admin/…` string, #11138). A new handler needs `HandlerScopeAllowlist.txt` (and `KnownOrphans` without a caller); a new error code needs `DomainErrorCodes`, uk+en in `DomainErrorLocalizer` AND `DomainErrorFields`. Gate the chain on exit codes, not a grep.
 - 2026-11-20 · Brushka, Tesseract
 
-### A scratch row inserted by SQL on staging is picked up by workers
-- **Symptom:** a nameless «Повернути» row in «Потребує дії»: a payment inserted as `RefundOwed` got an action item from `RefundOwedActionItemBackfillWorker`; deleting only the payment left it.
-- **Cause / check:** workers read tables, not events; derived rows carry no foreign key back. Before: `grep -rn "BackfillWorker\|Sweeper"` for the table. After: delete the row AND query the derived tables by its id (`notifications.action_items.subject_id`, outbox, notification requests). Name it `VERIFY-…`, say so in the chat.
-- 2026-11-20 · Brushka
+### A scratch row inserted by SQL is picked up by workers
+- **Symptom:** a payment inserted as `RefundOwed` got an action item from `RefundOwedActionItemBackfillWorker`; deleting only the payment left it (again 24.11, locally).
+- **Cause / check:** workers read tables, not events, and derived rows carry no foreign key back. Before: `grep -rn "BackfillWorker\|Sweeper"` for the table. After: delete the row AND query the derived tables by its id (`notifications.action_items.subject_id`, outbox, notification requests). Name it `VERIFY-…`; on staging it is forbidden (`AGENTS.md` → *Production*).
+- 2026-11-20 · Brushka, 11-24 Tesseract
 
 ### Integration tests that use Testcontainers fail with `DockerUnavailableException` on a podman host
 - **Symptom:** every `RequiresContainer` test fails with `… /var/run/docker.sock`.
-- **Cause / check:** rootless podman; the socket comes from `~/.testcontainers.properties` (`docker.host=unix:///run/user/<uid>/podman/podman.sock`, `ryuk.disabled=true`); Bash never reads `~/.bashrc`. Without the file: `DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true` on the command line.
+- **Cause / check:** rootless podman; the socket comes from `~/.testcontainers.properties` (`docker.host=unix:///run/user/<uid>/podman/podman.sock`, `ryuk.disabled=true`), and Bash never reads `~/.bashrc`: without the file put `DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true` on the command line.
 - 2026-11-13 · Brushka
 
-### A PR in repo A for an issue in repo B needs three flags, together
-- **Symptom:** `flowos pr open --issue 2868 --relates` from the FlowOS tree answered `Issue DMykhalchenko/FlowOS#2868 not found`.
-- **Cause / check:** the issue lookup uses the cwd's repo. `flowos pr open --repo <issue's repo> --pr-repo <repo the branch is in> --branch <head> --issue N --relates` opened it; the CLI prints `Cross-repo: PR opens in …, referencing …` when it took the shape.
+### A PR in repo A for an issue in repo B needs three flags
+- **Symptom:** `flowos pr open --issue 2868 --relates` from the FlowOS tree answered `Issue …FlowOS#2868 not found`.
+- **Cause / check:** the issue lookup uses the cwd's repo. `flowos pr open --repo <issue's repo> --pr-repo <branch's repo> --branch <head> --issue N --relates` opened it (the CLI prints `Cross-repo: PR opens in …`).
 - 2026-11-20 · Brushka
 
 ### A script that edits a file in place: validate before writing, and expect the text to have moved
-- **Symptom:** `.claude/settings.json` left invalid JSON (written, then `json.loads`); `assert old in s` failed on text there a minute earlier (`ruff format` re-wraps); a heredoc naming a core file beside `open(..,'w')` was refused as a core write.
+- **Symptom:** `.claude/settings.json` left invalid JSON; `assert old in s` failed on text that `ruff format` had re-wrapped a minute earlier; a heredoc naming a core file beside `open(..,'w')` was refused as a core write.
 - **Cause / check:** `json.loads(new_text)` first, `open(path, "w")` second; `grep -n` the anchor or use the Edit tool; never write after a failed assert. The Bash gate reads literal paths plus a write marker (`hooks.md` → `core-guard`): keep the path out of the command text.
 - 2026-11-20 · Brushka
