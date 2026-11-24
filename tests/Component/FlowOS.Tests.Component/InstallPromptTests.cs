@@ -125,22 +125,4 @@ public sealed class InstallPromptTests : FlowOSTestContext
         Assert.NotNull(cut.Find("section[data-install-prompt]"));
         Assert.Empty(JSInterop.Invocations);
     }
-
-    [Fact]
-    public void SecondNavigation_NotifiesEngagement_ExactlyOnce()
-    {
-        var invocation = JSInterop.SetupVoid("flowosInstallPrompt.notifyEngagement");
-        Render<InstallPrompt>();
-
-        var navigation = Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo("calendar");
-        navigation.NavigateTo("me/feed");
-
-        Assert.Single(JSInterop.Invocations, i => i.Identifier == "flowosInstallPrompt.notifyEngagement");
-
-        // A THIRD navigation must not notify again — the signal fires once per circuit, not once per
-        // navigation past the threshold (install-prompt.js's own show/hide state, not a repeat trigger).
-        navigation.NavigateTo("me/profile");
-        Assert.Single(JSInterop.Invocations, i => i.Identifier == "flowosInstallPrompt.notifyEngagement");
-    }
 }

@@ -59,6 +59,10 @@ public interface IStudentBookingClient
     Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryAsync(
         PlatformActorId actorId, CancellationToken cancellationToken);
 
+    // #7543 (DEC-299) — has this person ever booked a class, in any studio? The install sheet is offered after the first booking, never at the first sign-in. A default member
+    // answering «no», so a double that never reads it needs no change; the real client answers from the same cross-tenant read the feed uses.
+    Task<bool> HasBookedAsync(PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(false);
+
     // #6547 — StudentDetail's «Заняття разом» region (the teacher's own history with THIS student).
     // Booking has no concept of "teacher" at all (it knows SlotId + BookingSubject, tenant-scoped), so
     // there is no Booking-module query to add here — this reuses EnrichAsync's existing cross-tenant
@@ -89,6 +93,9 @@ public sealed class StudentBookingClient : IStudentBookingClient
             .OrderBy(b => b.StartUtc)
             .ToList();
     }
+
+    public async Task<bool> HasBookedAsync(PlatformActorId actorId, CancellationToken cancellationToken) =>
+        (await EnrichAsync(actorId, cancellationToken).ConfigureAwait(false)).Count > 0;
 
     public async Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryAsync(
         PlatformActorId actorId, CancellationToken cancellationToken)
