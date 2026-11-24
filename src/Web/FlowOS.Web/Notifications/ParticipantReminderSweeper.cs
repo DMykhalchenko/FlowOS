@@ -55,9 +55,10 @@ internal sealed class ParticipantReminderSweeper
     internal static readonly TimeSpan Stage24hOffset = TimeSpan.FromHours(24);
     internal static readonly TimeSpan Stage2hOffset = TimeSpan.FromHours(2);
 
-    // D52-X25 (owner 2026-11-24): the leader of a class is pushed once, at least this long before it starts, class «Зараз». A constant until the person's own
-    // countdown (DEC-234, not built) exists. The window is as wide as one sweep tick, so each class falls into exactly one tick: the push comes 15 to 30 minutes ahead,
-    // never later than 15, and the correlation key below keeps a re-sweep from sending twice.
+    // D52-X25 (owner 2026-11-24): the leader of a class is pushed once, class «Зараз». The countdown is a constant of 15 minutes until the person's own countdown (DEC-234, not built)
+    // exists. The window runs from NOW to twice that: a class is first seen by the tick that finds it starting within 30 minutes, so on time the push comes 15 to 30 minutes ahead,
+    // and a tick that runs late still catches a class that started to fall in the gap between two windows (a window one tick wide would skip it, and nobody would know a reminder was
+    // owed — the reason the stages above are wider than the tick too, #5624). The correlation key below keeps the overlap from sending twice.
     internal static readonly TimeSpan LeaderLeadTime = TimeSpan.FromMinutes(15);
     internal static readonly TimeSpan LeaderWindowWidth = TimeSpan.FromMinutes(15);
     internal const string StageLeader = "LEAD";
@@ -127,8 +128,7 @@ internal sealed class ParticipantReminderSweeper
     // and a class with no studio is out of scope here as it is for the participants' reminder above.
     private async Task<int> SweepLeaderAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var from = now + LeaderLeadTime;
-        var slots = await _slots.GetAllBookingOpenByDateRangeAsync(from, from + LeaderWindowWidth, cancellationToken).ConfigureAwait(false);
+        var slots = await _slots.GetAllBookingOpenByDateRangeAsync(now, now + LeaderLeadTime + LeaderWindowWidth, cancellationToken).ConfigureAwait(false);
         var sent = 0;
 
         foreach (var slot in slots)
