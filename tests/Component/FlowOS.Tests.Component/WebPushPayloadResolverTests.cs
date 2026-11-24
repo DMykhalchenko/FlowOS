@@ -32,6 +32,31 @@ public sealed class WebPushPayloadResolverTests
         Assert.Equal("Заняття за 15 хв", payload.Body);
     }
 
+    // D52-X30 (#11384): a handler that composed the sender and the start of the text passes them as PushTitle and PushBody, and the push says those, not the template.
+    [Fact]
+    public void ATitleAndALineGivenByTheHandler_WinOverTheTemplate()
+    {
+        var payload = Resolver().Resolve(ARequest(new()
+        {
+            [NotificationParameterKeys.PushTitle] = "Марія · Простір Дихання",
+            [NotificationParameterKeys.PushBody] = "Завтра о 19:00 зал відкритий",
+        }));
+
+        Assert.Equal("Марія · Простір Дихання", payload.Title);
+        Assert.Equal("Завтра о 19:00 зал відкритий", payload.Body);
+    }
+
+    [Theory]
+    [InlineData(NotificationParameterKeys.PushTitle)]
+    [InlineData(NotificationParameterKeys.PushBody)]
+    public void OnlyOneOfThemGiven_TheTemplateSpeaks_SoNoPushHasATitleWithoutALine(string given)
+    {
+        var payload = Resolver().Resolve(ARequest(new() { [given] = "щось" }));
+
+        Assert.Equal("Ранкова хатха", payload.Title);
+        Assert.Equal("Заняття за 15 хв", payload.Body);
+    }
+
     [Fact]
     public void Url_IsTheTargetRouteWhenGiven_ElseTheFeed()
     {

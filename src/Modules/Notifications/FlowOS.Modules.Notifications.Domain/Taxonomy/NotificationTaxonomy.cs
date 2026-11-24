@@ -16,6 +16,17 @@ public static class NotificationTaxonomy
     private static readonly NotificationClassification Default =
         new(NotificationCategory.Operational, NotificationPriority.Normal);
 
+    /// <summary>
+    /// The templates of a MESSAGE — a personal one, a team-chat mention, a team-chat message pushed to a person who chose «усі» (#9400). Their entrance is the envelope with the unread counter and
+    /// «Повідомлення»; the bell keeps events (bookings, payments, changes, cancellations), never the messages (D52-X30, owner 2026-11-24, #11384). The row still exists, because it IS the push that
+    /// is delivered; the bell's list and its badge simply do not read it.
+    /// </summary>
+    public static readonly IReadOnlyList<string> MessageTemplateKeys =
+        ["conversations.message_received", "conversations.team_mention", "conversations.team_message"];
+
+    /// <summary>True for a template the bell does not show or count (<see cref="MessageTemplateKeys"/>).</summary>
+    public static bool StaysOutOfTheBell(string templateKey) => MessageTemplateKeys.Contains(templateKey, StringComparer.Ordinal);
+
     private static readonly Dictionary<string, NotificationClassification> Catalog = new(StringComparer.Ordinal)
     {
         // A booking you made is confirmed — a receipt of your own action. The one true always-on receipt of
