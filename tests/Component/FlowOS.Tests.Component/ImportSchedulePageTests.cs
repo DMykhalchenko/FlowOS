@@ -635,6 +635,55 @@ public sealed class ImportSchedulePageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".imp-row--ready"));
     }
 
+    // #7433 (DEC-251) — a skipped row is never lost: set aside in the sheet it leaves the review, but the END screen lists it under «Пропущено» with its «Виправити», beside the drafts that were created.
+    [Fact]
+    public void Result_ARowTheHostSkippedInTheSheet_IsStillListedUnderSkipped_WithItsFixKey()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.Failure(new ScheduleImportRow(1, "broken"), "schedule.import.row_too_few_columns"),
+            ScheduleImportRowResult.Success(new ScheduleImportRow(2, "ok"), Draft(instructor: InstructorId)),
+        ]);
+
+        var cut = RenderPage();
+        Parse(cut);
+        cut.Find(".imp-fix").Click();
+        PressSheetKey(cut, 0);
+        Confirm(cut);
+
+        Assert.Single(cut.FindAll(".imp-row--ready"));
+        var skipped = Assert.Single(cut.FindAll(".imp-row--skipped"));
+        Assert.Contains("broken", skipped.TextContent, StringComparison.Ordinal);
+        Assert.Single(skipped.QuerySelectorAll(".imp-fix"));
+    }
+
+    // The fix of a skipped row brings it back: the sheet opens on it, and once fixed it is a row the host can create, not one that stays set aside.
+    [Fact]
+    public void Result_FixOnASkippedRow_ReopensItsSheet_AndTheFixedRowIsReadyToCreate()
+    {
+        _schedule.ParseResult = new ScheduleImportResult(
+        [
+            ScheduleImportRowResult.Failure(new ScheduleImportRow(1, "Hatha;2026-09-02;25:00;09:30;12;hatha"), "schedule.import.start_time_unparseable"),
+            ScheduleImportRowResult.Success(new ScheduleImportRow(2, "ok"), Draft(instructor: InstructorId)),
+        ]);
+
+        var cut = RenderPage();
+        Parse(cut);
+        cut.Find(".imp-fix").Click();
+        PressSheetKey(cut, 0);
+        Confirm(cut);
+
+        cut.Find(".imp-row--skipped .imp-fix").Click();
+        Assert.Contains("Row 1 of 2", cut.Find(".imp-sheet-title").TextContent);
+
+        _schedule.NextParse = new ScheduleImportResult([ScheduleImportRowResult.Success(new ScheduleImportRow(1, "x"), Draft(instructor: InstructorId))]);
+        cut.Find("input[name=import-sheet-value]").Input("08:00");
+        PressSheetKey(cut, 1);
+
+        Assert.Empty(cut.FindAll(".imp-sheet"));
+        Assert.Equal(1, cut.FindAll(".imp-row--ready").Count(r => r.TextContent.Length > 0 && !r.ClassList.Contains("imp-row--skipped")));
+    }
+
     [Fact]
     public void Sheet_AnUnknownTeacher_IsAddedToTheSpace_AndEveryRowThatNamedThemTakesIt()
     {
