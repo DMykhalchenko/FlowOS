@@ -205,6 +205,13 @@ if ($stagedWeb) {
     & (Join-Path $repoRoot "scripts/tooling/help-check.ps1") -Root $repoRoot -Changed -Staged
 }
 
+# flowos-ops#3128: a board-index row that flips between «нет доски» and a board must change its component's mockup.html with it, or MockupBoardGuardTests turns main red
+# (2026-11-24, Gallery). Report only — names the mockup and what its first line has to say.
+$stagedBoardIndex = git diff --cached --name-only --diff-filter=ACMR | Where-Object { $_ -eq "docs/ui/redesign/board-index.md" }
+if ($stagedBoardIndex) {
+    & (Join-Path $repoRoot "scripts/tooling/mockup-board-check.ps1") -Root $repoRoot -Staged
+}
+
 Write-Host "FlowOS pre-commit: formatting staged C# files"
 $stagedCsFiles = git diff --cached --name-only --diff-filter=ACMR | Where-Object { $_ -like "*.cs" }
 
