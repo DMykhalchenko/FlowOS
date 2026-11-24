@@ -49,6 +49,11 @@ jobs:
         # (no lint, no secret scan) and `setup` would install a dozen the run never uses.
         run: dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.6.1
 
+      - name: npm ci
+        # #7522 — the component tests include the axe-core accessibility audit, which runs the pinned axe-core and jsdom from node_modules through Node (the runner ships it, as for ci.yml).
+        # The audit THROWS when node_modules is missing — a night that could not audit is not a green one — so the install is not optional here.
+        run: npm ci
+
       - name: dev.ps1 nightly
         shell: pwsh
         # The runner ships a working container socket, so the container-backed suites run; `Invoke-ContainerTest`
