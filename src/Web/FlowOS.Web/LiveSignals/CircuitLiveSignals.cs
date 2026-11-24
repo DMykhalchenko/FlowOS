@@ -24,6 +24,7 @@ public sealed class CircuitLiveSignals(
 {
     private readonly object _gate = new();
     private readonly List<Handle> _handles = [];
+    private readonly List<IDisposable> _listeners = [];
     private bool _disposed;
 
     // The person's own screens: «Вхідні», «Потребує дії», a conversation they are in.
@@ -35,6 +36,28 @@ public sealed class CircuitLiveSignals(
     // stops a circuit from listening to a studio that is not its own.
     public async Task<IDisposable> SubscribeToOwnTenantAsync(LiveSignalKind kind, Func<Task> onSignal)
         => Register(kind, onSignal, await OwnTenantScopeAsync().ConfigureAwait(false));
+
+    // The person's own screens, for something that must happen when a signal ARRIVES and not when a screen re-reads (D52-X32: a sound). The listener gets the signal itself, and it is NOT run again after a
+    // reconnect: a signal lost in an outage that played late would sound like a new event.
+    public async Task<IDisposable> ListenAsync(LiveSignalKind kind, Func<LiveSignal, Task> onSignal)
+    {
+        ArgumentNullException.ThrowIfNull(onSignal);
+        if (await OwnActorScopeAsync().ConfigureAwait(false) is not { } own)
+            return NoSubscription.Instance;
+
+        var subscription = signals.Subscribe(own, signal => signal.Kind == kind ? onSignal(signal) : Task.CompletedTask);
+        lock (_gate)
+        {
+            if (!_disposed)
+            {
+                _listeners.Add(subscription);
+                return subscription;
+            }
+        }
+
+        subscription.Dispose();
+        return NoSubscription.Instance;
+    }
 
     // After a circuit reconnect every signal that was published while the connection was down is lost, and nothing
     // replays it (D22-L4). The honest recovery is to re-read everything: run each live handler once.
@@ -62,14 +85,18 @@ public sealed class CircuitLiveSignals(
     public void Dispose()
     {
         Handle[] handles;
+        IDisposable[] listeners;
         lock (_gate)
         {
             _disposed = true;
             handles = [.. _handles];
+            listeners = [.. _listeners];
         }
 
         foreach (var handle in handles)
             handle.Dispose();
+        foreach (var listener in listeners)
+            listener.Dispose();
     }
 
     private IDisposable Register(LiveSignalKind kind, Func<Task> onSignal, LiveSignalScope? scope)

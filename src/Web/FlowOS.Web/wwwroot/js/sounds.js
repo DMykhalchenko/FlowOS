@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // D52-X32 (owner 24.11, chosen by ear): the four sounds of an event that arrives while FlowOS is open — «payment», «message», «booking», «attention». Synthesised in Web Audio like the key pop of
-// press-sound.js (sine voices with an exponential decay), so there is no file to load. This module only PLAYS a named sound; WHEN one plays (quiet hours, once per 10 s, the person already on that event's
-// screen) is the caller's rule. The setting «Звук сповіщень» is the attribute data-notify-sound="off" on <html> (the server writes it from the account — App.razor; absent or "on" = on), changed through
+// press-sound.js (sine voices with an exponential decay), so there is no file to load. play() only PLAYS a named sound; notify() is what an event calls: not more often than once per 10 s (whatever the sound), and not into a hidden tab, where the push already sounds. Quiet hours and «the person is
+// already on the event's screen» are decided by the page that knows them (EventSoundListener) before it calls notify(). The setting «Звук сповіщень» is the attribute data-notify-sound="off" on <html> (the server writes it from the account — App.razor; absent or "on" = on), changed through
 // flowosSounds.set, which also tells the server. D22-R2 decides push only, never a sound. A push sounds as the system's own sound; the browser gives no other.
 var FLOWOS_SOUND_PEAK = 0.18;
 var FLOWOS_SOUND_ATTACK = 0.005;
 var FLOWOS_SOUND_FLOOR = 0.0001;
+var FLOWOS_SOUND_GAP_MS = 10000;
 
 // A voice: from Hz (to Hz, when it glides), starting at seconds, lasting seconds, at this share of the peak.
 var FLOWOS_SOUNDS = {
@@ -29,6 +30,7 @@ var FLOWOS_SOUNDS = {
 };
 
 var flowosSoundContext = null;
+var flowosSoundLastAt = -FLOWOS_SOUND_GAP_MS;
 
 function flowosSoundIsOn() {
     return document.documentElement.getAttribute('data-notify-sound') !== 'off';
@@ -76,6 +78,15 @@ window.flowosSounds = {
         var ctx = flowosSoundContextGet();
         if (ctx === null) return false;
         for (var i = 0; i < voices.length; i++) flowosSoundVoice(ctx, voices[i], ctx.currentTime);
+        return true;
+    },
+    // An event arrived: play its sound unless one played in the last 10 s or the tab is hidden. True when it played.
+    notify: function (name) {
+        if (document.visibilityState === 'hidden') return false;
+        var now = performance.now();
+        if (now - flowosSoundLastAt < FLOWOS_SOUND_GAP_MS) return false;
+        if (!window.flowosSounds.play(name)) return false;
+        flowosSoundLastAt = now;
         return true;
     },
     // Takes effect at once on this page; the server keeps it in the account so it follows the person.

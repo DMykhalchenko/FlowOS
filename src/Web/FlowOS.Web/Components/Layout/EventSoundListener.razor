@@ -1,0 +1,123 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-X32 — renders nothing. It is the shell's ear for the four sounds of an event that arrives while FlowOS is open («Оплата», «Повідомлення», «Запис», «Увага»; sounds.js). A signal carries no data (ADR-0026), so a
+   message is detected by re-reading the unread count (it grew: someone ELSE wrote — the author's own message adds nothing) and the other three arrive as a signal KIND of their own. Before it plays it asks, in this
+   order: is the person on that event's own screen (EventSoundRules), is it quiet hours (the person's own window), and then sounds.js asks the 10-second gap and a hidden tab.
+   It does not re-run after a circuit reconnect (CircuitLiveSignals.ListenAsync): a signal lost in an outage and played late would sound like a new event. *@
+@implements IDisposable
+@using FlowOS.BuildingBlocks.Application.LiveSignals
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Notifications.Domain.Taxonomy
+@using FlowOS.Modules.Notifications.Domain.ValueObjects
+@using FlowOS.Web.LiveSignals
+@using FlowOS.Web.Notifications
+@using FlowOS.Web.Conversations
+@using Microsoft.AspNetCore.Components.Authorization
+@inject CircuitLiveSignals Live
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject IConversationsClient Conversations
+@inject INotificationsAdminClient Notifications
+@inject TimeProvider Clock
+@inject ILogger<EventSoundListener> Logger
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private readonly List<IDisposable> _subscriptions = [];
+    private Guid _actor;
+    private IReadOnlyCollection<Guid> _spaces = [];
+    private int _lastUnread;
+    private bool _disposed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return;
+
+        var user = (await AuthenticationStateTask).User;
+        if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out _actor))
+            return;
+
+        _spaces = Guid.TryParse(user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value, out var space) ? [space] : [];
+        _lastUnread = await ReadUnreadAsync() ?? 0;
+
+        _subscriptions.Add(await Live.ListenAsync(LiveSignalKind.ConversationMessage, OnMessageAsync));
+        _subscriptions.Add(await Live.ListenAsync(LiveSignalKind.SoundPayment, _ => PlayAsync(EventSound.Payment, null)));
+        _subscriptions.Add(await Live.ListenAsync(LiveSignalKind.SoundBooking, _ => PlayAsync(EventSound.Booking, null)));
+        _subscriptions.Add(await Live.ListenAsync(LiveSignalKind.SoundAttention, _ => PlayAsync(EventSound.Attention, null)));
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    // Reading a conversation lowers the count without a signal, so the baseline follows the person around: otherwise a later new message could fail to exceed a stale, higher number.
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        _ = InvokeAsync(async () => _lastUnread = await ReadUnreadAsync() ?? _lastUnread);
+
+    private async Task OnMessageAsync(LiveSignal signal)
+    {
+        var before = _lastUnread;
+        var now = await ReadUnreadAsync();
+        if (now is not { } unread)
+            return;
+
+        _lastUnread = unread;
+        if (unread > before)
+            await PlayAsync(EventSound.Message, signal.RefId);
+    }
+
+    private async Task<int?> ReadUnreadAsync()
+    {
+        try
+        {
+            var result = await Conversations.UnreadAsync(_actor, _spaces, CancellationToken.None);
+            return result.Kind == ConversationsResultKind.Success ? result.Value : null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogDebug(ex, "The unread count could not be read for the event sound");
+            return null;
+        }
+    }
+
+    private async Task PlayAsync(EventSound sound, Guid? conversationId)
+    {
+        if (_disposed)
+            return;
+
+        try
+        {
+            var relative = new Uri(Nav.Uri);
+            if (EventSoundRules.IsOnTheScreenOfTheEvent(sound, relative.AbsolutePath, relative.Query, conversationId))
+                return;
+
+            if (await IsQuietNowAsync())
+                return;
+
+            await InvokeAsync(async () => await JS.InvokeAsync<bool>("flowosSounds.notify", EventSoundRules.ClientName(sound)));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A sound is a nicety: a closed circuit or a page without sounds.js must not turn into an error.
+            Logger.LogDebug(ex, "An event sound could not be played");
+        }
+    }
+
+    private async Task<bool> IsQuietNowAsync()
+    {
+        var result = await Notifications.GetQuietHoursAsync(_actor, "UTC", CancellationToken.None);
+        if (result.Kind != NotificationsAdminResultKind.Success || result.Value is not { IsEnabled: true } hours)
+            return false;
+
+        return QuietHoursWindow.Create(hours.Start, hours.End, hours.TimeZoneId).Contains(Clock.GetUtcNow());
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Nav.LocationChanged -= OnLocationChanged;
+        foreach (var subscription in _subscriptions)
+            subscription.Dispose();
+    }
+
+    protected override bool ShouldRender() => false;
+}

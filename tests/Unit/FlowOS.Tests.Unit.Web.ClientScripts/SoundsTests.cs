@@ -9,7 +9,8 @@ namespace FlowOS.Tests.Unit.Web.ClientScripts;
 public sealed class SoundsTests
 {
     private const string Stub = """
-        var voices = []; var posts = []; var attr = {};
+        var voices = []; var posts = []; var attr = {}; var visibility = 'visible'; var clock = 100000;
+        var performance = { now: function () { return clock; } };
         function Ctx() { this.currentTime = 10; this.state = 'running'; this.destination = {}; }
         Ctx.prototype.resume = function () {};
         Ctx.prototype.createGain = function () { return { gain: { setValueAtTime: function () {}, exponentialRampToValueAtTime: function () {} }, connect: function () {} }; };
@@ -22,7 +23,7 @@ public sealed class SoundsTests
         };
         var window = globalThis; window.AudioContext = Ctx;
         var documentListeners = [];
-        var document = { addEventListener: function (t, fn) { documentListeners.push(t); },
+        var document = { get visibilityState() { return visibility; }, addEventListener: function (t, fn) { documentListeners.push(t); },
             documentElement: { getAttribute: function (n) { return n in attr ? attr[n] : null; }, setAttribute: function (n, v) { attr[n] = v; } } };
         function fetch(url, o) { posts.push({ url: url, body: o.body }); return { then: function (ok) { return ok({ ok: true }); } }; }
         """;
@@ -87,6 +88,39 @@ public sealed class SoundsTests
         Assert.Equal("off", js.Evaluate("attr['data-notify-sound']").AsString());
         Assert.Equal("/ui/notify-sound", js.Evaluate("posts[0].url").AsString());
         Assert.Equal("enabled=false", js.Evaluate("posts[0].body").AsString());
+    }
+
+    [Fact]
+    public void Notify_PlaysOnce_AndNotAgainWithinTenSeconds_WhateverTheSound()
+    {
+        var js = Load();
+        Assert.True(js.Evaluate("flowosSounds.notify('payment')").AsBoolean());
+        js.Execute("clock += 9999;");
+        Assert.False(js.Evaluate("flowosSounds.notify('booking')").AsBoolean());
+        Assert.Equal(3, js.Evaluate("voices.length").AsNumber()); // only the payment chime's three voices
+        js.Execute("clock += 1;");
+        Assert.True(js.Evaluate("flowosSounds.notify('booking')").AsBoolean());
+        Assert.Equal(5, js.Evaluate("voices.length").AsNumber());
+    }
+
+    [Fact]
+    public void Notify_IsSilent_InAHiddenTab_AndDoesNotSpendTheGap()
+    {
+        var js = Load();
+        js.Execute("visibility = 'hidden';");
+        Assert.False(js.Evaluate("flowosSounds.notify('attention')").AsBoolean());
+        js.Execute("visibility = 'visible';");
+        Assert.True(js.Evaluate("flowosSounds.notify('attention')").AsBoolean());
+    }
+
+    [Fact]
+    public void Notify_RespectsTheSwitch_AndASilentAttemptDoesNotSpendTheGap()
+    {
+        var js = Load();
+        js.Execute("document.documentElement.setAttribute('data-notify-sound', 'off');");
+        Assert.False(js.Evaluate("flowosSounds.notify('payment')").AsBoolean());
+        js.Execute("document.documentElement.setAttribute('data-notify-sound', 'on');");
+        Assert.True(js.Evaluate("flowosSounds.notify('payment')").AsBoolean());
     }
 
     private static Engine Load()
