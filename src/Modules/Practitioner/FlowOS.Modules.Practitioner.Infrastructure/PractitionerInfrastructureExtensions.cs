@@ -122,6 +122,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<AddGalleryItemHandler>();
         services.AddScoped<RemoveGalleryItemHandler>();
         services.AddScoped<ReorderGalleryHandler>();
+        services.AddScoped<SetCoverFocusHandler>();
         services.AddScoped<MovePractitionerProfileOnMergeHandler>();
 
         services.AddSingleton<IDisciplineTaxonomyReader>(_ =>

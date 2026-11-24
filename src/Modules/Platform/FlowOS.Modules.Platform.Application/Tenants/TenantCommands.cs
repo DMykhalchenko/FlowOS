@@ -51,6 +51,9 @@ public sealed record RemoveTenantGalleryItemCommand(TenantId TenantId, string It
 
 // D52-P7(3): the whole new order of the gallery — a permutation of what is stored; the first photo is the cover.
 public sealed record ReorderTenantGalleryCommand(TenantId TenantId, IReadOnlyList<string> Order);
+
+// D52-G1, DEC-424 — the space cover's point, mirrored from Practitioner's SetCoverFocusCommand.
+public sealed record SetTenantCoverFocusCommand(TenantId TenantId, double X, double Y);
 public sealed record UpdateStudioSettingsCommand(
     TenantId TenantId,
     string Actor,

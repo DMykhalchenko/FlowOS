@@ -12426,3 +12426,17 @@ broken one (#4788).
 - Code: already as decided — `BookingRepository.GetConfirmedSlotIdsByClientAsync` returns confirmed bookings only and `TrialEligibilityLookup` adds attended slots. Pinned by `GetConfirmedSlotIds_ReturnsALiveBooking_AndNotACancelledOne` (real PostgreSQL).
 - Not checked: a no-show on a booking that stays `Confirmed` is read as holding the right through that booking; a no-show that cancels its booking would hand the right back — not traced in code.
 - Next Action: none.
+
+## DEC-424
+- Title: The cover of a gallery is a focus point (x, y in 0…1), kept on the gallery's own aggregate (D52-G1, D52-X33/X34, #11406)
+- Status: **ACCEPTED** — owner rulings D52-G1 (19.11, variant A) and D52-X34 (24.11).
+- Owner: Danylo
+- Related: #11406, DEC-177, D52-G1, D52-X33, D52-X34
+- Decision:
+  1. The cover is the FIRST photo of the gallery (DEC-177). It lives in two shapes — the tall hero and the wide 1.91:1 card — and each is cropped around ONE point, so the stored value is a point, never a rectangle: `CoverFocus` (`X`, `Y`, each a finite number in 0…1 from the top-left; `media.cover_focus_invalid` otherwise). The default is the centre (0.5, 0.5).
+  2. The point sits on the aggregate that owns the gallery — `PractitionerProfile` and `Tenant` — as two columns `cover_focus_x` / `cover_focus_y` (not a new table, not on `MediaRef`, which stays a pure address). Every other photo is a free crop and carries no point.
+  3. A point belongs to a photo: when another photo becomes the first (a removal of the cover, a reorder that changes the first), the new cover starts at the centre (D52-X34). A reorder that keeps the same first photo keeps its point. A gallery with no photo has no cover and refuses a point (`practitioner.cover_focus_no_cover`, `tenant.cover_focus_no_cover`).
+  4. Existing rows take the centre from the migration's column default; nothing is cropped differently until a person moves the point.
+- Code: `CoverFocus` (BuildingBlocks.Domain.Media), `SetCoverFocus` on both aggregates, `SetCoverFocusHandler` / `SetTenantCoverFocusHandler`, migrations `AddCoverFocus` and `AddTenantCoverFocus`.
+- Not checked: how the public hero, the catalogue card and `og:image` read the point — layer 3 of #11406.
+- Next Action: layer 3 (the cover editor and the readers).

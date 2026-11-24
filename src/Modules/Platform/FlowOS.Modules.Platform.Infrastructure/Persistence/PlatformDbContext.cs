@@ -315,6 +315,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
                 (a, c) => a != null && c != null && a.SequenceEqual(c),
                 v => v.Aggregate(0, (h, g) => HashCode.Combine(h, g.GetHashCode())),
                 v => (IReadOnlyCollection<MediaRef>)v.ToList()));
+            // D52-G1, DEC-424: the cover's point (see PractitionerProfileConfiguration).
+            b.Property(t => t.CoverFocusX).HasColumnName("cover_focus_x").HasDefaultValue(0.5).ValueGeneratedNever();
+            b.Property(t => t.CoverFocusY).HasColumnName("cover_focus_y").HasDefaultValue(0.5).ValueGeneratedNever();
             b.Ignore(t => t.DomainEvents);
             b.HasIndex(t => t.Slug).IsUnique().HasDatabaseName("ix_tenants_slug");
         });
