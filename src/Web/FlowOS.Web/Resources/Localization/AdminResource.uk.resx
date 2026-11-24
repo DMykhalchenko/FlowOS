@@ -3583,6 +3583,12 @@
   <data name="Legal.FieldBody" xml:space="preserve">
     <value>Текст (Markdown)</value>
   </data>
+  <data name="Legal.FieldChangeSummary" xml:space="preserve">
+    <value>Що змінилося</value>
+  </data>
+  <data name="Legal.FieldChangeSummaryHint" xml:space="preserve">
+    <value>Бачать усі на сторінці документа — цією мовою. Потрібно кожною мовою, щоб опублікувати версію, що йде після іншої.</value>
+  </data>
   <data name="Legal.DockAria" xml:space="preserve">
     <value>Дії над версією</value>
   </data>

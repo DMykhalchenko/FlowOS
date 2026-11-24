@@ -100,6 +100,10 @@ else
                     <span class="le-fld-label">@Localizer["Legal.FieldBody"]</span>
                     <div class="le-fld-area">@(string.IsNullOrEmpty(draft.Body) ? "—" : draft.Body)</div>
                 </div>
+                <div class="le-fld le-fld-ro">
+                    <span class="le-fld-label">@Localizer["Legal.FieldChangeSummary"]</span>
+                    <div class="le-fld-area">@(string.IsNullOrEmpty(draft.ChangeSummary) ? "—" : draft.ChangeSummary)</div>
+                </div>
             }
             else
             {
@@ -112,6 +116,13 @@ else
                     <span class="le-fld-label">@Localizer["Legal.FieldBody"]</span>
                     <textarea class="le-fld-area" rows="8" disabled="@_isMutating"
                               @onchange="@(e => CommitAsync(code, title: null, body: (string?)e.Value))">@draft.Body</textarea>
+                </label>
+                @* #7534 (D32-K-L2, board PlatformLegal): «Що змінилося» — shown to everyone on the document page, in this locale; a version that follows another cannot be published without it in every locale. *@
+                <label class="le-fld">
+                    <span class="le-fld-label">@Localizer["Legal.FieldChangeSummary"]</span>
+                    <textarea class="le-fld-area" rows="3" maxlength="@LegalDocumentTranslation.ChangeSummaryMaxLength" disabled="@_isMutating" data-testid="le-change-summary-@(code)"
+                              @onchange="@(e => CommitAsync(code, title: null, body: null, changeSummary: (string?)e.Value))">@draft.ChangeSummary</textarea>
+                    <span class="le-fld-hint">@Localizer["Legal.FieldChangeSummaryHint"]</span>
                 </label>
             }
         }
@@ -207,7 +218,7 @@ else
         foreach (var locale in _locales)
         {
             var translation = _version?.Translations.FirstOrDefault(t => t.Locale == locale);
-            _fields[locale] = new LocaleDraft(translation?.Title ?? string.Empty, translation?.BodyMarkdown ?? string.Empty);
+            _fields[locale] = new LocaleDraft(translation?.Title ?? string.Empty, translation?.BodyMarkdown ?? string.Empty, translation?.ChangeSummary ?? string.Empty);
         }
     }
 
@@ -215,21 +226,22 @@ else
     /// One field committed on blur. The half that did not change is read from <c>_fields</c>, not from
     /// the markup's render-time closure — the two disagree the moment the sibling field commits first.
     /// </summary>
-    private async Task CommitAsync(string locale, string? title, string? body)
+    private async Task CommitAsync(string locale, string? title, string? body, string? changeSummary = null)
     {
         var current = _fields[locale];
         var nextTitle = title ?? current.Title;
         var nextBody = body ?? current.Body;
-        _fields[locale] = new LocaleDraft(nextTitle, nextBody);
+        var nextSummary = changeSummary ?? current.ChangeSummary;
+        _fields[locale] = new LocaleDraft(nextTitle, nextBody, nextSummary);
 
-        if (nextTitle == current.Title && nextBody == current.Body)
+        if (nextTitle == current.Title && nextBody == current.Body && nextSummary == current.ChangeSummary)
             return;
 
         // The aggregate refuses a translation with no title (legal.title_required). An empty locale the
         // author never touched is a normal state, so it is not an error — it is simply not written yet.
         if (string.IsNullOrWhiteSpace(nextTitle))
         {
-            if (!string.IsNullOrWhiteSpace(nextBody))
+            if (!string.IsNullOrWhiteSpace(nextBody) || !string.IsNullOrWhiteSpace(nextSummary))
             {
                 _message = Localizer["Legal.TitleRequiredBeforeBody"];
                 _isSuccess = false;
@@ -243,7 +255,7 @@ else
 
         try
         {
-            _version = await LegalClient.SetTranslationAsync(Id, locale, nextTitle, nextBody, CancellationToken.None);
+            _version = await LegalClient.SetTranslationAsync(Id, locale, nextTitle, nextBody, nextSummary, CancellationToken.None);
             Rebind();
             _message = Localizer["Legal.Saved"];
             _isSuccess = true;
@@ -325,7 +337,7 @@ else
         return native.Length == 0 ? code : char.ToUpper(native[0], CultureInfo.InvariantCulture) + native[1..];
     }
 
-    private readonly record struct LocaleDraft(string Title, string Body);
+    private readonly record struct LocaleDraft(string Title, string Body, string ChangeSummary);
 
     private enum EditorState { Loading, Ready, Denied }
 }

@@ -13,7 +13,7 @@ public interface ILegalDocumentAdminClient
     Task<IReadOnlyList<LegalDocumentVersionDto>> GetVersionsAsync(LegalDocumentKind kind, CancellationToken ct);
     Task<LegalDocumentVersionDto?> GetVersionAsync(Guid id, CancellationToken ct);
     Task<LegalDocumentVersionDto> DraftAsync(LegalDocumentKind kind, CancellationToken ct);
-    Task<LegalDocumentVersionDto> SetTranslationAsync(Guid id, string locale, string title, string bodyMarkdown, CancellationToken ct);
+    Task<LegalDocumentVersionDto> SetTranslationAsync(Guid id, string locale, string title, string bodyMarkdown, string? changeSummary, CancellationToken ct);
     Task<LegalDocumentVersionDto> PublishAsync(Guid id, OperatorContext @operator, string reason, CancellationToken ct);
 }
 
@@ -57,12 +57,12 @@ public sealed class LegalDocumentAdminClient : ILegalDocumentAdminClient
     }
 
     public async Task<LegalDocumentVersionDto> SetTranslationAsync(
-        Guid id, string locale, string title, string bodyMarkdown, CancellationToken ct)
+        Guid id, string locale, string title, string bodyMarkdown, string? changeSummary, CancellationToken ct)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SetLegalDocumentTranslationHandler>();
         return await handler.HandleAsync(
-            new SetLegalDocumentTranslationCommand(new LegalDocumentId(id), locale, title, bodyMarkdown),
+            new SetLegalDocumentTranslationCommand(new LegalDocumentId(id), locale, title, bodyMarkdown, changeSummary),
             ct).ConfigureAwait(false);
     }
 
