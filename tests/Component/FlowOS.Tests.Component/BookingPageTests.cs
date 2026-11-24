@@ -1439,6 +1439,8 @@ public sealed class BookingPageTests : FlowOSTestContext
     [InlineData("tenant.booking_not_open")]
     // #2452 — the sixth: a duplicate payment order id (prod, 2026-10-16: payment.order_id_exists).
     [InlineData("payment.order_id_exists")]
+    // #11379 — the seventh: the booker's contact matches a studio client linked to another account.
+    [InlineData("crm.client_already_linked_to_different_actor")]
     public void VisitorReachableRefusal_IsExplained_NotUnexplained(string key)
     {
         JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
