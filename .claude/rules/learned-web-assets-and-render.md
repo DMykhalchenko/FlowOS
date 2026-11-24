@@ -1,0 +1,36 @@
+---
+paths:
+  - "src/Web/**/wwwroot/**"
+  - "src/Web/**/SEO/**"
+  - "scripts/tooling/**"
+  - "Containerfile"
+  - ".containerignore"
+---
+
+# Learned gotchas — static assets, server-drawn images and the image build
+
+Trace ID: TRC-PROC-LEARNED-RULES-001
+
+Scoped to the files above on purpose: loaded when one of them is opened, not in every session. Same entry contract as `learned-gotchas.md` (symptom, cause with the check that proves it, date · who; no host, address or token). Budget: the scoped class of `docs/process/memory-hygiene.md` (100 lines / 10 KB).
+
+## Entries
+
+### A static page in `wwwroot` runs no inline script, and the service worker serves it for ANY failed URL
+- **Symptom:** `offline.html`'s English switch and «Повторити» (an inline `<script>` and `onclick`) never ran; once moved out, `js/offline.js` still resolved to `/me/js/offline.js` after a failed `/me/feed` (#7543, review).
+- **Cause / check:** the CSP is `script-src 'self'` (`curl -sI <page> | grep -i content-security`), so inline scripts and `on…=` are dropped silently, and the document keeps the requested URL, so every `href`/`src` must start with `/`. Behaviour goes in `wwwroot/js/*.js`, precached in `service-worker.js`; `OfflinePageAndInstallPromiseGuardTests` holds all three. Prove it by a dispatched event in a real browser.
+- 2026-11-24 · Brushka, Tesseract
+
+### Drawing text on the server with SkiaSharp: a variable font comes by named instance, and a cached typeface is not yours to dispose
+- **Symptom:** every weight of a variable TTF measured the same width, though `FontStyle.Weight` read right (#7545).
+- **Cause / check:** SkiaSharp 3.119 has no axis call; `SKTypeface.FromStream(stream, n << 16)` picks named instance n (the typeface owns the stream). A test that `using`-disposed the SHARED cached typeface made later measurements fall back to a default face. Assert that width and ink differ between 400 and 700, never only the reported weight. Fonts for the renderer live outside `wwwroot` (everything there is served) and are embedded; the pinned source and hashes are in `src/Web/FlowOS.Web/Resources/Fonts/README.md`.
+- 2026-11-24 · Brushka
+
+### A file the Web project embeds from `docs/` fails only at the staging image build
+- **Symptom:** `CS1566: Error reading resource …` in container-build after a merge that built locally and in CI (#11346; the fifth time for this class).
+- **Cause / check:** the image copies only what the `Containerfile` names from `docs/` and `.containerignore` re-includes. A new `Include="..\..\..\docs\…"` in `FlowOS.Web.csproj` needs a `COPY` and a `!docs/…` line; `ContainerBuildInputsGuardTests` reads all three for every such Include.
+- 2026-11-24 · Tesseract, Brushka
+
+### A test that reads a source file as TEXT breaks when `ruff format` reflows it at commit
+- **Symptom:** `AppIconManifestGuardTests` green locally and red on CI (#11344): the pre-commit hook had rewritten `scripts/tooling/app-icons.py` to double quotes and wrapped calls, and the regexes matched `'…'` on one line.
+- **Cause / check:** run the guard AFTER the commit (the hook formats staged `.py` first) and write the pattern without quotes or line breaks (`["']`, `\s*`). Any guard that greps a `.py`, `.js` or `.css` file has this.
+- 2026-11-24 · Brushka
