@@ -90,4 +90,55 @@ public sealed class HostPushRequesterTests
         Assert.False(await requester.RequestAsync(Tenant, key, relation, Actor, "c1", NoParameters, false, CancellationToken.None));
         Assert.Empty(attempted);
     }
+
+    [Theory]
+    [InlineData("booking.class_new_time", 23, true)]
+    [InlineData("booking.class_new_time", 48, false)]
+    [InlineData("booking.participant_cancelled", 2, true)]
+    [InlineData("booking.participant_cancelled", 72, false)]
+    public async Task AStudentChangeOrCancellation_PushesOnlyWhenTheClassIsWithin24Hours(string key, int hoursToClass, bool pushed)
+    {
+        var (requester, attempted) = Build(hasDevice: true);
+
+        var requested = await requester.RequestAsync(
+            Tenant, key, EventRelation.Attends, Actor, "c1", NoParameters, isRequeue: false, TimeProvider.System.GetUtcNow().AddHours(hoursToClass), CancellationToken.None);
+
+        Assert.Equal(pushed, requested);
+        Assert.Equal(pushed ? 1 : 0, attempted.Count);
+    }
+
+    [Fact]
+    public async Task AChangeOfAClassWithNoKnownStart_IsNotPushed()
+    {
+        var (requester, attempted) = Build(hasDevice: true);
+
+        Assert.False(await requester.RequestAsync(Tenant, "booking.class_new_time", EventRelation.Attends, Actor, "c1", NoParameters, false, CancellationToken.None));
+        Assert.Empty(attempted);
+    }
+
+    [Fact]
+    public void APushCarriesNoPersonsName()
+    {
+        var parameters = new Dictionary<string, string>
+        {
+            ["Name"] = "Payer",
+            ["Leader"] = "New",
+            ["PreviousLeader"] = "Old",
+            [NotificationParameterKeys.SubjectClientId] = "x",
+            ["ClassName"] = "Yoga",
+        };
+
+        var pushed = HostPushRequester.WithoutPersonNames(parameters);
+
+        Assert.Equal(["ClassName"], pushed.Keys);
+    }
+
+    [Fact]
+    public async Task AStudentPaymentReminder_PushesWithoutAClass()
+    {
+        var (requester, attempted) = Build(hasDevice: true);
+
+        Assert.True(await requester.RequestAsync(Tenant, "payment.client_payment_reminder", EventRelation.Attends, Actor, "c1", NoParameters, false, CancellationToken.None));
+        Assert.Single(attempted);
+    }
 }

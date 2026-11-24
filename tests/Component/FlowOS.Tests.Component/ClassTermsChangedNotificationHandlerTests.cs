@@ -9,6 +9,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -20,6 +21,7 @@ using FlowOS.Web.Notifications;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Localization;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
@@ -79,10 +81,33 @@ public sealed class ClassTermsChangedNotificationHandlerTests
 
     private Client UnlinkedClient() => Client.Create(_studio, "Олег", "Петренко", $"{Guid.NewGuid():N}@example.test", gdprConsentGiven: true);
 
+    // The window is measured from the EARLIER of the two starts: a class that moved away from tomorrow still wakes the student who planned for tomorrow.
+    [Theory]
+    [InlineData(3, 24 * 7, true)]
+    [InlineData(24 * 7, 3, true)]
+    [InlineData(24 * 6, 24 * 7, false)]
+    public async Task ATimeChange_PushesTheStudentWithADevice_OnlyWhenEitherStartIsWithin24Hours(int previousHours, int newHours, bool pushed)
+    {
+        var slot = InHall();
+        var client = LinkedClient();
+        var now = TimeProvider.System.GetUtcNow();
+        var changed = new ClassTermsChanged(
+            _studio, slot.Id, Guid.NewGuid(), ChangedAt, ClassTermsChange.Time,
+            now.AddHours(previousHours), now.AddHours(previousHours + 1), now.AddHours(newHours), now.AddHours(newHours + 1), null, null, 30000, 30000);
+        var (handler, sent, _) = Build(slot, [Booked(slot, client, ChangedAt.AddDays(-3))], [client], device: true);
+
+        await handler.HandleAsync(Message(changed), CancellationToken.None);
+
+        var push = sent.Where(s => s.Channel == NotificationChannel.WebPush).ToList();
+        Assert.Equal(pushed ? 1 : 0, push.Count);
+        if (pushed)
+            Assert.Equal($"actor:{client.LinkedActorId!.Value.Value}", push[0].Recipient);
+    }
+
     private sealed record Sent(NotificationChannel Channel, string Recipient, string Template, string Correlation, IReadOnlyDictionary<string, string> Parameters, TenantId? Tenant);
 
     private (ClassTermsChangedNotificationHandler Handler, List<Sent> Sent, IBookingRepository Bookings) Build(
-        ScheduleSlot slot, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, bool duplicate = false, bool venueless = false, bool flagOn = true)
+        ScheduleSlot slot, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, bool duplicate = false, bool venueless = false, bool flagOn = true, bool device = false)
     {
         var sent = new List<Sent>();
 
@@ -128,10 +153,16 @@ public sealed class ClassTermsChangedNotificationHandlerTests
             new ResourceManagerStringLocalizerFactory(
                 Microsoft.Extensions.Options.Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }), NullLoggerFactory.Instance));
 
+        var subscriptions = Substitute.For<IPushSubscriptionRepository>();
+        if (device && clients.FirstOrDefault()?.LinkedActorId is { } deviceOwner)
+            subscriptions.GetByActorAsync(deviceOwner, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<PushSubscription>>(
+                [PushSubscription.Register(deviceOwner, "https://push.example.net/a", "key", "auth", "phone", ChangedAt)]));
+
         var handler = new ClassTermsChangedNotificationHandler(
             bookingRepo, slots, hallRepo, clientRepo, HostReachability.For(clients.FirstOrDefault()?.LinkedActorId, true), request,
             new StudioTime(new ConfigurationBuilder().Build()), localizer,
             flagOn ? new OnlyReleaseFlagGate(ReleaseFlags.NotificationsClassTermsChanged) : new OffReleaseFlagGate(),
+            new HostPushRequester(request, subscriptions, TimeProvider.System, NullLogger<HostPushRequester>.Instance),
             NullLogger<ClassTermsChangedNotificationHandler>.Instance);
         return (handler, sent, bookingRepo);
     }
