@@ -471,15 +471,6 @@
   <data name="CompletePhoneSignup.Error.CreateFailed" xml:space="preserve">
     <value>Не вдалося створити акаунт. Спробуйте ще раз.</value>
   </data>
-  <data name="SignOut.PageTitle" xml:space="preserve">
-    <value>Вихід</value>
-  </data>
-  <data name="SignOut.Title" xml:space="preserve">
-    <value>Вихід</value>
-  </data>
-  <data name="SignOut.Message" xml:space="preserve">
-    <value>Ви впевнені, що хочете вийти з FlowOS?</value>
-  </data>
   <data name="Home.PageTitle" xml:space="preserve">
     <value>FlowOS — платформа, де довіра має значення</value>
   </data>
@@ -8977,6 +8968,9 @@
   </data>
   <data name="SignIn.Welcome.Back" xml:space="preserve">
     <value>Назад</value>
+  </data>
+  <data name="SignIn.SignedOut" xml:space="preserve">
+    <value>Ви вийшли</value>
   </data>
   <data name="SignInWays.FacebookHint" xml:space="preserve">
     <value>обліковий запис Facebook</value>

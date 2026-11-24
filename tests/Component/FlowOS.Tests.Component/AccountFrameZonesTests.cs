@@ -83,6 +83,6 @@ public sealed class AccountFrameZonesTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".tu-icon-wrap"));
         Assert.Single(cut.FindAll("h1"));
         Assert.Single(cut.FindAll("a.auth-submit"));
-        Assert.Single(cut.FindAll(".auth-back a[href='/account/sign-out']"));
+        Assert.Single(cut.FindAll("form.auth-back[action='/account/logout'][method='post'] button[type='submit']"));
     }
 }

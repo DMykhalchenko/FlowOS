@@ -32,7 +32,7 @@
         <p class="fb-help">@Localizer["Forbidden.Help"]</p>
         <div class="fb-actions">
             <a href="/me/feed" class="fb-primary">@Localizer["Forbidden.ToFeed"]</a>
-            <a href="/account/sign-out" class="fb-secondary">@Localizer["Forbidden.OtherAccount"]</a>
+            <form method="post" action="/account/logout" class="fb-signout"><button type="submit" class="fb-secondary">@Localizer["Forbidden.OtherAccount"]</button></form>
         </div>
     }
     else

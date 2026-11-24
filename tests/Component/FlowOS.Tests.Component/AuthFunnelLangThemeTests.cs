@@ -53,10 +53,6 @@ public sealed class AuthFunnelLangThemeTests : FlowOSTestContext
         AssertStackedUnit<VerifyEmailPage>("/account/verify-email");
 
     [Fact]
-    public void SignOut_StacksThemeToggleUnderTheLanguageSwitcher() =>
-        AssertStackedUnit<SignOutPage>("/account/sign-out");
-
-    [Fact]
     public void TenantUnavailable_StacksThemeToggleUnderTheLanguageSwitcher() =>
         AssertStackedUnit<TenantUnavailablePage>("/account/tenant-unavailable");
 

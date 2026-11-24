@@ -115,6 +115,19 @@
     color: var(--sumi);
 }
 
+/* #7527 — «Інший акаунт» signs out, so it is a form's button (a POST to /account/logout), drawn as the link it replaced. */
+.fb-signout {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.fb-signout .fb-secondary {
+    width: 100%;
+    background: transparent;
+    cursor: pointer;
+}
+
 .fb-primary:focus-visible,
 .fb-secondary:focus-visible {
     outline: var(--focus-ring);

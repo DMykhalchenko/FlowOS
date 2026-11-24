@@ -17,6 +17,40 @@
    `.forgot-hint`: Blazor scopes component CSS, so a class taken from another component carries no
    rules here and would render as unstyled body text. Same treatment as that rule, so the funnel reads
    as one surface. */
+/* #7527 (D32-A9) — the plate «Ви вийшли» after a sign-out: a quiet take-tint plane with a check, above everything else on the door
+   (boards WelcomeSignedOut, DeskSignInSignedOut). */
+.auth-signedout {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0 0;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--take) 30%, transparent);
+    background: color-mix(in srgb, var(--take) 14%, transparent);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.auth-signedout svg {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: var(--take-ink);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+@media (min-width: 768px) {
+    .auth-signedout {
+        margin: 0 0 16px;
+    }
+}
+
 /* #5448 — the interstitial context line: the first thing on the door when the visitor came from a
    booking. Its own rule rather than .auth-hint's, and this is not a cosmetic distinction — it carries the
    REASON the person is on this page, so it reads a step above a hint and well below the error banner.

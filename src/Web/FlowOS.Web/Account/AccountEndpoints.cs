@@ -56,7 +56,7 @@ public static class AccountEndpoints
 
         app.MapPost("/account/logout", HandleLogout)
            .RequireAuthorization()
-           // #3235 — the logout form (FlowAccountMenu / SignOutPage) posts no antiforgery token, like every
+           // #3235 — the logout form (FlowAccountMenu and the sign-out buttons of the error pages) posts no antiforgery token, like every
            // other account form here; logout was the ONE POST that forgot to disable antiforgery, so its
            // token-less submit was rejected (400) and sign-out silently never ran. Logout CSRF is the
            // lowest-risk of these actions (it only ends a session), and every sibling account POST already

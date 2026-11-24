@@ -43,6 +43,16 @@
 else
 {
 <div class="@ViewClass">
+    @* #7527 (D32-A9, boards WelcomeSignedOut / DeskSignInSignedOut) — sign-out has no page of its own: the logout redirect lands on the
+       door with ?signedOut=1, and the door says so once, in a quiet plate above everything else. The plate is not a state the page keeps:
+       the next navigation has no such query, so it is gone. *@
+    @if (SignedOutNotice)
+    {
+        <p class="auth-signedout" role="status" aria-live="polite" data-testid="auth-signedout">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>@Localizer["SignIn.SignedOut"]
+        </p>
+    }
+
     @if (!string.IsNullOrWhiteSpace(ErrorMessage))
     {
         <div class="auth-error" role="alert">@ErrorMessage</div>
@@ -330,6 +340,12 @@ else
 
     [SupplyParameterFromQuery]
     public string? Error { get; set; }
+
+    // #7527 — AccountEndpoints.HandleLogout redirects here with signedOut=1 (the same query sw-register.js and draft-store.js read to clear the device).
+    [SupplyParameterFromQuery(Name = "signedOut")]
+    public string? SignedOut { get; set; }
+
+    private bool SignedOutNotice => !_codePhase && string.Equals(SignedOut, "1", StringComparison.Ordinal);
 
     // #5976 — the request, for the one thing the page must read that is not a query value: the operator's
     // reason, which travels in a spent-once cookie and never in `?error=` (#5201). Null in an interactive
