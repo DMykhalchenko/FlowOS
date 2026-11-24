@@ -26,4 +26,7 @@ internal sealed record SocialCardModel(
     string Title,
     IReadOnlyList<string> Lines,
     string? PhotoRef = null,
-    string? Initials = null);
+    string? Initials = null,
+    // D52-G1, DEC-424: where the photo is cropped around (0…1); the centre when nobody moved it.
+    double FocusX = 0.5,
+    double FocusY = 0.5);

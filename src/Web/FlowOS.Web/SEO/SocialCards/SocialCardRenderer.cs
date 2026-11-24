@@ -167,7 +167,10 @@ internal static partial class SocialCardRenderer
             if (decoded is not null)
             {
                 var side = Math.Min(decoded.Width, decoded.Height);
-                var source = new SKRect((decoded.Width - side) / 2f, (decoded.Height - side) / 2f, (decoded.Width + side) / 2f, (decoded.Height + side) / 2f);
+                // D52-G1, DEC-424: the square is cut around the point the owner touched, kept inside the picture; at the centre this is the plain centred cut.
+                var left0 = Math.Clamp((float)(model.FocusX * decoded.Width - side / 2d), 0f, decoded.Width - side);
+                var top0 = Math.Clamp((float)(model.FocusY * decoded.Height - side / 2d), 0f, decoded.Height - side);
+                var source = new SKRect(left0, top0, left0 + side, top0 + side);
                 canvas.Save();
                 canvas.ClipRoundRect(new SKRoundRect(rect, 28), antialias: true);
                 using var paint = new SKPaint { IsAntialias = true };

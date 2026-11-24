@@ -63,7 +63,8 @@ public sealed class SocialCardRendererTests
         var members = typeof(SocialCardModel).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(p => p.Name != "EqualityContract").Select(p => p.Name).OrderBy(n => n).ToArray();
 
-        Assert.Equal(["Eyebrow", "Initials", "Kind", "Lines", "PhotoRef", "Title"], members);
+        // FocusX / FocusY (D52-G1, DEC-424): where the photo is cropped, two numbers, nothing of a student.
+        Assert.Equal(["Eyebrow", "FocusX", "FocusY", "Initials", "Kind", "Lines", "PhotoRef", "Title"], members);
     }
 
     // The owner's condition 3: a variable font must give the weight asked for, not only the default one.
