@@ -24,6 +24,16 @@ public sealed class CookieConsentWiringGuardTests
     // meta on marketing and app but never on `none` (/s, /p, /help, the booking, /embed/*). If either were
     // put back outside the AnalyticsRoutes gate, GTM could load on /s, /p and in the widget, and a render
     // test of one route would not notice.
+    // #7533 (D32-L1, DEC-293) — without a configured GTM container no tag can load, so there is nothing to ask consent for:
+    // the notice is absent. Asserted on the property the mount reads, with the config key it reads.
+    [Fact]
+    public void AppRazor_ShowsTheNoticeOnlyWhereTheGtmContainerIsConfigured()
+    {
+        var app = Read("src/Web/FlowOS.Web/Components/App.razor");
+
+        Assert.Matches(@"private bool ShowAnalytics =>\s*!string\.IsNullOrWhiteSpace\(Configuration\[""Analytics:Gtm:ContainerId""\]\)\s*&&", app);
+    }
+
     [Fact]
     public void AppRazor_GatesTheNoticeOnMarketing_AndTheGtmMetaOffTheUntaggedRoutes()
     {

@@ -209,10 +209,12 @@
 @code {
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
-    // The notice and the GTM meta are by route, not by the presence of a container (D40-K1). An embed path
-    // is never a marketing path, so this also keeps both out of the framed widget (K3).
+    // The notice and the GTM meta are by route (D40-K1), and the notice also needs the GTM container (#7533, D32-L1):
+    // without one no tag can load, so there is nothing to ask consent for. An embed path is never a marketing path,
+    // so this also keeps both out of the framed widget (K3).
     private bool ShowAnalytics =>
-        HttpContext is not null && FlowOS.Web.Analytics.AnalyticsRoutes.IsMarketing(HttpContext.Request.Path);
+        !string.IsNullOrWhiteSpace(Configuration["Analytics:Gtm:ContainerId"])
+        && HttpContext is not null && FlowOS.Web.Analytics.AnalyticsRoutes.IsMarketing(HttpContext.Request.Path);
 
     private FlowOS.Web.Analytics.AnalyticsRouteKind RouteKind =>
         HttpContext is null

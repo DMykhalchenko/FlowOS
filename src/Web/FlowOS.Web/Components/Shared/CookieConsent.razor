@@ -10,17 +10,18 @@
    `hidden` by default; consent.js reveals it on first visit and re-opens it via window.flowosConsent. *@
 <section class="cc" data-cookie-consent hidden role="region" aria-label="@L["Consent.RegionLabel"]">
     <div class="cc-notice" data-cc-notice hidden>
-        @* The policy link sits INSIDE the copy and before the keys (#3552): a consent asked before
-           the document is reachable is a consent asked in the dark. Same-tab, matching the two
-           access points #3540 shipped — no decision is stored, so the notice re-shows on return. *@
-        <p class="cc-copy">
-            @L["Consent.NoticeText"]
-            <a class="cc-policy" href="@PublicLanguage.HrefIn("/privacy", Navigation)" data-cc-policy>@L["Legal.Privacy.Title"]</a>
-        </p>
+        @* #7533 (board CookieBanner, D32-L1 / DEC-293): a title, the copy, two keys of ONE weight — «Лише потрібні» and «Дозволити все», neither lit
+           and neither pre-selected — and a row of two links under them, «Налаштувати» (the manager: analytics, marketing) and the privacy policy.
+           The policy link stays on the same screen as the choice (#3552). Same-tab: no decision is stored, so the notice re-shows on return. *@
+        <p class="cc-notice-title">@L["Consent.NoticeTitle"]</p>
+        <p class="cc-copy">@L["Consent.NoticeText"]</p>
         <div class="cc-keys">
-            <button type="button" class="cc-key cc-key-primary" data-cc-accept-all>@L["Consent.AcceptAll"]</button>
             <button type="button" class="cc-key" data-cc-reject>@L["Consent.RejectNonEssential"]</button>
-            <button type="button" class="cc-key cc-key-ghost" data-cc-manage>@L["Consent.Manage"]</button>
+            <button type="button" class="cc-key" data-cc-accept-all>@L["Consent.AcceptAll"]</button>
+        </div>
+        <div class="cc-links">
+            <button type="button" class="cc-link" data-cc-manage>@L["Consent.Manage"]</button>
+            <a class="cc-link" href="@PublicLanguage.HrefIn("/privacy", Navigation)" data-cc-policy>@L["Legal.Privacy.Title"]</a>
         </div>
     </div>
 

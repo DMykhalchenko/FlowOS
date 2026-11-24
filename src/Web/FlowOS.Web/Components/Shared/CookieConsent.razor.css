@@ -47,6 +47,17 @@
     to   { transform: translateY(0);    opacity: 1; }
 }
 
+/* #7533 — the title of the collapsed notice (board CookieBanner). */
+.cc-notice-title {
+    margin: 0;
+    font: 700 16px var(--sans);
+    color: var(--sumi);
+}
+
+.cc-notice-title + .cc-copy {
+    margin-top: 4px;
+}
+
 .cc-copy {
     margin: 0 0 14px;
     font-size: 14px;
@@ -72,22 +83,45 @@
     line-height: 1.5;
 }
 
+/* #7533 — the two keys of the notice share ONE rule, so neither can be heavier: an equal column each, the same pill. */
 .cc-keys {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
 }
 
 .cc-key {
-    min-height: 44px;
+    min-height: 48px;
     padding: 11px 16px;
-    font: 600 14px var(--sans);
+    font: 700 14px var(--sans);
     color: var(--sumi);
-    background: var(--paper-2);
-    border: 1px solid var(--line-1);
-    border-radius: var(--r-sm);
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--sumi) 45%, transparent);
+    border-radius: 24px;
     cursor: pointer;
 }
+
+/* The row of two links under the keys: «Налаштувати» (a button, it opens the manager) and the policy (a link). */
+.cc-links {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 6px;
+}
+
+.cc-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0;
+    font: 600 13px var(--sans);
+    color: var(--take-ink);
+    background: transparent;
+    border: 0;
+    text-decoration: none;
+    cursor: pointer;
+}
+.cc-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 @media (hover: hover) {
     .cc-key:hover { background: var(--paper-deep); }
@@ -99,6 +133,7 @@
 /* #6688 — component-canon §3a tinted glass, the same key as the landing primary. */
 .cc-key-primary {
     min-height: 48px;
+    border-radius: var(--r-sm);
     color: var(--take-glass-ink);
     background: var(--take-glass);
     -webkit-backdrop-filter: var(--take-glass-blur);
@@ -108,18 +143,6 @@
 /* §3a — the hover used to resolve to --take-hi, its own resting value, so it showed no hover at all. */
 @media (hover: hover) {
     .cc-key-primary:hover { background: var(--take-glass-hover); }
-}
-
-/* Ghost = «Керувати». Equal-prominence reject stays a plain key (no dark pattern). */
-.cc-key-ghost {
-    padding-inline: 8px;
-    color: var(--sumi-2);
-    background: transparent;
-    border-color: transparent;
-    text-decoration: underline;
-}
-@media (hover: hover) {
-    .cc-key-ghost:hover { background: transparent; color: var(--sumi); }
 }
 
 .cc-save {
