@@ -2948,7 +2948,73 @@
     <value>returned by the studio</value>
   </data>
   <data name="Payments.Confirm" xml:space="preserve">
-    <value>Confirm</value>
+    <value>Accept</value>
+  </data>
+  <data name="Payments.Reach" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="Payments.Head.Pending" xml:space="preserve">
+    <value>waiting for confirmation</value>
+  </data>
+  <data name="Payments.Head.PendingOnline" xml:space="preserve">
+    <value>paying online · {0}</value>
+  </data>
+  <data name="Payments.Head.Completed" xml:space="preserve">
+    <value>paid</value>
+  </data>
+  <data name="Payments.Head.Failed" xml:space="preserve">
+    <value>payment failed</value>
+  </data>
+  <data name="Payments.Head.Refunded" xml:space="preserve">
+    <value>refunded</value>
+  </data>
+  <data name="Payments.Head.Expired" xml:space="preserve">
+    <value>not completed</value>
+  </data>
+  <data name="Payments.Head.RefundOwed" xml:space="preserve">
+    <value>refund owed</value>
+  </data>
+  <data name="Payments.Head.LateAfterFailure" xml:space="preserve">
+    <value>paid after the failure</value>
+  </data>
+  <data name="Payments.Badge.Pending" xml:space="preserve">
+    <value>pending</value>
+  </data>
+  <data name="Payments.Badge.Completed" xml:space="preserve">
+    <value>paid</value>
+  </data>
+  <data name="Payments.Badge.Failed" xml:space="preserve">
+    <value>failed</value>
+  </data>
+  <data name="Payments.Badge.Refunded" xml:space="preserve">
+    <value>refunded</value>
+  </data>
+  <data name="Payments.Badge.Expired" xml:space="preserve">
+    <value>not completed</value>
+  </data>
+  <data name="Payments.Badge.RefundOwed" xml:space="preserve">
+    <value>refund</value>
+  </data>
+  <data name="Payments.Badge.LateAfterFailure" xml:space="preserve">
+    <value>arrived after the failure</value>
+  </data>
+  <data name="Payments.SameInvoice" xml:space="preserve">
+    <value>same invoice</value>
+  </data>
+  <data name="Payments.LateNote" xml:space="preserve">
+    <value>The first attempt did not go through, and a few minutes later the person paid the same invoice. Keep the payment — {0} — or return the money to the card.</value>
+  </data>
+  <data name="Payments.LateConsequence.Class" xml:space="preserve">
+    <value>the class will be paid</value>
+  </data>
+  <data name="Payments.LateConsequence.Membership" xml:space="preserve">
+    <value>the membership will be issued</value>
+  </data>
+  <data name="Payments.LateConsequence.ShopOrder" xml:space="preserve">
+    <value>the order will be paid</value>
+  </data>
+  <data name="Payments.LateConsequence.Other" xml:space="preserve">
+    <value>the payment will be counted</value>
   </data>
   <data name="Payments.AwaitingOnline" xml:space="preserve">
     <value>Waiting for the client's payment</value>
