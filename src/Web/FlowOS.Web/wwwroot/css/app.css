@@ -2762,3 +2762,84 @@ html.lp-menu-open { overflow: hidden; }
         display: none;
     }
 }
+
+/* D52-X31 — the press click is played by KIND, not by a class list in the script: an element that carries --flow-press: 1 gets the pop on release (press-sound.js reads it).
+   The ten classes the script named before stay marked whatever the element (first rule); every other round key, pill, switch and stepper family is named here, behind an element test, so a family cannot be silent by being forgotten; PressSoundMarkGuardTests fails the build when a *-key class of any
+   stylesheet is missing from the list below. Text buttons (.lp-btn, .flow-btn*), plain links and rows with a chevron are not marked and stay silent. @property keeps the mark off the
+   children of a key. */
+@property --flow-press {
+    syntax: '<integer>';
+    inherits: false;
+    initial-value: 0;
+}
+
+:is(.ar-key, .dk-key, .fha-cell, .dka-key, .flow-stepper__key, .seg-item, .flow-switch, .flow-well, .flow-round-key, .flow-price-key) {
+    --flow-press: 1;
+}
+
+:where(button, a[href], [role='button'], [role='menuitem'], [role='switch'], [role='tab'], [role='radio'], [role='checkbox']):is(
+        .acs-key,
+        .ar-key,
+        .au-key,
+        .auth-resend-key,
+        .bws-key,
+        .cc-key,
+        .cc-row-key,
+        .chm-resend-key,
+        .chs-key,
+        .cl-key,
+        .cs-key,
+        .ct-key,
+        .dd-key,
+        .dka-key,
+        .dk-key,
+        .fb-key,
+        .fha-key,
+        .flow-price-key,
+        .flow-round-key,
+        .frl-key,
+        .fsr-key,
+        .gre-key,
+        .hv-vote-key,
+        .ic-search-key,
+        .ip-key,
+        .le-key,
+        .lp-menu-key,
+        .lp-nav-key,
+        .ltr-key,
+        .mas-key,
+        .mp-text-key,
+        .mt-text-key,
+        .ots-key,
+        .ov-bars-key,
+        .ov-eyebrow-key,
+        .ox-key,
+        .ox-sheet-key,
+        .pd-key,
+        .pd-own-key,
+        .pp-key,
+        .ppl-filter-key,
+        .pq-key,
+        .prd-key,
+        .pr-key,
+        .pub-content-closing-key,
+        .reds-key,
+        .rl-key,
+        .rq-key,
+        .sab-key,
+        .sas-key,
+        .sb-key,
+        .sd-key,
+        .sh-key,
+        .sl-key,
+        .sls-key,
+        .ss-key,
+        .sub-cancel-confirm-key,
+        .sub-doc-key,
+        .sub-signer-key,
+        .tbrs-key,
+        .tc-search-key,
+        .us-ac-key,
+        .us-key):not(.lp-btn):not([class*='flow-btn']) {
+    --flow-press: 1;
+}
