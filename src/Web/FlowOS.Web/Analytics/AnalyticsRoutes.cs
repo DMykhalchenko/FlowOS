@@ -9,7 +9,7 @@ public enum AnalyticsRouteKind
     /// <summary>No container, no notice: <c>/s</c>, <c>/p</c>, <c>/help</c>, the guest booking and <c>/embed/*</c>.</summary>
     None,
 
-    /// <summary>The public marketing and legal pages: container, notice and <c>page_view</c>.</summary>
+    /// <summary>The public marketing, legal and SEO pages (<c>/classes</c>, <c>/guides</c>): container, notice and <c>page_view</c>.</summary>
     Marketing,
 
     /// <summary>The app: the container only (after a consent already given), no notice, and the container
@@ -27,6 +27,11 @@ public enum AnalyticsRouteKind
 public static class AnalyticsRoutes
 {
     private static readonly string[] UntaggedPrefixes = ["/s", "/p", "/help", "/embed"];
+
+    // The public indexable SEO families (#11359): the class catalogue /classes[/city[/group[/district]]] and the guides /guides[/slug]. An organic landing on them is the reason they exist, so they carry
+    // the container after consent, the notice and page_view like the landing does. The /en twin reaches here as the same root path (PublicLanguageMiddleware strips the prefix), and
+    // /s/{slug}/classes is under /s, never under /classes.
+    private static readonly string[] MarketingFamilies = ["/classes", "/guides"];
 
     private static readonly HashSet<string> MarketingPaths = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -71,6 +76,15 @@ public static class AnalyticsRoutes
         if (string.IsNullOrEmpty(value))
             return true;
 
-        return MarketingPaths.Contains(value.Length > 1 ? value.TrimEnd('/') : value);
+        if (MarketingPaths.Contains(value.Length > 1 ? value.TrimEnd('/') : value))
+            return true;
+
+        foreach (var family in MarketingFamilies)
+        {
+            if (path.StartsWithSegments(family, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
 }
