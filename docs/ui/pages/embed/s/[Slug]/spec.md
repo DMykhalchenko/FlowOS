@@ -229,8 +229,16 @@ anything — the frame has booked on their behalf, once. Consequences the page m
   студії ↗» — the hand-off below.
 
 **Записано / Confirmed.** A check mark, «Вас записано», the class as fact rows, and — when priced —
-«Оплата в студії — 350 ₴.» The dock offers «Записатись ще», which returns to step 3. Closing is the
-scrim or the swipe.
+«Оплата в студії — 350 ₴.» Below it the link **«Створити акаунт»** (D30-K1, board `WidgetBookDone`): a real link that opens the FlowOS sign-in page in register mode in a new
+tab, with one line saying that the site of FlowOS opens and nothing changes here — the frame holds no cookie, so an account is made OUTSIDE it and AFTER the booking. The dock offers «Записатись ще»,
+which returns to step 3. Closing is the scrim or the swipe.
+
+**Consent line (D30-K1, board `WidgetBook`).** On every step that leads to the booking (name, code, confirm) a small line says that booking is the consent to the terms and the privacy policy of FlowOS
+(both open outside the frame), that the space sees the name and phone, and that «Обліковий запис FlowOS можна створити після запису.» There is no account switch, no e-mail field and no checkbox on any step.
+
+**Місце зайняли / Taken (D30-K4, board `WidgetBookTaken`).** When the last seat goes while the form is being filled (`booking.class_is_full` on the booking call) the visitor stays on the class: a plate «Останнє
+місце щойно зайняли» with the saved name and phone, a line saying the queue opens on the booking page of the space, the filled key «Стати в чергу на сайті FlowOS» (a real link to `/s/{slug}/book/{slot}`) and the
+quiet link «Інші заняття ›» back to step 3. The queue itself is a page of /s, not a state of the frame.
 
 ## Hand-off — what the frame does not do
 
@@ -260,7 +268,7 @@ added to one is added to both. Where the visitor lands matters as much as the te
 
 | Key | Text (uk / en) | Lands on |
 |---|---|---|
-| `booking.class_is_full` | «На це заняття вже немає місць. Оберіть інше.» / "This class is now full. Pick another." | **step 3**, list re-read |
+| `booking.class_is_full` | the plate of *Taken* (above); «На це заняття вже немає місць. Оберіть інше.» / "This class is now full. Pick another." remains the text when the class is found full while the list is re-read | the class, *Taken* |
 | `booking.slot_not_open_for_booking`, `booking.class_already_started` | «Запис на це заняття вже закрито. Оберіть інше.» / "Booking for this class has closed. Pick another." | step 3, list re-read |
 | `booking.duplicate_active_booking` | «Ви вже записані на це заняття.» / "You are already booked for this class." | stays; «Записатись ще» |
 | `booking.instructor_cannot_book_own_class` | «Викладач не може записатися на власне заняття.» / "A teacher can't book their own class." | stays |
@@ -322,6 +330,9 @@ text — not a colour-only signal.
 | `Widget.PayOnlineLink` | Оплатити онлайн на сторінці студії ↗ | Pay online on the studio's page ↗ |
 | `Widget.Continue` | Продовжити на сторінці студії ↗ | Continue on the studio's page ↗ |
 | `Widget.Confirmed` | Вас записано | You're booked |
+| `Widget.CreateAccount` · `.CreateAccount.Hint` | Створити акаунт · З акаунтом FlowOS ваші записи будуть в одному місці. Відкриється сайт FlowOS — тут нічого не змінюється. | Create an account · With a FlowOS account your bookings are in one place. The FlowOS site opens — nothing changes here. |
+| `Widget.Consent.AccountAfter` | Обліковий запис FlowOS можна створити після запису. | An FlowOS account can be created after you book. |
+| `Widget.Taken.Title` · `.Body` · `.Hint` · `.Queue` · `.Others` | Останнє місце щойно зайняли · Поки ви заповнювали, хтось записався раніше… · Черга відкриється на сторінці запису простору… · Стати в чергу на сайті FlowOS · Інші заняття › | The last seat has just been taken · Someone booked before you finished… · The queue opens on the space's booking page… · Join the queue on the FlowOS site · Other classes › |
 | `Widget.StudioClock` | Час студії · {0} | Studio time · {0} |
 | `Widget.YourTime` · `Widget.YourTimeOn` | у вас {0} · у вас {0} {1} | {0} your time · {0} {1} your time |
 | `Detail.FactYourTime` | У вас | Your time |
@@ -401,8 +412,8 @@ The page is dark behind the release flag until the loader (#7251) lands. What di
   `Content-Security-Policy: frame-ancestors 'self'` and antiforgery adds `X-Frame-Options: SAMEORIGIN`, both after
   `SecurityHeadersMiddleware` has run; either alone refuses the frame. The middleware re-asserts its policy at
   `Response.OnStarting` for that response only.
-- **Refusal copy.** `booking.class_is_full`, `…slot_not_open_for_booking` and `…class_already_started` return to
-  the class list, re-read, with the reason above it; every other mapped refusal stays on the form. An unmapped
+- **Refusal copy.** `…slot_not_open_for_booking` and `…class_already_started` return to
+  the class list, re-read, with the reason above it (`booking.class_is_full` after the send is the *Taken* screen, #7515); every other mapped refusal stays on the form. An unmapped
   key shows «Щось пішло не так. Спробуйте ще раз.» and is logged, rather than the *Недоступно* screen the table
   above names — the sheet is still usable, and blanking it would lose the class the visitor chose.
 - **"The studio's clock" is one configured zone, not a per-studio one.** `StudioTime` is a single zone for the whole
