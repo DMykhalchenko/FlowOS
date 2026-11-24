@@ -68,7 +68,30 @@ else
                     @Localizer["Legal.EffectiveFrom", Document.EffectiveFrom.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)]
                 </time>
             </p>
+            @* #7534 (D32-L2 / D32-K-L2, boards LegalDesk, LegalDoc): the versions that were in force before this one, newest first — a line of labels with the day each took
+               effect, drawn only when there are any (the first version has none). Reading an old text is not part of this surface. *@
+            @if (Document.PreviousVersions is { Count: > 0 } previous)
+            {
+                <p class="legal-previous" data-testid="legal-previous">
+                    <span class="legal-previous-label">@Localizer["Legal.Previous"]</span>
+                    @foreach (var earlier in previous)
+                    {
+                        <span class="legal-previous-item">
+                            @Localizer["Legal.PreviousItem", earlier.Version]<span class="legal-previous-date"> · <time datetime="@earlier.EffectiveFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@earlier.EffectiveFrom.ToString("d MMM yyyy", CultureInfo.CurrentCulture)</time></span>
+                        </span>
+                    }
+                </p>
+            }
         </header>
+
+        @* The summary is plain text an operator wrote: encoded, never a MarkupString. Absent on a first version, so the plate is too. *@
+        @if (!string.IsNullOrWhiteSpace(Document.ChangeSummary))
+        {
+            <aside class="legal-changed" aria-labelledby="legal-changed-title" data-testid="legal-changed">
+                <p class="legal-changed-title" id="legal-changed-title">@Localizer["Legal.Changed.Title", Document.Version]</p>
+                <p class="legal-changed-text">@Document.ChangeSummary</p>
+            </aside>
+        }
 
         @* Sanitised by ContentMarkdown.ToSafeHtml — Markdig with raw HTML disabled, then HtmlSanitizer.
            Never render the stored markdown as a MarkupString directly. *@
