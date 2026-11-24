@@ -5488,6 +5488,30 @@
   <data name="Widget.BookAnother" xml:space="preserve">
     <value>Записатись ще</value>
   </data>
+  <data name="Widget.Consent.AccountAfter" xml:space="preserve">
+    <value>Обліковий запис FlowOS можна створити після запису.</value>
+  </data>
+  <data name="Widget.CreateAccount" xml:space="preserve">
+    <value>Створити акаунт</value>
+  </data>
+  <data name="Widget.CreateAccount.Hint" xml:space="preserve">
+    <value>З акаунтом FlowOS ваші записи будуть в одному місці. Відкриється сайт FlowOS — тут нічого не змінюється.</value>
+  </data>
+  <data name="Widget.Taken.Title" xml:space="preserve">
+    <value>Останнє місце щойно зайняли</value>
+  </data>
+  <data name="Widget.Taken.Body" xml:space="preserve">
+    <value>Поки ви заповнювали, хтось записався раніше. Ваші імʼя й телефон збережено — можна стати в чергу: звільниться місце, ми напишемо.</value>
+  </data>
+  <data name="Widget.Taken.Hint" xml:space="preserve">
+    <value>Черга відкриється на сторінці запису простору — у цьому вікні її немає.</value>
+  </data>
+  <data name="Widget.Taken.Queue" xml:space="preserve">
+    <value>Стати в чергу на сайті FlowOS</value>
+  </data>
+  <data name="Widget.Taken.Others" xml:space="preserve">
+    <value>Інші заняття ›</value>
+  </data>
   <data name="Widget.PayAtStudio" xml:space="preserve">
     <value>Оплата в студії.</value>
   </data>

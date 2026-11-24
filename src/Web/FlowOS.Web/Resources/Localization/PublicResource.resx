@@ -5485,6 +5485,30 @@ Your feedback no. {1}</value>
   <data name="Widget.BookAnother" xml:space="preserve">
     <value>Book another</value>
   </data>
+  <data name="Widget.Consent.AccountAfter" xml:space="preserve">
+    <value>An FlowOS account can be created after you book.</value>
+  </data>
+  <data name="Widget.CreateAccount" xml:space="preserve">
+    <value>Create an account</value>
+  </data>
+  <data name="Widget.CreateAccount.Hint" xml:space="preserve">
+    <value>With a FlowOS account your bookings are in one place. The FlowOS site opens — nothing changes here.</value>
+  </data>
+  <data name="Widget.Taken.Title" xml:space="preserve">
+    <value>The last seat has just been taken</value>
+  </data>
+  <data name="Widget.Taken.Body" xml:space="preserve">
+    <value>Someone booked before you finished. Your name and phone are saved — you can join the queue: when a seat frees up, we will write to you.</value>
+  </data>
+  <data name="Widget.Taken.Hint" xml:space="preserve">
+    <value>The queue opens on the space's booking page — it is not in this window.</value>
+  </data>
+  <data name="Widget.Taken.Queue" xml:space="preserve">
+    <value>Join the queue on the FlowOS site</value>
+  </data>
+  <data name="Widget.Taken.Others" xml:space="preserve">
+    <value>Other classes ›</value>
+  </data>
   <data name="Widget.PayAtStudio" xml:space="preserve">
     <value>Pay at the studio.</value>
   </data>

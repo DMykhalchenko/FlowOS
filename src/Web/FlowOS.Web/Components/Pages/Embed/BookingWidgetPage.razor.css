@@ -472,3 +472,56 @@ button.bw-confirm {
         }
     }
 }
+
+/* D30-K1 (board WidgetBook): the line that booking is the consent, small and quiet under the fields. */
+.bw-consent {
+    margin: 10px 4px 0;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+.bw-consent ::deep a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+/* D30-K1 (board WidgetBookDone): the way to an account is a link out, drawn as an outlined pill on the studio's page, not a filled key — the one filled key of the step stays the studio's. */
+.bw-account {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    margin: 18px 4px 0;
+    border: 1.5px solid var(--take);
+    border-radius: 24px;
+    color: var(--take-ink);
+    font-size: var(--text-md);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.bw-account:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* D30-K4 (board WidgetBookTaken): the plate of a seat that went — a tonal plane with full-ink text, never colour alone. */
+.bw-plate {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 12px 4px 0;
+    padding: 12px 14px;
+    border: 1px solid var(--rose-line);
+    border-radius: var(--r-md);
+    background: var(--rose-lo);
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--sumi);
+}
+
+.bw-plate strong {
+    font-size: 15px;
+    color: var(--rose-ink);
+}
