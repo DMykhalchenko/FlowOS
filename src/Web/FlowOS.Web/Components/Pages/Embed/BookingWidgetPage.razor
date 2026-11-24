@@ -186,6 +186,8 @@
                 {
                     <p class="bw-error" role="alert">@RefusalText(_errorKey)</p>
                 }
+                @* D30-K3 (#7516, board Widget): the schedule's own line — the city of the studio's clock and what the list holds. A full class is absent, not greyed, and there is no queue key here. *@
+                <p class="bw-sub">@Localizer["Widget.Header", StudioCity]</p>
                 <div class="bw-days" role="group" aria-label="@Localizer["Widget.Day"]">
                     @foreach (var day in Days)
                     {
@@ -193,7 +195,7 @@
                         <button type="button" class="bw-day @(day == _day ? "bw-day--sel" : "")"
                                 aria-pressed="@(day == _day ? "true" : "false")" disabled="@(!has)"
                                 @onclick="() => _day = day" @key="day">
-                            <small>@day.ToString("ddd", CultureInfo.CurrentUICulture)</small>
+                            <small>@DayLabel(day)</small>
                             <b>@day.Day</b>
                         </button>
                     }
@@ -390,6 +392,26 @@
         : _stage == Stage.Classes
             ? Localizer["Widget.Step.Classes"]
             : Localizer[CurrentKind == WidgetFirstStep.Discipline ? "Widget.Step.Discipline" : "Widget.Step.Teacher"];
+
+    // D30-W1 (#7516): «Сьогодні · Завтра · the days of the week» — the first two days are named, the rest are the weekday. The clock is the studio's.
+    private string DayLabel(DateOnly day)
+    {
+        var today = DateOnly.FromDateTime(StudioTime.Today);
+        return day == today ? Localizer["Calendar.Today"]
+            : day == today.AddDays(1) ? Localizer["Widget.Tomorrow"]
+            : day.ToString("ddd", CultureInfo.CurrentUICulture);
+    }
+
+    // The city of the studio's time zone, as the board writes it («Київ · лише вільні місця»): the last segment of the IANA id, named by a resource when one exists, else as the id spells it.
+    private string StudioCity
+    {
+        get
+        {
+            var segment = StudioTime.Id.Split('/')[^1].Replace('_', ' ');
+            var named = Localizer[$"Widget.City.{segment}"];
+            return named.ResourceNotFound ? segment : named.Value;
+        }
+    }
 
     private IEnumerable<DateOnly> Days
     {

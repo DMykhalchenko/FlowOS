@@ -5458,6 +5458,15 @@ Your feedback no. {1}</value>
   <data name="Widget.Confirm" xml:space="preserve">
     <value>Book</value>
   </data>
+  <data name="Widget.Header" xml:space="preserve">
+    <value>{0} · only free seats</value>
+  </data>
+  <data name="Widget.City.Kyiv" xml:space="preserve">
+    <value>Kyiv</value>
+  </data>
+  <data name="Widget.Tomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
   <data name="Widget.StudioClock" xml:space="preserve">
     <value>Studio time · {0}</value>
   </data>

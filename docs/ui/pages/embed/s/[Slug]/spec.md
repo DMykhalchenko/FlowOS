@@ -59,8 +59,8 @@ page's layout is not touched at any point, including on failure.
 - **Label.** The element's own text if the studio wrote any (`<booking-door …>Записатися на йогу</booking-door>`),
   else `Записатись` / `Book a class` by language. Language: the `lang` attribute, else the host
   page's `<html lang>` when it is `uk` or `en`, else `uk`.
-- **Colour.** Fill = the colour the studio chose in Settings → Integrations
-  ([`BookingWidgetSettings`](../../../../components/BookingWidgetSettings/spec.md)); label ink = the one
+- **Colour.** Fill = the space's accent (D30-K2, #7516) — or the colour the studio chose in Settings → Integrations
+  ([`BookingWidgetSettings`](../../../../components/BookingWidgetSettings/spec.md)) when it chose one (any colour other than that setting's default; the stored value has no «not chosen» state), which overrides it; an accent the widget's own two inks cannot carry at 4.5:1 is not used and the default stays. The loader's trigger and the frame's keys are the same resolved colour (`WidgetColours`); label ink = the one
   of `#ebe2cf` / `#181712` that holds **4.5:1** on that fill. The contrast claim is label-on-fill only:
   the button sits on a background FlowOS does not know, so its edge is not a contrast claim (the rule
   §3a already states for a plate).
@@ -142,8 +142,9 @@ image), name, count. No link to a profile from here: a row is a choice, not navi
 there is one teacher or none.** A class with no instructor is reachable only through «Будь-який».
 
 **3 · Заняття / Classes.**
-- **Day strip** — fourteen days from today as §0a choice chips (weekday above, date below), horizontal
-  scroll, 48×56px each. The selected day is the tonal chip (`--take-lo` plane, `--take-ink` text). A day
+- **The line under the title** (D30-K3, #7516, board `Widget`): «{city of the studio's clock} · лише вільні місця» (`Widget.Header`; the city is the last segment of the zone id, named by `Widget.City.<segment>`), always shown, in the muted tone. There is no queue key in the frame — a full class is not in the list at all.
+- **Day strip** — fourteen days from today as §0a choice chips (weekday above, date below; the first two read «Сьогодні» and «Завтра», D30-W1), horizontal
+  scroll, at least 48×56px each (a named day grows to its label). The selected day is the tonal chip (`--take-lo` plane, `--take-ink` text). A day
   with no open class matching the filters is drawn muted and is not selectable. On open the first day
   that has a class is selected, not blindly today.
 - **Classes of the day**, ascending, under «Ранок» (before 12:00) · «День» (12:00–17:00) · «Вечір»
