@@ -82,8 +82,13 @@
             }
             @* #3072 — the stage IS the destination frame: the photo moves BEHIND it. Nothing is drawn on
                top of the photo, because the person is positioning it, not selecting a region of it. *@
-            <div class="fu-crop@(_applying ? " fu-crop--busy" : null)" id="@_stageId" data-aspect="@CropAspect" data-no-swipe tabindex="0" role="group" aria-label="@StageText">
+            <div class="fu-crop@(_applying ? " fu-crop--busy" : null)" id="@_stageId" data-aspect="@CropAspect" data-cover="@(IsCover ? "1" : null)" data-no-swipe tabindex="0" role="group" aria-label="@StageText">
                 <img class="fu-crop-img" alt="" draggable="false" />
+                @if (IsCover)
+                {
+                    @* D52-G1, DEC-424, boards CoverFocus / SpaceCoverFocus: a tap on the photo puts the point (the ring); both shapes below are cropped around it. *@
+                    <span class="fu-crop-focus" aria-hidden="true"></span>
+                }
                 @if (CropShape == Shared.CropShape.Square)
                 {
                     <div class="fu-crop-mask" aria-hidden="true"></div>
@@ -124,6 +129,23 @@
                 <FlowSlider class="fu-zoom-range" id="@_zoomId" data-stage="@_stageId"
                             Min="0" Max="100" Value="0" Step="1" aria-label="@ZoomText" />
             </div>
+            @if (IsCover)
+            {
+                @* «Обкладинка · як побачать»: the framed photo, cut the way each place shows it, around the point. Painted by the script from the stage. *@
+                <section class="fu-cover@(_applying ? " fu-hidden" : null)" aria-labelledby="@_coverId" data-stage="@_stageId">
+                    <h3 class="fu-cover-title" id="@_coverId">@Loc["Common.Crop.CoverPreview"]</h3>
+                    <div class="fu-cover-shapes">
+                        <figure class="fu-cover-shape">
+                            <div class="fu-cover-frame fu-cover-frame--tall"><img class="fu-cover-img" alt="" data-stage="@_stageId" /></div>
+                            <figcaption><strong>@(CoverPageLabel ?? Loc["Common.Crop.CoverPageYours"].Value)</strong><span>@Loc["Common.Crop.CoverPageSub"]</span></figcaption>
+                        </figure>
+                        <figure class="fu-cover-shape">
+                            <div class="fu-cover-frame fu-cover-frame--wide"><img class="fu-cover-img" alt="" data-stage="@_stageId" /></div>
+                            <figcaption><strong>@Loc["Common.Crop.CoverCardTitle"]</strong><span>@Loc["Common.Crop.CoverCardSub"]</span></figcaption>
+                        </figure>
+                    </div>
+                </section>
+            }
             <p class="fu-crop-hint fu-crop-hint--touch@(_applying ? " fu-hidden" : null)">@(CropHint ?? HintTouchText)</p>
             <p class="fu-crop-hint fu-crop-hint--keys@(_applying ? " fu-hidden" : null)">@HintKeysText</p>
             @* D52-P7 boards UploadUploading / UploadError: the framed photo travels to the server over the live connection, which on a slow link takes long enough to look like nothing happened. The stage dims, the line says so, «Готово» is off; the controls stay in the DOM (display:none) because the apply call has already read them. No spinner — spec §5. *@
@@ -231,6 +253,16 @@
     [Parameter] public string? CropHint { get; set; }
     [Parameter] public string? ZoomLabel { get; set; }
 
+    /// <summary>D52-G1, DEC-424 (boards CoverFocus, SpaceCoverFocus): this photo is the cover of a gallery. The same free-crop screen gains a point the person taps («торкніться головного») and the two shapes
+    /// the cover is shown in, cropped around it; the confirmed <see cref="CroppedImage"/> carries the point. Only for <see cref="Shared.CropShape.Free"/>.</summary>
+    [Parameter] public bool CoverMode { get; set; }
+
+    /// <summary>The name of the page in the first preview («Ваша сторінка» for a practitioner, «Сторінка простору» for a space); null takes the practitioner's.</summary>
+    [Parameter] public string? CoverPageLabel { get; set; }
+
+    private bool IsCover => CoverMode && CropShape == Shared.CropShape.Free;
+    private readonly string _coverId = $"fuc-{Guid.NewGuid():N}";
+
     private string ConfirmText => ConfirmLabel ?? Loc["Common.Crop.Confirm"];
     private string CropText => CropLabel ?? Loc[CropShape == Shared.CropShape.Wide ? "Common.Crop.TitleWide" : "Common.Crop.Title"].Value;
 
@@ -238,7 +270,7 @@
     private string? InstructionText => CropHint is not null ? null : CropShape switch
     {
         Shared.CropShape.Square => Loc["Common.Crop.InstructionSquare"].Value,
-        Shared.CropShape.Free => Loc["Common.Crop.InstructionFree"].Value,
+        Shared.CropShape.Free => Loc[IsCover ? "Common.Crop.CoverInstruction" : "Common.Crop.InstructionFree"].Value,
         Shared.CropShape.Wide or Shared.CropShape.Portrait => Loc["Common.Crop.InstructionWide"].Value,
         _ => null
     };
@@ -484,13 +516,38 @@
                 return;
             }
 
+            var (focusX, focusY) = await ReadFocusAsync();
             _cropping = false;
-            await OnCropped.InvokeAsync(new CroppedImage(bytes, _pickedType, _pickedName));
+            await OnCropped.InvokeAsync(new CroppedImage(bytes, _pickedType, _pickedName, focusX, focusY));
         }
         finally
         {
             _applying = false;
         }
+    }
+
+    // The point the person tapped on the cover, as fractions of the framed photo; null for any other photo, or when the script has none to give (the centre then stands).
+    private async Task<(double? X, double? Y)> ReadFocusAsync()
+    {
+        if (!IsCover)
+            return (null, null);
+
+        try
+        {
+            var raw = await JS.InvokeAsync<string?>("flowosCrop.focus", _stageId);
+            var parts = raw?.Split(',');
+            if (parts is { Length: 2 }
+                && double.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var x)
+                && double.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var y)
+                && double.IsFinite(x) && double.IsFinite(y))
+                return (Math.Clamp(x, 0, 1), Math.Clamp(y, 0, 1));
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The cover point could not be read; the centre stands");
+        }
+
+        return (null, null);
     }
 
     /// A canvas re-encode must land inside the server's allowlist. An unknown or exotic picked type

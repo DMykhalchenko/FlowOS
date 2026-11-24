@@ -1,3 +1,4 @@
+using NSubstitute;
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -48,6 +49,8 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         JSInterop.SetupVoid("flowosGalleryReorder.detach", _ => true);
         JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
         JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult(_cropResult);
+        // D52-G1, DEC-424: the cover's screen hands back the point the person tapped («fx,fy»).
+        JSInterop.Setup<string>("flowosCrop.focus", _ => true).SetResult("0.25,0.75");
     }
 
     [Fact]
@@ -330,20 +333,46 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
 
     // D52-P7 (4): the first photo is the cover and is framed by its hero (3:4); every other photo is framed freely.
     [Fact]
-    public void TheFirstPhotoIsFramedByTheHero_AndEveryOtherPhotoIsFramedFreely()
+    public void TheFirstPhotoIsTheCoverWithAPoint_AndEveryOtherPhotoIsFramedFreelyWithout()
     {
         _client.GalleryRefs = [];
         var empty = RenderBody();
         empty.WaitForAssertion(() => Assert.Single(empty.FindAll(".gre-add")));
-        Assert.Equal(CropShape.Portrait, empty.FindComponent<FlowUpload>().Instance.CropShape);
-        Assert.False(string.IsNullOrWhiteSpace(empty.FindComponent<FlowUpload>().Instance.CropLabel));   // «Кадр обкладинки» for the cover
+        var cover = empty.FindComponent<FlowUpload>().Instance;
+        Assert.Equal(CropShape.Free, cover.CropShape);   // one editor for every photo (D52-X34), no rectangle of its own for the cover
+        Assert.True(cover.CoverMode);
 
         _client.GalleryRefs = ["p.abc.def1"];
         var filled = RenderBody();
         filled.WaitForAssertion(() => Assert.Single(filled.FindAll(".gre-img")));
         var upload = filled.FindComponent<FlowUpload>().Instance;
         Assert.Equal(CropShape.Free, upload.CropShape);
-        Assert.Null(upload.CropLabel);
+        Assert.False(upload.CoverMode);
+    }
+
+    // D52-G1, DEC-424: the point tapped on the first photo is stored with it; a photo that is not the cover has none to store.
+    [Fact]
+    public void TheCoversPoint_IsWrittenWithTheFirstPhoto_AndNotWithTheNext()
+    {
+        var focus = Services.GetRequiredService<ICoverFocusClient>();
+        _client.GalleryRefs = [];
+        var first = RenderBody();
+        first.WaitForAssertion(() => Assert.NotEmpty(first.FindAll("input[type=file]")));
+
+        PickAndConfirm(first);
+
+        first.WaitForAssertion(() => Assert.Single(first.FindAll(".gre-img")));
+        focus.Received(1).SetPractitionerCoverFocusAsync(_actorId, 0.25, 0.75, Arg.Any<CancellationToken>());
+
+        focus.ClearReceivedCalls();
+        _client.GalleryRefs = ["p.abc.def1"];
+        var second = RenderBody();
+        second.WaitForAssertion(() => Assert.NotEmpty(second.FindAll("input[type=file]")));
+
+        PickAndConfirm(second);
+
+        second.WaitForAssertion(() => Assert.Equal(2, second.FindAll(".gre-img").Count));
+        focus.DidNotReceiveWithAnyArgs().SetPractitionerCoverFocusAsync(default, default, default, default);
     }
 
     // D52-P7 (6): the limits are said inside the «Додати» tile BEFORE a file is chosen, whatever the number of photos (boards GalleryEdit, GalleryEditEmpty), and

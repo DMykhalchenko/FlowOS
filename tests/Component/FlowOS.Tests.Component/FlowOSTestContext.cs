@@ -494,6 +494,7 @@ public abstract class FlowOSTestContext : BunitContext
             Task.FromResult(FlowOS.Web.Student.BookingContactLine.None));
         Services.AddSingleton(bookingContact);
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Admin.IStudioSettingsClient>());
+        Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Components.Shared.ICoverFocusClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Admin.IGoogleBusinessImportClient>());
         Services.AddSingleton(NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IGoogleMeetClient>());
         Services.AddSingleton<FlowOS.Web.Scheduling.PendingSlotId>();

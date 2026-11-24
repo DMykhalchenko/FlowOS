@@ -13,6 +13,7 @@
 @using Microsoft.AspNetCore.Components.Forms
 @implements IDisposable
 @inject IPractitionerClient PractitionerClient
+@inject ICoverFocusClient CoverFocusClient
 @inject ShellDockState Dock
 @inject NavigationManager Nav
 @inject IStringLocalizer<AdminResource> Localizer
@@ -58,15 +59,14 @@ else
         <GalleryTileGrid Refs="_order" Pending="_uploading" CanAdd="@(_order.Count < MaxItems)" OnMove="MoveAsync" OnRemove="RemoveItem">
             <AddContent>
                 <FlowUpload Label="@Localizer["MediaLibrary.AddPhoto"].Value"
-                            CropShape="@(IsCoverNext ? CropShape.Portrait : CropShape.Free)"
+                            CropShape="CropShape.Free"
+                            CoverMode="@IsCoverNext"
                             OnCropped="UploadCroppedAsync"
                             OnUnsupported="ShowUnsupported"
                             OnTooLarge="ShowTooLarge"
                             MaxBytes="MaxFileBytes"
                             StatusInHost="true"
                             Disabled="@(_uploading || _saving)"
-                            CropLabel="@(IsCoverNext ? Localizer["GalleryEdit.CropTitle"].Value : null)"
-                            CropHint="@(IsCoverNext ? Localizer["GalleryEdit.CropHint"].Value : null)"
                             ConfirmLabel="@Public["ProfileGalleryEdit.Done"].Value"
                             TriggerClass="pge-add"
                             TriggerContent="AddTrigger" />
@@ -248,8 +248,13 @@ else
             Logger.LogInformation("Gallery upload stored in {ElapsedMs} ms", clock.ElapsedMilliseconds);
 
             // The new photo is whatever the server now holds that it did not before; it stands last in the working copy.
+            var wasEmpty = _server.Count == 0;
             var added = profile.GalleryRefs.Where(r => !_server.Contains(r, StringComparer.Ordinal)).ToList();
             _server = profile.GalleryRefs.ToList();
+
+            // D52-G1, DEC-424: the first photo is the cover, and the point the person tapped on it is stored with it. A later photo has none; the centre stands.
+            if (wasEmpty && image.FocusX is { } focusX && image.FocusY is { } focusY)
+                await CoverFocusClient.SetPractitionerCoverFocusAsync(actorId.Value, focusX, focusY, CancellationToken.None);
             _order.AddRange(added);
             await OnOrderChanged.InvokeAsync(_order);
         }
