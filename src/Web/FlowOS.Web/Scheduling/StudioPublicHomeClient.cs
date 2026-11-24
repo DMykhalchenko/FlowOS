@@ -196,8 +196,17 @@ public sealed record StudioPublicConditionGroup(
 
 public sealed record StudioPublicConditions(IReadOnlyList<StudioPublicConditionGroup> Groups);
 
+/// <summary>
+/// D32-K-E3 (DEC-292, #7532) — what a visitor is told about a SUSPENDED space: its name and the contacts the home already shows to anyone. Never the reason, never anything of the owner or the money.
+/// </summary>
+public sealed record PublicSpaceStatus(string Name, string? Telephone, string? StreetAddress, string? AddressLocality, string? AddressNote);
+
 public interface IStudioPublicHomeClient
 {
+    // D32-K-E3 (#7532): the one exception to the single null below — a space whose status is Suspended is told to its visitor on its home. Null for every other case (an active space is read by GetAsync;
+    // a deactivated one, an unknown slug and a withheld review account stay the public 404).
+    Task<PublicSpaceStatus?> GetSpaceStatusAsync(string tenantSlug, CancellationToken cancellationToken) => Task.FromResult<PublicSpaceStatus?>(null);
+
     // Returns null for every reason a visitor is not owed a page — no such slug, suspended, deactivated.
     // ONE null, deliberately: the spec's required-states table makes the studio 404 a *public* 404, so the
     // caller cannot tell "no such studio" from "a studio that is not there right now", and neither can a
@@ -218,6 +227,26 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
     private readonly IServiceScopeFactory _scopeFactory;
 
     public StudioPublicHomeClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<PublicSpaceStatus?> GetSpaceStatusAsync(string tenantSlug, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(tenantSlug))
+            return null;
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var tenant = await sp.GetRequiredService<ITenantRepository>()
+            .FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
+        if (tenant is not { Status: TenantStatus.Suspended })
+            return null;
+
+        // A review account's studio does not exist for anybody but that account (DEC-401), suspended or not.
+        if (await sp.GetRequiredService<FlowOS.Modules.Platform.Application.Tenants.IWithheldTenants>().IsWithheldAsync(tenant.Id, cancellationToken).ConfigureAwait(false))
+            return null;
+
+        return new PublicSpaceStatus(tenant.Name, tenant.Telephone, tenant.StreetAddress, tenant.AddressLocality, tenant.AddressNote);
+    }
 
     public async Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
     {

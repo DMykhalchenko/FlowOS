@@ -75,6 +75,57 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         return null;
     }
 
+    // D32-K-E3 (DEC-292, #7532, board SpaceOff) — a SUSPENDED space is told to its visitor on its home: the phrase, the kept bookings, the contacts, the way back; never a reason. The control: with no status
+    // the same page is the public not-found block.
+    private sealed class SuspendedHome(PublicSpaceStatus? status) : IStudioPublicHomeClient
+    {
+        public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken) => Task.FromResult<StudioPublicHome?>(null);
+
+        public Task<PublicSpaceStatus?> GetSpaceStatusAsync(string tenantSlug, CancellationToken cancellationToken) => Task.FromResult(status);
+    }
+
+    [Fact]
+    public void ASuspendedSpace_IsToldOnItsHome_WithTheContactsAndNoReason()
+    {
+        Services.AddSingleton<IStudioPublicHomeClient>(new SuspendedHome(new PublicSpaceStatus("Prostir", "+380441112233", "Sahaidachnoho 12", "Kyiv", null)));
+        Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
+
+        var cut = Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
+
+        var title = cut.Find(".sh-off-title").TextContent;
+        Assert.Contains("Prostir", title, StringComparison.Ordinal);
+        Assert.Contains("not taking bookings", title, StringComparison.Ordinal);
+        Assert.Contains("Your bookings and payments are kept", cut.Find(".sh-off-rows").TextContent, StringComparison.Ordinal);
+        Assert.Contains("+380441112233", cut.Find(".sh-off-rows").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Sahaidachnoho 12", cut.Find(".sh-off-rows").TextContent, StringComparison.Ordinal);
+        Assert.Equal("/me/feed", cut.Find("a.sh-off-main").GetAttribute("href"));
+        Assert.DoesNotContain("reason", cut.Find(".sh-off-lead").TextContent.Replace("the reason", string.Empty, StringComparison.OrdinalIgnoreCase), StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(cut.FindAll(".sh-not-found"));
+        Assert.Empty(cut.FindAll(".sh-class, .sh-row, .sh-tile"));
+    }
+
+    [Fact]
+    public void WithNoStatus_TheSameAddressIsThePublicNotFound_AndNothingOfTheNoticeIsDrawn()
+    {
+        Services.AddSingleton<IStudioPublicHomeClient>(new SuspendedHome(null));
+        Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
+
+        var cut = Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
+
+        Assert.NotEmpty(cut.FindAll(".sh-not-found"));
+        Assert.Empty(cut.FindAll(".sh-off"));
+    }
+
+    // The booking path refuses with the same words the page says (D32-K-E3: «the booking refuses with the same words»).
+    [Fact]
+    public void TheBookingRefusalOfASuspendedSpace_SaysTheSameWordsAsTheNotice()
+    {
+        var localizer = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>();
+
+        Assert.Contains("not taking bookings", localizer["Booking.Error.TenantSuspended"].Value, StringComparison.Ordinal);
+        Assert.Contains("not taking bookings", localizer["StudioHome.Off.Title", "X"].Value, StringComparison.Ordinal);
+    }
+
     // #7637 / DEC-343 — the front door carries LocalBusiness with the facts the hero shows.
     [Fact]
     public void FrontDoor_CarriesLocalBusiness_WithTheFactsTheHeroShows()

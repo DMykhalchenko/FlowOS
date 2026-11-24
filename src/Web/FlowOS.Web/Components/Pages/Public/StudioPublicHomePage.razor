@@ -41,7 +41,7 @@
 @* #7319 3d — hosted under the booking sheet of `/s/{Slug}/book/{SlotId}`: the booking page owns the title and the head. *@
 @if (!Embedded)
 {
-<PageTitle>@(_home is not null ? Title(_home) : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
+<PageTitle>@(_home is not null ? Title(_home) : _off is not null ? Localizer["StudioHome.Off.PageTitle"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
     @if (_home is not null)
     {
@@ -88,6 +88,32 @@
 @if (_loading)
 {
     <p class="sh-loading" aria-busy="true">@Localizer["StudioClasses.Loading"]</p>
+}
+else if (_home is null && _off is not null)
+{
+    @* D32-K-E3 (DEC-292, #7532, board SpaceOff): a SUSPENDED space is told to its visitor on its own home — «зараз не приймає записи», the bookings and payments are kept, the space's contacts, the others work. The reason is not here, nor in the read. *@
+    <HeadContent>
+        <meta name="robots" content="noindex" />
+    </HeadContent>
+    <section class="sh-off" aria-labelledby="sh-off-title">
+        <h1 class="sh-off-title" id="sh-off-title">@Localizer["StudioHome.Off.Title", _off.Name]</h1>
+        <p class="sh-off-lead">@Localizer["StudioHome.Off.Body"]</p>
+        <ul class="sh-off-rows">
+            <li class="sh-off-row"><FlowIcon Name="check" Size="20" Decorative="true" /><span>@Localizer["StudioHome.Off.Kept"]</span></li>
+            @if (OffContacts is { } contacts)
+            {
+                <li class="sh-off-row">
+                    <FlowIcon Name="location-pin" Size="20" Decorative="true" />
+                    <span>@Localizer["StudioHome.Off.Contact", contacts]</span>
+                </li>
+            }
+            <li class="sh-off-row"><FlowIcon Name="clients" Size="20" Decorative="true" /><span>@Localizer["StudioHome.Off.Others"]</span></li>
+        </ul>
+        <div class="sh-off-keys">
+            <a class="sh-off-main" href="/me/feed">@Localizer["StudioHome.Off.Back"]</a>
+            <a class="sh-off-link" href="/settings?active=student-people">@Localizer["StudioHome.Off.Teachers"]</a>
+        </div>
+    </section>
 }
 else if (_home is null)
 {
@@ -631,10 +657,18 @@ else
     private string AddressLine =>
         FlowOS.Web.Geo.SpaceAddress.Line(_home?.StreetAddress, _home?.AddressLocality, _home?.AddressNote) ?? string.Empty;
 
+    private PublicSpaceStatus? _off;
+
+    // The phone and the address the space already shows on its home, as one line («+380 44 … · вул. …»); null when it has neither.
+    private string? OffContacts => _off is null
+        ? null
+        : string.Join(" · ", new[] { _off.Telephone, FlowOS.Web.Geo.SpaceAddress.Line(_off.StreetAddress, _off.AddressLocality, _off.AddressNote) }.Where(v => !string.IsNullOrWhiteSpace(v))) is { Length: > 0 } line ? line : null;
+
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
         _home = await StudioHome.GetAsync(Slug, CancellationToken.None);
+        _off = _home is null ? await StudioHome.GetSpaceStatusAsync(Slug, CancellationToken.None) : null;
 
         // Sequential, and only once the studio resolved. Both clients open their own DI child scope
         // (ADR-0014), so running them together would be safe — but a suspended or unknown tenant
