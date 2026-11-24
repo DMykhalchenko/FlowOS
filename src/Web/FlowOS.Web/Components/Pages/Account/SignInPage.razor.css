@@ -45,9 +45,10 @@
     stroke-linejoin: round;
 }
 
+/* From 768 px the card carries the language switcher and the theme toggle in its top corner; the plate starts below them. */
 @media (min-width: 768px) {
     .auth-signedout {
-        margin: 0 0 16px;
+        margin: 44px 0 16px;
     }
 }
 
