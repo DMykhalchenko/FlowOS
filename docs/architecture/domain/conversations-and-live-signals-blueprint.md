@@ -238,7 +238,7 @@ sentence in both resx files, or it becomes the next #7759.
 (`ConversationMessagePushHandler`, owner ruling 2026-11-03, D22-M1). The push goes to the person written to, or — for a message to a space —
 to each of the space's owner and administrators (DEC-257), never to the author, and only to a person with a push device. Template key
 `conversations.message_received` (Operational/Normal, so a person may mute it for themselves), channel `WebPush` only — no e-mail, a message is
-not a mandatory letter. It carries no name and no text; the tag is the conversation (a newer push replaces the older) while the notification's
+not a mandatory letter. **It shows who writes and what (D52-X30, owner 2026-11-24, #11384):** the title is the sender — «Марія · Простір Дихання» when a space writes — and the line is the start of the text, one line, at most 120 characters, read from the conversation's read model (`IMessagePushContent`) because the event never has the text (ADR-0026 item 2 is about the live signals, not the push); the two lines ride on the notification row as `PushTitle` and `PushBody` and are dropped with the captured address once delivery is over, so a copy of what a person wrote does not outlive the push or the author's erasure. When the text cannot be read the push goes by its template. The row is not for the bell: the bell's list and badge do not read the templates of messages (`NotificationTaxonomy.MessageTemplateKeys`); the entrance of messages is the envelope with the unread counter and «Повідомлення». No «hide the text» switch yet (owner). The tag is the conversation (a newer push replaces the older) while the notification's
 correlation key is the message. The team chat is not this event: it pushes only on an @-mention.
 
 **Mentions in the team chat (#9400, DEC-397 item 6, owner 2026-11-03).** A `TeamMessage` stores `MentionedActorIds` (`uuid[]`, never null; the empty array is «nobody») — the ids the author chose from
@@ -246,7 +246,7 @@ the chat's members, **never parsed out of the text**. `TeamConversation.Post` ma
 `conversations.team_too_many_mentions`); `PostTeamMessageHandler` keeps only people who are members NOW (a student, a stranger or a teacher who left is dropped, not an error, so the message still
 goes). The id rides on `TeamMessagePosted.Mentions` (null on an event stored before the field, which is nobody). **Consumers of `TeamMessagePosted`:** the live signal
 (`TeamMessagePostedSignalHandler`, data-free) and the push (`TeamMentionPushHandler`): a `WebPush` row, template `conversations.team_mention`, to each MENTIONED person who is still a member and has
-a device — never the author, no name and no text, tag = the chat, correlation = the message, no e-mail. The rest of the team hears nothing. Erasure: `ClearMentionsOfAsync` clears the mentions the
+a device — never the author, the sender and the start of the text as the push shows them (D52-X30, as above), tag = the chat, correlation = the message, no e-mail. The rest of the team hears nothing. Erasure: `ClearMentionsOfAsync` clears the mentions the
 person made (their messages are redacted) and removes their id from what others wrote of them. The participant's own setting of the team chat is the next layer.
 
 ### 4.4 Privacy and tenancy

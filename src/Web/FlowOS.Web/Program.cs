@@ -970,6 +970,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.InboxChan
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.ActionItemChangedOnActionItemChangedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.ConversationMessageOnMessageSentHandler>();
 // #9400 — the other subscriber of MessageSent: a web push to the person written to (or to a space's owner and administrators).
+builder.Services.AddScoped<FlowOS.Web.Notifications.IMessagePushContent, FlowOS.Web.Notifications.MessagePushContent>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ConversationMessagePushHandler>();
 // #9400 — the team chat's own push: only to a person the author mentioned.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.TeamMentionPushHandler>();

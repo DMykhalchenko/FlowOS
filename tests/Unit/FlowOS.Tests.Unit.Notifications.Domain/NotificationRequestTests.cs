@@ -358,6 +358,44 @@ public sealed class NotificationRequestTests
         Assert.Empty(notification.DomainEvents.OfType<NotificationFailed>());
     }
 
+    private static readonly DateTimeOffset PushAt = new(2026, 11, 24, 12, 0, 0, TimeSpan.Zero);
+
+    // D52-X30 (#11384): the sender and the start of the text a push of a message shows are a copy of what a person wrote; they live for the delivery and no longer, so an erased author's words are
+    // not left behind in the notification row.
+    [Fact]
+    public void ThePushTitleAndBody_StayWhileDeliveryIsAhead_AndGoOnceThePushIsSent()
+    {
+        var notification = NotificationRequest.Create(
+            null, NotificationChannel.WebPush, "conversations.message_received", $"actor:{Guid.NewGuid()}", "corr-1", channelConfigured: true, duplicateRequest: false,
+            parameters: new Dictionary<string, string>
+            {
+                [NotificationParameterKeys.PushTitle] = "Марія",
+                [NotificationParameterKeys.PushBody] = "Завтра о 19:00 зал відкритий",
+                [NotificationParameterKeys.TargetRoute] = "/me/messages/c/1",
+            });
+
+        notification.MarkFailed("attempt:1", "transient", PushAt, willRetry: true);
+        Assert.Equal("Завтра о 19:00 зал відкритий", notification.Parameters[NotificationParameterKeys.PushBody]);
+
+        notification.MarkSent("attempt:2", "provider-1", PushAt);
+
+        Assert.DoesNotContain(NotificationParameterKeys.PushTitle, notification.Parameters.Keys);
+        Assert.DoesNotContain(NotificationParameterKeys.PushBody, notification.Parameters.Keys);
+        Assert.Equal("/me/messages/c/1", notification.Parameters[NotificationParameterKeys.TargetRoute]);
+    }
+
+    [Fact]
+    public void ThePushTitleAndBody_AlsoGoWhenNoFurtherAttemptIsComing()
+    {
+        var notification = NotificationRequest.Create(
+            null, NotificationChannel.WebPush, "conversations.message_received", $"actor:{Guid.NewGuid()}", "corr-2", channelConfigured: true, duplicateRequest: false,
+            parameters: new Dictionary<string, string> { [NotificationParameterKeys.PushTitle] = "Марія", [NotificationParameterKeys.PushBody] = "Привіт" });
+
+        notification.MarkFailed("attempt:1", "gone", PushAt, willRetry: false);
+
+        Assert.DoesNotContain(NotificationParameterKeys.PushBody, notification.Parameters.Keys);
+    }
+
     // Same rule as MarkFailed's unconditional drop when no retry is coming (#3915): nothing will ever
     // read the captured address again, so there is no case in which MarkUndeliverable should keep it.
     [Fact]

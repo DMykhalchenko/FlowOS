@@ -20,7 +20,7 @@ namespace FlowOS.Web.Notifications;
 /// somebody calling this person by name. «усі» also gets the mention, as one push (<see cref="TeamMessagePushHandler"/> leaves the mentioned to this handler).
 /// </summary>
 /// <remarks>
-/// Web Push only, no e-mail (D22-M1), no name and no text: the event never carries the body. One tag per chat (<see cref="NotificationParameterKeys.ActionItemTag"/>) so a newer mention replaces
+/// Web Push only, no e-mail (D22-M1); the title and the line are read through <see cref="IMessagePushContent"/> (D52-X30), because the event never carries the body. One tag per chat (<see cref="NotificationParameterKeys.ActionItemTag"/>) so a newer mention replaces
 /// the older one on the device; the correlation key is the MESSAGE, because the uniqueness guard is per correlation. A person with no push device gets no row.
 /// </remarks>
 internal sealed class TeamMentionPushHandler(
@@ -28,6 +28,7 @@ internal sealed class TeamMentionPushHandler(
     IPushSubscriptionRepository pushSubscriptions,
     ISpaceAuthority authority,
     IEnumerable<ISpaceTeamMembers> teamMembers,
+    IMessagePushContent content,
     ILogger<TeamMentionPushHandler> logger) : IOutboxEventHandler
 {
     public const string Key = "conversations.team_mention";
@@ -44,6 +45,13 @@ internal sealed class TeamMentionPushHandler(
             [NotificationParameterKeys.TargetRoute] = $"/me/messages/c/{posted.ConversationId.Value}",
             [NotificationParameterKeys.ActionItemTag] = posted.ConversationId.Value.ToString(),
         };
+
+        // D52-X30 (#11384): the mention pushes who wrote and the start of what they wrote, like a personal message.
+        if (await content.ForTeamMessageAsync(posted, cancellationToken).ConfigureAwait(false) is { } text)
+        {
+            parameters[NotificationParameterKeys.PushTitle] = text.Title;
+            parameters[NotificationParameterKeys.PushBody] = text.Body;
+        }
 
         foreach (var person in (posted.Mentions ?? []).Where(p => p != posted.Author).Distinct())
         {
