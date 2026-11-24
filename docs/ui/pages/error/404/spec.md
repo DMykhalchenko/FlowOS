@@ -34,4 +34,4 @@ Static. The two actions replace the single «До стрічки» → `/me/feed
 ## Discrepancies / backlog
 
 - **Resolved (#2888):** the action previously pointed to `/admin/schedule` regardless of role/auth — an anon or non-Admin visitor landed on an Admin route they couldn't use, and "go to dashboard" named a concept feed-first IA retired. It now targets `/me/feed` (the feed-first home, page-canon §6 — there is no dashboard), labelled "go to feed" / «До стрічки». An anonymous visitor who taps it is redirected to sign-in, which is the correct "home" for someone with no session, so copy and target no longer disagree for anon.
-- Still open: `/account/sign-out`'s Cancel action hardcodes the same retired `/admin/schedule` (out of scope for #2888) — a single role-aware "home" helper would consolidate it. Cross-reference: FlowOS#1864 (orphan/gap route reconciliation).
+- The sign-out page that hardcoded the same retired `/admin/schedule` is gone (#7527). Cross-reference: FlowOS#1864 (orphan/gap route reconciliation).

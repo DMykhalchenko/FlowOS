@@ -38,7 +38,9 @@ public sealed class ForbiddenPageTests : FlowOSTestContext
         Assert.Contains("•••• 1245", cut.Find(".fb-who-name").TextContent);
         Assert.Equal("O", cut.Find(".fb-avatar").TextContent);
         Assert.Equal("/me/feed", cut.Find("a.fb-primary").GetAttribute("href"));
-        Assert.Equal("/account/sign-out", cut.Find("a.fb-secondary").GetAttribute("href"));
+        Assert.Equal("/account/logout", cut.Find("form.fb-signout").GetAttribute("action"));
+        Assert.Equal("post", cut.Find("form.fb-signout").GetAttribute("method"));
+        Assert.Equal("submit", cut.Find("form.fb-signout button.fb-secondary").GetAttribute("type"));
     }
 
     [Fact]

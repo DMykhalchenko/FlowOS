@@ -19,7 +19,7 @@ The shared 403 surface for both an authenticated user hitting a policy they don'
 
 ## Component inventory
 
-`<h1>` «Немає доступу», one line of body («Ця сторінка — для власника й адміністраторів простору»), and — signed in — the **identity row**: an initial in a circle, «Ви ввійшли як», the name and the masked phone (`PhoneMask.Phone`, never the whole number), the line on who gives access («Налаштування → Ведучі»), then two full-width pills: «До «Актуальне»» (→ `/me/feed`) and «Увійти іншим обліковим записом» (→ `/account/sign-out`). Anonymous: the same title and body and the one pill «Увійти». **No theme toggle** (#2683). The name comes from the StudentProfile (`FlowOSUser` has none), through `IErrorPageIdentityClient` (a fresh DI scope, ADR-0014).
+`<h1>` «Немає доступу», one line of body («Ця сторінка — для власника й адміністраторів простору»), and — signed in — the **identity row**: an initial in a circle, «Ви ввійшли як», the name and the masked phone (`PhoneMask.Phone`, never the whole number), the line on who gives access («Налаштування → Ведучі»), then two full-width pills: «До «Актуальне»» (→ `/me/feed`) and «Увійти іншим обліковим записом» (a form button that posts `/account/logout`; the confirmation page is gone, D32-A9, #7527). Anonymous: the same title and body and the one pill «Увійти». **No theme toggle** (#2683). The name comes from the StudentProfile (`FlowOSUser` has none), through `IErrorPageIdentityClient` (a fresh DI scope, ADR-0014).
 
 ## Behaviour
 
