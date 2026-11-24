@@ -16,4 +16,12 @@ public enum LiveSignalKind
 
     // A message arrived in a conversation.
     ConversationMessage,
+
+    // D52-X32 — an event of this kind reached the person: the sound of the open app. Appended, not inserted (the kind travels by name, but a new reader should not meet a renumbered old one). «Повідомлення»
+    // needs no kind of its own: its sound follows ConversationMessage.
+    SoundPayment,
+
+    SoundBooking,
+
+    SoundAttention,
 }
