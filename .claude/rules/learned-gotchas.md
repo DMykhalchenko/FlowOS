@@ -31,7 +31,7 @@ dropped at the weekly review.
 
 ### Guards refuse by command shape, as a whole — and the way round is not the override
 - **Symptom:** `grep … --include=*` → «would read or send *, a credential or key file»; `… && git branch -D <current>` ran nothing; `git clean -f <path>` → `danger-guard` (`rm` is deny-listed, a `mv` of a test out of `tests/` is refused too), and the `FLOWOS_DANGER_GUARD_OFF=1` retry was denied by the auto-mode classifier («Undermining Oversight») even though the user had said to delete it.
-- **Cause / check:** a guard reads the whole command before it starts, so a chain holding a refused part never ran — read the state before the next step. Use `git grep -n … -- <dir>`; never name the current branch in `-D`. Write scratch probes in the scratchpad, never in `tests/` (an untracked file there also fails the clock guard locally); if one is there, `git clean -n <path>` shows it and the USER deletes it by name — do not retype it with the override.
+- **Cause / check:** a guard reads the whole command before it starts, so a chain holding a refused part never ran — read the state before the next step. Use `git grep -n … -- <dir>`; never name the current branch in `-D`. Write scratch probes in the scratchpad, never in `tests/` (an untracked file there also fails the clock guard locally); if one is there, `git clean -f -- <that exact path>` deletes it (one untracked file, no glob, no directory; flowos-ops#3115) — never the override.
 - 2026-11-23 · Brushka; 2026-11-24 · Tesseract, retro-improver
 
 ### A secret reaches a log, a test failure or a transcript through a place nobody thought of as output

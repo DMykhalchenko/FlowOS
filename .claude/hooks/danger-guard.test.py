@@ -118,6 +118,49 @@ with (
             run(command).returncode == 0,
         )
 
+    # ---- git clean -f of ONE explicit untracked file (flowos-ops#3115) -----------------------------------------------
+    clean()
+    Path(repo, "scratch.txt").write_text("s\n")
+    Path(repo, "other.txt").write_text("o\n")
+    Path(repo, "dir").mkdir()
+    Path(repo, "dir", "inner.txt").write_text("i\n")
+    for command in (
+        "git clean -f -- scratch.txt",
+        "git clean -f -- ./scratch.txt",
+        "git clean --force -- scratch.txt",
+        "git clean -fq -- scratch.txt",
+        f"git clean -f -- {repo}/scratch.txt",
+        "git clean -f -- dir/inner.txt",
+        f"git -C {repo} clean -f -- scratch.txt",
+    ):
+        check(
+            f"allowed (one untracked file): {command[:56]}",
+            run(command).returncode == 0,
+        )
+
+    for command in (
+        "git clean -f -- a.txt",  # tracked: the dry run lists nothing
+        "git clean -f -- missing.txt",  # not there at all
+        "git clean -f -- dir",  # a directory
+        "git clean -f -- dir/",
+        "git clean -fd -- scratch.txt",  # -d widens it
+        "git clean -fx -- scratch.txt",
+        "git clean -f -- scratch.txt other.txt",  # two paths
+        "git clean -f -- '*.txt'",  # a glob
+        "git clean -f -- scratch.*",
+        "git clean -f -- .",
+        "git clean -f scratch.txt",  # no `--`: the shape is not the named one
+        "git clean -f",
+    ):
+        check(f"refused (not one untracked file): {command[:56]}", refused(command))
+
+    # The refusal names a route that works.
+    check(
+        "the refusal names `git clean -f -- <that exact path>`",
+        "git clean -f -- <that exact path>" in run("git clean -f").stderr,
+    )
+    clean()
+
     # ---- the destructive forms ---------------------------------------------------------------------------------
     for command in (
         "git clean -f",
