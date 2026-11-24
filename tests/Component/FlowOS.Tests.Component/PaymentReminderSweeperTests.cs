@@ -16,6 +16,8 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Payments;
+using FlowOS.Web.Notifications;
+using FlowOS.Modules.CRM.Application.Queries;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
@@ -398,6 +400,7 @@ public sealed class PaymentReminderSweeperTests
 
             Sweeper = new PaymentReminderSweeper(
                 payments, orders, bookings, new GetSlotsByIdsQueryHandler(slots), reconcile, request,
+                new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance), new PayerPushActorResolver(Substitute.For<IClientRepository>()),
                 NullLogger<PaymentReminderSweeper>.Instance);
         }
 

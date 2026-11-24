@@ -17,6 +17,7 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Configuration;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
@@ -100,7 +101,7 @@ public sealed class SlotLeaderReplacedNotificationHandlerTests
 
         var handler = new SlotLeaderReplacedNotificationHandler(
             bookingRepo, slots, instructors, clientRepo, HostReachability.For(clients.FirstOrDefault()?.LinkedActorId, true), request,
-            new StudioTime(new ConfigurationBuilder().Build()), NullLogger<SlotLeaderReplacedNotificationHandler>.Instance);
+            new StudioTime(new ConfigurationBuilder().Build()), new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance), NullLogger<SlotLeaderReplacedNotificationHandler>.Instance);
         return (handler, sent, bookingRepo);
     }
 

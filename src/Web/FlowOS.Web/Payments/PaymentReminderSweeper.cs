@@ -4,6 +4,8 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using FlowOS.Web.Notifications;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -54,6 +56,8 @@ public sealed class PaymentReminderSweeper
     private readonly GetSlotsByIdsQueryHandler _slots;
     private readonly ReconcileMonobankInvoicesHandler _reconcile;
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly HostPushRequester _push;
+    private readonly PayerPushActorResolver _payers;
     private readonly ILogger<PaymentReminderSweeper> _logger;
 
     public PaymentReminderSweeper(
@@ -63,6 +67,8 @@ public sealed class PaymentReminderSweeper
         GetSlotsByIdsQueryHandler slots,
         ReconcileMonobankInvoicesHandler reconcile,
         RequestNotificationHandler requestNotification,
+        HostPushRequester push,
+        PayerPushActorResolver payers,
         ILogger<PaymentReminderSweeper> logger)
     {
         _payments = payments;
@@ -71,6 +77,8 @@ public sealed class PaymentReminderSweeper
         _slots = slots;
         _reconcile = reconcile;
         _requestNotification = requestNotification;
+        _push = push;
+        _payers = payers;
         _logger = logger;
     }
 
@@ -205,6 +213,11 @@ public sealed class PaymentReminderSweeper
                     tenantId, NotificationChannel.Email, templateKey, recipient,
                     payment.Id.Value.ToString(), parameters),
                 cancellationToken).ConfigureAwait(false);
+
+            // D52-X25 — only the LAST abandonment pushes; the first stays in the app and by e-mail.
+            if (finalDue && await _payers.ResolveAsync(fresh.ClientId, tenantId, cancellationToken).ConfigureAwait(false) is { } payer)
+                await _push.RequestAsync(
+                    tenantId, templateKey, EventRelation.Attends, payer, payment.Id.Value.ToString(), parameters, isRequeue: false, cancellationToken).ConfigureAwait(false);
             return 1;
         }
         catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)

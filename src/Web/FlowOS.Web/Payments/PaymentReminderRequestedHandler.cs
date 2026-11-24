@@ -6,6 +6,8 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using FlowOS.Web.Notifications;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -33,16 +35,20 @@ public sealed class PaymentReminderRequestedHandler : IOutboxEventHandler
     private readonly IOrderRepository _orders;
     private readonly IPaymentRepository _payments;
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly HostPushRequester _push;
+    private readonly PayerPushActorResolver _payers;
     private readonly ILogger<PaymentReminderRequestedHandler> _logger;
 
     public PaymentReminderRequestedHandler(
         IBookingRepository bookings, IOrderRepository orders, IPaymentRepository payments,
-        RequestNotificationHandler requestNotification, ILogger<PaymentReminderRequestedHandler> logger)
+        RequestNotificationHandler requestNotification, HostPushRequester push, PayerPushActorResolver payers, ILogger<PaymentReminderRequestedHandler> logger)
     {
         _bookings = bookings;
         _orders = orders;
         _payments = payments;
         _requestNotification = requestNotification;
+        _push = push;
+        _payers = payers;
         _logger = logger;
     }
 
@@ -106,5 +112,11 @@ public sealed class PaymentReminderRequestedHandler : IOutboxEventHandler
         {
             _logger.LogWarning(ex, "{TemplateKey} refused for order {OrderId}.", TemplateKey, reminder.OrderId.Value);
         }
+
+        // D52-X25 — the payment reminder is one of the two student-payment matters that push: the payer is told on a device too, when they have one.
+        if (await _payers.ResolveAsync(reminder.ClientId, reminder.TenantId, cancellationToken).ConfigureAwait(false) is { } payer)
+            await _push.RequestAsync(
+                reminder.TenantId, TemplateKey, EventRelation.Attends, payer, $"{reminder.OrderId.Value}:{reminder.OccurredAt.UtcTicks}", parameters,
+                isRequeue: message.WasRequeued, cancellationToken).ConfigureAwait(false);
     }
 }

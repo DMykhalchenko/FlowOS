@@ -36,19 +36,32 @@ public sealed class HostPushRequester
 
     // D22-P4: a push carries no other person's name, so the parameters a letter uses to name the payer or the client are dropped and the template reads its static text.
     public static IReadOnlyDictionary<string, string> WithoutPersonNames(IReadOnlyDictionary<string, string> parameters) =>
-        parameters.Where(p => p.Key is not ("Name" or NotificationParameterKeys.SubjectClientId)).ToDictionary(p => p.Key, p => p.Value);
+        parameters.Where(p => p.Key is not ("Name" or "Leader" or "PreviousLeader" or NotificationParameterKeys.SubjectClientId)).ToDictionary(p => p.Key, p => p.Value);
 
-    public async Task<bool> RequestAsync(
-        TenantId tenantId,
+    public Task<bool> RequestAsync(
+        TenantId? tenantId,
         string templateKey,
         EventRelation relation,
         PlatformActorId actorId,
         string correlationKey,
         IReadOnlyDictionary<string, string> parameters,
         bool isRequeue,
+        CancellationToken cancellationToken) =>
+        RequestAsync(tenantId, templateKey, relation, actorId, correlationKey, parameters, isRequeue, classStartsAt: null, cancellationToken);
+
+    // classStartsAt — the class the matter is about: a change or a cancellation is «Термін» within 24 h of it and «Інфо» (no push) later (D52-X25).
+    public async Task<bool> RequestAsync(
+        TenantId? tenantId,
+        string templateKey,
+        EventRelation relation,
+        PlatformActorId actorId,
+        string correlationKey,
+        IReadOnlyDictionary<string, string> parameters,
+        bool isRequeue,
+        DateTimeOffset? classStartsAt,
         CancellationToken cancellationToken)
     {
-        if (PushEventCatalog.Urgency(templateKey, relation, _clock.GetUtcNow(), classStartsAt: null) is UrgencyClass.Info)
+        if (PushEventCatalog.Urgency(templateKey, relation, _clock.GetUtcNow(), classStartsAt) is UrgencyClass.Info)
             return false;
 
         if ((await _subscriptions.GetByActorAsync(actorId, cancellationToken).ConfigureAwait(false)).Count == 0)

@@ -18,6 +18,7 @@ using FlowOS.Web.Notifications;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Localization;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -79,6 +80,7 @@ public sealed class BookingParticipantCancellationNotificationHandlerTests
             halls,
             new StudioTime(new ConfigurationBuilder().Build()),
             RealLocalizer(),
+            new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
             NullLogger<BookingParticipantCancellationNotificationHandler>.Instance);
 
         return (handler, attempted);
@@ -124,6 +126,7 @@ public sealed class BookingParticipantCancellationNotificationHandlerTests
             Substitute.For<IHallRepository>(),
             new StudioTime(new ConfigurationBuilder().Build()),
             RealLocalizer(),
+            new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
             NullLogger<BookingParticipantCancellationNotificationHandler>.Instance);
 
         return (handler, attempted);

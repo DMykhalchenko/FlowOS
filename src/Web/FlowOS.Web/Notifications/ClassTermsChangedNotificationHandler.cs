@@ -11,6 +11,7 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Events;
@@ -59,6 +60,7 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
     private readonly StudioTime _studioTime;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly IReleaseFlagGate _flags;
+    private readonly HostPushRequester _push;
     private readonly ILogger<ClassTermsChangedNotificationHandler> _logger;
 
     public ClassTermsChangedNotificationHandler(
@@ -71,6 +73,7 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
         StudioTime studioTime,
         IStringLocalizer<SharedResource> localizer,
         IReleaseFlagGate flags,
+        HostPushRequester push,
         ILogger<ClassTermsChangedNotificationHandler> logger)
     {
         _bookings = bookings;
@@ -82,6 +85,7 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
         _studioTime = studioTime;
         _localizer = localizer;
         _flags = flags;
+        _push = push;
         _logger = logger;
     }
 
@@ -129,7 +133,7 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
         ConfidentialClassNotice.Neutralise(slot, parameters);
 
         foreach (var booking in toTell)
-            await TellAsync(booking, tenant, parameters, changed.ChangeId, message, cancellationToken).ConfigureAwait(false);
+            await TellAsync(booking, tenant, changed.StartUtc, parameters, changed.ChangeId, message, cancellationToken).ConfigureAwait(false);
     }
 
     // «час: … → …; місце: … → …; ціна: … → …» — composed NOW, in the product's default language: the e-mail worker renders subject and body in that culture but a
@@ -182,17 +186,19 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
     private static string Clamp(string value) => value.Length <= MaxNameLength ? value : value[..MaxNameLength];
 
     private async Task TellAsync(
-        BookingAggregate booking, TenantId? tenant, IReadOnlyDictionary<string, string> parameters, Guid changeId, OutboxMessage message,
+        BookingAggregate booking, TenantId? tenant, DateTimeOffset classStartsAt, IReadOnlyDictionary<string, string> parameters, Guid changeId, OutboxMessage message,
         CancellationToken cancellationToken)
     {
         string recipient;
         IReadOnlyList<NotificationChannel> channels;
+        PlatformActorId? person = null;
         if (booking.SubjectKind == BookingSubjectKind.Client)
         {
             // A CRM client is a studio's record, so there is a tenant to read it in; a class with none has only people as subjects.
             var client = tenant is { } studio
                 ? await _clients.FindAsync(new CrmClientId(booking.SubjectId), studio, cancellationToken).ConfigureAwait(false)
                 : null;
+            person = client?.LinkedActorId;
             recipient = RecipientRef.ForClient(booking.SubjectId).ToString();
             channels = client?.LinkedActorId is { } linked && tenant is { } clientTenant
                 ? await _reachability.FilterAsync(Channels, clientTenant, linked, cancellationToken).ConfigureAwait(false)
@@ -200,6 +206,7 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
         }
         else
         {
+            person = new PlatformActorId(booking.SubjectId);
             recipient = RecipientRef.ForActor(booking.SubjectId).ToString();
             channels = await _reachability.FilterAsync(Channels, TenantId.Platform, new PlatformActorId(booking.SubjectId), cancellationToken)
                 .ConfigureAwait(false);
@@ -227,6 +234,12 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
                     TemplateKey, channel, message.Id, ex.Message);
             }
         }
+
+        // D52-X25 — the student is pushed too when they have a device: «Термін» within 24 h of the class, «Інфо» later.
+        if (person is { } actor)
+            await _push.RequestAsync(
+                tenant, TemplateKey, EventRelation.Attends, actor, correlation, HostPushRequester.WithoutPersonNames(parameters), message.WasRequeued, classStartsAt, cancellationToken)
+                .ConfigureAwait(false);
     }
 
     private sealed record ClassTermsChangedPayload(

@@ -17,6 +17,7 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Configuration;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
@@ -98,7 +99,7 @@ public sealed class MovedClassBookedNotificationTests
 
         var notifier = new ClassMoveBookedNotifier(
             bookingRepo, slots, clientRepo, HostReachability.For(person ?? clients.FirstOrDefault()?.LinkedActorId, true), request,
-            new StudioTime(new ConfigurationBuilder().Build()), NullLogger<ClassMoveBookedNotifier>.Instance);
+            new StudioTime(new ConfigurationBuilder().Build()), new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance), NullLogger<ClassMoveBookedNotifier>.Instance);
         return (notifier, sent);
     }
 

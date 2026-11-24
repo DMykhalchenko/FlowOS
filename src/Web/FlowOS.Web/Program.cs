@@ -988,6 +988,7 @@ builder.Services.AddScoped<BookingHostRecipientResolver>();
 builder.Services.AddScoped<HostChannelReachability>();
 // D52-X25/X26 (#11364) — the push request for the host-side matters, asked of PushEventCatalog.
 builder.Services.AddScoped<HostPushRequester>();
+builder.Services.AddScoped<FlowOS.Web.Payments.PayerPushActorResolver>();
 // #2559 — a cancelled booking offers its seat to the queue, and the person it went to is told. Two
 // reactions, not one: a failed message must not un-promote them, and must not promote the next one.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.WaitlistPromotionOnCancellationHandler>();

@@ -13,6 +13,8 @@ using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Payments;
+using FlowOS.Web.Notifications;
+using FlowOS.Modules.CRM.Application.Queries;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
@@ -59,7 +61,7 @@ public sealed class PaymentReminderRequestedHandlerTests
             Substitute.For<ITenantNotificationDefaultsRepository>(),
             TimeProvider.System);
 
-        return (new PaymentReminderRequestedHandler(bookings, _orders, _payments, request, NullLogger<PaymentReminderRequestedHandler>.Instance), bookings);
+        return (new PaymentReminderRequestedHandler(bookings, _orders, _payments, request, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance), new PayerPushActorResolver(Substitute.For<IClientRepository>()), NullLogger<PaymentReminderRequestedHandler>.Instance), bookings);
     }
 
     private void Holds(IBookingRepository bookings, bool confirmed = true, bool cancelled = false)
