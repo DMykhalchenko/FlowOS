@@ -8,7 +8,7 @@
 
 What is refused (the safe form named in the message):
   git reset --hard            on a protected branch, or when the working tree has changes (they would be lost); a clean tree on a feature branch passes
-  git clean -f / -d / -x      always (`git clean -n` first); a dry run passes
+  git clean -f / -d / -x      always (`git clean -n` first); a dry run passes; `git clean -f -- <one untracked file>` passes when a dry run lists exactly it
   git checkout -- . / .       when the tree has changes; same for `git restore .` and `git restore --worktree`/`-s … .`
   git push --force / -f / +   anywhere (use --force-with-lease); --force-with-lease only onto the CURRENT non-protected branch — own feature branch stays allowed
   git push … main|master|release/*  with any force, and `--delete main`, `:main`
@@ -131,6 +131,34 @@ def _c_dir(c, cwd):
     return cwd
 
 
+def clean_one_untracked_file(args, where):
+    """`git clean -f -- <path>` for exactly ONE untracked regular file: no glob, no directory, no -d/-x, and a dry run that lists that path and nothing else (flowos-ops#3115)."""
+    if "--" not in args:
+        return False
+    cut = args.index("--")
+    before, after = args[:cut], args[cut + 1 :]
+    if len(after) != 1 or not all(
+        re.fullmatch(r"-[fq]+|--force|--quiet", f) for f in before
+    ):
+        return False
+    path = after[0]
+    if not path or any(ch in path for ch in "*?[]{}") or path.endswith(("/", os.sep)):
+        return False
+    target = os.path.join(where, path)
+    if not os.path.isfile(target) or os.path.islink(target):
+        return False
+    listed = git(["clean", "-n", "--", path], where)
+    if listed is None:
+        return False
+    lines = listed.splitlines()
+    want = os.path.normpath(os.path.relpath(target, where))
+    return (
+        len(lines) == 1
+        and lines[0].startswith("Would remove ")
+        and os.path.normpath(lines[0][len("Would remove ") :]) == want
+    )
+
+
 def git_verdict(c, cwd):
     sub, args = _git_parts(c)
     where = _c_dir(c, cwd)
@@ -149,8 +177,13 @@ def git_verdict(c, cwd):
         and not any(
             f in ("-n", "--dry-run") or re.match(r"^-[a-zA-Z]*n", f) for f in flags
         )
+        and not clean_one_untracked_file(args, where)
     ):
-        return "git clean -f deletes untracked files for good. Run `git clean -n` to see what, and remove those by name."
+        return (
+            "git clean -f deletes untracked files for good. To delete ONE untracked file, name it: `git clean -f -- <that exact path>` "
+            "(one file, no glob, no directory; `git clean -n -- <path>` must list exactly it). For anything wider, `git clean -n` shows "
+            "what is there and the user removes it by name."
+        )
     if (
         sub == "checkout"
         and (

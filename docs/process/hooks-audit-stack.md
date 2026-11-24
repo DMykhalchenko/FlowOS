@@ -94,7 +94,7 @@ script file and `xargs` are not seen. Tests `secret-guard.test.py`: 10 Read and 
 bogus protected list that lets the same path through (the instrument can answer «no»); mutation: readers not checked → 26 fail.
 
 **`danger-guard`** — `PreToolUse(Bash)`, unconditional (an `if` would miss `env rm`), 20 s. **Branch- and tree-aware** (it asks git, 3 s per call): `git reset --hard` is refused on
-`main`/`master`/`release/*` and on a tree with changes, and passes on a clean feature branch; `git checkout -- .` / `git restore .` only with changes; `git clean -f/-d/-x` always
+`main`/`master`/`release/*` and on a tree with changes, and passes on a clean feature branch; `git checkout -- .` / `git restore .` only with changes; `git clean -f/-d/-x` always (except `git clean -f -- <one untracked file>` that a dry run lists exactly, flowos-ops#3115)
 (`-n` passes); `git push --force`/`-f`/`+refspec` anywhere (use `--force-with-lease`), **`--force-with-lease` only onto the checked-out non-protected branch — own feature branch
 stays allowed**, any force or delete onto a protected branch; `git branch -D` of a protected or the current branch, and of another branch only when it holds commits on no remote
 and its PR is not merged (`gh pr list --head … --state merged`, 8 s; unreadable counts as not merged); `gh repo delete`, `gh api -X DELETE repos/…`; `rm -r` and `find -delete`
