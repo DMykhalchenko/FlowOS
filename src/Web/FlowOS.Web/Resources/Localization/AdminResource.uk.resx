@@ -2948,7 +2948,73 @@
     <value>простір повернув кошти</value>
   </data>
   <data name="Payments.Confirm" xml:space="preserve">
-    <value>Підтвердити</value>
+    <value>Прийняти</value>
+  </data>
+  <data name="Payments.Reach" xml:space="preserve">
+    <value>Зв’язатися</value>
+  </data>
+  <data name="Payments.Head.Pending" xml:space="preserve">
+    <value>чекає підтвердження</value>
+  </data>
+  <data name="Payments.Head.PendingOnline" xml:space="preserve">
+    <value>оплачує онлайн · {0}</value>
+  </data>
+  <data name="Payments.Head.Completed" xml:space="preserve">
+    <value>оплачено</value>
+  </data>
+  <data name="Payments.Head.Failed" xml:space="preserve">
+    <value>оплата не вдалася</value>
+  </data>
+  <data name="Payments.Head.Refunded" xml:space="preserve">
+    <value>повернено</value>
+  </data>
+  <data name="Payments.Head.Expired" xml:space="preserve">
+    <value>не завершено</value>
+  </data>
+  <data name="Payments.Head.RefundOwed" xml:space="preserve">
+    <value>потрібно повернути</value>
+  </data>
+  <data name="Payments.Head.LateAfterFailure" xml:space="preserve">
+    <value>оплатила після збою</value>
+  </data>
+  <data name="Payments.Badge.Pending" xml:space="preserve">
+    <value>очікує</value>
+  </data>
+  <data name="Payments.Badge.Completed" xml:space="preserve">
+    <value>оплачено</value>
+  </data>
+  <data name="Payments.Badge.Failed" xml:space="preserve">
+    <value>не вдалося</value>
+  </data>
+  <data name="Payments.Badge.Refunded" xml:space="preserve">
+    <value>повернено</value>
+  </data>
+  <data name="Payments.Badge.Expired" xml:space="preserve">
+    <value>не завершено</value>
+  </data>
+  <data name="Payments.Badge.RefundOwed" xml:space="preserve">
+    <value>повернути</value>
+  </data>
+  <data name="Payments.Badge.LateAfterFailure" xml:space="preserve">
+    <value>надійшло після збою</value>
+  </data>
+  <data name="Payments.SameInvoice" xml:space="preserve">
+    <value>той самий рахунок</value>
+  </data>
+  <data name="Payments.LateNote" xml:space="preserve">
+    <value>Перша спроба оплати не пройшла, а за кілька хвилин людина оплатила той самий рахунок. Зарахуйте оплату — {0} — або поверніть гроші на картку.</value>
+  </data>
+  <data name="Payments.LateConsequence.Class" xml:space="preserve">
+    <value>заняття буде оплачено</value>
+  </data>
+  <data name="Payments.LateConsequence.Membership" xml:space="preserve">
+    <value>абонемент буде видано</value>
+  </data>
+  <data name="Payments.LateConsequence.ShopOrder" xml:space="preserve">
+    <value>замовлення буде оплачено</value>
+  </data>
+  <data name="Payments.LateConsequence.Other" xml:space="preserve">
+    <value>оплату буде враховано</value>
   </data>
   <data name="Payments.AwaitingOnline" xml:space="preserve">
     <value>Чекаємо на оплату клієнта</value>
