@@ -32,7 +32,7 @@ Two states, selected by the `?state=` query parameter (anything other than liter
 | `setup-incomplete` | warning-triangle | "Setup incomplete" copy | → `/onboarding/host` |
 | *(anything else, incl. absent)* | forbidden | "Suspended" copy | → `mailto:support@flowos.app` |
 
-Both states also show a secondary "Sign out" link → `/account/sign-out`.
+Both states also show a secondary «Вийти» key — a form button that posts `/account/logout` (the confirmation page is gone, D32-A9, #7527).
 
 ### Viewing in a suspended space (DEC-296 item 4, #7540)
 

@@ -18,7 +18,6 @@ internal sealed class TenantSuspensionMiddleware
         // Allow sign-out and the unavailable page itself to avoid redirect loops
         var path = context.Request.Path;
         if (path.StartsWithSegments("/account/tenant-unavailable") ||
-            path.StartsWithSegments("/account/sign-out") ||
             path.StartsWithSegments("/account/logout"))
         {
             await _next(context);

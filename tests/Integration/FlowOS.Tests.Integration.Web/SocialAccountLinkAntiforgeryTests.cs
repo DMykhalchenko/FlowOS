@@ -52,7 +52,7 @@ public sealed class SocialAccountLinkAntiforgeryTests(SocialLinkWebFactory facto
 
     // #3235 — the exact same defect as #2085 above, one endpoint over: /account/logout was the ONLY account
     // POST that never called .DisableAntiforgery(), so the token-less logout form (FlowAccountMenu /
-    // SignOutPage) was rejected with a 400 and sign-out silently never ran ("выход не работает"). This guards
+    // the sign-out form) was rejected with a 400 and sign-out silently never ran ("выход не работает"). This guards
     // the token-less logout POST reaching HandleLogout → the sign-in redirect, not an antiforgery 400.
     [Fact]
     public async Task Logout_WithoutAntiforgeryToken_IsNotRejectedWith400()

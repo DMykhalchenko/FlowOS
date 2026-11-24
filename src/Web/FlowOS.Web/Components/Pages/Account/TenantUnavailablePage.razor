@@ -58,7 +58,7 @@
         <p class="tu-secondary"><a href="/admin/settings/billing/plans">@Localizer["TenantUnavailable.Suspended.ChangePlan"]</a></p>
     }
 
-    <p class="auth-back"><a href="/account/sign-out">@Localizer["TenantUnavailable.SignOut"]</a></p>
+    <form method="post" action="/account/logout" class="auth-back"><button type="submit" class="tu-signout">@Localizer["TenantUnavailable.SignOut"]</button></form>
 </div>
 
 @code {
