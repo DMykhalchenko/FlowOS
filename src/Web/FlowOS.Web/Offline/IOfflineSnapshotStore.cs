@@ -8,6 +8,9 @@ public interface IOfflineSnapshotStore
     // The setting «Зберігати розклад на цьому пристрої» — off until switched on, per device AND per actor.
     ValueTask<bool> IsEnabledAsync(Guid actorId);
 
+    // The one-time offer of an installed PWA: true while the switch was never turned on and for 30 days from the first time it was drawn. Always false in a browser tab.
+    ValueTask<bool> OfferShownAsync(Guid actorId);
+
     // Switching OFF deletes the snapshot on the spot.
     ValueTask SetEnabledAsync(Guid actorId, bool on);
 

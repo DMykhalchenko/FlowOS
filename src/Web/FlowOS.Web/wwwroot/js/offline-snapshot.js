@@ -19,6 +19,9 @@
     var SNAPSHOT_PREFIX = 'snapshot:';
     var LAST_ACTOR = 'lastActor';
     var ENABLED_PREFIX = 'enabled:';
+    var OFFER_SEEN_PREFIX = 'offerSeen:';
+    var OFFER_DONE_PREFIX = 'offerDone:';
+    var OFFER_WINDOW_MS = 30 * DAY_MS;
     var SCOPE = 'scope';
     var FIELDS = ['title', 'startUtc', 'endUtc', 'place', 'format', 'status', 'organizer', 'tenantId'];
 
@@ -127,7 +130,8 @@
     function setEnabled(actorId, on) {
         return safe(function (b) {
             if (!actorId) return false;
-            if (on) return b.apply([], (function () { var p = {}; p[ENABLED_PREFIX + actorId] = true; return p; })());
+            // Switching on also ends the one-time offer for this actor on this device; switching off does not bring it back.
+            if (on) return b.apply([], (function () { var p = {}; p[ENABLED_PREFIX + actorId] = true; p[OFFER_DONE_PREFIX + actorId] = true; return p; })());
             return b.getAll().then(function (all) { return b.apply(snapshotKeys(all).concat([LAST_ACTOR, SCOPE, ENABLED_PREFIX + actorId]), {}); });
         }, false);
     }
@@ -186,6 +190,34 @@
         }, false);
     }
 
+    // The one-time offer of an INSTALLED PWA («Розклад без інтернету · Увімкнути» in «Потребує дії»): shown while the switch was never turned on and for 30 days
+    // from the first time it was drawn, then gone for good on this device. A browser tab never sees it. The first sight is stamped here, so the 30 days run
+    // from what the person saw, not from a deploy.
+    function isInstalled() {
+        try {
+            return !!(root.matchMedia && root.matchMedia('(display-mode: standalone)').matches) || (root.navigator && root.navigator.standalone === true);
+        } catch {
+            return false;
+        }
+    }
+
+    function offer(actorId) {
+        return safe(function (b) {
+            if (!actorId || !isInstalled()) return false;
+            return b.getAll().then(function (all) {
+                if (all[OFFER_DONE_PREFIX + actorId] !== undefined || all[ENABLED_PREFIX + actorId] !== undefined) return false;
+                var seen = all[OFFER_SEEN_PREFIX + actorId];
+                var now = clock();
+                if (seen === undefined) {
+                    var put = {};
+                    put[OFFER_SEEN_PREFIX + actorId] = now;
+                    return b.apply([], put).then(function () { return true; });
+                }
+                return now - seen < OFFER_WINDOW_MS;
+            });
+        }, false);
+    }
+
     function clearSnapshot() {
         return safe(function (b) { return b.getAll().then(function (all) { return dropSnapshots(b, all); }); }, false);
     }
@@ -204,6 +236,8 @@
     root.flowosOfflineSnapshot = {
         isEnabled: isEnabled,
         setEnabled: setEnabled,
+        offer: offer,
+        isInstalled: isInstalled,
         write: write,
         read: read,
         sync: sync,

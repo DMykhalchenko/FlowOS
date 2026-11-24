@@ -8,6 +8,9 @@ internal sealed class OfflineSnapshotStore(IJSRuntime js, ILogger<OfflineSnapsho
     public async ValueTask<bool> IsEnabledAsync(Guid actorId) =>
         await TryAsync(() => js.InvokeAsync<bool>("flowosOfflineSnapshot.isEnabled", actorId.ToString("D")));
 
+    public async ValueTask<bool> OfferShownAsync(Guid actorId) =>
+        await TryAsync(() => js.InvokeAsync<bool>("flowosOfflineSnapshot.offer", actorId.ToString("D")));
+
     public async ValueTask SetEnabledAsync(Guid actorId, bool on) =>
         await TryAsync(() => js.InvokeAsync<bool>("flowosOfflineSnapshot.setEnabled", actorId.ToString("D"), on));
 

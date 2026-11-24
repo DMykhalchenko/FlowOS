@@ -222,7 +222,7 @@
         }
         @if (_actionsLoaded)
         {
-            <NeedsActionBlock Rows="NeedsActionRows" OnOpen="OpenActionAsync" />
+            <NeedsActionBlock Rows="NeedsActionRows" OnOpen="OpenActionAsync" ActorId="@_actorId?.Value" />
         }
 
         @* The sheets of a row of «Потребує дії» — an unpaid booking (board ActualHostUnpaidSheet), a teacher's invitation (StudentInviteReceive), a studio's hosting request (HostingRequest) — are the host's (#7350). *@
