@@ -92,6 +92,46 @@ internal static partial class SocialCardRenderer
         return data.ToArray();
     }
 
+    /// <summary>
+    /// The platform's own share card (<c>wwwroot/brand/og-default.png</c>, used by every page that has no card of its own): the wordmark centred, the slogan, a rule and the address — drawn
+    /// by the same renderer, so the address is at the 40 px floor like every other text of a card (#7545, DEC-299 item 5). The file in the repository is this output.
+    /// </summary>
+    internal static byte[] RenderDefault()
+    {
+        using var bitmap = new SKBitmap(Width, Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(Paper);
+
+        // The wordmark, centred, 128 px tall.
+        var path = Wordmark.Value;
+        var bounds = path.Bounds;
+        const float markHeight = 128;
+        var scale = markHeight / bounds.Height;
+        using var markPaint = new SKPaint { Color = Ink, IsAntialias = true, Style = SKPaintStyle.Fill };
+        canvas.Save();
+        canvas.Translate(Width / 2f - bounds.MidX * scale, 112 - bounds.Top * scale);
+        canvas.Scale(scale);
+        canvas.DrawPath(path, markPaint);
+        canvas.Restore();
+
+        // The slogan in the display face, one line, centred.
+        using var sloganFont = new SKFont(SocialCardFonts.Display(500), 64) { Edging = SKFontEdging.SubpixelAntialias };
+        using var sloganPaint = new SKPaint { Color = Ink, IsAntialias = true };
+        canvas.DrawText(SocialCardText.Slogan, Width / 2f, 408, SKTextAlign.Center, sloganFont, sloganPaint);
+
+        // A short rule, then the address at 40 px.
+        using var rule = new SKPaint { Color = InkSoft.WithAlpha(110), IsAntialias = true, StrokeWidth = 2 };
+        canvas.DrawLine(Width / 2f - 70, 472, Width / 2f + 70, 472, rule);
+
+        using var addressFont = new SKFont(SocialCardFonts.Sans(500), AddressSize) { Edging = SKFontEdging.SubpixelAntialias };
+        using var addressPaint = new SKPaint { Color = InkSoft, IsAntialias = true };
+        canvas.DrawText(Address, Width / 2f, 548, SKTextAlign.Center, addressFont, addressPaint);
+
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
     private static void DrawHeader(SKCanvas canvas, string eyebrow)
     {
         var path = Wordmark.Value;
