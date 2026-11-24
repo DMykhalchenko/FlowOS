@@ -1463,6 +1463,16 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(4)
                         .HasColumnName("cancellation_window_hours");
 
+                    b.Property<double>("CoverFocusX")
+                        .HasColumnType("double precision")
+                        .HasDefaultValue(0.5)
+                        .HasColumnName("cover_focus_x");
+
+                    b.Property<double>("CoverFocusY")
+                        .HasColumnType("double precision")
+                        .HasDefaultValue(0.5)
+                        .HasColumnName("cover_focus_y");
+
                     b.Property<string>("DefaultClassFormat")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")

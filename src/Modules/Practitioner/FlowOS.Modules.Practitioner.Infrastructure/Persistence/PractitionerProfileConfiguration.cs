@@ -86,6 +86,10 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
             v => v.Aggregate(0, (h, g) => HashCode.Combine(h, g.GetHashCode())),
             v => (IReadOnlyCollection<MediaRef>)v.ToList()));
 
+        // D52-G1, DEC-424: the cover's point. ValueGeneratedNever, so a legitimate 0 is written as 0 and never read as «unset» and replaced by the column default of existing rows.
+        b.Property(x => x.CoverFocusX).HasColumnName("cover_focus_x").HasDefaultValue(0.5).ValueGeneratedNever();
+        b.Property(x => x.CoverFocusY).HasColumnName("cover_focus_y").HasDefaultValue(0.5).ValueGeneratedNever();
+
         // PractitionerDiscipline is a readonly record struct — serialize as JSON array.
         // Element is stored as a string for readability; legacy rows without an element default to Wood.
         var disciplinesProp = b.Property(x => x.Disciplines)

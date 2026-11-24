@@ -295,6 +295,20 @@ public sealed class ReorderTenantGalleryHandler
     }
 }
 
+public sealed class SetTenantCoverFocusHandler
+{
+    private readonly ITenantRepository _repository;
+    public SetTenantCoverFocusHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(SetTenantCoverFocusCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.SetCoverFocus(CoverFocus.From(command.X, command.Y));
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
 public sealed class UpdateStudioSettingsHandler
 {
     private readonly ITenantRepository _repository;

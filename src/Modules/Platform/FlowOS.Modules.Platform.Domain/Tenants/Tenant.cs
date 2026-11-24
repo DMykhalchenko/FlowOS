@@ -148,6 +148,13 @@ public sealed class Tenant : IHasDomainEvents
     // rooms loses nothing; it gains a curation the room count no longer bounds.
     public IReadOnlyCollection<MediaRef> Gallery => _gallery.AsReadOnly();
 
+    // D52-G1, DEC-424 — where the cover (the FIRST photo) is cropped around, for both of its shapes. Two columns, a point and not a rectangle; the centre until the owner touches the photo.
+    public double CoverFocusX { get; private set; } = 0.5;
+
+    public double CoverFocusY { get; private set; } = 0.5;
+
+    public CoverFocus CoverFocus => CoverFocus.From(CoverFocusX, CoverFocusY);
+
     // D52-P7(3), DEC-177: the gallery is an ORDERED list and its FIRST photo is the cover — the hero of the front door. There is no second designation:
     // the former DefaultGalleryItem was another source of the same truth and is gone (its photo was moved to the front by the migration).
     // Dragging a photo to the first place is how a photo becomes the cover.
@@ -496,7 +503,9 @@ public sealed class Tenant : IHasDomainEvents
         if (existing.IsEmpty)
             throw new InvalidOperationException("tenant.gallery_item_not_found");
 
+        var cover = CoverKey();
         _gallery.Remove(existing);
+        ResetFocusWhenCoverChanged(cover);
     }
 
     // The same rule as PractitionerProfile.ReorderGallery: the new order is a permutation of the stored photos — nothing added, nothing dropped,
@@ -508,9 +517,33 @@ public sealed class Tenant : IHasDomainEvents
             || order.Any(o => _gallery.All(g => g.Key != o.Key)))
             throw new InvalidOperationException("tenant.gallery_order_invalid");
 
+        var cover = CoverKey();
         var byKey = _gallery.ToDictionary(g => g.Key, StringComparer.Ordinal);
         _gallery.Clear();
         _gallery.AddRange(order.Select(o => byKey[o.Key]));
+        ResetFocusWhenCoverChanged(cover);
+    }
+
+    /// <summary>The cover's point of interest. A photo that is not the cover has none, so a gallery with no photo refuses it.</summary>
+    public void SetCoverFocus(CoverFocus focus)
+    {
+        if (_gallery.Count == 0)
+            throw new InvalidOperationException("tenant.cover_focus_no_cover");
+
+        CoverFocusX = focus.X;
+        CoverFocusY = focus.Y;
+    }
+
+    private string? CoverKey() => _gallery.Count == 0 ? null : _gallery[0].Key;
+
+    // A point belongs to a photo: when another photo becomes the cover (a removal, a reorder) the new one starts at the centre (D52-X34).
+    private void ResetFocusWhenCoverChanged(string? coverBefore)
+    {
+        if (!string.Equals(coverBefore, CoverKey(), StringComparison.Ordinal))
+        {
+            CoverFocusX = 0.5;
+            CoverFocusY = 0.5;
+        }
     }
 
     // The single check every booking path (public storefront, direct URL, HTTP API, Telegram, waitlist)
