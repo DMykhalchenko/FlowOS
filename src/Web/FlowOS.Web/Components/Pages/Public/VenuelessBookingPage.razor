@@ -14,7 +14,10 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
+@using FlowOS.Web.SEO
+@using FlowOS.Web.SEO.SocialCards
 @inject IEventDetailClient EventDetail
+@inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IVenuelessBookingClient BookingClient
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Shared
@@ -27,6 +30,18 @@
 @inject PublicBookingCircuitClientIp CircuitClientIp
 
 <PageTitle>@(_model?.Title ?? Localizer["VenuelessBooking.PageTitle"].Value) — FlowOS</PageTitle>
+
+@* #11351 (#7545, D52-X20) — the link card of a venue-less class: the date, the title, the teacher, the price, with the class's cover when it has one, drawn on its first request and named by the hash of what it shows.
+   Built by the builder the endpoint's source calls, so the URL printed here is one the endpoint accepts; none for a confidential class or one not open for booking. *@
+<HeadContent>
+    @if (_model is not null && SocialCardBuilders.VenuelessEvent(_model, StudioTime) is { } eventCard)
+    {
+        var cardUrl = SocialImage.Absolute(PublicSite.BaseUri(Nav.BaseUri), SocialCardKey.Path(SocialCardKind.Event, EventSocialCardSource.IdOfVenueless(_model.SlotId), eventCard));
+        <meta property="og:image" content="@cardUrl" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="@cardUrl" />
+    }
+</HeadContent>
 
 @* #6523 Part 3 — the missing UI caller of POST /venueless-events/{slotId}/book (#5159/#5126/DEC-119),
    which has worked end-to-end since it shipped with nothing in src/Web ever reaching it. Slug-less by

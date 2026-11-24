@@ -120,7 +120,9 @@ public sealed record EventDetailViewModel(
     EventPowerOutage? PowerOutage = null,
     // #10828 (boards SlotPaused, SlotAlarm): when a Paused class goes on («Пауза · продовжимо о 12:40») and when the alarm that holds the class began («Тривога · з 12:20»); null otherwise.
     DateTimeOffset? ResumeAtUtc = null,
-    DateTimeOffset? AlarmSinceUtc = null)
+    DateTimeOffset? AlarmSinceUtc = null,
+    // #7673 — the leader's switch, or the discipline's default: a confidential class is on no public surface, so its link card is none (#11351).
+    bool Confidential = false)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 
@@ -529,7 +531,8 @@ public sealed class EventDetailClient : IEventDetailClient
                 EventType: detail.EventType,
                 WhatToBring: detail.WhatToBring,
                 HallBooked: await HallBookedAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false),
-                MeetingProvider: detail.MeetingProvider);
+                MeetingProvider: detail.MeetingProvider,
+                Confidential: detail.Confidential);
         }
 
         var tenantId = RequireTenantId(detail);
@@ -590,7 +593,8 @@ public sealed class EventDetailClient : IEventDetailClient
             MeetingProvider: detail.MeetingProvider,
             PowerOutage: await PowerOutageAsync(sp, tenant, tenantId, detail, cancellationToken).ConfigureAwait(false),
             ResumeAtUtc: detail.ResumeAtUtc,
-            AlarmSinceUtc: detail.AlarmSinceUtc);
+            AlarmSinceUtc: detail.AlarmSinceUtc,
+            Confidential: detail.Confidential);
     }
 
     // Information, never a reason the class sheet fails: any missing piece (flag, queue, region, snapshot) is no line.
