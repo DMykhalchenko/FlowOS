@@ -10,107 +10,91 @@
     padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: 0;
 }
 
-.rc-hero {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding-bottom: var(--space-3);
-    position: relative;
-}
+/* Boards RentChargeDetail / RentChargeDetailWaive / DeskRentChargeDetail (D52-D1, layer 4e of #10828): the avatar (an initials circle) and the name with «оренда залу» under it. */
+.rc-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 
-.rc-hero::after {
-    content: '';
-    position: absolute;
-    left: 0; right: 0; bottom: 0;
-    height: 1px;
-    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
-}
-
-.rc-hero-ctx {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--sumi-3);
-}
-
-.rc-hero-sub {
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
-/* FOCUS = the amount the charge is for. */
-.rc-hero-title {
-    font-family: var(--num);
-    font-size: 32px;
+.rc-av {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+    font-size: 12px;
     font-weight: 700;
     color: var(--sumi);
-    margin: 0;
-    line-height: 1.1;
 }
 
+.rc-head-tx { display: flex; flex-direction: column; min-width: 0; }
+.rc-name { margin: 0; font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.1; color: var(--sumi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-head-sub { font-size: 14px; color: var(--sumi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* FOCUS = the amount the charge is for, the one state outlined at the end of the line. */
+.rc-amount {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line-1);
+    border-bottom: 1px solid var(--line-1);
+}
+
+.rc-amount-n { flex: 1; font-family: var(--display); font-size: 32px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--sumi); }
+
+/* The facts: label left (15 px), value right in the muted tone (14 px), a hairline under each. */
 .rc-rows { display: flex; flex-direction: column; }
 
 .rc-row {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 12px;
-    padding: 13px 2px;
-    position: relative;
-    font-size: 14px;
+    min-height: 48px;
+    border-bottom: 1px solid var(--line-1);
 }
 
-.rc-row::after {
-    content: '';
-    position: absolute;
-    left: 2px; right: 2px; bottom: 0;
-    height: 1px;
-    background: var(--line);
-}
+.rc-row-tx { flex: 1; min-width: 0; font-size: 15px; color: var(--sumi); overflow-wrap: anywhere; }
+.rc-row-rt { flex: none; max-width: 60%; font-size: 14px; color: var(--sumi-2); text-align: right; overflow-wrap: anywhere; }
 
-.rc-row:last-child::after { display: none; }
-
-/* #6726 — the sheet grammar (DetailSheet/spec.md → The sheet grammar): a fact row is label LEFT in the caption tone
-   (11px, uppercase, --sumi-3), value RIGHT (14px, --sumi). Copied per member, not shared (owner, 2026-10-01; #5176). */
-.rc-row-tx { flex: none; font-size: 11px; line-height: 18px; letter-spacing: .05em; text-transform: uppercase; color: var(--sumi-3); }
-.rc-row-rt { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); text-align: right; overflow-wrap: anywhere; }
-/* The waive-reason field — RentChargeDetail's only body input (#4642). No .rc-* sibling defines an
-   input field (PaymentDetail/DebtDetail's only body input is the method radiogroup), so this adds the
-   field/label/input trio in the same visual language rather than reaching for a bordered card. */
+/* The waive-reason field (board RentChargeDetailWaive): the caption above, a single underline in the take colour, no box. */
 .rc-field {
-    margin-top: var(--space-2);
+    margin-top: 14px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
 }
 
 .rc-label {
-    font-size: 11.5px;
-    color: var(--sumi-3);
+    font-size: 12px;
+    color: var(--sumi-2);
 }
 
 .rc-input {
     font: inherit;
     font-size: 15px;
-    padding: 11px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--line-1);
-    background: var(--paper-2);
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 1.5px solid var(--take);
+    background: transparent;
     color: var(--sumi);
 }
+
+.rc-input::placeholder { color: var(--sumi-2); }
 
 .rc-input:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
 
-/* ONE right-aligned wrapping badge row (grammar rule 5): 11px/600 pills, an inset outline in the badge's own
-   colour, never filled. 4px above, 8px below, so a lone badge sits centred in its band. */
-.rc-badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; margin: 4px 0 8px; }
-.rc-badge { display: inline-flex; font-size: 11px; font-weight: 600; line-height: 1; padding: 3px 9px; border-radius: 999px; white-space: nowrap; background: transparent; }
-.rc-badge--ok { color: var(--take-ink); box-shadow: inset 0 0 0 1px var(--take-ink); }
-.rc-badge--wait { color: var(--ouchre-ink); box-shadow: inset 0 0 0 1px var(--ouchre-ink); }
-.rc-badge--term { color: var(--sumi); box-shadow: inset 0 0 0 1px var(--sumi); }
+/* The state at the end of the amount line (board: 12.5 px / 700, an outline in its own colour, never filled; «до сплати» is dashed because it is still to be settled). */
+.rc-badge { display: inline-flex; align-items: center; height: 24px; font-size: 12.5px; font-weight: 700; line-height: 1; padding: 0 10px; border-radius: 12px; white-space: nowrap; background: transparent; border: 1px solid currentColor; }
+.rc-badge--ok { color: var(--take-ink); }
+.rc-badge--wait { color: var(--ouchre-ink); border-style: dashed; }
+.rc-badge--term { color: var(--sumi); }
