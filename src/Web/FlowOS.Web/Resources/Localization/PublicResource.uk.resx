@@ -1072,7 +1072,7 @@
     <value>У вас уже є запис на це заняття.</value>
   </data>
   <data name="Booking.Error.TenantSuspended" xml:space="preserve">
-    <value>Запис до цього простору тимчасово недоступний.</value>
+    <value>Цей простір зараз не приймає записи.</value>
   </data>
   <data name="Booking.Error.InstructorOwnClass" xml:space="preserve">
     <value>Ви ведете це заняття, тож не можете записатися на нього.</value>
@@ -3861,16 +3861,19 @@
     <value>Згода на файли cookie</value>
   </data>
   <data name="Consent.NoticeText" xml:space="preserve">
-    <value>Ми використовуємо файли cookie для роботи сайту та, за вашою згодою, для аналітики.</value>
+    <value>Потрібні — для входу й запису, без них сайт не працює. Аналітика допомагає нам покращувати FlowOS — лише з вашої згоди.</value>
+  </data>
+  <data name="Consent.NoticeTitle" xml:space="preserve">
+    <value>Cookie</value>
   </data>
   <data name="Consent.AcceptAll" xml:space="preserve">
-    <value>Прийняти всі</value>
+    <value>Дозволити все</value>
   </data>
   <data name="Consent.RejectNonEssential" xml:space="preserve">
-    <value>Відхилити необов’язкові</value>
+    <value>Лише потрібні</value>
   </data>
   <data name="Consent.Manage" xml:space="preserve">
-    <value>Керувати</value>
+    <value>Налаштувати</value>
   </data>
   <data name="Consent.ManagerTitle" xml:space="preserve">
     <value>Налаштування cookie</value>
@@ -4206,6 +4209,30 @@
   </data>
   <data name="StudioHome.TeacherRentsHall" xml:space="preserve">
     <value>Орендує приміщення</value>
+  </data>
+  <data name="StudioHome.Off.Title" xml:space="preserve">
+    <value>«{0}» зараз не приймає записи</value>
+  </data>
+  <data name="StudioHome.Off.Body" xml:space="preserve">
+    <value>Простір призупинив роботу у FlowOS. Причину знає власник простору.</value>
+  </data>
+  <data name="StudioHome.Off.Kept" xml:space="preserve">
+    <value>Ваші записи й оплати збережені — нічого не зникло</value>
+  </data>
+  <data name="StudioHome.Off.Teachers" xml:space="preserve">
+    <value>Мої викладачі</value>
+  </data>
+  <data name="StudioHome.Off.Contact" xml:space="preserve">
+    <value>Звʼязатися з простором: {0}</value>
+  </data>
+  <data name="StudioHome.Off.Others" xml:space="preserve">
+    <value>Інші простори й ваші викладачі працюють як завжди</value>
+  </data>
+  <data name="StudioHome.Off.Back" xml:space="preserve">
+    <value>До «Актуальне»</value>
+  </data>
+  <data name="StudioHome.Off.PageTitle" xml:space="preserve">
+    <value>Простір недоступний</value>
   </data>
   <data name="StudioHome.CallLabel" xml:space="preserve">
     <value>Зателефонувати</value>

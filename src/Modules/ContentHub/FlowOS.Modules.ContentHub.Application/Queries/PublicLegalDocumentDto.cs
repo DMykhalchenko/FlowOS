@@ -11,9 +11,12 @@ public sealed record PublicLegalDocumentDto(
     string BodyMarkdown,
     int Version,
     DateTimeOffset EffectiveFrom,
-    DateTimeOffset? PublishedAt)
+    DateTimeOffset? PublishedAt,
+    string? ChangeSummary = null,
+    IReadOnlyList<PublicLegalVersionDto>? PreviousVersions = null)
 {
-    public static PublicLegalDocumentDto From(LegalDocument document, LegalDocumentTranslation translation) => new(
+    public static PublicLegalDocumentDto From(
+        LegalDocument document, LegalDocumentTranslation translation, IReadOnlyList<PublicLegalVersionDto>? previousVersions = null) => new(
         document.Kind,
         translation.Locale.Value,
         translation.Title,
@@ -22,5 +25,10 @@ public sealed record PublicLegalDocumentDto(
         // Non-null by the aggregate's own guarantee: EffectiveFrom is set at Publish and this DTO is
         // only ever built from a published document.
         document.EffectiveFrom!.Value,
-        document.PublishedAt);
+        document.PublishedAt,
+        translation.ChangeSummary,
+        previousVersions ?? []);
 }
+
+/// <summary>One earlier version in the public «Попередні» list (D32-K-L2): its number and the day it took effect. Never a draft, never a body.</summary>
+public sealed record PublicLegalVersionDto(int Version, DateTimeOffset EffectiveFrom);

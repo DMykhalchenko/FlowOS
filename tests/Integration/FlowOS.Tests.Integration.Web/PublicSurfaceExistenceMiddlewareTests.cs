@@ -272,14 +272,18 @@ public sealed class PublicSurfaceExistenceMiddlewareTests(PublicSurfaceWorld wor
         Assert.DoesNotContain($"content=\"{FlowOS.Web.SEO.PublicPageIndexing.ThinDirective}\"", await response.Content.ReadAsStringAsync());
     }
 
-    // A suspended tenant must answer exactly like an unknown one — the one-message rule, now over HTTP
-    // status too, not just the body (spec → Required states).
+    // D32-K-E3 (DEC-292, #7532) — the one exception to «a suspended tenant answers like an unknown one»: the HOME of a suspended space answers 200 and tells its visitor (the page says «зараз не приймає
+    // записи»); every deeper address of it stays the public 404, exactly as for a slug nobody holds.
     [Fact]
-    public async Task SuspendedStudio_AnswersHttp404_SameAsAnUnknownSlug()
+    public async Task SuspendedStudio_HomeAnswersItsNotice_WhileTheDeeperAddressesStayA404()
     {
-        var response = await _client.GetAsync("/s/suspended-studio");
+        var home = await _client.GetAsync("/s/suspended-studio");
+        var classes = await _client.GetAsync("/s/suspended-studio/classes");
+        var shop = await _client.GetAsync("/s/suspended-studio/shop");
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, home.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, classes.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, shop.StatusCode);
     }
 
     [Fact]

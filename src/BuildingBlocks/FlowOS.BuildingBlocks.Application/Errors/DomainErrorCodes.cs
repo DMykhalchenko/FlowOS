@@ -833,6 +833,10 @@ public static class DomainErrorCodes
         public const string TitleRequired = "legal.title_required";
         public const string BodyTooLong = "legal.body_too_long";
 
+        // #7534 (D32-K-L2, DEC-293) — «Що змінилося»: too long for a plate, or absent on a version that follows another.
+        public const string ChangeSummaryTooLong = "legal.change_summary_too_long";
+        public const string ChangeSummaryRequired = "legal.change_summary_required";
+
         // Raised only by a lost race, not by anything the author did wrong — so the message says "try
         // again", not "you cannot do this".
         public const string ConcurrentPublish = "legal.concurrent_publish";

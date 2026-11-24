@@ -296,6 +296,11 @@ internal sealed class PublicSurfaceExistenceMiddleware
         {
             var tenant = await tenants.FindBySlugAsync(studioMatch.Groups["slug"].Value, cancellationToken)
                 .ConfigureAwait(false);
+            // D32-K-E3 (DEC-292, #7532) — the HOME of a suspended space answers its visitor (the page says «зараз не приймає записи»), it is not a 404; every deeper address stays one, and a withheld review account stays
+            // invisible. No index subject: the page carries its own noindex.
+            if (tenant is { Status: TenantStatus.Suspended } && StudioHomeRoute.IsMatch(path))
+                return (!await withheldTenants.IsWithheldAsync(tenant.Id, cancellationToken).ConfigureAwait(false), null);
+
             if (tenant is not { Status: TenantStatus.Active })
                 return (false, null);
 

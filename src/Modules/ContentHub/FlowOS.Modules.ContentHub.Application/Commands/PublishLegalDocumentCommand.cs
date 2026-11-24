@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 
 namespace FlowOS.Modules.ContentHub.Application.Commands;
@@ -57,6 +58,10 @@ public sealed class PublishLegalDocumentHandler
         // transition. The identity check is what stops it superseding ITSELF on the way there.
         var superseding = current is not null && current.Id != document.Id ? current : null;
 
+        // D32-K-L2: a version that follows another must say what changed. «Another» is any version of this kind that was ever in force, not only the current one.
+        var previousVersionExists = (await _repository.ListAsync(document.Kind, ct).ConfigureAwait(false))
+            .Any(d => d.Id != document.Id && d.Status is LegalDocumentStatus.Published or LegalDocumentStatus.Superseded);
+
         await _repository.ExecuteInTransactionAsync(async inner =>
         {
             if (superseding is not null)
@@ -65,7 +70,7 @@ public sealed class PublishLegalDocumentHandler
                 await _repository.SaveChangesAsync(inner).ConfigureAwait(false);
             }
 
-            document.Publish(command.EffectiveFrom ?? now, now, command.Operator.Actor, reason.Length > 500 ? reason[..500] : reason);
+            document.Publish(command.EffectiveFrom ?? now, now, command.Operator.Actor, reason.Length > 500 ? reason[..500] : reason, previousVersionExists);
             await _repository.SaveChangesAsync(inner).ConfigureAwait(false);
         }, ct).ConfigureAwait(false);
 

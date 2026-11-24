@@ -134,6 +134,11 @@ public sealed class ContentHubPlatformDbContext : DbContext
              .HasColumnName("body")
              .HasColumnType("text");
 
+            // #7534 (D32-K-L2) — «Що змінилося»: nullable, so every translation written before it stays valid; a version that follows another must carry it to publish.
+            b.Property(t => t.ChangeSummary)
+             .HasColumnName("change_summary")
+             .HasMaxLength(LegalDocumentTranslation.ChangeSummaryMaxLength);
+
             // One translation per locale per version (INV-LEGAL-006).
             b.HasIndex("LegalDocumentId", nameof(LegalDocumentTranslation.Locale))
              .IsUnique()

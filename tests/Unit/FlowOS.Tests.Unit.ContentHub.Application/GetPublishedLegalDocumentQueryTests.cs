@@ -21,6 +21,45 @@ public class GetPublishedLegalDocumentQueryTests
     private static GetPublishedLegalDocumentQueryHandler HandlerFor(LegalDocument? document) =>
         new(document is null ? new InMemoryLegalDocumentRepository() : new InMemoryLegalDocumentRepository(document));
 
+    // #7534 (D32-K-L2): the public page is told the summary of the version it shows and the versions that were in force before it — newest first, never a draft, never itself.
+    [Fact]
+    public async Task ServesTheChangeSummary_AndTheEarlierVersionsNewestFirst()
+    {
+        var first = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(1), Now);
+        first.SetTranslation(LocaleCode.Create("uk"), "П1", new LegalBody("b"), Now);
+        first.Publish(Now.AddDays(-60), Now);
+        first.Supersede(Now);
+        var second = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(2), Now);
+        second.SetTranslation(LocaleCode.Create("uk"), "П2", new LegalBody("b"), Now, "Друга.");
+        second.Publish(Now.AddDays(-30), Now, previousVersionExists: true);
+        second.Supersede(Now);
+        var third = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(3), Now);
+        third.SetTranslation(LocaleCode.Create("uk"), "П3", new LegalBody("b"), Now, "Третя.");
+        third.Publish(Now, Now, previousVersionExists: true);
+        var draft = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(4), Now);
+        var handler = new GetPublishedLegalDocumentQueryHandler(new InMemoryLegalDocumentRepository(first, second, third, draft));
+
+        var result = await handler.HandleAsync(new GetPublishedLegalDocumentQuery(LegalDocumentKind.PrivacyPolicy, "uk", "uk"), CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal(3, result.Version);
+        Assert.Equal("Третя.", result.ChangeSummary);
+        Assert.Equal([2, 1], result.PreviousVersions!.Select(v => v.Version));
+        Assert.Equal(Now.AddDays(-30), result.PreviousVersions![0].EffectiveFrom);
+    }
+
+    [Fact]
+    public async Task TheFirstVersion_HasNoSummaryAndNoEarlierVersions()
+    {
+        var handler = HandlerFor(Published(("uk", "Політика приватності")));
+
+        var result = await handler.HandleAsync(new GetPublishedLegalDocumentQuery(LegalDocumentKind.PrivacyPolicy, "uk", "uk"), CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Null(result.ChangeSummary);
+        Assert.Empty(result.PreviousVersions!);
+    }
+
     [Fact]
     public async Task ReturnsNullWhenNothingIsPublished()
     {
