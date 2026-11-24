@@ -279,10 +279,11 @@
                     <b>@ProfileMetaFormatter.Plural(Localizer, "ImportSchedule.PastedRows", _rows.Count)</b>
                 </div>
 
-                @if (_rows.Any(r => !r.Created && !r.Skipped && (r.Draft is not null || r.ParseError is not null)))
+                @* #7433 (DEC-251): a row set aside in the sheet is a row the create did not make too — «Пропущено» lists it, so it is never lost. *@
+                @if (_rows.Any(r => !r.Created && (r.Draft is not null || r.ParseError is not null)))
                 {
-                    <div class="imp-grp imp-grp--skipped"><span>@Localizer["ImportSchedule.GroupSkipped"]</span><span class="imp-grp-n">@_rows.Count(r => !r.Created && !r.Skipped && (r.Draft is not null || r.ParseError is not null))</span></div>
-                    @foreach (var row in _rows.Where(r => !r.Created && !r.Skipped && (r.Draft is not null || r.ParseError is not null)))
+                    <div class="imp-grp imp-grp--skipped"><span>@Localizer["ImportSchedule.GroupSkipped"]</span><span class="imp-grp-n">@_rows.Count(r => !r.Created && (r.Draft is not null || r.ParseError is not null))</span></div>
+                    @foreach (var row in _rows.Where(r => !r.Created && (r.Draft is not null || r.ParseError is not null)))
                     {
                         <div class="imp-row imp-row--skipped" @key="row.RowNumber">
                             <div class="imp-crow">
@@ -507,6 +508,8 @@
     // «Виправити» opens a sheet for the two shapes a pick cannot settle — a cell that did not parse, a teacher the space does not know; a row that only lacks a hall or a teacher keeps its pickers.
     private void OpenFix(ImportRowView row)
     {
+        // #7433: «Виправити» on a row that was set aside brings it back — it is a row to settle again, not one that stays out of the create.
+        row.Skipped = false;
         if (row.ParseError is not null || NamesUnknownInstructor(row))
             OpenSheet(row);
         else

@@ -249,7 +249,7 @@ of the line and re-parses just that line) and a teacher the space does not know 
 from the table, «Немає серед викладачів та інструкторів простору»; «Додати» makes them a studio
 instructor and every row that named the same person takes it; «Обрати зі списку» picks an existing
 one). «Пропустити» sets the row aside — it is no longer a problem and is not created — and the sheet
-steps on to the next such row; «Готово · k з M» counts rows that are ready or set aside. A row that
+steps on to the next such row. **A row set aside is never lost (#7433):** it leaves the review's problems, and the Result step lists it under «Пропущено» beside the rows the create did not make, each with «Виправити»; that key takes the row out of «set aside» and opens its sheet again, so a fixed row can be created; «Готово · k з M» counts rows that are ready or set aside. A row that
 only lacks a hall or a teacher keeps its two pickers.
 
 ## Time zone
