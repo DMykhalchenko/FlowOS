@@ -70,6 +70,37 @@ public sealed class StudioPublicHomeClientTests
         Assert.Null(await harness.Client.GetAsync(Slug, CancellationToken.None));
     }
 
+    // D32-K-E3 (DEC-292, #7532) — the one exception to the single null: a SUSPENDED space is told to its visitor. The read carries the name and the contacts the home already shows; it has no field for a reason.
+    // Each negative carries its control — the same tenant, active, answers no status; suspended, it does.
+    [Fact]
+    public async Task SuspendedTenant_ReturnsItsStatus_WithTheNameAndThePublicContactsOnly_WhileTheSameTenantActiveReturnsNone()
+    {
+        var tenant = ActiveTenant();
+        using var harness = Build(tenant);
+        Assert.Null(await harness.Client.GetSpaceStatusAsync(Slug, CancellationToken.None));
+
+        tenant.Suspend("test", "unpaid subscription", new DateTimeOffset(2026, 11, 24, 9, 0, 0, TimeSpan.Zero));
+
+        var status = await harness.Client.GetSpaceStatusAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(status);
+        Assert.Equal(("Синтез", "+380501234567", "вул. Прикладна, 1", "Київ"), (status.Name, status.Telephone, status.StreetAddress, status.AddressLocality));
+        // The reason the owner typed must not be reachable from what the visitor gets.
+        Assert.DoesNotContain("unpaid", System.Text.Json.JsonSerializer.Serialize(status), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(["AddressLocality", "AddressNote", "Name", "StreetAddress", "Telephone"], typeof(PublicSpaceStatus).GetProperties().Select(p => p.Name).Order());
+    }
+
+    [Fact]
+    public async Task DeactivatedTenantAndUnknownSlug_HaveNoStatus_TheyStayThePublic404()
+    {
+        var tenant = ActiveTenant();
+        using var harness = Build(tenant);
+        tenant.Deactivate("test", "studio closed down", new DateTimeOffset(2026, 11, 24, 9, 0, 0, TimeSpan.Zero));
+
+        Assert.Null(await harness.Client.GetSpaceStatusAsync(Slug, CancellationToken.None));
+        Assert.Null(await harness.Client.GetSpaceStatusAsync("nobody", CancellationToken.None));
+    }
+
     [Fact]
     public async Task UnknownSlug_ReturnsNull_WhileTheKnownOneOnTheSameHarnessReturnsAPage()
     {
@@ -942,6 +973,7 @@ public sealed class StudioPublicHomeClientTests
                 .Returns(_ => Task.FromResult(Place));
 
             var services = new ServiceCollection();
+            services.AddSingleton(Substitute.For<FlowOS.Modules.Platform.Application.Tenants.IWithheldTenants>());
             services.AddScoped(_ => places);
             services.AddScoped<FlowOS.Modules.Platform.Application.Places.GetPlaceAmenitiesHandler>();
             services.AddScoped<FlowOS.Modules.Platform.Application.Places.GetPlaceConditionsHandler>();
