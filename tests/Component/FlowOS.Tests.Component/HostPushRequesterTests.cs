@@ -21,7 +21,7 @@ public sealed class HostPushRequesterTests
     private static readonly PlatformActorId Actor = new(Guid.NewGuid());
     private static readonly IReadOnlyDictionary<string, string> NoParameters = new Dictionary<string, string>();
 
-    private static (HostPushRequester Requester, List<NotificationRequest> Attempted) Build(bool hasDevice)
+    private static (HostPushRequester Requester, List<NotificationRequest> Attempted) Build(bool hasDevice, bool pushMuted = false)
     {
         var attempted = new List<NotificationRequest>();
         var notifications = Substitute.For<INotificationRepository>();
@@ -38,7 +38,7 @@ public sealed class HostPushRequesterTests
         var request = new RequestNotificationHandler(
             notifications,
             ExplicitEmailOptIn.Preferences(),
-            ExplicitEmailOptIn.PlatformPreferences(),
+            MutedPush(pushMuted),
             Substitute.For<IQuietHoursRepository>(),
             Substitute.For<IDigestPreferenceRepository>(),
             Substitute.For<ITenantNotificationDefaultsRepository>(),
@@ -51,6 +51,27 @@ public sealed class HostPushRequesterTests
         subscriptions.GetByActorAsync(Actor, Arg.Any<CancellationToken>()).Returns(Task.FromResult(devices));
 
         return (new HostPushRequester(request, subscriptions, TimeProvider.System, NullLogger<HostPushRequester>.Instance), attempted);
+    }
+
+    private static IPlatformNotificationPreferenceRepository MutedPush(bool muted)
+    {
+        var preferences = ExplicitEmailOptIn.PlatformPreferences();
+        if (muted)
+            preferences.FindAsync(Arg.Any<PlatformActorId>(), Arg.Any<string>(), NotificationChannel.WebPush, Arg.Any<CancellationToken>())
+                .Returns(ci => PlatformNotificationPreference.Create(ci.ArgAt<PlatformActorId>(0), ci.ArgAt<string>(1), NotificationChannel.WebPush, isEnabled: false, isMandatory: false));
+        return preferences;
+    }
+
+    // D52-X26: any type can be switched off for push — also a Transactional one (a cancellation, a payment debt), whose other channels stay on.
+    [Theory]
+    [InlineData("booking.participant_cancelled", EventRelation.Attends)]
+    [InlineData("booking.host_notified", EventRelation.Leads)]
+    public async Task APushThePersonSwitchedOff_IsNotRequested_ForAnyType(string key, EventRelation relation)
+    {
+        var (requester, attempted) = Build(hasDevice: true, pushMuted: true);
+
+        Assert.False(await requester.RequestAsync(Tenant, key, relation, Actor, "c1", NoParameters, false, TimeProvider.System.GetUtcNow().AddHours(2), CancellationToken.None));
+        Assert.Empty(attempted);
     }
 
     [Theory]
