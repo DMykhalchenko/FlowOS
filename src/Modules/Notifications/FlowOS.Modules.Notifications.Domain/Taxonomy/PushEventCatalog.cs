@@ -30,8 +30,8 @@ public static class PushEventCatalog
 
         ["attendance.host_registered_participant"] = new(PushEventType.Roster, LeaderAndHost),
         // The affected participant, when the studio side changed the roster of a closed class (RosterCorrectionNotificationAdapter).
-        ["attendance.participant_added_after_close"] = new(PushEventType.ClassChanges, StudentOnly),
-        ["attendance.participant_removed_after_close"] = new(PushEventType.ClassChanges, StudentOnly),
+        ["attendance.participant_added_after_close"] = new(PushEventType.Roster, StudentOnly),
+        ["attendance.participant_removed_after_close"] = new(PushEventType.Roster, StudentOnly),
 
         ["booking.class_new_time"] = new(PushEventType.ClassChanges, Everyone),
         ["booking.class_moved_online"] = new(PushEventType.ClassChanges, Everyone),

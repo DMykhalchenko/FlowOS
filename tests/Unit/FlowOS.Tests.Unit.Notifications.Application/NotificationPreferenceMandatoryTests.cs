@@ -132,6 +132,26 @@ public sealed class NotificationPreferenceMandatoryTests
         Assert.True(stored.IsEnabled);
     }
 
+    // D52-X26 (#11364): any type can be switched off for PUSH — also a mandatory one, whose other channels stay on.
+    [Fact]
+    public async Task SetPlatformNotificationPreference_SwitchingOffThePushOfATransactionalType_IsStored_AndItsEmailStillRefused()
+    {
+        var repository = new FakePlatformNotificationPreferenceRepository();
+        var handler = new SetPlatformNotificationPreferenceHandler(repository);
+
+        var dto = await handler.HandleAsync(
+            new SetPlatformNotificationPreferenceCommand(
+                Actor, Transactional, NotificationChannel.WebPush, IsEnabled: false, IsMandatory: false),
+            CancellationToken.None);
+
+        Assert.False(dto.IsEnabled);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new SetPlatformNotificationPreferenceCommand(
+                Actor, Transactional, NotificationChannel.Email, IsEnabled: false, IsMandatory: false),
+            CancellationToken.None));
+        Assert.Single(await repository.GetByActorAsync(Actor, CancellationToken.None));
+    }
+
     [Fact]
     public async Task Control_SetPlatformNotificationPreference_OptingOutOfAnOperationalType_IsStored()
     {

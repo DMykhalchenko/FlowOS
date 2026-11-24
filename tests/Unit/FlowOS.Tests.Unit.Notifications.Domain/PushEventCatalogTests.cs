@@ -108,6 +108,14 @@ public sealed class PushEventCatalogTests
         foreach (var key in PushEventCatalog.PushedKeys)
             Assert.True(NotificationTaxonomy.IsRegistered(key), key);
     }
+
+    // The correction of a CLOSED class has no class start to measure from: it is pushed whatever the time, so it must not be a type whose class depends on one.
+    [Theory]
+    [InlineData("attendance.participant_added_after_close")]
+    [InlineData("attendance.participant_removed_after_close")]
+    public void ARosterCorrectionOfAClosedClass_IsDeadline_WithNoClassStart(string key)
+        => Assert.Equal(UrgencyClass.Deadline, PushEventCatalog.Urgency(key, EventRelation.Attends, Now, classStartsAt: null));
+
 }
 
 // The page of switches (#11364 layer 6) must be able to mute everything the product pushes, and name nothing it does not push.
@@ -118,16 +126,15 @@ public sealed class PushSettingsCatalogTests
     {
         var covered = PushSettingsCatalog.Rows.SelectMany(r => r.TemplateKeys).ToHashSet(StringComparer.Ordinal);
 
-        Assert.Empty(PushEventCatalog.PushedKeys.Where(k => !covered.Contains(k)));
+        Assert.DoesNotContain(PushEventCatalog.PushedKeys, k => !covered.Contains(k));
     }
 
     [Fact]
     public void EveryRowKey_IsPushedOrIsAConversationKey()
     {
-        var unknown = PushSettingsCatalog.Rows.Where(r => r.Group != PushSettingsGroup.Conversations)
-            .SelectMany(r => r.TemplateKeys).Where(k => !PushEventCatalog.IsPushed(k));
+        var keys = PushSettingsCatalog.Rows.Where(r => r.Group != PushSettingsGroup.Conversations).SelectMany(r => r.TemplateKeys);
 
-        Assert.Empty(unknown);
+        Assert.DoesNotContain(keys, k => !PushEventCatalog.IsPushed(k));
     }
 
     [Fact]

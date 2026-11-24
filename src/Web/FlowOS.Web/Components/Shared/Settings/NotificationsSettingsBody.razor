@@ -64,14 +64,7 @@ else if (ShowsAccountExtras && _typesOpen)
             @foreach (var row in PushSettingsCatalog.Rows.Where(r => r.Group == group))
             {
                 var rowOn = IsPushOn(row);
-                var detailKey = $"Notifications.Push.Row.{row.Id}.Detail";
-                <AssistRow Variant="Settings" Icon="bell" Title="@Shared[$"Notifications.Push.Row.{row.Id}"].Value">
-                    <DetailContent>
-                        @if (!string.IsNullOrEmpty(Shared[detailKey].Value))
-                        {
-                            <span class="ns-muted">@Shared[detailKey]</span>
-                        }
-                    </DetailContent>
+                <AssistRow Variant="Settings" Icon="bell" Title="@Shared[$"Notifications.Push.Row.{row.Id}"].Value" Detail="@PushDetail(row)">
                     <Trailing>
                         <FlowSwitch Checked="@rowOn"
                                     Disabled="@_pushSaving.Contains(row.Id)"
@@ -83,8 +76,8 @@ else if (ShowsAccountExtras && _typesOpen)
             }
             @if (group == PushSettingsGroup.Conversations)
             {
-                <AssistRow Variant="Settings" Icon="bell" Title="@Shared["Notifications.Push.HowWasIt"].Value">
-                    <DetailContent><span class="ns-muted">@Shared["Notifications.Push.HowWasIt.Detail"]</span></DetailContent>
+                <AssistRow Variant="Settings" Icon="bell" Title="@Shared["Notifications.Push.HowWasIt"].Value" Detail="@Shared["Notifications.Push.HowWasIt.Detail"].Value">
+                    <Trailing><span aria-hidden="true"></span></Trailing>
                 </AssistRow>
             }
         </div>
@@ -355,7 +348,7 @@ else
     {
         <p class="flow-inline-message flow-inline-message-error" role="status">@_message</p>
     }
-    @if (_types.Count == 0 && _channelRows.Count == 0 && ShowsAccountExtras)
+    @if (_types.Count == 0 && _channelRows.Count == 0 && ShowsAccountExtras && !_typesOpen)
     {
         @* #2678 — AND THIS NOTE SHRINKS AGAIN, which is the point of writing them this way.
            #2659 put a sentence here saying no channel could reach a teacher. #1967 built the Email sender and
@@ -1062,6 +1055,12 @@ else
             if (_holdsHost) yield return PushSettingsGroup.Space;
             yield return PushSettingsGroup.Conversations;
         }
+    }
+
+    private string? PushDetail(PushSettingsRow row)
+    {
+        var detail = Shared[$"Notifications.Push.Row.{row.Id}.Detail"].Value;
+        return string.IsNullOrEmpty(detail) ? null : detail;
     }
 
     // On when none of the row's keys has its push switched off; no stored choice = on (the default of the gate).
