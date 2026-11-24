@@ -13,7 +13,7 @@
     <a class="cc-cover" href="@Href" tabindex="-1" aria-hidden="true">
         @if (HasPhoto)
         {
-            <img class="cc-photo" src="@MediaImage.Src(CoverSrc, MediaVariant.Small)" srcset="@MediaImage.SrcSet(CoverSrc)" sizes="(min-width: 48rem) 360px, 100vw" alt="" loading="lazy" decoding="async" />
+            <img class="cc-photo" src="@MediaImage.Src(CoverSrc, MediaVariant.Small)" srcset="@MediaImage.SrcSet(CoverSrc)" sizes="(min-width: 48rem) 360px, 100vw" alt="" loading="lazy" decoding="async" data-cover-focus="@CoverFocusAttribute.Format(CoverFocusX, CoverFocusY)" />
         }
         else
         {
@@ -102,6 +102,11 @@
     // disciplines. AuraElements are the element names of those disciplines (any case); with none the aura takes a
     // stable tint derived from the name — never a neutral default (component-canon §6 → accent shape).
     [Parameter] public string? CoverSrc { get; set; }
+
+    /// <summary>D52-G1, DEC-424: where the strip (1.91:1) is cropped around (0…1); null keeps the centre.</summary>
+    [Parameter] public double? CoverFocusX { get; set; }
+
+    [Parameter] public double? CoverFocusY { get; set; }
     [Parameter] public IReadOnlyList<string>? AuraElements { get; set; }
     [Parameter] public string Eyebrow { get; set; } = string.Empty;
     [Parameter] public string? Line { get; set; }

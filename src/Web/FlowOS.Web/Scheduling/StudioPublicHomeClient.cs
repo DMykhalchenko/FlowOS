@@ -112,7 +112,10 @@ public sealed record StudioPublicHome(
     OperatingMode OperatingMode = OperatingMode.Rental,
     CatalogRental? Rental = null,
     // D19-S3, #10444 — the keys of the line under the name of the space, in the order the host chose; null reads as none chosen.
-    IReadOnlyList<string>? UnderNameKeys = null)
+    IReadOnlyList<string>? UnderNameKeys = null,
+    // D52-G1, DEC-424 — where the cover (the FIRST of GalleryImages) is cropped around. It is the point of the space's OWN first photo: with an empty gallery the first image is a hall's photo, which has no point, so the centre stands.
+    double CoverFocusX = 0.5,
+    double CoverFocusY = 0.5)
 {
     public IReadOnlyList<string> UnderNameKeysOrEmpty => UnderNameKeys ?? [];
 
@@ -441,7 +444,9 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             await FlowOS.Web.SEO.StudioBusinessFacts.ReadAsync(sp, tenant, cancellationToken).ConfigureAwait(false),
             tenant.OperatingMode,
             await CatalogScheduleReader.RentalOfAsync(sp, tenant, now, cancellationToken).ConfigureAwait(false),
-            conditionsRead.UnderNameKeys);
+            conditionsRead.UnderNameKeys,
+            tenant.Gallery.Count > 0 ? tenant.CoverFocusX : 0.5,
+            tenant.Gallery.Count > 0 ? tenant.CoverFocusY : 0.5);
     }
 
     // #8485 — the halls for rent. The searcher is nobody (an anonymous visitor): «безкоштовно для мене» is not drawn on the public page.

@@ -34,7 +34,10 @@ public sealed record PractitionerSearchResultReadModel(
     int? PracticeSinceYear = null,
     // #9108 — the card cover's main photo: the same pick the /p hero makes (the default gallery photo when it is
     // still in the gallery, else the first one). Null = no photo, the cover is the discipline aura (DEC-177).
-    string? MainPhotoRef = null);
+    string? MainPhotoRef = null,
+    // D52-G1, DEC-424: the point the card's strip (1.91:1) is cropped around; the centre when the practitioner never moved it.
+    double CoverFocusX = 0.5,
+    double CoverFocusY = 0.5);
 
 public sealed record DisciplineSearchItemDto(string Name, string Element);
 
@@ -70,7 +73,9 @@ public sealed class SearchPractitionersHandler
                 p.ActorId.Value,
                 p.Location?.City,
                 p.PracticeSince?.Year,
-                MainPhotoOf(p)))
+                MainPhotoOf(p),
+                p.CoverFocusX,
+                p.CoverFocusY))
             .ToList();
     }
 

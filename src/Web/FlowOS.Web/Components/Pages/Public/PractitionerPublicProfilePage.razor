@@ -111,6 +111,7 @@ else
        frame is below it. *@
     <PublicDeskFrame PanelOpen="@(BookSession is not null)" Title="@Profile.DisplayName" PhoneHeroPresent="true"
                      PhotoSrc="@HeroPhotoSrc"
+                     CoverFocusX="@Profile.CoverFocusX" CoverFocusY="@Profile.CoverFocusY"
                      PhotoEditHref="@OwnerGalleryHref"
                      PhotoEditLabel="@Localizer["PractitionerPublic.HeroEditGalleryAria"]"
                      PhotoPlaceholder="@Localizer["PractitionerPublic.HeroPhotoPlaceholder"]"
@@ -221,6 +222,7 @@ else
            data source): the «Онлайн і на Подолі» line. *@
         <PublicHero Title="@Profile.DisplayName"
                     PhotoSrc="@HeroPhotoSrc"
+                     CoverFocusX="@Profile.CoverFocusX" CoverFocusY="@Profile.CoverFocusY"
                     PhotoEditHref="@OwnerGalleryHref"
                     PhotoEditLabel="@Localizer["PractitionerPublic.HeroEditGalleryAria"]"
                     Photos="@HeroPhotos"
@@ -519,7 +521,8 @@ else
     // The public shape of the owner's own profile, for the preview of a profile that is not public.
     private static PublicPractitionerProfileDto PreviewOf(PractitionerProfileDto own) => new(
         own.Id, own.ActorId, own.DisplayName, own.Slug, own.Disciplines, own.GalleryRefs, own.Bio,
-        own.SocialLinks ?? [], own.Location, own.PracticeSinceYear, Audiences: own.Audiences);
+        own.SocialLinks ?? [], own.Location, own.PracticeSinceYear, Audiences: own.Audiences,
+        CoverFocusX: own.CoverFocusX, CoverFocusY: own.CoverFocusY);
 
     // Share (#2450): native share where the platform offers it, clipboard copy as the fallback.
     private IJSObjectReference? _shareModule;

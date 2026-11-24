@@ -133,6 +133,7 @@ else
         <PublicHero Title="@_home.Name"
                     SectionsLayout="PublicHeroSectionsLayout.Row"
                     PhotoSrc="@HeroPhotoSrc"
+                    CoverFocusX="@_home.CoverFocusX" CoverFocusY="@_home.CoverFocusY"
                     PhotoPlaceholder="@Localizer["StudioHome.HeroPhotoPlaceholder"]"
                     ShareLabel="@Localizer["PractitionerPublic.HeroShareAria"]"
                     ShareIcon="@(_justCopied ? "check" : "share")"
@@ -161,6 +162,7 @@ else
        before the circuit and can be shared. The phone shell below it is hidden from 48rem, as this frame is below it. *@
     <PublicDeskFrame PanelOpen="@PanelOpen" Title="@_home.Name" PhoneHeroPresent="true"
                      PhotoSrc="@HeroPhotoSrc"
+                    CoverFocusX="@_home.CoverFocusX" CoverFocusY="@_home.CoverFocusY"
                      PhotoPlaceholder="@Localizer["StudioHome.HeroPhotoPlaceholder"]"
                      MarkSrc="@LogoUrl"
                      MarkInitials="@StudioInitials"

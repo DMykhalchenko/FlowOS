@@ -54,7 +54,11 @@ internal static class SocialCardBuilders
             lines.Add(home.StreetAddress.Trim());
 
         var photo = MediaRefOf(home.GalleryImages?.FirstOrDefault()) ?? MediaRefOf(home.LogoRef);
-        return new SocialCardModel(SocialCardKind.Space, SocialCardText.Eyebrow(SocialCardKind.Space), home.Name.Trim(), lines, photo);
+        // The point belongs to the gallery's own first photo; the logo that stands in for a missing photo has none.
+        var hasGalleryPhoto = MediaRefOf(home.GalleryImages?.FirstOrDefault()) is not null;
+        return new SocialCardModel(
+            SocialCardKind.Space, SocialCardText.Eyebrow(SocialCardKind.Space), home.Name.Trim(), lines, photo,
+            FocusX: hasGalleryPhoto ? home.CoverFocusX : 0.5, FocusY: hasGalleryPhoto ? home.CoverFocusY : 0.5);
     }
 
     internal static SocialCardModel Instructor(PublicPractitionerProfileDto profile, string? avatarRef)
