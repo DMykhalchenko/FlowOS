@@ -2711,7 +2711,7 @@
     <value>Open {0}'s CRM card</value>
   </data>
   <data name="RentCharge.Subline" xml:space="preserve">
-    <value>Rent charge</value>
+    <value>hall rental</value>
   </data>
   <data name="RentCharge.Settle" xml:space="preserve">
     <value>Received</value>
@@ -2723,10 +2723,25 @@
     <value>Cancel</value>
   </data>
   <data name="RentCharge.WaiveReasonLabel" xml:space="preserve">
-    <value>Reason</value>
+    <value>Reason for waiving</value>
   </data>
   <data name="RentCharge.WaiveReasonPlaceholder" xml:space="preserve">
-    <value>e.g. first month waived</value>
+    <value>For example: agreed the first class is free</value>
+  </data>
+  <data name="RentCharge.StateDue" xml:space="preserve">
+    <value>due</value>
+  </data>
+  <data name="RentCharge.FactHall" xml:space="preserve">
+    <value>Hall</value>
+  </data>
+  <data name="RentCharge.FactWhen" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="RentCharge.FactRate" xml:space="preserve">
+    <value>Rate</value>
+  </data>
+  <data name="RentCharge.RatePerHour" xml:space="preserve">
+    <value>{0} per hour</value>
   </data>
   <data name="RentCharge.OutcomeSettled" xml:space="preserve">
     <value>Paid</value>

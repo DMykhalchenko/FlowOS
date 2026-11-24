@@ -2711,22 +2711,37 @@
     <value>Відкрити картку {0} у розділі «Клієнти»</value>
   </data>
   <data name="RentCharge.Subline" xml:space="preserve">
-    <value>Оренда приміщення</value>
+    <value>оренда залу</value>
   </data>
   <data name="RentCharge.Settle" xml:space="preserve">
     <value>Отримано</value>
   </data>
   <data name="RentCharge.Waive" xml:space="preserve">
-    <value>Не стягувати</value>
+    <value>Списати</value>
   </data>
   <data name="RentCharge.CancelWaive" xml:space="preserve">
     <value>Скасувати</value>
   </data>
   <data name="RentCharge.WaiveReasonLabel" xml:space="preserve">
-    <value>Причина</value>
+    <value>Причина списання</value>
   </data>
   <data name="RentCharge.WaiveReasonPlaceholder" xml:space="preserve">
-    <value>напр., перший місяць у подарунок</value>
+    <value>Наприклад: домовились, що перше заняття — без оплати</value>
+  </data>
+  <data name="RentCharge.StateDue" xml:space="preserve">
+    <value>до сплати</value>
+  </data>
+  <data name="RentCharge.FactHall" xml:space="preserve">
+    <value>Зал</value>
+  </data>
+  <data name="RentCharge.FactWhen" xml:space="preserve">
+    <value>Коли</value>
+  </data>
+  <data name="RentCharge.FactRate" xml:space="preserve">
+    <value>Ставка</value>
+  </data>
+  <data name="RentCharge.RatePerHour" xml:space="preserve">
+    <value>{0} за годину</value>
   </data>
   <data name="RentCharge.OutcomeSettled" xml:space="preserve">
     <value>Оплачено</value>

@@ -4,9 +4,12 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.HostLeases;
+using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Leasing.Domain.RentCharges;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Profile;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,6 +45,11 @@ public interface IRentChargeClient
     Task<RentChargeDto> SettleAsync(TenantId landlordTenantId, RentChargeId id, CancellationToken cancellationToken);
 
     Task<RentChargeDto> WaiveAsync(TenantId landlordTenantId, RentChargeId id, string reasonCode, CancellationToken cancellationToken);
+
+    // #10828 (layer 4e, boards RentChargeDetail / DeskRentChargeDetail) — what the detail sheet shows under the amount: the hall, the window and the hourly rate of the
+    // rental the charge was recorded for. Null when the charge is not a hall rental (its occurrence is a class) or the rental is gone. A default member, so a double that
+    // never reads facts needs no change.
+    Task<RentChargeFacts?> GetFactsAsync(TenantId landlordTenantId, string occurrenceRef, CancellationToken cancellationToken) => Task.FromResult<RentChargeFacts?>(null);
 }
 
 // Each operation resolves its handlers/repository from a fresh DI child scope rather than
@@ -159,6 +167,31 @@ public sealed class RentChargeClient : IRentChargeClient
         return RentUseSummary.Of(charges.Select(c => (c.Status, c.AmountKopecks)));
     }
 
+    public async Task<RentChargeFacts?> GetFactsAsync(TenantId landlordTenantId, string occurrenceRef, CancellationToken cancellationToken)
+    {
+        const string prefix = "rental-";
+        if (!occurrenceRef.StartsWith(prefix, StringComparison.Ordinal)
+            || !Guid.TryParse(occurrenceRef.AsSpan(prefix.Length), out var requestGuid)
+            || !string.Equals(RentCharge.RentalOccurrenceRef(requestGuid), occurrenceRef, StringComparison.Ordinal))
+            return null;
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var request = await scope.ServiceProvider.GetRequiredService<IHallRentalRequestRepository>()
+            .FindAsync(landlordTenantId, HallRentalRequestId.From(requestGuid), cancellationToken).ConfigureAwait(false);
+        if (request is null)
+            return null;
+
+        var hall = await scope.ServiceProvider.GetRequiredService<IHallRepository>()
+            .FindAsync(new HallId(request.HallId), landlordTenantId, cancellationToken).ConfigureAwait(false);
+
+        var seconds = (request.WindowEndUtc - request.WindowStartUtc).TotalSeconds;
+        long? perHour = request.PriceKopecks is { } price && seconds > 0
+            ? (long)Math.Round(price * 3600d / seconds, MidpointRounding.AwayFromZero)
+            : null;
+
+        return new RentChargeFacts(hall?.Name ?? string.Empty, request.WindowStartUtc, request.WindowEndUtc, perHour);
+    }
+
     public async Task<RentChargeDto> SettleAsync(TenantId landlordTenantId, RentChargeId id, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -200,6 +233,9 @@ public sealed class RentChargeClient : IRentChargeClient
         charge.TerminalReasonCode,
         payerFaceRef);
 }
+
+// #10828 — the facts of the hall rental behind a charge. HallName is empty when the hall no longer exists; RatePerHourKopecks is null when the rental was never priced.
+public sealed record RentChargeFacts(string HallName, DateTimeOffset StartUtc, DateTimeOffset EndUtc, long? RatePerHourKopecks);
 
 // The Web-layer read/write shape of a RentCharge. PayerDisplayName/LandlordName are populated by
 // whichever side asked (the landlord already knows its own name; the payer already knows theirs) —
