@@ -11,7 +11,7 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // #4642 — RentChargeDetail: «Отримано» settles on one tap (RentCharge.Settle takes no argument, DEC-096
-// makes the caller's own tenant scope the enforcement); «Не стягувати» gates on a required reason, the same
+// makes the caller's own tenant scope the enforcement); «Списати» gates on a required reason, the same
 // law PaymentDetail's method radiogroup follows for its own required input.
 public sealed class RentChargeDetailTests : FlowOSTestContext
 {
@@ -35,8 +35,9 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
     {
         var cut = RenderDetail(new FakeRentChargeClient());
 
-        Assert.Equal("Марта Дорошенко", cut.Find(".rc-hero-ctx").TextContent.Trim());
-        Assert.Contains("600", cut.Find(".rc-hero-title").TextContent);
+        Assert.Equal("Марта Дорошенко", cut.Find(".rc-name").TextContent.Trim());
+        Assert.Equal("МД", cut.Find(".rc-av").TextContent.Trim());
+        Assert.Contains("600", cut.Find(".rc-amount-n").TextContent);
     }
 
     [Fact]
@@ -46,7 +47,7 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
 
         Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary && k.Enabled);
-        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "cancel" && k.Enabled);
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "minus-circle" && k.Enabled);
         Assert.Contains(dock.Current!.Keys!, k => k.IconName == "back-arrow");
     }
 
@@ -72,15 +73,15 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
         var cut = RenderDetail(new FakeRentChargeClient());
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        var waiveKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "cancel");
+        var waiveKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "minus-circle");
         cut.InvokeAsync(() => waiveKey.OnClick.InvokeAsync());
 
         Assert.NotEmpty(cut.FindAll("input"));
-        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "cancel" && k.Kind == DockKeyKind.Primary && !k.Enabled);
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "minus-circle" && k.Kind == DockKeyKind.Primary && !k.Enabled);
 
         cut.Find("input").Input("перший місяць у подарунок");
 
-        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "cancel" && k.Kind == DockKeyKind.Primary && k.Enabled);
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "minus-circle" && k.Kind == DockKeyKind.Primary && k.Enabled);
     }
 
     [Fact]
@@ -91,10 +92,10 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
         var cut = RenderDetail(client, onResolved: () => resolved = true);
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.IconName == "cancel").OnClick.InvokeAsync());
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.IconName == "minus-circle").OnClick.InvokeAsync());
         cut.Find("input").Input("перший місяць у подарунок");
 
-        var waiveKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "cancel" && k.Kind == DockKeyKind.Primary);
+        var waiveKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "minus-circle" && k.Kind == DockKeyKind.Primary);
         await cut.InvokeAsync(() => waiveKey.OnClick.InvokeAsync());
 
         Assert.True(client.WaiveCalled);
@@ -123,7 +124,7 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
         var cut = RenderDetail(new FakeRentChargeClient(), item: Item(status: "Settled"));
         var dock = Services.GetRequiredService<ShellDockState>();
 
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.IconName is "check" or "cancel");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.IconName is "check" or "minus-circle");
         Assert.Single(dock.Current!.Keys!, k => k.IconName == "back-arrow");
     }
 
@@ -178,6 +179,79 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".rc-row"));
     }
 
+    // #10828 layer 4e — boards RentChargeDetail / RentChargeDetailWaive: «оренда залу» under the name, the state ON the amount line, then Зал / Коли / Ставка.
+    [Fact]
+    public void Head_NamesTheKindOfCharge_UnderThePayer()
+    {
+        using var culture = UiCultureScope.Use("uk");
+
+        var cut = RenderDetail(new FakeRentChargeClient());
+
+        Assert.Equal("оренда залу", cut.Find(".rc-head-sub").TextContent.Trim());
+        Assert.Equal("до сплати", cut.Find(".rc-amount .rc-badge").TextContent.Trim());
+    }
+
+    [Fact]
+    public void ARentalCharge_ShowsTheHall_TheWindow_AndTheHourlyRate()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var start = new DateTimeOffset(2026, 10, 16, 16, 0, 0, TimeSpan.Zero);
+        var client = new FakeRentChargeClient { Facts = new RentChargeFacts("Світлий зал", start, start.AddHours(2), 30000) };
+
+        var cut = RenderDetail(client);
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".rc-row").Count));
+        var rows = cut.FindAll(".rc-row").Select(r => (r.QuerySelector(".rc-row-tx")!.TextContent.Trim(), r.QuerySelector(".rc-row-rt")!.TextContent.Trim())).ToList();
+        Assert.Equal(("Зал", "Світлий зал"), rows[0]);
+        Assert.Equal("Коли", rows[1].Item1);
+        Assert.Matches(@"^\p{L}+, 16 \p{L}+\.?, \d{2}:\d{2}–\d{2}:\d{2}$", rows[1].Item2);
+        Assert.Equal("Ставка", rows[2].Item1);
+        Assert.Contains("300", rows[2].Item2);
+        Assert.Contains("за годину", rows[2].Item2);
+    }
+
+    // Board RentChargeDetailWaive: the rate gives way to the reason field; the hall and the window stay.
+    [Fact]
+    public async Task WaivingStep_DropsTheRate_KeepsTheHallAndTheWindow_AndNamesTheReasonField()
+    {
+        using var culture = UiCultureScope.Use("uk");
+        var start = new DateTimeOffset(2026, 10, 16, 16, 0, 0, TimeSpan.Zero);
+        var client = new FakeRentChargeClient { Facts = new RentChargeFacts("Світлий зал", start, start.AddHours(2), 30000) };
+        var cut = RenderDetail(client);
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".rc-row").Count));
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.IconName == "minus-circle").OnClick.InvokeAsync());
+
+        Assert.Equal(2, cut.FindAll(".rc-row").Count);
+        Assert.DoesNotContain("Ставка", cut.Markup);
+        Assert.Equal("Причина списання", cut.Find(".rc-label").TextContent.Trim());
+        Assert.StartsWith("Наприклад:", cut.Find("input").GetAttribute("placeholder"));
+        Assert.Equal("Списати", dock.Current!.Keys!.Single(k => k.Kind == DockKeyKind.Primary).Label);
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Скасувати");
+    }
+
+    [Fact]
+    public void AChargeThatIsNotARental_DrawsNoFactRows()
+    {
+        var cut = RenderDetail(new FakeRentChargeClient { Facts = null });
+
+        Assert.Empty(cut.FindAll(".rc-row"));
+    }
+
+    [Fact]
+    public async Task WhenTheFactsCannotBeRead_TheKeysStillWork()
+    {
+        var client = new FakeRentChargeClient { FactsException = new InvalidOperationException("db down") };
+        var cut = RenderDetail(client);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        Assert.Empty(cut.FindAll(".rc-row"));
+        await cut.InvokeAsync(() => Assert.Single(dock.Current!.Keys!, k => k.IconName == "check").OnClick.InvokeAsync());
+
+        Assert.True(client.SettleCalled);
+    }
+
     private static RentChargeFeedItem Item(string status = "Due", string? reason = null) => new(new RentChargeDto(
         Guid.NewGuid(), TenantGuid, LandlordName: string.Empty, PayerKind: "Practitioner",
         PayerId: Guid.NewGuid(), PayerDisplayName: "Марта Дорошенко", OccurrenceRef: $"slot-{Guid.NewGuid():N}",
@@ -192,6 +266,12 @@ public sealed class RentChargeDetailTests : FlowOSTestContext
         public Task<RentUseSummary> GetUseForLeaseAsync(
             TenantId landlordTenantId, FlowOS.Modules.Leasing.Domain.HostLeases.HostLeaseId leaseId, CancellationToken ct)
             => Task.FromResult(new RentUseSummary(0, 0, 0, 0, 0));
+
+        public RentChargeFacts? Facts { get; init; }
+        public Exception? FactsException { get; init; }
+
+        public Task<RentChargeFacts?> GetFactsAsync(TenantId landlordTenantId, string occurrenceRef, CancellationToken cancellationToken)
+            => FactsException is { } ex ? throw ex : Task.FromResult(Facts);
 
         public bool SettleCalled { get; private set; }
         public bool WaiveCalled { get; private set; }
