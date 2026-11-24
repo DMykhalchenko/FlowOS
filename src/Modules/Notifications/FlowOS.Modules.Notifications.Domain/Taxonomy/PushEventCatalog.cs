@@ -14,7 +14,8 @@ public static class PushEventCatalog
     private static readonly Dictionary<string, Entry> Catalog = new(StringComparer.Ordinal)
     {
         // The student's reminder already pushes; the leader gets one at their own threshold. A host without «веду» gets none.
-        ["booking.reminder.upcoming"] = new(PushEventType.Reminder, [EventRelation.Attends, EventRelation.Leads]),
+        ["booking.reminder.upcoming"] = new(PushEventType.Reminder, StudentOnly),
+        ["booking.reminder.leader"] = new(PushEventType.Reminder, [EventRelation.Leads]),
 
         ["booking.host_notified"] = new(PushEventType.Booking, LeaderAndHost),
         // Read from the handlers (2026-11-24): the side that did NOT act is told. A host who cancels or removes someone → the participant.

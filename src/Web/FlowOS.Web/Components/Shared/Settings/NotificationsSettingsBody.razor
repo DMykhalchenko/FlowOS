@@ -54,6 +54,35 @@ else if (ShowsAccountExtras && _typesOpen)
             </AssistRow>
         </div>
 
+    @* #11364 layer 6 (boards NotifTypes / NotifTypesScrolled, D52-X25/X26/X27): the types of push by who the person is to the event — «Я вчуся · Я веду · Мій простір» — one switch each; a group shows
+       only to a person who has that relation. A switch writes the WebPush preference of every template key of its row; the cancellation of one's own class and a payment debt still arrive by Telegram
+       or e-mail when the push is off (the intro line says so, D22-R4). «Як пройшло?» is never pushed (D22-R5): a row without a switch. *@
+    @foreach (var group in VisiblePushGroups)
+    {
+        <div class="ns-cat" data-push-group="@group">@Shared[$"Notifications.Push.Group.{group}"]</div>
+        <div class="ns-list" data-push-list>
+            @foreach (var row in PushSettingsCatalog.Rows.Where(r => r.Group == group))
+            {
+                var rowOn = IsPushOn(row);
+                <AssistRow Variant="Settings" Icon="bell" Title="@Shared[$"Notifications.Push.Row.{row.Id}"].Value" Detail="@PushDetail(row)">
+                    <Trailing>
+                        <FlowSwitch Checked="@rowOn"
+                                    Disabled="@_pushSaving.Contains(row.Id)"
+                                    data-push-row="@row.Id"
+                                    aria-label="@Shared[$"Notifications.Push.Row.{row.Id}"]"
+                                    OnToggle="@(() => OnPushRowToggleAsync(row, !rowOn))" />
+                    </Trailing>
+                </AssistRow>
+            }
+            @if (group == PushSettingsGroup.Conversations)
+            {
+                <AssistRow Variant="Settings" Icon="bell" Title="@Shared["Notifications.Push.HowWasIt"].Value" Detail="@Shared["Notifications.Push.HowWasIt.Detail"].Value">
+                    <Trailing><span aria-hidden="true"></span></Trailing>
+                </AssistRow>
+            }
+        </div>
+    }
+
 }
 else
 {
@@ -319,7 +348,7 @@ else
     {
         <p class="flow-inline-message flow-inline-message-error" role="status">@_message</p>
     }
-    @if (_types.Count == 0 && _channelRows.Count == 0 && ShowsAccountExtras)
+    @if (_types.Count == 0 && _channelRows.Count == 0 && ShowsAccountExtras && !_typesOpen)
     {
         @* #2678 — AND THIS NOTE SHRINKS AGAIN, which is the point of writing them this way.
            #2659 put a sentence here saying no channel could reach a teacher. #1967 built the Email sender and
@@ -431,6 +460,9 @@ else
     private string? _channelMenu;
     private bool _holdsTeacher;
     private bool _holdsHost;
+    private bool _isLearner;
+    private readonly HashSet<string> _pushOff = [];
+    private readonly HashSet<string> _pushSaving = [];
     private readonly HashSet<string> _saving = [];
     private bool _loading = true;
     private bool _typesOpen;
@@ -756,6 +788,7 @@ else
         // channel rows below cover every one of them (#7117).
         var studios = await Crm.GetStudiosWhereActorIsClientAsync(_actorId, CancellationToken.None);
         var isClient = studios.Count > 0;
+        _isLearner = isClient;
         if (isClient)
         {
             var (tenant, clientId, _) = studios[0];
@@ -842,6 +875,17 @@ else
             {
                 foreach (var pref in platform.Value!)
                     ApplyPreference(pref);
+            }
+        }
+
+        // #11364 — the keys whose push this person switched off (the rows of «Окремі сповіщення» read them).
+        if (ShowsAccountExtras)
+        {
+            var own = await NotificationsClient.GetPlatformPreferencesAsync(_actorId, CancellationToken.None);
+            if (own.Kind == NotificationsAdminResultKind.Success)
+            {
+                foreach (var pref in own.Value!.Where(p => p.Channel == nameof(NotificationChannel.WebPush) && !p.IsEnabled))
+                    _pushOff.Add(pref.NotificationType);
             }
         }
 
@@ -999,6 +1043,53 @@ else
             return;
 
         _enabled[(type.Key, channel)] = pref.IsEnabled;
+    }
+
+    // A group shows only to a person who has that relation to events (D52-X27): a student of some space, a leader, a host; the conversations are everyone's.
+    private IEnumerable<PushSettingsGroup> VisiblePushGroups
+    {
+        get
+        {
+            if (_isLearner) yield return PushSettingsGroup.Learn;
+            if (_holdsTeacher) yield return PushSettingsGroup.Lead;
+            if (_holdsHost) yield return PushSettingsGroup.Space;
+            yield return PushSettingsGroup.Conversations;
+        }
+    }
+
+    private string? PushDetail(PushSettingsRow row)
+    {
+        var detail = Shared[$"Notifications.Push.Row.{row.Id}.Detail"].Value;
+        return string.IsNullOrEmpty(detail) ? null : detail;
+    }
+
+    // On when none of the row's keys has its push switched off; no stored choice = on (the default of the gate).
+    private bool IsPushOn(PushSettingsRow row) => !row.TemplateKeys.Any(_pushOff.Contains);
+
+    private async Task OnPushRowToggleAsync(PushSettingsRow row, bool isEnabled)
+    {
+        if (!_pushSaving.Add(row.Id))
+            return;
+        _message = null;
+
+        try
+        {
+            foreach (var key in row.TemplateKeys)
+            {
+                var result = await NotificationsClient.SetPlatformPreferenceAsync(_actorId, key, NotificationChannel.WebPush, isEnabled, CancellationToken.None);
+                if (result.Kind != NotificationsAdminResultKind.Success)
+                {
+                    _message = result.Message ?? Shared["Notifications.SaveFailed"];
+                    return;
+                }
+
+                if (isEnabled) _pushOff.Remove(key); else _pushOff.Add(key);
+            }
+        }
+        finally
+        {
+            _pushSaving.Remove(row.Id);
+        }
     }
 
     private static string ChannelIcon(NotificationChannel channel) =>

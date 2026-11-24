@@ -9,6 +9,7 @@ public static class QuietHoursPassThroughMap
     private static readonly Dictionary<string, QuietHoursPassThrough> Kinds = new(StringComparer.Ordinal)
     {
         ["booking.reminder.upcoming"] = QuietHoursPassThrough.ClassStart,
+        ["booking.reminder.leader"] = QuietHoursPassThrough.ClassStart,
 
         ["booking.leader_replaced"] = QuietHoursPassThrough.ClassChange,
         ["booking.class_moved_pending"] = QuietHoursPassThrough.ClassChange,

@@ -17,6 +17,7 @@ public static class OneShotReminderTemplates
     private static readonly HashSet<string> Keys = new(StringComparer.Ordinal)
     {
         "booking.reminder.upcoming",
+        "booking.reminder.leader",
         "attendance.occurrence_needs_closing",
         "attendance.occurrence_needs_closing_escalation",
         "payment.client_checkout_abandoned",
