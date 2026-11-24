@@ -25,9 +25,9 @@ public class LegalDocumentAuthoringHandlersTests
         return document;
     }
 
-    private static LegalDocument Translated(LegalDocument document)
+    private static LegalDocument Translated(LegalDocument document, string? changeSummary = null)
     {
-        document.SetTranslation(LocaleCode.Create("uk"), "Політика приватності", new LegalBody("Текст"), Now);
+        document.SetTranslation(LocaleCode.Create("uk"), "Політика приватності", new LegalBody("Текст"), Now, changeSummary);
         return document;
     }
 
@@ -146,7 +146,7 @@ public class LegalDocumentAuthoringHandlersTests
     public async Task Publish_SupersedesThenPublishes_InThatOrder_InOneTransaction()
     {
         var current = Published(version: 1);
-        var next = Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(2), Now));
+        var next = Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(2), Now), changeSummary: "Уточнено строки зберігання даних.");
         var repository = new InMemoryLegalDocumentRepository(current, next);
 
         var result = await new PublishLegalDocumentHandler(repository)
@@ -168,6 +168,33 @@ public class LegalDocumentAuthoringHandlersTests
         var second = repository.SaveSnapshots[1];
         Assert.Equal(LegalDocumentStatus.Published, second.Single(x => x.Version == 2).Status);
         Assert.Single(second, x => x.Status == LegalDocumentStatus.Published);
+    }
+
+    // #7534 (D32-K-L2): a version that follows another cannot go out without «Що змінилося» — and the refusal leaves the old one in force and saves nothing.
+    [Fact]
+    public async Task Publish_OfALaterVersionWithoutAChangeSummary_IsRefused_LeavesTheCurrentOneInForce_AndSavesNothing()
+    {
+        var current = Published(version: 1);
+        var next = Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(2), Now));
+        var repository = new InMemoryLegalDocumentRepository(current, next);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => new PublishLegalDocumentHandler(repository)
+            .HandleAsync(new PublishLegalDocumentCommand(next.Id, Operator, "a reason for the audit"), CancellationToken.None));
+
+        Assert.Equal("legal.change_summary_required", error.Message);
+        Assert.Equal(LegalDocumentStatus.Draft, next.Status);
+    }
+
+    [Fact]
+    public async Task SetTranslation_CarriesTheChangeSummaryIntoTheDraft()
+    {
+        var draft = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(2), Now);
+        var repository = new InMemoryLegalDocumentRepository(draft);
+
+        var result = await new SetLegalDocumentTranslationHandler(repository).HandleAsync(
+            new SetLegalDocumentTranslationCommand(draft.Id, "uk", "Політика", "Текст", "  Нові строки.  "), CancellationToken.None);
+
+        Assert.Equal("Нові строки.", Assert.Single(result.Translations).ChangeSummary);
     }
 
     // DEC-306 (#7560): the reason is asked for before anything changes — a blank one leaves the draft a draft and saves nothing.

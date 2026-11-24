@@ -36,7 +36,20 @@ public sealed class GetPublishedLegalDocumentQueryHandler
 
         // A published document with no translation at all cannot happen — Publish refuses it — but a
         // caller asking for a locale nobody has written is ordinary, and is served the fallback.
-        return translation is null ? null : PublicLegalDocumentDto.From(document, translation);
+        if (translation is null)
+            return null;
+
+        // «Попередні» (D32-K-L2): the versions of this kind that were in force before this one, newest first. A draft was never in force, and this one is not its own predecessor.
+        var previous = (await _repository.ListAsync(query.Kind, ct).ConfigureAwait(false))
+            .Where(d => d.Id != document.Id
+                        && d.Status is LegalDocumentStatus.Published or LegalDocumentStatus.Superseded
+                        && d.Version.Value < document.Version.Value
+                        && d.EffectiveFrom is not null)
+            .OrderByDescending(d => d.Version.Value)
+            .Select(d => new PublicLegalVersionDto(d.Version.Value, d.EffectiveFrom!.Value))
+            .ToList();
+
+        return PublicLegalDocumentDto.From(document, translation, previous);
     }
 
     // Requested → product default → any available. A legal document must never render blank because

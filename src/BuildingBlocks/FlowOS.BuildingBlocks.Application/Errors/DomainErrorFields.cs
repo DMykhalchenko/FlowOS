@@ -26,6 +26,7 @@ public static class DomainErrorFields
         public const string UnderName = "under_name";
         public const string Amount = "amount";
         public const string Body = "body";
+        public const string ChangeSummary = "change_summary";
         public const string CancellationWindow = "cancellation_window";
         public const string Capacity = "capacity";
         public const string Contact = "contact";
@@ -570,6 +571,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Legal.EffectiveDateInFuture] = Names.EffectiveDate,
         [DomainErrorCodes.Legal.TitleRequired] = Names.Title,
         [DomainErrorCodes.Legal.BodyTooLong] = Names.Body,
+        [DomainErrorCodes.Legal.ChangeSummaryTooLong] = Names.ChangeSummary,
+        [DomainErrorCodes.Legal.ChangeSummaryRequired] = Names.ChangeSummary,
         [DomainErrorCodes.Legal.ConcurrentPublish] = Names.General,
         [DomainErrorCodes.Legal.ConcurrentChange] = Names.General,
         [DomainErrorCodes.Legal.TranslationConflict] = Names.General,

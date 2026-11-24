@@ -70,6 +70,12 @@ namespace FlowOS.Modules.ContentHub.Infrastructure.Persistence.Migrations.Platfo
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<bool>("WasRequeued")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("was_requeued");
+
                     b.HasKey("Sequence");
 
                     b.HasIndex("Id")
@@ -315,6 +321,11 @@ namespace FlowOS.Modules.ContentHub.Infrastructure.Persistence.Migrations.Platfo
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("body");
+
+                    b.Property<string>("ChangeSummary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("change_summary");
 
                     b.Property<Guid>("LegalDocumentId")
                         .HasColumnType("uuid")
