@@ -2975,7 +2975,7 @@
     <value>потрібно повернути</value>
   </data>
   <data name="Payments.Head.LateAfterFailure" xml:space="preserve">
-    <value>оплатила після збою</value>
+    <value>оплачено після збою</value>
   </data>
   <data name="Payments.Badge.Pending" xml:space="preserve">
     <value>очікує</value>
