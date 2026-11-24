@@ -4889,6 +4889,12 @@ Email: {Email}
   <data name="InterfaceSettings.PressSoundHint" xml:space="preserve">
     <value>тихий клік, коли натискаєте клавішу чи перемикач</value>
   </data>
+  <data name="InterfaceSettings.NotifySound" xml:space="preserve">
+    <value>Звук сповіщень</value>
+  </data>
+  <data name="InterfaceSettings.NotifySoundHint" xml:space="preserve">
+    <value>коли FlowOS відкрито: оплата, повідомлення, запис, «зараз»</value>
+  </data>
   <data name="InterfaceSettings.Note" xml:space="preserve">
     <value>Зберігається в профілі й діє на всіх ваших пристроях.</value>
   </data>

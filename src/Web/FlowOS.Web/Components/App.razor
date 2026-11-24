@@ -3,7 +3,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IHostEnvironment HostEnvironment
 <!DOCTYPE html>
-<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="@Theme" data-press-sound="@PressSound">
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="@Theme" data-press-sound="@PressSound" data-notify-sound="@NotifySound">
 <head>
     <meta charset="utf-8" />
     @* interactive-widget=resizes-content (#2803): when the on-screen keyboard opens, the browser
@@ -132,6 +132,8 @@
         <script src="js/theme.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         @* D52-K12 — the quiet pop of a key; reads data-press-sound on <html>. *@
         <script src="js/press-sound.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* D52-X32 — the four event sounds; reads data-notify-sound on <html>. *@
+        <script src="js/sounds.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         <script src="js/attribution.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         <script src="js/consent.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         @* After consent.js — reads window.flowosConsent to gate GTM behind analytics consent (#2636). *@
@@ -229,6 +231,9 @@
     // parameter, which the loader sets from the host page; anything else is light.
     // D52-K12 — «Звук натискань» is on unless the account says off (UiPreferenceClaims); an embed never plays one.
     private string PressSound => !IsEmbed && HttpContext?.User is { } user && !FlowOS.Web.Localization.UiPreferenceClaims.PressSoundIsOff(user) ? "on" : "off";
+
+    // D52-X32 — «Звук сповіщень» is on unless the account says off; an embed never plays one.
+    private string NotifySound => !IsEmbed && HttpContext?.User is { } user && !FlowOS.Web.Localization.UiPreferenceClaims.NotifySoundIsOff(user) ? "on" : "off";
 
     private string Theme => IsEmbed
         ? (HttpContext?.Request.Query["theme"].ToString() == FlowOS.Web.ThemeCookie.Dark ? FlowOS.Web.ThemeCookie.Dark : FlowOS.Web.ThemeCookie.Light)
