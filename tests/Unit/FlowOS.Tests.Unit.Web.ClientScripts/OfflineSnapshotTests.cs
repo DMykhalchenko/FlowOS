@@ -211,7 +211,8 @@ public sealed class OfflineSnapshotTests
         Await(js, "flowosOfflineSnapshot.setEnabled('A', true)");
         Await(js, "flowosOfflineSnapshot.write('A', 's', [entry(HOUR)], sessionEnd)");
         Await(js, "flowosOfflineSnapshot.setEnabled('A', false)");
-        Assert.Equal(0, js.Evaluate("Object.keys(store).length").AsNumber());
+        // Nothing of the person's schedule is left; only the mark that the one-time offer is over for this person stays.
+        Assert.Equal("offerDone:A", js.Evaluate("Object.keys(store).join(',')").AsString());
         Assert.False(Await(js, "flowosOfflineSnapshot.isEnabled('A')").AsBoolean());
     }
 
@@ -241,6 +242,63 @@ public sealed class OfflineSnapshotTests
         engine.Execute("var r; flowosOfflineSnapshot.write('A', 's', [], new Date(Date.now() + 1000).toISOString()).then(function (v) { r = v; });");
         engine.Advanced.ProcessTasks();
         Assert.False(engine.Evaluate("r").AsBoolean());
+    }
+
+    // ── the one-time offer of an installed PWA (board ActualOfferSnapshot) ──
+
+    [Fact]
+    public void TheOffer_IsNeverShownInABrowserTab()
+    {
+        var js = Load();
+        Assert.False(Await(js, "flowosOfflineSnapshot.offer('A')").AsBoolean());
+        Assert.Equal(0, js.Evaluate("Object.keys(store).length").AsNumber());
+    }
+
+    [Fact]
+    public void TheOffer_IsShownInAnInstalledPwa_AndTheThirtyDaysRunFromTheFirstSight()
+    {
+        var js = Load();
+        js.Execute("matchMedia = function (q) { return { matches: q === '(display-mode: standalone)' }; };");
+        Assert.True(Await(js, "flowosOfflineSnapshot.offer('A')").AsBoolean());
+        Assert.Equal(js.Evaluate("NOW").AsNumber(), js.Evaluate("store['offerSeen:A']").AsNumber());
+
+        js.Execute("flowosOfflineSnapshot.useClock(function () { return NOW + 29 * DAY; });");
+        Assert.True(Await(js, "flowosOfflineSnapshot.offer('A')").AsBoolean());
+        Assert.Equal(js.Evaluate("NOW").AsNumber(), js.Evaluate("store['offerSeen:A']").AsNumber());
+
+        js.Execute("flowosOfflineSnapshot.useClock(function () { return NOW + 30 * DAY; });");
+        Assert.False(Await(js, "flowosOfflineSnapshot.offer('A')").AsBoolean());
+    }
+
+    [Fact]
+    public void TheOffer_IsOverOnceTheSwitchWasTurnedOn_AndSwitchingOffDoesNotBringItBack()
+    {
+        var js = Load();
+        js.Execute("matchMedia = function () { return { matches: true }; };");
+        Assert.True(Await(js, "flowosOfflineSnapshot.offer('A')").AsBoolean());
+        Await(js, "flowosOfflineSnapshot.setEnabled('A', true)");
+        Assert.False(Await(js, "flowosOfflineSnapshot.offer('A')").AsBoolean());
+        Await(js, "flowosOfflineSnapshot.setEnabled('A', false)");
+        Assert.False(Await(js, "flowosOfflineSnapshot.offer('A')").AsBoolean());
+    }
+
+    [Fact]
+    public void TheOffer_BelongsToThePerson_NotToTheDevice()
+    {
+        var js = Load();
+        js.Execute("matchMedia = function () { return { matches: true }; };");
+        Await(js, "flowosOfflineSnapshot.setEnabled('A', true)");
+        Assert.True(Await(js, "flowosOfflineSnapshot.offer('B')").AsBoolean());
+    }
+
+    [Fact]
+    public void SignOut_DoesNotRestartTheOffersThirtyDays()
+    {
+        var js = Load();
+        js.Execute("matchMedia = function () { return { matches: true }; };");
+        Await(js, "flowosOfflineSnapshot.offer('A')");
+        Await(js, "flowosOfflineSnapshot.handleLocation('?signedOut=1')");
+        Assert.True(js.Evaluate("'offerSeen:A' in store").AsBoolean());
     }
 
     private static Engine Load()

@@ -1095,6 +1095,8 @@ public abstract class FlowOSTestContext : BunitContext
     {
         public ValueTask<bool> IsEnabledAsync(Guid actorId) => ValueTask.FromResult(false);
 
+        public ValueTask<bool> OfferShownAsync(Guid actorId) => ValueTask.FromResult(false);
+
         public ValueTask SetEnabledAsync(Guid actorId, bool on) => ValueTask.CompletedTask;
 
         public ValueTask<bool> WriteAsync(Guid actorId, string scope, IReadOnlyList<FlowOS.Web.Offline.OfflineSnapshotEntry> entries, DateTimeOffset sessionEndsAtUtc)
