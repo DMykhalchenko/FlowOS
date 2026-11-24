@@ -4916,6 +4916,12 @@ Submitted: {SubmittedAt}</value>
   <data name="InterfaceSettings.PressSoundHint" xml:space="preserve">
     <value>a quiet click when you press a key or a switch</value>
   </data>
+  <data name="InterfaceSettings.NotifySound" xml:space="preserve">
+    <value>Notification sound</value>
+  </data>
+  <data name="InterfaceSettings.NotifySoundHint" xml:space="preserve">
+    <value>while FlowOS is open: a payment, a message, a booking, «now»</value>
+  </data>
   <data name="InterfaceSettings.Note" xml:space="preserve">
     <value>Kept in your profile and applies on all your devices.</value>
   </data>

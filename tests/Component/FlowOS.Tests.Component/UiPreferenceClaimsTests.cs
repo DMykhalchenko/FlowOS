@@ -20,4 +20,21 @@ public sealed class UiPreferenceClaimsTests
     [Fact]
     public void AnyOtherValueOfTheClaim_LeavesItOn() =>
         Assert.False(UiPreferenceClaims.PressSoundIsOff(Person(new Claim(UiPreferenceClaims.PressSound, "on"))));
+
+    [Fact]
+    public void NotifySound_AnAccountThatNeverTouchedIt_HasItOn() => Assert.False(UiPreferenceClaims.NotifySoundIsOff(Person()));
+
+    [Fact]
+    public void NotifySound_TheOffClaim_TurnsItOff() =>
+        Assert.True(UiPreferenceClaims.NotifySoundIsOff(Person(new Claim(UiPreferenceClaims.NotifySound, UiPreferenceClaims.Off))));
+
+    [Fact]
+    public void TheTwoSettings_AreIndependent()
+    {
+        var pressOff = Person(new Claim(UiPreferenceClaims.PressSound, UiPreferenceClaims.Off));
+        var notifyOff = Person(new Claim(UiPreferenceClaims.NotifySound, UiPreferenceClaims.Off));
+
+        Assert.False(UiPreferenceClaims.NotifySoundIsOff(pressOff));
+        Assert.False(UiPreferenceClaims.PressSoundIsOff(notifyOff));
+    }
 }
