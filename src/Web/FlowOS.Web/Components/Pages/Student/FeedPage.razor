@@ -88,6 +88,11 @@
        display serif. The only strip left is the space's three text tabs «Оплати · Розклад · Абонементи» (the cells of ONE space); every other cell is its own screen under its own title. *@
     @* #9462 — ONE column holds the head and the scroller, so that with a detail open on a wide screen the shell's grid has a single item beside the panel and the column keeps its height. *@
     <div class="me-feed-col">
+    @* #11319 / ADR-0031 — draws nothing: refreshes the on-device snapshot of the person's own schedule when they switched it on. *@
+    @if (_actorId is { } snapshotActor)
+    {
+        <OfflineSnapshotWriter ActorId="snapshotActor.Value" Scope="@($"{ViewFacet}|{_tenantId?.Value}")" />
+    }
     @if (_actorId is not null && _tabs.Count > 0)
     {
         @if (SpaceHeadShown)
@@ -217,7 +222,7 @@
         }
         @if (_actionsLoaded)
         {
-            <NeedsActionBlock Rows="NeedsActionRows" OnOpen="OpenActionAsync" />
+            <NeedsActionBlock Rows="NeedsActionRows" OnOpen="OpenActionAsync" ActorId="@_actorId?.Value" />
         }
 
         @* The sheets of a row of «Потребує дії» — an unpaid booking (board ActualHostUnpaidSheet), a teacher's invitation (StudentInviteReceive), a studio's hosting request (HostingRequest) — are the host's (#7350). *@

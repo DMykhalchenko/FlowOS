@@ -5372,6 +5372,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Push.Device.On" xml:space="preserve">
     <value>on ✓</value>
   </data>
+  <data name="Offline.Offer.Title" xml:space="preserve">
+    <value>Schedule without internet</value>
+  </data>
+  <data name="Offline.Offer.Enable" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
   <data name="Push.Device.Enable" xml:space="preserve">
     <value>Turn on</value>
   </data>

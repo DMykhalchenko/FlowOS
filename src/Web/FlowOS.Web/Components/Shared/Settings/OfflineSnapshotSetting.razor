@@ -1,0 +1,68 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* ADR-0031 / #11319, board SecurityFullDevice — the block «На цьому пристрої» of «Безпека»: ONE switch, off until the person turns it on, per device
+   and per account. Turning it on does not write at once; the schedule is written on its next live load. Turning it off deletes the snapshot on the spot.
+   Behind Release.Pwa.OfflineSnapshot: with the flag off the block is not drawn at all. *@
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.Web.Offline
+@inject IOfflineSnapshotStore Snapshot
+@inject IReleaseFlagGate ReleaseGate
+@inject AuthenticationStateProvider AuthState
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<OfflineSnapshotSetting> Logger
+
+@if (_shown)
+{
+    <section class="osn" aria-labelledby="osn-title">
+        <h2 class="osn-h" id="osn-title">@Localizer["SecuritySettings.DeviceTitle"]</h2>
+        <div class="osn-row">
+            <span class="osn-text">
+                <span class="osn-name">@Localizer["SecuritySettings.DeviceSnapshot"]</span>
+                <span class="osn-detail">@Localizer[_on ? "SecuritySettings.DeviceOn" : "SecuritySettings.DeviceOff"]</span>
+            </span>
+            <FlowSwitch Checked="_on" aria-label="@Localizer["SecuritySettings.DeviceSnapshot"]" OnToggle="ToggleAsync" />
+        </div>
+        <p class="osn-rule">@Localizer["SecuritySettings.DeviceRule"]</p>
+    </section>
+}
+
+@code {
+    private Guid _actor;
+    private bool _shown;
+    private bool _on;
+    private bool _busy;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !ReleaseGate.IsEnabled(ReleaseFlags.PwaOfflineSnapshot))
+            return;
+
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        if (!Guid.TryParse(user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value, out _actor))
+            return;
+
+        _on = await Snapshot.IsEnabledAsync(_actor);
+        _shown = true;
+        StateHasChanged();
+    }
+
+    private async Task ToggleAsync()
+    {
+        if (_busy)
+            return;
+        _busy = true;
+        try
+        {
+            await Snapshot.SetEnabledAsync(_actor, !_on);
+            _on = await Snapshot.IsEnabledAsync(_actor);
+        }
+        catch (Exception ex)
+        {
+            // The device side is best-effort: the switch simply stays where it was.
+            Logger.LogWarning(ex, "The offline snapshot switch could not be changed.");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
