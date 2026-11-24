@@ -92,6 +92,10 @@ public interface INotificationsAdminClient
         Guid actorId,
         CancellationToken cancellationToken);
 
+    // D52-X27 (#11364) — whom the person is to events beyond the CRM and the roles: a student of a class booked without a studio, a leader who is an instructor linked to the account. Read here so the
+    // groups of push types show to everyone who is told something, not only to a client of a space or a holder of the Teacher role.
+    Task<PushRelations> GetPushRelationsAsync(Guid actorId, CancellationToken cancellationToken);
+
     Task<NotificationsAdminResult<DigestPreferenceDto>> SetDigestCadenceAsync(
         Guid actorId,
         DigestCadence cadence,
@@ -530,6 +534,21 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
         }
     }
 
+    public async Task<PushRelations> GetPushRelationsAsync(Guid actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var actor = new PlatformActorId(actorId);
+
+        var bookings = await scope.ServiceProvider
+            .GetRequiredService<FlowOS.Modules.Booking.Application.Queries.IBookingRepository>()
+            .FindByActorSubjectAsync(actor, cancellationToken).ConfigureAwait(false);
+        var instructors = await scope.ServiceProvider
+            .GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.IStudioInstructorRepository>()
+            .GetByLinkedActorIdsAsync([actor], cancellationToken).ConfigureAwait(false);
+
+        return new PushRelations(HasBookings: bookings.Count > 0, LeadsAClass: instructors.Count > 0);
+    }
+
     // #2862 — read the person's digest cadence; a person who never set one reads back Off. Repository read.
     public async Task<NotificationsAdminResult<DigestPreferenceDto>> GetDigestCadenceAsync(
         Guid actorId, CancellationToken cancellationToken)
@@ -736,3 +755,6 @@ public enum NotificationsAdminResultKind
     ValidationError,
     Failure
 }
+
+// D52-X27 — see GetPushRelationsAsync.
+public sealed record PushRelations(bool HasBookings, bool LeadsAClass);
