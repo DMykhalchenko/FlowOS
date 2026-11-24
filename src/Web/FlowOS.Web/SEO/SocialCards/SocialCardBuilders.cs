@@ -91,6 +91,27 @@ internal static class SocialCardBuilders
         return new SocialCardModel(SocialCardKind.Event, SocialCardText.Eyebrow(SocialCardKind.Event), slot.Title.Trim(), lines, photo);
     }
 
+    /// <summary>
+    /// The venue-less event (<c>/events/{slotId}/book</c>): date and time, the teacher by name when their public profile is linkable, the price. Null for a class that is confidential or not open for booking —
+    /// the page it belongs to is a door to book, so a draft, a cancelled or a paused class is not advertised (#11351).
+    /// </summary>
+    internal static SocialCardModel? VenuelessEvent(EventDetailViewModel slot, StudioTime studioTime)
+    {
+        if (slot.Confidential || slot.TenantId is not null || slot.Status != nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen))
+            return null;
+
+        var start = studioTime.ToDisplay(slot.StartUtc);
+        var lines = new List<string> { start.ToString("ddd, d MMMM, HH:mm", SocialCardText.Language) };
+
+        if (slot.InstructorProfileSlug is not null && !string.IsNullOrWhiteSpace(slot.InstructorDisplayName))
+            lines.Add(slot.InstructorDisplayName.Trim());
+
+        if (slot.PriceKopecks is { } price)
+            lines.Add(price == 0 ? SocialCardText.Free : PublicPriceDisplay.Format(price));
+
+        return new SocialCardModel(SocialCardKind.Event, SocialCardText.Eyebrow(SocialCardKind.Event), slot.Title.Trim(), lines, MediaRefOf(slot.CoverImageUrl));
+    }
+
     // Two letters at most, from the first letters of the first two words of the display name.
     internal static string? Initials(string? displayName)
     {

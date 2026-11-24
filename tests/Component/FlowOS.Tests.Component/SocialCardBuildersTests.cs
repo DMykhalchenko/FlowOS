@@ -92,6 +92,44 @@ public sealed class SocialCardBuildersTests
     public void AConfidentialEvent_HasNoCard() =>
         Assert.Null(SocialCardBuilders.Event(Slot(confidential: true), Studio));
 
+    private static EventDetailViewModel Venueless(string status = "BookingOpen", bool confidential = false, Guid? tenantId = null, string teacher = "Олена Коваль", string? teacherSlug = "olena", long? price = 40_000, string? cover = null) =>
+        new(Guid.NewGuid(), "Ранкова практика в парку", new DateTimeOffset(2026, 11, 29, 7, 30, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 29, 8, 30, 0, TimeSpan.Zero),
+            string.Empty, tenantId, teacher, null, 10, 3, status, null, price, CoverImageUrl: cover, InstructorProfileSlug: teacherSlug, Confidential: confidential);
+
+    // #11351: a venue-less class has no studio, so the line that says who is the teacher — by name only when the public profile is linkable.
+    [Fact]
+    public void AVenuelessEvent_ShowsTheDate_TheLinkableTeacher_ThePrice_AndTheCover()
+    {
+        var model = SocialCardBuilders.VenuelessEvent(Venueless(cover: "/media/cover-1"), Studio)!;
+
+        Assert.Equal(SocialCardKind.Event, model.Kind);
+        Assert.Equal("Ранкова практика в парку", model.Title);
+        Assert.Equal("cover-1", model.PhotoRef);
+        Assert.Equal(3, model.Lines.Count);
+        Assert.Contains("листопада", model.Lines[0]);
+        Assert.Equal("Олена Коваль", model.Lines[1]);
+        Assert.Equal("400" + " " + "₴", model.Lines[2]);
+    }
+
+    [Fact]
+    public void AVenuelessEvent_NamesNoTeacherWhoseProfileIsNotLinkable_AndSaysFreeOrNothingOfPrice()
+    {
+        Assert.Equal(2, SocialCardBuilders.VenuelessEvent(Venueless(teacherSlug: null), Studio)!.Lines.Count);
+        Assert.Equal(2, SocialCardBuilders.VenuelessEvent(Venueless(teacher: " "), Studio)!.Lines.Count);
+        Assert.Equal("Безкоштовно", SocialCardBuilders.VenuelessEvent(Venueless(price: 0), Studio)!.Lines[^1]);
+        Assert.Equal(2, SocialCardBuilders.VenuelessEvent(Venueless(price: null), Studio)!.Lines.Count);
+    }
+
+    // R1 (#7673): a confidential class is on no public surface; a draft, cancelled or paused class is not a door to book; a tenant-owned class has its own page.
+    [Theory]
+    [InlineData("BookingOpen", true, false)]
+    [InlineData("Draft", false, false)]
+    [InlineData("Cancelled", false, false)]
+    [InlineData("Paused", false, false)]
+    [InlineData("BookingOpen", false, true)]
+    public void AVenuelessEvent_HasNoCard_WhenConfidential_NotOpenForBooking_OrTenantOwned(string status, bool confidential, bool tenantOwned) =>
+        Assert.Null(SocialCardBuilders.VenuelessEvent(Venueless(status, confidential, tenantOwned ? Guid.NewGuid() : null), Studio));
+
     // The three builders take public DTOs only: nothing of a student, a booking or a payment can be passed in.
     [Fact]
     public void NoBuilder_TakesAStudentABookingOrAPayment()
@@ -122,6 +160,22 @@ public sealed class SocialCardBuildersTests
         Assert.Equal(expected, SocialCardBuilders.Initials(name));
 
     // ── the sources ─────────────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task TheEventSource_ReadsAVenuelessSlotByItsBareId_AndNoCardForAConfidentialOrMissingOne()
+    {
+        var open = Venueless();
+        var secret = Venueless(confidential: true);
+        var detail = NSubstitute.Substitute.For<IEventDetailClient>();
+        detail.GetAsync(open.SlotId, Arg.Any<CancellationToken>()).Returns(open);
+        detail.GetAsync(secret.SlotId, Arg.Any<CancellationToken>()).Returns(secret);
+        var provider = new ServiceCollection().AddSingleton(detail).AddSingleton(Studio).BuildServiceProvider();
+        var source = new EventSocialCardSource(provider.GetRequiredService<IServiceScopeFactory>());
+
+        Assert.NotNull(await source.FindAsync(EventSocialCardSource.IdOfVenueless(open.SlotId), CancellationToken.None));
+        Assert.Null(await source.FindAsync(EventSocialCardSource.IdOfVenueless(secret.SlotId), CancellationToken.None));
+        Assert.Null(await source.FindAsync(EventSocialCardSource.IdOfVenueless(Guid.NewGuid()), CancellationToken.None));
+    }
 
     [Fact]
     public async Task TheEventSource_ReadsTheSlotOfThePage_AndRefusesAMalformedId()

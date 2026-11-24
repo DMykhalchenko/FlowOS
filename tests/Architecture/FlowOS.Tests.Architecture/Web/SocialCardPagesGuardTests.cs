@@ -1,6 +1,6 @@
 namespace FlowOS.Tests.Architecture.Web;
 
-// #7545: the three public page types link their own card, built by the same builder the endpoint's source uses — a page that printed another URL would link a card the endpoint refuses.
+// #7545: the public page types link their own card, built by the same builder the endpoint's source uses — a page that printed another URL would link a card the endpoint refuses.
 public sealed class SocialCardPagesGuardTests
 {
     private static string Read(string relative) => File.ReadAllText(System.IO.Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", relative));
@@ -9,6 +9,7 @@ public sealed class SocialCardPagesGuardTests
     [InlineData("Components/Pages/Public/StudioPublicHomePage.razor", "SocialCardKind.Space", "SocialCardBuilders.Space(")]
     [InlineData("Components/Pages/Public/PractitionerPublicProfilePage.razor", "SocialCardKind.Instructor", "SocialCardBuilders.Instructor(")]
     [InlineData("Components/Pages/Public/BookingPage.razor", "SocialCardKind.Event", "SocialCardBuilders.Event(")]
+    [InlineData("Components/Pages/Public/VenuelessBookingPage.razor", "SocialCardKind.Event", "SocialCardBuilders.VenuelessEvent(")]
     public void EachPageType_LinksItsOwnCard_ThroughTheSharedBuilder(string page, string kind, string builder)
     {
         var markup = Read(page);
