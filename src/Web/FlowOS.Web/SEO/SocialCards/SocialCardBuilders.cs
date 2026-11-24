@@ -20,6 +20,9 @@ internal static class SocialCardText
 
     internal static string Free => Resources.GetString("SocialCard.Free", Culture) ?? string.Empty;
 
+    /// <summary>The platform's slogan, as the landing and the welcome screen say it.</summary>
+    internal static string Slogan => Resources.GetString("Home.HeroTitle", Culture) ?? string.Empty;
+
     internal static CultureInfo Language => Culture;
 }
 

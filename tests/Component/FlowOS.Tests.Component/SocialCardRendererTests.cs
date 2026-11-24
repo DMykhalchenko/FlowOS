@@ -223,4 +223,66 @@ public sealed class SocialCardRendererTests
                 File.WriteAllBytes(Path.Combine(folder, $"card-{name}.png"), png);
         }
     }
+
+    // ── the platform's own card (og-default) ──────────────────────────────────────────────────
+
+    private static string DefaultCardPath()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FlowOS.sln")))
+            dir = dir.Parent;
+        return Path.Combine(dir!.FullName, "src", "Web", "FlowOS.Web", "wwwroot", "brand", "og-default.png");
+    }
+
+    // The file in the repository IS the renderer's output (set FLOWOS_REGENERATE_OG_DEFAULT=1 to write it), so the address cannot drift back below the 40 px floor without this test saying so.
+    [Fact]
+    public void TheCheckedInDefaultCard_IsWhatTheRendererDraws()
+    {
+        var drawn = SocialCardRenderer.RenderDefault();
+        if (Environment.GetEnvironmentVariable("FLOWOS_REGENERATE_OG_DEFAULT") == "1")
+            File.WriteAllBytes(DefaultCardPath(), drawn);
+
+        using var expected = SKBitmap.Decode(drawn);
+        using var actual = SKBitmap.Decode(File.ReadAllBytes(DefaultCardPath()));
+
+        Assert.Equal((1200, 630), (actual.Width, actual.Height));
+        var different = 0;
+        for (var y = 0; y < expected.Height; y++)
+        {
+            for (var x = 0; x < expected.Width; x++)
+            {
+                var (a, b) = (expected.GetPixel(x, y), actual.GetPixel(x, y));
+                if (Math.Abs(a.Red - b.Red) + Math.Abs(a.Green - b.Green) + Math.Abs(a.Blue - b.Blue) > 60)
+                    different++;
+            }
+        }
+
+        // A re-rasteriser may move a few edge pixels; a different card moves thousands.
+        Assert.True(different < 1_500, $"og-default.png differs from the renderer's card in {different} pixels — regenerate it with FLOWOS_REGENERATE_OG_DEFAULT=1");
+    }
+
+    [Fact]
+    public void TheDefaultCard_HasTheAddressAtTheFortyPixelFloor()
+    {
+        using var bitmap = SKBitmap.Decode(SocialCardRenderer.RenderDefault());
+        var paper = new SKColor(0xe8, 0xdd, 0xc8);
+
+        // The rows of ink in the address band: a 40 px line of «flowos.in.ua» (ascenders f, l, i) spans well over the ~19 px of the old 26 px address.
+        int first = -1, last = -1;
+        for (var y = 500; y < 600; y++)
+        {
+            var ink = false;
+            for (var x = 400; x < 800 && !ink; x++)
+                ink = bitmap.GetPixel(x, y) != paper;
+            if (ink)
+            {
+                if (first < 0) first = y;
+                last = y;
+            }
+        }
+
+        Assert.True(first > 0, "the address is drawn");
+        Assert.InRange(last - first, 28, 48);
+        Assert.Equal(40, SocialCardRenderer.AddressSize);
+    }
 }
