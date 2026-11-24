@@ -29,7 +29,12 @@ public sealed class OfflinePageAndInstallPromiseGuardTests
         // (the English switch and the Retry button were exactly that). Behaviour is the external file, and it opens the page by itself on `online`.
         Assert.DoesNotMatch(@"<script(?![^>]*\bsrc=)[^>]*>", page);
         Assert.DoesNotMatch(@"\son[a-z]+\s*=", page);
-        Assert.Contains("js/offline.js", page);
+        Assert.Contains("/js/offline.js", page);
+
+        // The service worker serves this one file for ANY failed navigation, and the document keeps the URL that was requested: after a failed /me/feed a relative
+        // `js/offline.js` resolves to /me/js/offline.js, which is neither cached nor served. Every reference is root-relative.
+        foreach (System.Text.RegularExpressions.Match reference in System.Text.RegularExpressions.Regex.Matches(page, @"(?:href|src)=""([^""]+)"""))
+            Assert.StartsWith("/", reference.Groups[1].Value);
         Assert.Contains("addEventListener('online'", script);
     }
 
