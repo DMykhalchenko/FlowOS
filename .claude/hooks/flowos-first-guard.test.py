@@ -287,6 +287,14 @@ def _git_repo(tmp_path, ahead_on_main=0):
     return tmp_path
 
 
+def _g(path, *a):
+    """`git <a>` in `path` with the GIT_* leak scrubbed (see _git_repo)."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    return subprocess.run(
+        ["git", *a], cwd=path, check=True, capture_output=True, text=True, env=env
+    )
+
+
 def run():
     failures = []
     for command, expected in CASES:
@@ -453,6 +461,86 @@ def run():
         code, out = _run_in(uptodate, "flowos issue finish 42")
         stale_cases.append(
             ("flowos issue finish (up to date) → silent", code == 0 and out == ""),
+        )
+
+        # flowos-ops#3126 — the reminder measures the PR's head (`--branch`), not the checkout. `task/x`
+        # is 3 behind main and checked out; `fresh` was cut from the latest main (0 behind).
+        two = _git_repo(pathlib.Path(tmp) / "two", ahead_on_main=3)
+        _g(two, "branch", "fresh", "main")
+        code, out = _run_in(two, "flowos pr open --branch fresh")
+        stale_cases.append(
+            (
+                "pr open --branch <fresh head> from a 3-behind checkout → silent (the head is 0 behind)",
+                code == 0 and out == "",
+            )
+        )
+        code, out = _run_in(two, "flowos pr open --branch=fresh")
+        stale_cases.append(
+            ("pr open --branch=<fresh head> → silent", code == 0 and out == "")
+        )
+        _g(two, "switch", "-q", "fresh")
+        code, out = _run_in(two, "flowos pr open --branch task/x")
+        stale_cases.append(
+            (
+                "pr open --branch task/x from an up-to-date checkout → 3 behind, the head's count",
+                code == 0 and "3 commit(s) behind main" in out,
+            )
+        )
+        code, out = _run_in(two, "flowos pr open")
+        stale_cases.append(
+            (
+                "pr open (no --branch) on the fresh checkout → silent",
+                code == 0 and out == "",
+            )
+        )
+        code, out = _run_in(two, "flowos pr open --branch no-such-branch")
+        stale_cases.append(
+            (
+                "--branch naming no ref → could not measure, silent",
+                code == 0 and out == "",
+            )
+        )
+        code, out = _run_in(
+            two, "gh pr create --repo DMykhalchenko/flowos-ops --head me:task/x --fill"
+        )
+        stale_cases.append(
+            (
+                "gh pr create --head owner:branch → measures that branch",
+                code == 0 and "3 commit(s) behind main" in out,
+            )
+        )
+
+        # flowos-ops#3126 — «after a fetch»: origin/main moves while the clone has not fetched; the count is of
+        # the main that exists now, not of the last fetch.
+        origin = pathlib.Path(tmp) / "origin.git"
+        _g(tmp, "init", "-q", "--bare", "-b", "main", str(origin))
+        mine = pathlib.Path(tmp) / "mine"
+        _g(tmp, "init", "-q", "-b", "main", str(mine))
+        for k, v in (("user.email", "t@example.com"), ("user.name", "T")):
+            _g(mine, "config", k, v)
+        (mine / "f.txt").write_text("0")
+        _g(mine, "add", "f.txt")
+        _g(mine, "commit", "-q", "-m", "base")
+        _g(mine, "remote", "add", "origin", str(origin))
+        _g(mine, "push", "-q", "origin", "main")
+        _g(mine, "switch", "-q", "-c", "task/y")
+        (mine / "f.txt").write_text("y")
+        _g(mine, "commit", "-aq", "-m", "work")
+        other = pathlib.Path(tmp) / "other"
+        _g(tmp, "clone", "-q", str(origin), str(other))
+        for k, v in (("user.email", "t@example.com"), ("user.name", "T")):
+            _g(other, "config", k, v)
+        for i in range(2):
+            (other / "g.txt").write_text(str(i))
+            _g(other, "add", "g.txt")
+            _g(other, "commit", "-q", "-m", f"main {i}")
+        _g(other, "push", "-q", "origin", "main")
+        code, out = _run_in(mine, "flowos pr open")
+        stale_cases.append(
+            (
+                "origin/main moved and was never fetched → the reminder fetches, then counts 2",
+                code == 0 and "2 commit(s) behind main" in out,
+            )
         )
 
         # gh pr create for a non-flowos-ops repo is BLOCKED by rule 2 before the reminder is
