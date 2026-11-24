@@ -9,6 +9,7 @@ using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -41,6 +42,7 @@ public sealed class AttendanceHostRegisteredParticipantNotificationHandler : IOu
     private readonly BookingHostRecipientResolver _recipients;
     private readonly HostChannelReachability _reachability;
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly HostPushRequester _push;
     private readonly ILogger<AttendanceHostRegisteredParticipantNotificationHandler> _logger;
 
     public AttendanceHostRegisteredParticipantNotificationHandler(
@@ -50,6 +52,7 @@ public sealed class AttendanceHostRegisteredParticipantNotificationHandler : IOu
         BookingHostRecipientResolver recipients,
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
+        HostPushRequester push,
         ILogger<AttendanceHostRegisteredParticipantNotificationHandler> logger)
     {
         _occurrences = occurrences;
@@ -58,6 +61,7 @@ public sealed class AttendanceHostRegisteredParticipantNotificationHandler : IOu
         _recipients = recipients;
         _reachability = reachability;
         _requestNotification = requestNotification;
+        _push = push;
         _logger = logger;
     }
 
@@ -123,6 +127,11 @@ public sealed class AttendanceHostRegisteredParticipantNotificationHandler : IOu
         // subject) pair — stable across an at-least-once retry within the same drain, same idempotency
         // shape as every other host-addressed handler.
         var correlationKey = $"{occurrenceId.Value}:{subject.Opaque}";
+
+        // D52-X25 — a participant registered on the roster: the leader or the host of the space is told by push too, when they have a device.
+        await _push.RequestAsync(
+            tenantId, TemplateKey, resolved.Value.Kind is BookingHostRecipientKind.LinkedInstructor ? EventRelation.Leads : EventRelation.Hosts, resolved.Value.ActorId,
+            correlationKey, HostPushRequester.WithoutPersonNames(parameters), message.WasRequeued, cancellationToken).ConfigureAwait(false);
 
         foreach (var channel in channels)
         {

@@ -7,6 +7,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -63,6 +64,7 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
     private readonly RequestNotificationHandler _requestNotification;
     private readonly IClientRepository _clients;
     private readonly IScheduleSlotRepository _slots;
+    private readonly HostPushRequester _push;
     private readonly ILogger<BookingHostCancellationNotificationHandler> _logger;
 
     public BookingHostCancellationNotificationHandler(
@@ -71,6 +73,7 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
         IScheduleSlotRepository slots,
+        HostPushRequester push,
         ILogger<BookingHostCancellationNotificationHandler> logger)
     {
         _recipients = recipients;
@@ -78,6 +81,7 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
         _requestNotification = requestNotification;
         _clients = clients;
         _slots = slots;
+        _push = push;
         _logger = logger;
     }
 
@@ -170,6 +174,11 @@ public sealed class BookingHostCancellationNotificationHandler : IOutboxEventHan
         // collides with the row the first attempt wrote (unique on tenant/recipient/correlation/channel/
         // template) and is refused by the database rather than raced here; any other domain rejection is
         // permanent for this event on this channel and must not be retried forever.
+        // D52-X25 — someone left the class (or an unpaid hold lapsed): the leader or the host of the space is told by push too, when they have a device.
+        await _push.RequestAsync(
+            tenantId, templateKey, resolved.Value.Kind is BookingHostRecipientKind.LinkedInstructor ? EventRelation.Leads : EventRelation.Hosts, resolved.Value.ActorId,
+            payload.BookingId.Value.ToString(), HostPushRequester.WithoutPersonNames(parameters), message.WasRequeued, cancellationToken).ConfigureAwait(false);
+
         foreach (var channel in channels)
         {
             try

@@ -16,8 +16,9 @@ public sealed class MonobankPaymentSettledAfterFailureHostAlertHandler : Payment
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
+        HostPushRequester push,
         ILogger<MonobankPaymentSettledAfterFailureHostAlertHandler> logger)
-        : base(payments, hostResolver, reachability, requestNotification, clients, logger)
+        : base(payments, hostResolver, reachability, requestNotification, clients, push, logger)
     {
     }
 
