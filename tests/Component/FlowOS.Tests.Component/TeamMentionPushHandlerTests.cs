@@ -33,6 +33,7 @@ public sealed class TeamMentionPushHandlerTests
     private sealed record Row(string RecipientRef, string TemplateKey, string CorrelationKey, NotificationChannel Channel, TenantId TenantId, IReadOnlyDictionary<string, string> Parameters);
 
     private readonly List<Row> _rows = [];
+    private readonly IMessagePushContent _content = Substitute.For<IMessagePushContent>();
     private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
     private readonly HashSet<PlatformActorId> _withDevice = [Owner, Maria, Olena, Left, Author];
 
@@ -71,7 +72,7 @@ public sealed class TeamMentionPushHandlerTests
         leaders.IsLeaderAsync(Arg.Any<TenantId>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns(ci => Task.FromResult(ci.ArgAt<PlatformActorId>(1) == Maria || ci.ArgAt<PlatformActorId>(1) == Olena || ci.ArgAt<PlatformActorId>(1) == Author));
 
-        return new TeamMentionPushHandler(request, devices, authority, [leaders], NullLogger<TeamMentionPushHandler>.Instance);
+        return new TeamMentionPushHandler(request, devices, authority, [leaders], _content, NullLogger<TeamMentionPushHandler>.Instance);
     }
 
     private static OutboxMessage Posted(TeamConversationId chat, MessageId message, params PlatformActorId[] mentions) => OutboxMessage.For(
@@ -179,5 +180,31 @@ public sealed class TeamMentionPushHandlerTests
         Assert.Equal(
             new[] { RecipientRef.ForActor(Maria.Value).ToString(), RecipientRef.ForActor(Olena.Value).ToString() }.Order(),
             _rows.Select(r => r.RecipientRef).Order());
+    }
+    // D52-X30 (#11384): the mention pushes who wrote and the start of what they wrote; the text is read once for all the mentioned.
+    [Fact]
+    public async Task WhenTheTextCanBeRead_EveryMentionCarriesTheSenderAndTheStartOfTheText_ReadOnce()
+    {
+        _content.ForTeamMessageAsync(Arg.Any<TeamMessagePosted>(), Arg.Any<CancellationToken>())
+            .Returns(new MessagePushText("Марія · Простір Дихання", "Олено, ключі в адміністратора"));
+
+        await Handler().HandleAsync(Posted(TeamConversationId.New(), MessageId.New(), Maria, Olena), default);
+
+        Assert.Equal(2, _rows.Count);
+        Assert.All(_rows, r =>
+        {
+            Assert.Equal("Марія · Простір Дихання", r.Parameters[NotificationParameterKeys.PushTitle]);
+            Assert.Equal("Олено, ключі в адміністратора", r.Parameters[NotificationParameterKeys.PushBody]);
+        });
+        await _content.Received(1).ForTeamMessageAsync(Arg.Any<TeamMessagePosted>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task WhenTheTextCannotBeRead_TheMentionIsStillPushed_ByItsTemplate()
+    {
+        await Handler().HandleAsync(Posted(TeamConversationId.New(), MessageId.New(), Maria), default);
+
+        var row = Assert.Single(_rows);
+        Assert.DoesNotContain(NotificationParameterKeys.PushTitle, row.Parameters.Keys);
     }
 }

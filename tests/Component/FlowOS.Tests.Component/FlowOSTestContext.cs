@@ -434,6 +434,7 @@ public abstract class FlowOSTestContext : BunitContext
         // shared history for anyone, matching the rest of this file's convention — a test about the
         // region itself registers its own fake.
         Services.AddScoped<FlowOS.Web.Booking.IStudentBookingClient, NullStudentBookingClient>();
+        Services.AddScoped<FlowOS.Web.Offline.IOfflineSnapshotStore, NullOfflineSnapshotStore>();
         Services.AddScoped<FlowOS.Web.Relationships.ISessionInterestClient, NullSessionInterestClient>();
         // #6779 — PractitionerDetail injects this for its «Порадити» step. Default: the viewer follows no studio and has sent
         // nothing, so the key is absent — a test about the step registers its own fake.
@@ -1087,6 +1088,23 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<IReadOnlyList<FlowOS.Web.Booking.EnrichedBookingDto>> GetBookingHistoryWithTeacherAsync(
             PlatformActorId studentActorId, PlatformActorId teacherActorId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.EnrichedBookingDto>>([]);
+    }
+
+    // ADR-0031 — the device side of the offline snapshot: switched off and empty, so a page that mounts the writer or the setting draws and writes nothing.
+    private sealed class NullOfflineSnapshotStore : FlowOS.Web.Offline.IOfflineSnapshotStore
+    {
+        public ValueTask<bool> IsEnabledAsync(Guid actorId) => ValueTask.FromResult(false);
+
+        public ValueTask<bool> OfferShownAsync(Guid actorId) => ValueTask.FromResult(false);
+
+        public ValueTask SetEnabledAsync(Guid actorId, bool on) => ValueTask.CompletedTask;
+
+        public ValueTask<bool> WriteAsync(Guid actorId, string scope, IReadOnlyList<FlowOS.Web.Offline.OfflineSnapshotEntry> entries, DateTimeOffset sessionEndsAtUtc)
+            => ValueTask.FromResult(false);
+
+        public ValueTask SyncAsync(Guid actorId, string scope) => ValueTask.CompletedTask;
+
+        public ValueTask ClearAllAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class UnavailableGeoHandler : HttpMessageHandler

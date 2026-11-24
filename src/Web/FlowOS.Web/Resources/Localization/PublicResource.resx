@@ -6387,6 +6387,21 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="SecuritySettings.NotConfirmedBadge" xml:space="preserve">
     <value>not confirmed</value>
   </data>
+  <data name="SecuritySettings.DeviceTitle" xml:space="preserve">
+    <value>On this device</value>
+  </data>
+  <data name="SecuritySettings.DeviceSnapshot" xml:space="preserve">
+    <value>Keep my schedule on this device</value>
+  </data>
+  <data name="SecuritySettings.DeviceOff" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="SecuritySettings.DeviceOn" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="SecuritySettings.DeviceRule" xml:space="preserve">
+    <value>Your classes for the next 14 days open without internet. They stay on this device only, with no payments and no data of other people, for no longer than 7 days, and they are removed as soon as you sign out.</value>
+  </data>
   <data name="SecuritySettings.PrivacyDetail" xml:space="preserve">
     <value>cookies, a copy of your data, deletion</value>
   </data>

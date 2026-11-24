@@ -454,6 +454,7 @@ builder.Services.Configure<Microsoft.AspNetCore.Identity.SecurityStampValidatorO
 builder.Services.AddRadzenComponents();
 builder.Services.AddScoped<IWaitlistClient, WaitlistClient>();
 builder.Services.AddScoped<FlowOS.Web.Drafts.IDraftStore, FlowOS.Web.Drafts.DraftStore>();
+builder.Services.AddScoped<FlowOS.Web.Offline.IOfflineSnapshotStore, FlowOS.Web.Offline.OfflineSnapshotStore>();
 builder.Services.AddScoped<IOnlineJoinClient, OnlineJoinClient>();
 // #7675 — the student's note for the leader of the class: written by the student, read by the leader only.
 builder.Services.AddScoped<FlowOS.Web.Booking.IBookingStudentNoteClient, FlowOS.Web.Booking.BookingStudentNoteClient>();
@@ -969,6 +970,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.InboxChan
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.ActionItemChangedOnActionItemChangedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.LiveSignals.ConversationMessageOnMessageSentHandler>();
 // #9400 — the other subscriber of MessageSent: a web push to the person written to (or to a space's owner and administrators).
+builder.Services.AddScoped<FlowOS.Web.Notifications.IMessagePushContent, FlowOS.Web.Notifications.MessagePushContent>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ConversationMessagePushHandler>();
 // #9400 — the team chat's own push: only to a person the author mentioned.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.TeamMentionPushHandler>();

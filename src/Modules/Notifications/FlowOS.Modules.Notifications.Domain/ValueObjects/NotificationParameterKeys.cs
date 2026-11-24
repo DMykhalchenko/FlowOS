@@ -69,4 +69,13 @@ public static class NotificationParameterKeys
     /// REPLACES the old one on the device and the service worker can close it once the action is resolved. Absent, the payload tags by the
     /// notification's correlation key, which already identifies one fact.</summary>
     public const string ActionItemTag = "ActionItemTag";
+
+    /// <summary>
+    /// The title and the line a WEB PUSH shows when the dispatching handler composed them itself (D52-X30, #11384): for a message the sender and the start of the text. Only a push reads them;
+    /// they are never substituted into a template, an e-mail or a card. Absent, the push says what its template says.
+    /// </summary>
+    public const string PushTitle = "PushTitle";
+
+    /// <summary>The line of a web push; see <see cref="PushTitle"/>.</summary>
+    public const string PushBody = "PushBody";
 }

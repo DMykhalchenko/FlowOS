@@ -5345,6 +5345,12 @@ Email: {Email}
   <data name="Push.Device.On" xml:space="preserve">
     <value>увімкнено ✓</value>
   </data>
+  <data name="Offline.Offer.Title" xml:space="preserve">
+    <value>Розклад без інтернету</value>
+  </data>
+  <data name="Offline.Offer.Enable" xml:space="preserve">
+    <value>Увімкнути</value>
+  </data>
   <data name="Push.Device.Enable" xml:space="preserve">
     <value>Увімкнути</value>
   </data>

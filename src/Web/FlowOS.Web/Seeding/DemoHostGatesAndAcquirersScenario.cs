@@ -75,6 +75,13 @@ internal sealed class DemoHostGatesAndAcquirersScenario : ISeedScenario
             await ConnectAcquirersAsync(services, tenantId, hostId, cancellationToken).ConfigureAwait(false);
             await ConnectBotAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
         }
+
+        // #11392 — the teacher's public page is what the «›» of the class sheet leads to; see DemoTeacherProfile. After the create-once halves above, so a space that already exists gets it at its next run.
+        foreach (var hostEmail in new[] { GateHostEmail, AcquirersHostEmail })
+        {
+            if (await userManager.FindByEmailAsync(hostEmail).ConfigureAwait(false) is { } host)
+                await DemoTeacherProfile.EnsureActiveAsync(services, new PlatformActorId(host.Id), Discipline, "Yoga", cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private static async Task<(TenantId TenantId, Guid HostUserId)> ProvisionSpaceAsync(

@@ -74,8 +74,8 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
     // it as-of the moment the notification was requested, never as-of the moment it happens to send.
     //
     // With exactly one exception, and it is a data-handling rule rather than a modelling one:
-    // ForgetRecipientAddress() drops NotificationParameterKeys.RecipientAddress once delivery is over
-    // (#3915). Nothing else is ever removed, and nothing is ever added.
+    // ForgetRecipientAddress() drops NotificationParameterKeys.RecipientAddress, PushTitle and PushBody once
+    // delivery is over (#3915, D52-X30). Nothing else is ever removed, and nothing is ever added.
     public IReadOnlyDictionary<string, string> Parameters { get; private set; } = ImmutableDictionary<string, string>.Empty;
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
@@ -250,7 +250,7 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
     }
 
     /// <summary>
-    /// Drops <see cref="NotificationParameterKeys.RecipientAddress"/> once delivery is over.
+    /// Drops <see cref="NotificationParameterKeys.RecipientAddress"/>, <see cref="NotificationParameterKeys.PushTitle"/> and <see cref="NotificationParameterKeys.PushBody"/> once delivery is over.
     /// </summary>
     /// <remarks>
     /// The one exception to "Parameters is immutable after Create", and it is narrow on purpose: a
@@ -270,11 +270,16 @@ public sealed class NotificationRequest : INullableTenantOwned, IHasDomainEvents
     // directly too. What actually closes those off is the write-side fix + backfill migration below, which
     // stop NULL from reaching the column at all; this guard is this entity's own second line of defence.
     private static IReadOnlyDictionary<string, string> WithoutRecipientAddress(IReadOnlyDictionary<string, string> parameters)
-        => parameters is not null && parameters.ContainsKey(NotificationParameterKeys.RecipientAddress)
+        => parameters is not null && parameters.Keys.Any(DeliveryOnlyKeys.Contains)
             ? parameters
-                .Where(pair => pair.Key != NotificationParameterKeys.RecipientAddress)
+                .Where(pair => !DeliveryOnlyKeys.Contains(pair.Key))
                 .ToDictionary(pair => pair.Key, pair => pair.Value)
             : parameters ?? ImmutableDictionary<string, string>.Empty;
+
+    // What the row holds for the delivery and no longer (#3915, D52-X30): the captured address, and the sender and the start of the text a push of a message shows — a copy of what a person wrote,
+    // which must not outlive the push (the author's erasure redacts the message, and this copy would otherwise stay behind).
+    private static readonly HashSet<string> DeliveryOnlyKeys =
+        [NotificationParameterKeys.RecipientAddress, NotificationParameterKeys.PushTitle, NotificationParameterKeys.PushBody];
 
     public const string ErasedRecipientPrefix = "erased:";
 

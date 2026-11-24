@@ -92,6 +92,15 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
         await TopUpPaymentCredentialAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
         await TopUpTrialPolicyAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
         await TopUpPayerAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
+        await TopUpTeacherProfileAsync(services, cancellationToken).ConfigureAwait(false);
+    }
+
+    // #11392 — the teacher's public page is what the «›» of the class sheet leads to; see DemoTeacherProfile. Unconditional, like the top-ups above, so an existing stand gets it too.
+    private static async Task TopUpTeacherProfileAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var host = await services.GetRequiredService<UserManager<FlowOSUser>>().FindByEmailAsync(HostEmail).ConfigureAwait(false);
+        if (host is not null)
+            await DemoTeacherProfile.EnsureActiveAsync(services, new PlatformActorId(host.Id), Discipline, "Yoga", cancellationToken).ConfigureAwait(false);
     }
 
     // #5849 — unconditional, like the three top-ups above and for the same reason: ProvisionAsync's

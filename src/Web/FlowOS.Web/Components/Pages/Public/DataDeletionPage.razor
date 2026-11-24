@@ -19,6 +19,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject FlowOS.Web.Offline.IOfflineSnapshotStore OfflineSnapshot
 
 <PageTitle>@Localizer["DataDeletion.Title"]</PageTitle>
 <PublicPageMeta Title="@Localizer["DataDeletion.Title"]" Description="@Localizer["DataDeletion.MetaDescription"]" />
@@ -320,8 +321,15 @@
 
     private void CancelConfirm() => _confirming = null;
 
+    // ADR-0031 item 6 — erasure of the account also erases what this device keeps of the person's schedule (the snapshot and the choice).
     private Task ConfirmDeletionAsync() => SubmitAsync(
-        () => PrivacyClient.RequestAccountDeletionAsync(_actorId!.Value, CancellationToken.None),
+        async () =>
+        {
+            var result = await PrivacyClient.RequestAccountDeletionAsync(_actorId!.Value, CancellationToken.None);
+            if (result.Success)
+                await OfflineSnapshot.ClearAllAsync();
+            return result;
+        },
         Localizer["DataDeletion.Sent.Delete"]);
 
     private Task ConfirmExportAsync() => SubmitAsync(

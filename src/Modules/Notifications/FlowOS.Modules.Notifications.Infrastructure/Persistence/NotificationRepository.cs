@@ -134,6 +134,9 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
                   .SetProperty(n => n.ReadAtUtc, readAtUtc),
                   cancellationToken);
 
+    // D52-X30 (#11384): the bell (its list and its badge) never reads a message's row — the row exists because it is the push, not because it is an event for the bell.
+    private static readonly string[] MessageKeys = [.. NotificationTaxonomy.MessageTemplateKeys];
+
     // #2673 — the recipient refs are the scope; see INotificationRepository for why the tenant is not.
     // There is no global query filter on this context (tenant isolation here is an explicit Where, always),
     // so dropping it genuinely widens the read — to exactly the notifications addressed to this person, in
@@ -141,7 +144,7 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
     public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(
         IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken)
         => _db.Notifications
-              .Where(n => recipientRefs.Contains(n.RecipientRef) && n.HiddenAtUtc == null)
+              .Where(n => recipientRefs.Contains(n.RecipientRef) && n.HiddenAtUtc == null && !MessageKeys.Contains(n.TemplateKey))
               .OrderByDescending(n => n.RequestedAtUtc)
               .ToListAsync(cancellationToken)
               .ContinueWith(t => (IReadOnlyList<NotificationRequest>)t.Result, TaskScheduler.Default);
@@ -153,7 +156,7 @@ public sealed class NotificationRepository : INotificationRepository, INotificat
     public async Task<int> GetUnreadCountByRecipientRefsAsync(
         IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken)
     {
-        var unread = _db.Notifications.Where(n => !n.IsRead && recipientRefs.Contains(n.RecipientRef));
+        var unread = _db.Notifications.Where(n => !n.IsRead && recipientRefs.Contains(n.RecipientRef) && !MessageKeys.Contains(n.TemplateKey));
 
         var keyedEvents = await unread
             .Where(n => n.CorrelationKey != "")

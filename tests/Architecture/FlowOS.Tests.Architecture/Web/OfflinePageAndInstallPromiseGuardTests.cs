@@ -45,6 +45,20 @@ public sealed class OfflinePageAndInstallPromiseGuardTests
         Assert.Contains("'/js/offline.js'", Read("src/Web/FlowOS.Web/wwwroot/service-worker.js"));
     }
 
+    // #11319 / ADR-0031: the block «Ваш розклад» is drawn from the snapshot that /js/offline-snapshot.js reads. The page needs that script with no network, so it is a root-relative
+    // <script src> BEFORE offline.js (which reads it when it runs) and it is in the worker's precache (an install that lists a missing file fails whole, so it must exist too).
+    [Fact]
+    public void OfflinePage_LoadsTheSnapshotReader_BeforeItsOwnScript_AndTheWorkerPrecachesIt()
+    {
+        var page = Read("src/Web/FlowOS.Web/wwwroot/offline.html");
+
+        var reader = page.IndexOf("src=\"/js/offline-snapshot.js\"", StringComparison.Ordinal);
+        var own = page.IndexOf("src=\"/js/offline.js\"", StringComparison.Ordinal);
+        Assert.True(reader >= 0 && own > reader, "offline.html must load /js/offline-snapshot.js before /js/offline.js");
+        Assert.Contains("'/js/offline-snapshot.js'", Read("src/Web/FlowOS.Web/wwwroot/service-worker.js"));
+        Assert.True(File.Exists(Path.Combine(RepoRoot, "src/Web/FlowOS.Web/wwwroot/js/offline-snapshot.js")));
+    }
+
     [Fact]
     public void InstallScript_SilencesNotNow_ForThirtyDays_AndNoDismissalIsStoredByTheBanner()
     {
