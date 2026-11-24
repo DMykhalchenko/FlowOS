@@ -540,6 +540,21 @@ exits.
 - Docker compatibility is allowed where needed, but quality gates and docs must avoid Docker-only assumptions.
 - Container-related smoke checks must be runnable with Podman-compatible commands/configuration.
 
+## Accessibility audit — axe-core in the component tests (#7522, D31-P1, DEC-289)
+
+A new screen passes **axe A/AA = 0** before hand-over. The check lives in the component tests (`tests/Component/FlowOS.Tests.Component/Accessibility/`): `AxeAudit.RunAsync(markup, theme)` hands the markup a test rendered to a Node process (`axe-runner.js`: jsdom + axe-core, tags `wcag2a` and `wcag2aa`) and gets the violations back as data. A failing rule fails the test with **the rule id and the node** (`AxeResult.Describe()`).
+
+| | |
+|---|---|
+| Dependencies | `axe-core` **4.10.3** (MPL-2.0 — a test-time tool, not shipped) and `jsdom` **26.1.0** (MIT), both exact devDependencies in the root `package.json`, locked in `package-lock.json`. 34 new packages in the lock (26 MIT, the rest ISC / BSD / Apache-2.0 / MIT-0 and the one MPL-2.0), about 7 MB in `node_modules` (axe-core 2.8 MB, jsdom 4.5 MB) |
+| Network | none at test time: the packages come from `npm ci` (which `ci.yml` and `nightly.yml` run before the tests), jsdom is given no `resources` and loads nothing — checked by running the runner in a network-less namespace (`unshare -rn`) on a page with a remote image |
+| What it sees | the structure jsdom can compute: names, roles, labels, landmarks, language. **`color-contrast` is off** — jsdom has no layout and no cascade from the app's stylesheets, so the rule could only answer «incomplete»; the contrast of the tokens is held by `InkContrastGuardTests` and `IdentityAvatarContrastGuardTests`, and the live pass reads the rest |
+| Themes | `<html data-theme>` is carried as the app does; the structure does not change with it, so a screen is audited under both |
+| Missing toolchain | an exception, never a pass: without Node or `node_modules` the audit throws («run `npm ci`») — «0 violations» must not be what an audit that could not run says |
+| The control | `TheAudit_ReportsAnImageWithNoAlt_AndAButtonWithNoName_ByRuleIdAndNode`: the instrument reports both oldest A-level failures by id and node, and runs at least 7 rules |
+
+Adding a screen: render its component in `AxeAccessibilityTests`, audit the markup under `light` and `dark`, and assert `Violations.Count == 0` with `result.Describe()` as the message. The screens covered today are `CookieConsent`, `AppearanceSettingsBody` and the titled `FlowEmptyState`; the others of the key list (`StudioSettingsBody`, `BookingSettingsBody`, …) join as their harnesses are made.
+
 ## Mutation testing (advisory)
 
 Line coverage says a line ran, not that a test would notice if it were wrong. `./dev.ps1 mutate -Module <Module>` runs Stryker.NET against `src/Modules/<Module>/FlowOS.Modules.<Module>.Domain` with `tests/Unit/FlowOS.Tests.Unit.<Module>.Domain`, and writes the JSON and HTML report to `artifacts/mutation/<Module>/`. A surviving mutant is a line, guard or event the tests do not pin; the ones worth acting on are a removed `EnsureOpen()`-style guard, a dropped domain event and a flipped invariant condition.
