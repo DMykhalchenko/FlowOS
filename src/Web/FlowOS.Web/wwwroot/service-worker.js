@@ -36,6 +36,7 @@ const SHELL_ASSETS = [
     '/css/app.css',
     '/css/radzen-theme.css',
     '/js/theme.js',
+    '/js/offline.js',
     '/js/app.js',
     '/js/circuit-reconnect.js',
     '/js/sw-register.js',

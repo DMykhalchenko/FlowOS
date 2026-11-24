@@ -13,6 +13,8 @@
 | **Blueprint** | [`../../blueprints/mobile-pwa-experience.md`](../../blueprints/mobile-pwa-experience.md) — PWA Install Experience |
 | **Task** | #3840, blocked-by #3838 (manifest/installability) |
 
+> **`offline.html` (#7543):** the page the service worker serves when a navigation finds no network says «Немає інтернету», that it opens by itself, and that bookings and payments are not lost — no promise of a cache, nothing about Wallet. It opens itself on the browser's `online` event. Its behaviour lives in `wwwroot/js/offline.js`, precached beside `theme.js`: the app's CSP is `script-src 'self'`, so an inline script or an `onclick` in the static page is refused and never runs (the English switch and the Retry key were exactly that before).
+
 ## What it is
 
 An **unobtrusive, dismissible, bottom-anchored banner** offering to install FlowOS as a PWA, shown
@@ -39,9 +41,10 @@ The banner shows when **all** of the following hold:
    started. Tracked via `NavigationManager.LocationChanged` in `InstallPrompt.razor`, in-memory only —
    a hard reload resets the counter, because a reload is structurally a new first paint and re-earns
    nothing.
-3. The visitor has not dismissed the banner within the last **14 days**, and has not already installed
+3. **The person has booked a class** (#7543, DEC-299 / D33): the second in-app navigation asks once, through `IStudentBookingClient.HasBookedAsync`, whether this person has any booking in any studio, and only then signals engagement — so the sheet is never shown at the first sign-in, only after the first booking. A read that fails leaves the sheet hidden.
+4. The visitor has not dismissed the banner within the last **30 days**, and has not already installed
    (see Dismissal below).
-4. `CookieConsent` has reached a **decided** state (`window.flowosConsent.get().decided === true`).
+5. `CookieConsent` has reached a **decided** state (`window.flowosConsent.get().decided === true`).
    The two are both bottom-anchored transient banners; rather than stack or reorder z-index between
    them, install-prompt simply waits — consent is legally prior and, in practice, is resolved before
    two navigations happen anyway.
@@ -59,7 +62,7 @@ above renders a **different body**, not the same banner with a disabled button:
   the visitor — iOS gives no API to trigger it, only to describe it.
 - **One key, not two**: **«Зрозуміло»** (Got it), styled as the ghost key — there is nothing to
   accept, so no primary `--take` key exists in this variant. Acknowledging persists the same
-  `flowos-install-dismissed` timestamp and 14-day floor as the Chromium path's «Не зараз» — one state
+  `flowos-install-dismissed` timestamp and 30-day floor as the Chromium path's «Не зараз» — one state
   machine, two trigger paths, not a parallel one.
 - **"Already installed" substitute**: iOS never fires `appinstalled`. `install-prompt.js` instead
   checks `navigator.standalone === true` on load — the visitor is already running the installed
@@ -71,19 +74,19 @@ above renders a **different body**, not the same banner with a disabled button:
 ## Dismissal
 
 - The **«Не зараз»** key hides the banner for the current visit and persists a dismissal timestamp
-  (`localStorage`, key `flowos-install-dismissed`). The banner does not re-show until 14 days have
+  (`localStorage`, key `flowos-install-dismissed`). The banner does not re-show until 30 days have
   elapsed since that timestamp — not "never again": a visitor's context changes, and a permanent
   suppression would need its own re-entry point that nothing in this scope provides.
 - If the browser fires `appinstalled` (or `getInstalledRelatedApps()` reports it), `install-prompt.js`
-  persists `flowos-install-installed: true` and the banner never shows again — permanently, no 14-day
+  persists `flowos-install-installed: true` and the banner never shows again — permanently, no 30-day
   reset. An installed visitor has nothing left to be prompted for.
 - Accepting (**«Встановити»**) calls the deferred prompt's `.prompt()`, and whatever the resulting
   `userChoice` is, the banner hides — a declined install still consumes the browser's one-shot deferred
   event, so re-showing immediately would just re-ask against a `beforeinstallprompt` that will not fire
-  again this session. The dismissal timestamp is written on decline too, so the 14-day floor applies
+  again this session. The dismissal timestamp is written on decline too, so the 30-day floor applies
   identically to "not now" and "no thanks."
 - The iOS Safari variant has no accept path (see below) — its single key writes the same dismissal
-  timestamp as «Не зараз»/decline, so the 14-day floor is identical across every trigger.
+  timestamp as «Не зараз»/decline, so the 30-day floor is identical across every trigger.
 
 ## Layout
 
@@ -147,7 +150,7 @@ the header** — `top` (below `.flow-header`, offset clear of its bottom hairlin
 `width: min(360px, …)`. Below 768px it stays the full-width bottom-anchored band described above.
 
 This is a **placement change only** — content, copy, keys, both variant bodies (Chromium/iOS), and
-every gate (engagement count, consent-decided, 14-day dismissal floor) are byte-for-byte the same as
+every gate (engagement count, consent-decided, 30-day dismissal floor) are byte-for-byte the same as
 the narrow layout. The owner review that opened #4972 was reacting to a desktop card that was "the
 largest thing on screen" on an otherwise-empty page — the fix is footprint, not a new control: no new
 icon, no icon-only affordance, no popover. Inventing a compact icon-button variant was considered and
