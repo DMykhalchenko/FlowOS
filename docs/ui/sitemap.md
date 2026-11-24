@@ -85,7 +85,7 @@ with no generator is a second source of truth that only ever gets less true.
 | Route | Page | Kind | Auth |
 |---|---|---|---|
 | `/account/sign-in` | `Account/SignInPage.razor` | `page` | anon |
-| `/account/register` | `Account/RegisterPage.razor` | `redirect` | anon (redirects to sign-in `?mode=register`) |
+| `/account/register` | `Account/RegisterPage.razor` | `redirect` | anon (redirects to the sign-in door) |
 | `/account/forgot-password` | `Account/ForgotPasswordPage.razor` | `page` | anon |
 | `/account/reset-password` | `Account/ResetPasswordPage.razor` | `page` | anon |
 | `/account/verify-email` | `Account/VerifyEmailPage.razor` | `page` | anon |

@@ -354,9 +354,9 @@ section is the hero that ruling produces. `component-canon.md` §3a governs the 
 
 | Element | Class | Label (uk / neutral) | Destination |
 |---|---|---|---|
-| Primary, filled (§3a) | `.lp-btn .lp-btn-fill .lp-btn-lg` + trailing chevron | «Почати викладати» / "Start teaching" (`Home.HeroPrimary`) | `/account/sign-in?mode=register&intent=teach` |
+| Primary, filled (§3a) | `.lp-btn .lp-btn-fill .lp-btn-lg` + trailing chevron | «Почати викладати» / "Start teaching" (`Home.HeroPrimary`) | `/account/sign-in?intent=teach` |
 | Role entry, learn | `.lp-btn .lp-btn-glass .lp-btn-lg` | «Шукаю, у кого вчитися» / "I'm looking for a teacher" (`Home.RoleEntryLearn`) | `/practitioners?intent=learn` |
-| Role entry, host | `.lp-btn .lp-btn-glass .lp-btn-lg` | «Маю зал чи студію» / "I have a hall or a studio" (`Home.RoleEntryHost`) | `/account/sign-in?mode=register&intent=host` |
+| Role entry, host | `.lp-btn .lp-btn-glass .lp-btn-lg` | «Маю зал чи студію» / "I have a hall or a studio" (`Home.RoleEntryHost`) | `/account/sign-in?intent=host` |
 
 - **The label names the consequence**, not the product's noun. «Створити свою практику» asked a
   visitor to know what a «практика» is here; «Почати викладати» says what they will do, and
@@ -392,7 +392,7 @@ section is the hero that ruling produces. `component-canon.md` §3a governs the 
 - **The footer's «Створити свою практику» carries `intent=teach` (#6670).** #6672 left the footer
   alone, so its register link stayed the one door on the page with no intent, and the door it
   opened said nothing about a practice. Its label names the teacher's action, so it takes the
-  hero primary's destination (`/account/sign-in?mode=register&intent=teach`). No visual change.
+  hero primary's destination (`/account/sign-in?intent=teach`). No visual change.
   «Увійти» beside it is a sign-in, not a registration, and carries none.
 
 Keys removed with this change: `Home.LookingForTeacher`, `Home.BrowsePractitioners` (their only

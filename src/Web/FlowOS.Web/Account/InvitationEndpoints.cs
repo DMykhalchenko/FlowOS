@@ -87,7 +87,7 @@ internal static class InvitationEndpoints
     // The banner on the registration screen reads «{studio} запрошує вас приєднатися як {name}» — a teacher's name
     // rides the same `studio` parameter.
     internal static string RegisterUrl(string token, InvitationLanding landing)
-        => $"/account/sign-in?mode=register&invite={Uri.EscapeDataString(token)}"
+        => $"/account/sign-in?invite={Uri.EscapeDataString(token)}"
          + $"&invited={Uri.EscapeDataString(landing.InviteeName)}"
          + $"&studio={Uri.EscapeDataString(landing.InviterName)}";
 

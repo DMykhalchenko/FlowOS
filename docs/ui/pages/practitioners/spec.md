@@ -182,7 +182,7 @@ discipline), so the visitor is told which lever to pull rather than that "the fi
 **Clear filter** key stays (it now also clears `q`).
 
 **Supply-side epilogue carries the intent.** The link becomes
-`/account/sign-in?mode=register&intent=teach`. `intent` is the registration-door contract the epic's #6672
+`/account/sign-in?intent=teach`. `intent` is the registration-door contract the epic's #6672
 defines for every public CTA, and this page only *emits* it. #6673 made the door read it (see
 [`../account/sign-in/spec.md`](../account/sign-in/spec.md) → *Registration intent*). `source=practitioner-directory`
 was dropped in the same change: nothing ever read it, and `signup_complete` now carries `intent` in its place.
@@ -534,8 +534,8 @@ but it now **speaks to the supply side of the feed on screen**, and is **centred
 
 | Feed | Prompt | Key | Destination |
 |---|---|---|---|
-| **Викладачі** | `Directory.ForPractitioners.Prompt` — unchanged | `Directory.ForPractitioners.Action` — «Створити профіль» | `/account/sign-in?mode=register&intent=teach` |
-| **Навч. простори** | `Directory.ForSpaces.Prompt` — «Маєте навчальний простір? Каталог відкритий для нових просторів.» / *Run a learning space? The catalog is open to new spaces.* | `Directory.ForSpaces.Action` — «Відкрити простір» / *Open a space* | `/account/sign-in?mode=register&intent=host` |
+| **Викладачі** | `Directory.ForPractitioners.Prompt` — unchanged | `Directory.ForPractitioners.Action` — «Створити профіль» | `/account/sign-in?intent=teach` |
+| **Навч. простори** | `Directory.ForSpaces.Prompt` — «Маєте навчальний простір? Каталог відкритий для нових просторів.» / *Run a learning space? The catalog is open to new spaces.* | `Directory.ForSpaces.Action` — «Відкрити простір» / *Open a space* | `/account/sign-in?intent=host` |
 
 `intent=host` is the door's existing contract (#6673, [`../account/sign-in/spec.md`](../account/sign-in/spec.md) →
 *Registration intent*: «Відкриємо ваш простір»); this page only emits it, exactly as it emits `teach`. Weight
@@ -816,7 +816,7 @@ banner, not a sticky CTA, not a card, and not a new route.
 | Property | Value |
 |---|---|
 | Position | last child of `.pd-shell`, after the active feed |
-| Destination | `/account/sign-in?mode=register&intent=teach` under Викладачі, `…&intent=host` under Навч. простори (#6720; `intent` added #6675; `source` dropped #6673) |
+| Destination | `/account/sign-in?intent=teach` under Викладачі, `…&intent=host` under Навч. простори (#6720; `intent` added #6675; `source` dropped #6673) |
 | Weight | secondary key (`.pd-key`), never a filled primary |
 | Copy keys | `Directory.ForPractitioners.Prompt`, `Directory.ForPractitioners.Action`; `Directory.ForSpaces.Prompt`, `Directory.ForSpaces.Action` (#6720) |
 
@@ -849,7 +849,7 @@ the markup** so the funnel stays measurable if the markup moves. Two facts about
   `email`/`fullname`/`phone`/`invite`/`studio`, and a grep for `source|src|from|ref` returns nothing
   (controlled against `invite`, which the same pattern finds). This marker establishes the shape; a
   second funnel should follow it rather than invent a parallel one.
-- The link points at `/account/sign-in?mode=register`, **not** at `/account/register`, on purpose.
+- The link points at `/account/sign-in`, **not** at `/account/register`, on purpose.
   `RegisterPage` is a redirect that forwards a fixed allow-list of query parameters
   (`error`, `email`, `fullname`, `phone`, `invite`) and then `NavigateTo(..., replace: true)` — an
   unknown `source` would be **silently dropped before analytics ever saw it**, and the funnel would
@@ -858,7 +858,7 @@ the markup** so the funnel stays measurable if the markup moves. Two facts about
 
 **The strongest case AGAINST this change, stated rather than left to be discovered.** A route to
 registration already reaches this page: `LandingLayout` renders «Почати» as
-`<a class="lp-btn lp-btn-primary" href="/account/sign-in?mode=register">` in the public header, on
+`<a class="lp-btn lp-btn-primary" href="/account/sign-in">` in the public header, on
 every public page including this one (`LandingLayout.razor:39`, measured 2026-09-02). So #4966's
 phrasing — *"no route to creating a profile"* — is **not accurate**, and anyone re-reading this
 decision should know that before weighing it.
