@@ -33,6 +33,7 @@ public sealed class StudentFacingReadModelsCarryNoOtherPersonGuardTests
         [typeof(PublicPractitionerProfileDto)] =
         [
             "Id", "ActorId", "DisplayName", "Slug", "Disciplines", "GalleryRefs", "Bio", "SocialLinks", "City", "PracticeSinceYear", "FollowerCount", "Audiences",
+            "CoverFocusX", "CoverFocusY", // D52-G1, DEC-424: two numbers 0…1, where the practitioner's own cover is cropped; nothing of another person
         ],
         [typeof(SpaceDemandDto)] = ["SessionRequests", "DisciplineInterest"],
         [typeof(SessionRequestDemandRow)] = ["Day", "Hour", "Format", "People"],

@@ -35,6 +35,14 @@ internal static class SocialCardKey
         Append(canonical, model.PhotoRef?.Trim() ?? string.Empty);
         Append(canonical, model.Initials?.Trim().ToUpperInvariant() ?? string.Empty);
 
+        // Only a point somebody moved enters the key, so every card drawn before D52-G1 keeps the key it has.
+        if (model.FocusX != 0.5 || model.FocusY != 0.5)
+        {
+            Append(canonical, "|focus");
+            Append(canonical, model.FocusX.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture));
+            Append(canonical, model.FocusY.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture));
+        }
+
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToString()));
         return Convert.ToHexString(hash).ToLowerInvariant()[..HashLength];
     }

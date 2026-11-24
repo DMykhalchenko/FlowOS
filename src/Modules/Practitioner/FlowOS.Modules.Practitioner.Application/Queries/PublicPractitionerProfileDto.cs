@@ -30,7 +30,10 @@ public sealed record PublicPractitionerProfileDto(
     int? PracticeSinceYear = null,
     int FollowerCount = 0,
     // «Для кого» (D49-D6, #9311): catalogue keys of the audiences, as the teacher set them (only the neutral ones can be stored).
-    IReadOnlyList<string>? Audiences = null)
+    IReadOnlyList<string>? Audiences = null,
+    // D52-G1, DEC-424: the cover's point (0…1); the hero and the card crop around it. Trailing-and-defaulted: the centre.
+    double CoverFocusX = 0.5,
+    double CoverFocusY = 0.5)
 {
     // Whole years of practice as of `currentYear` (a same-year start is 0, which the head renders as a
     // fresh start rather than «0 років»); null when the practitioner never said.
@@ -51,5 +54,7 @@ public sealed record PublicPractitionerProfileDto(
         profile.SocialLinks.Select(l => new SocialLinkDto(l.Network.ToString(), l.Url)).ToList(),
         profile.Location?.City,
         profile.PracticeSince?.Year,
-        Audiences: profile.Audiences.ToList());
+        Audiences: profile.Audiences.ToList(),
+        CoverFocusX: profile.CoverFocusX,
+        CoverFocusY: profile.CoverFocusY);
 }
