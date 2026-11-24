@@ -116,9 +116,12 @@ public sealed partial class EmbedFrameAncestors : IEmbedFrameAncestors, IDisposa
 
         // The declared list decides: with no site declared the widget renders nowhere, and the developer
         // origins do not change that — they only join a list a studio has already opened.
-        return settings.Origins.Count == 0
-            ? Nobody
-            : new EmbedStudio([.. settings.Origins, .. _devAncestors], settings.ColourHex, settings.InkHex);
+        if (settings.Origins.Count == 0)
+            return Nobody;
+
+        // The loader's trigger and the frame's keys are one colour (D30-K2, #7516).
+        var (colour, ink) = WidgetColours.For(settings.ColourHex, settings.InkHex, tenant.Accent);
+        return new EmbedStudio([.. settings.Origins, .. _devAncestors], colour, ink);
     }
 
     public void Dispose() => _cache.Dispose();

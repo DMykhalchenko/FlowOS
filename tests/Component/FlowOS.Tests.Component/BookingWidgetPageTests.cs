@@ -203,6 +203,24 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
         Assert.Equal("Later hatha", cut.Find(".bw-class-name").TextContent);
     }
 
+    // D30-K3 / D30-W1 (#7516, board Widget) — the schedule says whose clock and what it holds, names the first two days, and has no queue key: a full class is not in the list at all.
+    [Fact]
+    public void TheSchedule_SaysTheStudiosCityAndThatOnlyFreeSeatsAreListed_AndNamesTodayAndTomorrow()
+    {
+        var cut = RenderPage(WidgetFirstStep.Discipline, classes:
+        [
+            Class("Hatha", 0, 20, Olena, "Olena"),
+            Class("Evening hatha", 1, 19, Olena, "Olena"),
+        ]);
+
+        Assert.Equal("Kyiv · only free seats", cut.Find(".bw-sub").TextContent.Trim());
+        var days = cut.FindAll(".bw-day small").Select(d => d.TextContent.Trim()).ToList();
+        Assert.Equal(["Today", "Tomorrow"], days.Take(2));
+        Assert.DoesNotContain("Today", days.Skip(2));
+        Assert.DoesNotContain("queue", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("У чергу", cut.Markup, StringComparison.Ordinal);
+    }
+
     // The read spills into a fifteenth calendar day; the strip has fourteen. A class there must not be
     // counted in a step's rows and then be impossible to choose.
     [Fact]

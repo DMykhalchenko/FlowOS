@@ -168,8 +168,9 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    width: 48px;
+    min-width: 48px;
     min-height: 56px;
+    padding: 0 8px;
     border: 0;
     border-radius: var(--r-md);
     background: var(--paper-1);
@@ -209,6 +210,13 @@
 .bw-day:disabled b {
     color: var(--sumi-3);
     font-weight: 400;
+}
+
+/* D30-K3 (#7516) — the schedule's line under the title: the studio's city and «лише вільні місця». */
+.bw-sub {
+    margin: 0 4px 4px;
+    font-size: 13px;
+    color: var(--sumi-2);
 }
 
 /* #7257 — whose clock the list is on, for a visitor on another one. */
