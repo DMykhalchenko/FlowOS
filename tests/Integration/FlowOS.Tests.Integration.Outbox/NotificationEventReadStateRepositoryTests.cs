@@ -56,6 +56,28 @@ public sealed class NotificationEventReadStateRepositoryTests : IClassFixture<Ou
         Assert.Equal(4, count);
     }
 
+    // D52-X30 (#11384): a message's row exists because it is the push to deliver, and the bell neither lists nor counts it — «Повідомлення» and the envelope are the entrance of messages.
+    [Theory]
+    [InlineData("conversations.message_received")]
+    [InlineData("conversations.team_mention")]
+    [InlineData("conversations.team_message")]
+    public async Task TheBell_NeitherListsNorCounts_TheRowOfAMessage_ButStillSeesAnEventOfTheSamePerson(string messageTemplate)
+    {
+        var actor = $"actor:{Guid.NewGuid()}";
+        var message = NotificationRequest.Create(
+            TenantId.Platform, NotificationChannel.WebPush, messageTemplate, actor, Guid.NewGuid().ToString(), channelConfigured: true, duplicateRequest: false);
+        var booking = Row(TenantId.New(), NotificationChannel.InApp, actor, "booking-1");
+        await SeedAsync(message, booking);
+
+        await using var db = Db();
+        var repository = new NotificationRepository(db);
+        var listed = await repository.GetByRecipientRefsAsync([actor], CancellationToken.None);
+        var count = await repository.GetUnreadCountByRecipientRefsAsync([actor], CancellationToken.None);
+
+        Assert.Equal([booking.Id], listed.Select(n => n.Id));
+        Assert.Equal(1, count);
+    }
+
     [Fact]
     public async Task MarkById_ReadsEveryUnreadCopyOfTheEvent_WithinTheReadersRefsOnly()
     {
