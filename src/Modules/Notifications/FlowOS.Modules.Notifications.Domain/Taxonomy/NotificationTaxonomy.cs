@@ -142,6 +142,8 @@ public static class NotificationTaxonomy
         // Operational (opt-out-able) and Normal — quiet hours may defer it, matching every other reminder
         // in this catalog; a person may reasonably mute this like any other useful-not-mandatory ping.
         ["booking.reminder.upcoming"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // D52-X25 / #11364 — the leader of the class is reminded once, by push, at the countdown; a key of its own so «Нагадування про початок» is a switch apart from the student's «Нагадування про заняття».
+        ["booking.reminder.leader"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #3145 — a class you took part in has closed; go confirm you were there and move trust (the
         // closing form, #3144). A prompt to reflect, not a receipt of your own action, so Operational

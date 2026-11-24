@@ -62,6 +62,7 @@ internal sealed class ParticipantReminderSweeper
     internal static readonly TimeSpan LeaderLeadTime = TimeSpan.FromMinutes(15);
     internal static readonly TimeSpan LeaderWindowWidth = TimeSpan.FromMinutes(15);
     internal const string StageLeader = "LEAD";
+    public const string LeaderTemplateKey = "booking.reminder.leader";
 
     // Wider than the sweep's own tick interval (ParticipantReminderOptions.PollInterval) so a slot starting
     // between two ticks is never skipped — the correlation-key dedup above is what makes the resulting
@@ -157,7 +158,7 @@ internal sealed class ParticipantReminderSweeper
                 ConfidentialClassNotice.Neutralise(slot, parameters);
 
                 if (await _push.RequestAsync(
-                        tenantId, TemplateKey, EventRelation.Leads, leader, $"{slot.Id.Value}:{StageLeader}", parameters, isRequeue: false, cancellationToken)
+                        tenantId, LeaderTemplateKey, EventRelation.Leads, leader, $"{slot.Id.Value}:{StageLeader}", parameters, isRequeue: false, cancellationToken)
                     .ConfigureAwait(false))
                     sent++;
             }

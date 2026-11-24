@@ -48,6 +48,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // dispatches it, same reason every entry here is: an unmapped key degrades silently to the
             // generic title.
             ["booking.reminder.upcoming"] = "Notifications.Type.BookingReminderUpcoming",
+            ["booking.reminder.leader"] = "Notifications.Type.BookingReminderLeader",
 
             // The studio-facing booking types. `booking.host_notified` was dispatched from #3645 but never
             // added here, so the one notification a host actually receives arrived in their own feed and

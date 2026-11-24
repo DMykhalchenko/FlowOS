@@ -943,6 +943,9 @@
   <data name="Notifications.Type.BookingReminderUpcoming" xml:space="preserve">
     <value>Upcoming class</value>
   </data>
+  <data name="Notifications.Type.BookingReminderLeader" xml:space="preserve">
+    <value>Start of your class</value>
+  </data>
   <data name="Notifications.Type.WaitlistPromoted" xml:space="preserve">
     <value>A seat freed up for you</value>
   </data>
@@ -1305,6 +1308,18 @@ TraceId: {TraceId}</value>
   </data>
   <data name="Email.booking.reminder.upcoming.Body.TemplatedWhere" xml:space="preserve">
     <value>"{ClassName}" starts {When}. Where: {Where}. See you there.</value>
+  </data>
+  <data name="Email.booking.reminder.leader.Subject" xml:space="preserve">
+    <value>Your class starts soon</value>
+  </data>
+  <data name="Email.booking.reminder.leader.Body" xml:space="preserve">
+    <value>A class you lead starts soon. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.booking.reminder.leader.Body.Templated" xml:space="preserve">
+    <value>You lead {ClassName}: it starts {When}.</value>
+  </data>
+  <data name="Email.booking.reminder.leader.Body.TemplatedWhere" xml:space="preserve">
+    <value>You lead "{ClassName}": it starts {When}. Where: {Where}.</value>
   </data>
   <data name="Email.booking.participant_cancelled.Subject" xml:space="preserve">
     <value>Your booking was cancelled</value>
@@ -5550,7 +5565,7 @@ Submitted: {SubmittedAt}</value>
     <value>Notifications</value>
   </data>
   <data name="Notifications.Types.Urgency" xml:space="preserve">
-    <value>FlowOS decides the urgency: urgent goes to the phone, the rest to FlowOS and the daily digest. Here a type can only be switched off.</value>
+    <value>FlowOS decides the urgency: urgent goes to the phone, the rest to FlowOS and the daily digest. A type that is switched off does not reach the phone; a cancelled class and a payment debt then come by Telegram or e-mail.</value>
   </data>
   <data name="Notifications.Types.Mandatory" xml:space="preserve">
     <value>mandatory</value>
@@ -5572,5 +5587,83 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Actual.Actions.RefundUnconfirmed" xml:space="preserve">
     <value>refund not confirmed</value>
+  </data>
+  <data name="Notifications.Push.Group.Learn" xml:space="preserve">
+    <value>I attend</value>
+  </data>
+  <data name="Notifications.Push.Group.Lead" xml:space="preserve">
+    <value>I lead</value>
+  </data>
+  <data name="Notifications.Push.Group.Space" xml:space="preserve">
+    <value>My space</value>
+  </data>
+  <data name="Notifications.Push.Group.Conversations" xml:space="preserve">
+    <value>Conversations</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.reminder" xml:space="preserve">
+    <value>Class reminder</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.reminder.Detail" xml:space="preserve">
+    <value>by your countdown · 15 min</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.changes" xml:space="preserve">
+    <value>Class changes</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.changes.Detail" xml:space="preserve">
+    <value>time, online, leader, terms</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.cancellation" xml:space="preserve">
+    <value>Cancellation</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.cancellation.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.Row.learn.payment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.payment.Detail" xml:space="preserve">
+    <value>reminder and unfinished payment</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.reminder" xml:space="preserve">
+    <value>Class start reminder</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.reminder.Detail" xml:space="preserve">
+    <value>by your countdown · 15 min</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.bookings" xml:space="preserve">
+    <value>New bookings</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.bookings.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.Row.lead.roster" xml:space="preserve">
+    <value>Class roster</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.roster.Detail" xml:space="preserve">
+    <value>cancellations, changes after closing</value>
+  </data>
+  <data name="Notifications.Push.Row.space.bookingsPayments" xml:space="preserve">
+    <value>Bookings and payments</value>
+  </data>
+  <data name="Notifications.Push.Row.space.bookingsPayments.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.Row.space.refunds" xml:space="preserve">
+    <value>Refunds and overpayments</value>
+  </data>
+  <data name="Notifications.Push.Row.space.refunds.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.Row.messages.new" xml:space="preserve">
+    <value>New messages</value>
+  </data>
+  <data name="Notifications.Push.Row.messages.new.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.HowWasIt" xml:space="preserve">
+    <value>«How did it go?»</value>
+  </data>
+  <data name="Notifications.Push.HowWasIt.Detail" xml:space="preserve">
+    <value>only in FlowOS and in the digest</value>
   </data>
 </root>

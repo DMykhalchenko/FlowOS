@@ -25,17 +25,19 @@ public sealed class PushEventCatalogTests
     }
 
     [Fact]
-    public void TheReminder_GoesToStudentAndLeader_NotToAHostWithoutLeads()
+    public void TheStudentsReminderAndTheLeadersReminder_AreTwoKeys_AndAHostWithoutLeadsGetsNone()
     {
         Assert.True(PushEventCatalog.ReceivesPush("booking.reminder.upcoming", EventRelation.Attends));
-        Assert.True(PushEventCatalog.ReceivesPush("booking.reminder.upcoming", EventRelation.Leads));
-        Assert.False(PushEventCatalog.ReceivesPush("booking.reminder.upcoming", EventRelation.Hosts));
+        Assert.False(PushEventCatalog.ReceivesPush("booking.reminder.upcoming", EventRelation.Leads));
+        Assert.True(PushEventCatalog.ReceivesPush("booking.reminder.leader", EventRelation.Leads));
+        Assert.False(PushEventCatalog.ReceivesPush("booking.reminder.leader", EventRelation.Attends));
+        Assert.False(PushEventCatalog.ReceivesPush("booking.reminder.leader", EventRelation.Hosts));
     }
 
     [Fact]
     public void TheLeaderReminderIsNow_TheStudentOneIsDeadline()
     {
-        Assert.Equal(UrgencyClass.Now, PushEventCatalog.Urgency("booking.reminder.upcoming", EventRelation.Leads, Now, Now.AddMinutes(15)));
+        Assert.Equal(UrgencyClass.Now, PushEventCatalog.Urgency("booking.reminder.leader", EventRelation.Leads, Now, Now.AddMinutes(15)));
         Assert.Equal(UrgencyClass.Deadline, PushEventCatalog.Urgency("booking.reminder.upcoming", EventRelation.Attends, Now, Now.AddHours(2)));
     }
 
@@ -105,5 +107,51 @@ public sealed class PushEventCatalogTests
     {
         foreach (var key in PushEventCatalog.PushedKeys)
             Assert.True(NotificationTaxonomy.IsRegistered(key), key);
+    }
+}
+
+// The page of switches (#11364 layer 6) must be able to mute everything the product pushes, and name nothing it does not push.
+public sealed class PushSettingsCatalogTests
+{
+    [Fact]
+    public void EveryPushedKey_StandsUnderSomeRow_SoItCanBeSwitchedOff()
+    {
+        var covered = PushSettingsCatalog.Rows.SelectMany(r => r.TemplateKeys).ToHashSet(StringComparer.Ordinal);
+
+        Assert.Empty(PushEventCatalog.PushedKeys.Where(k => !covered.Contains(k)));
+    }
+
+    [Fact]
+    public void EveryRowKey_IsPushedOrIsAConversationKey()
+    {
+        var unknown = PushSettingsCatalog.Rows.Where(r => r.Group != PushSettingsGroup.Conversations)
+            .SelectMany(r => r.TemplateKeys).Where(k => !PushEventCatalog.IsPushed(k));
+
+        Assert.Empty(unknown);
+    }
+
+    [Fact]
+    public void RowIds_AreUnique_AndEveryRowHasKeys()
+    {
+        Assert.Equal(PushSettingsCatalog.Rows.Count, PushSettingsCatalog.Rows.Select(r => r.Id).Distinct().Count());
+        Assert.All(PushSettingsCatalog.Rows, r => Assert.NotEmpty(r.TemplateKeys));
+    }
+
+    [Fact]
+    public void TheLeadersReminder_IsItsOwnKey_ApartFromTheStudents()
+    {
+        var student = PushSettingsCatalog.Rows.Single(r => r.Id == "learn.reminder");
+        var leader = PushSettingsCatalog.Rows.Single(r => r.Id == "lead.reminder");
+
+        Assert.Empty(student.TemplateKeys.Intersect(leader.TemplateKeys));
+    }
+
+    [Fact]
+    public void ARosterNoticeToTheParticipant_IsSwitchedByTheChangesRow()
+    {
+        var changes = PushSettingsCatalog.Rows.Single(r => r.Id == "learn.changes");
+
+        Assert.Contains("attendance.participant_added_after_close", changes.TemplateKeys);
+        Assert.Contains("attendance.participant_removed_after_close", changes.TemplateKeys);
     }
 }

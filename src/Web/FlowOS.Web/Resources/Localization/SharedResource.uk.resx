@@ -943,6 +943,9 @@
   <data name="Notifications.Type.BookingReminderUpcoming" xml:space="preserve">
     <value>Найближче заняття</value>
   </data>
+  <data name="Notifications.Type.BookingReminderLeader" xml:space="preserve">
+    <value>Початок вашого заняття</value>
+  </data>
   <data name="Notifications.Type.WaitlistPromoted" xml:space="preserve">
     <value>Для вас звільнилося місце</value>
   </data>
@@ -1301,6 +1304,18 @@ TraceId: {TraceId}</value>
   </data>
   <data name="Email.booking.reminder.upcoming.Body.TemplatedWhere" xml:space="preserve">
     <value>«{ClassName}» починається {When}. Де: {Where}. До зустрічі.</value>
+  </data>
+  <data name="Email.booking.reminder.leader.Subject" xml:space="preserve">
+    <value>Скоро початок вашого заняття</value>
+  </data>
+  <data name="Email.booking.reminder.leader.Body" xml:space="preserve">
+    <value>Скоро заняття, яке ви ведете. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.reminder.leader.Body.Templated" xml:space="preserve">
+    <value>Ви ведете «{ClassName}»: початок {When}.</value>
+  </data>
+  <data name="Email.booking.reminder.leader.Body.TemplatedWhere" xml:space="preserve">
+    <value>Ви ведете «{ClassName}»: початок {When}. Де: {Where}.</value>
   </data>
   <data name="Email.booking.participant_cancelled.Subject" xml:space="preserve">
     <value>Ваш запис скасовано</value>
@@ -5523,7 +5538,7 @@ Email: {Email}
     <value>Сповіщення</value>
   </data>
   <data name="Notifications.Types.Urgency" xml:space="preserve">
-    <value>Терміновість визначає FlowOS: термінове — на телефон, решта — у FlowOS і в підсумку дня. Тут можна лише вимкнути тип.</value>
+    <value>Терміновість визначає FlowOS: термінове — на телефон, решта — у FlowOS і в підсумку дня. Вимкнений тип не приходить на телефон; скасування заняття й борг з оплати тоді прийдуть у Telegram або на пошту.</value>
   </data>
   <data name="Notifications.Types.Mandatory" xml:space="preserve">
     <value>обовʼязкове</value>
@@ -5545,5 +5560,83 @@ Email: {Email}
   </data>
   <data name="Actual.Actions.RefundUnconfirmed" xml:space="preserve">
     <value>повернення не підтверджено</value>
+  </data>
+  <data name="Notifications.Push.Group.Learn" xml:space="preserve">
+    <value>Я вчуся</value>
+  </data>
+  <data name="Notifications.Push.Group.Lead" xml:space="preserve">
+    <value>Я веду</value>
+  </data>
+  <data name="Notifications.Push.Group.Space" xml:space="preserve">
+    <value>Мій простір</value>
+  </data>
+  <data name="Notifications.Push.Group.Conversations" xml:space="preserve">
+    <value>Розмови</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.reminder" xml:space="preserve">
+    <value>Нагадування про заняття</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.reminder.Detail" xml:space="preserve">
+    <value>за вашим відліком · 15 хв</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.changes" xml:space="preserve">
+    <value>Зміни заняття</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.changes.Detail" xml:space="preserve">
+    <value>час, онлайн, ведучий, умови</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.cancellation" xml:space="preserve">
+    <value>Скасування</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.cancellation.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.Row.learn.payment" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="Notifications.Push.Row.learn.payment.Detail" xml:space="preserve">
+    <value>нагадування й незавершена оплата</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.reminder" xml:space="preserve">
+    <value>Нагадування про початок</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.reminder.Detail" xml:space="preserve">
+    <value>за вашим відліком · 15 хв</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.bookings" xml:space="preserve">
+    <value>Нові записи</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.bookings.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.Row.lead.roster" xml:space="preserve">
+    <value>Склад групи</value>
+  </data>
+  <data name="Notifications.Push.Row.lead.roster.Detail" xml:space="preserve">
+    <value>скасування, зміни після закриття</value>
+  </data>
+  <data name="Notifications.Push.Row.space.bookingsPayments" xml:space="preserve">
+    <value>Записи й оплати</value>
+  </data>
+  <data name="Notifications.Push.Row.space.bookingsPayments.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.Row.space.refunds" xml:space="preserve">
+    <value>Повернення й переплати</value>
+  </data>
+  <data name="Notifications.Push.Row.space.refunds.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.Row.messages.new" xml:space="preserve">
+    <value>Нові повідомлення</value>
+  </data>
+  <data name="Notifications.Push.Row.messages.new.Detail" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="Notifications.Push.HowWasIt" xml:space="preserve">
+    <value>«Як пройшло?»</value>
+  </data>
+  <data name="Notifications.Push.HowWasIt.Detail" xml:space="preserve">
+    <value>лише в FlowOS і в підсумку</value>
   </data>
 </root>

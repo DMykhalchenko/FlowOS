@@ -107,6 +107,7 @@ internal static class EmailLetterMoodMap
         // #5623 — a class you're booked on is coming up; the letter's whole point is its CTA back to the
         // class. ВІКНО, same as the class-closed and waitlist-promoted reminders above.
         ["booking.reminder.upcoming"] = EmailLetterMood.Window,
+        ["booking.reminder.leader"] = EmailLetterMood.Window,
 
         // 5 · ЧЕРГА — a duty with a clock someone else set.
         [PrivacyNotificationTemplateKeys.ExportRequested] = EmailLetterMood.Queue,
@@ -167,6 +168,7 @@ internal static class EmailLetterMoodMap
         ["booking.confirmed"] = [new("ClassName"), new("When"), new("Where")],
         ["booking.participant_cancelled"] = [new("ClassName"), new("When"), new("Where")],
         ["booking.reminder.upcoming"] = [new("ClassName"), new("When")],
+        ["booking.reminder.leader"] = [new("ClassName"), new("When")],
         ["booking.class_moved_online"] = [new("ClassName"), new("When")],
         ["booking.class_moved_pending"] = [new("ClassName"), new("When")],
         ["booking.class_new_time"] = [new("ClassName"), new("When")],
