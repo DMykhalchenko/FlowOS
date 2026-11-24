@@ -10,6 +10,7 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.SEO
+@using FlowOS.Web.SEO.SocialCards
 @using System.Globalization
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -73,8 +74,11 @@
            is none, so a profile shares as a card rather than as a bare line. The ORDER is the point: a
            real person shares as themselves, and the default is what a missing photo falls back to, not
            what every profile shows. *@
-        <meta property="og:image" content="@(AvatarUrl ?? SocialImage.Default(PublicSite.BaseUri(Nav.BaseUri)))" />
-        <meta name="twitter:image" content="@(AvatarUrl ?? SocialImage.Default(PublicSite.BaseUri(Nav.BaseUri)))" />
+        @* #7545 (D52-X20) — the instructor's link card, in place of the bare photo: the photo or the initials, the name, the directions and the city, drawn on its first request and named by the hash of
+           what it shows. Same builder as the endpoint's source, so the URL printed here is the one the endpoint accepts. *@
+        var cardUrl = SocialImage.Absolute(PublicSite.BaseUri(Nav.BaseUri), SocialCardKey.Path(SocialCardKind.Instructor, Slug, SocialCardBuilders.Instructor(Profile, _avatarRef)));
+        <meta property="og:image" content="@cardUrl" />
+        <meta name="twitter:image" content="@cardUrl" />
         <link rel="canonical" href="@url" />
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.ProfilePage(new JsonLdSchemas.PersonFacts(
             Profile.DisplayName, url, AvatarUrl, Profile.Bio,

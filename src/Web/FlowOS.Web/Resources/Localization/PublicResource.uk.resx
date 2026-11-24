@@ -3950,6 +3950,18 @@
   <data name="Legal.Changed.Title" xml:space="preserve">
     <value>Нове у версії {0}</value>
   </data>
+  <data name="SocialCard.Eyebrow.space" xml:space="preserve">
+    <value>Простір</value>
+  </data>
+  <data name="SocialCard.Eyebrow.instructor" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="SocialCard.Eyebrow.event" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="SocialCard.Free" xml:space="preserve">
+    <value>Безкоштовно</value>
+  </data>
   <data name="Legal.Loading" xml:space="preserve">
     <value>Завантаження документа…</value>
   </data>
