@@ -37,3 +37,14 @@
 *.dll binary
 *.exe binary
 *.snk binary
+
+# flowos-ops#3129: the design chat's decision log is append-only — every branch adds its row at the END of the table. Five docs
+# branches did that on 2026-11-24, and after the first merge each of the others conflicted on the same last line and had to be
+# bundled by hand (#11404). `merge=union` keeps both sides' added lines instead of marking a conflict.
+#
+# Measured in a scratch repo, two branches each appending one row: without the attribute `git merge` stops with a conflict on
+# the file; with it, both rows are kept and no marker is written. LIMITS: (1) the attribute is read from the tree being merged
+# INTO, so it only helps once it is on main and the branch has merged main; (2) it is git's own merge — GitHub's server-side
+# mergeability check was not measured here and is not known to honour it; (3) two branches that EDIT THE SAME ROW would both
+# survive, side by side — union is for append-only files, so `board-index.md`, whose rows are edited in place, is deliberately NOT listed.
+docs/ui/redesign/decisions-D52-owner-chat.md merge=union

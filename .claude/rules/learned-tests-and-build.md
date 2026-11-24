@@ -14,6 +14,11 @@ Scoped to tests, projects and migrations on purpose: loaded when a matching file
 
 ## Entries
 
+### Two integration tests on the shared `OutboxFixture` database collide on a profile's slug; a new member on a public read model needs two review lists
+- **Symptom:** `PractitionerGalleryOrderPersistenceTests` red with `23505 ix_practitioner_profiles_slug` the moment a second test in the class created `PractitionerProfile.Create(actorId, "Olena")` (#11406); and after `CoverFocusX/Y` went onto `PublicPractitionerProfileDto` and `SocialCardModel`, Architecture `AStudentFacingReadModel_HasExactlyTheMembersItWasReviewedWith` and Component `TheModel_HasNoMemberForAStudent` failed, with a green build.
+- **Cause / check:** the slug comes from the display name and the fixture's database is shared by the class: give a new test `$"Focus {Guid.NewGuid():N}"`. A member added to a public DTO or the card model must also be added, with its reason, to the `Allowed` list of `StudentFacingReadModelsCarryNoOtherPersonGuardTests` and the member array of `SocialCardRendererTests`; run the WHOLE Architecture and Component projects, not a filter.
+- 2026-11-25 · Brushka
+
 ### A GitHub Actions job summary is not in the run log — read it from the run page
 - **Symptom:** «0 files scanned» in a job summary was not found by eight `gh run view --log` greps; the repo had no such string.
 - **Cause / check:** what a step appends to `$GITHUB_STEP_SUMMARY` (the «Step timings» table of `scripts/tooling/step-timing.ps1`) is rendered on the run page, not on stdout. Open `https://github.com/<owner>/<repo>/actions/runs/<id>` and read the page text (#11311).
