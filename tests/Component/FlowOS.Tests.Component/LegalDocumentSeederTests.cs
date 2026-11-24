@@ -65,7 +65,7 @@ public sealed class LegalDocumentSeederTests
         var repo = new FakeRepository();
         await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body one"));
 
-        await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body two — amended"));
+        await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body two — amended"), readChangeSummary: Summaries("Що змінилося у версії 2"));
 
         var privacy = repo.Documents.Where(d => d.Kind == LegalDocumentKind.PrivacyPolicy).ToList();
         Assert.Equal(2, privacy.Count);
@@ -78,6 +78,93 @@ public sealed class LegalDocumentSeederTests
         var current = Assert.Single(privacy, d => d.Version.Value == 2);
         Assert.Equal(LegalDocumentStatus.Published, current.Status);
         Assert.Equal("Body two — amended", current.FindTranslation(LocaleCode.Create("uk"))!.Body.Markdown);
+    }
+
+    private static Func<string, string?> Summaries(string text) => _ => text;
+
+    // #11337 — a version that follows another carries its «Що змінилося» in every locale (D32-K-L2): the seeder passes previousVersionExists and takes the summaries from the files next to the text.
+    [Fact]
+    public async Task ABumpCarriesItsSummaryInEveryLocale()
+    {
+        var repo = new FakeRepository();
+        await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body one"));
+
+        await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body two"), readChangeSummary: file => "Summary of " + file);
+
+        var current = Assert.Single(repo.Documents, d => d.Kind == LegalDocumentKind.PrivacyPolicy && d.Version.Value == 2);
+        Assert.Equal("Summary of privacy-policy.uk.v2.changes.md", current.FindTranslation(LocaleCode.Create("uk"))!.ChangeSummary);
+        Assert.Equal("Summary of privacy-policy.en.v2.changes.md", current.FindTranslation(LocaleCode.Create("en"))!.ChangeSummary);
+        Assert.All(repo.Documents.Where(d => d.Version.Value == 2), d => Assert.All(d.Translations, t => Assert.NotNull(t.ChangeSummary)));
+    }
+
+    // The first version has nothing to say it changed.
+    [Fact]
+    public async Task TheFirstVersionNeedsNoSummary()
+    {
+        var repo = new FakeRepository();
+
+        await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body one"), readChangeSummary: _ => null);
+
+        Assert.All(repo.Documents, d => Assert.Equal(LegalDocumentStatus.Published, d.Status));
+        Assert.All(repo.Documents.SelectMany(d => d.Translations), t => Assert.Null(t.ChangeSummary));
+    }
+
+    // Refused, not published blank: the current version stays in force, no draft of the next one is left, and nothing is superseded.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public async Task ABumpWithNoSummaryIsRefused_AndTheCurrentVersionStaysInForce(string? summary)
+    {
+        var repo = new FakeRepository();
+        await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body one"));
+
+        await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body two"), readChangeSummary: _ => summary);
+
+        Assert.Equal(4, repo.Documents.Count);
+        Assert.All(repo.Documents, d => Assert.Equal(1, d.Version.Value));
+        Assert.All(repo.Documents, d => Assert.Equal(LegalDocumentStatus.Published, d.Status));
+        Assert.All(repo.Documents, d => Assert.Equal("Body one", d.FindTranslation(LocaleCode.Create("uk"))!.Body.Markdown));
+    }
+
+    [Fact]
+    public async Task ABumpWithASummaryInOnlyOneLocaleIsRefused()
+    {
+        var repo = new FakeRepository();
+        await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body one"));
+
+        await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body two"), readChangeSummary: file => file.Contains(".uk.") ? "Тільки українською" : null);
+
+        Assert.All(repo.Documents, d => Assert.Equal(1, d.Version.Value));
+        Assert.All(repo.Documents, d => Assert.Equal(LegalDocumentStatus.Published, d.Status));
+    }
+
+    // A summary longer than a plate holds is refused whole rather than cut — a cut sentence on a legal page says something else.
+    [Fact]
+    public async Task ABumpWithATooLongSummaryIsRefused()
+    {
+        var repo = new FakeRepository();
+        await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body one"));
+
+        await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body two"), readChangeSummary: _ => new string('x', LegalDocumentTranslation.ChangeSummaryMaxLength + 1));
+
+        Assert.All(repo.Documents, d => Assert.Equal(1, d.Version.Value));
+        Assert.All(repo.Documents, d => Assert.Equal(LegalDocumentStatus.Published, d.Status));
+    }
+
+    // The summary file is named by the version it describes, so the one written for v2 is not read for v3.
+    [Fact]
+    public async Task ASummaryIsLookedUpByTheVersionItDescribes()
+    {
+        var repo = new FakeRepository();
+        await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body one"));
+        var asked = new List<string>();
+
+        await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body two"), readChangeSummary: file => { asked.Add(file); return "x"; });
+        await LegalDocumentSeeder.SeedAsync(Services(repo), Reader("Body three"), readChangeSummary: file => { asked.Add(file); return "y"; });
+
+        Assert.Contains("terms-of-service.en.v2.changes.md", asked);
+        Assert.Contains("terms-of-service.en.v3.changes.md", asked);
+        Assert.Contains(repo.Documents, d => d.Kind == LegalDocumentKind.PrivacyPolicy && d.Version.Value == 3 && d.Status == LegalDocumentStatus.Published);
     }
 
     // #4872 — the shipped templates carry no name or tax ID as literal text; the default reader (no

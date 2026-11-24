@@ -25,6 +25,11 @@ namespace FlowOS.Web.Legal;
 /// changed document supersedes the old version and publishes the next one — which is exactly the
 /// versioning path the aggregate models, and the reason the version is an ordered number.</para>
 ///
+/// <para><b>A later version ships with its «Що змінилося», or does not ship (#11337).</b> The aggregate requires a summary in every translation of a version that follows another
+/// (D32-K-L2); the seeder says so by passing <c>previousVersionExists</c> and takes the summaries from the files next to the text — <c>&lt;resource&gt;.&lt;locale&gt;.v&lt;N&gt;.changes.md</c>,
+/// named by the VERSION they describe, so a summary written for v2 can never be reused for v3. When any is missing the bump is refused: the current version stays in force and the error is
+/// logged, which is the same degradation as every other failure here.</para>
+///
 /// <para><b>It can never take down a boot.</b> Every failure here — a missing file, a clock skew, two
 /// replicas racing, a schema that has not been migrated yet — degrades to the page's own "not available
 /// yet" state, which is already implemented. Throwing instead would turn a missing legal document into
@@ -52,6 +57,10 @@ public static class LegalDocumentSeeder
             [("uk", "Політика повернення коштів"), ("en", "Refund Policy")]),
     ];
 
+    /// <param name="readChangeSummary">
+    /// Seam for tests only — reads the summary file of one translation of one version (<c>&lt;resource&gt;.&lt;locale&gt;.v&lt;N&gt;.changes.md</c>); null when there is none. Defaults to the shipped
+    /// files next to the text.
+    /// </param>
     /// <param name="readDocument">
     /// Seam for tests only — reads one document by file name. Defaults to the shipped Markdown with
     /// the owner's requisites substituted in from <see cref="PricingCatalogueOptions.Merchant"/> — the
@@ -59,7 +68,7 @@ public static class LegalDocumentSeeder
     /// every deployment reads the identical template and fills in its own requisites.
     /// </param>
     public static async Task SeedAsync(
-        IServiceProvider services, Func<string, string>? readDocument = null, CancellationToken ct = default)
+        IServiceProvider services, Func<string, string>? readDocument = null, Func<string, string?>? readChangeSummary = null, CancellationToken ct = default)
     {
         var logger = services.GetService<ILoggerFactory>()?.CreateLogger(typeof(LegalDocumentSeeder));
 
@@ -68,7 +77,7 @@ public static class LegalDocumentSeeder
 
         try
         {
-            await ReconcileAsync(services, readDocument ?? (fileName => ReadDocument(fileName, merchant)), ct)
+            await ReconcileAsync(services, readDocument ?? (fileName => ReadDocument(fileName, merchant)), readChangeSummary ?? ReadChangeSummary, logger, ct)
                 .ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -80,7 +89,7 @@ public static class LegalDocumentSeeder
     }
 
     private static async Task ReconcileAsync(
-        IServiceProvider services, Func<string, string> readDocument, CancellationToken ct)
+        IServiceProvider services, Func<string, string> readDocument, Func<string, string?> readChangeSummary, ILogger? logger, CancellationToken ct)
     {
         var repository = services.GetRequiredService<ILegalDocumentRepository>();
         var now = DateTimeOffset.UtcNow;
@@ -94,14 +103,8 @@ public static class LegalDocumentSeeder
 
             var current = await repository.FindPublishedAsync(kind, ct).ConfigureAwait(false);
 
-            if (current is not null)
-            {
-                if (Matches(current, translations))
-                    continue;
-
-                current.Supersede(now);
-                changed = true;
-            }
+            if (current is not null && Matches(current, translations))
+                continue;
 
             var version = current is null ? DocumentVersion.Initial : current.Version.Next();
 
@@ -109,17 +112,58 @@ public static class LegalDocumentSeeder
             if (await repository.FindAsync(kind, version, ct).ConfigureAwait(false) is not null)
                 continue;
 
+            // A version that follows another carries its «Що змінилося» in every translation (D32-K-L2, #11337): refused here, before the current version is touched, when one is missing.
+            var summaries = current is null ? null : ChangeSummaries(resource, titles, version, readChangeSummary);
+            if (current is not null && summaries is null)
+            {
+                logger?.LogError(
+                    "Legal document {Resource} changed and its version {Version} has no «Що змінилося» for every locale ({Files}); it was NOT published and the current version stays in force.",
+                    resource, version.Value, string.Join(", ", titles.Select(t => SummaryFileName(resource, t.Locale, version))));
+                continue;
+            }
+
+            if (current is not null)
+            {
+                current.Supersede(now);
+                changed = true;
+            }
+
             var document = LegalDocument.Draft(kind, version, now);
             foreach (var (locale, title, body) in translations)
-                document.SetTranslation(locale, title, body, now);
+                document.SetTranslation(locale, title, body, now, summaries?[locale.Value]);
 
-            document.Publish(EffectiveFrom(current, now), now);
+            document.Publish(EffectiveFrom(current, now), now, previousVersionExists: current is not null);
             await repository.AddAsync(document, ct).ConfigureAwait(false);
             changed = true;
         }
 
         if (changed)
             await repository.SaveChangesAsync(ct).ConfigureAwait(false);
+    }
+
+    // The summary of every locale of a version, or null when any is missing, blank or longer than a plate holds (the aggregate refuses a cut one rather than cutting it).
+    private static Dictionary<string, string>? ChangeSummaries(
+        string resource, (string Locale, string Title)[] titles, DocumentVersion version, Func<string, string?> readChangeSummary)
+    {
+        var summaries = new Dictionary<string, string>();
+        foreach (var (locale, _) in titles)
+        {
+            var text = readChangeSummary(SummaryFileName(resource, locale, version))?.Trim();
+            if (string.IsNullOrEmpty(text) || text.Length > LegalDocumentTranslation.ChangeSummaryMaxLength)
+                return null;
+
+            summaries[locale] = text;
+        }
+
+        return summaries;
+    }
+
+    private static string SummaryFileName(string resource, string locale, DocumentVersion version) => $"{resource}.{locale}.v{version.Value}.changes.md";
+
+    private static string? ReadChangeSummary(string fileName)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Legal", fileName);
+        return File.Exists(path) ? File.ReadAllText(path) : null;
     }
 
     // v1 carries the pinned date; a later version takes effect when it is published. Both are clamped

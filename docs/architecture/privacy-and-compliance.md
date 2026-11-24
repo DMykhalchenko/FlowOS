@@ -268,6 +268,12 @@ other two are not, and the ruling accepts that pairing for now on the explicit u
    > updated in the same change. The seeder reconciles — editing `src/Web/FlowOS.Web/Legal/*.md`
    > supersedes the current version and publishes the next one — so there is a working path to amend
    > it, which is what makes "update the policy too" a real instruction rather than a wish.
+   >
+   > **A later version ships with its «Що змінилося» (#11337).** Next to the changed text, add
+   > `src/Web/FlowOS.Web/Legal/<resource>.<locale>.v<N>.changes.md` for **every** locale of the document
+   > (`N` = the number of the version that will be published, the current one plus one; at most 2000
+   > characters). Without them the seeder refuses the bump, logs the missing files and leaves the current
+   > version in force; a file written for v2 is never read for v3.
 
    The original wording is kept below because it names the failure mode precisely: *"this entry is not
    a summary of published copy — it is where the obligation waits until there is copy to put it in, and
