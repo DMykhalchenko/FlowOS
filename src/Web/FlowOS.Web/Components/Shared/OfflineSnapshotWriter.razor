@@ -1,0 +1,47 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* ADR-0031 / #11319 — draws nothing. On every live load of the schedule it asks the device side whether the person switched «Зберігати розклад на цьому
+   пристрої» on and, only then, replaces the snapshot with the person's own upcoming bookings. A different actor or another scope first removes what a
+   previous one left. Best-effort: a failure here must never reach the screen it sits on. *@
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Account
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Offline
+@inject IOfflineSnapshotStore Snapshot
+@inject IStudentBookingClient Bookings
+@inject IReleaseFlagGate ReleaseGate
+@inject TimeProvider Clock
+@inject ILogger<OfflineSnapshotWriter> Logger
+
+@code {
+    private string? _written;
+
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+
+    // The active facet and space of the screen; a change of either removes the snapshot written for the previous one.
+    [Parameter] public string Scope { get; set; } = string.Empty;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var key = $"{ActorId:D}|{Scope}";
+        if (_written == key || !ReleaseGate.IsEnabled(ReleaseFlags.PwaOfflineSnapshot))
+            return;
+        _written = key;
+
+        try
+        {
+            await Snapshot.SyncAsync(ActorId, Scope);
+            if (!await Snapshot.IsEnabledAsync(ActorId))
+                return;
+
+            var now = Clock.GetUtcNow();
+            var rows = await Bookings.GetUpcomingBookingsAsync(new PlatformActorId(ActorId), CancellationToken.None);
+            var entries = rows.Select(b => OfflineSnapshotEntry.From(b, now)).OfType<OfflineSnapshotEntry>().ToList();
+            await Snapshot.WriteAsync(ActorId, Scope, entries, now + SessionLifetime.Duration);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The offline snapshot could not be refreshed; the screen is unaffected.");
+        }
+    }
+}
