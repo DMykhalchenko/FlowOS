@@ -1104,6 +1104,9 @@
   <data name="Booking.Error.PhoneNotConfirmed" xml:space="preserve">
     <value>Підтвердьте свій номер телефону, перш ніж записуватися.</value>
   </data>
+  <data name="Booking.Error.LinkedElsewhere" xml:space="preserve">
+    <value>Цей контакт уже пов’язаний з іншим акаунтом. Увійдіть у той акаунт або запишіться з іншою поштою чи номером телефону.</value>
+  </data>
   <data name="Booking.Guest.Phone" xml:space="preserve">
     <value>Номер телефону</value>
   </data>

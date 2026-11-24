@@ -1488,6 +1488,10 @@ else
         "booking.class_already_started" => Localizer["Booking.Error.ClassAlreadyStarted"],
         "booking.email_not_confirmed" => Localizer["Booking.Error.EmailNotConfirmed"],
         "booking.phone_not_confirmed" => Localizer["Booking.Error.PhoneNotConfirmed"],
+        // #11379 — the booker's email or phone matches a studio client already linked to ANOTHER account
+        // (ResolveOrCreateLinkedClientHandler → Client.Link). Unmapped, it read as a system fault and the
+        // person could not book at all with nothing saying why; SignInPage says the same for an invitation.
+        "crm.client_already_linked_to_different_actor" => Localizer["Booking.Error.LinkedElsewhere"],
         // #7012 — the fifth sibling of the #6987 set, and the recurrence the page spec predicted (docs/ui
         // .../book/[SlotId]/spec.md): the tenant launch gate, now re-checked at submit (ConfirmAsync and
         // the guest confirm), refuses a host who re-closed booking mid-checkout. Unmapped it read as the
