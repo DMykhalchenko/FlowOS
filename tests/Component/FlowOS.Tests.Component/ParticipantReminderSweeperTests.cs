@@ -95,10 +95,25 @@ public sealed class ParticipantReminderSweeperTests
         Assert.Equal($"{slot.Id.Value}:{ParticipantReminderSweeper.StageLeader}", only.CorrelationKey);
     }
 
+    // A tick that runs late must not skip a class that falls between two windows: two sweeps 17 minutes apart, the class 31 minutes after the first.
+    [Fact]
+    public async Task ALateTick_DoesNotSkipTheLeadersClass_AndItIsPushedOnce()
+    {
+        var tenantId = TenantId.New();
+        var (slot, leader, leaderActor, booking, student) = ALeadersClass(tenantId, Now.AddMinutes(31));
+        var h = new Harness([slot], [booking], [student], instructor: leader, deviceOwner: leaderActor);
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+        await h.Sweeper.SweepAsync(Now.AddMinutes(17), CancellationToken.None);
+        await h.Sweeper.SweepAsync(Now.AddMinutes(32), CancellationToken.None);
+
+        Assert.Single(h.Attempted, a => a.Channel == NotificationChannel.WebPush);
+    }
+
     [Theory]
-    [InlineData(10)]
-    [InlineData(40)]
-    public async Task ALeadersClassOutsideTheWindow_IsNotPushed(int minutes)
+    [InlineData(45)]
+    [InlineData(120)]
+    public async Task ALeadersClassFarAway_IsNotPushedYet(int minutes)
     {
         var tenantId = TenantId.New();
         var (slot, leader, leaderActor, booking, student) = ALeadersClass(tenantId, Now.AddMinutes(minutes));

@@ -43,3 +43,8 @@ entries into the core at the weekly review (`docs/process/learned-rules-review.m
 - **Check:** set the directory once in the same command (`S=<the path the environment names>`) and `ls "$S/<file>"` before passing it to `--file`, `--body-file` or `Read`.
 - 2026-11-23 · Tesseract
 
+
+### A sweep window is wider than its tick, a dedup key makes the overlap safe, and a recipient is read from the handler, not the issue
+- **Held:** twice for the window — the participants' reminders (#5624) and the leader reminder of #11364, whose first version was exactly one tick wide and was caught in review AFTER it merged (a late tick leaves a gap, and nobody records that a reminder was owed). Once for recipients — the issue and a chat message listed five push keys under the wrong side (`booking.participant_cancelled`, `host_cancelled`, `class.cancelled_min_bookings`, `attendance.*_after_close`); the handlers said otherwise.
+- **Check:** a test of two sweeps further apart than the tick (17 min for a 15 min tick) with the class between the windows — red with the one-tick window (mutate and run it). For a key's recipients: open the handler that requests it and read `RecipientRef` / the resolver before writing the catalogue.
+- 2026-11-24 · Tesseract (review), Brushka
