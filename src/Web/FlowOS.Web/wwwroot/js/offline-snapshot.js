@@ -85,7 +85,7 @@
             var b = be();
             if (!b) return Promise.resolve(fallback);
             return Promise.resolve(fn(b)).catch(function () { return fallback; });
-        } catch (e) {
+        } catch {
             return Promise.resolve(fallback);
         }
     }
