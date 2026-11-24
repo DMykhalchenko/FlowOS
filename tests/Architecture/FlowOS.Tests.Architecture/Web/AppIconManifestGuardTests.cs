@@ -52,7 +52,7 @@ public sealed class AppIconManifestGuardTests
             return (hi + 0.05) / (lo + 0.05);
         }
 
-        string Constant(string name) => Regex.Match(script, name + @"\s*=\s*'(#[0-9a-fA-F]{6})'").Groups[1].Value;
+        string Constant(string name) => Regex.Match(script, name + @"\s*=\s*[""'](#[0-9a-fA-F]{6})[""']").Groups[1].Value;
 
         Assert.Equal("#4f6a33", Constant("MARK"));
         Assert.True(Contrast(Constant("MARK"), Constant("PAPER")) >= 4.5, "the mark on its paper");
@@ -68,7 +68,8 @@ public sealed class AppIconManifestGuardTests
             Assert.True(File.Exists(Path("src/Web/FlowOS.Web/wwwroot/" + file)), file);
 
         var script = File.ReadAllText(Path("scripts/tooling/app-icons.py"));
-        Assert.Matches(@"favicon\{tag\}-16\.png', 16, svg\(16, rounded\(16, [0-9.]+, bg\) \+ mark\(BLADES", script);
+        // Written without depending on the formatter's quotes or line breaks (ruff format runs at commit).
+        Assert.Matches(@"favicon\{tag\}-16\.png[""'],\s*16,\s*svg\(\s*16,\s*rounded\(16,\s*[0-9.]+,\s*bg\)\s*\+\s*mark\(BLADES", script);
     }
 
     private static string FindRepoRoot()
