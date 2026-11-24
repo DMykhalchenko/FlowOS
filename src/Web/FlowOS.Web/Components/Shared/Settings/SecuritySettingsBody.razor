@@ -254,6 +254,9 @@
     <SecurityPasswordSheet HasPassword="_hasPassword" Message="@StatusMessage" IsError="_isError" OnClose="ClosePasswordSheet" />
 }
 
+@* #11319 / ADR-0031, board SecurityFullDevice — «На цьому пристрої»: the offline snapshot switch, behind Release.Pwa.OfflineSnapshot. *@
+<OfflineSnapshotSetting />
+
 @* «Приватність» (board Privacy) is its own screen, /settings?active=privacy — cookie · копія даних · видалення. *@
 <div class="sec-list sec-privacy">
     <AssistRow Variant="Settings" Icon="lock"
