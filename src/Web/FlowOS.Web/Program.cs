@@ -94,6 +94,7 @@ using FlowOS.Web.Messenger;
 using FlowOS.Web.Integrations;
 using FlowOS.Web.Account;
 using FlowOS.Web.SEO;
+using FlowOS.Web.SEO.SocialCards;
 using FlowOS.Modules.Platform.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 using Radzen;
@@ -253,6 +254,8 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Observability.LoggingHeartbeatWor
 builder.Services.AddContentHubInfrastructure(builder.Configuration);
 builder.Services.AddLearningPathsInfrastructure(builder.Configuration);
 builder.Services.AddMediaCapability(builder.Configuration);
+// #7545 (D52-X20) — the link cards: drawn on the first request, named by the hash of what they show, kept in the media store. The sources of the three page types are registered with their pages (ISocialCardSource).
+builder.Services.AddSingleton<FlowOS.Web.SEO.SocialCards.SocialCardService>();
 // FlowOS#11048 layer 2 — the reset of a stand state to a new generation; reachable only through the signed stand-state door, which exists only where the verification stand is enabled.
 builder.Services.AddScoped<FlowOS.Web.Seeding.StandStateReset>();
 // FlowOS#11048 layer 3 — the weekly purge of archived generations. Registered everywhere so the heartbeat guard sees it; the worker does nothing unless the verification stand is on, and the purge itself refuses Production.
@@ -2128,6 +2131,7 @@ app.MapSitemapEndpoints();
 app.MapIcalFeedEndpoints();
 app.MapIcalSlotEndpoints();
 app.MapRobotsTxtEndpoint();
+app.MapSocialCardEndpoints();
 app.MapLlmsTxtEndpoint();
 FlowOS.Web.ClassCatalogue.ClassCatalogueEndpoints.MapClassCatalogueEndpoints(app);
 FlowOS.Web.SEO.IndexNow.IndexNowKeyEndpoints.MapIndexNowKeyEndpoint(app);
