@@ -3587,7 +3587,7 @@
     <value>What changed</value>
   </data>
   <data name="Legal.FieldChangeSummaryHint" xml:space="preserve">
-    <value>Everyone sees this on the document page, in this language. Required in every language to publish a version that follows another.</value>
+    <value>Everyone sees this on the document page, in this language. Required in every language to publish a version that replaces an earlier one.</value>
   </data>
   <data name="Legal.DockAria" xml:space="preserve">
     <value>Version actions</value>
