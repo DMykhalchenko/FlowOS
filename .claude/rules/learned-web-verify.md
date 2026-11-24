@@ -15,6 +15,11 @@ it; no duplicate of the core; no host, address or token).
 
 ## Entries
 
+### A scratch payment inserted by SQL is invisible in «Оплати» unless it has an order whose payee is the studio
+- **Symptom:** six `payments.payments` rows in the signed-in studio's tenant, signed in as its host with the Host facet, and the cell said «Немає платежів, що очікують підтвердження» (3 reloads, a longer settle, a deep link `?item=`); the first `.fmd-master` row list had no payment at all.
+- **Cause / check:** `PaymentRepository.GetByTenantInWindowAsync` INNER JOINs `payments.orders` on `order_id` with `order.payee_kind = Studio AND order.payee_id = tenant_id`. A random `order_id` has no order; a clone of an existing order keeps ITS payee (not the tenant), so set `payee_id = tenant_id` on the clone. Read the repository query before inserting rows for a cell, and pick amounts unique among the rows on screen (a second 500 ₴ row took the click). Delete the scratch rows and their orders when done; the DB is the local one only.
+- 2026-11-24 · Tesseract
+
 ### A «the step is gone» check passes when the step never opened — assert the open step in the same run, and chain a guarded push with `&&`
 - **Symptom:** a staging probe of «× and Esc return from the pay choice to the class» printed `PASS … the step is gone` twice, with 0 radio rows before and after: the pay key had not been found, so no step had opened (#11046; the same probe on the real key failed both, and ✕ closed the whole panel). Separately, `sed … && git add … && git commit …; git push` ran the push after the `sed` failed.
 - **Cause / check:** an absence passes for every reason it can be absent. Open the step with the real click and assert its rows are drawn (`radios >= 3`) in the same run, then the absence, then the thing that must be back; a control that passes on a panel never stepped into says whether the key can close anything. Chain with `&&` to the end, or the `;` pushes whatever is checked out.

@@ -26,47 +26,58 @@
 @implements IDisposable
 
 <div class="pd-shell">
-    @* FOCUS = the amount — the one thing the practitioner is deciding about (the client and what it is
-       for are the context around it), matching EventDetail's ctx → focus → sub hero. *@
-    <header class="pd-hero">
-        <div class="pd-hero-ctx">@(string.IsNullOrWhiteSpace(Payment.Payment.ClientDisplayName) ? AdminLocalizer["Payments.ClientFallback"].Value : Payment.Payment.ClientDisplayName)</div>
-        <h1 class="pd-hero-title">@AdminMoneyDisplay.Format(Payment.Payment.AmountKopecks)</h1>
-        <div class="pd-hero-sub">@PaymentDescriptionFormatter.Localize(Payment.Payment.Description)</div>
-        @* #6142 — contact reach + CRM link, resolved by PaymentDetail's OWN fetch (never the feed row's:
-           #5698). Absent, never disabled, until resolved — same "a glyph you cannot use is worse than no
-           glyph" rule as EventDetail's roster reach. Renders in every state (pending/settled/refund-owed):
-           it is part of the shared hero, not re-derived per state. *@
-        @if (_contactClientId is { } contactClientId)
-        {
-            var contactName = string.IsNullOrWhiteSpace(Payment.Payment.ClientDisplayName) ? AdminLocalizer["Payments.ClientFallback"].Value : Payment.Payment.ClientDisplayName;
-            <div class="pd-reach">
-                @if (_contactPhone is { } phone)
-                {
-                    <a class="pd-reach-btn" href="@($"tel:{phone}")" aria-label="@AdminLocalizer["Payments.CallClient", contactName]">
-                        <FlowIcon Name="phone" Size="18" />
-                    </a>
-                }
-                @if (_contactEmail is { } email)
-                {
-                    <a class="pd-reach-btn" href="@($"mailto:{email}")" aria-label="@AdminLocalizer["Payments.MailClient", contactName]">
-                        <FlowIcon Name="mail" Size="18" />
-                    </a>
-                }
-                @* Known limit (component-canon §6b / docs/ui/components/PaymentDetail/spec.md): opens the
-                   client's card only when that client row is already in the currently-loaded feed window —
-                   the same limit every /admin/crm/{id} deep link carries; this issue does not change it. *@
-                <a class="pd-reach-btn" href="@($"/admin/crm/{contactClientId}")" aria-label="@AdminLocalizer["Payments.OpenClientCard", contactName]">
-                    <FlowIcon Name="profile" Size="18" />
-                </a>
-            </div>
-        }
+    @* Boards PaymentDetail / …Online / …Settled / …Refund / …Terminal / PaymentLateAfterFailure and their Desk twins (D52-D1, layer 4f of #10828): the payer's initials and name with ONE state under the name,
+       the reach, the amount with ONE outlined state on its line, the facts as hairline rows, then what the state needs in the body — the way of payment, the wait, or the note of a late payment. The keys live
+       on the dock. «Чек · Відкрити чек <провайдер>» of the boards is #11064 (the host holds no receipt reference yet). *@
+    <header class="pd-head">
+        <span class="pd-av" aria-hidden="true">@Initials</span>
+        <span class="pd-head-tx">
+            <h2 class="pd-name">@PayerName</h2>
+            @if (HeadSub is { } headSub)
+            {
+                <span class="pd-head-sub">@headSub</span>
+            }
+        </span>
     </header>
 
-    @* #6317 — the record: every state gets the rows the payment actually knows, each omitted when it does
-       not. Before this the settled half rendered one date row, and a failed payment rendered nothing. *@
+    @* #6142 — contact reach + CRM link, resolved by PaymentDetail's OWN fetch (never the feed row's: #5698). Absent, never disabled, until resolved — a glyph you cannot use is worse than no glyph.
+       Renders in every state: it is part of the shared head, not re-derived per state. *@
+    @if (_contactClientId is { } contactClientId)
+    {
+        <div class="pd-reach">
+            <span class="pd-reach-lbl">@AdminLocalizer["Payments.Reach"]</span>
+            @if (_contactPhone is { } phone)
+            {
+                <a class="pd-reach-btn" href="@($"tel:{phone}")" aria-label="@AdminLocalizer["Payments.CallClient", PayerName]">
+                    <FlowIcon Name="phone" Size="18" />
+                </a>
+            }
+            @if (_contactEmail is { } email)
+            {
+                <a class="pd-reach-btn" href="@($"mailto:{email}")" aria-label="@AdminLocalizer["Payments.MailClient", PayerName]">
+                    <FlowIcon Name="mail" Size="18" />
+                </a>
+            }
+            @* Known limit (component-canon §6b / docs/ui/components/PaymentDetail/spec.md): opens the client's card only when that client row is already in the currently-loaded feed window —
+               the same limit every /admin/crm/{id} deep link carries. *@
+            <a class="pd-reach-btn" href="@($"/admin/crm/{contactClientId}")" aria-label="@AdminLocalizer["Payments.OpenClientCard", PayerName]">
+                <FlowIcon Name="profile" Size="18" />
+            </a>
+        </div>
+    }
+
+    @* #6726 — the sheet grammar: the payment's state is ONE outlined badge at the end of the amount line, never hero text. *@
+    <div class="pd-amount">
+        <span class="pd-amount-n">@AdminMoneyDisplay.Format(Payment.Payment.AmountKopecks)</span>
+        @if (BadgeLabel is { } badge)
+        {
+            <span class="pd-badge pd-badge--@StatusTone" role="status">@badge</span>
+        }
+    </div>
+
+    @* #6317 — the record: every state gets the rows the payment actually knows, each omitted when it does not. *@
     <div class="pd-rows">
-        @* #6743 — whose payment this is: the owning studio. Drawn only where the list spans studios (a teacher's
-           «Оплати»); a studio's own list has one owner, and a constant row says nothing. *@
+        @* #6743 — whose payment this is: the owning studio. Drawn only where the list spans studios (a teacher's «Оплати»); a studio's own list has one owner, and a constant row says nothing. *@
         @if (Payment.OwningStudioName is { Length: > 0 } owningStudio)
         {
             <div class="pd-row">
@@ -74,45 +85,44 @@
                 <span class="pd-row-rt">@owningStudio</span>
             </div>
         }
-        @* #6322 — «За що»: what the payment settled, as a way there. It navigates to that thing's own
-           surface and opens nothing over this sheet (component-canon §6b). Resolved by this sheet's own
-           fetch from the ORDER's current subject; absent until then, and omitted for good when the
-           subject cannot be resolved — never a dead link. *@
+        @* #6322 — «За що»: what the payment settled, as a way there. It navigates to that thing's own surface and opens nothing over this sheet (component-canon §6b). The board writes the thing itself
+           («Хатха-йога · …»): the payment's own description, with the kind («Заняття») as its fallback and the link's name. Resolved by this sheet's own fetch from the ORDER's current subject; the way there
+           is absent until then and omitted for good when the subject cannot be resolved — never a dead link. *@
         @if (_subject is { } subject && SubjectLabel(subject.Kind) is { } subjectLabel)
         {
             <a class="pd-row pd-row--link" href="@subject.Href" aria-label="@AdminLocalizer["Payments.OpenSubject", subjectLabel]">
                 <span class="pd-row-tx">@AdminLocalizer["Payments.SubjectLabel"]</span>
-                <span class="pd-row-rt">@subjectLabel<FlowIcon Name="chevron-right" Size="16" /></span>
+                <span class="pd-row-rt">@(ForWhatText ?? subjectLabel)<FlowIcon Name="chevron-right" Size="16" /></span>
             </a>
         }
-        @if (MethodLabel is { } method)
+        else if (ForWhatText is { } forWhat)
         {
             <div class="pd-row">
-                <span class="pd-row-tx">@AdminLocalizer["Payments.MethodLabel"]</span>
-                <span class="pd-row-rt">@method</span>
+                <span class="pd-row-tx">@AdminLocalizer["Payments.SubjectLabel"]</span>
+                <span class="pd-row-rt">@forWhat</span>
             </div>
         }
-        <div class="pd-row">
-            <span class="pd-row-tx">@AdminLocalizer["Payments.CreatedOn"]</span>
-            <span class="pd-row-rt">@FormatWhen(Payment.Payment.CreatedAt)</span>
-        </div>
+        @if (!IsPendingOnline)
+        {
+            @MethodRow
+        }
+        @* A late payment is the failure and the payment that arrived on the same invoice — «Створено» is not in its board. *@
+        @if (!IsLateAfterFailure)
+        {
+            <div class="pd-row">
+                <span class="pd-row-tx">@AdminLocalizer["Payments.CreatedOn"]</span>
+                <span class="pd-row-rt">@FormatWhen(Payment.Payment.CreatedAt)</span>
+            </div>
+        }
+        @if (IsPendingOnline)
+        {
+            @MethodRow
+        }
         @if (Payment.Payment.AcceptedAt is { } acceptedAt)
         {
             <div class="pd-row">
                 <span class="pd-row-tx">@AdminLocalizer["Payments.AcceptedOn"]</span>
                 <span class="pd-row-rt">@FormatWhen(acceptedAt)</span>
-            </div>
-        }
-        @* #5388 — a charge settled without a host present — online (Monobank/LiqPay,
-           MarkCompletedByMonobank/MarkCompleted) or in-person POS terminal (MarkPosChargeCompleted,
-           #2872) — carries CompletedAt and no AcceptedAt; only the manual host Accept(method, now)
-           path (cash/POS-without-a-terminal) sets AcceptedAt. Mutually exclusive with the row above:
-           one payment settles through exactly one of the two paths. *@
-        @if (Payment.Payment.CompletedAt is { } completedAt)
-        {
-            <div class="pd-row">
-                <span class="pd-row-tx">@AdminLocalizer["Payments.CompletedOn"]</span>
-                <span class="pd-row-rt">@FormatWhen(completedAt)</span>
             </div>
         }
         @if (Payment.Payment.FailedAt is { } failedAt)
@@ -122,10 +132,24 @@
                 <span class="pd-row-rt">@FormatWhen(failedAt)</span>
             </div>
         }
-        @* The reason is ONE stored field that a settle overwrites (MarkRefunded), so it belongs to the
-           latest of the two refund rows: the owed row while the obligation is open, the refunded row once
-           it has been met. *@
-        @if (Payment.Payment.RefundOwedAt is { } refundOwedAt)
+        @* #5388 — a charge settled without a host present — online (Monobank/LiqPay, MarkCompletedByMonobank/MarkCompleted) or in-person POS terminal (MarkPosChargeCompleted, #2872) — carries
+           CompletedAt and no AcceptedAt; only the manual host Accept(method, now) path (cash/POS-without-a-terminal) sets AcceptedAt. Mutually exclusive with the row above. *@
+        @if (Payment.Payment.CompletedAt is { } completedAt)
+        {
+            <div class="pd-row">
+                <span class="pd-row-tx">
+                    @AdminLocalizer["Payments.CompletedOn"]
+                    @if (IsLateAfterFailure)
+                    {
+                        <span class="pd-row-sub">@AdminLocalizer["Payments.SameInvoice"]</span>
+                    }
+                </span>
+                <span class="pd-row-rt">@FormatWhen(completedAt)</span>
+            </div>
+        }
+        @* The reason is ONE stored field that a settle overwrites (MarkRefunded), so it belongs to the latest of the two refund rows: the owed row while the obligation is open, the refunded row once
+           it has been met. A late payment says its reason in its note and head instead. *@
+        @if (Payment.Payment.RefundOwedAt is { } refundOwedAt && !IsLateAfterFailure)
         {
             <div class="pd-row">
                 <span class="pd-row-tx">
@@ -153,45 +177,28 @@
         }
     </div>
 
-    @* #6726 — the sheet grammar (DetailSheet/spec.md): the payment's state is ONE outlined badge under the last
-       fact row, never hero text. The hero keeps the amount as the focus (spec → Content). *@
-    <div class="pd-badges">
-        @if (PaymentStatusFormatter.LocalizeOrNull(Payment.Payment.Status) is { } status)
-        {
-            <span class="pd-badge pd-badge--@StatusTone" role="status">@status</span>
-        }
-    </div>
-
-    @* Settled (#2479): the history half of the cell. There is nothing to accept, so there is no method to
-       choose and no dock key — the rows above are the record of what happened. A key that acts on state
+    @* Settled (#2479): the history half of the cell. There is nothing to accept, so there is no method to choose and no dock key — the rows above are the record of what happened. A key that acts on state
        which no longer applies is exactly what the detail-sheet family law forbids (component-canon §6b). *@
-    @* #6436 — a checkout in flight settles by the provider's callback (owner ruling 2026-09-27, #6433 point 4):
-       no method to choose, no «Прийняти» — accepting by hand could record money the client still pays online.
-       Monobank's invoice page is drawn again as a QR, from the sheet's own fetch (absent until resolved). *@
+    @* #6436 — a checkout in flight settles by the provider's callback (owner ruling 2026-09-27, #6433 point 4): no method to choose, no «Прийняти» — accepting by hand could record money the client still
+       pays online. Monobank's invoice page is drawn again as a QR, from the sheet's own fetch (absent until resolved). *@
     @if (IsPendingOnline)
     {
         <p class="pd-wait" role="status">
-            <span class="pd-wait-dot" aria-hidden="true"></span>
-            <span>
-                @AdminLocalizer["Payments.AwaitingOnline"]
-                <span class="pd-wait-sub">@AdminLocalizer["Payments.AwaitingOnlineSub"]</span>
-            </span>
+            <b>@(AdminLocalizer["Payments.AwaitingOnline"]).</b>
+            <span class="pd-wait-sub">@AdminLocalizer["Payments.AwaitingOnlineSub"]</span>
         </p>
         @if (_monobankQr is not null)
         {
             <FlowQrCode Code="_monobankQr" AriaLabel="@AdminLocalizer["Checkout.QrAria"]" Caption="@AdminLocalizer["Payments.AwaitingOnlineQrCaption"]" />
         }
-        @* #6442, owner ruling — a secondary escape for the case #6436 left with none: a client who
-           abandoned the online page and paid cash/POS at the desk instead. Behind a disclosure so it never
-           competes with the waiting line as a second primary path, and restricted to cash/POS — offering
-           «онлайн» here would be the very channel this escape exists to route around. No provider-invoice
-           cancel/void call: monobank's only cancel endpoint reverses a SETTLED invoice (a refund), not an
-           unpaid one, and LiqPay's checkout has no void call in this codebase either — building one is a
-           separate piece of work (see spec's Discrepancies/backlog). The warning is the mitigation. *@
+        @* #6442, owner ruling — a secondary escape for the case #6436 left with none: a client who abandoned the online page and paid cash/POS at the desk instead. Behind a disclosure so it never competes
+           with the waiting line as a second primary path, and restricted to cash/POS — offering «онлайн» here would be the very channel this escape exists to route around. No provider-invoice cancel/void
+           call: monobank's only cancel endpoint reverses a SETTLED invoice (a refund), not an unpaid one, and LiqPay's checkout has no void call in this codebase either — building one is a separate piece
+           of work (see spec's Discrepancies/backlog). The warning is the mitigation. *@
         <button type="button" class="pd-disclose" aria-expanded="@(_manualAcceptOpen ? "true" : "false")"
                 aria-controls="pd-manual-accept" @onclick="ToggleManualAccept">
             <span class="pd-disclose-lbl">@AdminLocalizer["Payments.AcceptManually"]</span>
-            <FlowIcon Name="@(_manualAcceptOpen ? "chevron-up" : "chevron-down")" Size="12" Decorative="true" />
+            <FlowIcon Name="@(_manualAcceptOpen ? "chevron-up" : "chevron-right")" Size="12" Decorative="true" />
         </button>
         @if (_manualAcceptOpen)
         {
@@ -200,18 +207,15 @@
                     <FlowIcon Name="warning-triangle" Size="16" Decorative="true" />
                     <span>@AdminLocalizer["Payments.AcceptManuallyWarning"]</span>
                 </p>
-                <div class="pd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.PaymentMethod"]">
-                    @foreach (var (id, label, sub) in ManualAcceptMethods)
+                <div class="pd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.ReceivedHow"]">
+                    @foreach (var (id, label) in ManualAcceptMethods)
                     {
                         var methodId = id;
                         <button type="button" class="pd-opt @(_method == methodId ? "pd-opt--on" : "")"
                                 role="radio" aria-checked="@(_method == methodId ? "true" : "false")"
                                 @onclick="@(() => SelectMethod(methodId))">
-                            <span class="pd-opt-body">
-                                <span class="pd-opt-label">@label</span>
-                                <span class="pd-opt-sub">@sub</span>
-                            </span>
                             <span class="flow-radio-mark" aria-hidden="true"></span>
+                            <span class="pd-opt-body"><span class="pd-opt-label">@label</span></span>
                         </button>
                     }
                 </div>
@@ -220,25 +224,27 @@
     }
     else if (IsPending)
     {
-    <div class="pd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.PaymentMethod"]">
-        @foreach (var (id, label, sub) in PaymentMethods)
-        {
-            var methodId = id;
-            <button type="button" class="pd-opt @(_method == methodId ? "pd-opt--on" : "")"
-                    role="radio" aria-checked="@(_method == methodId ? "true" : "false")"
-                    @onclick="@(() => SelectMethod(methodId))">
-                <span class="pd-opt-body">
-                    <span class="pd-opt-label">@label</span>
-                    <span class="pd-opt-sub">@sub</span>
-                </span>
-                <span class="flow-radio-mark" aria-hidden="true"></span>
-            </button>
-        }
-    </div>
+        <div class="pd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.ReceivedHow"]">
+            <span class="pd-methods-cap">@AdminLocalizer["Payments.ReceivedHow"]</span>
+            @foreach (var (id, label) in PaymentMethods)
+            {
+                var methodId = id;
+                <button type="button" class="pd-opt @(_method == methodId ? "pd-opt--on" : "")"
+                        role="radio" aria-checked="@(_method == methodId ? "true" : "false")"
+                        @onclick="@(() => SelectMethod(methodId))">
+                    <span class="flow-radio-mark" aria-hidden="true"></span>
+                    <span class="pd-opt-body"><span class="pd-opt-label">@label</span></span>
+                </button>
+            }
+        </div>
+    }
+    else if (IsLateAfterFailure)
+    {
+        @* Board PaymentLateAfterFailure (D52-X17): one line says what happened and what each key does. *@
+        <p class="pd-note">@AdminLocalizer["Payments.LateNote", LateConsequence]</p>
     }
 
-    @* #3419 — a timeout or an ambiguous provider response is never shown as success OR failure; this is
-       deliberately neutral copy, distinct from the error notice below. *@
+    @* #3419 — a timeout or an ambiguous provider response is never shown as success OR failure; this is deliberately neutral copy, distinct from the error notice below. *@
     @if (_awaitingVerification)
     {
         <p class="flow-inline-message" role="status">@AdminLocalizer["Payments.RefundAwaitingVerification"]</p>
@@ -296,13 +302,70 @@
     // called from.
     private bool IsRefundOwed => string.Equals(Payment.Payment.Status, "RefundOwed", StringComparison.OrdinalIgnoreCase);
 
-    // Good → ok, waiting on someone → wait, over with nothing further to do (failed, abandoned, refunded) → term.
-    private string StatusTone => Payment.Payment.Status switch
+    // D52-X17 (#11261) — a payment that arrived after a refusal on the same invoice: owed back for exactly this reason, and the one state that offers both «Повернути» and «Зарахувати».
+    private bool IsLateAfterFailure => IsRefundOwed
+        && Payment.Payment.RefundReason == FlowOS.Modules.Payments.Domain.Aggregates.RefundOwedReason.LateSettlementAfterFailure;
+
+    // Boards: good → ok (green), waiting on someone → wait (dashed ochre), money owed back → owe (rose), over with nothing further to do (failed, abandoned, refunded) → term.
+    private string StatusTone => IsLateAfterFailure ? "owe" : Payment.Payment.Status switch
     {
         "Completed" or "Accepted" => "ok",
+        "RefundOwed" => "owe",
         "Failed" or "Refunded" or "Expired" => "term",
         _ => "wait",
     };
+
+    // The word of the state in the resource names («Payments.Badge.<key>», «Payments.Head.<key>»); null for a status with no word, so a sheet draws no badge instead of the enum name in a pill.
+    private string? StatusKey => IsLateAfterFailure ? "LateAfterFailure" : Payment.Payment.Status switch
+    {
+        "Pending" => "Pending",
+        "Completed" or "Accepted" => "Completed",
+        "Failed" => "Failed",
+        "Refunded" => "Refunded",
+        "Expired" => "Expired",
+        "RefundOwed" => "RefundOwed",
+        _ => null,
+    };
+
+    private string? BadgeLabel => StatusKey is { } key ? AdminLocalizer[$"Payments.Badge.{key}"].Value : null;
+
+    // One state under the name (boards): a checkout in flight names its rail, every other state its own word.
+    private string? HeadSub => IsPendingOnline && Payment.Payment.Provider is { } rail
+        ? AdminLocalizer["Payments.Head.PendingOnline", string.Equals(rail, nameof(PaymentProvider.Monobank), StringComparison.Ordinal) ? "monobank" : rail].Value
+        : StatusKey is { } key ? AdminLocalizer[$"Payments.Head.{key}"].Value : null;
+
+    private string PayerName => string.IsNullOrWhiteSpace(Payment.Payment.ClientDisplayName) ? AdminLocalizer["Payments.ClientFallback"].Value : Payment.Payment.ClientDisplayName;
+
+    private string Initials
+    {
+        get
+        {
+            var parts = PayerName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return parts.Length == 0 ? string.Empty : string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+        }
+    }
+
+    // What the payment was for, as the board writes it; the description is the payment's own text (a feed row's class title, «Абонемент …»).
+    private string? ForWhatText => string.IsNullOrWhiteSpace(Payment.Payment.Description) ? null : PaymentDescriptionFormatter.Localize(Payment.Payment.Description);
+
+    // The late payment's note says what «Зарахувати» does for the kind of thing that was paid for.
+    private string LateConsequence => AdminLocalizer[_subject?.Kind switch
+    {
+        PaymentSubjectKind.Class => "Payments.LateConsequence.Class",
+        PaymentSubjectKind.Membership => "Payments.LateConsequence.Membership",
+        PaymentSubjectKind.ShopOrder => "Payments.LateConsequence.ShopOrder",
+        _ => "Payments.LateConsequence.Other",
+    }].Value;
+
+    private RenderFragment MethodRow => @<text>
+        @if (MethodLabel is { } method)
+        {
+            <div class="pd-row">
+                <span class="pd-row-tx">@AdminLocalizer["Payments.MethodLabel"]</span>
+                <span class="pd-row-rt">@method</span>
+            </div>
+        }
+    </text>;
 
     private string? MethodLabel => PaymentRecordFormatter.Method(Payment.Payment.AcceptedMethod, Payment.Payment.Provider);
     private string? RefundReasonLabel => PaymentRecordFormatter.RefundReason(Payment.Payment.RefundReason);
@@ -350,19 +413,19 @@
         _ => null,
     };
 
-    private (string Id, string Label, string Sub)[] PaymentMethods =>
+    private (string Id, string Label)[] PaymentMethods =>
     [
-        ("cash",   AdminLocalizer["Payments.MethodCash"],   AdminLocalizer["Payments.MethodCashSub"]),
-        ("pos",    AdminLocalizer["Payments.MethodPos"],    AdminLocalizer["Payments.MethodPosSub"]),
-        ("online", AdminLocalizer["Payments.MethodOnline"], AdminLocalizer["Payments.MethodOnlineSub"]),
+        ("cash",   AdminLocalizer["Payments.MethodCash"]),
+        ("pos",    AdminLocalizer["Payments.MethodPos"]),
+        ("online", AdminLocalizer["Payments.MethodOnline"]),
     ];
 
     // #6442 — the manual escape's own method choice excludes «онлайн» on purpose: the row is already on an
     // online rail and still payable there, which is exactly the channel this escape routes around.
-    private (string Id, string Label, string Sub)[] ManualAcceptMethods =>
+    private (string Id, string Label)[] ManualAcceptMethods =>
     [
-        ("cash", AdminLocalizer["Payments.MethodCash"], AdminLocalizer["Payments.MethodCashSub"]),
-        ("pos",  AdminLocalizer["Payments.MethodPos"],  AdminLocalizer["Payments.MethodPosSub"]),
+        ("cash", AdminLocalizer["Payments.MethodCash"]),
+        ("pos",  AdminLocalizer["Payments.MethodPos"]),
     ];
 
     protected override async Task OnParametersSetAsync()
@@ -457,7 +520,8 @@
             // #3444 — the only settled state with a next move: the obligation still needs a human to
             // settle it. No input to gate on (unlike accept's method choice), so the key is enabled the
             // moment the sheet opens and only disables while the call is in flight.
-            keys.Add(new DockKey(AdminLocalizer["Payments.Settle"].Value, "check", EventCallback.Factory.Create(this, SettleAsync), DockKeyKind.Primary,
+            // Board PaymentLateAfterFailure: next to «Зарахувати» (the lit key), the refund is the rose one. Destructive, not Danger: both draw the same rose key (ActionRow), and DockDangerKeyRatchetGuardTests allows no new Danger (D41-F6a).
+            keys.Add(new DockKey(AdminLocalizer["Payments.Settle"].Value, "check", EventCallback.Factory.Create(this, SettleAsync), IsLateAfterFailure ? DockKeyKind.Destructive : DockKeyKind.Primary,
                 Enabled: !_busy));
 
             // D52-X17 (#11261, boards PaymentLateAfterFailure, DeskPaymentLateAfterFailure): a payment that arrived after a refusal is kept («Зарахувати», cell 3) or returned («Повернути», cell 1).

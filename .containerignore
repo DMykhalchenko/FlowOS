@@ -37,3 +37,4 @@ docs
 !docs/changelog/*.md
 !docs/help/articles/*.md
 !docs/guides/*.md
+!docs/ui/components/FlowWordmark/brand/wordmark-mono.svg

@@ -427,7 +427,7 @@ tests/Component/FlowOS.Tests.Component/OverSettledOrdersTests.cs	7
 tests/Component/FlowOS.Tests.Component/ParticipantReminderSweeperTests.cs	3
 tests/Component/FlowOS.Tests.Component/PastClassClientAccessTests.cs	2
 tests/Component/FlowOS.Tests.Component/PayPathBookingStatusGuardTests.cs	4
-tests/Component/FlowOS.Tests.Component/PaymentDetailTests.cs	19
+tests/Component/FlowOS.Tests.Component/PaymentDetailTests.cs	18
 tests/Component/FlowOS.Tests.Component/PaymentFigureRowTests.cs	3
 tests/Component/FlowOS.Tests.Component/PaymentHostNotificationHandlerTests.cs	9
 tests/Component/FlowOS.Tests.Component/PaymentRefundOwedHostAlertHandlerTests.cs	4
