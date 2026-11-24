@@ -735,3 +735,7 @@ Two rules the table encodes rather than leaves to inference:
   state table, the exact copy, the CSS-shape reuse of `.sec-phone-verify`/`.sec-edit`/`.flow-muted`) is
   this component's canon artifact, as it already was before DEC-152. Creating a real mockup for this
   component remains open work, decoupled from this reversal.
+
+## «На цьому пристрої» — the offline snapshot switch (#11319, ADR-0031, board `SecurityFullDevice`)
+
+Between the methods list and the «Приватність» row, one block: the section label «На цьому пристрої», one row of the title «Зберігати розклад на цьому пристрої» with its state line («вимкнено» / «увімкнено») and a `FlowSwitch`, and one 13 px muted rule («Ваші заняття на найближчі 14 днів відкриваються без інтернету. Вони лежать лише на цьому пристрої, без оплат і даних інших людей, не довше 7 днів, і зникають, щойно ви виходите з облікового запису.»). It is the component `OfflineSnapshotSetting`, drawn only behind `Release.Pwa.OfflineSnapshot` and only once the actor is known; off until the person turns it on, per device and per account; turning it off deletes the snapshot on the spot. Switching on writes nothing by itself: the schedule is written on its next live load (the feed's `OfflineSnapshotWriter`).

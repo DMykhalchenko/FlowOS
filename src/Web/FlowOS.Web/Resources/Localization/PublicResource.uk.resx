@@ -1104,6 +1104,9 @@
   <data name="Booking.Error.PhoneNotConfirmed" xml:space="preserve">
     <value>Підтвердьте свій номер телефону, перш ніж записуватися.</value>
   </data>
+  <data name="Booking.Error.LinkedElsewhere" xml:space="preserve">
+    <value>Цей контакт уже пов’язаний з іншим акаунтом. Увійдіть у той акаунт або запишіться з іншою поштою чи номером телефону.</value>
+  </data>
   <data name="Booking.Guest.Phone" xml:space="preserve">
     <value>Номер телефону</value>
   </data>
@@ -6386,6 +6389,21 @@
   </data>
   <data name="SecuritySettings.NotConfirmedBadge" xml:space="preserve">
     <value>не підтверджено</value>
+  </data>
+  <data name="SecuritySettings.DeviceTitle" xml:space="preserve">
+    <value>На цьому пристрої</value>
+  </data>
+  <data name="SecuritySettings.DeviceSnapshot" xml:space="preserve">
+    <value>Зберігати розклад на цьому пристрої</value>
+  </data>
+  <data name="SecuritySettings.DeviceOff" xml:space="preserve">
+    <value>вимкнено</value>
+  </data>
+  <data name="SecuritySettings.DeviceOn" xml:space="preserve">
+    <value>увімкнено</value>
+  </data>
+  <data name="SecuritySettings.DeviceRule" xml:space="preserve">
+    <value>Ваші заняття на найближчі 14 днів відкриваються без інтернету. Вони лежать лише на цьому пристрої, без оплат і даних інших людей, не довше 7 днів, і зникають, щойно ви виходите з облікового запису.</value>
   </data>
   <data name="SecuritySettings.PrivacyDetail" xml:space="preserve">
     <value>cookie, копія даних, видалення</value>

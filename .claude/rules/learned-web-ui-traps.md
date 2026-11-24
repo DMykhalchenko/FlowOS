@@ -13,6 +13,11 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 
 ## Entries
 
+### A Razor component calling a `Set…Async` / `Create…Async` on ANY store trips `DomainRejectionGuardTests` until it has an unfiltered `catch`
+- **Symptom:** `EveryComponentThatMutates_HasANet` failed twice in a day (#11319: a setting, then a feed row) on components that call a device-side JS store, not the domain; build and Component tests were green.
+- **Cause / check:** the guard reads the `.razor` text and wants `DomainAction.TryAsync`, a domain-code catch, or a plain `catch (Exception)`; a filtered `catch … when` is no net. Wrap a best-effort store call in a plain `catch (Exception)`; run the WHOLE Architecture project.
+- 2026-11-24 · Brushka
+
 ### A container query on `.flow-content` is the viewport minus the rail AND its gap (116 px at 1280) — measure it, and `H.open` takes `W`/`H`, not `vp`
 - **Symptom:** a wide-frame threshold of 1176 px «content» (1280 less a 104 px rail) left the 1280 px window one-column (#11275); a probe looping `H.open({...a, vp})` printed `iw: 1080` for every width.
 - **Cause / check:** the rail column and its gap are 116 px (`content` 1163 at 1279, 1164 at 1280, 908 at 1024), and `open()` reads `o.W`/`o.H`, which `args()` already filled from the CLI `vp`. Print `innerWidth` and `.flow-content` width at each size (pass `W` and `H`) before choosing the number; a screenshot pair at 1279 and 1280 proves the switch.
@@ -43,15 +48,9 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 - **Cause / check:** the app renders `InteractiveServer`, so a page initialises twice — prerender (the `HttpContext` cascading value exists) and again when the circuit starts (it is null) — and a plain field is wiped by the second pass. Put request-derived values on public properties with `[PersistentState]` (.NET 10), written only when `Http is not null`; verify with a browser flow that waits past circuit start, never with `curl` alone.
 - 2026-11-17 · Tesseract
 
-### A CSS-only change looks like it failed: the browser serves the cached stylesheet
-- **Symptom:** after a rebuild the page still rendered the old rule.
-- **Cause / check:** `css/app.css` is not fingerprinted, so the loaded `<link rel=stylesheet>` stays cached after the rebuild. Reload with the cache ignored and confirm the served file: `fetch('/css/app.css',{cache:'no-store'})` and look for your rule. An injected `<style>` is dropped silently by the CSP (`style-src 'self'`): use `element.style.setProperty`.
+### A CSS-only change looks like it failed: `css/app.css` is not fingerprinted
+- **Symptom / check:** after a rebuild the page still rendered the old rule; reload ignoring the cache and `fetch('/css/app.css',{cache:'no-store'})` for your rule. An injected `<style>` is dropped by the CSP (`style-src 'self'`): use `element.style.setProperty`.
 - 2026-09-04 · Tesseract
-
-### `getComputedStyle(...).backgroundColor` is `color(srgb 0..1)` for anything built with `color-mix()`
-- **Symptom:** a contrast probe reported 3.98:1 on `rgb(200,190,172)`, a surface that exists nowhere in the palette, and a correct token was nearly retuned.
-- **Cause / check:** every tinted plane here is a `color-mix()`, which computes to `color(srgb 0.43 0.54 0.31 / 0.14)` with channels in 0..1; a regex that reads three numbers as 0..255 sees a near-black plane. Handle the `color(srgb …)` form before trusting a ratio — print the parsed channels once.
-- 2026-08-05 · Tesseract
 
 ### `claude-in-chrome` on `localhost:5000` may be another machine's server
 - **Symptom:** the tab showed a peer's build (a raw resource key, another category list) while this host's server held `:5000` with a different DLL; clicks acted on the peer's app.

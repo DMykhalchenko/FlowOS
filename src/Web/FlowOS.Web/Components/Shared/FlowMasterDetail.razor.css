@@ -102,6 +102,14 @@
         /* The sheet holds resting form content, so it reserves the dock AND the fade ramp (#3315). */
         padding: 8px 20px calc(16px + var(--dock-fade-h));
         animation: fmd-sheet-in .28s var(--ease-out) backwards;
+        /* #11389 (board Detail, D52-X5): the phone sheet draws no scrollbar — the boards' margins are the 20 px either side, and the bar of a device with a mouse took 10 px of the right one. The named opt-out of app.css
+           (`.scroll-chrome-none`), written here because the sheet's scroller is not an element of this component's own markup. */
+        scrollbar-width: none;
+    }
+
+    .fmd--sheet.fmd-detail-open > .fmd-detail::-webkit-scrollbar {
+        width: 0;
+        height: 0;
     }
 
     /* D52-E9 (#8301), boards BookedSheet / EventStudentBooked: every detail sheet has the grab handle of the sheet family (36 × 4, as FlowSheet's) and a 20 px side gutter. */
@@ -135,7 +143,15 @@
         min-height: 0;
         overflow-x: hidden;
         overflow-y: auto;
-        padding-bottom: var(--space-3);
+        /* #11389: the soft fade of the foot below (the boards' dock fade) lies over the last 72 px of the body, so the content at rest stops above it. */
+        padding-bottom: calc(var(--space-3) + var(--dock-fade-ramp));
+        /* The body is the scroller here; same no-chrome opt-out as the sheet above (#11389). */
+        scrollbar-width: none;
+    }
+
+    .fmd--foot.fmd-detail-open > .fmd-detail:has(> .fpa:not([class*="fpa--"])) > .fmd-detail-body::-webkit-scrollbar {
+        width: 0;
+        height: 0;
     }
 
     /* A detail root does not scroll on its own inside the sheet: one scroller, the body. */
@@ -155,6 +171,20 @@
         /* The sheet pads its sides by 20 px (D52-E9); the foot runs across the whole sheet, over the safe area. */
         margin: 0 -20px;
         padding: 12px 20px calc(26px + env(safe-area-inset-bottom, 0px));
+        /* #11389 (board Detail and every phone sheet board: `data-dock-fade`): the key stands on a soft fade of the sheet's own ground, with no line above it. The hairline is the wide pane's (DeskDetail draws it). */
+        position: relative;
+        border-top: 0;
+    }
+
+    .fmd--foot.fmd-detail-open > .fmd-detail ::deep > .fpa:not([class*="fpa--"])::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 100%;
+        height: var(--dock-fade-ramp);
+        background: linear-gradient(to top, var(--sheet-bottom), transparent);
+        pointer-events: none;
     }
 }
 

@@ -6,6 +6,10 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Seeding;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -34,6 +38,7 @@ public sealed class VenuelessGuestRegisterDoorTests : IClassFixture<BookingPhone
 
     private readonly BookingPhoneOtpWebFactory _factory;
     private readonly WebApplicationFactory<Program> _app;
+    private readonly IScheduleSlotRepository _slots = Substitute.For<IScheduleSlotRepository>();
 
     public VenuelessGuestRegisterDoorTests(BookingPhoneOtpWebFactory factory)
     {
@@ -47,7 +52,7 @@ public sealed class VenuelessGuestRegisterDoorTests : IClassFixture<BookingPhone
         _app = factory.WithWebHostBuilder(b => b.ConfigureTestServices(services =>
         {
             services.RemoveAll<IScheduleSlotRepository>();
-            services.AddSingleton(Substitute.For<IScheduleSlotRepository>());
+            services.AddSingleton(_slots);
         }));
     }
 
@@ -121,13 +126,209 @@ public sealed class VenuelessGuestRegisterDoorTests : IClassFixture<BookingPhone
             Without(keyedResponse.Headers.Location!.OriginalString, keyed.Value));
     }
 
+    [Fact]
+    public async Task ANumberThatIsNoNumber_IsRefusedFirst_BeforeAnyCodeOrLookup()
+    {
+        using var client = NewClient();
+
+        var response = await PostRawAsync(client, "12", fullName: "Ada", "123456");
+
+        Assert.Contains("guestError=account.phone_key_invalid", response.Headers.Location!.OriginalString);
+        Assert.StartsWith($"/events/{SlotId}/book?", response.Headers.Location.OriginalString);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ABlankCode_IsRefused_AndSpendsNothing(string code)
+    {
+        var key = AccountPhoneKey.Create("+380671237010");
+        using var client = NewClient();
+        await SendCodeAsync(client, key);
+
+        var response = await PostRegisterAsync(client, key, fullName: "Ada", code);
+
+        Assert.Contains("guestError=otp_code_required", response.Headers.Location!.OriginalString);
+        Assert.Null(StoredCode(key).ConsumedAtUtc);
+    }
+
+    // The standing lookup is the enumeration point, so its budget is per client address and shared with the booking page's own circuit (#6246): the second ask from one
+    // address is refused before anything is read. The limit is lowered to one for this host only; the first ask, from the same address, goes through.
+    [Fact]
+    public async Task TheSecondAskFromOneAddress_IsRefusedWhenTheStandingBudgetIsOne()
+    {
+        using var limited = _factory.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("RateLimiting:BookingPhoneStandingLookup:PermitLimit", "1");
+            b.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IScheduleSlotRepository>();
+                services.AddSingleton(_slots);
+            });
+        });
+        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add("CF-Connecting-IP", $"198.51.102.{Interlocked.Increment(ref _callerSeed) % 250 + 1}");
+        var key = AccountPhoneKey.Create("+380671237011");
+
+        var first = await PostRegisterAsync(client, key, fullName: "Ada", "000000");
+        var second = await PostRegisterAsync(client, key, fullName: "Ada", "000000");
+
+        Assert.DoesNotContain("guest_rate_limited", first.Headers.Location!.OriginalString);
+        Assert.Contains("guestError=guest_rate_limited", second.Headers.Location!.OriginalString);
+    }
+
+    // A slot the door can find gets it PAST the slot lookup to the code and the number's standing; every outcome below returns before the booking is made (which needs Postgres).
+    [Fact]
+    public async Task AWrongCode_ForABookableClass_IsRefusedWithTheAttemptsLeft_AndIsNotSpent()
+    {
+        var key = AccountPhoneKey.Create("+380671237012");
+        _slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(ABookableVenuelessSlot());
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+        var wrong = code == "000000" ? "111111" : "000000";
+
+        var response = await PostRegisterAsync(client, key, fullName: "Ada", wrong);
+
+        var location = response.Headers.Location!.OriginalString;
+        Assert.Contains("guestError=", location);
+        Assert.Contains("guestAttemptsLeft=", location);
+        Assert.DoesNotContain("guestError=booking.guest_name_required", location);
+        Assert.Null(StoredCode(key).ConsumedAtUtc);
+    }
+
+    [Fact]
+    public async Task ANumberHeldByAnEmailKeyedAccount_SpendsTheCode_ThenSendsTheClaimLetter_AndSignsNobodyIn()
+    {
+        var key = AccountPhoneKey.Create("+380671237013");
+        await SeedEmailKeyedAccountHoldingAsync("legacy-11308a@example.com", key, confirmed: false);
+        _slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(ABookableVenuelessSlot());
+        _factory.Email.Configured = true;
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+        _factory.Email.Sent.Clear();
+
+        var response = await PostRegisterAsync(client, key, fullName: null, code);
+
+        var location = response.Headers.Location!.OriginalString;
+        Assert.Contains("guestError=phone_claim_sent", location);
+        Assert.Contains($"guestClaimTo={Uri.EscapeDataString("l•••@example.com")}", location);
+        Assert.DoesNotContain("legacy-11308a", location);
+        Assert.NotNull(StoredCode(key).ConsumedAtUtc);
+        var letter = Assert.Single(_factory.Email.Sent);
+        Assert.Equal("legacy-11308a@example.com", letter.To);
+        Assert.Contains("/account/phone-claim?token=", letter.Body);
+        Assert.DoesNotContain(
+            response.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : [],
+            c => c.Contains(".AspNetCore.Identity.Application", StringComparison.Ordinal));
+    }
+
+    // With no way to ask the account's owner the person is not told a letter is on its way: the plain refusal, after the code like every other answer.
+    [Fact]
+    public async Task ANumberHeldByAnEmailKeyedAccount_WithNoMailTransport_StillRefuses_AfterTheCode()
+    {
+        var key = AccountPhoneKey.Create("+380671237014");
+        await SeedEmailKeyedAccountHoldingAsync("legacy-11308b@example.com", key, confirmed: false);
+        _slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(ABookableVenuelessSlot());
+        _factory.Email.Configured = false;
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+        _factory.Email.Sent.Clear();
+
+        var response = await PostRegisterAsync(client, key, fullName: null, code);
+
+        var location = response.Headers.Location!.OriginalString;
+        Assert.Contains("guestError=phone_held_by_another_sign_in", location);
+        Assert.DoesNotContain("phone_claim_sent", location);
+        Assert.NotNull(StoredCode(key).ConsumedAtUtc);
+        Assert.Empty(_factory.Email.Sent);
+    }
+
+    // The shape of #5520: keyed by one account, CONFIRMED by another. A letter cannot choose between two accounts, so the door refuses — after the code.
+    [Fact]
+    public async Task ANumberSplitAcrossTwoAccounts_RefusesAfterTheCode_AndSendsNoLetter()
+    {
+        var key = AccountPhoneKey.Create("+380671237015");
+        await SeedPhoneKeyedAccountAsync(key);
+        await SeedEmailKeyedAccountHoldingAsync("legacy-11308c@example.com", key, confirmed: true);
+        _slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(ABookableVenuelessSlot());
+        _factory.Email.Configured = true;
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+        _factory.Email.Sent.Clear();
+
+        var response = await PostRegisterAsync(client, key, fullName: null, code);
+
+        Assert.Contains("guestError=phone_split_across_accounts", response.Headers.Location!.OriginalString);
+        Assert.NotNull(StoredCode(key).ConsumedAtUtc);
+        Assert.Empty(_factory.Email.Sent);
+    }
+
+    // A class that is not open for booking (not there, still a draft, begun) is the bare booking page whatever the form says — the check that sends a stale tab back to the page.
+    [Fact]
+    public async Task AClassNotOpenForBooking_IsTheBareBookingPage_AndSpendsNothing()
+    {
+        var key = AccountPhoneKey.Create("+380671237016");
+        _slots.FindByIdAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<CancellationToken>()).Returns(ANotBookableVenuelessSlot());
+        using var client = NewClient();
+        var code = await SendCodeAsync(client, key);
+
+        var response = await PostRegisterAsync(client, key, fullName: "Ada", code);
+
+        Assert.Equal($"/events/{SlotId}/book", response.Headers.Location!.OriginalString);
+        Assert.Null(StoredCode(key).ConsumedAtUtc);
+    }
+
+    // A class led by a practitioner with no studio, far enough ahead to be bookable whatever the clock reads (Create refuses a start in the past).
+    private static ScheduleSlot ABookableVenuelessSlot()
+    {
+        var start = new DateTimeOffset(2100, 6, 1, 10, 0, 0, TimeSpan.Zero);
+        var slot = ScheduleSlot.Create(
+            tenantId: null, "Park yoga", new TimeRange(start, start.AddHours(1)),
+            capacity: 5, discipline: "hatha-yoga", hallId: null, location: "Park",
+            ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
+        slot.OpenBooking();
+        return slot;
+    }
+
+    // Still a draft: Create starts every slot there and only OpenBooking makes it bookable.
+    private static ScheduleSlot ANotBookableVenuelessSlot()
+    {
+        var start = new DateTimeOffset(2100, 6, 1, 10, 0, 0, TimeSpan.Zero);
+        return ScheduleSlot.Create(
+            tenantId: null, "Park yoga", new TimeRange(start, start.AddHours(1)),
+            capacity: 5, discipline: "hatha-yoga", hallId: null, location: "Park",
+            ownedBy: SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())));
+    }
+
+    // The pre-#5135 legacy shape, reached by editing — the same helper as the studio door's.
+    private async Task SeedEmailKeyedAccountHoldingAsync(string email, AccountPhoneKey key, bool confirmed)
+    {
+        using var scope = _app.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(email), email);
+        var created = await users.CreateAsync(user);
+        Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
+
+        user.UserName = email;
+        user.NormalizedUserName = email.ToUpperInvariant();
+        user.PhoneNumber = key.Value;
+        user.PhoneNumberConfirmed = confirmed;
+        var updated = await users.UpdateAsync(user);
+        Assert.True(updated.Succeeded, string.Join("|", updated.Errors.Select(e => e.Description)));
+    }
+
     private static Task<HttpResponseMessage> PostRegisterAsync(
-        HttpClient client, AccountPhoneKey key, string? fullName, string code, string follow = "")
+        HttpClient client, AccountPhoneKey key, string? fullName, string code, string follow = "") =>
+        PostRawAsync(client, key.Value, fullName, code, follow);
+
+    private static Task<HttpResponseMessage> PostRawAsync(
+        HttpClient client, string phoneNumber, string? fullName, string code, string follow = "")
     {
         var fields = new Dictionary<string, string>
         {
             ["SlotId"] = SlotId.ToString(),
-            ["PhoneNumber"] = key.Value,
+            ["PhoneNumber"] = phoneNumber,
             ["FullName"] = fullName ?? string.Empty,
             ["Code"] = code,
             ["FollowTeacher"] = follow,
