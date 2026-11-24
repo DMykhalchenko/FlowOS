@@ -69,6 +69,90 @@ public sealed class ParticipantReminderSweeperTests
         Assert.Equal($"/me/event/{slot.Id.Value}", only.Parameters[NotificationParameterKeys.TargetRoute]);
     }
 
+    // D52-X25 (owner 24.11): the leader of a class with a booking is pushed once, 15 to 30 minutes ahead, in the class «Зараз»; a host who is not the leader gets none.
+    private static (ScheduleSlot Slot, StudioInstructor Leader, PlatformActorId LeaderActor, BookingAggregate Booking, Client Student) ALeadersClass(TenantId tenantId, DateTimeOffset start)
+    {
+        var leader = StudioInstructor.Create(tenantId, "Марія Бондар");
+        var leaderActor = PlatformActorId.New();
+        leader.LinkActor(leaderActor);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(start, start.AddHours(1)), 10, "yoga", HallId.New(), leader.Id);
+        var student = Client.CreateLinked(tenantId, PlatformActorId.New(), "student@example.com", "Student");
+        return (slot, leader, leaderActor, ConfirmedBooking(tenantId, student.Id, slot.Id, start), student);
+    }
+
+    [Fact]
+    public async Task TheLeaderOfAClassStartingIn20Minutes_IsPushedOnce_AndARepeatSweepAddsNothing()
+    {
+        var tenantId = TenantId.New();
+        var (slot, leader, leaderActor, booking, student) = ALeadersClass(tenantId, Now.AddMinutes(20));
+        var h = new Harness([slot], [booking], [student], instructor: leader, deviceOwner: leaderActor);
+
+        Assert.Equal(1, await h.Sweeper.SweepAsync(Now, CancellationToken.None));
+        await h.Sweeper.SweepAsync(Now.AddMinutes(1), CancellationToken.None);
+
+        var only = Assert.Single(h.Attempted, a => a.Channel == NotificationChannel.WebPush);
+        Assert.Equal($"actor:{leaderActor.Value}", only.RecipientRef);
+        Assert.Equal($"{slot.Id.Value}:{ParticipantReminderSweeper.StageLeader}", only.CorrelationKey);
+    }
+
+    // A tick that runs late must not skip a class that falls between two windows: two sweeps 17 minutes apart, the class 31 minutes after the first.
+    [Fact]
+    public async Task ALateTick_DoesNotSkipTheLeadersClass_AndItIsPushedOnce()
+    {
+        var tenantId = TenantId.New();
+        var (slot, leader, leaderActor, booking, student) = ALeadersClass(tenantId, Now.AddMinutes(31));
+        var h = new Harness([slot], [booking], [student], instructor: leader, deviceOwner: leaderActor);
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+        await h.Sweeper.SweepAsync(Now.AddMinutes(17), CancellationToken.None);
+        await h.Sweeper.SweepAsync(Now.AddMinutes(32), CancellationToken.None);
+
+        Assert.Single(h.Attempted, a => a.Channel == NotificationChannel.WebPush);
+    }
+
+    [Theory]
+    [InlineData(45)]
+    [InlineData(120)]
+    public async Task ALeadersClassFarAway_IsNotPushedYet(int minutes)
+    {
+        var tenantId = TenantId.New();
+        var (slot, leader, leaderActor, booking, student) = ALeadersClass(tenantId, Now.AddMinutes(minutes));
+        var h = new Harness([slot], [booking], [student], instructor: leader, deviceOwner: leaderActor);
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.DoesNotContain(h.Attempted, a => a.Channel == NotificationChannel.WebPush);
+    }
+
+    [Fact]
+    public async Task ALeadersClassWithNoBooking_IsNotPushed()
+    {
+        var tenantId = TenantId.New();
+        var (slot, leader, leaderActor, _, student) = ALeadersClass(tenantId, Now.AddMinutes(20));
+        var h = new Harness([slot], [], [student], instructor: leader, deviceOwner: leaderActor);
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.DoesNotContain(h.Attempted, a => a.Channel == NotificationChannel.WebPush);
+    }
+
+    [Fact]
+    public async Task ALeaderWithNoDevice_AndAClassWithNoLinkedLeader_AreNotPushed()
+    {
+        var tenantId = TenantId.New();
+        var (slot, leader, _, booking, student) = ALeadersClass(tenantId, Now.AddMinutes(20));
+        var noDevice = new Harness([slot], [booking], [student], instructor: leader);
+        var unlinked = StudioInstructor.Create(tenantId, "Без акаунта");
+        var other = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(Now.AddMinutes(20), Now.AddMinutes(80)), 10, "yoga", HallId.New(), unlinked.Id);
+        var noLink = new Harness([other], [ConfirmedBooking(tenantId, student.Id, other.Id, Now.AddMinutes(20))], [student], instructor: unlinked, deviceOwner: PlatformActorId.New());
+
+        await noDevice.Sweeper.SweepAsync(Now, CancellationToken.None);
+        await noLink.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.DoesNotContain(noDevice.Attempted, a => a.Channel == NotificationChannel.WebPush);
+        Assert.DoesNotContain(noLink.Attempted, a => a.Channel == NotificationChannel.WebPush);
+    }
+
     // D52-P8 (owner 09.11 22:09): the reminder says WHERE — hall · the space's address · its «Уточнення» — because the person is about to leave; absent when nothing resolves.
     [Fact]
     public async Task Reminder_CarriesWhere_AsHallThenAddressThenClarification()
@@ -408,7 +492,8 @@ public sealed class ParticipantReminderSweeperTests
         public ParticipantReminderSweeper Sweeper { get; }
         public Action<string, string> MarkDelivered { get; private set; } = (_, _) => { };
 
-        public Harness(IReadOnlyList<ScheduleSlot> slots, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, FlowOS.Modules.Platform.Domain.Tenants.Tenant? tenant = null, FlowOS.Modules.Scheduling.Domain.Entities.Hall? hall = null)
+        public Harness(IReadOnlyList<ScheduleSlot> slots, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, FlowOS.Modules.Platform.Domain.Tenants.Tenant? tenant = null, FlowOS.Modules.Scheduling.Domain.Entities.Hall? hall = null,
+            StudioInstructor? instructor = null, PlatformActorId? deviceOwner = null)
         {
             _slots = [.. slots];
             _bookings = [.. bookings];
@@ -514,8 +599,13 @@ public sealed class ParticipantReminderSweeperTests
 
             var studioTime = new StudioTime(new ConfigurationBuilder().Build());
 
+            var instructorRepo = Substitute.For<IStudioInstructorRepository>();
+            if (instructor is not null)
+                instructorRepo.FindAsync(instructor.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<StudioInstructor?>(instructor));
+
             Sweeper = new ParticipantReminderSweeper(
-                slotRepo, bookingRepo, clientRepo, reachability, new DispatchByUrgencyHandler(request, Substitute.For<IPushSubscriptionRepository>()), studioTime,
+                slotRepo, bookingRepo, clientRepo, instructorRepo, new HostPushRequester(request, PushDevices.For(deviceOwner), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
+                reachability, new DispatchByUrgencyHandler(request, Substitute.For<IPushSubscriptionRepository>()), studioTime,
                 new ClassWhereLine(hallRepo, tenantRepo, new StringLocalizer<SharedResource>(new ResourceManagerStringLocalizerFactory(
                     Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
                     NullLoggerFactory.Instance))),

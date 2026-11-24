@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Web.Notifications;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,6 +57,18 @@ internal sealed class RosterCorrectionNotificationAdapter : IRosterCorrectionNot
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogWarning(ex, "Roster-correction notification failed for actor {ActorId} on occurrence {OccurrenceId}.", actorId, occurrenceId);
+        }
+
+        // D52-X25 — the affected participant is pushed too when they have a device. Best-effort like the e-mail: the correction is already durable.
+        try
+        {
+            await scope.ServiceProvider.GetRequiredService<HostPushRequester>().RequestAsync(
+                tenantId, template, EventRelation.Attends, new PlatformActorId(actorId), $"{occurrenceId}:{kind}", parameters, isRequeue: false, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Roster-correction push failed for actor {ActorId} on occurrence {OccurrenceId}.", actorId, occurrenceId);
         }
     }
 }

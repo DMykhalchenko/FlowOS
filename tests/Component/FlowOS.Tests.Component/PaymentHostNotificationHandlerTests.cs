@@ -111,19 +111,21 @@ public sealed class PaymentHostNotificationHandlerTests
         slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(slot));
 
+        var push = new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance);
+
         PaymentHostNotificationHandler handler = route switch
         {
             Route.Card => new PaymentCompletedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request, clients, bookings, slots,
+                payments, orders, hostResolver, reachability, request, clients, bookings, slots, push,
                 NullLogger<PaymentCompletedHostNotificationHandler>.Instance),
             Route.Monobank => new MonobankPaymentCompletedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request, clients, bookings, slots,
+                payments, orders, hostResolver, reachability, request, clients, bookings, slots, push,
                 NullLogger<MonobankPaymentCompletedHostNotificationHandler>.Instance),
             Route.Pos => new PosChargeCompletedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request, clients, bookings, slots,
+                payments, orders, hostResolver, reachability, request, clients, bookings, slots, push,
                 NullLogger<PosChargeCompletedHostNotificationHandler>.Instance),
             Route.Cash => new PaymentAcceptedHostNotificationHandler(
-                payments, orders, hostResolver, reachability, request, clients, bookings, slots,
+                payments, orders, hostResolver, reachability, request, clients, bookings, slots, push,
                 NullLogger<PaymentAcceptedHostNotificationHandler>.Instance),
             _ => throw new ArgumentOutOfRangeException(nameof(route)),
         };

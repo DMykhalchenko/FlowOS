@@ -7,6 +7,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -41,17 +42,20 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
     private readonly BookingHostRecipientResolver _recipients;
     private readonly HostChannelReachability _reachability;
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly HostPushRequester _push;
     private readonly ILogger<BookingHostNotifiedNotificationHandler> _logger;
 
     public BookingHostNotifiedNotificationHandler(
         BookingHostRecipientResolver recipients,
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
+        HostPushRequester push,
         ILogger<BookingHostNotifiedNotificationHandler> logger)
     {
         _recipients = recipients;
         _reachability = reachability;
         _requestNotification = requestNotification;
+        _push = push;
         _logger = logger;
     }
 
@@ -142,6 +146,12 @@ public sealed class BookingHostNotifiedNotificationHandler : IOutboxEventHandler
                     channel, message.Id, ex.Message);
             }
         }
+
+        // D52-X25 — the leader (a linked instructor) or the host of the space is told by push too, when they have a device.
+        var relation = resolved.Value.Kind is BookingHostRecipientKind.LinkedInstructor ? EventRelation.Leads : EventRelation.Hosts;
+        await _push.RequestAsync(
+            tenantId, TemplateKey, relation, resolved.Value.ActorId, payload.BookingId.Value.ToString(), parameters, message.WasRequeued, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     internal static IReadOnlyDictionary<string, string> BuildParameters(Client? client, ScheduleSlot? slot, string target)

@@ -55,6 +55,14 @@ internal sealed class ParticipantReminderSweeper
     internal static readonly TimeSpan Stage24hOffset = TimeSpan.FromHours(24);
     internal static readonly TimeSpan Stage2hOffset = TimeSpan.FromHours(2);
 
+    // D52-X25 (owner 2026-11-24): the leader of a class is pushed once, class «Зараз». The countdown is a constant of 15 minutes until the person's own countdown (DEC-234, not built)
+    // exists. The window runs from NOW to twice that: a class is first seen by the tick that finds it starting within 30 minutes, so on time the push comes 15 to 30 minutes ahead,
+    // and a tick that runs late still catches a class that started to fall in the gap between two windows (a window one tick wide would skip it, and nobody would know a reminder was
+    // owed — the reason the stages above are wider than the tick too, #5624). The correlation key below keeps the overlap from sending twice.
+    internal static readonly TimeSpan LeaderLeadTime = TimeSpan.FromMinutes(15);
+    internal static readonly TimeSpan LeaderWindowWidth = TimeSpan.FromMinutes(15);
+    internal const string StageLeader = "LEAD";
+
     // Wider than the sweep's own tick interval (ParticipantReminderOptions.PollInterval) so a slot starting
     // between two ticks is never skipped — the correlation-key dedup above is what makes the resulting
     // overlap safe rather than duplicative, the same reasoning #5624's doubled-cutoff design relies on.
@@ -69,6 +77,8 @@ internal sealed class ParticipantReminderSweeper
     private readonly IScheduleSlotRepository _slots;
     private readonly IBookingRepository _bookings;
     private readonly IClientRepository _clients;
+    private readonly IStudioInstructorRepository _instructors;
+    private readonly HostPushRequester _push;
     private readonly HostChannelReachability _reachability;
     private readonly DispatchByUrgencyHandler _dispatcher;
     private readonly StudioTime _studioTime;
@@ -80,6 +90,8 @@ internal sealed class ParticipantReminderSweeper
         IScheduleSlotRepository slots,
         IBookingRepository bookings,
         IClientRepository clients,
+        IStudioInstructorRepository instructors,
+        HostPushRequester push,
         HostChannelReachability reachability,
         DispatchByUrgencyHandler dispatcher,
         StudioTime studioTime,
@@ -90,6 +102,8 @@ internal sealed class ParticipantReminderSweeper
         _slots = slots;
         _bookings = bookings;
         _clients = clients;
+        _instructors = instructors;
+        _push = push;
         _reachability = reachability;
         _dispatcher = dispatcher;
         _studioTime = studioTime;
@@ -106,6 +120,53 @@ internal sealed class ParticipantReminderSweeper
         var sent = 0;
         sent += await SweepStageAsync(now, Stage24hOffset, Stage24h, cancellationToken).ConfigureAwait(false);
         sent += await SweepStageAsync(now, Stage2hOffset, Stage2h, cancellationToken).ConfigureAwait(false);
+        sent += await SweepLeaderAsync(now, cancellationToken).ConfigureAwait(false);
+        return sent;
+    }
+
+    // D52-X25 — one push to the leader of a class that has at least one confirmed booking: the instructor linked to an account. A host who is not the leader gets none,
+    // and a class with no studio is out of scope here as it is for the participants' reminder above.
+    private async Task<int> SweepLeaderAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var slots = await _slots.GetAllBookingOpenByDateRangeAsync(now, now + LeaderLeadTime + LeaderWindowWidth, cancellationToken).ConfigureAwait(false);
+        var sent = 0;
+
+        foreach (var slot in slots)
+        {
+            if (slot.TenantId is not { } tenantId || slot.InstructorId is not { } instructorId)
+                continue;
+
+            try
+            {
+                var instructor = await _instructors.FindAsync(instructorId, tenantId, cancellationToken).ConfigureAwait(false);
+                if (instructor?.LinkedActorId is not { } leader)
+                    continue;
+
+                var bookings = await _bookings.GetBySlotAsync(tenantId, new BookingSlotId(slot.Id.Value), cancellationToken).ConfigureAwait(false);
+                if (!bookings.Any(b => b.Status == BookingStatus.Confirmed))
+                    continue;
+
+                var parameters = new Dictionary<string, string>
+                {
+                    [NotificationParameterKeys.TargetRoute] = NotificationTarget.ForEvent(slot.Id.Value),
+                    ["ClassName"] = slot.Title,
+                    ["When"] = WhenText(slot),
+                };
+                if (await _where.ResolveAsync(slot, tenantId, cancellationToken).ConfigureAwait(false) is { } where)
+                    parameters["Where"] = where;
+                ConfidentialClassNotice.Neutralise(slot, parameters);
+
+                if (await _push.RequestAsync(
+                        tenantId, TemplateKey, EventRelation.Leads, leader, $"{slot.Id.Value}:{StageLeader}", parameters, isRequeue: false, cancellationToken)
+                    .ConfigureAwait(false))
+                    sent++;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "Failed to remind the leader of ScheduleSlot {SlotId}", slot.Id.Value);
+            }
+        }
+
         return sent;
     }
 

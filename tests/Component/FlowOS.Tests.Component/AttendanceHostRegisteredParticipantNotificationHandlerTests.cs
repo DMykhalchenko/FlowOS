@@ -100,6 +100,7 @@ public sealed class AttendanceHostRegisteredParticipantNotificationHandlerTests
             new BookingHostRecipientResolver(slots, instructors, hostResolver),
             HostReachability.For(resolvedActor, telegramBound),
             request,
+            new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
             NullLogger<AttendanceHostRegisteredParticipantNotificationHandler>.Instance);
 
         return new Built(handler, attempted);

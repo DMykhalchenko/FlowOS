@@ -16,8 +16,9 @@ public sealed class LiqPayPaymentSettledAfterFailureHostAlertHandler : PaymentRe
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
+        HostPushRequester push,
         ILogger<LiqPayPaymentSettledAfterFailureHostAlertHandler> logger)
-        : base(payments, hostResolver, reachability, requestNotification, clients, logger)
+        : base(payments, hostResolver, reachability, requestNotification, clients, push, logger)
     {
     }
 
