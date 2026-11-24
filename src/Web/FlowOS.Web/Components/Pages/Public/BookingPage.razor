@@ -23,6 +23,7 @@
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.SEO
+@using FlowOS.Web.SEO.SocialCards
 @using FlowOS.Web.Telegram
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.Extensions.DependencyInjection
@@ -83,17 +84,19 @@
         <meta property="og:description" content="@description" />
         <meta property="og:url" content="@eventUrl" />
         <meta property="og:type" content="website" />
-        <meta name="twitter:card" content="@(Slot.ImageUrl is null ? "summary" : "summary_large_image")" />
+        <meta name="twitter:card" content="@(Slot.Confidential ? "summary" : "summary_large_image")" />
         <meta name="twitter:title" content="@title" />
         <meta name="twitter:description" content="@description" />
         @* #3884 — the event's own cover image, or its hall's photo, or nothing (PublicSlotDetail.ImageUrl,
            resolved server-side in PublicScheduleClient.GetSlotDetailAsync). No fabricated placeholder.
            ImageUrl is a stored "/media/{ref}" path, not absolute — a crawler cannot resolve that. *@
-        @if (Slot.ImageUrl is { } imageUrl)
+        @* #7545 (D52-X20) — the event's link card: the date, the title, who and where, the price, with the class's photo when it has one — drawn on its first request and named by the hash of what it
+           shows. None for a confidential class (R1: it is on no public surface); the page then shares as a bare line, which is what it always did without an image. *@
+        @if (SocialCardBuilders.Event(Slot, StudioTime) is { } eventCard)
         {
-            var absoluteImageUrl = PublicSite.Origin(Nav.BaseUri) + imageUrl;
-            <meta property="og:image" content="@absoluteImageUrl" />
-            <meta name="twitter:image" content="@absoluteImageUrl" />
+            var cardUrl = SocialImage.Absolute(PublicSite.BaseUri(Nav.BaseUri), SocialCardKey.Path(SocialCardKind.Event, EventSocialCardSource.IdOf(Slug, Slot.Id), eventCard));
+            <meta property="og:image" content="@cardUrl" />
+            <meta name="twitter:image" content="@cardUrl" />
         }
         @if (!Slot.Confidential)
         {
