@@ -207,22 +207,6 @@
     outline-offset: var(--focus-ring-offset);
 }
 
-.fu-crop-handle {
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    box-sizing: border-box;
-    border-radius: 50%;
-    background: white; /* light in both themes, as on the boards: it sits ON the photo, not on the sheet */
-    border: 2px solid var(--take);
-    cursor: nwse-resize;
-}
-
-.fu-crop-handle[data-corner="tl"] { left: 6px; top: 6px; }
-.fu-crop-handle[data-corner="tr"] { right: 6px; top: 6px; cursor: nesw-resize; }
-.fu-crop-handle[data-corner="bl"] { left: 6px; bottom: 6px; cursor: nesw-resize; }
-.fu-crop-handle[data-corner="br"] { right: 6px; bottom: 6px; }
-
 .fu-crop-tools,
 .fu-ratios {
     display: flex;

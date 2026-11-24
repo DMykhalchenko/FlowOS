@@ -92,13 +92,6 @@
                 {
                     <div class="fu-crop-thirds" aria-hidden="true"></div>
                 }
-                @if (CropShape == Shared.CropShape.Free)
-                {
-                    @foreach (var corner in Corners)
-                    {
-                        <span class="fu-crop-handle" data-corner="@corner" aria-hidden="true"></span>
-                    }
-                }
             </div>
             @* The picked photo is read and decoded in the browser before it can be framed - on a phone a 12-50 MP photo takes seconds and the stage stayed empty (#10157). The same state as UploadUploading («Завантажую фото…», the stage under a veil, the framing keys and «Готово» stepping aside) stands until the script marks the stage ready; it is keyed to the script's `data-ready`, so no round trip to the server is needed to show it. *@
             <p class="fu-reading" role="status" data-testid="fu-reading">@Loc["Common.Upload.Uploading"]</p>
@@ -258,15 +251,11 @@
     private string HintKeysText => Loc["Common.Crop.HintKeys"];
     private string StageText => Loc["Common.Crop.Stage"];
 
-    private static readonly string[] Corners = ["tl", "tr", "bl", "br"];
-
-    // `Free`'s proportion presets: the label, and the width / height the script applies to the frame. «3:4» is the portrait frame of the hero photo (#7319, DEC-177): the first photo
-    // of the gallery is the hero, so a portrait is something the person frames here, not a shape of its own.
+    // D52-X35 (board UploadCropFree): the chips are «Оригінал · 1:1 · 4:5 · 16:9». «Оригінал» is the photo's own proportion; the frame never moves, the photo does.
     private static readonly (string Name, string Label, string Value)[] RatioPresets =
     [
         ("1-1", "1:1", "1"),
-        ("4-3", "4:3", (4d / 3d).ToString("R", System.Globalization.CultureInfo.InvariantCulture)),
-        ("3-4", "3:4", (3d / 4d).ToString("R", System.Globalization.CultureInfo.InvariantCulture)),
+        ("4-5", "4:5", (4d / 5d).ToString("R", System.Globalization.CultureInfo.InvariantCulture)),
         ("16-9", "16:9", (16d / 9d).ToString("R", System.Globalization.CultureInfo.InvariantCulture))
     ];
 

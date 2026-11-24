@@ -95,7 +95,7 @@
     <value>Перетягніть фото, щоб потрібне було в рамці. Збережеться лише те, що в рамці.</value>
   </data>
   <data name="Common.Crop.InstructionFree" xml:space="preserve">
-    <value>Перетягніть фото і потягніть за кути рамки. Збережеться лише те, що в рамці.</value>
+    <value>Перетягніть фото й зведіть пальці, щоб збільшити. Збережеться те, що в рамці.</value>
   </data>
   <data name="Common.Crop.Rotate" xml:space="preserve">
     <value>Повернути</value>
@@ -107,10 +107,10 @@
     <value>Пропорції рамки</value>
   </data>
   <data name="Common.Crop.RatioFree" xml:space="preserve">
-    <value>Вільно</value>
+    <value>Оригінал</value>
   </data>
   <data name="Common.Crop.HintTouch" xml:space="preserve">
-    <value>Масштаб змінює і щипок двома пальцями.</value>
+    <value>Рамка стоїть на місці — рухається фото.</value>
   </data>
   <data name="Common.Crop.HintKeys" xml:space="preserve">
     <value>Стрілки зсувають фото, а плюс і мінус змінюють масштаб. Масштаб змінює і колесо миші.</value>
