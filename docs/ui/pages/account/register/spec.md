@@ -1,6 +1,6 @@
 # Register (`/account/register`) — page spec
 
-> **D32 (DEC-290, owner 2026-10-13):** there is no separate registration; this route redirects to the door and goes away with `mode=register` and its POST door.
+> **D32 (DEC-290, owner 2026-10-13):** there is no separate registration; this route is only a redirect to the door, kept so an old link lands; the registration mode and its POST door are gone (#7526).
 
 | field | value |
 |---|---|
@@ -15,9 +15,9 @@
 
 ## Purpose
 
-`/account/register` is **not an independent page** — it is a thin server-side redirect shim. Every render immediately 302s to `/account/sign-in?mode=register` (plus any `error`/`email`/`fullname`/`phone` query values, URL-escaped and forwarded). The actual registration UI is the shared sign-in/register surface documented in [`../sign-in/spec.md`](../sign-in/spec.md); this spec exists only to record the redirect contract so the route isn't mistaken for a separate blueprint.
+`/account/register` is **not an independent page** — it is a thin server-side redirect shim. Every render immediately 302s to `/account/sign-in` (plus any `error`/`email`/`fullname`/`phone` query values, URL-escaped and forwarded). The actual registration UI is the shared sign-in/register surface documented in [`../sign-in/spec.md`](../sign-in/spec.md); this spec exists only to record the redirect contract so the route isn't mistaken for a separate blueprint.
 
-The `/account/register` **POST** endpoint (form target, not this Blazor GET route) still exists server-side and is unrelated to this redirect page.
+There is no `/account/register` **POST** any more (#5236, #7526): nothing is mapped under that path, and `NoRegistrationModeOrRegisterEndpointGuardTests` fails the build if one returns.
 
 ## Component inventory
 
@@ -33,7 +33,7 @@ None — no markup is rendered; `OnInitialized` calls `NavigationManager.Navigat
 | `?phone=<value>` | `&phone=<value>` (#4788 — the phone is mandatory at registration, so a rejected submit must not make the person retype it) |
 | `?intent=<value>` | `&intent=<value>` (#6673 — why the visitor came; the door validates it, see [`../sign-in/spec.md`](../sign-in/spec.md) → *Registration intent*) |
 
-`mode=register` is always appended, unconditionally. `replace: true` is used so the redirect does not add a back-stack entry — pressing back from `/account/sign-in?mode=register` returns to whatever preceded `/account/register`, not to this shim.
+No mode is appended: the door is one (D32-A1). With no query at all the target is the bare `/account/sign-in`. `replace: true` is used so the redirect does not add a back-stack entry — pressing back from `/account/sign-in` returns to whatever preceded `/account/register`, not to this shim.
 
 ## Required states (page-canon §8)
 
@@ -41,4 +41,4 @@ Not applicable — this route never renders a visible state; it is a pure redire
 
 ## Discrepancies / backlog
 
-- None found. The sitemap.md annotation ("redirects to sign-in `?mode=register`") matches the code exactly.
+- None found. The sitemap.md annotation ("redirects to the sign-in door") matches the code exactly. An old link `/account/sign-in?mode=register…` is also tolerated: the door reads the retired mode only to drop it (`SignInPage.LegacyMode`, `OneDoorOldRegistrationLinksTests`).

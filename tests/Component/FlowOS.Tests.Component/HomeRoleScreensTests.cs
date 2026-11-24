@@ -8,8 +8,8 @@ namespace FlowOS.Tests.Component;
 // The comparison «Як зараз → Як з FlowOS» and the role captions «знання / гостинність / допитливість» are off the boards.
 public sealed class HomeRoleScreensTests : FlowOSTestContext
 {
-    private const string TeachHref = "/account/sign-in?mode=register&intent=teach";
-    private const string HostHref = "/account/sign-in?mode=register&intent=host";
+    private const string TeachHref = "/account/sign-in?intent=teach";
+    private const string HostHref = "/account/sign-in?intent=host";
     private const string LearnHref = "/practitioners?intent=learn";
 
     private static readonly string[] Roles = ["teacher", "space", "student"];

@@ -103,8 +103,8 @@ public sealed class LandingDirectionsTests : FlowOSTestContext
 
         var cut = Render<LandingDirections>();
 
-        Assert.Equal("/account/sign-in?mode=register&intent=teach", cut.Find(".ld-custom-cta").GetAttribute("href"));
-        Assert.Equal("/account/sign-in?mode=register&intent=teach", cut.Find(".ld-custom-link").GetAttribute("href"));
+        Assert.Equal("/account/sign-in?intent=teach", cut.Find(".ld-custom-cta").GetAttribute("href"));
+        Assert.Equal("/account/sign-in?intent=teach", cut.Find(".ld-custom-link").GetAttribute("href"));
     }
 
     [Fact]

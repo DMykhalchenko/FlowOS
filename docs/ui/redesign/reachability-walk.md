@@ -123,7 +123,7 @@ Compare plans» (/admin/settings/billing/plans) |
 | `/admin/content` | — | переадресація — клік веде на ціль, сам шлях лише за адресою |
 | `/admin/content/new` | власник простору | /settings?active=space-pages link › «Create page» (/admin/content/new) |
 | `/admin/content/{Id}` | власник простору | /settings?active=space-pages link › «Create page» (/admin/content/new) |
-| `/account/sign-in` | учень, викладач, власник простору, адмін платформи, гість | /practitioners link › «Create a profile» (/account/sign-in?mode=register&intent=teach) |
+| `/account/sign-in` | учень, викладач, власник простору, адмін платформи, гість | /practitioners link › «Create a profile» (/account/sign-in?intent=teach) |
 | `/account/register` | — | вхід, токен або системна сторінка — на неї ведуть листи, редиректи чи двері; меню не потрібне |
 | `/account/complete-phone-signup-form` | — | вхід, токен або системна сторінка — на неї ведуть листи, редиректи чи двері; меню не потрібне |
 | `/account/complete-facebook-signup-form` | — | вхід, токен або системна сторінка — на неї ведуть листи, редиректи чи двері; меню не потрібне |
@@ -149,7 +149,7 @@ Compare plans» (/admin/settings/billing/plans) |
 | `/contacts` | учень, викладач, власник простору, адмін платформи, гість | /pricing link › «Contacts» (/contacts) |
 | `/data-deletion` | учень, викладач, власник простору, адмін платформи, гість | /pricing link › «Deleting your data» (/data-deletion) |
 | `/privacy` | учень, викладач, власник простору, адмін платформи, гість | /pricing link › «Privacy Policy» (/privacy) |
-| `/terms` | викладач, гість | /account/sign-in?mode=register&intent=teach link › «Terms» (/terms) |
+| `/terms` | викладач, гість | /account/sign-in?intent=teach link › «Terms» (/terms) |
 | `/offer` | учень, викладач, власник простору, адмін платформи, гість | /pricing link › «Public Offer» (/offer) |
 | `/refund-policy` | учень, викладач, власник простору, адмін платформи, гість | /pricing link › «Refund Policy» (/refund-policy) |
 | `/error/403` | адмін платформи | /calendar button «+ Class on 5 November» |

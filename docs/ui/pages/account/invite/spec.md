@@ -54,7 +54,7 @@ source gets `relationships.invitation_rate_limited`.
 ## Behaviour
 
 - **Anonymous** — the primary key «Прийняти · увійти телефоном» (issue #7528: «Прийняти» when signed in) carries the token into registration
-  (`/account/sign-in?mode=register&invite=…`); the invitation is spent the moment the account exists.
+  (`/account/sign-in?invite=…`); the invitation is spent the moment the account exists.
 - **Signed in** — the same key accepts now; no second account is made. A teacher's invitation first
   activates the Student facet (#6666).
 - «Не зараз» leaves the page and spends nothing.

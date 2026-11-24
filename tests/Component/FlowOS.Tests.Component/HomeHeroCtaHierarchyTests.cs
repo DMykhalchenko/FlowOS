@@ -10,7 +10,7 @@ namespace FlowOS.Tests.Component;
 // (`lp-final`) is gone (owner 2026-10-26): the page ends with the trust block's closing card, asserted in LandingTrustTests.
 public sealed class HomeHeroCtaHierarchyTests : FlowOSTestContext
 {
-    private const string TeachHref = "/account/sign-in?mode=register&intent=teach";
+    private const string TeachHref = "/account/sign-in?intent=teach";
     private const string LearnHref = "/practitioners?intent=learn";
 
     [Fact]

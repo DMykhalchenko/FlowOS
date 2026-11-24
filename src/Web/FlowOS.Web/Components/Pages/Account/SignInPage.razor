@@ -356,6 +356,11 @@ else
     [SupplyParameterFromQuery(Name = "invite")]
     public string? Invite { get; set; }
 
+    // D32-A1 (#7526): there is no registration mode — the door is one. Links written before it (a bookmark, an e-mail already sent) carry the retired registration mode; it is read only to be dropped, so such a link lands
+    // on the same door without it.
+    [SupplyParameterFromQuery(Name = "mode")]
+    public string? LegacyMode { get; set; }
+
     [SupplyParameterFromQuery(Name = "invited")]
     public string? Invited { get; set; }
 
@@ -482,6 +487,12 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        if (string.Equals(LegacyMode, "register", StringComparison.OrdinalIgnoreCase))
+        {
+            Nav.NavigateTo(Nav.GetUriWithQueryParameter("mode", (string?)null), replace: true);
+            return;
+        }
+
         _email = PrefilledEmail;
         _phoneNumber = PrefilledPhoneNumber;
 
