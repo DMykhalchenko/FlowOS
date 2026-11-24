@@ -99,6 +99,11 @@ Never a full-width button, never a bordered card.
   face, and is not fixed-width. This spec said `--num` until the live pass measured the computed font;
   the mockup reads as monospace only because it redefines `--num` locally in its own `.stage`). Locales come from `SupportedCultures`; a locale with no translation yet renders empty
   rather than being hidden, so adding one is not a separate discovery problem.
+- **«Що змінилося» per locale** (#7534, D32-K-L2, board `PlatformLegal`) — a third field under the pair: a textarea of at most 2000
+  characters, committed on blur with the title and the body beside it, the hint «Бачать усі на сторінці документа». It is the plate
+  «Нове у версії N» of the public page in that locale. A version that follows another cannot be published unless **every** locale has
+  it (`legal.change_summary_required`, shown as a sentence, never the key); the first version needs none. On a published version it is read-only like the rest. A summary needs its
+  title first, as the body does.
 - **Dock** — «Опублікувати» as the single primary key; «Зберегти» is **not** a key: each locale field
   commits on blur, like a settings row, because a half-written legal document is a normal intermediate
   state and losing it to a forgotten Save is not.

@@ -209,6 +209,67 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("button[type=submit]"));
     }
 
+    // #7534 (D32-K-L2, board PlatformLegal): «Що змінилося» is a field of each locale, committed on blur with the title and the body it sits beside.
+    [Fact]
+    public void Editor_DraftVersion_CommitsTheChangeSummaryOfALocale_WithItsTitleAndBody()
+    {
+        var draft = Draft(2, title: "Політика", body: "Текст");
+        _client.Versions[LegalDocumentKind.PrivacyPolicy] = [draft];
+
+        var cut = RenderEditor(draft.Id);
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='le-change-summary-uk']")));
+
+        cut.Find("[data-testid='le-change-summary-uk']").Change("Додано Telegram.");
+
+        cut.WaitForAssertion(() => Assert.Single(_client.SetTranslationCalls));
+        Assert.Equal(("uk", "Додано Telegram."), _client.ChangeSummaries.Single());
+        Assert.Equal(("uk", "Політика", "Текст"), _client.SetTranslationCalls.Single());
+    }
+
+    [Fact]
+    public void Editor_ASummaryWithoutATitle_IsNotSent_AndSaysWhy()
+    {
+        var draft = Draft(2);
+        _client.Versions[LegalDocumentKind.PrivacyPolicy] = [draft];
+
+        var cut = RenderEditor(draft.Id);
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid='le-change-summary-uk']")));
+
+        cut.Find("[data-testid='le-change-summary-uk']").Change("Додано Telegram.");
+
+        Assert.Empty(_client.SetTranslationCalls);
+        Assert.NotEmpty(cut.FindAll(".flow-inline-message-error"));
+    }
+
+    [Fact]
+    public void Editor_PublishedVersion_ShowsItsSummary_ReadOnly()
+    {
+        var published = Published(3) with { Translations = [new LegalDocumentTranslationDto("uk", "Політика", "Текст", "Додано Telegram.")] };
+        _client.Versions[LegalDocumentKind.PrivacyPolicy] = [published];
+
+        var cut = RenderEditor(published.Id);
+
+        cut.WaitForAssertion(() => Assert.Contains("Додано Telegram.", cut.Markup));
+        Assert.Empty(cut.FindAll("[data-testid='le-change-summary-uk']"));
+    }
+
+    // A refusal from the publish rule reaches the author as a sentence, not as the key.
+    [Fact]
+    public void Editor_PublishRefusedForALackingSummary_ShowsTheSentenceNotTheKey()
+    {
+        var draft = Draft(2, title: "Політика", body: "Текст");
+        _client.Versions[LegalDocumentKind.PrivacyPolicy] = [draft];
+        _client.ThrowOnPublish = new InvalidOperationException("legal.change_summary_required");
+
+        var cut = RenderEditor(draft.Id);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".le-reason-in")));
+        cut.Find(".le-reason-in").Input("a reason");
+        cut.Find("button.le-key-prim").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".flow-inline-message-error")));
+        Assert.DoesNotContain("legal.change_summary_required", cut.Markup);
+    }
+
     /// <summary>
     /// Blurring a body with no title writes nothing — <c>LegalDocumentTranslation.Create</c> refuses it
     /// (<c>legal.title_required</c>) — and the author is told why instead of watching a silent no-op.
@@ -337,10 +398,10 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
             DateTimeOffset.UtcNow.AddDays(-30), DateTimeOffset.UtcNow.AddDays(-30), DateTimeOffset.UtcNow,
             [new LegalDocumentTranslationDto("uk", "Стара", "Старий текст")]);
 
-    private static LegalDocumentVersionDto Draft(int version, string? title = null, string? body = null) =>
+    private static LegalDocumentVersionDto Draft(int version, string? title = null, string? body = null, string? changeSummary = null) =>
         new(Guid.NewGuid(), LegalDocumentKind.PrivacyPolicy, version, LegalDocumentStatus.Draft,
             null, null, DateTimeOffset.UtcNow,
-            title is null ? [] : [new LegalDocumentTranslationDto("uk", title, body ?? string.Empty)]);
+            title is null ? [] : [new LegalDocumentTranslationDto("uk", title, body ?? string.Empty, changeSummary)]);
 
     private static void WithUkrainianCulture(Action body)
     {
@@ -405,16 +466,19 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
             => throw new NotSupportedException();
 
         public Task<LegalDocumentVersionDto> SetTranslationAsync(
-            Guid id, string locale, string title, string bodyMarkdown, CancellationToken ct)
+            Guid id, string locale, string title, string bodyMarkdown, string? changeSummary, CancellationToken ct)
         {
             SetTranslationCalls.Add((locale, title, bodyMarkdown));
+            ChangeSummaries.Add((locale, changeSummary));
             var current = Versions.Values.SelectMany(v => v).First(v => v.Id == id);
             var translations = current.Translations
                 .Where(t => t.Locale != locale)
-                .Append(new LegalDocumentTranslationDto(locale, title, bodyMarkdown))
+                .Append(new LegalDocumentTranslationDto(locale, title, bodyMarkdown, changeSummary))
                 .ToList();
             return Task.FromResult(current with { Translations = translations });
         }
+
+        public List<(string Locale, string? ChangeSummary)> ChangeSummaries { get; } = [];
 
         public List<string> PublishReasons { get; } = [];
 

@@ -27,8 +27,77 @@ public sealed class LegalDocumentPageTests : FlowOSTestContext
         Services.GetRequiredService<NavigationManager>().NavigateTo(route);
 
     private static PublicLegalDocumentDto Doc(
-        LegalDocumentKind kind, string title, string body, int version = 1) =>
-        new(kind, "en", title, body, version, Effective, Effective);
+        LegalDocumentKind kind, string title, string body, int version = 1,
+        string? changeSummary = null, IReadOnlyList<PublicLegalVersionDto>? previous = null) =>
+        new(kind, "en", title, body, version, Effective, Effective, changeSummary, previous);
+
+    // #7534 (D32-L2, boards LegalDesk / LegalDoc): the plate of what this version changes and the line of the versions before it.
+    [Fact]
+    public void ALaterVersion_ShowsItsSummaryPlate_AndTheEarlierVersionsNewestFirst()
+    {
+        _client.Document = Doc(LegalDocumentKind.PrivacyPolicy, "Privacy Policy", "## What we collect", version: 4,
+            changeSummary: "Telegram added as a second way to get the code.",
+            previous: [new PublicLegalVersionDto(3, new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero)), new PublicLegalVersionDto(2, new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero))]);
+        NavigateTo("/privacy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var plate = cut.Find("[data-testid='legal-changed']");
+            Assert.Equal("New in version 4", plate.QuerySelector(".legal-changed-title")!.TextContent.Trim());
+            Assert.Equal("Telegram added as a second way to get the code.", plate.QuerySelector(".legal-changed-text")!.TextContent.Trim());
+
+            var items = cut.FindAll("[data-testid='legal-previous'] .legal-previous-item");
+            Assert.Equal(2, items.Count);
+            Assert.StartsWith("v3", items[0].TextContent.Trim());
+            Assert.StartsWith("v2", items[1].TextContent.Trim());
+            Assert.Contains("Previous versions", cut.Find("[data-testid='legal-previous']").TextContent);
+        });
+    }
+
+    [Fact]
+    public void AFirstVersion_DrawsNeitherThePlateNorTheList()
+    {
+        _client.Document = Doc(LegalDocumentKind.PrivacyPolicy, "Privacy Policy", "## What we collect");
+        NavigateTo("/privacy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() => Assert.Contains("Privacy Policy", cut.Find(".legal-title").TextContent));
+        Assert.Empty(cut.FindAll("[data-testid='legal-changed']"));
+        Assert.Empty(cut.FindAll("[data-testid='legal-previous']"));
+    }
+
+    // The summary is text an operator typed: it is encoded, never read as markup.
+    [Fact]
+    public void TheSummary_IsEncoded_NotRenderedAsMarkup()
+    {
+        _client.Document = Doc(LegalDocumentKind.PrivacyPolicy, "Privacy Policy", "## What we collect", version: 2,
+            changeSummary: "<img src=x onerror=alert(1)> <b>bold</b>");
+        NavigateTo("/privacy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var text = cut.Find(".legal-changed-text");
+            Assert.Empty(text.QuerySelectorAll("img, b"));
+            Assert.Contains("<img src=x onerror=alert(1)>", text.TextContent);
+        });
+    }
+
+    [Fact]
+    public void ABlankSummary_DrawsNoPlate()
+    {
+        _client.Document = Doc(LegalDocumentKind.PrivacyPolicy, "Privacy Policy", "## What we collect", version: 2, changeSummary: "   ");
+        NavigateTo("/privacy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() => Assert.Contains("Privacy Policy", cut.Find(".legal-title").TextContent));
+        Assert.Empty(cut.FindAll("[data-testid='legal-changed']"));
+    }
 
     [Fact]
     public void Renders_The_Privacy_Policy_At_The_Privacy_Route()

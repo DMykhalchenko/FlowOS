@@ -68,6 +68,13 @@ version." This is load-bearing rather than cosmetic:
 A document rendered without a visible version cannot be the thing a consent record points at. Both
 values render from the aggregate — never a hard-coded literal in the component.
 
+## «Нове у версії N» and «Попередні версії» (#7534, D32-L2 / D32-K-L2, boards `LegalDesk`, `LegalDoc`)
+
+- **The plate.** Under the header, when the shown version has a `ChangeSummary` in the page's locale: a framed block, the heading «Нове у версії N» and the operator's text — encoded plain text, never markup. A first version has no summary, so no plate; a blank one draws none.
+- **The line of earlier versions.** In the header under the version and date, when any version was in force before this one: «Попередні версії» and `vN · <date it took effect>` for each, newest first. Labels, not links: reading an old text is not part of this surface (the question is on #7534). Never a draft.
+- **Where it comes from.** `PublicLegalDocumentDto.ChangeSummary` and `PreviousVersions` (layer 1, #11338); a version that follows another cannot be published without a summary in every locale.
+- **Not here.** The two-column desktop layout of `LegalDesk` (the left column with the table of contents) is a separate piece of the page; the announcement banner is #7558.
+
 ## Behaviour
 
 1. Resolve `(Kind, Locale)` → the **published** document. Draft and archived documents are never
