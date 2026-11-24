@@ -34,8 +34,8 @@ public sealed record LegalDocumentVersionDto(
         [.. document.Translations.Select(LegalDocumentTranslationDto.From)]);
 }
 
-public sealed record LegalDocumentTranslationDto(string Locale, string Title, string BodyMarkdown)
+public sealed record LegalDocumentTranslationDto(string Locale, string Title, string BodyMarkdown, string? ChangeSummary = null)
 {
     public static LegalDocumentTranslationDto From(LegalDocumentTranslation translation) =>
-        new(translation.Locale.Value, translation.Title, translation.Body.Markdown);
+        new(translation.Locale.Value, translation.Title, translation.Body.Markdown, translation.ChangeSummary);
 }
