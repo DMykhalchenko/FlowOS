@@ -490,6 +490,39 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[data-push-group=Space]"));
     }
 
+    // #11364 review: a student whose only bookings are studio-less (no CRM client) and an instructor linked to an account with no Teacher role are pushed too, so they see their groups.
+    [Fact]
+    public void AStudentWhoOnlyBooksWithoutAStudio_SeesTheGroupIAttend()
+    {
+        _client.Relations = new PushRelations(HasBookings: true, LeadsAClass: false);
+
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+
+        Assert.NotEmpty(cut.FindAll("[data-push-group=Learn]"));
+        Assert.Empty(cut.FindAll("[data-push-group=Lead]"));
+    }
+
+    [Fact]
+    public void AnInstructorLinkedToTheAccount_WithNoTeacherRole_SeesTheLeadersGroup()
+    {
+        _client.Relations = new PushRelations(HasBookings: false, LeadsAClass: true);
+
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+
+        Assert.NotEmpty(cut.FindAll("[data-push-group=Lead]"));
+        Assert.Empty(cut.FindAll("[data-push-group=Learn]"));
+    }
+
+    [Fact]
+    public void ANobody_SeesNeitherRelationGroup_OnlyTheConversations()
+    {
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+
+        Assert.Empty(cut.FindAll("[data-push-group=Learn]"));
+        Assert.Empty(cut.FindAll("[data-push-group=Lead]"));
+        Assert.NotEmpty(cut.FindAll("[data-push-group=Conversations]"));
+    }
+
     [Fact]
     public void AHost_SeesMySpace()
     {
@@ -1873,6 +1906,10 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         // #2862 — digest cadence.
         public DigestCadence DigestCadence { get; set; } = DigestCadence.Off;
         public DigestCadence? LastSetCadence { get; private set; }
+
+        public PushRelations Relations { get; set; } = new(false, false);
+
+        public Task<PushRelations> GetPushRelationsAsync(Guid actorId, CancellationToken ct) => Task.FromResult(Relations);
 
         public Task<NotificationsAdminResult<DigestPreferenceDto>> GetDigestCadenceAsync(Guid actorId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<DigestPreferenceDto>.Success(new DigestPreferenceDto(DigestCadence)));

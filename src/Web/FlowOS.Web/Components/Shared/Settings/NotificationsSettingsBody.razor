@@ -461,6 +461,7 @@ else
     private bool _holdsTeacher;
     private bool _holdsHost;
     private bool _isLearner;
+    private bool _leadsAClass;
     private readonly HashSet<string> _pushOff = [];
     private readonly HashSet<string> _pushSaving = [];
     private readonly HashSet<string> _saving = [];
@@ -801,6 +802,11 @@ else
         // preferences act on the person whichever hat they are wearing.
         _holdsTeacher = await FacetRoles.HoldsAsync(state.User, AppFacet.Teacher);
         _holdsHost = await FacetRoles.HoldsAsync(state.User, AppFacet.Host);
+
+        // D52-X27 — a student of a class booked with no studio and an instructor linked to the account have these relations too, whatever the CRM and the roles say.
+        var relations = await NotificationsClient.GetPushRelationsAsync(_actorId, CancellationToken.None);
+        _isLearner = _isLearner || relations.HasBookings;
+        _leadsAClass = relations.LeadsAClass;
         var isStaffTenant = _tenantId != Guid.Empty && !isClient;
         _isPractitioner = isStaffTenant || _holdsTeacher || _holdsHost;
 
@@ -1051,7 +1057,7 @@ else
         get
         {
             if (_isLearner) yield return PushSettingsGroup.Learn;
-            if (_holdsTeacher) yield return PushSettingsGroup.Lead;
+            if (_holdsTeacher || _leadsAClass) yield return PushSettingsGroup.Lead;
             if (_holdsHost) yield return PushSettingsGroup.Space;
             yield return PushSettingsGroup.Conversations;
         }
