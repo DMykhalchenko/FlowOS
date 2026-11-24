@@ -38,7 +38,7 @@ public sealed class PaymentReminderRequestedHandlerTests
     private readonly IOrderRepository _orders = Substitute.For<IOrderRepository>();
     private readonly IPaymentRepository _payments = Substitute.For<IPaymentRepository>();
 
-    private (PaymentReminderRequestedHandler Handler, IBookingRepository Bookings) Build(bool duplicate = false)
+    private (PaymentReminderRequestedHandler Handler, IBookingRepository Bookings) Build(bool duplicate = false, PlatformActorId? deviceOwner = null)
     {
         var bookings = Substitute.For<IBookingRepository>();
         var notifications = Substitute.For<INotificationRepository>();
@@ -61,7 +61,7 @@ public sealed class PaymentReminderRequestedHandlerTests
             Substitute.For<ITenantNotificationDefaultsRepository>(),
             TimeProvider.System);
 
-        return (new PaymentReminderRequestedHandler(bookings, _orders, _payments, request, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance), new PayerPushActorResolver(Substitute.For<IClientRepository>()), NullLogger<PaymentReminderRequestedHandler>.Instance), bookings);
+        return (new PaymentReminderRequestedHandler(bookings, _orders, _payments, request, new HostPushRequester(request, PushDevices.For(deviceOwner), TimeProvider.System, NullLogger<HostPushRequester>.Instance), new PayerPushActorResolver(Substitute.For<IClientRepository>()), NullLogger<PaymentReminderRequestedHandler>.Instance), bookings);
     }
 
     private void Holds(IBookingRepository bookings, bool confirmed = true, bool cancelled = false)
@@ -104,6 +104,34 @@ public sealed class PaymentReminderRequestedHandlerTests
         await handler.HandleAsync(Message(Asked(client: client, order: order.Id)), default);
 
         Assert.Single(_requests);
+    }
+
+    [Fact]
+    public async Task APayerWithADevice_IsRemindedOfOnTheDeviceToo()
+    {
+        var actor = PlatformActorId.New();
+        var (handler, bookings) = Build(deviceOwner: actor);
+        Holds(bookings);
+        var client = PaymentClientId.ForPlatformActor(actor);
+        var order = OpenOrder(client);
+
+        await handler.HandleAsync(Message(Asked(client: client, order: order.Id)), default);
+
+        Assert.Contains(_requests, r => r.Channel == NotificationChannel.Email);
+        Assert.Single(_requests, r => r.Channel == NotificationChannel.WebPush);
+    }
+
+    [Fact]
+    public async Task APayerWithNoDevice_IsRemindedOfByEmailOnly()
+    {
+        var (handler, bookings) = Build();
+        Holds(bookings);
+        var client = PaymentClientId.ForPlatformActor(PlatformActorId.New());
+        var order = OpenOrder(client);
+
+        await handler.HandleAsync(Message(Asked(client: client, order: order.Id)), default);
+
+        Assert.DoesNotContain(_requests, r => r.Channel == NotificationChannel.WebPush);
     }
 
     [Fact]

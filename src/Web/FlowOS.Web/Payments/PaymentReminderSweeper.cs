@@ -214,10 +214,8 @@ public sealed class PaymentReminderSweeper
                     payment.Id.Value.ToString(), parameters),
                 cancellationToken).ConfigureAwait(false);
 
-            // D52-X25 — only the LAST abandonment pushes; the first stays in the app and by e-mail.
-            if (finalDue && await _payers.ResolveAsync(fresh.ClientId, tenantId, cancellationToken).ConfigureAwait(false) is { } payer)
-                await _push.RequestAsync(
-                    tenantId, templateKey, EventRelation.Attends, payer, payment.Id.Value.ToString(), parameters, isRequeue: false, cancellationToken).ConfigureAwait(false);
+            if (finalDue)
+                await PushFinalAsync(fresh, tenantId, templateKey, payment, parameters, cancellationToken).ConfigureAwait(false);
             return 1;
         }
         catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
@@ -231,6 +229,23 @@ public sealed class PaymentReminderSweeper
             _logger.LogWarning(
                 ex, "{TemplateKey} reminder refused for payment {PaymentId}.", templateKey, payment.Id);
             return 0;
+        }
+    }
+
+    // D52-X25 — only the LAST abandonment pushes; the first stays in the app and by e-mail. Best-effort and in its own try: a push that fails must not be retried into the
+    // e-mail row that already exists (a re-sweep meets DuplicateRequest there and would never reach the push again).
+    private async Task PushFinalAsync(
+        Payment fresh, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, string templateKey, Payment payment, IReadOnlyDictionary<string, string> parameters, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (await _payers.ResolveAsync(fresh.ClientId, tenantId, cancellationToken).ConfigureAwait(false) is { } payer)
+                await _push.RequestAsync(
+                    tenantId, templateKey, EventRelation.Attends, payer, payment.Id.Value.ToString(), parameters, isRequeue: false, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "The final checkout reminder push failed for payment {PaymentId}.", payment.Id.Value);
         }
     }
 }

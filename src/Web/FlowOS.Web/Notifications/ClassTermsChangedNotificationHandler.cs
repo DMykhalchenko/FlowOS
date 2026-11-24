@@ -133,7 +133,7 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
         ConfidentialClassNotice.Neutralise(slot, parameters);
 
         foreach (var booking in toTell)
-            await TellAsync(booking, tenant, changed.StartUtc, parameters, changed.ChangeId, message, cancellationToken).ConfigureAwait(false);
+            await TellAsync(booking, tenant, changed.PreviousStartUtc < changed.StartUtc ? changed.PreviousStartUtc : changed.StartUtc, parameters, changed.ChangeId, message, cancellationToken).ConfigureAwait(false);
     }
 
     // «час: … → …; місце: … → …; ціна: … → …» — composed NOW, in the product's default language: the e-mail worker renders subject and body in that culture but a

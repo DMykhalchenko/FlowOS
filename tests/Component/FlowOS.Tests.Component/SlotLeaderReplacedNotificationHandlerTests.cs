@@ -59,7 +59,7 @@ public sealed class SlotLeaderReplacedNotificationHandlerTests
     private Client LinkedClient() => Client.CreateLinked(_studio, PlatformActorId.New(), $"{Guid.NewGuid():N}@example.test", "Ірина");
 
     private (SlotLeaderReplacedNotificationHandler Handler, List<(NotificationChannel Channel, string Recipient, string Template, string Correlation, IReadOnlyDictionary<string, string> Parameters)> Sent, IBookingRepository Bookings)
-        Build(ScheduleSlot slot, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, bool duplicate = false)
+        Build(ScheduleSlot slot, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, bool duplicate = false, bool device = false)
     {
         var sent = new List<(NotificationChannel, string, string, string, IReadOnlyDictionary<string, string>)>();
 
@@ -101,7 +101,7 @@ public sealed class SlotLeaderReplacedNotificationHandlerTests
 
         var handler = new SlotLeaderReplacedNotificationHandler(
             bookingRepo, slots, instructors, clientRepo, HostReachability.For(clients.FirstOrDefault()?.LinkedActorId, true), request,
-            new StudioTime(new ConfigurationBuilder().Build()), new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance), NullLogger<SlotLeaderReplacedNotificationHandler>.Instance);
+            new StudioTime(new ConfigurationBuilder().Build()), new HostPushRequester(request, PushDevices.For(device ? clients.FirstOrDefault()?.LinkedActorId : null), TimeProvider.System, NullLogger<HostPushRequester>.Instance), NullLogger<SlotLeaderReplacedNotificationHandler>.Instance);
         return (handler, sent, bookingRepo);
     }
 
@@ -170,4 +170,26 @@ public sealed class SlotLeaderReplacedNotificationHandlerTests
         Assert.Empty(sent);
         await bookings.DidNotReceiveWithAnyArgs().GetBySlotAsync(default, default, default);
     }
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(72, false)]
+    public async Task AStudentWithADevice_IsPushed_OnlyWhenTheClassIsWithin24Hours_AndTheLeadersNameStaysOut(int hours, bool pushed)
+    {
+        var now = TimeProvider.System.GetUtcNow();
+        var slot = ScheduleSlot.Create(_studio, "Хатха", new TimeRange(now.AddHours(hours), now.AddHours(hours + 1)), 10, "yoga", HallId.New());
+        slot.OpenBooking();
+        var ira = LinkedClient();
+        var (handler, sent, _) = Build(slot, [Booked(slot, ira, ChangedAt.AddDays(-3))], [ira], device: true);
+
+        await handler.HandleAsync(Message(slot, _studio), CancellationToken.None);
+
+        var push = sent.Where(s => s.Channel == NotificationChannel.WebPush).ToList();
+        Assert.Equal(pushed ? 1 : 0, push.Count);
+        Assert.All(push, p =>
+        {
+            Assert.False(p.Parameters.ContainsKey("Leader"));
+            Assert.False(p.Parameters.ContainsKey("PreviousLeader"));
+        });
+    }
+
 }
