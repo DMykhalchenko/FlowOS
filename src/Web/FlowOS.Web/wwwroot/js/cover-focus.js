@@ -34,7 +34,6 @@
 
     var api = { position: position };
     root.flowosCoverFocus = api;
-    if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
     if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
 
