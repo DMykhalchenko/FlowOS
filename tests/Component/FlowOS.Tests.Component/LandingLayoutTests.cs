@@ -162,7 +162,7 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         var cut = RenderLayout(authenticated: false);
 
         Assert.Single(cut.FindAll("header.lp-nav a[href='/account/sign-in']"));
-        Assert.Empty(cut.FindAll("header.lp-nav a[href='/account/sign-in?mode=register']"));
+        Assert.Empty(cut.FindAll("header.lp-nav a[href*='register']"));
     }
 
     // #6836 (supersedes #6704/#6730's order) — wordmark, then «Викладачі», then the right group:

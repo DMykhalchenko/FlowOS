@@ -39,7 +39,7 @@ public sealed class AuthConsentFooterLinksTests : FlowOSTestContext
     public void Register_ConsentLine_LinksToBothDocuments()
     {
         Services.GetRequiredService<NavigationManager>()
-            .NavigateTo("http://localhost/account/sign-in?mode=register");
+            .NavigateTo("http://localhost/account/sign-in");
 
         var cut = Render<SignInPage>();
 

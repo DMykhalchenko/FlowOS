@@ -33,7 +33,7 @@ public sealed class RegistrationIntentPhoneDoorTests(RegisterFacetWebFactory fac
 
     private async Task<HttpResponseMessage> OpenTheDoorAsync(HttpClient client, string intent)
     {
-        var door = await client.GetAsync($"/account/sign-in?mode=register&intent={intent}");
+        var door = await client.GetAsync($"/account/sign-in?intent={intent}");
         Assert.Equal(HttpStatusCode.OK, door.StatusCode);
         return door;
     }

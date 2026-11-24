@@ -85,6 +85,28 @@ public sealed class ClientImportSheetTests : FlowOSTestContext
         Assert.Null(row.MergeIntoClientId);
     }
 
+    // #7490 (D27-S4, board ImportClientsDone: «Додано 46, не додано 2» of 48 rows) — no row is lost between the two groups of the end state. Three rows are pasted: one is ready and is added, one collides with a student
+    // the space has and the host SKIPS it on purpose (that is the host's own choice, not a loss), one has no name and cannot be added. The end state names the added one, lists the one that was not added with its
+    // reason and a way to fix it, and the caption says «додано 1, не додано 1».
+    [Fact]
+    public async Task TheEndState_PutsEveryRowTheHostDidNotSkip_InTheAddedOrTheNotAddedGroup()
+    {
+        var existing = Client.Create(new TenantId(_tenant), "Марта", "Гнатюк", null, "+380671112233", gdprConsentGiven: true);
+        _clients.FindByPhoneAsync(Arg.Any<TenantId>(), "+380671112233", Arg.Any<CancellationToken>()).Returns([existing]);
+        var cut = await ReviewAsync("Ірина Мороз\t067 123 45 67\nМарта Гнатюк\t067 111 22 33\n\t050 000 00 00\n");
+
+        cut.Find("button[name=client-import-skip-2]").Click();
+        cut.Find("[role=switch]").Click();
+        await PressAsync(cut);
+
+        Assert.Equal(["1", "1"], cut.FindAll(".ci-grp-n").Select(g => g.TextContent.Trim()).ToArray());
+        Assert.Contains("1", cut.Find(".ci-reason[role=status]").TextContent);
+        Assert.Single(cut.FindAll(".ci-problem"));
+        Assert.Contains("fix-3", cut.Find(".ci-problem button").GetAttribute("name"));
+        Assert.Contains("Ірина", cut.Markup);
+        Assert.DoesNotContain("Гнатюк", cut.Markup);
+    }
+
     [Fact]
     public async Task Merge_SendsTheExistingStudentsId_AndSkipSendsNothing()
     {

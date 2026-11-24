@@ -43,4 +43,4 @@ One optional parameter, `Inline` (#6693): a single row (language | theme) instea
 
 ## Discrepancies / backlog
 
-- `/account/register` is a pure redirect to `/account/sign-in?mode=register` (`RegisterPage.razor` renders no markup), so it composes nothing — nothing to align there.
+- `/account/register` is a pure redirect to `/account/sign-in` (`RegisterPage.razor` renders no markup), so it composes nothing — nothing to align there.

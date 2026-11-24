@@ -30,7 +30,7 @@ public static class FoldedRoutes
         // Not #2473 folds — route CONSOLIDATIONS, found by the guard rather than by anyone reading the
         // suite. Listed here because the hazard is identical: the E2E suite names them, Playwright follows
         // the redirect, and a content assertion would report the shell's name.
-        new("/account/register", "/account/sign-in?mode=register", "TRC-UI-AUTH-001"),
+        new("/account/register", "/account/sign-in", "TRC-UI-AUTH-001"),
         new("/practitioner/calendar", "/calendar", "#2473"),
 
         // #6951 — the three per-facet settings rings became one unified tree (epic #6941); the old routes are

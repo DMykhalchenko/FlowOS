@@ -246,7 +246,7 @@ public sealed class PublicLanguageTests
     [InlineData("/practitioners?intent=learn", "en", "/practitioners?intent=learn")]
     [InlineData("/guides", "en", "/guides")]
     [InlineData("/s/syntez", "en", "/s/syntez")]
-    [InlineData("/account/sign-in?mode=register", "en", "/account/sign-in?mode=register")]
+    [InlineData("/account/sign-in", "en", "/account/sign-in")]
     [InlineData("/en/pricing", "en", "/en/pricing")]
     [InlineData("/en", "en", "/en")]
     [InlineData("/english", "en", "/english")]
