@@ -3861,16 +3861,19 @@
     <value>Згода на файли cookie</value>
   </data>
   <data name="Consent.NoticeText" xml:space="preserve">
-    <value>Ми використовуємо файли cookie для роботи сайту та, за вашою згодою, для аналітики.</value>
+    <value>Потрібні — для входу й запису, без них сайт не працює. Аналітика допомагає нам покращувати FlowOS — лише з вашої згоди.</value>
+  </data>
+  <data name="Consent.NoticeTitle" xml:space="preserve">
+    <value>Cookie</value>
   </data>
   <data name="Consent.AcceptAll" xml:space="preserve">
-    <value>Прийняти всі</value>
+    <value>Дозволити все</value>
   </data>
   <data name="Consent.RejectNonEssential" xml:space="preserve">
-    <value>Відхилити необов’язкові</value>
+    <value>Лише потрібні</value>
   </data>
   <data name="Consent.Manage" xml:space="preserve">
-    <value>Керувати</value>
+    <value>Налаштувати</value>
   </data>
   <data name="Consent.ManagerTitle" xml:space="preserve">
     <value>Налаштування cookie</value>

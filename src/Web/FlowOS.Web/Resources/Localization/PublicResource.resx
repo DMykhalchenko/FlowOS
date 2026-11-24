@@ -3858,16 +3858,19 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Cookie consent</value>
   </data>
   <data name="Consent.NoticeText" xml:space="preserve">
-    <value>We use cookies to run the site and, with your consent, for analytics.</value>
+    <value>Required cookies keep sign-in and booking working. Analytics helps us improve FlowOS — only with your consent.</value>
+  </data>
+  <data name="Consent.NoticeTitle" xml:space="preserve">
+    <value>Cookies</value>
   </data>
   <data name="Consent.AcceptAll" xml:space="preserve">
-    <value>Accept all</value>
+    <value>Allow all</value>
   </data>
   <data name="Consent.RejectNonEssential" xml:space="preserve">
-    <value>Reject non-essential</value>
+    <value>Only necessary</value>
   </data>
   <data name="Consent.Manage" xml:space="preserve">
-    <value>Manage</value>
+    <value>Customize</value>
   </data>
   <data name="Consent.ManagerTitle" xml:space="preserve">
     <value>Cookie settings</value>

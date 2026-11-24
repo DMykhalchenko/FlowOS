@@ -89,10 +89,13 @@ archetypes.
      screen). Navigating away is safe: no decision is stored, so the notice re-shows on return.
      `/terms` is deliberately **not** a second key here — the cookie notice's own subject is the
      privacy document, and `/privacy` carries a sibling link to `/terms` one hop on.
-   - **Прийняти всі** — primary key (`--take`). Grants analytics + marketing.
-   - **Відхилити необов'язкові** — secondary key, **equal visual prominence** (no dark pattern —
-     blueprint: "no asymmetric accept/reject prominence"). Grants essential only.
-   - **Керувати** — ghost key. Expands to the manager.
+   - **Лише потрібні** and **Дозволити все** (D32-L1 / DEC-293, #7533, board `CookieBanner`) — two keys of
+     **one weight**: the same rule styles both (48 px pill, 1 px line, transparent, 14/700), neither is lit,
+     neither is pre-selected (blueprint: "no asymmetric accept/reject prominence"). «Лише потрібні» stands
+     first and grants essential only; «Дозволити все» grants analytics + marketing.
+   - A row of two links under the keys: **Налаштувати** (a button, 13/600 `--take-ink`; expands to the
+     manager — analytics, marketing) and **Політика приватності**. The notice is shown only where the GTM
+     container (`Analytics:Gtm:ContainerId`) is configured; without it the banner is absent and no tag loads.
 2. **Category manager** — title, the same **Privacy Policy link**, then three rows, each
    `label · description · toggle`. The link is repeated here rather than shared, because the manager
    is also reached by **re-entry** (`window.flowosConsent.open()` from the footer or the Приватність
@@ -175,6 +178,9 @@ rest (respects `prefers-reduced-motion`).
 - Re-entry on public non-landing surfaces (storefront/booking) currently relies on the settings row
   (auth) or the landing footer; a universal public footer does not exist in FlowOS (page-canon §1 —
   the app shell is footer-less). If a universal public footer lands later, add the link there too.
+- **Two equal keys (#7533, D32-L1).** The notice's «Прийняти всі» primary and the ghost «Керувати» are gone from
+  the collapsed notice; `.cc-key-primary` now belongs only to the manager's «Зберегти вибір». The history below
+  describes the keys as they were.
 - **WCAG AA contrast fix (#3393)** — `.cc-key-primary` (**Прийняти всі**) carried `--ink-on-take` on
   plain `--take`, 3.7:1, below the 4.5:1 floor this spec's own "AA contrast both themes" line
   requires. Background moved to `--take-dark` (`= --take-hi`, already used for its hover state) —
