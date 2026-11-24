@@ -6,7 +6,6 @@
 'use strict';
 
 const fs = require('fs');
-const path = require('path');
 const { JSDOM } = require('jsdom');
 
 const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');

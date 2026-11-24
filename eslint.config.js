@@ -83,7 +83,8 @@ module.exports = [
   // page. Node globals alone report those as undefined, which is a false finding about a real and
   // correct pattern.
   {
-    files: ['.claude/skills/verify/scripts/**/*.js', 'docs/ui/redesign/*.js', 'lighthouserc.js', '*.config.js'],
+    // #7522 — the axe-core runner of the component tests is a Node CommonJS script, run by tests/Component's AxeAudit.
+    files: ['.claude/skills/verify/scripts/**/*.js', 'docs/ui/redesign/*.js', 'lighthouserc.js', '*.config.js', 'tests/Component/**/Accessibility/*.js'],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'commonjs',
