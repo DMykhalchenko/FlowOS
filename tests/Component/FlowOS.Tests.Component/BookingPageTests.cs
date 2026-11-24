@@ -656,15 +656,19 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         await SubmitPhoneAsync(cut, "+380671237020");
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
-        var keyed = cut.Find(".bk-guest-form").TextContent.Replace("+380671237020", "N");
+        var keyed = WithoutResendCountdown(cut.Find(".bk-guest-form").TextContent.Replace("+380671237020", "N"));
 
         await cut.Find(".bk-guest-form button.bk-back-link").ClickAsync(new());
         await SubmitPhoneAsync(cut, "+380671237021");
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("form[action='/public/book/register'] input[name=Code]")));
-        var held = cut.Find(".bk-guest-form").TextContent.Replace("+380671237021", "N");
+        var held = WithoutResendCountdown(cut.Find(".bk-guest-form").TextContent.Replace("+380671237021", "N"));
 
         Assert.Equal(keyed, held);
     }
+
+    // The code step draws a live resend countdown («1:00», then «0:59»): two captures taken a moment apart can straddle a second and differ in nothing the test is about (it failed once on CI: «in 1:00» against «in 0:59»).
+    private static string WithoutResendCountdown(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(text, @"\b\d+:\d{2}\b", "T");
 
     // #6230 review — a name typed for a number that turned out NEW, then backed out of, must not ride along on a
     // sign-in's form: the door's refusal redirect carries it back, and a non-empty name there restores the
