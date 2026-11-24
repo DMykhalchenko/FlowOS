@@ -568,7 +568,7 @@ public sealed class PeopleClient : IPeopleClient
     // one profile per follower, per load). Per PEOPLE-003 each row takes its name from its own source: a student
     // from StudentProfile, then the teacher's private chain label, then — for a follower — whichever profile the
     // follower holds.
-    private static async Task<IReadOnlyList<PersonRowDto>> ResolveNamesAsync(
+    internal static async Task<IReadOnlyList<PersonRowDto>> ResolveNamesAsync(
         IServiceProvider sp, IReadOnlyList<PersonRowDto> page, CancellationToken cancellationToken)
     {
         if (page.Count == 0) return [];
