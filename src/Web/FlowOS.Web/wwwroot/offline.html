@@ -38,23 +38,11 @@
 </head>
 <body>
     <div class="offline-card">
-        <h1 data-i18n="title">Немає з'єднання</h1>
-        <p data-i18n="message">Ця сторінка ще не завантажувалась офлайн. Перевірте з'єднання й спробуйте ще раз.</p>
-        <button type="button" onclick="location.reload()" data-i18n="retry">Повторити</button>
+        <h1 data-i18n="title">Немає інтернету</h1>
+        <p data-i18n="message">Сторінка відкриється сама, щойно зʼявиться зв’язок. Ваші записи й оплати не втрачено.</p>
+        <button type="button" data-i18n="retry">Повторити</button>
     </div>
-    <script>
-        // No IStringLocalizer here (static file, no request pipeline) — mirrors the
-        // CookieRequestCultureProvider FlowOS.Web already sets (LocalizationExtensions.cs),
-        // Ukrainian-default per #2909.
-        (function () {
-            if (!/(?:^|;\s*)\.AspNetCore\.Culture=[^;]*c%3Den/.test(document.cookie)) return;
-            document.documentElement.lang = 'en';
-            document.querySelector('[data-i18n=title]').textContent = 'You are offline';
-            document.querySelector('[data-i18n=message]').textContent =
-                "This page hasn't been loaded offline yet. Check your connection and try again.";
-            document.querySelector('[data-i18n=retry]').textContent = 'Retry';
-        })();
-    </script>
+    <script src="js/offline.js"></script>
     <script src="js/theme.js"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@
 (function () {
     var DISMISSED_KEY = 'flowos-install-dismissed';
     var INSTALLED_KEY = 'flowos-install-installed';
-    var DISMISS_FLOOR_MS = 14 * 24 * 60 * 60 * 1000; // 14 days — "not now", not "never again"
+    var DISMISS_FLOOR_MS = 30 * 24 * 60 * 60 * 1000; // 30 days (DEC-299, #7543) — "not now", not "never again"
 
     var deferredEvent = null;
     var engaged = false;
@@ -145,7 +145,7 @@
     });
 
     window.flowosInstallPrompt = {
-        // Called by InstallPrompt.razor once the visitor has made >=2 in-app navigations this circuit.
+        // Called by InstallPrompt.razor once the visitor has made >=2 in-app navigations this circuit AND has booked a class (#7543: never at the first sign-in).
         notifyEngagement: function () {
             engaged = true;
             maybeShow();
