@@ -99,6 +99,9 @@ COPY docs/help/articles/ ./docs/help/articles/
 # answers 404 as if no guide were published — the build still succeeds (staging 13.11: a published guide, /guides 404). The COPY
 # itself fails when docs/guides is absent from the context (.containerignore re-includes it).
 COPY docs/guides/ ./docs/guides/
+# Link-card wordmark (#7545): FlowOS.Web.csproj embeds the brand's wordmark-mono.svg so the server-drawn cards use the canonical mark and not a copy of its path. Without this COPY the csproj
+# fails with CS1566 (staging 24.11: container-build). Targeted: the brand folder holds sample rasters the image does not need.
+COPY docs/ui/components/FlowWordmark/brand/wordmark-mono.svg ./docs/ui/components/FlowWordmark/brand/wordmark-mono.svg
 
 # The `test -f` is the guard for the paragraph above, and it is part of THIS RUN deliberately: it must
 # fail the build, and a separate RUN would both weaken that and re-introduce DL3059. If the property
