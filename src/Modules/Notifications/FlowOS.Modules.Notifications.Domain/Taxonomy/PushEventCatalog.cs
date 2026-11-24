@@ -17,7 +17,10 @@ public static class PushEventCatalog
         ["booking.reminder.upcoming"] = new(PushEventType.Reminder, [EventRelation.Attends, EventRelation.Leads]),
 
         ["booking.host_notified"] = new(PushEventType.Booking, LeaderAndHost),
-        ["booking.participant_cancelled"] = new(PushEventType.Booking, LeaderAndHost),
+        // Read from the handlers (2026-11-24): the side that did NOT act is told. A host who cancels or removes someone → the participant.
+        ["booking.participant_cancelled"] = new(PushEventType.Cancellation, StudentOnly),
+        // Someone left a class — the studio side is told the seat is free.
+        ["booking.host_cancelled"] = new(PushEventType.Booking, LeaderAndHost),
         ["booking.host_seat_released"] = new(PushEventType.Booking, LeaderAndHost),
 
         ["payment.host_received"] = new(PushEventType.Payment, LeaderAndHost),
@@ -25,8 +28,9 @@ public static class PushEventCatalog
         ["payment.host_over_settled"] = new(PushEventType.Payment, LeaderAndHost),
 
         ["attendance.host_registered_participant"] = new(PushEventType.Roster, LeaderAndHost),
-        ["attendance.participant_added_after_close"] = new(PushEventType.Roster, LeaderAndHost),
-        ["attendance.participant_removed_after_close"] = new(PushEventType.Roster, LeaderAndHost),
+        // The affected participant, when the studio side changed the roster of a closed class (RosterCorrectionNotificationAdapter).
+        ["attendance.participant_added_after_close"] = new(PushEventType.Roster, StudentOnly),
+        ["attendance.participant_removed_after_close"] = new(PushEventType.Roster, StudentOnly),
 
         ["booking.class_new_time"] = new(PushEventType.ClassChanges, Everyone),
         ["booking.class_moved_online"] = new(PushEventType.ClassChanges, Everyone),
@@ -34,9 +38,8 @@ public static class PushEventCatalog
         ["booking.leader_replaced"] = new(PushEventType.ClassChanges, Everyone),
         ["booking.terms_changed"] = new(PushEventType.ClassChanges, Everyone),
 
-        // One type for both causes (the host's cancellation and the «мало записів» rule); the text says which.
-        ["booking.host_cancelled"] = new(PushEventType.Cancellation, StudentOnly),
-        ["class.cancelled_min_bookings"] = new(PushEventType.Cancellation, StudentOnly),
+        // The «мало записів» rule tells the teacher and the space (MinBookingsCancelledNotificationHandler); the student hears it as booking.participant_cancelled.
+        ["class.cancelled_min_bookings"] = new(PushEventType.Cancellation, LeaderAndHost),
 
         // Only the reminder and the final abandonment push; the first abandonment stays in the app and «оплата пройшла» is «Інфо».
         ["payment.client_payment_reminder"] = new(PushEventType.StudentPayment, StudentOnly),

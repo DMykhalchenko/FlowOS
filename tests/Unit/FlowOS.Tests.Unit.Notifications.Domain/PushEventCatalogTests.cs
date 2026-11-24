@@ -14,10 +14,9 @@ public sealed class PushEventCatalogTests
     [InlineData("payment.host_received")]
     [InlineData("payment.host_refund_owed")]
     [InlineData("payment.host_over_settled")]
-    [InlineData("booking.participant_cancelled")]
+    [InlineData("booking.host_cancelled")]
     [InlineData("booking.host_seat_released")]
     [InlineData("attendance.host_registered_participant")]
-    [InlineData("attendance.participant_added_after_close")]
     public void StudioSideMatters_PushToLeaderAndHost_NotToStudent(string key)
     {
         Assert.True(PushEventCatalog.ReceivesPush(key, EventRelation.Leads));
@@ -41,13 +40,22 @@ public sealed class PushEventCatalogTests
     }
 
     [Theory]
-    [InlineData("booking.host_cancelled")]
-    [InlineData("class.cancelled_min_bookings")]
-    public void BothCancellationCauses_AreOneType_DeadlineWithin24h_InfoOtherwise(string key)
+    [InlineData("booking.participant_cancelled", EventRelation.Attends)]
+    [InlineData("class.cancelled_min_bookings", EventRelation.Leads)]
+    public void BothCancellationCauses_AreOneType_DeadlineWithin24h_InfoOtherwise(string key, EventRelation relation)
     {
         Assert.Equal(PushEventType.Cancellation, PushEventCatalog.TypeOf(key));
-        Assert.Equal(UrgencyClass.Deadline, PushEventCatalog.Urgency(key, EventRelation.Attends, Now, Now.AddHours(23)));
-        Assert.Equal(UrgencyClass.Info, PushEventCatalog.Urgency(key, EventRelation.Attends, Now, Now.AddHours(48)));
+        Assert.Equal(UrgencyClass.Deadline, PushEventCatalog.Urgency(key, relation, Now, Now.AddHours(23)));
+        Assert.Equal(UrgencyClass.Info, PushEventCatalog.Urgency(key, relation, Now, Now.AddHours(48)));
+    }
+
+    [Theory]
+    [InlineData("attendance.participant_added_after_close")]
+    [InlineData("attendance.participant_removed_after_close")]
+    public void ARosterCorrectionAfterClose_GoesToTheAffectedParticipant(string key)
+    {
+        Assert.True(PushEventCatalog.ReceivesPush(key, EventRelation.Attends));
+        Assert.False(PushEventCatalog.ReceivesPush(key, EventRelation.Leads));
     }
 
     [Fact]
