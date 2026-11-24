@@ -229,7 +229,7 @@ anything — the frame has booked on their behalf, once. Consequences the page m
   студії ↗» — the hand-off below.
 
 **Записано / Confirmed.** A check mark, «Вас записано», the class as fact rows, and — when priced —
-«Оплата в студії — 350 ₴.» Below it the link **«Створити акаунт»** (D30-K1, board `WidgetBookDone`): a real link that opens the FlowOS sign-in page in register mode in a new
+«Оплата в студії — 350 ₴.» Below it the link **«Створити акаунт»** (D30-K1, board `WidgetBookDone`): a real link that opens the one door of FlowOS (`/account/sign-in`, D32-A1: there is no separate registration) in a new
 tab, with one line saying that the site of FlowOS opens and nothing changes here — the frame holds no cookie, so an account is made OUTSIDE it and AFTER the booking. The dock offers «Записатись ще»,
 which returns to step 3. Closing is the scrim or the swipe.
 

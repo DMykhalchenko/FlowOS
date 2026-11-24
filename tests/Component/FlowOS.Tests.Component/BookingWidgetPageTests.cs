@@ -551,7 +551,7 @@ public sealed class BookingWidgetPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("You're booked", cut.Markup));
         var link = cut.Find("[data-testid=widget-create-account]");
-        Assert.Equal("/account/sign-in?mode=register", link.GetAttribute("href"));
+        Assert.Equal("/account/sign-in", link.GetAttribute("href"));
         Assert.Equal("_blank", link.GetAttribute("target"));
         Assert.Equal("Create an account", link.TextContent.Trim());
         AssertNoAccountControls(cut);
