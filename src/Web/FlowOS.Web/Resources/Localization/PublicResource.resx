@@ -1072,7 +1072,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>You already have a booking for this class.</value>
   </data>
   <data name="Booking.Error.TenantSuspended" xml:space="preserve">
-    <value>Bookings are temporarily unavailable for this studio.</value>
+    <value>This space is not taking bookings right now.</value>
   </data>
   <data name="Booking.Error.InstructorOwnClass" xml:space="preserve">
     <value>You are teaching this class, so you cannot book a place in it.</value>
@@ -4203,6 +4203,30 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="StudioHome.TeacherRentsHall" xml:space="preserve">
     <value>Rents a space here</value>
+  </data>
+  <data name="StudioHome.Off.Title" xml:space="preserve">
+    <value>{0} is not taking bookings right now</value>
+  </data>
+  <data name="StudioHome.Off.Body" xml:space="preserve">
+    <value>The space paused its work in FlowOS. Only the owner knows the reason.</value>
+  </data>
+  <data name="StudioHome.Off.Kept" xml:space="preserve">
+    <value>Your bookings and payments are kept — nothing is gone</value>
+  </data>
+  <data name="StudioHome.Off.Teachers" xml:space="preserve">
+    <value>My teachers</value>
+  </data>
+  <data name="StudioHome.Off.Contact" xml:space="preserve">
+    <value>Contact the space: {0}</value>
+  </data>
+  <data name="StudioHome.Off.Others" xml:space="preserve">
+    <value>Other spaces and your teachers work as before</value>
+  </data>
+  <data name="StudioHome.Off.Back" xml:space="preserve">
+    <value>To «Now»</value>
+  </data>
+  <data name="StudioHome.Off.PageTitle" xml:space="preserve">
+    <value>Space not taking bookings</value>
   </data>
   <data name="StudioHome.CallLabel" xml:space="preserve">
     <value>Call</value>
