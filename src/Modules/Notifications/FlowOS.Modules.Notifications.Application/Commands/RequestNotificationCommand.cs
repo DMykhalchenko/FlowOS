@@ -154,8 +154,18 @@ public sealed class RequestNotificationHandler
         // opt-out either, or "always on" would be a lie the moment someone had turned it off before the
         // classification existed. Bypass the preference AND tenant-default lookups entirely — a tenant cannot
         // mute a person's own receipt any more than the person can (#2863).
+        // D52-X26 (#11364) — except the PUSH of it: any type can be switched off for push, and a cancellation or a debt then still reaches the person by the fallback chain
+        // (the e-mail / Telegram rows their handlers write, which this exception never touches). Only the person's own explicit choice counts here — a tenant default cannot mute
+        // a receipt — and with none the push goes.
         if (!classification.IsOptOutable)
-            return true;
+        {
+            if (command.Channel is not NotificationChannel.WebPush || !RecipientRef.TryParse(command.RecipientRef, out var pushRecipient) || !pushRecipient.IsActor)
+                return true;
+
+            var pushChoice = await _platformPreferences.FindAsync(
+                new PlatformActorId(pushRecipient.Id), command.TemplateKey, command.Channel, cancellationToken).ConfigureAwait(false);
+            return pushChoice?.IsEnabled ?? true;
+        }
 
         // Already validated above — a ref that names nobody never reaches here.
         RecipientRef.TryParse(command.RecipientRef, out var recipient);
