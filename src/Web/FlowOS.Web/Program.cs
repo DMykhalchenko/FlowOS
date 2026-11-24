@@ -707,6 +707,7 @@ builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
 builder.Services.AddScoped<IPublicCalendarFeedClient, PublicCalendarFeedClient>();
 builder.Services.AddScoped<IPractitionerGoogleCalendarClient, PractitionerGoogleCalendarClient>();
 builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
+builder.Services.AddScoped<FlowOS.Web.Components.Shared.ICoverFocusClient, FlowOS.Web.Components.Shared.CoverFocusClient>();
 builder.Services.AddScoped<FlowOS.Web.Settings.ISpaceSettingsFactsClient, FlowOS.Web.Settings.SpaceSettingsFactsClient>();
 builder.Services.AddScoped<FlowOS.Web.Overview.ISpaceOverviewClient, FlowOS.Web.Overview.SpaceOverviewClient>();
 builder.Services.AddScoped<FlowOS.Web.Overview.ITeacherOverviewClient, FlowOS.Web.Overview.TeacherOverviewClient>();
