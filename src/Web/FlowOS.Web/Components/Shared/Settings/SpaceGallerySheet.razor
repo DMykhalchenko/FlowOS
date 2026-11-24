@@ -10,6 +10,7 @@
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components
 @inject IStudioSettingsClient SettingsClient
+@inject ICoverFocusClient CoverFocusClient
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<SpaceGallerySheet> Logger
@@ -45,7 +46,9 @@
         <GalleryTileGrid Refs="_order" Pending="_uploading" CanAdd="@(_order.Count < MaxItems)" OnMove="MoveAsync" OnRemove="RemoveItem">
             <AddContent>
                 <FlowUpload Label="@Localizer["MediaLibrary.AddPhoto"].Value"
-                            CropShape="@(_order.Count == 0 ? CropShape.Wide : CropShape.Free)"
+                            CropShape="CropShape.Free"
+                            CoverMode="@(_order.Count == 0)"
+                            CoverPageLabel="@Shared["Common.Crop.CoverPageSpace"].Value"
                             OnCropped="UploadCroppedAsync"
                             OnUnsupported="ShowUnsupported"
                             OnTooLarge="ShowTooLarge"
@@ -154,9 +157,14 @@
             Logger.LogInformation("Space gallery upload stored in {ElapsedMs} ms", clock.ElapsedMilliseconds);
 
             // The new photo is whatever the server now holds that it did not before; it stands last in the working copy.
+            var wasEmpty = _server.Count == 0;
             var held = settings.GalleryRefs?.ToList() ?? [];
             var added = held.Where(r => !_server.Contains(r, StringComparer.Ordinal)).ToList();
             _server = held;
+
+            // D52-G1, DEC-424: the first photo is the cover, and the point the person tapped on it is stored with it. A later photo has none; the centre stands.
+            if (wasEmpty && image.FocusX is { } focusX && image.FocusY is { } focusY)
+                await CoverFocusClient.SetSpaceCoverFocusAsync(Tenant, focusX, focusY, CancellationToken.None);
             _order.AddRange(added);
             await OnChanged.InvokeAsync(settings);
         }

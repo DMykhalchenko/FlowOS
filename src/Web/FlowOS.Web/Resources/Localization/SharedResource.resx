@@ -97,6 +97,27 @@
   <data name="Common.Crop.InstructionFree" xml:space="preserve">
     <value>Drag the photo and pinch to zoom. What is in the frame is saved.</value>
   </data>
+  <data name="Common.Crop.CoverInstruction" xml:space="preserve">
+    <value>This is the cover: tap what matters — both shapes are cropped around it.</value>
+  </data>
+  <data name="Common.Crop.CoverPreview" xml:space="preserve">
+    <value>Cover · how it will look</value>
+  </data>
+  <data name="Common.Crop.CoverPageYours" xml:space="preserve">
+    <value>Your page</value>
+  </data>
+  <data name="Common.Crop.CoverPageSpace" xml:space="preserve">
+    <value>Space page</value>
+  </data>
+  <data name="Common.Crop.CoverPageSub" xml:space="preserve">
+    <value>phone and computer</value>
+  </data>
+  <data name="Common.Crop.CoverCardTitle" xml:space="preserve">
+    <value>Catalogue and links</value>
+  </data>
+  <data name="Common.Crop.CoverCardSub" xml:space="preserve">
+    <value>card, Telegram, Instagram</value>
+  </data>
   <data name="Common.Crop.Rotate" xml:space="preserve">
     <value>Rotate</value>
   </data>
