@@ -6,6 +6,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -50,6 +51,7 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
     private readonly HostChannelReachability _reachability;
     private readonly RequestNotificationHandler _requestNotification;
     private readonly IClientRepository _clients;
+    private readonly HostPushRequester _push;
     private readonly ILogger _logger;
 
     protected PaymentRefundOwedHostAlertHandler(
@@ -58,6 +60,7 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
+        HostPushRequester push,
         ILogger logger)
     {
         _payments = payments;
@@ -65,6 +68,7 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
         _reachability = reachability;
         _requestNotification = requestNotification;
         _clients = clients;
+        _push = push;
         _logger = logger;
     }
 
@@ -122,6 +126,11 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
             .ConfigureAwait(false);
 
         var parameters = await BuildParametersAsync(tenantId, payment, cancellationToken).ConfigureAwait(false);
+
+        // D52-X25 — the money the studio owes back is told to its host by push too, when they have a device.
+        await _push.RequestAsync(
+            tenantId, TemplateKey, EventRelation.Hosts, actorId.Value, payment.Id.Value.ToString(), HostPushRequester.WithoutPersonNames(parameters), message.WasRequeued, cancellationToken)
+            .ConfigureAwait(false);
 
         var reached = 0;
         foreach (var channel in channels)

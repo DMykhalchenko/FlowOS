@@ -6,6 +6,8 @@ using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using FlowOS.Web.Notifications;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -52,6 +54,7 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
     private readonly RequestNotificationHandler _requestNotification;
     private readonly IClientRepository _clients;
     private readonly OverSettledOrderActionItemWriter _actionItems;
+    private readonly HostPushRequester _push;
     private readonly ILogger _logger;
 
     protected OverSettledOrderHostAlertHandler(
@@ -61,6 +64,7 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
         OverSettledOrderActionItemWriter actionItems,
+        HostPushRequester push,
         ILogger logger)
     {
         _payments = payments;
@@ -69,6 +73,7 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
         _requestNotification = requestNotification;
         _clients = clients;
         _actionItems = actionItems;
+        _push = push;
         _logger = logger;
     }
 
@@ -130,6 +135,11 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
 
         var recipient = RecipientRef.ForActor(actorId.Value.Value).ToString();
         var parameters = await BuildParametersAsync(tenantId, order, settlements, -remaining, cancellationToken)
+            .ConfigureAwait(false);
+
+        // D52-X25 — an over-settlement the studio must give back is told to its host by push too, when they have a device.
+        await _push.RequestAsync(
+            tenantId, TemplateKey, EventRelation.Hosts, actorId.Value, order.Id.Value.ToString(), HostPushRequester.WithoutPersonNames(parameters), message.WasRequeued, cancellationToken)
             .ConfigureAwait(false);
 
         var reached = 0;

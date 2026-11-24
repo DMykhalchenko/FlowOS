@@ -21,8 +21,9 @@ public sealed class PosChargeCompletedHostNotificationHandler : PaymentHostNotif
         IClientRepository clients,
         IBookingRepository bookings,
         IScheduleSlotRepository slots,
+        HostPushRequester push,
         ILogger<PosChargeCompletedHostNotificationHandler> logger)
-        : base(payments, orders, hostResolver, reachability, requestNotification, clients, bookings, slots, logger)
+        : base(payments, orders, hostResolver, reachability, requestNotification, clients, bookings, slots, push, logger)
     {
     }
 

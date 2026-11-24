@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Aggregates;
+using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Web.Notifications;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// D52-X25 (#11364) — the studio side is pushed for a booking and a payment, to a person who has a device and only to them.
+public sealed class HostPushRequesterTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly PlatformActorId Actor = new(Guid.NewGuid());
+    private static readonly IReadOnlyDictionary<string, string> NoParameters = new Dictionary<string, string>();
+
+    private static (HostPushRequester Requester, List<NotificationRequest> Attempted) Build(bool hasDevice)
+    {
+        var attempted = new List<NotificationRequest>();
+        var notifications = Substitute.For<INotificationRepository>();
+        notifications.ExistsForCorrelationAsync(
+            Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+        notifications.TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                attempted.Add(ci.ArgAt<NotificationRequest>(0));
+                return Task.FromResult(true);
+            });
+
+        var request = new RequestNotificationHandler(
+            notifications,
+            ExplicitEmailOptIn.Preferences(),
+            ExplicitEmailOptIn.PlatformPreferences(),
+            Substitute.For<IQuietHoursRepository>(),
+            Substitute.For<IDigestPreferenceRepository>(),
+            Substitute.For<ITenantNotificationDefaultsRepository>(),
+            TimeProvider.System);
+
+        var subscriptions = Substitute.For<IPushSubscriptionRepository>();
+        IReadOnlyList<PushSubscription> devices = hasDevice
+            ? [PushSubscription.Register(Actor, "https://push.example.net/a", "key", "auth", "phone", new DateTimeOffset(2026, 11, 24, 12, 0, 0, TimeSpan.Zero))]
+            : [];
+        subscriptions.GetByActorAsync(Actor, Arg.Any<CancellationToken>()).Returns(Task.FromResult(devices));
+
+        return (new HostPushRequester(request, subscriptions, TimeProvider.System, NullLogger<HostPushRequester>.Instance), attempted);
+    }
+
+    [Theory]
+    [InlineData("booking.host_notified", EventRelation.Leads)]
+    [InlineData("booking.host_notified", EventRelation.Hosts)]
+    [InlineData("payment.host_received", EventRelation.Hosts)]
+    public async Task APushedMatter_WithADevice_RequestsOneWebPush(string key, EventRelation relation)
+    {
+        var (requester, attempted) = Build(hasDevice: true);
+
+        var requested = await requester.RequestAsync(Tenant, key, relation, Actor, "c1", NoParameters, isRequeue: false, CancellationToken.None);
+
+        Assert.True(requested);
+        var row = Assert.Single(attempted);
+        Assert.Equal(NotificationChannel.WebPush, row.Channel);
+        Assert.Equal(key, row.TemplateKey);
+        Assert.Equal($"actor:{Actor.Value}", row.RecipientRef);
+    }
+
+    [Fact]
+    public async Task APersonWithNoDevice_GetsNoPushRow()
+    {
+        var (requester, attempted) = Build(hasDevice: false);
+
+        Assert.False(await requester.RequestAsync(Tenant, "booking.host_notified", EventRelation.Leads, Actor, "c1", NoParameters, false, CancellationToken.None));
+        Assert.Empty(attempted);
+    }
+
+    [Theory]
+    [InlineData("attendance.class.closed", EventRelation.Leads)]
+    [InlineData("booking.host_notified", EventRelation.Attends)]
+    [InlineData("some.unregistered.key", EventRelation.Hosts)]
+    public async Task ANeverPushedKeyOrARelationThatDoesNotReceiveIt_GetsNoPushRow(string key, EventRelation relation)
+    {
+        var (requester, attempted) = Build(hasDevice: true);
+
+        Assert.False(await requester.RequestAsync(Tenant, key, relation, Actor, "c1", NoParameters, false, CancellationToken.None));
+        Assert.Empty(attempted);
+    }
+}

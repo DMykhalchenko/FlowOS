@@ -7,6 +7,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -76,6 +77,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
     private readonly IClientRepository _clients;
     private readonly IBookingRepository _bookings;
     private readonly IScheduleSlotRepository _slots;
+    private readonly HostPushRequester _push;
     private readonly ILogger _logger;
 
     protected PaymentHostNotificationHandler(
@@ -87,6 +89,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
         IClientRepository clients,
         IBookingRepository bookings,
         IScheduleSlotRepository slots,
+        HostPushRequester push,
         ILogger logger)
     {
         _payments = payments;
@@ -97,6 +100,7 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
         _clients = clients;
         _bookings = bookings;
         _slots = slots;
+        _push = push;
         _logger = logger;
     }
 
@@ -186,6 +190,13 @@ public abstract class PaymentHostNotificationHandler : IOutboxEventHandler
                     channel, message.Id, ex.Message);
             }
         }
+
+        // D52-X25 — the money reaches the studio itself, so the recipient is the host of the space; the push goes to its devices. D22-P4: a push names no other
+        // person, so the payer's name stays out of its parameters (the template then reads its static text).
+        var pushParameters = HostPushRequester.WithoutPersonNames(parameters);
+        await _push.RequestAsync(
+            tenantId, TemplateKey, EventRelation.Hosts, actorId.Value, payment.Id.Value.ToString(), pushParameters, message.WasRequeued, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private async Task<IReadOnlyDictionary<string, string>> BuildParametersAsync(

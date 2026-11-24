@@ -16,8 +16,9 @@ public sealed class PaymentRefundOwedNotificationHandler : PaymentRefundOwedHost
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
+        HostPushRequester push,
         ILogger<PaymentRefundOwedNotificationHandler> logger)
-        : base(payments, hostResolver, reachability, requestNotification, clients, logger)
+        : base(payments, hostResolver, reachability, requestNotification, clients, push, logger)
     {
     }
 

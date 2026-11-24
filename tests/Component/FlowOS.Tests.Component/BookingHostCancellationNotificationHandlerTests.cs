@@ -88,6 +88,7 @@ public sealed class BookingHostCancellationNotificationHandlerTests
             request,
             clients,
             slots,
+            new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
             NullLogger<BookingHostCancellationNotificationHandler>.Instance);
 
         return new Built(handler, attempted);
@@ -299,6 +300,7 @@ public sealed class BookingHostCancellationNotificationHandlerTests
                 TimeProvider.System),
             Substitute.For<IClientRepository>(),
             slots,
+            new HostPushRequester(null!, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
             NullLogger<BookingHostCancellationNotificationHandler>.Instance);
 
         await Assert.ThrowsAsync<TimeoutException>(() => handler.HandleAsync(

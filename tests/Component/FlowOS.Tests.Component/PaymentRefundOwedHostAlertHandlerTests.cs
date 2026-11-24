@@ -85,13 +85,13 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
         PaymentRefundOwedHostAlertHandler handler = route switch
         {
             Route.BookingCancellation => new PaymentRefundOwedNotificationHandler(
-                payments, hostResolver, reachability, request, clients,
+                payments, hostResolver, reachability, request, clients, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<PaymentRefundOwedNotificationHandler>.Instance),
             Route.MonobankLateSuccess => new MonobankPaymentSettledAfterFailureHostAlertHandler(
-                payments, hostResolver, reachability, request, clients,
+                payments, hostResolver, reachability, request, clients, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<MonobankPaymentSettledAfterFailureHostAlertHandler>.Instance),
             Route.LiqPayLateSuccess => new LiqPayPaymentSettledAfterFailureHostAlertHandler(
-                payments, hostResolver, reachability, request, clients,
+                payments, hostResolver, reachability, request, clients, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<LiqPayPaymentSettledAfterFailureHostAlertHandler>.Instance),
             _ => throw new ArgumentOutOfRangeException(nameof(route)),
         };

@@ -16,6 +16,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Web.Attendance;
+using FlowOS.Web.Notifications;
 using FlowOS.Web.Payments;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -103,16 +104,16 @@ public sealed class OverSettledOrderHostAlertHandlerTests : IDisposable
         OverSettledOrderHostAlertHandler handler = route switch
         {
             Route.Card => new OverSettledOrderOnPaymentCompletedHandler(
-                payments, orders, hostResolver, request, clients, actionItems,
+                payments, orders, hostResolver, request, clients, actionItems, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<OverSettledOrderOnPaymentCompletedHandler>.Instance),
             Route.Monobank => new OverSettledOrderOnMonobankPaymentCompletedHandler(
-                payments, orders, hostResolver, request, clients, actionItems,
+                payments, orders, hostResolver, request, clients, actionItems, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<OverSettledOrderOnMonobankPaymentCompletedHandler>.Instance),
             Route.Pos => new OverSettledOrderOnPosChargeCompletedHandler(
-                payments, orders, hostResolver, request, clients, actionItems,
+                payments, orders, hostResolver, request, clients, actionItems, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<OverSettledOrderOnPosChargeCompletedHandler>.Instance),
             Route.Cash => new OverSettledOrderOnPaymentAcceptedHandler(
-                payments, orders, hostResolver, request, clients, actionItems,
+                payments, orders, hostResolver, request, clients, actionItems, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<OverSettledOrderOnPaymentAcceptedHandler>.Instance),
             _ => throw new ArgumentOutOfRangeException(nameof(route)),
         };

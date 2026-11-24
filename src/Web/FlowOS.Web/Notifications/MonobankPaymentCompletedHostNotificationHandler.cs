@@ -21,8 +21,9 @@ public sealed class MonobankPaymentCompletedHostNotificationHandler : PaymentHos
         IClientRepository clients,
         IBookingRepository bookings,
         IScheduleSlotRepository slots,
+        HostPushRequester push,
         ILogger<MonobankPaymentCompletedHostNotificationHandler> logger)
-        : base(payments, orders, hostResolver, reachability, requestNotification, clients, bookings, slots, logger)
+        : base(payments, orders, hostResolver, reachability, requestNotification, clients, bookings, slots, push, logger)
     {
     }
 

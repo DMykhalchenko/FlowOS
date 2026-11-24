@@ -5,6 +5,8 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Web.Attendance;
 using Microsoft.Extensions.Logging;
 
+using FlowOS.Web.Notifications;
+
 namespace FlowOS.Web.Payments;
 
 /// <summary>#3782 — an in-person terminal charge confirmed at the bank. See the base class for the fan-out decision.</summary>
@@ -17,8 +19,9 @@ public sealed class OverSettledOrderOnPosChargeCompletedHandler : OverSettledOrd
         RequestNotificationHandler requestNotification,
         IClientRepository clients,
         OverSettledOrderActionItemWriter actionItems,
+        HostPushRequester push,
         ILogger<OverSettledOrderOnPosChargeCompletedHandler> logger)
-        : base(payments, orders, hostResolver, requestNotification, clients, actionItems, logger)
+        : base(payments, orders, hostResolver, requestNotification, clients, actionItems, push, logger)
     {
     }
 
