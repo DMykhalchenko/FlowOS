@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Notifications.Domain;
+
+// D52-X25/X26 (#11364) — which matters push, to whom by relation to the event, and in which class.
+public sealed class PushEventCatalogTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 11, 24, 12, 0, 0, TimeSpan.Zero);
+
+    [Theory]
+    [InlineData("booking.host_notified")]
+    [InlineData("payment.host_received")]
+    [InlineData("payment.host_refund_owed")]
+    [InlineData("payment.host_over_settled")]
+    [InlineData("booking.participant_cancelled")]
+    [InlineData("booking.host_seat_released")]
+    [InlineData("attendance.host_registered_participant")]
+    [InlineData("attendance.participant_added_after_close")]
+    public void StudioSideMatters_PushToLeaderAndHost_NotToStudent(string key)
+    {
+        Assert.True(PushEventCatalog.ReceivesPush(key, EventRelation.Leads));
+        Assert.True(PushEventCatalog.ReceivesPush(key, EventRelation.Hosts));
+        Assert.False(PushEventCatalog.ReceivesPush(key, EventRelation.Attends));
+    }
+
+    [Fact]
+    public void TheReminder_GoesToStudentAndLeader_NotToAHostWithoutLeads()
+    {
+        Assert.True(PushEventCatalog.ReceivesPush("booking.reminder.upcoming", EventRelation.Attends));
+        Assert.True(PushEventCatalog.ReceivesPush("booking.reminder.upcoming", EventRelation.Leads));
+        Assert.False(PushEventCatalog.ReceivesPush("booking.reminder.upcoming", EventRelation.Hosts));
+    }
+
+    [Fact]
+    public void TheLeaderReminderIsNow_TheStudentOneIsDeadline()
+    {
+        Assert.Equal(UrgencyClass.Now, PushEventCatalog.Urgency("booking.reminder.upcoming", EventRelation.Leads, Now, Now.AddMinutes(15)));
+        Assert.Equal(UrgencyClass.Deadline, PushEventCatalog.Urgency("booking.reminder.upcoming", EventRelation.Attends, Now, Now.AddHours(2)));
+    }
+
+    [Theory]
+    [InlineData("booking.host_cancelled")]
+    [InlineData("class.cancelled_min_bookings")]
+    public void BothCancellationCauses_AreOneType_DeadlineWithin24h_InfoOtherwise(string key)
+    {
+        Assert.Equal(PushEventType.Cancellation, PushEventCatalog.TypeOf(key));
+        Assert.Equal(UrgencyClass.Deadline, PushEventCatalog.Urgency(key, EventRelation.Attends, Now, Now.AddHours(23)));
+        Assert.Equal(UrgencyClass.Info, PushEventCatalog.Urgency(key, EventRelation.Attends, Now, Now.AddHours(48)));
+    }
+
+    [Fact]
+    public void ClassChanges_ReachEveryRelation()
+    {
+        foreach (var relation in Enum.GetValues<EventRelation>())
+            Assert.True(PushEventCatalog.ReceivesPush("booking.class_new_time", relation));
+    }
+
+    [Fact]
+    public void StudentPayment_PushesOnlyTheReminderAndTheFinalAbandonment()
+    {
+        Assert.True(PushEventCatalog.ReceivesPush("payment.client_payment_reminder", EventRelation.Attends));
+        Assert.True(PushEventCatalog.ReceivesPush("payment.client_checkout_abandoned_final", EventRelation.Attends));
+        Assert.False(PushEventCatalog.IsPushed("payment.client_checkout_abandoned"));
+    }
+
+    [Theory]
+    [InlineData("attendance.class.closed")]
+    [InlineData("attendance.host_visit_not_drawn")]
+    [InlineData("some.unregistered.key")]
+    public void ANeverPushedOrUnknownKey_IsInfoForEveryRelation(string key)
+    {
+        Assert.False(PushEventCatalog.IsPushed(key));
+        foreach (var relation in Enum.GetValues<EventRelation>())
+            Assert.Equal(UrgencyClass.Info, PushEventCatalog.Urgency(key, relation, Now, Now.AddMinutes(5)));
+    }
+
+    [Fact]
+    public void APersonWithTwoRelations_GetsOneNotification_InTheStrongerRelation()
+    {
+        var recipients = PushEventCatalog.Recipients("booking.host_notified",
+        [
+            ("actor:a", EventRelation.Hosts),
+            ("actor:a", EventRelation.Leads),
+            ("actor:b", EventRelation.Hosts),
+            ("actor:c", EventRelation.Attends),
+        ]);
+
+        Assert.Equal(2, recipients.Count);
+        Assert.Equal(EventRelation.Leads, recipients.Single(r => r.RecipientRef == "actor:a").Relation);
+        Assert.Equal(EventRelation.Hosts, recipients.Single(r => r.RecipientRef == "actor:b").Relation);
+    }
+
+    [Fact]
+    public void EveryPushedKey_IsClassifiedInTheTaxonomy()
+    {
+        foreach (var key in PushEventCatalog.PushedKeys)
+            Assert.True(NotificationTaxonomy.IsRegistered(key), key);
+    }
+}
