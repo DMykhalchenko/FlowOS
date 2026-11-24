@@ -53,7 +53,17 @@ public static class AxeAudit
         process.StandardInput.Close();
 
         using var cancel = new CancellationTokenSource(Timeout);
-        await process.WaitForExitAsync(cancel.Token);
+        try
+        {
+            await process.WaitForExitAsync(cancel.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // A runner that outlived its deadline must not outlive the test: it would hold the worker and the next run would start beside it.
+            process.Kill(entireProcessTree: true);
+            throw new TimeoutException($"axe-runner did not finish in {Timeout.TotalSeconds:0} s and was stopped — the audit did not run, which is not the same as passing it.");
+        }
+
         if (process.ExitCode != 0)
             throw new InvalidOperationException($"axe-runner failed (exit {process.ExitCode}): {await errors}");
 
