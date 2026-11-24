@@ -25,7 +25,7 @@ public sealed class SignInIntentLineTests : FlowOSTestContext
     [InlineData("learn", "Let's find who to learn from")]
     public void AKnownIntent_PutsItsPromiseOnTheDoor(string intent, string line)
     {
-        var cut = RenderAt<SignInPage>($"/account/sign-in?mode=register&intent={intent}");
+        var cut = RenderAt<SignInPage>($"/account/sign-in?intent={intent}");
 
         Assert.Equal(line, cut.Find(".auth-context").TextContent.Trim());
     }
@@ -34,7 +34,7 @@ public sealed class SignInIntentLineTests : FlowOSTestContext
     [Fact]
     public void AnUnknownIntent_RendersNoLine()
     {
-        var cut = RenderAt<SignInPage>("/account/sign-in?mode=register&intent=%D0%B2%D1%81%D0%B5-%D0%B1%D0%B5%D0%B7%D0%BA%D0%BE%D1%88%D1%82%D0%BE%D0%B2%D0%BD%D0%BE");
+        var cut = RenderAt<SignInPage>("/account/sign-in?intent=%D0%B2%D1%81%D0%B5-%D0%B1%D0%B5%D0%B7%D0%BA%D0%BE%D1%88%D1%82%D0%BE%D0%B2%D0%BD%D0%BE");
 
         Assert.Empty(cut.FindAll(".auth-context"));
         Assert.DoesNotContain("все-безкоштовно", cut.Markup);
@@ -52,7 +52,7 @@ public sealed class SignInIntentLineTests : FlowOSTestContext
     [Fact]
     public void AnInvite_ReplacesTheIntentLine()
     {
-        var cut = RenderAt<SignInPage>("/account/sign-in?mode=register&intent=teach&invite=tok&invited=Olena&studio=Prana");
+        var cut = RenderAt<SignInPage>("/account/sign-in?intent=teach&invite=tok&invited=Olena&studio=Prana");
 
         Assert.Empty(cut.FindAll(".auth-context"));
         Assert.NotEmpty(cut.FindAll(".auth-invite"));

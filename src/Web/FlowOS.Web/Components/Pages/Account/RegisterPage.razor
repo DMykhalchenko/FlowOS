@@ -1,7 +1,6 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
-@* /account/register redirects to the unified auth screen in register mode (TRC-UI-AUTH-001).
-   The /account/register POST endpoint still exists on the server; only the Blazor page route
-   is consolidated. Query parameters (error, email, fullname) are forwarded as-is. *@
+@* /account/register is no page and no door of its own (D32-A1, DEC-290: one door for signing in and for a new account). It survives only so an old link — a bookmark, an e-mail
+   already sent — lands on the door: `/account/sign-in`, the query (error, email, fullname, phone, invite, intent) forwarded as-is. There is no POST here any more (#5236, #7526). *@
 
 @page "/account/register"
 @layout AccountLayout
@@ -30,13 +29,13 @@
 
     protected override void OnInitialized()
     {
-        var qs = new List<string> { "mode=register" };
+        var qs = new List<string>();
         if (!string.IsNullOrWhiteSpace(Error))    qs.Add($"error={Uri.EscapeDataString(Error)}");
         if (!string.IsNullOrWhiteSpace(Email))    qs.Add($"email={Uri.EscapeDataString(Email)}");
         if (!string.IsNullOrWhiteSpace(FullName)) qs.Add($"fullname={Uri.EscapeDataString(FullName)}");
         if (!string.IsNullOrWhiteSpace(Phone))    qs.Add($"phone={Uri.EscapeDataString(Phone)}");
         if (!string.IsNullOrWhiteSpace(Invite))   qs.Add($"invite={Uri.EscapeDataString(Invite)}");
         if (!string.IsNullOrWhiteSpace(Intent))   qs.Add($"intent={Uri.EscapeDataString(Intent)}");
-        Nav.NavigateTo($"/account/sign-in?{string.Join("&", qs)}", replace: true);
+        Nav.NavigateTo(qs.Count == 0 ? "/account/sign-in" : $"/account/sign-in?{string.Join("&", qs)}", replace: true);
     }
 }

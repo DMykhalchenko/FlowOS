@@ -31,11 +31,12 @@ public sealed class LandingPageTests : FlowOSTestContext
         // destination instead; /account/register itself stays as a compat redirect, just no longer
         // has a caller from this page.
         // #6670 — every registration door on the page carries an intent, the footer's included:
-        // a bare ?mode=register opens a door that says nothing about what the CTA promised.
-        Assert.Contains("/account/sign-in?mode=register&intent=teach", hrefs);
-        Assert.DoesNotContain("/account/sign-in?mode=register", hrefs);
+        // a bare door opens a screen that says nothing about what the CTA promised. #7526 — and none of them carries the retired `mode=register`.
+        Assert.Contains("/account/sign-in?intent=teach", hrefs);
+        Assert.DoesNotContain("/account/sign-in", hrefs);
+        Assert.DoesNotContain(hrefs, h => h!.Contains("mode=register", StringComparison.Ordinal));
         Assert.All(
-            hrefs.Where(h => h!.Contains("mode=register", StringComparison.Ordinal)),
+            hrefs.Where(h => h!.StartsWith("/account/sign-in", StringComparison.Ordinal)),
             h => Assert.Contains("intent=", h, StringComparison.Ordinal));
         // #6975 — the bare `/account/sign-in` CTA was the footer's; the footer is layout chrome now
         // (LandingLayoutTests.Footer_* cover it). Home's own register CTAs (intent-carrying) stay here.

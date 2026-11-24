@@ -52,7 +52,7 @@ public sealed class RegistrationIntentSocialDoorTests(SocialSignupWebFactory fac
 
     private async Task<string?> RegisterThroughAsync(HttpClient client, string intent, string provider, string email, string returnUrl)
     {
-        var door = await client.GetAsync($"/account/sign-in?mode=register&intent={intent}");
+        var door = await client.GetAsync($"/account/sign-in?intent={intent}");
         Assert.Equal(HttpStatusCode.OK, door.StatusCode);
 
         var callback = await client.SendAsync(AsProvider(new HttpRequestMessage(HttpMethod.Get,

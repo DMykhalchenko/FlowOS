@@ -86,7 +86,7 @@ public sealed class SignInErrorBannerTests : FlowOSTestContext
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
         Services.GetRequiredService<NavigationManager>()
-            .NavigateTo($"http://localhost/account/sign-in?mode=register&error={BogusCode}");
+            .NavigateTo($"http://localhost/account/sign-in?error={BogusCode}");
 
         var cut = Render<SignInPage>();
 
@@ -110,7 +110,7 @@ public sealed class SignInErrorBannerTests : FlowOSTestContext
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
         Services.GetRequiredService<NavigationManager>()
-            .NavigateTo($"http://localhost/account/sign-in?mode=register&phase=code&phone=%2B380681115236&error={code}");
+            .NavigateTo($"http://localhost/account/sign-in?phase=code&phone=%2B380681115236&error={code}");
 
         var cut = Render<SignInPage>();
 
@@ -135,7 +135,7 @@ public sealed class SignInErrorBannerTests : FlowOSTestContext
         string Banner(string code)
         {
             Services.GetRequiredService<NavigationManager>()
-                .NavigateTo($"http://localhost/account/sign-in?mode=register&phase=code&phone=%2B380681115278&error={code}");
+                .NavigateTo($"http://localhost/account/sign-in?phase=code&phone=%2B380681115278&error={code}");
 
             return Render<SignInPage>().Find(".auth-error").TextContent;
         }
@@ -158,7 +158,7 @@ public sealed class SignInErrorBannerTests : FlowOSTestContext
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
         Services.GetRequiredService<NavigationManager>()
-            .NavigateTo("http://localhost/account/sign-in?mode=register&phase=code&phone=call%20this%20number%20now");
+            .NavigateTo("http://localhost/account/sign-in?phase=code&phone=call%20this%20number%20now");
 
         var cut = Render<SignInPage>();
 
@@ -173,7 +173,7 @@ public sealed class SignInErrorBannerTests : FlowOSTestContext
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
         Services.GetRequiredService<NavigationManager>()
-            .NavigateTo("http://localhost/account/sign-in?mode=register&phase=code&phone=%2B380681115236");
+            .NavigateTo("http://localhost/account/sign-in?phase=code&phone=%2B380681115236");
 
         var cut = Render<SignInPage>();
 

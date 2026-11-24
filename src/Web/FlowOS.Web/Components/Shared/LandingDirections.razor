@@ -86,5 +86,5 @@
         _groupPages.TryGetValue(direction.Key, out var page) ? PublicLanguage.HrefIn(page, Navigation) : $"/practitioners?dir={direction.Key}";
 
     // The same teacher door as the hero and the closing card (Home.razor TeachHref).
-    private const string TeachHref = "/account/sign-in?mode=register&intent=teach";
+    private const string TeachHref = "/account/sign-in?intent=teach";
 }

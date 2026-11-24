@@ -429,7 +429,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-forprac")));
         Assert.Equal(
-            "/account/sign-in?mode=register&intent=teach",
+            "/account/sign-in?intent=teach",
             cut.Find(".pd-forprac a").GetAttribute("href"));
     }
 
@@ -1466,7 +1466,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cc--space")));
         Assert.Equal(
-            "/account/sign-in?mode=register&intent=host",
+            "/account/sign-in?intent=host",
             cut.Find(".pd-forprac a").GetAttribute("href"));
         Assert.Single(cut.FindAll(".pd-forprac a"));
     }
