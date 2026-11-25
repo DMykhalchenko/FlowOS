@@ -4270,6 +4270,9 @@
   <data name="StudioHome.PagesHeading" xml:space="preserve">
     <value>Сторінки</value>
   </data>
+  <data name="StudioHome.HeroMore" xml:space="preserve">
+    <value>Ще</value>
+  </data>
   <data name="PractitionerPublic.SocialLinkAria" xml:space="preserve">
     <value>{0} — {1} (відкриється в новій вкладці)</value>
   </data>

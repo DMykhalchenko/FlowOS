@@ -1033,10 +1033,10 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
-    // ── #8390 — the phone's first screen is the shared PublicHero, sections as one row of tiles (D19-S2) ──
+    // ── #8390, owner 19.11 — the phone's first screen is the shared PublicHero, sections as one column of round keys (SpacePublicLong) ──
 
     [Fact]
-    public void PhoneHero_DrawsTheSectionsAsOneRowOfTiles_EachOnlyWhenItsSectionExists()
+    public void PhoneHero_DrawsTheSectionsAsAColumnOfKeys_EachOnlyWhenItsSectionExists_WithItsOwnGlyphAndNoCounter()
     {
         var cut = RenderPage(
             plans: [Plan(Guid.NewGuid())],
@@ -1045,14 +1045,35 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("pub-hero-screen--tiles", cut.Find(".pub-hero-screen").ClassName);
-            var tiles = cut.FindAll(".pub-hero-tile");
-            Assert.Equal(["Schedule", "Memberships", "Teachers"], tiles.Select(t => t.QuerySelector(".pub-hero-tile-label")!.TextContent.Trim()));
-            Assert.Equal($"/s/{Slug}?sheet=sched", tiles[0].GetAttribute("href"));
-            Assert.Equal($"/s/{Slug}?sheet=plans", tiles[1].GetAttribute("href"));
-            Assert.Equal($"/s/{Slug}#sh-teachers", tiles[2].GetAttribute("href"));
-            // A tile never jumps nowhere: «Абонементи» opens its sheet (tested below), «Викладачі» jumps to its section.
+            var column = cut.Find(".pub-hero-id .pub-hero-sections--flow");
+            Assert.Equal("more", column.GetAttribute("data-fold"));
+            var keys = cut.FindAll(".pub-hero-section:not(.pub-hero-more)");
+            Assert.Equal(["Schedule", "Memberships", "Teachers"], keys.Select(t => t.QuerySelector(".pub-hero-section-label")!.TextContent.Trim()));
+            Assert.Equal($"/s/{Slug}?sheet=sched", keys[0].GetAttribute("href"));
+            Assert.Equal($"/s/{Slug}?sheet=plans", keys[1].GetAttribute("href"));
+            Assert.Equal($"/s/{Slug}#sh-teachers", keys[2].GetAttribute("href"));
+            // A key never jumps nowhere: «Абонементи» opens its sheet (tested below), «Викладачі» jumps to its section.
             Assert.Single(cut.FindAll("#sh-teachers"));
+            // One glyph per section, none repeated, and no number beside any of them.
+            var glyphs = keys.Select(k => k.QuerySelector(".pub-hero-section-btn svg")!.OuterHtml).ToList();
+            Assert.Equal(glyphs.Count, glyphs.Distinct().Count());
+            Assert.All(keys, k => Assert.DoesNotContain(k.QuerySelector(".pub-hero-section-btn")!.TextContent, char.IsDigit));
+        });
+    }
+
+    // SpacePublicShort — «Ще» is in the column from the start and hidden until hero-fold.js finds that the keys do not all fit; it opens the rest.
+    [Fact]
+    public void PhoneHero_HasAHiddenMoreKey_ForTheScript_AtTheEndOfTheColumn()
+    {
+        var cut = RenderPage(plans: [Plan(Guid.NewGuid())], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var more = cut.Find(".pub-hero-sections--flow .pub-hero-more");
+            Assert.True(more.HasAttribute("hidden"));
+            Assert.Equal("false", more.GetAttribute("aria-expanded"));
+            Assert.Equal("More", more.QuerySelector(".pub-hero-section-label")!.TextContent.Trim());
+            Assert.Equal("pub-hero-more", cut.FindAll(".pub-hero-sections--flow > *").Last().ClassList.Last());
         });
     }
 
@@ -1068,7 +1089,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         {
             Assert.Equal("/p/mariia-bondar", Assert.Single(cut.FindAll("a.stt-row")).GetAttribute("href"));
             Assert.Equal("true", cut.Find(".shs-layer[data-sheet='teachers']").GetAttribute("data-open"));
-            Assert.Equal($"/s/{Slug}?sheet=teachers", cut.Find(".pub-hero-tile[href$='sheet=teachers']").GetAttribute("href"));
+            Assert.Equal($"/s/{Slug}?sheet=teachers", cut.Find(".pub-hero-section:not(.pub-hero-more)[href$='sheet=teachers']").GetAttribute("href"));
         });
     }
 
@@ -1080,7 +1101,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             teachers: [new StudioPublicTeacher(Guid.NewGuid(), "Без сторінки", null, null, null)],
             slots: [Slot(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-tile")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-section:not(.pub-hero-more)")));
         Assert.Empty(cut.FindAll(".shs-layer[data-sheet='teachers']"));
     }
 
@@ -1093,8 +1114,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Single(cut.FindAll(".pub-hero-tile"));
-            Assert.Equal("1", cut.Find(".pub-hero-tile-count").TextContent.Trim());
+            var key = Assert.Single(cut.FindAll(".pub-hero-section:not(.pub-hero-more)"));
+            Assert.False(key.TextContent.Any(char.IsDigit), "the key carries no count (owner 19.11, #10975)");
         });
     }
 
@@ -1190,7 +1211,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-shell")));
         Assert.Single(cut.FindAll(".shs-layer[data-sheet='sched']"));
         Assert.Empty(cut.FindAll(".shs-layer[data-sheet='halls']"));
-        Assert.DoesNotContain(cut.FindAll(".pub-hero-tile"), t => t.GetAttribute("href")!.EndsWith("sheet=halls", StringComparison.Ordinal));
+        Assert.DoesNotContain(cut.FindAll(".pub-hero-section:not(.pub-hero-more)"), t => t.GetAttribute("href")!.EndsWith("sheet=halls", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -1199,7 +1220,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=halls", halls: [Hall("Світлий зал")], slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs-layer[data-sheet='halls'][data-open='true']")));
-        Assert.Contains(cut.FindAll(".pub-hero-tile"), t => t.GetAttribute("href") == $"/s/{Slug}?sheet=halls");
+        Assert.Contains(cut.FindAll(".pub-hero-section:not(.pub-hero-more)"), t => t.GetAttribute("href") == $"/s/{Slug}?sheet=halls");
     }
 
     [Fact]
@@ -1282,7 +1303,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=cond", conditions: SomeConditions());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".shs-layer[data-sheet='cond'][data-open='true']")));
-        Assert.Equal($"/s/{Slug}?sheet=cond", cut.Find(".pub-hero-tile[href$='sheet=cond']").GetAttribute("href"));
+        Assert.Equal($"/s/{Slug}?sheet=cond", cut.Find(".pub-hero-section:not(.pub-hero-more)[href$='sheet=cond']").GetAttribute("href"));
     }
 
     [Fact]
@@ -1311,7 +1332,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     private static CatalogRental RentalOf(int freeHours = 6, long fromKopecks = 25_000) => new(2, 14, fromKopecks, freeHours, []);
 
     private static string[] TileLabels(IRenderedComponent<StudioPublicHomePage> cut) =>
-        [.. cut.FindAll(".pub-hero-tile .pub-hero-tile-label").Select(l => l.TextContent.Trim())];
+        [.. cut.FindAll(".pub-hero-section:not(.pub-hero-more) .pub-hero-section-label").Select(l => l.TextContent.Trim())];
 
     [Fact]
     public void RentalMode_OpensOnFindFreeTime_WithWhatIsFreeTodayAndTheLowestHourPrice_AndLeadsToTheHalls()
@@ -1344,7 +1365,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sh-phone .pub-hero-book")));
         Assert.DoesNotContain("Find free time", cut.Find(".sh-phone .pub-hero-book").TextContent);
         Assert.Contains("Memberships", TileLabels(cut));
-        Assert.DoesNotContain(cut.FindAll(".pub-hero-tile"), t => t.GetAttribute("href")!.EndsWith("sheet=halls", StringComparison.Ordinal));
+        Assert.DoesNotContain(cut.FindAll(".pub-hero-section:not(.pub-hero-more)"), t => t.GetAttribute("href")!.EndsWith("sheet=halls", StringComparison.Ordinal));
         Assert.Empty(cut.FindAll(".shs-layer[data-sheet='halls']"));
     }
 
@@ -1355,7 +1376,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sh-phone .pub-hero-book")));
         Assert.DoesNotContain("Find free time", cut.Find(".sh-phone .pub-hero-book").TextContent);
-        Assert.Contains(cut.FindAll(".pub-hero-tile"), t => t.GetAttribute("href") == $"/s/{Slug}?sheet=halls");
+        Assert.Contains(cut.FindAll(".pub-hero-section:not(.pub-hero-more)"), t => t.GetAttribute("href") == $"/s/{Slug}?sheet=halls");
         Assert.Contains("Memberships", TileLabels(cut));
     }
 

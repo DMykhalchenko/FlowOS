@@ -190,6 +190,8 @@
         <script src="js/public-back.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         @* D52-G1, DEC-424 — the cover is cropped around the point the owner touched: `data-cover-focus="x,y"` on a cover image becomes its `object-position` (CSSOM, so inline-style CSP never sees it). *@
         <script src="js/cover-focus.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+        @* Owner 19.11 (SpacePublicShort) — the section column of a public space on a short phone keeps the keys that fit and ends with «Ще»; `data-fold="more"` on the column asks to be measured. *@
+        <script src="js/hero-fold.js?v=@FlowOS.Web.AssetVersion.Current"></script>
         @* #9025 — a tab of a public desk frame replaces its history entry, so Back leaves the page instead of walking the tabs. Delegated and inert
            on any page without a `.pub-desk-tab`; plain script for the same reason as the ones above. *@
         <script src="js/public-tabs.js?v=@FlowOS.Web.AssetVersion.Current"></script>
