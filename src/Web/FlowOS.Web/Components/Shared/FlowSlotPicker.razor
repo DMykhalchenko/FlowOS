@@ -39,13 +39,20 @@
 
     [Parameter] public string? Label { get; set; }
 
+    // #11448 — the first 50 slots of the tenant by id (a GUID, so an arbitrary 50, past ones included) were read, THEN filtered to the
+    // upcoming and sorted: a studio with more than 50 slots saw a random subset of its events, the later ones in order among themselves
+    // and the nearer ones missing. The window is read by start time in the database instead, so the list is the next events in order.
+    private const int UpcomingDays = 60;
+    private const int MaxRows = 200;
+
     private async Task<IReadOnlyList<ScheduleSlotDto>> LoadSlotsAsync(string? query)
     {
-        var result = await ScheduleClient.GetSlotsAsync(TenantId, 1, 50, CancellationToken.None);
-        return result.Items
-            .Where(s => s.StartUtc >= DateTimeOffset.UtcNow
-                && !string.Equals(s.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+        var now = DateTimeOffset.UtcNow;
+        var window = await ScheduleClient.GetSlotsInWindowAsync(TenantId, now, now.AddDays(UpcomingDays), CancellationToken.None);
+        return window
+            .Where(s => !string.Equals(s.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
             .OrderBy(s => s.StartUtc)
+            .Take(MaxRows)
             .ToList();
     }
 

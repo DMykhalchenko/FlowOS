@@ -84,7 +84,11 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
             cancellationToken);
 
     public async Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken)
-        => await _db.ScheduleSlots.Where(s => s.TenantId == tenantId).OrderBy(s => s.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
+        // #11448 — by start time, the id only breaks a tie: ordered by the id (a GUID) a page was an arbitrary slice of the tenant's slots and
+        // paging through it walked them in no order a person could read. A draft with no time sorts last.
+        => await _db.ScheduleSlots.Where(s => s.TenantId == tenantId)
+            .OrderBy(s => s.TimeRange!.Value.StartUtc).ThenBy(s => s.Id)
+            .Skip(skip).Take(take).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<ScheduleSlot>> GetByIdsAsync(
         TenantId tenantId, IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken cancellationToken)
