@@ -4210,14 +4210,26 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="StudioHome.PlansHeading" xml:space="preserve">
     <value>Memberships</value>
   </data>
-  <data name="StudioHome.PlanVisits" xml:space="preserve">
-    <value>{0} visits</value>
+  <data name="StudioHome.PlanVisits.One" xml:space="preserve">
+    <value>{0} class</value>
+  </data>
+  <data name="StudioHome.PlanVisits.Few" xml:space="preserve">
+    <value>{0} classes</value>
+  </data>
+  <data name="StudioHome.PlanVisits.Many" xml:space="preserve">
+    <value>{0} classes</value>
   </data>
   <data name="StudioHome.PlanUnlimited" xml:space="preserve">
-    <value>Unlimited</value>
+    <value>unlimited</value>
   </data>
-  <data name="StudioHome.PlanValidity" xml:space="preserve">
-    <value>valid {0} days</value>
+  <data name="StudioHome.PlanDays.One" xml:space="preserve">
+    <value>{0} day</value>
+  </data>
+  <data name="StudioHome.PlanDays.Few" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="StudioHome.PlanDays.Many" xml:space="preserve">
+    <value>{0} days</value>
   </data>
   <data name="StudioHome.PlanBuy" xml:space="preserve">
     <value>Buy</value>

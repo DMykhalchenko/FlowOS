@@ -408,14 +408,6 @@ a.sh-teacher:focus-visible {
     outline-offset: var(--focus-ring-offset);
 }
 
-/* D19-M2 — the areas a plan covers, the small capitals line under its terms (board SpacePlans). */
-.sh-plan-scope {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--take-ink);
-}
 
 /* D32-K-E3 (#7532, board SpaceOff): a suspended space told to its visitor — the title in the serif, one line, three rows with a hairline above and under each, the way back as the take pill. */
 .sh-off {
@@ -497,4 +489,3 @@ a.sh-teacher:focus-visible {
     color: var(--take-ink);
     text-decoration: none;
 }
-

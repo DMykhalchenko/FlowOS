@@ -1,3 +1,4 @@
+using System.Globalization;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -31,28 +32,68 @@ public sealed class StudioPlansSheetTests : FlowOSTestContext
     [Fact]
     public void Row_ShowsNameTermsAndPrice_AndThePriceLeadsToThePurchase()
     {
-        var plan = Plan("Ранковий", visits: 4, validityDays: 30, price: 70000);
+        var plan = Plan("Ранковий", visits: 4, validityDays: 30, price: 70000) with { Scope = PlanScope.Group | PlanScope.Online };
         var cut = Render(Home([plan]));
 
         var row = Assert.Single(cut.FindAll(".spl-row"));
         Assert.Equal("Ранковий", row.QuerySelector(".spl-name")!.TextContent);
-        Assert.Contains("4", row.QuerySelector(".spl-terms")!.TextContent);
-        Assert.Contains("30", row.QuerySelector(".spl-terms")!.TextContent);
+        // D52-X37 — one line: what the plan covers, its validity, its visits (the component tests render the EN copy).
+        Assert.Equal("group · online · 30 days · 4 classes", row.QuerySelector(".spl-terms")!.TextContent);
         Assert.Equal($"/s/{Slug}/buy/{plan.Id}", row.QuerySelector("a.spl-price")!.GetAttribute("href"));
         Assert.Contains("700", row.QuerySelector(".spl-price")!.TextContent);
     }
 
-    // D19-M2 (#10466): the areas a plan covers are the small capitals line under its terms; a plan that covers none draws no line.
+    // D19-M2 (#10466), D52-X37: the areas a plan covers are the FIRST part of its one terms line, not a second line; a plan that covers none
+    // starts with its validity.
     [Fact]
-    public void Row_SaysWhatThePlanCovers_AndDrawsNoLineWhenItCoversNothing()
+    public void Row_SaysWhatThePlanCoversFirst_AndStartsWithTheValidityWhenItCoversNothing()
     {
-        var covering = Plan("Безліміт") with { Scope = PlanScope.Group | PlanScope.Online };
-        var none = Plan("Порожній") with { Scope = PlanScope.None };
+        var covering = Plan("Безліміт", unlimited: true, validityDays: 30) with { Scope = PlanScope.Group | PlanScope.Online };
+        var none = Plan("Порожній", visits: 8, validityDays: 60) with { Scope = PlanScope.None };
         var cut = Render(Home([covering, none]));
 
         var rows = cut.FindAll(".spl-row");
-        Assert.Equal("group · online", rows[0].QuerySelector("[data-testid=plan-scope]")!.TextContent);
-        Assert.Null(rows[1].QuerySelector("[data-testid=plan-scope]"));
+        Assert.Equal("group · online · 30 days · unlimited", rows[0].QuerySelector(".spl-terms")!.TextContent);
+        Assert.Equal("60 days · 8 classes", rows[1].QuerySelector(".spl-terms")!.TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=plan-scope]"));
+    }
+
+    // D52-X37 — the visit count is ALWAYS shown and nothing is guessed from the name: a plan that names a count still carries its own,
+    // and an unlimited plan says «без ліміту», never «0 занять». The Ukrainian forms follow 1 / 2–4 / 5+ and 11–14 (21 and 22 are 1 and 2 again).
+    [Fact]
+    public void InUkrainian_TheLineSaysTheCountInItsForm_AlwaysAndNeverFromTheName()
+    {
+        var previous = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo("uk");
+        try
+        {
+            var plans = new[]
+            {
+                Plan("Абонемент на 8 занять", visits: 3, validityDays: 1),
+                Plan("Безліміт · місяць", visits: 0, validityDays: 30, unlimited: true),
+                Plan("Ранковий · 4 заняття", visits: 12, validityDays: 2),
+                Plan("Два", visits: 21, validityDays: 21),
+                Plan("Три", visits: 22, validityDays: 22),
+                Plan("П'ять", visits: 5, validityDays: 5),
+            };
+            var cut = Render(Home(plans));
+
+            Assert.Equal(
+                [
+                    "групові · 1 день · 3 заняття",
+                    "групові · 30 днів · без ліміту",
+                    "групові · 2 дні · 12 занять",
+                    "групові · 21 день · 21 заняття",
+                    "групові · 22 дні · 22 заняття",
+                    "групові · 5 днів · 5 занять",
+                ],
+                cut.FindAll(".spl-terms").Select(t => t.TextContent));
+            Assert.DoesNotContain("0 занять", cut.Markup, StringComparison.Ordinal);
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = previous;
+        }
     }
 
     [Fact]

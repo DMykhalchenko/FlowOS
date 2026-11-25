@@ -4213,14 +4213,26 @@
   <data name="StudioHome.PlansHeading" xml:space="preserve">
     <value>Абонементи</value>
   </data>
-  <data name="StudioHome.PlanVisits" xml:space="preserve">
-    <value>Занять: {0}</value>
+  <data name="StudioHome.PlanVisits.One" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="StudioHome.PlanVisits.Few" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="StudioHome.PlanVisits.Many" xml:space="preserve">
+    <value>{0} занять</value>
   </data>
   <data name="StudioHome.PlanUnlimited" xml:space="preserve">
-    <value>Безліміт</value>
+    <value>без ліміту</value>
   </data>
-  <data name="StudioHome.PlanValidity" xml:space="preserve">
-    <value>строк дії: {0} дн.</value>
+  <data name="StudioHome.PlanDays.One" xml:space="preserve">
+    <value>{0} день</value>
+  </data>
+  <data name="StudioHome.PlanDays.Few" xml:space="preserve">
+    <value>{0} дні</value>
+  </data>
+  <data name="StudioHome.PlanDays.Many" xml:space="preserve">
+    <value>{0} днів</value>
   </data>
   <data name="StudioHome.PlanBuy" xml:space="preserve">
     <value>Придбати</value>
