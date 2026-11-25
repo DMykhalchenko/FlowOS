@@ -37,8 +37,26 @@ public sealed class FakeTeamChatClient : ITeamChatClient
     }
 
 
-    public Task<ConversationsResult<TeamChatThread>> OpenAsync(Guid actorId, Guid chatId, string? olderThanToken, CancellationToken cancellationToken) =>
-        Task.FromResult(Threads.TryGetValue(chatId, out var thread) ? ConversationsResult<TeamChatThread>.Success(thread) : ConversationsResult<TeamChatThread>.NotFound());
+    // #11443: the older pages, by the token of the page above them (a token with no page here is a refused read), the tokens asked for, and a gate that holds the read until a test lets it go.
+    public Dictionary<string, TeamChatThread> OlderPages { get; } = [];
+
+    public List<string> OlderRequested { get; } = [];
+
+    public TaskCompletionSource<ConversationsResult<TeamChatThread>>? OlderGate { get; set; }
+
+    public async Task<ConversationsResult<TeamChatThread>> OpenAsync(Guid actorId, Guid chatId, string? olderThanToken, CancellationToken cancellationToken)
+    {
+        if (olderThanToken is not null)
+        {
+            OlderRequested.Add(olderThanToken);
+            if (OlderGate is { } gate)
+                return await gate.Task;
+
+            return OlderPages.TryGetValue(olderThanToken, out var page) ? ConversationsResult<TeamChatThread>.Success(page) : ConversationsResult<TeamChatThread>.NotFound();
+        }
+
+        return Threads.TryGetValue(chatId, out var thread) ? ConversationsResult<TeamChatThread>.Success(thread) : ConversationsResult<TeamChatThread>.NotFound();
+    }
 
     public Task<ConversationsResult<TeamChatThread>> OpenForSpaceAsync(Guid actorId, Guid spaceId, CancellationToken cancellationToken) =>
         Task.FromResult(EmptySpaces.TryGetValue(spaceId, out var thread) ? ConversationsResult<TeamChatThread>.Success(thread) : ConversationsResult<TeamChatThread>.NotFound());

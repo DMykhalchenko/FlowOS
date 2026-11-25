@@ -310,6 +310,126 @@ public sealed class TeamChatPaneTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.StartsWith("1 member", cut.Find(".tc-members").TextContent));
     }
 
+    // #11443 (the hotspot «TeamChatPane.LoadOlderAsync», complexity 24, 0 % of it ran): the key above the stream reads the page the thread names and puts it ABOVE what is shown; the key is held while the read runs;
+    // a refused read changes nothing; and a read that finishes after the person moved to another chat adds nothing to that chat.
+    private static readonly Guid OtherChat = Guid.Parse("66666666-6666-6666-6666-666666666666");
+
+    private static string[] Texts(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut) => [.. cut.FindAll(".tc-text").Select(e => e.TextContent)];
+
+    private static TeamChatThread WithOlder(TeamChatThread thread, string? token, bool hasOlder = true) => thread with { HasOlder = hasOlder, OlderBeforeToken = token };
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheOlderKey_IsDrawnOnlyWhileThereIsAnOlderPage(bool hasOlder)
+    {
+        _client.Threads[Chat] = WithOlder(Thread(Chat, 3, [], Msg("Нове")), hasOlder ? "t1" : null, hasOlder);
+
+        var cut = RenderPane(Chat);
+
+        cut.WaitForAssertion(() => Assert.Equal(["Нове"], Texts(cut)));
+        Assert.Equal(hasOlder ? 1 : 0, cut.FindAll(".tc-older").Count);
+    }
+
+    [Fact]
+    public void ThePageTheThreadNames_IsReadAndPutAboveWhatIsShown_AndTheKeyStaysWhileThereIsMore()
+    {
+        _client.Threads[Chat] = WithOlder(Thread(Chat, 3, [], Msg("Третє", at: Noon), Msg("Четверте", at: Noon.AddMinutes(1))), "t1");
+        _client.OlderPages["t1"] = WithOlder(Thread(Chat, 3, [], Msg("Перше", at: Noon.AddHours(-2)), Msg("Друге", at: Noon.AddHours(-1))), "t0");
+        var cut = RenderPane(Chat);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".tc-older")));
+
+        cut.Find(".tc-older").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(["Перше", "Друге", "Третє", "Четверте"], Texts(cut)));
+        Assert.Equal(["t1"], _client.OlderRequested);
+        Assert.Single(cut.FindAll(".tc-older"));
+    }
+
+    [Fact]
+    public void WhenTheOlderPageIsTheLast_TheKeyGoes()
+    {
+        _client.Threads[Chat] = WithOlder(Thread(Chat, 3, [], Msg("Друге", at: Noon)), "t1");
+        _client.OlderPages["t1"] = WithOlder(Thread(Chat, 3, [], Msg("Перше", at: Noon.AddHours(-1))), null, hasOlder: false);
+        var cut = RenderPane(Chat);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".tc-older")));
+
+        cut.Find(".tc-older").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(["Перше", "Друге"], Texts(cut)));
+        Assert.Empty(cut.FindAll(".tc-older"));
+    }
+
+    [Fact]
+    public void ARefusedRead_ChangesNothing_AndGivesTheKeyBack()
+    {
+        _client.Threads[Chat] = WithOlder(Thread(Chat, 3, [], Msg("Нове")), "t1");
+        var cut = RenderPane(Chat);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".tc-older")));
+
+        cut.Find(".tc-older").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(["t1"], _client.OlderRequested));
+        cut.WaitForAssertion(() => Assert.False(cut.Find(".tc-older").HasAttribute("disabled")));
+        Assert.Equal(["Нове"], Texts(cut));
+    }
+
+    [Fact]
+    public void AThreadWithMoreButNoTokenToAskFor_ReadsNothing()
+    {
+        _client.Threads[Chat] = WithOlder(Thread(Chat, 3, [], Msg("Нове")), null);
+        var cut = RenderPane(Chat);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".tc-older")));
+
+        cut.Find(".tc-older").Click();
+
+        Assert.Empty(_client.OlderRequested);
+        Assert.Equal(["Нове"], Texts(cut));
+        Assert.False(cut.Find(".tc-older").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void TheKey_IsHeldWhileTheReadRuns_AndGivenBackWhenItEnds()
+    {
+        _client.Threads[Chat] = WithOlder(Thread(Chat, 3, [], Msg("Друге", at: Noon)), "t1");
+        var gate = new TaskCompletionSource<ConversationsResult<TeamChatThread>>();
+        _client.OlderGate = gate;
+        var cut = RenderPane(Chat);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".tc-older")));
+
+        cut.Find(".tc-older").Click();
+
+        cut.WaitForAssertion(() => Assert.True(cut.Find(".tc-older").HasAttribute("disabled")));
+        gate.SetResult(ConversationsResult<TeamChatThread>.Success(WithOlder(Thread(Chat, 3, [], Msg("Перше", at: Noon.AddHours(-1))), "t0")));
+        cut.WaitForAssertion(() => Assert.Equal(["Перше", "Друге"], Texts(cut)));
+        cut.WaitForAssertion(() => Assert.False(cut.Find(".tc-older").HasAttribute("disabled")));
+    }
+
+    [Fact]
+    public async Task AReadThatEndsAfterThePersonMovedToAnotherChat_AddsNothingToIt()
+    {
+        _client.Threads[Chat] = WithOlder(Thread(Chat, 3, [], Msg("Перший чат", at: Noon)), "t1");
+        _client.Threads[OtherChat] = WithOlder(Thread(OtherChat, 2, [], Msg("Інший чат", at: Noon)), "u1");
+        var gate = new TaskCompletionSource<ConversationsResult<TeamChatThread>>();
+        _client.OlderGate = gate;
+        var cut = RenderPane(Chat);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".tc-older")));
+        cut.Find(".tc-older").Click();
+        cut.WaitForAssertion(() => Assert.True(cut.Find(".tc-older").HasAttribute("disabled")));
+
+        cut.Render(p => p
+            .Add(x => x.Value, Task.FromResult(new AuthenticationState(_user)))
+            .AddChildContent<TeamChatPane>(b => b.Add(x => x.ChatId, OtherChat)));
+        cut.WaitForAssertion(() => Assert.Equal(["Інший чат"], Texts(cut)));
+        gate.SetResult(ConversationsResult<TeamChatThread>.Success(WithOlder(Thread(Chat, 3, [], Msg("Старе з першого", at: Noon.AddHours(-1))), null, hasOlder: false)));
+        // The late page is merged (or not) in a continuation posted to the renderer's dispatcher; a call queued behind it returns only once it has run, so the absence below is read AFTER the point where the page would have been added.
+        await cut.InvokeAsync(() => { });
+
+        cut.WaitForAssertion(() => Assert.False(cut.Find(".tc-older").HasAttribute("disabled")));
+        Assert.Equal(["Інший чат"], Texts(cut));
+        Assert.Single(cut.FindAll(".tc-older"));
+    }
+
     private sealed class FakeTemplates : IUserTemplatesClient
     {
         public List<UserTemplateRow> Rows { get; } = [];
