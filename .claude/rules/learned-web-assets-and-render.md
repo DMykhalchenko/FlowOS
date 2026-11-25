@@ -34,3 +34,13 @@ Scoped to the files above on purpose: loaded when one of them is opened, not in 
 - **Symptom:** `AppIconManifestGuardTests` green locally and red on CI (#11344): the pre-commit hook had rewritten `scripts/tooling/app-icons.py` to double quotes and wrapped calls, and the regexes matched `'…'` on one line.
 - **Cause / check:** run the guard AFTER the commit (the hook formats staged `.py` first) and write the pattern without quotes or line breaks (`["']`, `\s*`). Any guard that greps a `.py`, `.js` or `.css` file has this.
 - 2026-11-24 · Brushka
+
+### A shared tool that is a centred `FlowSheet` contradicts D52-D1 and hides its own «Готово» — and it sat on the guard's allowlist
+- **Symptom:** the crop screen (`FlowUpload`) opened as a centred window taller than the 1440 px screen, with its own scroll and «Готово» below the fold (#11406, found only by a live pass; the board `DeskSpaceCoverFocus` draws a side panel).
+- **Cause / check:** `Centered` was set on it as a «tool», and `FlowSheetPresentationGuardTests` carried it on the allowlist that can only shrink, so no test objected. Remove `Centered` and its allowlist row; measure `getBoundingClientRect()` of the sheet and of the confirm key at 1440 and at 390, not a screenshot.
+- 2026-11-25 · Brushka
+
+### `flowos issue next-layer` refuses after a layer branch was cut by hand
+- **Symptom:** «uncommitted changes» / a layer count that disagrees with the plan for layers 4 and 5 of #11406.
+- **Cause / check:** the plan the tool recorded at `issue start --stack` moves only through its own commands. After one hand-cut layer, cut the rest by hand too (`git switch -c <prefix>/<slug>-lN-<N> origin/main`), commit first, and open with `pr open --issue N --relates --stack k/n`.
+- 2026-11-25 · Brushka
