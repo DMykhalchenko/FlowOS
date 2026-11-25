@@ -37,28 +37,33 @@ Kinds: **lookup** — each arm is `code → text/status`, the complexity counts 
 | 8 | `FeedbackQueuePage.MapError(...)` | Web | 54 | 1284 | 25 % | lookup | 4 |
 | 9 | `CompletePhoneSignupPage.get_ErrorMessage()` | Web | 56 | 846 | 37 % | lookup | 2 |
 | 10 | `StudentWaitlistClient.GetQueuedAsync()` | Web | 26 | 702 | 0 % | test | 5 |
-| 11 | `MyTeachersClient.GetAsync()` | Web | 26 | 702 | 0 % | test | 5 |
-| 12 | `SignUpListClient.GetAsync()` | Web | 26 | 702 | 0 % | test | 5 |
+| 11 | `MyTeachersClient.GetAsync()` | Web | 26 | 702 | 0 % | test | 6 |
+| 12 | `SignUpListClient.GetAsync()` | Web | 26 | 702 | 0 % | test | 6 |
 | 13 | `BookingPage.GuestErrorMessageFor(...)` | Web | 85 | 679 | 57 % | lookup | 3 |
 | 14 | `EventDetail.BuildRenderTree(...)` | Web | 624 | 651 | 96 % | generated | — |
-| 15 | `SubscriptionBillingScheduler.RunFinalizeCancellationSweepAsync()` | Platform.Infrastructure | 24 | 600 | 0 % | test | 5 |
-| 16 | `ClassInvitationClient.GetAsync()` | Web | 24 | 600 | 0 % | test | 5 |
-| 17 | `TeamChatPane.LoadOlderAsync()` | Web | 24 | 600 | 0 % | test | 5 |
+| 15 | `SubscriptionBillingScheduler.RunFinalizeCancellationSweepAsync()` | Platform.Infrastructure | 24 | 600 | 0 % | test | 7 |
+| 16 | `ClassInvitationClient.GetAsync()` | Web | 24 | 600 | 0 % | test | 6 |
+| 17 | `TeamChatPane.LoadOlderAsync()` | Web | 24 | 600 | 0 % | test | 7 |
 | 18 | `PaymentsSettingsBody.MapError(...)` | Web | 53 | 598 | 42 % | lookup | 4 |
-| 19 | `ConductorPhoneAddClient.ConfirmAsync()` | Web | 30 | 513 | 19 % | test | 5 |
-| 20 | `ConductorPhoneAddClient.AttachAsWalkInAsync()` | Web | 22 | 506 | 0 % | test | 5 |
+| 19 | `ConductorPhoneAddClient.ConfirmAsync()` | Web | 30 | 513 | 19 % | test | 8 |
+| 20 | `ConductorPhoneAddClient.AttachAsWalkInAsync()` | Web | 22 | 506 | 0 % | test | 8 |
 
-Totals: 11 lookup maps (layers 1–4), 8 rows to test (layer 5), 1 generated render tree left as is.
+Totals: 11 lookup maps (layers 1–4), 8 rows to test (layers 5–8), 1 generated render tree left as is.
 
 ## Layers of the stack
 
-Five layers, decided here before the second one starts; every row of the table is in exactly one, and `Closes #11443` belongs to the last.
+Eight layers: the first plan had five, and the fifth («the untested logic», eight methods that each need a real client over real handlers with stores as doubles) is cut into four pull requests so each is reviewable — the rows did not change, only the cut (layers 5–8). Every row of the table is in exactly one, and `Closes #11443` belongs to the last.
 
 1. **`DomainErrorLocalizer.HttpStatusFor`** (row 2) — the 36-arm switch is a `Dictionary<string, int>` (the localizer's own message tables are the precedent in the same file). `DomainErrorHttpStatusTableTests` reads every row (the recorded status of each of the 36 codes), proves every other code of the catalogue answers the 422 default, and an unknown code too; shown red against a table with a row removed. This snapshot is part of it.
 2. **The account and security family** (rows 1, 3, 9: `SecuritySettingsBody.StatusMessage`, `SignInPage.ErrorMessage`, `CompletePhoneSignupPage.ErrorMessage`) — they share the OTP codes and their copy, so one table class serves all three.
 3. **The booking family** (rows 4, 5, 13: `VenuelessBookingPage.GuestErrorMessage`, `BookingWidgetPage.RefusalKey`, `BookingPage.GuestErrorMessageFor`) — one guest-refusal table.
 4. **The operator and settings pages** (rows 6, 7, 8, 18: `PrivacyRequestsPage.MapError`, `SubscriptionDetailPage.MapActionError`, `FeedbackQueuePage.MapError`, `PaymentsSettingsBody.MapError`).
-5. **The untested logic** (rows 10–12, 15–17, 19, 20) — a Component or Unit test for each, red against a mutated method first; if three of them are the same pattern (the three `GetAsync` of rows 10–12 score identically), one fix and three tests.
+5. **`StudentWaitlistClient.GetQueuedAsync`** (row 10) — the student's «у черзі · N» rows: the real client over real handlers, stores as doubles; the class that is cancelled, begun or unreadable is not a row, the rest are earliest first with their studio and leader.
+6. **The other three scope-per-operation clients** (rows 11, 12, 16: `MyTeachersClient.GetAsync`, `SignUpListClient.GetAsync`, `ClassInvitationClient.GetAsync`) — the same way.
+7. **A sweep and a pane** (rows 15, 17: `SubscriptionBillingScheduler.RunFinalizeCancellationSweepAsync`, `TeamChatPane.LoadOlderAsync`).
+8. **The conductor's phone add** (rows 19, 20: `ConductorPhoneAddClient.ConfirmAsync`, `AttachAsWalkInAsync`) — the last layer; `Closes #11443`.
+
+Each test of layers 5–8 is shown red against a mutated method first.
 
 In layers 2–4 each `switch` of `code → Localizer[key]` becomes a table class of `code → resource key` (a type of its own, so a test can reach it), and one table-driven test per table proves that every code resolves to a key that exists in both the neutral and the Ukrainian resource file, and that an unknown code takes the stated default. Each test is shown red against a table with a row removed.
 
