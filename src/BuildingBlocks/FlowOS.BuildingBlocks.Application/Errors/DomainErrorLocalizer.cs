@@ -1009,6 +1009,52 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.LearningPath.StepContentOutOfScope] = "That lesson is not one of your pages — pick another.",
     };
 
+    // Anything a code does not name is a refusal of the request itself: 422. The table is data, not control flow (#11443):
+    // the 36 arms of the switch this replaced made one method of complexity 155 that headed the coverage report's Risk Hotspots (Crap 4639).
+    private const int DefaultHttpStatus = 422;
+
+    private static readonly IReadOnlyDictionary<string, int> HttpStatuses = new Dictionary<string, int>(StringComparer.Ordinal)
+    {
+        [DomainErrorCodes.Tenant.Suspended] = 403,
+        [DomainErrorCodes.Tenant.ContextRequired] = 401,
+        [DomainErrorCodes.Tenant.SlugNotFound] = 404,
+        [DomainErrorCodes.Tenant.BookingNotOpen] = 403,
+        [DomainErrorCodes.Booking.NotFound] = 404,
+        [DomainErrorCodes.Crm.ClientNotFound] = 404,
+        [DomainErrorCodes.Crm.ClientDuplicate] = 409,
+        [DomainErrorCodes.Crm.MergeSameClient] = 409,
+        [DomainErrorCodes.Crm.MergeActorsDiffer] = 409,
+        [DomainErrorCodes.Crm.MergeSurvivorNotLinked] = 409,
+        [DomainErrorCodes.Crm.MergeBlockedIntoActive] = 409,
+        [DomainErrorCodes.Crm.ClientAlreadyMerged] = 409,
+        [DomainErrorCodes.Schedule.SlotNotFound] = 404,
+        [DomainErrorCodes.Membership.NotFound] = 404,
+        [DomainErrorCodes.Membership.PlanNotFound] = 404,
+        [DomainErrorCodes.Shop.ProductNotFound] = 404,
+        [DomainErrorCodes.Shop.OrderNotFound] = 404,
+        [DomainErrorCodes.Payment.NotFound] = 404,
+        [DomainErrorCodes.Payment.InvalidSignature] = 400,
+        [DomainErrorCodes.Payment.LiqPayNotConfigured] = 503,
+        [DomainErrorCodes.Payment.StoredMethodNotFound] = 404,
+        [DomainErrorCodes.Payment.ConcurrentModification] = 409,
+        [DomainErrorCodes.Booking.WaitlistEntryNotFound] = 404,
+        [DomainErrorCodes.Practitioner.ProfileNotFound] = 404,
+        [DomainErrorCodes.Practitioner.ProfileAlreadyDeleted] = 404,
+        [DomainErrorCodes.Practitioner.ProfileDeleted] = 404,
+        [DomainErrorCodes.Student.ProfileNotFound] = 404,
+        [DomainErrorCodes.Trust.LedgerNotFound] = 404,
+        [DomainErrorCodes.Relationships.InterestRequestNotFound] = 404,
+        [DomainErrorCodes.Relationships.InvitationNotFound] = 404,
+        // #5505 — a refusal about WHO is asking, not about the request being unprocessable: the caller is
+        // neither party to this collaboration. 403, not the 422 default.
+        [DomainErrorCodes.StudioCollaboration.NotAParty] = 403,
+        [DomainErrorCodes.StudioCollaboration.NotTheAddressee] = 403,
+        [DomainErrorCodes.StudioCollaboration.NotTheInitiator] = 403,
+        [DomainErrorCodes.StudioCollaboration.NotTheStudio] = 403,
+        [DomainErrorCodes.StudioCollaboration.NotThePausingParty] = 403,
+        [DomainErrorCodes.StudioCollaboration.CannotBeOwnStudio] = 403,
+    };
+
     public static string Localize(string errorCode, string? culture = null)
     {
         var dict = ResolveDict(culture ?? CultureInfo.CurrentUICulture.Name);
@@ -1052,48 +1098,8 @@ public static class DomainErrorLocalizer
         && !message.Contains(' ')
         && !message.Contains('\n');
 
-    public static int HttpStatusFor(string errorCode) => errorCode switch
-    {
-        DomainErrorCodes.Tenant.Suspended => 403,
-        DomainErrorCodes.Tenant.ContextRequired => 401,
-        DomainErrorCodes.Tenant.SlugNotFound => 404,
-        DomainErrorCodes.Tenant.BookingNotOpen => 403,
-        DomainErrorCodes.Booking.NotFound => 404,
-        DomainErrorCodes.Crm.ClientNotFound => 404,
-        DomainErrorCodes.Crm.ClientDuplicate => 409,
-        DomainErrorCodes.Crm.MergeSameClient => 409,
-        DomainErrorCodes.Crm.MergeActorsDiffer => 409,
-        DomainErrorCodes.Crm.MergeSurvivorNotLinked => 409,
-        DomainErrorCodes.Crm.MergeBlockedIntoActive => 409,
-        DomainErrorCodes.Crm.ClientAlreadyMerged => 409,
-        DomainErrorCodes.Schedule.SlotNotFound => 404,
-        DomainErrorCodes.Membership.NotFound => 404,
-        DomainErrorCodes.Membership.PlanNotFound => 404,
-        DomainErrorCodes.Shop.ProductNotFound => 404,
-        DomainErrorCodes.Shop.OrderNotFound => 404,
-        DomainErrorCodes.Payment.NotFound => 404,
-        DomainErrorCodes.Payment.InvalidSignature => 400,
-        DomainErrorCodes.Payment.LiqPayNotConfigured => 503,
-        DomainErrorCodes.Payment.StoredMethodNotFound => 404,
-        DomainErrorCodes.Payment.ConcurrentModification => 409,
-        DomainErrorCodes.Booking.WaitlistEntryNotFound => 404,
-        DomainErrorCodes.Practitioner.ProfileNotFound => 404,
-        DomainErrorCodes.Practitioner.ProfileAlreadyDeleted => 404,
-        DomainErrorCodes.Practitioner.ProfileDeleted => 404,
-        DomainErrorCodes.Student.ProfileNotFound => 404,
-        DomainErrorCodes.Trust.LedgerNotFound => 404,
-        DomainErrorCodes.Relationships.InterestRequestNotFound => 404,
-        DomainErrorCodes.Relationships.InvitationNotFound => 404,
-        // #5505 — a refusal about WHO is asking, not about the request being unprocessable: the caller is
-        // neither party to this collaboration. 403, not the 422 default.
-        DomainErrorCodes.StudioCollaboration.NotAParty => 403,
-        DomainErrorCodes.StudioCollaboration.NotTheAddressee => 403,
-        DomainErrorCodes.StudioCollaboration.NotTheInitiator => 403,
-        DomainErrorCodes.StudioCollaboration.NotTheStudio => 403,
-        DomainErrorCodes.StudioCollaboration.NotThePausingParty => 403,
-        DomainErrorCodes.StudioCollaboration.CannotBeOwnStudio => 403,
-        _ => 422
-    };
+    public static int HttpStatusFor(string errorCode) =>
+        HttpStatuses.TryGetValue(errorCode, out var status) ? status : DefaultHttpStatus;
 
     private static IReadOnlyDictionary<string, string> ResolveDict(string? culture) =>
         culture is not null && culture.StartsWith("uk", StringComparison.OrdinalIgnoreCase) ? UkUA : En;
