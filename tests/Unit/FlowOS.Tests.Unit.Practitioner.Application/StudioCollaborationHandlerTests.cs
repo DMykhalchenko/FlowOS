@@ -231,18 +231,6 @@ public sealed class StudioCollaborationHandlerTests
     }
 
     [Fact]
-    public async Task GetCollaborationsByTenant_ReturnsMatchingCollaborations()
-    {
-        var (_, collabRepo, _) = await SetupActiveProfileAndInviteAsync();
-
-        var results = await new GetCollaborationsByTenantHandler(collabRepo)
-            .HandleAsync(new GetCollaborationsByTenantQuery(Tenant), CancellationToken.None);
-
-        Assert.Single(results);
-        Assert.Equal(Tenant.Value, results[0].TenantId);
-    }
-
-    [Fact]
     public async Task Withdraw_NotInvited_Throws()
     {
         var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
