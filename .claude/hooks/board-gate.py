@@ -543,11 +543,25 @@ def pr_verdict(root, cwd, command, tokens):
     for f in files:
         routes, _ = surface_of(root, f)
         touched += [r for r in routes if r not in touched]
+    # flowos-ops#3132: a diff that touches a COMPONENT and no `@page` has no row of #8226 to name, so the Table line has
+    # nothing to say; `Table: none - <component>` states that, and is refused when the diff does reach a route.
+    if re.search(r"^\s*Table:\s*none\b", body, re.I | re.M):
+        if touched:
+            return (
+                f"board-gate: `Table: none` says this PR changes no route, but its diff reaches {', '.join(touched)}. "
+                f"Name each as `Table: #{TABLE_ISSUE} · <route> · <state>` (#8412)."
+            )
+        return None
     if not claimed:
+        component_only = (
+            ""
+            if touched
+            else " This diff reaches no route (a component only): write `Table: none - <component>` instead."
+        )
         return (
             f"board-gate: PR body has no `Table: #{TABLE_ISSUE} · <route> · <state>` line. #{TABLE_ISSUE}'s "
             "table is where readiness is counted — update the row for each route this PR changes "
-            "(сверяется / совпадает / дефект P1|P2 #N / нет доски), then name it (#8412)."
+            f"(сверяется / совпадает / дефект P1|P2 #N / нет доски), then name it (#8412).{component_only}"
         )
     missing = [r for r in touched if r not in claimed]
     if missing:
