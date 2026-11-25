@@ -406,7 +406,7 @@ public sealed class TeamChatPaneTests : FlowOSTestContext
     }
 
     [Fact]
-    public void AReadThatEndsAfterThePersonMovedToAnotherChat_AddsNothingToIt()
+    public async Task AReadThatEndsAfterThePersonMovedToAnotherChat_AddsNothingToIt()
     {
         _client.Threads[Chat] = WithOlder(Thread(Chat, 3, [], Msg("Перший чат", at: Noon)), "t1");
         _client.Threads[OtherChat] = WithOlder(Thread(OtherChat, 2, [], Msg("Інший чат", at: Noon)), "u1");
@@ -422,6 +422,8 @@ public sealed class TeamChatPaneTests : FlowOSTestContext
             .AddChildContent<TeamChatPane>(b => b.Add(x => x.ChatId, OtherChat)));
         cut.WaitForAssertion(() => Assert.Equal(["Інший чат"], Texts(cut)));
         gate.SetResult(ConversationsResult<TeamChatThread>.Success(WithOlder(Thread(Chat, 3, [], Msg("Старе з першого", at: Noon.AddHours(-1))), null, hasOlder: false)));
+        // The late page is merged (or not) in a continuation posted to the renderer's dispatcher; a call queued behind it returns only once it has run, so the absence below is read AFTER the point where the page would have been added.
+        await cut.InvokeAsync(() => { });
 
         cut.WaitForAssertion(() => Assert.False(cut.Find(".tc-older").HasAttribute("disabled")));
         Assert.Equal(["Інший чат"], Texts(cut));
