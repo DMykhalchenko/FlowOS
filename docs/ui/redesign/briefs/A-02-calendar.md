@@ -36,7 +36,7 @@ Loading/empty/error — по `FlowCalendarTests` (`:18–834`); пустая к�
 | Геометрия | ≥880: кнопка у правого нижнего угла окна контента; landscape — веер влево; день-панель в двух положениях (#7280) | D12-C4 |
 
 ## 7. Конфликты и зависимости
-`FlowCalendarTests` Month_*/Week_* (`:18–834`), Sources_* (`:967–1224`), `:1038`, `:1054`; `CalendarPageTests`, `CalendarDayRowTests`, `CalendarStickyHeaderCssGuardTests`, `DepthLadderAaFloorCssGuardTests`, `AppearanceSettingsBodyTests`; E2E `CalendarHoverLineTests`. Режим Месяц/Неделя (`FlowSegmented`, `FlowCalendar.razor:30-36`, `:609-610`, default Місяць) — **вид, не сужение**: вынесено Q10. «Скасовані» из HO в коде не найдено (`Visible :478–490`) — Q11. Общие кирпичи: FlowCalendar, CalendarDayRow, FlowCard.
+`FlowCalendarTests` Month_*/Week_* (`:18–834`), Sources_* (`:967–1224`), `:1038`, `:1054`; `CalendarPageTests`, `CalendarDayRowTests`, `CalendarStickyHeaderCssGuardTests`, `DepthLadderAaFloorCssGuardTests`, `AppearanceSettingsBodyTests`. Режим Месяц/Неделя (`FlowSegmented`, `FlowCalendar.razor:30-36`, `:609-610`, default Місяць) — **вид, не сужение**: вынесено Q10. «Скасовані» из HO в коде не найдено (`Visible :478–490`) — Q11. Общие кирпичи: FlowCalendar, CalendarDayRow, FlowCard.
 
 ## 8. Новые строки локализации
 Кандидаты: «Роль» (викладаю / мій простір / відвідую), «Статус» (майбутні / завершені / скасовані), «Формат» (онлайн/офлайн/гібрид), «Пошук»; бюджет `Detail` ≤ 40 симв.; конфликт словаря «Формат» (`SessionFormat` vs `ClassFormat`, Q35).

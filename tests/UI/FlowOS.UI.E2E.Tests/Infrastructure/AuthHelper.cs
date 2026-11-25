@@ -96,14 +96,15 @@ public static class AuthHelper
             await using var context = await fixture.BrowserFor(profile).NewContextAsync(opts);
             var page = await context.NewPageAsync();
 
-            await page.GotoAsync($"{fixture.BaseUrl}/account/sign-in");
+            // `?method=email` opens the email sheet directly (SignInPage `Method == "email"`). Clicking the email way of `.auth-ways` failed on
+            // every phone profile: there the door opens on the choice screen (board Welcome), where `.auth-ways` is hidden (#11452).
+            await page.GotoAsync($"{fixture.BaseUrl}/account/sign-in?method=email");
             await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
             await DismissCookieConsentAsync(page);
 
-            // Selectors track the current sign-in surface: the door offers ways in, the email row opens the form `#af-email` inside the auth sheet, and the form is submitted by Enter in
-            // the password field (the nav-dock confirm key it used to need is not drawn on the door any more — the stale selector is how this helper stopped being able to sign anyone in, #5281).
-            await page.Locator(".auth-ways [data-way=email]").ClickAsync();
+            // Selectors track the current sign-in surface: the email form `#af-email` sits inside the auth sheet and is submitted by Enter in the password field
+            // (the nav-dock confirm key it used to need is not drawn on the door any more — the stale selector is how this helper stopped being able to sign anyone in, #5281).
             await page.FillAsync(".auth-sheet #af-email input[name=Email]", email);
             await page.FillAsync(".auth-sheet #af-email input[name=Password]", password);
             await page.PressAsync(".auth-sheet #af-email input[name=Password]", "Enter");
