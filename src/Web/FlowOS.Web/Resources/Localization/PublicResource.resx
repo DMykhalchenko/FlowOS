@@ -4516,9 +4516,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Purchase.Eyebrow" xml:space="preserve">
     <value>membership</value>
   </data>
-  <data name="Purchase.Title.Visits" xml:space="preserve">
-    <value>{0} visits</value>
-  </data>
   <data name="Purchase.PerVisit" xml:space="preserve">
     <value>{0} per visit</value>
   </data>
@@ -4566,9 +4563,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Purchase.Paid" xml:space="preserve">
     <value>Paid {0}</value>
-  </data>
-  <data name="Purchase.Terms.Visits" xml:space="preserve">
-    <value>{0} classes</value>
   </data>
   <data name="Purchase.Terms.Unlimited" xml:space="preserve">
     <value>Unlimited</value>

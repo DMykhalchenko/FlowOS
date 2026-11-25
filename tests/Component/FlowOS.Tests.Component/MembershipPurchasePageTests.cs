@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Application.Errors;
@@ -80,7 +81,7 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
         var (cut, _) = RenderPage(client, SignedInClient());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
-        Assert.Equal("8 visits", cut.Find(".mp-title").TextContent);
+        Assert.Equal("8 classes", cut.Find(".mp-title").TextContent);
         Assert.Contains("per visit", cut.Find(".mp-priceline").TextContent);
         Assert.StartsWith("Covers: ", cut.Find("[data-testid=plan-scope]").TextContent);
         Assert.Contains("Anna K", cut.Find(".mp-whom-value").TextContent);
@@ -89,6 +90,32 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
         Assert.Single(cut.FindAll("[role=radio]"));
         Assert.Contains("5", cut.Find(".mp-buy").TextContent);
         Assert.Contains("Pay", cut.Find(".mp-buy").TextContent);
+    }
+
+    // #11431 — the count in its Ukrainian form, the way the space page says it («2 заняття», not «2 занять»).
+    [Theory]
+    [InlineData(1, "1 заняття")]
+    [InlineData(2, "2 заняття")]
+    [InlineData(5, "5 занять")]
+    [InlineData(21, "21 заняття")]
+    public void TheTitle_SaysTheCountInItsUkrainianForm(int visits, string expected)
+    {
+        var previous = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo("uk");
+        try
+        {
+            var client = new FakePurchaseClient { Plan = ActivePlan() with { VisitCount = visits } };
+
+            var (cut, _) = RenderPage(client, SignedInClient());
+
+            cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mp-buy")));
+            Assert.Equal(expected, cut.Find(".mp-title").TextContent);
+            Assert.DoesNotContain("Занять:", cut.Markup);
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = previous;
+        }
     }
 
     // ── The step's own frame (#10084, BuyPlan, D52-S8a) ─────────────────────
