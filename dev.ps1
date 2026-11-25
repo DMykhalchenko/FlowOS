@@ -1361,6 +1361,32 @@ function Invoke-DemoReset {
 
 # #11439 — the self-contained stack a runner brings up for the E2E suite and the ZAP scan: compose.yaml plus compose.e2e.yaml
 # (the demo seed profile). podman-compose on a developer machine, the docker compose plugin on a GitHub runner (no podman there).
+# #11452 — the e2e stack runs with the release flags STAGING runs. The boards, the help articles and the tests describe staging,
+# while the stack's Development environment has every flag off; the help clip of «create a class» met the flat form because the
+# five-step wizard is behind Release.Scheduling.EventWizard (on in staging). The flags are read from appsettings.Staging.json — one
+# source, no second list to drift — and written as a compose override under .tmp/ (git-ignored). Only `true` values are carried.
+function Write-E2EReleaseFlagsOverride {
+    $source = Join-Path $repoRoot "src/Web/FlowOS.Web/appsettings.Staging.json"
+    if (-not (Test-Path -LiteralPath $source)) { return $null }
+    $text = (Get-Content -LiteralPath $source -Raw) -replace '(?m)^\s*//.*$', ''
+    $release = ($text | ConvertFrom-Json).Release
+    if ($null -eq $release) { return $null }
+    $lines = @()
+    foreach ($group in $release.PSObject.Properties) {
+        if ($group.Value -isnot [pscustomobject]) { continue }
+        foreach ($flag in $group.Value.PSObject.Properties) {
+            if ($flag.Value -eq $true) { $lines += "      Release__$($group.Name)__$($flag.Name): ""true""" }
+        }
+    }
+    if ($lines.Count -eq 0) { return $null }
+    $dir = Join-Path $repoRoot ".tmp/flowos/e2e"
+    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    $path = Join-Path $dir "compose.release-flags.yaml"
+    (@("services:", "  web:", "    environment:") + $lines) | Set-Content -LiteralPath $path -Encoding utf8
+    Write-Host "  Release flags: $($lines.Count) from appsettings.Staging.json" -ForegroundColor DarkGray
+    return $path
+}
+
 function Get-E2EStack {
     $command = $null
     $base = @()
@@ -1374,7 +1400,10 @@ function Get-E2EStack {
     else {
         throw "Neither podman-compose nor docker compose is on PATH."
     }
-    return @{ Command = $command; Files = ($base + @("-f", "compose.yaml", "-f", "compose.e2e.yaml")); BaseUrl = "http://localhost:8080" }
+    $files = $base + @("-f", "compose.yaml", "-f", "compose.e2e.yaml")
+    $flags = Write-E2EReleaseFlagsOverride
+    if ($flags) { $files += @("-f", $flags) }
+    return @{ Command = $command; Files = $files; BaseUrl = "http://localhost:8080" }
 }
 
 function Invoke-E2EStackUp {
