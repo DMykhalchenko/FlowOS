@@ -55,7 +55,7 @@ dropped at the weekly review.
 - 2026-11-20 · Brushka, Tesseract
 
 ### A scratch row inserted by SQL is picked up by workers
-- **Symptom:** a payment inserted as `RefundOwed` got an action item from `RefundOwedActionItemBackfillWorker`; deleting only the payment left it (again 24.11, locally).
+- **Symptom:** a payment inserted as `RefundOwed` got an action item from `RefundOwedActionItemBackfillWorker`.
 - **Cause / check:** workers read tables, not events, and derived rows carry no foreign key back. Before: `grep -rn "BackfillWorker\|Sweeper"` for the table. After: delete the row AND query the derived tables by its id (`notifications.action_items.subject_id`, outbox, notification requests). Name it `VERIFY-…`; on staging it is forbidden (`AGENTS.md` → *Production*).
 - 2026-11-20 · Brushka, 11-24 Tesseract
 
