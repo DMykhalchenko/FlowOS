@@ -122,7 +122,7 @@ internal sealed class SubscriptionBillingScheduler : PeriodicWorker
     // Finalizes a scheduled cancellation (#4482) once the current period/trial has actually ended — the
     // ONLY place Cancel() is called for a subject who asked to leave (RequestSubscriptionCancellationHandler
     // itself only calls ScheduleCancellation, so access is never cut short of what was paid for).
-    private async Task RunFinalizeCancellationSweepAsync(CancellationToken cancellationToken)
+    internal async Task RunFinalizeCancellationSweepAsync(CancellationToken cancellationToken)
     {
         var subjects = await SnapshotAsync(
             (repo, now) => repo.FindDueForCancellationAsync(now, cancellationToken), cancellationToken).ConfigureAwait(false);
