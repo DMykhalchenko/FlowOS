@@ -1495,13 +1495,15 @@ function Invoke-DastScan {
     $stack = Get-E2EStack
     $dastScript = Join-Path $repoRoot "scripts/security/dast.ps1"
     $outDir = Join-Path $repoRoot "artifacts/dast"
+    # The scanner containers run on the runtime the stack runs on: docker on a runner, podman on a developer machine.
+    $scanRuntime = if ($stack.Command -eq "docker") { "docker" } else { "podman" }
 
     $scanError = $null
     try {
         Invoke-E2EStackUp -Stack $stack
 
         Invoke-Step -Name "ZAP baseline scan" -Action {
-            & pwsh -NoProfile -File $dastScript -BaseUrl $stack.BaseUrl -Mode passive -Runtime docker -Scanners zap -OutDir $outDir
+            & pwsh -NoProfile -File $dastScript -BaseUrl $stack.BaseUrl -Mode passive -Runtime $scanRuntime -Scanners zap -OutDir $outDir
             if ($LASTEXITCODE -ne 0) { throw "dast.ps1 exited $LASTEXITCODE (1 = a confirmed High finding, 4 = no report: a scan that produced nothing is not clean)." }
         }
     } catch {
