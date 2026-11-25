@@ -17,9 +17,9 @@ entries into the core at the weekly review (`docs/process/learned-rules-review.m
 ## Entries
 
 ### A background Bash call that detaches its own job completes at once
-- **Held:** twice on 2026-11-20 (strict build + Architecture before two PRs): the «completed (exit 0)» notice came seconds after launch while the build ran on; reading it as the result would have meant opening a PR on an unmeasured build.
+- **Held:** three times (2026-11-20 strict build + Architecture before two PRs; 2026-11-25 a dev server started with a trailing `&`): the «completed (exit 0)» notice came seconds after launch while the build ran on; reading it as the result would have meant opening a PR on an unmeasured build.
 - **Why / check:** `( … ) &` inside a `run_in_background` call ends the launcher, and the harness reports the launcher. Put the chain itself in the background call (no inner `&`) so its exit is the result; if it must detach, a second background call waits on a done-file and prints the results. A done-file still missing when the notice arrives means the notice was the launcher's.
-- 2026-11-20 · Tesseract
+- 2026-11-20 … 11-25 · Tesseract, Brushka
 
 ### Before writing code, climb the reuse ladder; end the report with what you skipped; list the deferrals
 - **Held:** NOT yet confirmed here — adopted 2026-11-22 from an outside benchmark (the `ponytail` agent skill: 39 tasks, -53% code, risky logic with a test 68% → 98%). Drop this entry at the 8-week review if no session of ours shows it paying; promote it if one does.
@@ -53,3 +53,8 @@ entries into the core at the weekly review (`docs/process/learned-rules-review.m
 - **Held:** (a) the same shape twice on 2026-11-24 (#11319): `offline-snapshot.js` takes its store through `useBackend` and its clock through `useClock`, `offline.js` is a pure `buildModel(snapshot, now, lang)` plus a thin DOM draw, so Jint (no DOM, no IndexedDB) runs the SHIPPED file under `ClientScripts` tests; (b) four live runs: `Page.addScriptToEvaluateOnNewDocument` sets `matchMedia('(display-mode: standalone)')` before the page loads (an installed PWA), and `C.evaluate(send, expr, { awaitPromise: true })` reads the IndexedDB object store back, so «the row appeared» is checked against what was stored.
 - **Check:** a mutation of the rule under test turns a named test red (for a static page, `OfflinePageTests`); the live probe wipes the database first (`indexedDB.deleteDatabase`), or the previous run's state answers for this one.
 - 2026-11-24 · Brushka
+
+### Compare a page with its board by TEXT before a screenshot, and read a screenshot's silence as «not in this frame»
+- **Held:** twice on 2026-11-25 (#11381 audit): a first-screen shot lacked the chips «Онлайн» / «Є місця сьогодні» (past the edge of a horizontal scroller) and the table said they were missing; board counters were called «stale» when `board-index.md` already said «без лічильників».
+- **How / check:** `curl` the page (Access headers read inside the command, never printed), strip tags, grep the board's lines (`git show <ref>:docs/ui/redesign/canvas/X.html`, strip tags); read the index row and the decision it cites before calling a side wrong. A correction is a comment on the issue.
+- 2026-11-25 · Brushka
