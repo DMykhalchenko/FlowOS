@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.People;
+using FlowOS.Web.Practitioner;
+using FlowOS.Web.Profile;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+
+namespace FlowOS.Tests.Component;
+
+// #11443 (the hotspot «MyTeachersClient.GetAsync», complexity 26, 0 % of it ran): «Мої викладачі» (DEC-283, DEC-391) — the student's own view of who sees what. A teacher is listed only
+// while their channel is open; the phone and the e-mail are the student's OWN account values, shown only while the student shares that channel, and «visible» only where the edge's override does
+// not switch it off; a space is listed where a CRM client is linked to this person. The real client runs over real handlers; only the stores are doubles.
+public sealed class MyTeachersClientGetTests
+{
+    private static readonly DateTimeOffset Anchor = new(2026, 11, 24, 9, 0, 0, TimeSpan.Zero);
+    private static readonly PlatformActorId Student = PlatformActorId.New();
+
+    private readonly IEdgeRepository _edges = Substitute.For<IEdgeRepository>();
+    private readonly IStudentProfileRepository _profiles = Substitute.For<IStudentProfileRepository>();
+    private readonly IPractitionerClient _practitioners = Substitute.For<IPractitionerClient>();
+    private readonly IPersonAvatarClient _faces = Substitute.For<IPersonAvatarClient>();
+    private readonly IClientRepository _clients = Substitute.For<IClientRepository>();
+    private readonly ITenantRepository _tenants = Substitute.For<ITenantRepository>();
+    private readonly UserManager<FlowOSUser> _users = Substitute.For<UserManager<FlowOSUser>>(Substitute.For<IUserStore<FlowOSUser>>(), null, null, null, null, null, null, null, null);
+    private readonly Dictionary<Guid, string> _faceRefs = [];
+    private readonly Dictionary<Guid, TeacherStudentEdge> _edgeByTeacher = [];
+    private readonly List<PlatformActorId> _teachers = [];
+    private readonly List<Client> _linked = [];
+
+    private MyTeachersClient Sut()
+    {
+        _edges.GetTeachersWithOpenChannelForStudentAsync(Student, Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<IReadOnlyList<PlatformActorId>>(_teachers));
+        // Both actor arguments are matched with Arg.Any (NSubstitute cannot tell two PlatformActorId apart when one is a raw value); the teacher is read back by position.
+        _edges.FindTeacherEdgeAsync(Arg.Any<PlatformActorId>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(call.ArgAt<PlatformActorId>(1) == Student ? _edgeByTeacher.GetValueOrDefault(call.ArgAt<PlatformActorId>(0).Value) : null));
+        _faces.GetManyAsync(Arg.Any<IReadOnlyCollection<PlatformActorId>>(), Arg.Any<CancellationToken>()).Returns(_ => (IReadOnlyDictionary<Guid, string>)_faceRefs);
+        _clients.GetByLinkedActorAcrossTenantsAsync(Student, Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<IReadOnlyList<Client>>(_linked));
+
+        var services = new ServiceCollection();
+        services.AddSingleton(_edges).AddSingleton(_profiles).AddSingleton(_practitioners).AddSingleton(_faces)
+            .AddSingleton(_clients).AddSingleton(_tenants).AddSingleton(_users);
+        services.AddScoped<GetTeachersWithOpenChannelForStudentHandler>();
+        services.AddScoped<GetStudentProfileHandler>();
+        services.AddScoped<GetStudentContactForTeacherHandler>();
+        return new MyTeachersClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
+    }
+
+    private PlatformActorId Teacher(string? name, bool openEdge = true)
+    {
+        var id = PlatformActorId.New();
+        _teachers.Add(id);
+        if (openEdge)
+            _edgeByTeacher[id.Value] = TeacherStudentEdge.Open(id, Student);
+        _practitioners.GetOwnProfileAsync(id, Arg.Any<CancellationToken>()).Returns(
+            name is null ? null : new PractitionerProfileDto(Guid.NewGuid(), id.Value, name, "slug", "Active", [], [], null, null, Anchor));
+        return id;
+    }
+
+    private StudentProfile StudentSharing(bool phone, bool email)
+    {
+        var profile = StudentProfile.Provision(Student, "Ніна");
+        if (!phone) profile.SetContactShared(TeacherContactDisclosureKind.Phone, shared: false, Anchor);
+        if (!email) profile.SetContactShared(TeacherContactDisclosureKind.Email, shared: false, Anchor);
+        _profiles.FindByActorAsync(Student, Arg.Any<CancellationToken>()).Returns(profile);
+        return profile;
+    }
+
+    private void Account(string? phone, string? email)
+    {
+        var account = FlowOSUser.CreatePlatformUser(AccountPhoneKey.TryCreate(phone ?? "+380671234567", out var key) ? key : throw new InvalidOperationException());
+        account.Email = email;
+        if (phone is null) account.PhoneNumber = null;
+        _users.FindByIdAsync(Student.Value.ToString()).Returns(account);
+    }
+
+    [Fact]
+    public async Task ANobodyWithNoTeachersAndNoSpace_HasTwoEmptyLists()
+    {
+        var view = await Sut().GetAsync(Student, CancellationToken.None);
+
+        Assert.Empty(view.Teachers);
+        Assert.Empty(view.Spaces);
+    }
+
+    [Fact]
+    public async Task ATeacherWithAnOpenChannel_IsARow_WithTheirNameTheirFaceAndTheStudentsOwnContact()
+    {
+        StudentSharing(phone: true, email: true);
+        Account("+380671234567", "nina@example.com");
+        var teacher = Teacher("Марія Бондар");
+        _faceRefs[teacher.Value] = "face-1";
+
+        var row = Assert.Single((await Sut().GetAsync(Student, CancellationToken.None)).Teachers);
+
+        Assert.Equal(teacher, row.ActorId);
+        Assert.Equal("Марія Бондар", row.DisplayName);
+        Assert.Equal("/media/face-1", row.AvatarUrl);
+        Assert.Equal("+380671234567", row.DisclosedPhone);
+        Assert.Equal("nina@example.com", row.DisclosedEmail);
+        Assert.True(row.PhoneVisible);
+        Assert.True(row.EmailVisible);
+    }
+
+    [Fact]
+    public async Task AChannelTheStudentDoesNotShare_HasNoValueAndIsNotVisible()
+    {
+        StudentSharing(phone: false, email: true);
+        Account("+380671234567", "nina@example.com");
+        Teacher("Марія Бондар");
+
+        var row = Assert.Single((await Sut().GetAsync(Student, CancellationToken.None)).Teachers);
+
+        Assert.Null(row.DisclosedPhone);
+        Assert.False(row.PhoneVisible);
+        Assert.Equal("nina@example.com", row.DisclosedEmail);
+        Assert.True(row.EmailVisible);
+    }
+
+    [Fact]
+    public async Task AnOverrideThatSwitchesAChannelOffForOneTeacher_NarrowsItThere_AndNowhereElse()
+    {
+        StudentSharing(phone: true, email: true);
+        Account("+380671234567", "nina@example.com");
+        var narrowed = Teacher("Марія Бондар");
+        var open = Teacher("Олена Коваль");
+        _edgeByTeacher[narrowed.Value].SetContactDisclosureOverride(TeacherContactDisclosureKind.Phone, show: false, Anchor);
+
+        var teachers = (await Sut().GetAsync(Student, CancellationToken.None)).Teachers;
+
+        var narrowedRow = teachers.Single(t => t.ActorId == narrowed);
+        var openRow = teachers.Single(t => t.ActorId == open);
+        Assert.False(narrowedRow.PhoneVisible);
+        Assert.Equal("+380671234567", narrowedRow.DisclosedPhone);
+        Assert.True(narrowedRow.EmailVisible);
+        Assert.True(openRow.PhoneVisible);
+    }
+
+    [Fact]
+    public async Task AChannelTheAccountHasNoValueFor_IsNeverVisible_EvenWhenSharedAndNotOverridden()
+    {
+        StudentSharing(phone: true, email: true);
+        Account(phone: null, email: null);
+        Teacher("Марія Бондар");
+
+        var row = Assert.Single((await Sut().GetAsync(Student, CancellationToken.None)).Teachers);
+
+        Assert.Null(row.DisclosedPhone);
+        Assert.Null(row.DisclosedEmail);
+        Assert.False(row.PhoneVisible);
+        Assert.False(row.EmailVisible);
+    }
+
+    [Fact]
+    public async Task ATeacherListedTwice_IsOneRow_AndOneWithNoProfileHasNoName()
+    {
+        StudentSharing(phone: true, email: true);
+        Account("+380671234567", "nina@example.com");
+        var teacher = Teacher(name: null);
+        _teachers.Add(teacher);
+
+        var row = Assert.Single((await Sut().GetAsync(Student, CancellationToken.None)).Teachers);
+
+        Assert.Equal(string.Empty, row.DisplayName);
+        Assert.Null(row.AvatarUrl);
+    }
+
+    [Fact]
+    public async Task ATeacherWhoseEdgeIsNoLongerOpen_IsStillARowButSeesNothing()
+    {
+        StudentSharing(phone: true, email: true);
+        Account("+380671234567", "nina@example.com");
+        var teacher = Teacher("Марія Бондар", openEdge: false);
+
+        var row = Assert.Single((await Sut().GetAsync(Student, CancellationToken.None)).Teachers);
+
+        Assert.Equal(teacher, row.ActorId);
+        Assert.False(row.PhoneVisible);
+        Assert.False(row.EmailVisible);
+    }
+
+    [Fact]
+    public async Task ASpace_IsListedWhereACrmClientIsLinkedToThePerson_OncePerTenant_AndNotWhenItCannotBeRead()
+    {
+        var studioA = TenantId.New();
+        var studioB = TenantId.New();
+        var gone = TenantId.New();
+        _linked.Add(Client.Create(studioA, "Ніна", "Клієнт", "nina@example.com", gdprConsentGiven: true));
+        _linked.Add(Client.Create(studioA, "Ніна", "Клієнт", "nina2@example.com", gdprConsentGiven: true));
+        _linked.Add(Client.Create(studioB, "Ніна", "Клієнт", "nina@example.com", gdprConsentGiven: true));
+        _linked.Add(Client.Create(gone, "Ніна", "Клієнт", "nina@example.com", gdprConsentGiven: true));
+        _tenants.FindAsync(studioA, Arg.Any<CancellationToken>()).Returns(Tenant.Create(studioA, "Простір А", "prostir-a"));
+        _tenants.FindAsync(studioB, Arg.Any<CancellationToken>()).Returns(Tenant.Create(studioB, "Простір Б", "prostir-b"));
+        _tenants.FindAsync(gone, Arg.Any<CancellationToken>()).Returns((Tenant?)null);
+
+        var spaces = (await Sut().GetAsync(Student, CancellationToken.None)).Spaces;
+
+        Assert.Equal(["Простір А", "Простір Б"], spaces.Select(s => s.Name).Order());
+        await _tenants.Received(1).FindAsync(studioA, Arg.Any<CancellationToken>());
+    }
+}
