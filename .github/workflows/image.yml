@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#11466 — the web image, built ONCE per push to main and pushed as ghcr.io/dmykhalchenko/flowos-web:<sha12>, the tag
+# the daemon's staging deploy pulls (flowos-ops DeployStepBuilder, `PullPrebuiltImage`: it waits up to 8 min for it, then
+# builds). Its own workflow, not a job of ci.yml: ci.yml's workflow-level concurrency holds a whole pending run of main —
+# this job included — behind the running one (~15 min, seen on 4136af2c), and the image then came after the deploy had built
+# its own. Here the only queue is this file's: a newer push to main cancels an older build, so a burst builds the newest.
+#
+# NOT DEPLOYMENT: it pushes an image; the daemon decides what reaches staging (AGENTS.md: deployment is command-driven).
+name: image
+
+"on":
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Same tag, VERSION build-arg (`<VERSION file>+<sha12>`) and OCI labels (revision, created, version) as the daemon's own
+  # build (DeployStepBuilder / ProductVersion / OciLabelArgs), so a pulled image and a built one are the same thing.
+  # Measured: 3 min 27 s on std-4 (run 45641675002, still as a job of ci.yml).
+  image:
+    runs-on: ubicloud-standard-4-ubuntu-2404
+    timeout-minutes: 30
+    concurrency:
+      group: image-main
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Build and push flowos-web:<sha12>
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          # Docker reads .dockerignore, not .containerignore: without it the host's bin/ and obj/ land in the image (dev.ps1 does
+          # the same before its own docker build; .claude/rules/learned-ci-runners.md).
+          cp .containerignore .dockerignore
+          sha="$(git rev-parse --short=12 HEAD)"
+          version="$(tr -d '[:space:]' < VERSION)+${sha}"
+          created="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          image="ghcr.io/dmykhalchenko/flowos-web:${sha}"
+          echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_USER}" --password-stdin
+          docker build \
+            --build-arg "VERSION=${version}" \
+            --label "org.opencontainers.image.revision=${sha}" \
+            --label "org.opencontainers.image.created=${created}" \
+            --label "org.opencontainers.image.version=${version}" \
+            -t "${image}" -f Containerfile .
+          docker push "${image}"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "${image}")"
+          {
+            echo "**Image:** \`${image}\`"
+            echo "**Digest:** \`${digest}\`"
+            echo "**Version:** \`${version}\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
