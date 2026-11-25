@@ -455,9 +455,12 @@ as one that is green and wrong.
   required status) runs `./dev.ps1 e2e` against a SELF-CONTAINED stack on the runner — `compose.yaml` plus
   `compose.e2e.yaml` (the `demo` seed profile), the studio host `flow.kyiv@demo.flowos.ua` of that seed. It needs no staging, no
   secret and no Cloudflare Access, so nothing here has to be provisioned. `dev.ps1 e2e` FAILS when no test executed (the suite
-  skips what it cannot run), so a run that measured nothing is red, never green. Its first `workflow_dispatch` run is the
-  measurement of its duration; the schedule is the owner's to tighten. The staging run below stays the one that needs the
-  credentials.
+  skips what it cannot run), so a run that measured nothing is red, never green. Measured 2026-11-25 (run 45618199183): 16 min 33 s
+  wall, 664 s of tests, 68 executed. The runner installs Chromium AND WebKit, because the IPhone and IPad profiles launch WebKit
+  (#11461). A hung test is killed after 5 min by `--blame-hang-timeout` and named (#11453, #11458). A demo-seed scenario that
+  failed at boot is named in `artifacts/e2e-results/seed-failures.txt`, and the whole web log is kept (#11470). The result
+  reaches the `ci` topic as `ci.scheduled_result` (the ci-summary ingest), and the triage of its failures lives on #11452. The
+  schedule is the owner's to tighten. The staging run below stays the one that needs the credentials.
 - **Environment**: staging (`E2E:BaseUrl`), executed via SSH (`E2E:SshHost`) on a host with the
   product checkout (`E2E:WorkingDir`) and Playwright browsers — the daemon's own runtime host (the
   VPS) does not have those.
