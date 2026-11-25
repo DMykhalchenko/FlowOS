@@ -49,12 +49,14 @@ jobs:
 
       - name: Install Playwright browsers
         # The system libraries need root; the browser binaries do not and must land in the runner user's cache.
+        # Both engines PlaywrightFixture launches: Chromium for Desktop/DesktopWide, WebKit for IPhone11/IPhone15/IPad.
+        # With chromium alone every WebKit profile failed at launch («Executable doesn't exist at …/webkit-…/pw_run.sh», #11452).
         shell: bash
         run: |
           script="$(find tests/UI/FlowOS.UI.E2E.Tests/bin/Release -name playwright.ps1 | head -n 1)"
           test -n "$script"
-          sudo "$(command -v pwsh)" "$script" install-deps chromium
-          pwsh "$script" install chromium
+          sudo "$(command -v pwsh)" "$script" install-deps chromium webkit
+          pwsh "$script" install chromium webkit
 
       - name: dev.ps1 e2e
         shell: pwsh
