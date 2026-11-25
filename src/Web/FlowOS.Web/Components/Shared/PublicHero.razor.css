@@ -236,6 +236,40 @@
     gap: 12px;
 }
 
+/* #11426 (boards SpacePublic, PublicProfile): the follow control is a glass pill, 108 x 60, 1.5 px line, 15 px bold — beside the main key, on the photo. Chosen = the line at full ink. */
+.pub-hero-fav {
+    flex: none;
+    min-width: 108px;
+    height: 60px;
+    box-sizing: border-box;
+    padding: 0 18px;
+    border-radius: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--hero-pill-glass);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1.5px solid color-mix(in srgb, var(--cover-ink) 60%, transparent);
+    color: var(--cover-ink);
+    font: 700 15px/1 var(--sans);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.pub-hero-fav[aria-pressed="true"] {
+    border-color: var(--cover-ink);
+}
+
+.pub-hero-fav:disabled {
+    cursor: default;
+}
+
+.pub-hero-fav:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
 /* D52-K14 N9 (D52-K14c; boards PublicProfileNeu, DeskSpacePublic): the main key is a SOLID opaque fill — the space's accent when it chose one (below), else the primary pair
    --cta-fill / --cta-ink — 54 px on a phone (the desktop frame's pinned key is 52). It stands in the page's flow, so no shadow: the neumorphic pair is nowhere, and the one soft
    separation shadow (K6g) is the pinned key's alone. Replaces the tinted glass of D13-L6. */
