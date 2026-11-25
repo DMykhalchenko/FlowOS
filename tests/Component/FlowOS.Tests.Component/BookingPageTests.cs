@@ -575,6 +575,42 @@ public sealed class BookingPageTests : FlowOSTestContext
             Arg.Is<string>(u => u.EndsWith("/b/return/return-key-1", StringComparison.Ordinal) && !u.Contains("issued-token", StringComparison.Ordinal)), Arg.Any<CancellationToken>());
     }
 
+    // Prod 2026-11-25 — on a space with an accent colour the pay step («Місце заброньовано. Сплатіть …») painted the accent over the whole page: its key carried the accent
+    // fill, an absolutely positioned SVG, and only `.bk-sheet .bk-confirm-btn--accent` is `position: relative`, while this step is a `.bk-shell` state. The pay step keeps
+    // the tinted pill; no accent fill is drawn outside the sheet.
+    [Fact]
+    public async Task OnASpaceWithAnAccent_ThePayStepDrawsNoAccentFillOutsideTheSheet()
+    {
+        var phone = AccountPhoneKey.TryCreate("+380671237555", out var key) ? key : throw new InvalidOperationException();
+        var codes = Substitute.For<IPhoneVerificationCodeRepository>();
+        codes.FindLatestAsync(phone, PhoneOtpPurpose.UnauthenticatedBooking, Arg.Any<CancellationToken>())
+            .Returns(PhoneVerificationCode.Issue(phone, PhoneOtpPurpose.UnauthenticatedBooking, "123456", TimeProvider.System.GetUtcNow()));
+        var tenantStatus = Substitute.For<ITenantStatusQuery>();
+        tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+        var eventDetail = Substitute.For<IEventDetailClient>();
+        eventDetail.InitiateGuestBookingPaymentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new OnlineCheckoutResult(PaymentProvider.Monobank, Guid.NewGuid(), null, null, "https://pay.example/invoice"));
+        _trialPolicy = Policy(TrialPricingMode.Discounted, 30_000);
+        JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        var detail = BookableDetail() with { AccentHex = "#58733a", AccentInkHex = "#f8f3ea" };
+        var (cut, _) = RenderWithLookup(
+            new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser(),
+            eventDetail: eventDetail, payments: new ConnectedOptionalPayments(timing: PaymentTimingPolicy.Required),
+            tenantStatus: tenantStatus, phoneCodes: codes);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-guest-form")));
+        await cut.Find(".flow-switch").ClickAsync(new());
+        await SubmitPhoneAsync(cut, "+380671237555", "Ada Lovelace");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=code]")));
+        cut.Find("input[name=code]").Change("123456");
+        await cut.Find(".bk-guest-form .bk-confirm-btn").ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-prompt")));
+        var payKey = cut.Find("a.bk-confirm-btn");
+        Assert.Empty(payKey.QuerySelectorAll("svg"));
+        Assert.DoesNotContain("bk-confirm-btn--accent", payKey.ClassName);
+        Assert.Empty(cut.FindAll(".bk-shell svg.akf"));
+    }
+
     // #7408 — «Абонемент» needs an account to hold it, so the way choice shows only while the registration
     // switch is on; the CRM-only no-account path keeps its minimal auto-resolve and offers no radio.
     [Fact]
