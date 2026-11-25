@@ -21,10 +21,10 @@ public sealed class CanonComputedStyleTests : IClassFixture<PlaywrightFixture>
             BrowserProfiles.ForProfile(BrowserProfile.IPhone15));
         var page = await context.NewPageAsync();
 
-        await page.GotoAsync($"{_pw.BaseUrl}/account/sign-in");
         // #11452: the first `.lf-input` in the DOM is a hidden field of a step not shown; measure the field the visitor types in —
-        // the email field of the auth sheet, opened the way AuthHelper opens it.
-        await page.Locator(".auth-ways [data-way=email]").ClickAsync();
+        // the email field of the auth sheet. This is a phone profile, whose door opens on the choice screen (board Welcome);
+        // `?method=email` is how the page itself opens the sheet from there.
+        await page.GotoAsync($"{_pw.BaseUrl}/account/sign-in?method=email");
         await page.WaitForSelectorAsync(".auth-sheet #af-email .lf-input");
 
         var fontSizePx = await page.EvaluateAsync<double>(

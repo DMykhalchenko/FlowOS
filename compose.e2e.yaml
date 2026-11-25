@@ -9,3 +9,10 @@ services:
       # non-root user cannot write: every antiforgery token then threw and each page redirected to itself
       # (ERR_TOO_MANY_REDIRECTS on 90 of 91 tests, the second runner run of #11439). /tmp is writable and dies with the stack.
       DataProtection__KeyPath: /tmp/flowos-dp-keys
+      # The same trap for every other relative ".flowos/…" root of the Development settings: the media store under them made
+      # EIGHT demo seed scenarios throw UnauthorizedAccessException on the first photo they saved (e2e run 45623848289,
+      # named by dev.ps1's seed-failures.txt), and demo-studios-with-schedule never reached SetDisciplinesWelcomed, so every
+      # /admin/* page landed on the disciplines gate (#11452).
+      Media__Filesystem__RootPath: /tmp/flowos-media
+      Privacy__Export__Filesystem__RootPath: /tmp/flowos-privacy-exports
+      Signing__Artifacts__Filesystem__RootPath: /tmp/flowos-signed-artifacts
