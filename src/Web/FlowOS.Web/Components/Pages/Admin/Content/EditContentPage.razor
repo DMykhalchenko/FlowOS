@@ -110,7 +110,7 @@
                             <OgImagePicker SelectedValue="@_model.OgImageUrl"
                                            ExistingRefs="@PageImageRefs"
                                            OnPick="@(r => _model.OgImageUrl = r)"
-                                           OnUpload="UploadOgImageAsync"
+                                           OnCropped="UploadOgImageAsync"
                                            Uploading="@_uploadingOgImage"
                                            Error="@_ogImageError"
                                            OnTooLarge="@(_ => _ogImageError = Localizer["OgImagePicker.TooLarge"])"
@@ -201,9 +201,6 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    // Mirrors OgImagePicker's own FlowUpload MaxBytes — the client-side size guard has already run by
-    // the time this fires, but OpenReadStream needs its own ceiling regardless.
-    private const long MaxOgImageBytes = PhotoLimits.MaxBytes;
 
     private ContentPageDto? _page;
     private string? _message;
@@ -462,7 +459,7 @@
         }
     }
 
-    private async Task UploadOgImageAsync(InputFileChangeEventArgs e)
+    private async Task UploadOgImageAsync(CroppedImage image)
     {
         if (_tenantId is null || _uploadingOgImage) return;
 
@@ -471,9 +468,10 @@
 
         try
         {
-            using var stream = e.File.OpenReadStream(maxAllowedSize: MaxOgImageBytes);
+            // FlowUpload already enforced the size on these very bytes (the crop's output is what travels).
+            using var stream = new MemoryStream(image.Bytes);
             _model.OgImageUrl = await ContentClient.UploadOgImageAsync(
-                _tenantId.Value, e.File.ContentType, stream, CancellationToken.None);
+                _tenantId.Value, image.ContentType, stream, CancellationToken.None);
         }
         catch (InvalidOperationException ex)
         {

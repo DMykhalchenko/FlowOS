@@ -8482,6 +8482,9 @@
   <data name="GalleryEdit.MoveLater" xml:space="preserve">
     <value>Move towards the end</value>
   </data>
+  <data name="GalleryEdit.EditPhotoN" xml:space="preserve">
+    <value>Edit photo {0}</value>
+  </data>
   <data name="GalleryEdit.PhotoN" xml:space="preserve">
     <value>Photo {0}</value>
   </data>
