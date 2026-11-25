@@ -422,6 +422,25 @@ def run():
             "no `Table:" in (verdict("Board: Settings.html\n") or ""),
         )
         check(
+            "PR gate: `Table: none` with a route in the diff → refused, naming the route (#3132)",
+            "/settings"
+            in (verdict("Board: Settings.html\nTable: none - SettingsPage\n") or ""),
+        )
+        bg.surface_of = lambda root, f, content="": ([], "FlowGallery")
+        check(
+            "PR gate: a component-only diff with `Table: none - <component>` → passes (#3132)",
+            verdict("Board: Gallery.html\nTable: none - FlowGallery\n") is None,
+        )
+        check(
+            "PR gate: a component-only diff with no Table line → refused, and the message names `Table: none` (#3132)",
+            "Table: none" in (verdict("Board: Gallery.html\n") or ""),
+        )
+        bg.surface_of = lambda root, f, content="": (["/settings"], "SettingsPage")
+        check(
+            "PR gate: a route diff with no Table line does not get the component hint (#3132)",
+            "Table: none" not in (verdict("Board: Settings.html\n") or ""),
+        )
+        check(
             "PR gate: stale Table state → refused",
             "says" in (verdict(good.replace("совпадает", "сверяется")) or ""),
         )
