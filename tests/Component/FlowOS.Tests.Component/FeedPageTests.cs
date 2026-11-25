@@ -661,7 +661,8 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cfr-grp"));
 
         cut.Find(".ff-row .ff-pill[data-category='q']").Click();
-        cut.Find("button.ff-card-link").Click();
+        // The card link is drawn by the render the pill's click starts; finding it at once raced that render (red on PR #11484's run 45650123640, green elsewhere).
+        cut.WaitForElement("button.ff-card-link").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cfr-grp")));
         Assert.Empty(cut.FindAll(".ff-pop"));
