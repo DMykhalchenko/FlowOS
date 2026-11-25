@@ -875,26 +875,7 @@
     };
 
     // The same domain keys BookingPage.ErrorMessageFor maps (spec → Refusals): a key added to one is added to both.
-    private static string RefusalKey(string key) => key switch
-    {
-        "booking.class_is_full" => "Widget.Refusal.Full",
-        "booking.slot_not_open_for_booking" or "booking.class_already_started" => "Widget.Refusal.Closed",
-        "booking.duplicate_active_booking" => "Widget.Refusal.Duplicate",
-        "booking.instructor_cannot_book_own_class" => "Widget.Refusal.Instructor",
-        "tenant.suspended" or "tenant.booking_not_open" => "Widget.Refusal.Studio",
-        WidgetBookingClient.PhoneInvalid => "Booking.Guest.Error.PhoneInvalid",
-        WidgetBookingClient.NameRequired => "Booking.Guest.Error.NameRequired",
-        WidgetBookingClient.CodeRequired => "Booking.Guest.Error.OtpCodeRequired",
-        WidgetBookingClient.RateLimited => "Booking.Guest.Error.RateLimited",
-        WidgetBookingClient.ProofExpired => "Widget.Refusal.ProofExpired",
-        "auth.sms_provider_not_configured" or "auth.phone_otp_send_failed" => "Widget.Refusal.SendFailed",
-        "auth.phone_otp_not_found" => "Booking.Guest.Error.OtpNotFound",
-        "auth.phone_otp_already_used" => "Booking.Guest.Error.OtpAlreadyUsed",
-        "auth.phone_otp_expired" => "Booking.Guest.Error.OtpExpired",
-        "auth.phone_otp_attempts_exceeded" => "Booking.Guest.Error.OtpAttemptsExceeded",
-        "auth.phone_otp_incorrect" => "Booking.Guest.Error.OtpIncorrect",
-        _ => "Widget.Refusal.Generic",
-    };
+    private static string RefusalKey(string key) => FlowOS.Web.Booking.BookingErrorKeys.WidgetRefusalFor(key);
 
     private string? SettlementText(WidgetBookingResult result) => result.Settlement switch
     {

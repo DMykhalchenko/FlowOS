@@ -267,26 +267,14 @@ else
         _ => null,
     };
 
+    // #11443 — the plain codes are rows of BookingErrorKeys.VenuelessGuest; what stays here needs a number or an address.
     private string? GuestErrorMessage => _guestErrorKey switch
     {
         null => null,
-        "account.phone_key_invalid" => Localizer["Booking.Guest.Error.PhoneInvalid"],
-        "booking.guest_name_required" => Localizer["Booking.Guest.Error.NameRequired"],
-        "otp_code_required" => Localizer["Booking.Guest.Error.OtpCodeRequired"],
-        "auth.sms_provider_not_configured" => Localizer["Booking.Guest.Error.OtpUnavailable"],
-        "auth.phone_otp_send_failed" => Localizer["Booking.Guest.Error.OtpSendFailed"],
-        "auth.phone_otp_not_found" => Localizer["Booking.Guest.Error.OtpNotFound"],
-        "auth.phone_otp_already_used" => Localizer["Booking.Guest.Error.OtpAlreadyUsed"],
-        "auth.phone_otp_expired" => Localizer["Booking.Guest.Error.OtpExpired"],
-        "auth.phone_otp_attempts_exceeded" => Localizer["Booking.Guest.Error.OtpAttemptsExceeded"],
         "auth.phone_otp_incorrect" when _guestAttemptsLeft == 0 => Localizer["Booking.Guest.Error.OtpAttemptsExceeded"],
         "auth.phone_otp_incorrect" when _guestAttemptsLeft is > 0 and var left => PhoneCodeCopy.AttemptsLeftText(Localizer, left),
-        "auth.phone_otp_incorrect" => Localizer["Booking.Guest.Error.OtpIncorrect"],
-        "create_failed" => Localizer["Booking.Guest.Error.CreateFailed"],
-        "phone_held_by_another_sign_in" => Localizer["Booking.Guest.Error.PhoneHeldElsewhere"],
-        "phone_split_across_accounts" => Localizer["Booking.Guest.Error.PhoneSplit"],
         "phone_claim_sent" when ClaimSentTo is { } claimTo => Localizer["Booking.Guest.ClaimSent", claimTo],
-        "guest_rate_limited" => Localizer["Booking.Guest.Error.RateLimited"],
+        var code when BookingErrorKeys.KeyFor(BookingErrorKeys.VenuelessGuest, code) is { } key => Localizer[key],
         _ => DomainErrorLocalizer.Localize(_guestErrorKey),
     };
 
