@@ -304,7 +304,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     }
 
     // D52-K14 (N1, N2; boards PublicProfileNeu, DeskSpaceBookNeu, NeuControls): «Поділитися» and «В обране» are round raised keys, not a glyph and an outlined pill. On the photo
-    // of the phone page they take the media shadow; on the panel of the desk frame they lie on its own face. «В обране» is a heart with its words as the name — the label is not drawn.
+    // of the phone page they take the media shadow; on the panel of the desk frame they lie on its own face. «В обране» is a pill with its words on it (#11426).
     [Fact]
     public void ShareAndFavourite_AreRoundRaisedKeys_TheFavouriteAHeartNamedByItsLabel()
     {
@@ -322,11 +322,11 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         Assert.DoesNotContain("flow-round-key--media", cut.Find(".pub-desk-back").ClassName);
         foreach (var fav in cut.FindAll(".pub-hero-fav, .pub-desk-fav"))
         {
-            Assert.Contains("flow-round-key--lg", fav.ClassName);
-            Assert.False(string.IsNullOrWhiteSpace(fav.GetAttribute("aria-label")));
+            // #11426 — the follow control is a pill with its words on its face (boards SpacePublic, PublicProfile), not a round heart.
+            Assert.DoesNotContain("flow-round-key", fav.ClassName);
             Assert.Equal("false", fav.GetAttribute("aria-pressed"));
-            Assert.True(string.IsNullOrWhiteSpace(fav.TextContent));      // the heart is the face; the words are only the name
-            Assert.NotEmpty(fav.QuerySelectorAll("svg"));
+            Assert.False(string.IsNullOrWhiteSpace(fav.TextContent));
+            Assert.Empty(fav.QuerySelectorAll("svg"));
         }
     }
 

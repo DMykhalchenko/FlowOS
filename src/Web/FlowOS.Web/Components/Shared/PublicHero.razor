@@ -116,10 +116,9 @@
             }
             @if (ShowFavorite)
             {
-                <button type="button" class="pub-hero-fav flow-round-key flow-round-key--lg flow-round-key--media" disabled="@FavoriteBusy" @onclick="OnFavorite"
-                        aria-label="@FavoriteLabel" aria-pressed="@(Favorited ? "true" : "false")">
-                    <FlowIcon Name="heart" Size="22" Decorative="true" />
-                </button>
+                @* #11426 (boards SpacePublic, PublicProfile): the follow control is the pill «В обране» / «В обраному», not a round heart. *@
+                <button type="button" class="pub-hero-fav" disabled="@FavoriteBusy" @onclick="OnFavorite"
+                        aria-pressed="@(Favorited ? "true" : "false")">@FavoriteLabel</button>
             }
         </div>
     }

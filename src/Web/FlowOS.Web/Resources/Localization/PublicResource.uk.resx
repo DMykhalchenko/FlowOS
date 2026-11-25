@@ -4519,9 +4519,6 @@
   <data name="Purchase.Eyebrow" xml:space="preserve">
     <value>абонемент</value>
   </data>
-  <data name="Purchase.Title.Visits" xml:space="preserve">
-    <value>{0} занять</value>
-  </data>
   <data name="Purchase.PerVisit" xml:space="preserve">
     <value>{0} за заняття</value>
   </data>
@@ -4569,9 +4566,6 @@
   </data>
   <data name="Purchase.Paid" xml:space="preserve">
     <value>Сплачено {0}</value>
-  </data>
-  <data name="Purchase.Terms.Visits" xml:space="preserve">
-    <value>Занять: {0}</value>
   </data>
   <data name="Purchase.Terms.Unlimited" xml:space="preserve">
     <value>Безліміт</value>

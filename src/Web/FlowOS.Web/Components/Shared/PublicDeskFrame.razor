@@ -135,10 +135,8 @@
                 }
                 @if (ShowFavorite)
                 {
-                    <button type="button" class="pub-desk-fav flow-round-key flow-round-key--lg" disabled="@FavoriteBusy" @onclick="OnFavorite"
-                            aria-label="@FavoriteLabel" aria-pressed="@(Favorited ? "true" : "false")">
-                        <FlowIcon Name="heart" Size="22" Decorative="true" />
-                    </button>
+                    <button type="button" class="pub-desk-fav" disabled="@FavoriteBusy" @onclick="OnFavorite"
+                            aria-pressed="@(Favorited ? "true" : "false")">@FavoriteLabel</button>
                 }
             </div>
         }

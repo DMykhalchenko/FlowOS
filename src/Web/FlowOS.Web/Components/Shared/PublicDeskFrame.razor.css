@@ -178,6 +178,32 @@
     outline-offset: var(--focus-ring-offset);
 }
 
+/* #11426 (boards DeskSpacePublic*, DeskSpaceFollow): beside the pinned main key the follow control is an outlined pill, 48 high, no fill. */
+.pub-desk-fav {
+    flex: none;
+    height: 48px;
+    box-sizing: border-box;
+    padding: 0 16px;
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--sumi) 25%, transparent);
+    color: var(--sumi);
+    font: 700 14px/1 var(--sans);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.pub-desk-fav[aria-pressed="true"] {
+    border-color: var(--sumi);
+}
+
+.pub-desk-fav:disabled {
+    cursor: default;
+}
+
 .pub-desk-brand:focus-visible {
     outline: 2px solid var(--cover-ink);
     outline-offset: 3px;

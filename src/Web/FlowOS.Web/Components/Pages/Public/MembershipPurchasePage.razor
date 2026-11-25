@@ -9,6 +9,7 @@
 @using FlowOS.Modules.Payments.Application.Commands
 @using FlowOS.Web.Memberships
 @using FlowOS.Web.Payments
+@using FlowOS.Web.Profile
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Errors
 @inject IMembershipPurchaseClient Purchases
@@ -248,7 +249,7 @@
 
     private string PlanTitle(MembershipPlanDto plan) => plan.IsUnlimited || plan.VisitCount <= 0
         ? plan.Name
-        : Localizer["Purchase.Title.Visits", plan.VisitCount];
+        : ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanVisits", plan.VisitCount);
 
     // DEC-419 (#10848): a plan that starts the term at the first visit says so — and the latest start — before the money moves.
     private string ValidityTerms(int validityDays, int? firstVisitWithinDays) => firstVisitWithinDays is { } within
@@ -340,7 +341,7 @@
     // construction (#3096's shape), so rendering both would print «0 занять» beside «Безліміт».
     private string TermsLine(int visitCount, bool isUnlimited) => isUnlimited
         ? Localizer["Purchase.Terms.Unlimited"]
-        : Localizer["Purchase.Terms.Visits", visitCount];
+        : ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanVisits", visitCount);
 
     // #3794's lesson, inherited: this component carries its own [SupplyParameterFromQuery], so
     // NavigationManager.NavigateTo re-notifies THIS still-mounted instance's query-parameter subscription
