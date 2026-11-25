@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Catalogue;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -120,14 +121,22 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
         // options and the sitemap already make.
         var filteredByAmenity = amenityKeys is { Count: > 0 } || disciplineNames is { Count: > 0 };
 
+        // #11423 — a locality that names a city of the catalogue is one place however it is spelled («Київ», «Киев»), so
+        // it cannot be narrowed by the repository's exact-text match: the read is unpaged and the city decides.
+        var city = ResolveCity(sp, addressLocality);
+        var unpaged = filteredByAmenity || city is not null;
+
         var (candidates, candidateTotal) = await sp.GetRequiredService<ITenantRepository>()
-            .ListActiveAsync(0, filteredByAmenity ? int.MaxValue : take, cancellationToken, addressLocality)
+            .ListActiveAsync(0, unpaged ? int.MaxValue : take, cancellationToken, city is null ? addressLocality : null)
             .ConfigureAwait(false);
 
-        var hasMore = !filteredByAmenity && candidateTotal > take;
+        var hasMore = !unpaged && candidateTotal > take;
 
         if (candidates.Count == 0)
             return ([], hasMore);
+
+        if (city is not null)
+            candidates = candidates.Where(t => InCity(sp, t.AddressLocality, city)).ToList();
 
         var listable = await SelectListableAsync(sp, candidates, cancellationToken).ConfigureAwait(false);
 
@@ -147,6 +156,10 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
                 listable = listable.Where(t => welcoming.Contains(t.Id)).ToList();
             }
 
+        }
+
+        if (unpaged)
+        {
             hasMore = listable.Count > take;
             listable = listable.Take(take).ToList();
         }
@@ -163,6 +176,8 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
     {
         var listable = await GetAllListableTenantsAsync(null, cancellationToken).ConfigureAwait(false);
 
+        // #11423 — one city, one option: a spelling the catalogue knows («Киев», «Kyiv») is offered under the city's Ukrainian name.
+        await using var scope = _scopeFactory.CreateAsyncScope();
         var seen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var tenant in listable)
         {
@@ -170,7 +185,8 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
                 continue;
 
             var trimmed = tenant.AddressLocality.Trim();
-            seen.TryAdd(trimmed, trimmed);
+            var name = ResolveCity(scope.ServiceProvider, trimmed)?.NameUk ?? trimmed;
+            seen.TryAdd(name, name);
         }
 
         return seen.Values.OrderBy(v => v, StringComparer.OrdinalIgnoreCase).ToList();
@@ -195,14 +211,24 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
         // Unpaged, matching GetAllListableStudiosAsync: an option list or a filter's join target must
         // see every candidate, not a windowed slice — the #3610 under-fill caveat applies to a paged
         // read, not to this one.
+        var city = ResolveCity(sp, addressLocality);
         var (candidates, _) = await sp.GetRequiredService<ITenantRepository>()
-            .ListActiveAsync(0, int.MaxValue, cancellationToken, addressLocality)
+            .ListActiveAsync(0, int.MaxValue, cancellationToken, city is null ? addressLocality : null)
             .ConfigureAwait(false);
+
+        if (city is not null)
+            candidates = candidates.Where(t => InCity(sp, t.AddressLocality, city)).ToList();
 
         return candidates.Count == 0
             ? []
             : await SelectListableAsync(sp, candidates, cancellationToken).ConfigureAwait(false);
     }
+
+    private static City? ResolveCity(IServiceProvider sp, string? locality) =>
+        sp.GetService<ICityReference>() is { } cities && cities.TryResolveLocality(locality, out var city) ? city : null;
+
+    private static bool InCity(IServiceProvider sp, string? locality, City city) =>
+        ResolveCity(sp, locality)?.Slug == city.Slug;
 
     public async Task<IReadOnlyList<ListableStudioRef>> GetAllListableStudiosAsync(
         CancellationToken cancellationToken)
