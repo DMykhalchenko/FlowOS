@@ -10,7 +10,7 @@ paths:
 
 Trace ID: TRC-PROC-LEARNED-RULES-001
 
-Scoped to tests, projects and migrations. Same entry contract as `learned-gotchas.md` (symptom, cause with the check that proves it, date · who; no host, address or token).
+Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 
 ## Entries
 
@@ -47,8 +47,8 @@ Scoped to tests, projects and migrations. Same entry contract as `learned-gotcha
 - 2026-08-13 … 2026-11-25 · Tesseract, Brushka
 
 ### A change breaks test code the Web build never compiles — grep `tests/` for the OLD thing
-- **Symptom:** Web and Architecture green, CI red: a test builds a changed record/DTO positionally; a hand-built `ServiceCollection` fails «Unable to resolve service …» after a handler gained a dependency (#7450); a new exception subclass or default interface method (#10505); a guard reading a stylesheet as TEXT after a rule moved to `@container …` (#11304); a `config/**` JSON copied by `<Content Include>` (#2743); a new repository-interface member (the TestKit fake and every NSubstitute setup, #11381).
-- **Cause / check:** the host project does not compile `tests/**`, a hand-built DI names dependencies the compiler cannot see, a test reading a file by path has no `using` edge. Before the push grep ALL test projects for the old query, selector, key, `new TypeName`, `AddScoped<TheHandler>`, `Throws.*<BaseType>` (strict wants the three standard exception constructors, RCS1194) and `--include=*.csproj` for a copied file; the strict SOLUTION build is CI's.
+- **Symptom:** Web and Architecture green, CI red — a test builds a changed record/DTO positionally; a hand-built `ServiceCollection` fails «Unable to resolve service …» after a handler gained a dependency (#7450); a new exception subclass or default interface method (#10505); a guard reading a stylesheet as TEXT (a rule moved to `@container`, #11304; a second `@media` of the same query placed first, #11498); a `config/**` JSON copied by `<Content Include>` (#2743); a new repository-interface member (the TestKit fake and every NSubstitute setup, #11381).
+- **Cause / check:** the host does not compile `tests/**`; a hand-built DI names dependencies the compiler cannot see; a test reading a file by path has no `using` edge. Before the push grep ALL test projects for the old query, selector, key, `new TypeName`, `AddScoped<TheHandler>`, `Throws.*<BaseType>` (strict wants the three standard exception constructors, RCS1194) and `--include=*.csproj` for a copied file; a stylesheet edit runs the Component project; the strict SOLUTION build is CI's.
 - 2026-07-08 … 2026-11-25 · Tesseract, Brushka
 
 ### A test run's COUNT is the tell — stale assembly, stale compile list, aborted host
