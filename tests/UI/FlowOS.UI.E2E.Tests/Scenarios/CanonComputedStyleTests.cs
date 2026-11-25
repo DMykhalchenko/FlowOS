@@ -22,64 +22,21 @@ public sealed class CanonComputedStyleTests : IClassFixture<PlaywrightFixture>
         var page = await context.NewPageAsync();
 
         await page.GotoAsync($"{_pw.BaseUrl}/account/sign-in");
-        await page.WaitForSelectorAsync(".lf-input");
+        // #11452: the first `.lf-input` in the DOM is a hidden field of a step not shown; measure the field the visitor types in —
+        // the email field of the auth sheet, opened the way AuthHelper opens it.
+        await page.Locator(".auth-ways [data-way=email]").ClickAsync();
+        await page.WaitForSelectorAsync(".auth-sheet #af-email .lf-input");
 
         var fontSizePx = await page.EvaluateAsync<double>(
-            "() => parseFloat(getComputedStyle(document.querySelector('.lf-input')).fontSize)");
+            "() => parseFloat(getComputedStyle(document.querySelector('.auth-sheet #af-email .lf-input')).fontSize)");
 
         Assert.True(
             fontSizePx >= 16,
             $".lf-input computed font-size is {fontSizePx}px — must be >=16px to prevent iOS Safari auto-zoom");
     }
 
-    // ── Frosted zone: no box-shadow (TRC-UI-LIGHTNESS-001) ───────────────────
-
-    [SkippableFact]
-    public async Task SignInPage_FlowPlate_HasNoBoxShadow()
-    {
-        await using var context = await _pw.WebKit.NewContextAsync(
-            BrowserProfiles.ForProfile(BrowserProfile.IPhone15));
-        var page = await context.NewPageAsync();
-
-        await page.GotoAsync($"{_pw.BaseUrl}/account/sign-in");
-        await page.WaitForSelectorAsync(".fp");
-
-        var shadows = await page.EvaluateAsync<string[]>(
-            @"() => Array.from(document.querySelectorAll('.fp'))
-                         .map(el => getComputedStyle(el).boxShadow)");
-
-        var violations = shadows
-            .Where(s => !string.IsNullOrWhiteSpace(s) && s != "none")
-            .ToArray();
-
-        Assert.True(
-            violations.Length == 0,
-            $"FlowPlate (.fp) elements must have no box-shadow (lightness principle). " +
-            $"Found: {string.Join(", ", violations)}");
-    }
-
-    // ── Frosted disc: backdrop-filter present (TRC-UI-CONTROLS-001) ──────────
-
-    [SkippableFact]
-    public async Task SignInPage_FlowPlate_HasBackdropFilter()
-    {
-        await using var context = await _pw.WebKit.NewContextAsync(
-            BrowserProfiles.ForProfile(BrowserProfile.IPhone15));
-        var page = await context.NewPageAsync();
-
-        await page.GotoAsync($"{_pw.BaseUrl}/account/sign-in");
-        await page.WaitForSelectorAsync(".fp");
-
-        var filters = await page.EvaluateAsync<string[]>(
-            @"() => Array.from(document.querySelectorAll('.fp'))
-                         .map(el => getComputedStyle(el).backdropFilter
-                               || getComputedStyle(el).webkitBackdropFilter
-                               || '')");
-
-        Assert.True(
-            filters.Any(f => f.Contains("blur", StringComparison.OrdinalIgnoreCase)),
-            ".fp (FlowPlate / frosted disc) must have backdrop-filter: blur(...) to achieve frosted glass effect");
-    }
+    // #11452: the two FlowPlate (`.fp`) checks of the sign-in page were deleted — the sign-in door draws no FlowPlate any more
+    // (SignInPage.razor), so they waited 30 s for an element that cannot appear. FlowPlate's own rule lives in FlowPlate.razor.css.
 
     // ── Dock: no box-shadow, backdrop-filter present (auth-gated) ────────────
 
@@ -117,14 +74,21 @@ public sealed class CanonComputedStyleTests : IClassFixture<PlaywrightFixture>
         await page.GotoAsync($"{_pw.BaseUrl}/me/feed");
         await page.WaitForSelectorAsync(".dock");
 
-        var filter = await page.EvaluateAsync<string>(
-            @"() => getComputedStyle(document.querySelector('.dock')).backdropFilter
-                   || getComputedStyle(document.querySelector('.dock')).webkitBackdropFilter
-                   || ''");
+        // #11452: the frosted pill is the dock WITH keys (`.dock--keys`); a dock without keys is transparent with
+        // `backdrop-filter: none` by design (FlowDock.razor.css, `.dock:not(.dock--keys)`). Assert the rule for each case.
+        var docks = await page.EvaluateAsync<string[]>(
+            @"() => Array.from(document.querySelectorAll('.dock')).map(d =>
+                   (d.classList.contains('dock--keys') ? 'keys:' : 'bare:')
+                   + (getComputedStyle(d).backdropFilter || getComputedStyle(d).webkitBackdropFilter || ''))");
 
-        Assert.True(
-            filter.Contains("blur", StringComparison.OrdinalIgnoreCase),
-            $".dock must have backdrop-filter: blur(...). Found: '{filter}'");
+        Assert.NotEmpty(docks);
+        foreach (var dock in docks)
+        {
+            var hasBlur = dock.Contains("blur", StringComparison.OrdinalIgnoreCase);
+            Assert.True(
+                dock.StartsWith("keys:", StringComparison.Ordinal) ? hasBlur : !hasBlur,
+                $"a dock with keys is frosted (blur), a dock without keys is not. Found: '{dock}'");
+        }
     }
 
 }

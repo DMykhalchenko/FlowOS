@@ -1427,6 +1427,21 @@ function Invoke-E2EStackUp {
             throw "App did not become healthy at $healthUrl within 300 seconds."
         }
         Write-Host "  App ready." -ForegroundColor Green
+
+        # #11452 — SeedRunner catches a failed scenario, logs it at Error and carries on, so a stack whose demo seed half-failed
+        # is "ready" and the suite then fails far from the cause (run 45618199183: every /admin/* page landed on the disciplines
+        # gate). Name the failed scenarios here, where the cause is, and keep them beside the results.
+        $bootLog = (& $Stack.Command @files logs --no-color web 2>&1) | Out-String
+        $failedScenarios = @($bootLog -split "`n" |
+            Where-Object { $_ -match "Seed scenario '\{Scenario\}' failed" -or $_ -match "Seed scenario '[^']+' failed" } |
+            ForEach-Object { if ($_ -match '"Scenario":"([^"]+)"') { $Matches[1] } elseif ($_ -match "Seed scenario '([^']+)' failed") { $Matches[1] } } |
+            Select-Object -Unique)
+        if ($failedScenarios.Count -gt 0) {
+            $resultsDir = Join-Path "artifacts" "e2e-results"
+            if (-not (Test-Path -LiteralPath $resultsDir)) { New-Item -ItemType Directory -Path $resultsDir -Force | Out-Null }
+            $failedScenarios | Set-Content -LiteralPath (Join-Path $resultsDir "seed-failures.txt")
+            Write-Warning "Demo seed scenario(s) failed at boot — tests that need their data will fail for that reason: $($failedScenarios -join ', ')"
+        }
     }
 }
 
@@ -1439,7 +1454,7 @@ function Invoke-E2EStackDown {
         $files = $Stack.Files
         if ($Failed) {
             if (-not (Test-Path -LiteralPath "artifacts")) { New-Item -ItemType Directory -Path "artifacts" -Force | Out-Null }
-            & $Stack.Command @files logs --no-color --tail 300 web *> (Join-Path "artifacts" "e2e-web.log")
+            & $Stack.Command @files logs --no-color web *> (Join-Path "artifacts" "e2e-web.log")
         }
         & $Stack.Command @files down
     }

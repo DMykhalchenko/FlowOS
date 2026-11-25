@@ -18,9 +18,12 @@ public sealed class SignInTests : IClassFixture<PlaywrightFixture>
         await page.GotoAsync($"{_pw.BaseUrl}/account/sign-in");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        await Expect(page.Locator("#af input[name=Email]")).ToBeVisibleAsync();
-        await Expect(page.Locator("#af input[name=Password]")).ToBeVisibleAsync();
-        await Expect(page.Locator("button.adk-confirm[form=af]")).ToBeVisibleAsync();
+        // #11452: the door offers ways in (`.auth-ways`); the email way opens `#af-email` in the auth sheet — the same path
+        // AuthHelper signs in through. The old `#af` email form and its `adk-confirm` key are not drawn any more.
+        await Expect(page.Locator(".auth-ways [data-way=email]")).ToBeVisibleAsync();
+        await page.Locator(".auth-ways [data-way=email]").ClickAsync();
+        await Expect(page.Locator(".auth-sheet #af-email input[name=Email]")).ToBeVisibleAsync();
+        await Expect(page.Locator(".auth-sheet #af-email input[name=Password]")).ToBeVisibleAsync();
     }
 
     [SkippableTheory]
