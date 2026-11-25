@@ -255,13 +255,13 @@ jobs:
   # VERSION build-arg (`<VERSION file>+<sha12>`) and OCI labels (revision, created, version). Until layer 2 the daemon still
   # builds and pushes that tag itself; from layer 2 it pulls this one when it exists and builds only when it does not.
   #
-  # Only a push to main, and only after `ci` passed: a red main gets no image. Concurrency cancels a waiting or running build
-  # when a newer main arrives, so a burst of merges builds the newest commit once (the same batching `ci` does on main);
-  # a commit left without an image is built by the daemon, which is the fallback layer 2 keeps. Cost, estimated: one
-  # Containerfile build per completed main run, about the length of `dev.ps1 ci`'s Release publish plus the image layers —
-  # measure it on the first runs and record it on #11466.
+  # Only a push to main, and BESIDE `ci`, not after it: the daemon starts the staging deploy at the merge, and an image that
+  # waited for `ci` (~15 min) arrived long after the deploy had built its own (measured on afa6c035, #11466). Started with
+  # the push, it is there in ~4 min, inside the deploy's wait (flowos-ops DeployStepBuilder). The deploy never waited for a
+  # green main either, so this gives nothing away; `main.red` still reports a red one. Concurrency cancels a waiting or
+  # running build when a newer main arrives, so a burst of merges builds the newest commit once; a commit left without an
+  # image is built by the daemon. Measured: 3 min 27 s on std-4 (run 45641675002).
   image:
-    needs: ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubicloud-standard-4-ubuntu-2404
     timeout-minutes: 30
