@@ -1466,7 +1466,10 @@ function Invoke-E2ETest {
         Get-ChildItem -LiteralPath $e2eResults -Filter "*.trx" -File -ErrorAction SilentlyContinue | Remove-Item -Force
 
         $dotnetArgs = @("test", $e2eProject, "-c", $Configuration, "--nologo", "-v", "normal",
-                        "--filter", "Category=RequiresE2E", "--logger:trx", "--results-directory", $e2eResults)
+                        "--filter", "Category=RequiresE2E", "--logger:trx", "--results-directory", $e2eResults,
+                        # A test that hangs holds the whole run (#11452: the first full run was cancelled by hand after 27 minutes among failing
+                        # tests). The host is killed after ten minutes without progress and the run fails with the hung test named.
+                        "--blame-hang-timeout", "10m")
         if ($NoBuild) { $dotnetArgs += "--no-build" }
 
         Invoke-Step -Name "E2E Tests ($Configuration)" -Action {

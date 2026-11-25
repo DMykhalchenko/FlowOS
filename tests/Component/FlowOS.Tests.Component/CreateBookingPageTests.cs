@@ -79,6 +79,26 @@ public sealed class CreateBookingPageTests : FlowOSTestContext
         Assert.Equal(client.Id, _bookingClient.Bookings[0].ClientId);
     }
 
+    // #11448 — the event list of a manual booking holds the NEXT events in start order, however the store returns them: the first version
+    // read the first 50 slots by id (an arbitrary 50, past ones included) and only then filtered and sorted, so a studio with more than 50 slots
+    // saw some events missing and the rest out of step with the calendar.
+    [Fact]
+    public void TheSlotPicker_ListsEveryUpcomingEvent_InStartOrder_WhateverOrderTheStoreReturnsThem()
+    {
+        var firstStart = SeedSlot().StartUtc;
+        var slots = Enumerable.Range(1, 60)
+            .Select(i => new ScheduleSlotDto(Guid.NewGuid(), $"Class {i:00}", firstStart.AddHours(i), firstStart.AddHours(i + 1), 12, "Open"))
+            .ToList();
+        // The store hands them back in an order that has nothing to do with the start time.
+        _scheduleClient.Slots.AddRange(slots.OrderBy(s => s.Id));
+
+        var cut = RenderPage("");
+
+        cut.WaitForAssertion(() => Assert.Contains("Class 60", cut.Markup));
+        var titles = cut.FindAll(".fep-result-name").Select(e => e.TextContent.Trim()).ToList();
+        Assert.Equal(slots.Select(s => s.Title), titles);
+    }
+
     [Fact]
     public void UnresolvableClientId_FallsBackToTheOrdinaryPicker_NotAnError()
     {
@@ -217,7 +237,9 @@ public sealed class CreateBookingPageTests : FlowOSTestContext
         public List<ScheduleSlotDto> Slots { get; } = [];
 
         public Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
-            => Task.FromResult(new PagedResult<ScheduleSlotDto>(Slots, Slots.Count, page, pageSize));
+            // Honest about paging: a page is the first `pageSize` rows in the order the store returns them, which is NOT start order
+            // (#11448 — the real store ordered by a GUID).
+            => Task.FromResult(new PagedResult<ScheduleSlotDto>(Slots.Skip((page - 1) * pageSize).Take(pageSize).ToList(), Slots.Count, page, pageSize));
         public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HallDto>>([]);
         public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false) => throw new NotSupportedException();
@@ -257,7 +279,7 @@ public sealed class CreateBookingPageTests : FlowOSTestContext
         public Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
             => Task.FromResult<ClassAvailabilityDto?>(null);
         public Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([]);
+            => Task.FromResult<IReadOnlyList<ScheduleSlotDto>>(Slots.Where(x => x.StartUtc >= from && x.StartUtc <= to).OrderBy(x => x.StartUtc).ToList());
         public Task<string> UploadSlotCoverImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<ScheduleImportResult> ParseIcsImportAsync(TenantId tenantId, string icsText, string studioTimeZoneId, DateOnly from, DateOnly until, int defaultCapacity, string? defaultDiscipline, CancellationToken cancellationToken) => throw new NotSupportedException();
