@@ -442,22 +442,10 @@
 
     private void Unpick() => _picked = false;
 
-    private string MapError(string? errorCode) => errorCode switch
-    {
-        "feedback.invalid_transition" => Localizer["FeedbackQueue.ErrInvalidTransition"],
-        "feedback.not_found" => Localizer["FeedbackQueue.ErrNotFound"],
-        "feedback.issue_number_invalid" => Localizer["FeedbackQueue.ErrIssueNumber"],
-        "platform.audit_reason_required" => Localizer["FeedbackQueue.ErrReasonRequired"],
-        "feedback.reply_not_wanted" => Localizer["FeedbackQueue.ErrReplyNotWanted"],
-        "feedback.reply_no_channel" => Localizer["FeedbackQueue.ErrReplyNoChannel"],
-        "feedback.reply_not_delivered" => Localizer["FeedbackQueue.ErrReplyNotDelivered"],
-        "feedback.reply_text_required" => Localizer["FeedbackQueue.ErrReplyText"],
-        "feedback.reply_text_too_long" => Localizer["FeedbackQueue.ErrReplyTooLong"],
-        "feedback.hand_over_not_allowed" => Localizer["FeedbackQueue.ErrHandOverNotAllowed"],
-        "feedback.already_handed_over" => Localizer["FeedbackQueue.ErrAlreadyHandedOver"],
-        "feedback.hand_over_no_recipient" => Localizer["FeedbackQueue.ErrHandOverNoRecipient"],
-        _ => Shared["Common.UnexpectedError"],
-    };
+    private string MapError(string? errorCode) =>
+        FlowOS.Web.Errors.OperatorErrorKeys.KeyFor(FlowOS.Web.Errors.OperatorErrorKeys.FeedbackQueue, errorCode) is { } key
+            ? Localizer[key]
+            : Shared[FlowOS.Web.Errors.OperatorErrorKeys.UnexpectedError];
 
     private static (string Text, bool Cut) Collapse(string message)
     {

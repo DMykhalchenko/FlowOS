@@ -604,26 +604,9 @@
 
     // Same shape as SubscriptionsPage.MapError: an explicit mapping per code this UI can actually provoke,
     // never a generic "Errors.<code>" lookup — a code this UI cannot cause falls through to the generic key.
-    private string MapActionError(string? errorCode) => errorCode switch
-    {
-        "platform.subscription.not_found" => Localizer["SubscriptionDetail.Sheet.ErrNotFound"],
-        "platform.subscription.invalid_transition" => Localizer["SubscriptionDetail.Sheet.ErrInvalidTransition"],
-        "platform.subscription.reason_required" => Localizer["SubscriptionDetail.Sheet.ErrReasonRequired"],
-        "platform.subscription.trial_already_extended" => Localizer["SubscriptionDetail.Sheet.ErrTrialAlreadyExtended"],
-        "platform.subscription.trial_extension_days_invalid" => Localizer["SubscriptionDetail.Sheet.ErrDaysInvalid"],
-        "platform.subscription.charge_already_in_flight" => Localizer["SubscriptionDetail.Sheet.ErrChargeInFlight"],
-        "platform.subscription.dunning_held" => Localizer["SubscriptionDetail.Sheet.ErrDunningHeld"],
-        "platform.subscription.dunning_already_held" => Localizer["SubscriptionDetail.Sheet.ErrDunningAlreadyHeld"],
-        "platform.subscription.dunning_not_held" => Localizer["SubscriptionDetail.Sheet.ErrDunningNotHeld"],
-        "platform.subscription.already_granted" => Localizer["SubscriptionDetail.Sheet.ErrAlreadyGranted"],
-        "platform.subscription.cancellation_already_scheduled" => Localizer["SubscriptionDetail.Sheet.ErrCancellationAlreadyScheduled"],
-        // #6063 — ConfirmInvoiceSettlementAsync's own refusals, reachable only through ConfirmSettlement.
-        "platform.subscription.invoice_not_found" => Localizer["SubscriptionDetail.Sheet.ErrInvoiceNotFound"],
-        "platform.subscription.invoice_already_confirmed" => Localizer["SubscriptionDetail.Sheet.ErrInvoiceAlreadyConfirmed"],
-        "platform.subscription.cancelled_subscription_requires_resubscription" => Localizer["SubscriptionDetail.Sheet.ErrCancelledRequiresResubscription"],
-        "platform.subscription.invoice_confirmer_required" => Localizer["SubscriptionDetail.Sheet.ErrConfirmerRequired"],
-        _ => Localizer["SubscriptionDetail.Sheet.ErrGeneric"],
-    };
+    private string MapActionError(string? errorCode) =>
+        Localizer[FlowOS.Web.Errors.OperatorErrorKeys.KeyFor(FlowOS.Web.Errors.OperatorErrorKeys.SubscriptionAction, errorCode)
+            ?? FlowOS.Web.Errors.OperatorErrorKeys.SubscriptionActionGeneric];
 
     private enum PageState { Loading, Ready, Denied, NotFound, Failed }
 }
