@@ -365,12 +365,14 @@
 }
 .lp-footer-chevron { display: none; }
 
-/* #11475 — the footer wordmark is 28px tall (LandingPhoneFooter); on a phone its press reaches 44px (D41) through an invisible box,
-   the same reach the shell wordmark has (DEC-334). */
+/* #11475 — the footer wordmark (28px) and the payment partner's mark (20px) keep the heights LandingPhoneFooter draws; on a phone
+   their press reaches 44px (D41) through an invisible box, the same reach the shell wordmark has (DEC-334). */
 @media (max-width: 767.98px) {
-    .lp-footer-inner > .lp-brand { position: relative; }
+    .lp-footer-inner > .lp-brand,
+    .lp-mark { position: relative; }
 
-    .lp-footer-inner > .lp-brand::after {
+    .lp-footer-inner > .lp-brand::after,
+    .lp-mark::after {
         content: "";
         position: absolute;
         left: 0;
