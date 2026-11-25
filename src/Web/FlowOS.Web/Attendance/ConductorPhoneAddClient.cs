@@ -261,7 +261,8 @@ public sealed class ConductorPhoneAddClient : IConductorPhoneAddClient
         }
     }
 
-    private async Task<PhoneAddConfirmResult> AttachAsWalkInAsync(
+    // internal, not private: FlowOS.Tests.Component exercises the walk-in branches directly (#11443), as it does TryAttachOnActorRouteAsync below.
+    internal async Task<PhoneAddConfirmResult> AttachAsWalkInAsync(
         IServiceProvider sp, TenantId tenant, EventDetailDto detail, PlatformActorId actor, PlatformActorId person, string displayName,
         DateTimeOffset confirmedAt, CancellationToken cancellationToken)
     {

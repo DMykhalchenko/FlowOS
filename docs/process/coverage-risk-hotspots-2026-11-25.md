@@ -52,7 +52,7 @@ Totals: 11 lookup maps (layers 1–4), 8 rows to test (layers 5–9), 1 generate
 
 ## Layers of the stack
 
-Nine layers: the first plan had five, and the fifth («the untested logic», eight methods that each need a real client over real handlers with stores as doubles) is cut into pull requests of one to two rows each so every one is reviewable — the rows did not change, only the cut (layers 5–9; layers 6–9 re-cut once more on 2026-11-25 when the clients turned out to need a fixture of their own each). Every row of the table is in exactly one, and `Closes #11443` belongs to the last.
+Ten layers: the first plan had five, and the fifth («the untested logic», eight methods that each need a real client over real handlers with stores as doubles) is cut into pull requests of one to two rows each so every one is reviewable — the rows did not change, only the cut (layers 5–9; layers 6–9 re-cut once more on 2026-11-25 when the clients turned out to need a fixture of their own each). Every row of the table is in exactly one of layers 1–9, and the tenth is the reading of the next nightly — the issue's last item, which cannot be true before that nightly has run; `Closes #11443` belongs to it.
 
 1. **`DomainErrorLocalizer.HttpStatusFor`** (row 2) — the 36-arm switch is a `Dictionary<string, int>` (the localizer's own message tables are the precedent in the same file). `DomainErrorHttpStatusTableTests` reads every row (the recorded status of each of the 36 codes), proves every other code of the catalogue answers the 422 default, and an unknown code too; shown red against a table with a row removed. This snapshot is part of it.
 2. **The account and security family** (rows 1, 3, 9: `SecuritySettingsBody.StatusMessage`, `SignInPage.ErrorMessage`, `CompletePhoneSignupPage.ErrorMessage`) — they share the OTP codes and their copy, so one table class serves all three.
@@ -62,9 +62,10 @@ Nine layers: the first plan had five, and the fifth («the untested logic», eig
 6. **`MyTeachersClient.GetAsync`** (row 11) — «Мої викладачі»: a teacher's row from an open channel, the student's own contact shown only where the student shares it and the edge does not switch it off, the spaces from the CRM clients.
 7. **The two other scope-per-operation clients** (rows 12, 16: `SignUpListClient.GetAsync`, `ClassInvitationClient.GetAsync`).
 8. **A sweep and a pane** (rows 15, 17: `SubscriptionBillingScheduler.RunFinalizeCancellationSweepAsync`, `TeamChatPane.LoadOlderAsync`).
-9. **The conductor's phone add** (rows 19, 20: `ConductorPhoneAddClient.ConfirmAsync`, `AttachAsWalkInAsync`) — the last layer; `Closes #11443`.
+9. **The conductor's phone add** (rows 19, 20: `ConductorPhoneAddClient.ConfirmAsync`, `AttachAsWalkInAsync`) — `ConfirmAsync` on a real in-memory Identity with the real verification-code aggregate (what is refused before the code is spent, what a refused code leaves behind, the account a new person gets, an existing one), and `AttachAsWalkInAsync` (widened from `private` to `internal`, as `TryAttachOnActorRouteAsync` beside it is) over the real occurrence aggregate. Not reached, and why: `create_failed` and the «a holder appeared in between» refusal both need a race the in-memory store cannot make, and the booking route before the start is no hotspot row.
+10. **The reading of the next nightly** (the issue's fourth item) — after the nightly of 2026-11-26 01:30 (`gh run list --workflow nightly.yml`) the table is read as the last section says, a dated section is added here, and `Closes #11443` goes on that pull request.
 
-Each test of layers 5–8 is shown red against a mutated method first.
+Each test of layers 5–9 is shown red against a mutated method first.
 
 In layers 2–4 each `switch` of `code → Localizer[key]` becomes a table class of `code → resource key` (a type of its own, so a test can reach it), and one table-driven test per table proves that every code resolves to a key that exists in both the neutral and the Ukrainian resource file, and that an unknown code takes the stated default. Each test is shown red against a table with a row removed.
 
