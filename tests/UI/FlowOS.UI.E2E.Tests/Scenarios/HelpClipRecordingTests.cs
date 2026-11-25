@@ -183,7 +183,8 @@ public sealed class HelpClipRecordingTests : IClassFixture<PlaywrightFixture>
         {
             var parts = action["fill ".Length..].Split(" = ", 2);
             var field = page.Locator(parts[0]).Locator("visible=true").First;
-            Assert.True(parts.Length == 2 && await AppearsAsync(field, optional: false), $"the field to fill ({parts[0]}) is not there");
+            if (parts.Length != 2 || !await AppearsAsync(field, optional: false))
+                Assert.Fail($"the field to fill ({parts[0]}) is not there — {await DescribeAsync(page, parts[0])}");
             await field.ClickAsync();
             await field.PressSequentiallyAsync(parts[1], new() { Delay = TypeDelayMs });
         }
@@ -203,6 +204,28 @@ public sealed class HelpClipRecordingTests : IClassFixture<PlaywrightFixture>
     // click returns. Counting at once skipped every optional step that opens such a sheet, left the sheet open over the wizard,
     // and the next required field read as «not there». Wait for it as a person does — briefly for an optional step, longer for
     // a required one — then decide; a person's clip includes that wait.
+    // #11452: «not there» alone could not tell a missing field from a hidden one or one under an open sheet, and the run keeps no
+    // trace of this test. Say what the page holds for the selector, so the next red run names its own cause.
+    private static async Task<string> DescribeAsync(IPage page, string selector)
+    {
+        try
+        {
+            return await page.EvaluateAsync<string>(@"sel => {
+                const all = [...document.querySelectorAll(sel)];
+                const boxes = all.map(e => {
+                    const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+                    return `${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.top)} display=${cs.display} visibility=${cs.visibility} hiddenAncestor=${!!e.closest('[hidden],[inert]')}`;
+                });
+                const sheets = document.querySelectorAll('.op-sheet, [role=dialog]').length;
+                return `${all.length} match(es) [${boxes.join('; ')}], open sheets/dialogs=${sheets}, url=${location.pathname}${location.search}`;
+            }", selector);
+        }
+        catch (PlaywrightException ex)
+        {
+            return $"(could not describe: {ex.Message})";
+        }
+    }
+
     private static async Task<bool> AppearsAsync(ILocator control, bool optional)
     {
         try
