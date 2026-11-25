@@ -37,6 +37,20 @@
     pointer-events: none;
 }
 
+.gre-edit {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.gre-edit:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
 .gre-key {
     position: absolute;
     width: 30px;

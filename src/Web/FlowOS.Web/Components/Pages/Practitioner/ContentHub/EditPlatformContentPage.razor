@@ -103,7 +103,7 @@ else
             <OgImagePicker SelectedValue="@_model.OgImageUrl"
                            ExistingRefs="@PageImageRefs"
                            OnPick="@(r => _model.OgImageUrl = r)"
-                           OnUpload="UploadOgImageAsync"
+                           OnCropped="UploadOgImageAsync"
                            Uploading="@_uploadingOgImage"
                            Error="@_ogImageError"
                            OnTooLarge="@(_ => _ogImageError = Localizer["OgImagePicker.TooLarge"])"
@@ -165,7 +165,6 @@ else
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private const long MaxOgImageBytes = PhotoLimits.MaxBytes;
 
     private ContentPageDto? _page;
     private PlatformActorId? _actorId;
@@ -439,7 +438,7 @@ else
         }
     }
 
-    private async Task UploadOgImageAsync(InputFileChangeEventArgs e)
+    private async Task UploadOgImageAsync(CroppedImage image)
     {
         if (_actorId is null || _uploadingOgImage) return;
 
@@ -448,9 +447,10 @@ else
 
         try
         {
-            using var stream = e.File.OpenReadStream(maxAllowedSize: MaxOgImageBytes);
+            // FlowUpload already enforced the size on these very bytes (the crop's output is what travels).
+            using var stream = new MemoryStream(image.Bytes);
             _model.OgImageUrl = await ContentClient.UploadOgImageAsync(
-                _actorId.Value, e.File.ContentType, stream, CancellationToken.None);
+                _actorId.Value, image.ContentType, stream, CancellationToken.None);
         }
         catch (InvalidOperationException ex)
         {

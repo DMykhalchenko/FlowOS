@@ -80,8 +80,17 @@
                 if (target && root.contains(target)) to = tiles(root).indexOf(target);
             }
             reset();
+            // A held tile that is dropped is a MOVE, not a tap on the tile's edit key (D52-X34): the click the release can still produce is swallowed.
+            st.noClickUntil = Date.now() + 400;
             if (to !== from && to >= 0) dotNet.invokeMethodAsync('Move', from, to);
         }
+
+        root.addEventListener('click', function (e) {
+            if (st.noClickUntil && Date.now() < st.noClickUntil && e.target.closest('[data-gre-edit]')) {
+                e.stopPropagation();
+                e.preventDefault();
+            }
+        }, true);
 
         root.addEventListener('pointerup', function (e) { finish(e, false); });
         root.addEventListener('pointercancel', function (e) { finish(e, true); });

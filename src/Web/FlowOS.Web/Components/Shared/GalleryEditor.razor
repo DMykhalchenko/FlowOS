@@ -1,0 +1,377 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* GalleryEditor (#11406, D52-X33, D52-P7, D52-G1/X34) — THE gallery of a practitioner and of a space: one component, two hosts. Before it the two bodies (ProfileGalleryEditBody,
+   SpaceGallerySheet) each held the same ~150 lines and had drifted: one cropped the cover as a portrait with a title of its own, the other as a 16:9 rectangle in a centred window.
+   What is here: the count line, the messages, the tile grid with its «Додати» tile that says the limits first, drag, «Прибрати», the first photo with ★ as the cover, a tap on any
+   photo (the cover too) opening the same crop screen, and the cover's point. What is NOT here: the head, the keys and where it sits — the host's (a dock and a panel, a sheet).
+
+   The tiles are a working copy. A removal and the order are staged and written by CommitAsync (removals, then the new order, then the cover's point); a NEW photo is written the moment its
+   crop is confirmed — the bytes have to go to the server to be a photo at all — and then stands in the working copy like any other. An EDITED photo is a new photo in the old place:
+   it is added, takes the old tile's index, and the old one is removed with the rest at CommitAsync. *@
+@using System.Diagnostics
+@using FlowOS.BuildingBlocks.Application.Errors
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<GalleryEditor> Logger
+
+<div class="ge" data-fu-host>
+    @if (_order.Count == 0)
+    {
+        <p class="ge-sub">@Localizer["GalleryEdit.EmptyHint"]</p>
+    }
+    else
+    {
+        <p class="ge-sub">@string.Format(Localizer["GalleryEdit.Count"].Value, _order.Count, MaxItems)</p>
+    }
+
+    @if (_uploading)
+    {
+        <p class="flow-inline-message" role="status">@Shared["Common.Upload.Uploading"]</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="@MessageClass" role="@(_messageKind == MessageKind.Success ? "status" : "alert")">@_message</p>
+        @if (_code is not null)
+        {
+            @* D52-U1 (#10178): an unexpected failure carries a short code on its own line, small and grey, for support to ask about. *@
+            <p class="ge-code">@string.Format(Shared["Common.ErrorCode"].Value, _code)</p>
+        }
+    }
+
+    <FlowUploadStatus />
+
+    <GalleryTileGrid Refs="_order" Pending="_uploading" CanAdd="@(_order.Count < MaxItems)" OnMove="MoveAsync" OnRemove="RemoveItem" OnEdit="EditAsync">
+        <AddContent>
+            <FlowUpload Label="@Localizer["MediaLibrary.AddPhoto"].Value"
+                        CropShape="CropShape.Free"
+                        CoverMode="@(_order.Count == 0)"
+                        CoverPageLabel="@CoverPageLabel"
+                        OnCropped="UploadCroppedAsync"
+                        OnUnsupported="ShowUnsupported"
+                        OnTooLarge="ShowTooLarge"
+                        MaxBytes="MaxFileBytes"
+                        StatusInHost="true"
+                        Disabled="@(_uploading || _saving)"
+                        ConfirmLabel="@Shared["Common.Done"].Value"
+                        TriggerClass="ge-add"
+                        TriggerContent="AddTrigger" />
+        </AddContent>
+    </GalleryTileGrid>
+
+    @* The edit door: no trigger of its own (a tap on a tile opens it), always drawn so a full gallery, whose «Додати» tile is gone, can still edit. *@
+    <div class="ge-edit-door" hidden>
+        <FlowUpload @ref="_editUpload" Label="@Localizer["GalleryEdit.EditPhotoN"].Value"
+                    CropShape="CropShape.Free"
+                    CoverMode="@_editingCover"
+                    CoverPageLabel="@CoverPageLabel"
+                    OnCropped="EditedAsync"
+                    OnUnsupported="ShowUnsupported"
+                    OnTooLarge="ShowTooLarge"
+                    MaxBytes="MaxFileBytes"
+                    StatusInHost="true"
+                    Disabled="@(_uploading || _saving)"
+                    ConfirmLabel="@Shared["Common.Done"].Value" />
+    </div>
+
+    @if (_order.Count > 0)
+    {
+        <p class="ge-hint ge-hint--touch">@Localizer["GalleryEdit.HintTouch"]</p>
+        <p class="ge-hint ge-hint--mouse">@Localizer["GalleryEdit.HintMouse"]</p>
+    }
+</div>
+
+@code {
+    // D52-P7 (6): the tile is the way into the file picker, so the limits are said IN it, before any file is chosen, with any number of photos.
+    private RenderFragment AddTrigger => @<span class="ge-add-body">
+        <FlowIcon Name="plus" Size="22" />
+        <span>@Localizer["GalleryEdit.Add"]</span>
+        <span class="ge-add-hint">
+            <span>@Localizer["GalleryEdit.AddHintFormats"]</span>
+            <span>@string.Format(Localizer["GalleryEdit.AddHintSize"].Value, MaxFileBytes / (1024 * 1024))</span>
+            <span>@string.Format(Localizer["GalleryEdit.AddHintCount"].Value, MaxItems)</span>
+        </span>
+    </span>;
+
+    /// <summary>What the server holds, in order (the first is the cover).</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<string> Refs { get; set; } = [];
+
+    /// <summary>What the host does on the server. One shape for a practitioner and for a space; the host knows whose gallery it is.</summary>
+    [Parameter, EditorRequired] public GalleryEditorSource Source { get; set; } = null!;
+
+    /// <summary>The name of the page in the cover's «як побачать» («Ваша сторінка», «Сторінка простору»); null takes the practitioner's.</summary>
+    [Parameter] public string? CoverPageLabel { get; set; }
+
+    /// <summary>Raised on every change of the working order (a move, a removal, a new photo), so a host can draw a hero from it.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<string>> OnOrderChanged { get; set; }
+
+    /// <summary>Raised when what the host draws depends on this state changes: <see cref="CanSave"/>.</summary>
+    [Parameter] public EventCallback OnStateChanged { get; set; }
+
+    /// <summary>Raised after a write that left the server with these photos (a new photo, the saved order), so the page behind stays true.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<string>> OnServerChanged { get; set; }
+
+    private const int MaxItems = PhotoLimits.MaxGalleryPhotos;
+    private const long MaxFileBytes = PhotoLimits.MaxBytes;
+
+    // The storing leg after the bytes have arrived; a link that stalls mid-call would otherwise leave the tile pending for ever.
+    private static readonly TimeSpan UploadTimeout = TimeSpan.FromSeconds(60);
+
+    private List<string> _server = [];
+    private List<string> _order = [];
+    private FlowUpload? _editUpload;
+    private string? _editingRef;
+    private bool _editingCover;
+    private (double X, double Y)? _pendingFocus;
+    private bool _uploading;
+    private bool _saving;
+    private string? _message;
+    private string? _code;
+    private MessageKind _messageKind;
+    private bool _lastCanSave;
+
+    // «your file is wrong (here's why)» and «we broke (try again)» are different banners (#2487): a ClientRejection is the person's own input, a ServerFailure is not.
+    private enum MessageKind { Success, ClientRejection, ServerFailure }
+
+    private bool Dirty => !_order.SequenceEqual(_server, StringComparer.Ordinal);
+
+    /// <summary>There is something staged to write, and nothing is in flight.</summary>
+    public bool CanSave => Dirty && !_saving && !_uploading;
+
+    /// <summary>The working order, first photo = cover.</summary>
+    public IReadOnlyList<string> Order => _order;
+
+    protected override void OnInitialized()
+    {
+        _server = [.. Refs];
+        _order = [.. Refs];
+        _lastCanSave = CanSave;
+    }
+
+    private async Task NotifyAsync()
+    {
+        await OnOrderChanged.InvokeAsync(_order);
+        if (_lastCanSave != CanSave)
+        {
+            _lastCanSave = CanSave;
+            await OnStateChanged.InvokeAsync();
+        }
+    }
+
+    private async Task MoveAsync((int From, int To) move)
+    {
+        if (_saving || move.From == move.To || move.From < 0 || move.To < 0 || move.From >= _order.Count || move.To >= _order.Count) return;
+        var item = _order[move.From];
+        _order.RemoveAt(move.From);
+        _order.Insert(move.To, item);
+        ClearMessage();
+        await NotifyAsync();
+    }
+
+    private async Task RemoveItem(string galleryRef)
+    {
+        if (_saving) return;
+        _order.Remove(galleryRef);
+        ClearMessage();
+        await NotifyAsync();
+    }
+
+    // A tap on a photo opens it on the crop screen, the cover included (D52-X34). The cover's screen is the same screen plus the point.
+    private async Task EditAsync(string galleryRef)
+    {
+        if (_saving || _uploading || _editUpload is null) return;
+
+        var index = _order.IndexOf(galleryRef);
+        if (index < 0) return;
+
+        _editingRef = galleryRef;
+        _editingCover = index == 0;
+        ClearMessage();
+        StateHasChanged();
+        await _editUpload.OpenForEditAsync($"/media/{galleryRef}", $"{galleryRef}.jpg");
+    }
+
+    private void ShowTooLarge(long _) => ShowError(Localizer["MediaLibrary.TooLarge"], isClientRejection: true);
+
+    private void ShowUnsupported() => ShowError(Localizer["MediaLibrary.InvalidType"], isClientRejection: true);
+
+    // The cropped path. FlowUpload already enforced MaxBytes against these very bytes and re-encoded them into the allowlist, so neither is re-checked here.
+    private async Task UploadCroppedAsync(CroppedImage image)
+    {
+        if (_uploading || _saving) return;
+
+        var wasEmpty = _server.Count == 0;
+        var added = await StoreAsync(image, replacing: null);
+        if (added is null) return;
+
+        _order.AddRange(added);
+
+        // D52-G1, DEC-424: the first photo is the cover, and the point the person tapped on it is stored with it. A later photo has none; the centre stands.
+        if (wasEmpty && image.FocusX is { } x && image.FocusY is { } y)
+            await GuardedAsync(() => Source.SetCoverFocusAsync(x, y, CancellationToken.None), "gallery.focus");
+
+        await NotifyAsync();
+    }
+
+    // An edited photo is a new photo in the old tile's place. The old one stays on the server until CommitAsync removes it with the other staged removals.
+    private async Task EditedAsync(CroppedImage image)
+    {
+        var old = _editingRef;
+        _editingRef = null;
+        if (old is null || _uploading || _saving) return;
+
+        var index = _order.IndexOf(old);
+        if (index < 0) return;
+
+        var added = await StoreAsync(image, replacing: old);
+        if (added is null) return;
+
+        // The edited photo takes the place of the old one; with several new refs (it cannot happen for one add) the rest follow.
+        _order.RemoveAt(index);
+        _order.InsertRange(index, added);
+
+        _pendingFocus = index == 0 && image.FocusX is { } x && image.FocusY is { } y ? (x, y) : null;
+        await NotifyAsync();
+    }
+
+    // Writes the bytes and returns the refs the server did not have before, or null (with the message said) when it could not. `replacing` names a photo that frees
+    // its place first when the gallery is full: an edit of the twelfth photo must not be refused for being a thirteenth.
+    private async Task<List<string>?> StoreAsync(CroppedImage image, string? replacing)
+    {
+        _uploading = true;
+        ClearMessage();
+        await NotifyAsync();
+        try
+        {
+            if (replacing is not null && _server.Count >= MaxItems)
+                _server = [.. await Source.RemoveAsync(replacing, CancellationToken.None)];
+
+            using var stream = new MemoryStream(image.Bytes);
+            using var timeout = new CancellationTokenSource(UploadTimeout);
+            var clock = Stopwatch.StartNew();
+            Logger.LogInformation("Gallery upload started: {Bytes} bytes, {ContentType}", image.Bytes.LongLength, image.ContentType);
+            var held = (await Source.AddAsync(image.ContentType, stream, image.Bytes.LongLength, timeout.Token)).ToList();
+            Logger.LogInformation("Gallery upload stored in {ElapsedMs} ms", clock.ElapsedMilliseconds);
+
+            // The new photo is whatever the server now holds that it did not before.
+            var added = held.Where(r => !_server.Contains(r, StringComparer.Ordinal)).ToList();
+            _server = held;
+            await OnServerChanged.InvokeAsync(held);
+            return added;
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
+        }
+        catch (OperationCanceledException)
+        {
+            Logger.LogWarning("Gallery upload gave up after {Seconds} s: {Bytes} bytes", UploadTimeout.TotalSeconds, image.Bytes.LongLength);
+            ShowError(Shared["Common.Upload.Failed"], isClientRejection: false);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Gallery cropped upload failed");
+            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false, code: "gallery.upload");
+        }
+        finally
+        {
+            _uploading = false;
+            await NotifyAsync();
+        }
+
+        return null;
+    }
+
+    /// <summary>Writes what is staged: the removals, the new order, then the cover's point. True when the server now holds the working copy.</summary>
+    public async Task<bool> CommitAsync()
+    {
+        if (!CanSave) return false;
+        _saving = true;
+        ClearMessage();
+        await NotifyAsync();
+
+        try
+        {
+            IReadOnlyList<string>? latest = null;
+
+            // Removals first, so the new order is a permutation of what the server then holds (ReorderGallery refuses anything else).
+            foreach (var removed in _server.Where(r => !_order.Contains(r, StringComparer.Ordinal)).ToList())
+            {
+                latest = await Source.RemoveAsync(removed, CancellationToken.None);
+                _server = [.. latest];
+            }
+
+            if (!_order.SequenceEqual(_server, StringComparer.Ordinal))
+            {
+                latest = await Source.ReorderAsync(_order, CancellationToken.None);
+                _server = [.. latest];
+            }
+
+            // After the reorder, which gives a new first photo the centre: the point of an edited cover is written last.
+            if (_pendingFocus is { } focus)
+            {
+                await Source.SetCoverFocusAsync(focus.X, focus.Y, CancellationToken.None);
+                _pendingFocus = null;
+            }
+
+            if (latest is not null)
+                await OnServerChanged.InvokeAsync(_server);
+
+            return true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Gallery save failed");
+            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false, code: "gallery.save");
+        }
+        finally
+        {
+            _saving = false;
+            await NotifyAsync();
+        }
+
+        return false;
+    }
+
+    // A write that must not take the photo down with it: its failure is said, the photo stays.
+    private async Task GuardedAsync(Func<Task> write, string code)
+    {
+        try
+        {
+            await write();
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Gallery write {Code} failed", code);
+            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false, code: code);
+        }
+    }
+
+    private void ClearMessage()
+    {
+        _message = null;
+        _code = null;
+        _messageKind = MessageKind.Success;
+    }
+
+    private void ShowError(string message, bool isClientRejection, string? code = null)
+    {
+        _code = code;
+        _message = message;
+        _messageKind = isClientRejection ? MessageKind.ClientRejection : MessageKind.ServerFailure;
+    }
+
+    private string MessageClass => _messageKind switch
+    {
+        MessageKind.ClientRejection => "flow-inline-message flow-inline-message-warning",
+        MessageKind.ServerFailure => "flow-inline-message flow-inline-message-error",
+        _ => "flow-inline-message flow-inline-message-success",
+    };
+}

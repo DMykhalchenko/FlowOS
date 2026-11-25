@@ -1395,9 +1395,9 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("2", cut.Find(".sgs-sub").TextContent, StringComparison.Ordinal);
-            Assert.Contains("12", cut.Find(".sgs-sub").TextContent, StringComparison.Ordinal);
-            var limits = cut.FindAll(".sgs-add-hint span").Select(x => x.TextContent.Trim()).ToList();
+            Assert.Contains("2", cut.Find(".ge-sub").TextContent, StringComparison.Ordinal);
+            Assert.Contains("12", cut.Find(".ge-sub").TextContent, StringComparison.Ordinal);
+            var limits = cut.FindAll(".ge-add-hint span").Select(x => x.TextContent.Trim()).ToList();
             Assert.Equal(3, limits.Count);
             Assert.Contains("JPEG, PNG, WebP", limits[0], StringComparison.Ordinal);
             Assert.Contains("10", limits[1], StringComparison.Ordinal);
@@ -1679,7 +1679,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         var cut = OpenGallerySheet(null);
 
         Assert.Empty(cut.FindAll(".gre-tile"));
-        Assert.NotEmpty(cut.FindAll(".sgs-sub"));
+        Assert.NotEmpty(cut.FindAll(".ge-sub"));
     }
 
     [Fact]
