@@ -60,7 +60,7 @@ Result: of the 12 «blocks work» rows above, **none hides its action at 0 on `m
 | Component | Route (today) | Action | At 0 items | Verdict | State-0 board |
 |---|---|---|---|---|---|
 | `EventOwnerView` | `/me/event/{SlotId}` | «+ Додати» | header «Записані» + «+ Додати» + one quiet line (`Roster.Rows.Count > 0 \|\| CanAdd`) | fixed, #11447 | `EventOwnerEmpty` ✓ |
-| `EventDetail` conduct step | the class sheet «Провести заняття» (`/admin/attendance`, `/me/close/{id}` redirect here) | «Додати без запису», «За номером», «Відвідувач» | the three keys stand BELOW the empty list while the occurrence is Open | not blocked; the key is under the list, the board `Attend` / `AttendEmpty` puts it in the header (D52-X6) | `AttendEmpty` ✓ — move the key |
+| `EventDetail` conduct step | the class sheet «Провести заняття» (`/admin/attendance`, `/me/close/{id}` redirect here) | «+ Без запису» (opens the search, «За номером», «Відвідувач») | with no student: header «Хто прийшов» + «+ Без запису», the organizer's row, one quiet line, no counter «0 з 0»; the add block is drawn only after the key is pressed | fixed, #11506 (layer 3 of #11456) | `AttendEmpty` ✓ |
 | `EventDetail` sign-ups | the class sheet | «Додати учасника» (`ev-signup-add`) | drawn while `!SignUpsKnownEmpty \|\| CanAddParticipant \|\| …` — present for whoever may add | OK | `EventOwnerEmpty` ✓ |
 | `FlowParticipants` | `CreateSlotPage`, `EventDetail` | `fp-add` | after the rows, drawn unless `MaxCount` is reached | OK | — |
 | `InstructorsSettingsBody` | `/admin/practitioners` → settings «Ведучі» | «+ Додати» / «+ Запросити» in each section header | both headers always drawn («· 0 · + Додати»), no line under a zero header | fixed, #11183 | `LeadersEmpty` — to draw |
@@ -86,4 +86,15 @@ Result: of the 12 «blocks work» rows above, **none hides its action at 0 on `m
 | `FeedPage`, groups Payments, RentLedger | `/me/feed?group=payments` | «Записати платіж» | key only for a studio actor (`_actualFacet != Teacher`); a teacher's payments have no create key by design | OK by design | `PaymentsEmpty` — to draw |
 | `FeedPage`, groups Favorites, Enrollments, Trust, SessionInterest, Practitioners | `/me/feed` | — | read-only cells: no add action exists to hide; the empty cell offers «Знайти» / «Змінити дисципліни» | nothing to fence | — |
 
-What the table says about the three parts of the issue: the **fence** (part 2) has to render the feed groups, `EventOwnerView`, the conduct step and the settings bodies with no rows — that is where an action could still slip back inside a list; the **fixes** (part 3) are, for the blocking half, already done, and what is left is moving the conduct step's keys to the header on `AttendEmpty` and the boards the owner has yet to draw.
+## Where #11456 (D52-X38) stands — 2026-11-26
+
+| Part of the issue | Done in | What it holds |
+|---|---|---|
+| 1 — the table of this section | #11501 | the search, repeatable, and one row per screen with its verdict |
+| 2 — the fence | #11502 | `EmptyStateMainActionFenceTests`: six feed groups, the shop page and the studio's pages rendered with no rows still draw their create key; red against three scratch mutations. The other screens of the table already had a zero-items test (named in the class comment) |
+| 3 — blocking rows | #11447, #11183 (before the table), #11506 | none of the 12 «blocks work» rows hides its action at 0 on `main` today; the conduct step's key moved into the header on `AttendEmpty` |
+| 4 — the remaining rows | this table | each row carries its verdict in the column above |
+
+The rows still marked «to draw» (`MembershipPlansEmpty`, `MembershipsEmpty`, `ShopEmpty`, `OrdersEmpty`, `LeadersEmpty`, `ContentPagesEmpty`, `HostLeasesEmpty`, `PaymentsEmpty`, and the «only empty» screens of the first two tables) have **no code to change**: their action already stands outside the list, so what the board will fix is where the key stands and how the empty line reads. They are the owner's boards; when one is ratified, its row here gets a layer of its own and the fence above already holds the action in place. `/practitioner/packages` has no screen in `src/Web`.
+
+Open question for the owner, not a definition-of-done item: the dock of the empty conduct step reads «Завершити» (as on `AttendAllCame`, D52-E2) while `AttendEmpty` draws «Готово».
