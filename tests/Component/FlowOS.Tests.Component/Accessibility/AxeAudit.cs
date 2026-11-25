@@ -35,7 +35,7 @@ public static class AxeAudit
         var document = $"<!doctype html><html lang=\"{lang}\" data-theme=\"{theme}\"><head><meta charset=\"utf-8\"><title>axe</title></head><body><main>{bodyHtml}</main></body></html>";
         var root = FindRepoRoot();
         if (!Directory.Exists(Path.Combine(root, "node_modules", "axe-core")) || !Directory.Exists(Path.Combine(root, "node_modules", "jsdom")))
-            throw new InvalidOperationException("axe-core / jsdom are not installed — run `npm ci` in the repository root. The accessibility audit cannot run, which is not the same as passing it.");
+            throw new InvalidOperationException("axe-core / jsdom are not installed — run `npm ci` in the repository root. This is the checkout, not the change: a fresh clone or worktree has no node_modules, and EVERY test that audits fails with this one message until it is there. The accessibility audit cannot run, which is not the same as passing it.");
 
         var start = new ProcessStartInfo("node", ["--no-warnings", Path.Combine(root, "tests", "Component", "FlowOS.Tests.Component", "Accessibility", "axe-runner.js")])
         {
