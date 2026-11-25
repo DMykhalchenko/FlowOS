@@ -5,3 +5,7 @@ services:
   web:
     environment:
       FLOWOS_SEED_PROFILE: demo
+      # The Development settings point the DataProtection keys at ".flowos/dp-keys", relative to /app, which the container's
+      # non-root user cannot write: every antiforgery token then threw and each page redirected to itself
+      # (ERR_TOO_MANY_REDIRECTS on 90 of 91 tests, the second runner run of #11439). /tmp is writable and dies with the stack.
+      DataProtection__KeyPath: /tmp/flowos-dp-keys
