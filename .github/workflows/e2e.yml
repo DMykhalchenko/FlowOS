@@ -85,6 +85,20 @@ jobs:
           FLOWOS_E2E_TRACE_DIR: ${{ github.workspace }}/artifacts/e2e-traces
         run: ./dev.ps1 e2e -Configuration Release
 
+      # #11452 — a run that blame-hang aborted leaves a hang dump, and a dump nobody can open here names nothing. Read it on the
+      # runner: every managed thread's stack goes to artifacts/e2e-results/hang-stacks.txt, and the frames of this repository's
+      # code and of Playwright go to the log, so the next abort says what the host was waiting on.
+      - name: Read the hang dump
+        if: always()
+        shell: bash
+        run: |
+          dump=$(find artifacts/e2e-results -name '*hangdump.dmp' 2>/dev/null | head -1)
+          if [ -z "$dump" ]; then echo "No hang dump: the test host ended by itself."; exit 0; fi
+          dotnet tool install --global dotnet-dump --version 10.0.745401 >/dev/null
+          "$HOME/.dotnet/tools/dotnet-dump" analyze "$dump" -c "clrstack -all" -c "exit" > artifacts/e2e-results/hang-stacks.txt 2>&1 || true
+          echo "Hang dump: $dump"
+          grep -nE "OS Thread Id|FlowOS\.|Microsoft\.Playwright|Xunit|xunit" artifacts/e2e-results/hang-stacks.txt | head -200 || true
+
       - name: Upload CI summary
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
