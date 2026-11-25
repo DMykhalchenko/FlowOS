@@ -124,8 +124,9 @@
             <button type="button" class="eov-more" aria-expanded="@(_expanded ? "true" : "false")" @onclick="Toggle">@(_expanded ? Localizer["EventOwner.Less"].Value : string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["EventOwner.MorePresent"].Value, HiddenAttendees))</button>
         }
     }
-    else if (Roster.Rows.Count > 0)
+    else if (Roster.Rows.Count > 0 || CanAdd)
     {
+        @* #11447 (board EventOwnerEmpty): a class nobody is registered on keeps the «Записані» header with «+ Додати» and one quiet line where the rows would be — the header used to render only with a row in it, so the owner had no way to add the FIRST student. *@
         <h3 class="eov-label">
             <span>@Localizer["EventOwner.Roster"]</span>
             @* «+ Додати» (board EventOwnerAdd) takes the place of the hint where the host may add a booking; the board draws no header with both. *@
@@ -138,6 +139,11 @@
                 <span class="eov-hint">@Localizer[YouLead ? "EventOwner.NotesHint" : "EventOwner.NotesHintLeaderOnly"]</span>
             }
         </h3>
+        @if (Roster.Rows.Count == 0)
+        {
+            <div class="eov-row eov-row--empty" data-testid="eov-roster-empty">@Localizer["EventOwner.RosterEmpty"]</div>
+        }
+
         @foreach (var row in Visible)
         {
             <div class="eov-row">

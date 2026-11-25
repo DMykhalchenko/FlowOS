@@ -6216,6 +6216,9 @@
   <data name="EventOwner.YouOwner" xml:space="preserve">
     <value>ви · власник простору</value>
   </data>
+  <data name="EventOwner.RosterEmpty" xml:space="preserve">
+    <value>Поки нікого не записано</value>
+  </data>
   <data name="EventOwner.Roster" xml:space="preserve">
     <value>Записані</value>
   </data>
