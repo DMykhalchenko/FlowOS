@@ -33,15 +33,32 @@ public sealed class PlaywrightFixture : IAsyncLifetime
         (_webKit, _webKitError) = await TryLaunchAsync(Playwright.Webkit);
     }
 
+    // #11452 — every runner run ended «Test Run Aborted»: all 199 tests had reported, then the host sat idle until blame-hang
+    // killed it 5 minutes later, with xUnit still waiting for the assembly to finish. A browser close that never answers is the
+    // one unbounded wait here, so each close gets a deadline and says on stderr which engine did not answer; Playwright.Dispose
+    // then ends the driver process, which takes any browser still open with it.
+    private static readonly TimeSpan CloseDeadline = TimeSpan.FromSeconds(30);
+
     public async Task DisposeAsync()
     {
-        if (_chromium is not null)
-            await _chromium.CloseAsync();
-
-        if (_webKit is not null)
-            await _webKit.CloseAsync();
-
+        await CloseWithinAsync(_chromium, nameof(Chromium));
+        await CloseWithinAsync(_webKit, nameof(WebKit));
         Playwright?.Dispose();
+    }
+
+    private static async Task CloseWithinAsync(IBrowser? browser, string name)
+    {
+        if (browser is null)
+            return;
+
+        try
+        {
+            await browser.CloseAsync().WaitAsync(CloseDeadline);
+        }
+        catch (TimeoutException)
+        {
+            await Console.Error.WriteLineAsync($"[e2e] {name} did not close within {CloseDeadline.TotalSeconds:0} s; the driver is disposed instead (#11452).");
+        }
     }
 
     public IBrowser BrowserFor(BrowserProfile profile) => profile switch

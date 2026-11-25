@@ -86,7 +86,7 @@ jobs:
         run: ./dev.ps1 e2e -Configuration Release
 
       # #11452 — a run that blame-hang aborted leaves a hang dump, and a dump nobody can open here names nothing. Read it on the
-      # runner: every managed thread's stack goes to artifacts/e2e-results/hang-stacks.txt, and the frames of this repository's
+      # runner: every managed thread's stack and every pending async state machine (dumpasync — an await holds no thread) go to artifacts/e2e-results/hang-stacks.txt, and the frames of this repository's
       # code and of Playwright go to the log, so the next abort says what the host was waiting on.
       - name: Read the hang dump
         if: always()
@@ -95,9 +95,9 @@ jobs:
           dump=$(find artifacts/e2e-results -name '*hangdump.dmp' 2>/dev/null | head -1)
           if [ -z "$dump" ]; then echo "No hang dump: the test host ended by itself."; exit 0; fi
           dotnet tool install --global dotnet-dump --version 10.0.745401 >/dev/null
-          "$HOME/.dotnet/tools/dotnet-dump" analyze "$dump" -c "clrstack -all" -c "exit" > artifacts/e2e-results/hang-stacks.txt 2>&1 || true
+          "$HOME/.dotnet/tools/dotnet-dump" analyze "$dump" -c "clrstack -all" -c "dumpasync" -c "exit" > artifacts/e2e-results/hang-stacks.txt 2>&1 || true
           echo "Hang dump: $dump"
-          grep -nE "OS Thread Id|FlowOS\.|Microsoft\.Playwright|Xunit|xunit" artifacts/e2e-results/hang-stacks.txt | head -200 || true
+          grep -nE "OS Thread Id|FlowOS\.|Microsoft\.Playwright|Xunit|xunit|Npgsql|Process" artifacts/e2e-results/hang-stacks.txt | head -200 || true
 
       - name: Upload CI summary
         if: always()
