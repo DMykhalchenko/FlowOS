@@ -217,12 +217,36 @@ public sealed class HelpClipRecordingTests : IClassFixture<PlaywrightFixture>
                     return `${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.top)} display=${cs.display} visibility=${cs.visibility} hiddenAncestor=${!!e.closest('[hidden],[inert]')}`;
                 });
                 const sheets = document.querySelectorAll('.op-sheet, [role=dialog]').length;
-                return `${all.length} match(es) [${boxes.join('; ')}], open sheets/dialogs=${sheets}, url=${location.pathname}${location.search}`;
-            }", selector);
+                const visible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+                const fields = [...document.querySelectorAll('input[name], textarea[name], select[name]')].filter(visible).map(e => e.name).slice(0, 12);
+                const heads = [...document.querySelectorAll('h1, h2, [aria-current=step], .wzd-step--current, .wzd-title')].filter(visible)
+                    .map(e => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)).slice(0, 6);
+                return `${all.length} match(es) [${boxes.join('; ')}], open sheets/dialogs=${sheets}, url=${location.pathname}${location.search}, `
+                    + `visible fields=[${fields.join(', ')}], headings=[${heads.join(' | ')}]`;
+            }", selector) + await ScreenshotAsync(page);
         }
         catch (PlaywrightException ex)
         {
             return $"(could not describe: {ex.Message})";
+        }
+    }
+
+    // The picture of the moment, beside the run's traces (`FLOWOS_E2E_TRACE_DIR`, uploaded by e2e.yml): a description says what the
+    // DOM holds, a screenshot says what a person would have seen.
+    private static async Task<string> ScreenshotAsync(IPage page)
+    {
+        var dir = Environment.GetEnvironmentVariable("FLOWOS_E2E_TRACE_DIR");
+        if (string.IsNullOrWhiteSpace(dir)) return "";
+        try
+        {
+            Directory.CreateDirectory(dir);
+            var path = Path.Combine(dir, $"helpclip-missing-{Guid.NewGuid():N}.png");
+            await page.ScreenshotAsync(new() { Path = path, FullPage = true });
+            return $", screenshot={Path.GetFileName(path)}";
+        }
+        catch (PlaywrightException)
+        {
+            return "";
         }
     }
 
