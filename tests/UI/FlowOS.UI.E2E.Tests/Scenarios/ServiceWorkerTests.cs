@@ -104,22 +104,21 @@ public sealed class ServiceWorkerTests : IClassFixture<PlaywrightFixture>
         }
     }
 
-    // The logout form (FlowAccountMenu.razor) only exists in the DOM while the account-menu popover
-    // is open (@if (_open)) — the trigger must be clicked first.
+    // #11452: the account menu is a link to the account page now (FlowAccountMenu.razor `.fam-trigger href`), and the
+    // sign-out form lives there (AccountPage.razor `.acc-signout`).
     [SkippableFact]
     public async Task SignOut_NavigatesWithSignedOutFlag()
     {
         await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, BrowserProfile.Desktop);
         var page = await context.NewPageAsync();
 
-        await page.GotoAsync($"{_pw.BaseUrl}/");
+        await page.GotoAsync($"{_pw.BaseUrl}/me/account");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        await page.ClickAsync(".fam-trigger");
         // Selector avoids the literal "/account/logout" substring: FoldedRouteDeclarationGuardTests
         // (tests/Architecture) treats any /account/... string in this suite as a navigated route and
         // demands a matching @page — but this is a POST endpoint (AccountEndpoints.MapPost), not a page.
-        await page.EvalOnSelectorAsync("form[action$='logout']", "form => form.submit()");
+        await page.EvalOnSelectorAsync("form.acc-signout[action$='logout']", "form => form.submit()");
 
         await page.WaitForURLAsync(
             url => url.Contains("/account/sign-in") && url.Contains("signedOut=1"),
