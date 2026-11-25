@@ -1,0 +1,68 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Presentation
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+@inject StudioTime StudioTime
+
+@* Owner 25.11, D52-X37 (boards SpaceTeachers, DeskSpacePublicTeachers) — the ONE row of a space's teachers, drawn by the phone sheet
+   «Викладачі» and by the 1440 tab alike: the avatar, the name and the nearest class they teach, newest-first order of the studio's own
+   teachers and then those renting a hall. EVERY teacher of the space is listed, as one list (no «Ще N» at the end — D52-X6: a list has
+   no action at its foot). A teacher with a public page leads to `/p/{slug}` and ends with «›»; one without is the same row, without
+   «›» and not a link. The boards' middle line on the phone («хатха, мобільність · Київ») has no source — a teacher's disciplines and
+   city are not on the studio read model — so the row carries no such line and nothing is invented. *@
+
+<ul class="@(Desk ? "stt-list stt-list--desk" : "stt-list")">
+    @foreach (var teacher in Teachers)
+    {
+        <li @key="teacher.Id">
+            @if (teacher.ProfileSlug is { } slug)
+            {
+                <a class="stt-row" href="/p/@slug">
+                    @RowBody(teacher)
+                    <span class="stt-chev" aria-hidden="true">›</span>
+                </a>
+            }
+            else
+            {
+                <span class="stt-row stt-row--plain">
+                    @RowBody(teacher)
+                </span>
+            }
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public StudioPublicHome Home { get; set; } = default!;
+
+    // The 1440 tab (DeskSpacePublicTeachers): a 62px row, a 40px avatar; the phone sheet's row is 76px with a 34px avatar (SpaceTeachers).
+    [Parameter] public bool Desk { get; set; }
+
+    private IEnumerable<StudioPublicTeacher> Teachers => Home.Teachers.Concat(Home.RentingTeachersOrEmpty);
+
+    private RenderFragment RowBody(StudioPublicTeacher teacher) =>
+        @<text>
+            <span class="stt-av" aria-hidden="true">
+                <TeacherAvatar DisplayName="@teacher.DisplayName" AvatarUrl="@teacher.AvatarUrl" Size="@(Desk ? 40 : 34)" />
+            </span>
+            <span class="stt-what">
+                <span class="stt-name">@teacher.DisplayName</span>
+                <span class="stt-next">@NextLine(teacher)</span>
+            </span>
+        </text>;
+
+    private string NextLine(StudioPublicTeacher teacher)
+    {
+        var next = Home.UpcomingSlots.FirstOrDefault(s => s.InstructorId == teacher.Id);
+        if (next is null) return Localizer["StudioSheet.TeacherNoClasses"];
+
+        var local = StudioTime.ToDisplay(next.StartUtc);
+        var day = local.Date == StudioTime.Today ? Localizer["StudioClasses.Today"].Value
+            : local.Date == StudioTime.Today.AddDays(1) ? Localizer["StudioClasses.Tomorrow"].Value
+            : local.ToString("d MMMM", CultureInfo.CurrentCulture);
+        var when = $"{day.ToLower(CultureInfo.CurrentCulture)} {local.ToString("HH:mm", CultureInfo.CurrentCulture)}";
+        return Localizer["StudioSheet.TeacherNext", when, next.Title];
+    }
+}

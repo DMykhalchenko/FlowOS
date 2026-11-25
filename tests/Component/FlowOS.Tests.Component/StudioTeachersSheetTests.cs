@@ -21,8 +21,8 @@ public sealed class StudioTeachersSheetTests : FlowOSTestContext
     private static StudioPublicHome Home(StudioPublicTeacher[] teachers, AvailableSlotDto[]? slots = null, StudioPublicTeacher[]? renting = null) =>
         new("Demo Studio", Slug, null, "Київ", null, null, slots ?? [], teachers, [], RentingTeachers: renting);
 
-    private IRenderedComponent<StudioTeachersSheet> Render(StudioPublicHome home, bool all = false) =>
-        Render<StudioTeachersSheet>(p => p.Add(c => c.Home, home).Add(c => c.Slug, Slug).Add(c => c.All, all));
+    private IRenderedComponent<StudioTeachersSheet> Render(StudioPublicHome home) =>
+        Render<StudioTeachersSheet>(p => p.Add(c => c.Home, home).Add(c => c.Slug, Slug));
 
     [Fact]
     public void Row_LeadsToThePublicPage_AndNamesTheNearestClass()
@@ -49,12 +49,22 @@ public sealed class StudioTeachersSheetTests : FlowOSTestContext
         Assert.NotEmpty(next[1]);
     }
 
+    // Owner 25.11, D52-X37 — a teacher without a public page is the SAME row, without «›» and not a link; the one with a page is the control.
     [Fact]
-    public void TeacherWithoutAPublicPage_IsNotListed()
+    public void TeacherWithoutAPublicPage_IsTheSameRow_WithoutALinkAndWithoutAChevron()
     {
         var cut = Render(Home([Teacher("З сторінкою"), Teacher("Без сторінки", profileSlug: null)]));
 
-        Assert.Equal(["З сторінкою"], cut.FindAll(".stt-name").Select(n => n.TextContent));
+        Assert.Equal(["З сторінкою", "Без сторінки"], cut.FindAll(".stt-name").Select(n => n.TextContent));
+
+        var linked = Assert.Single(cut.FindAll("a.stt-row"));
+        Assert.Equal("/p/olena", linked.GetAttribute("href"));
+        Assert.NotNull(linked.QuerySelector(".stt-chev"));
+
+        var plain = Assert.Single(cut.FindAll("span.stt-row--plain"));
+        Assert.Equal("Без сторінки", plain.QuerySelector(".stt-name")!.TextContent);
+        Assert.Null(plain.QuerySelector(".stt-chev"));
+        Assert.NotEmpty(plain.QuerySelector(".stt-next")!.TextContent);
     }
 
     [Fact]
@@ -65,28 +75,25 @@ public sealed class StudioTeachersSheetTests : FlowOSTestContext
         Assert.Equal(["Своя", "Орендар"], cut.FindAll(".stt-name").Select(n => n.TextContent));
     }
 
+    // D52-X6, D52-X37 — every teacher is one list: no «Ще N» and no second list behind a link at its foot, however many there are.
     [Fact]
-    public void MoreThanThree_ShowThree_AndALinkToTheFullList_WhichShowsAll()
+    public void EveryTeacher_IsListed_AndNothingActsAtTheFootOfTheList()
     {
-        StudioPublicTeacher[] five = [.. Enumerable.Range(1, 5).Select(i => Teacher($"Викладач {i}", $"t{i}"))];
+        StudioPublicTeacher[] six = [.. Enumerable.Range(1, 5).Select(i => Teacher($"Викладач {i}", $"t{i}")), Teacher("Шостий", profileSlug: null)];
 
-        var collapsed = Render(Home(five));
-        Assert.Equal(3, collapsed.FindAll(".stt-row").Count);
-        Assert.Equal($"/s/{Slug}?sheet=teachers&all=1", collapsed.Find("a.stt-more").GetAttribute("href"));
-        Assert.Contains("2", collapsed.Find("a.stt-more").TextContent);
+        var cut = Render(Home(six));
 
-        var full = Render(Home(five), all: true);
-        Assert.Equal(5, full.FindAll(".stt-row").Count);
-        Assert.Empty(full.FindAll("a.stt-more"));
+        Assert.Equal(6, cut.FindAll(".stt-row").Count);
+        Assert.Empty(cut.FindAll("a[href*='all=1']"));
+        Assert.Equal("Шостий", cut.FindAll(".stt-name")[^1].TextContent);
     }
 
     [Fact]
-    public void ThreeOrFewer_HaveNoMoreLink()
+    public void ThePhoneRow_IsNotTheDeskOne()
     {
-        var cut = Render(Home([Teacher("А", "a"), Teacher("Б", "b"), Teacher("В", "v")]));
+        var cut = Render(Home([Teacher("А", "a")]));
 
-        Assert.Equal(3, cut.FindAll(".stt-row").Count);
-        Assert.Empty(cut.FindAll("a.stt-more"));
+        Assert.DoesNotContain("stt-list--desk", cut.Find(".stt-list").ClassList);
     }
 
     [Fact]

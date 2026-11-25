@@ -1052,9 +1052,9 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             Assert.Equal(["Schedule", "Memberships", "Teachers"], keys.Select(t => t.QuerySelector(".pub-hero-section-label")!.TextContent.Trim()));
             Assert.Equal($"/s/{Slug}?sheet=sched", keys[0].GetAttribute("href"));
             Assert.Equal($"/s/{Slug}?sheet=plans", keys[1].GetAttribute("href"));
-            Assert.Equal($"/s/{Slug}#sh-teachers", keys[2].GetAttribute("href"));
-            // A key never jumps nowhere: «Абонементи» opens its sheet (tested below), «Викладачі» jumps to its section.
-            Assert.Single(cut.FindAll("#sh-teachers"));
+            Assert.Equal($"/s/{Slug}?sheet=teachers", keys[2].GetAttribute("href"));
+            // A key never jumps nowhere: «Абонементи» and «Викладачі» open their sheets — «Викладачі» even when the teacher has no public page (D52-X37).
+            Assert.Single(cut.FindAll(".shs-layer[data-sheet='teachers']"));
             // One glyph per section, none repeated, and no number beside any of them.
             var glyphs = keys.Select(k => k.QuerySelector(".pub-hero-section-btn svg")!.OuterHtml).ToList();
             Assert.Equal(glyphs.Count, glyphs.Distinct().Count());
@@ -1151,8 +1151,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
-    // #8390 — the «Викладачі» sheet (board SpaceTeachers) opens on `?sheet=teachers` and lists the teachers who have a public
-    // page; the control is the test above, where a teacher without one leaves the tile on the section.
+    // #8390 — the «Викладачі» sheet (board SpaceTeachers) opens on `?sheet=teachers` and lists every teacher of the space; the one
+    // with a public page leads to it (the control of the test after this one, where nobody has a page).
     [Fact]
     public void TeachersSheet_OpensOnItsQuery_AndItsTileLeadsThere()
     {
@@ -1167,16 +1167,54 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // Owner 25.11, D52-X37 — nobody has a public page, and the sheet still opens and still lists everyone: the same row, not a link.
     [Fact]
-    public void TeachersSheet_WithNoTeacherThatHasAPage_DoesNotOpen()
+    public void TeachersSheet_WhenNoTeacherHasAPage_StillOpens_AndListsThemWithoutALink()
     {
         var cut = RenderPage(
             navigateTo: $"/s/{Slug}?sheet=teachers",
             teachers: [new StudioPublicTeacher(Guid.NewGuid(), "Без сторінки", null, null, null)],
             slots: [Slot(Guid.NewGuid())]);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-section:not(.pub-hero-more)")));
-        Assert.Empty(cut.FindAll(".shs-layer[data-sheet='teachers']"));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", cut.Find(".shs-layer[data-sheet='teachers']").GetAttribute("data-open"));
+            Assert.Empty(cut.FindAll("a.stt-row"));
+            Assert.Equal("Без сторінки", Assert.Single(cut.FindAll("span.stt-row--plain .stt-name")).TextContent);
+        });
+    }
+
+    // The 1440 tabs draw the rows of the sheets (DeskSpacePublicTeachers, DeskSpacePublicPlans); the tab «Викладачі» is not empty
+    // when nobody has a page, and the plan's price is the pill that buys — there is no «Придбати» (control: the sheets keep the same rows).
+    [Fact]
+    public void DeskTeachersTab_DrawsTheSheetsRows_AtTheDeskSize_EvenWhenNobodyHasAPage()
+    {
+        var cut = RenderPage(
+            navigateTo: $"/s/{Slug}?tab=teachers",
+            teachers: [new StudioPublicTeacher(Guid.NewGuid(), "З сторінкою", null, null, "z-storinkoiu"), new StudioPublicTeacher(Guid.NewGuid(), "Без сторінки", null, null, null)],
+            slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var list = cut.Find(".pub-desk-panel .stt-list--desk");
+            Assert.Equal(["З сторінкою", "Без сторінки"], list.QuerySelectorAll(".stt-name").Select(n => n.TextContent));
+            Assert.Single(list.QuerySelectorAll("a.stt-row"));
+            Assert.Single(list.QuerySelectorAll("span.stt-row--plain"));
+        });
+    }
+
+    [Fact]
+    public void DeskPlansTab_RowsHaveThePricePill_NotABuyLink()
+    {
+        var planId = Guid.NewGuid();
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?tab=plans", plans: [Plan(planId)], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var row = Assert.Single(cut.FindAll(".pub-desk-panel .spl-list--desk .spl-row"));
+            Assert.Equal($"/s/{Slug}/buy/{planId}", row.QuerySelector("a.spl-price")!.GetAttribute("href"));
+            Assert.DoesNotContain("sh-plan-buy", cut.Find(".pub-desk-panel").InnerHtml);
+        });
     }
 
     // The control for the test above: a space with no plans, no teachers and no conditions shows only «Розклад» —

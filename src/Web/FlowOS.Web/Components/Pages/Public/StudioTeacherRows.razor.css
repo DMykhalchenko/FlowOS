@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* #8390 — the «Викладачі» sheet over the phone front door (board SpaceTeachers). Sizes are the board's own: a row 76px
-   with a 34px avatar, the name 16, the nearest class 13; «Ще N» 13/700 in the take ink. The frame is StudioSheetFrame's. */
+/* Owner 25.11, D52-X37 — the row of a space's teachers, in the phone sheet (board SpaceTeachers) and in the 1440 tab (board
+   DeskSpacePublicTeachers). Sizes are the boards' own: the sheet's row is 76px with a 34px avatar, the name 16 and the nearest class
+   13; the tab's row is 62px with a 40px avatar, the name 16/600 and the class 13 with 3px above it. */
 
 .stt-list {
     margin: 12px 0 0;
@@ -56,19 +57,32 @@
     color: var(--sumi-2);
 }
 
-.stt-row:focus-visible,
-.stt-more:focus-visible {
+.stt-row:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
 }
 
-.stt-more {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    margin-top: 4px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--take-ink);
-    text-decoration: none;
+/* DeskSpacePublicTeachers — the tab's list: the line above it is the stronger one, the row lower and the avatar larger. */
+.stt-list--desk {
+    margin-top: 14px;
+    border-top-color: var(--line-1);
+}
+
+.stt-list--desk .stt-row {
+    gap: 14px;
+    min-height: 62px;
+    padding: 0;
+}
+
+.stt-list--desk .stt-av {
+    width: 40px;
+    height: 40px;
+}
+
+.stt-list--desk .stt-name {
+    font-weight: 600;
+}
+
+.stt-list--desk .stt-next {
+    margin-top: 3px;
 }

@@ -6600,9 +6600,6 @@
   <data name="StudioSheet.TeacherNoClasses" xml:space="preserve">
     <value>занять поки немає</value>
   </data>
-  <data name="StudioSheet.TeachersMore" xml:space="preserve">
-    <value>Ще викладачів: {0}</value>
-  </data>
   <data name="StudioSheet.TrialFirst" xml:space="preserve">
     <value>Перше заняття</value>
   </data>

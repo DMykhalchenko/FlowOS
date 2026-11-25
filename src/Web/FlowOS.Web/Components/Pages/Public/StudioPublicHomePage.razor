@@ -252,10 +252,12 @@ else
                 </div>
                 break;
             case PlansTab:
-                <div class="sh-desk-stack"><div class="sh-section">@PlansList</div></div>
+                @* Owner 25.11 (DeskSpacePublicPlans): the rows of the phone sheet — the price is the pill that buys, no «Придбати», the trial row. *@
+                <div class="sh-desk-stack"><div class="sh-section"><StudioPlanRows Home="_home" Slug="@Slug" Desk="true" /></div></div>
                 break;
             case TeachersTab:
-                <div class="sh-desk-stack"><div class="sh-section">@TeachersList</div></div>
+                @* Owner 25.11, D52-X37 (DeskSpacePublicTeachers): the rows of the phone sheet, every teacher of the space. *@
+                <div class="sh-desk-stack"><div class="sh-section"><StudioTeacherRows Home="_home" Desk="true" /></div></div>
                 break;
             case PagesTab:
                 <div class="sh-desk-stack"><div class="sh-section">@PagesList</div></div>
@@ -370,7 +372,7 @@ else
         }
         @if (HasTeachersSheet)
         {
-            <StudioTeachersSheet Home="_home" Slug="@Slug" Open="@(Sheet == TeachersSheet)" All="@(All == "1")" />
+            <StudioTeachersSheet Home="_home" Slug="@Slug" Open="@(Sheet == TeachersSheet)" />
         }
         @if (_pages.Count > 0)
         {
@@ -419,7 +421,6 @@ else
     private const string PagesSheet = "pages";
     [SupplyParameterFromQuery(Name = "sheet")] public string? Sheet { get; set; }
     [SupplyParameterFromQuery(Name = "day")] public string? Day { get; set; }
-    [SupplyParameterFromQuery(Name = "all")] public string? All { get; set; }
 
     private StudioPublicHome? _home;
     private IReadOnlyList<StudioContentPageLink> _pages = [];
@@ -531,10 +532,9 @@ else
             var halls = ShowsHalls
                 ? new PublicHeroSection(HallsSheetHref, Localizer["StudioHome.HallsHeading"], "hall-door")
                 : null;
-            var teachers = _home.Teachers.Count + _home.RentingTeachersOrEmpty.Count;
             PublicHeroSection? teachersTile = HasTeachersSheet
                 ? new($"/s/{Slug}?sheet={TeachersSheet}", Localizer["StudioHome.TeachersHeading"], "teacher-profile")
-                : teachers > 0 ? new(SectionHref("sh-teachers"), Localizer["StudioHome.TeachersHeading"], "teacher-profile") : null;
+                : null;
 
             // «Сторінки» is the last key (board SpacePublicLong): it opens the sheet of the published pages of the space, when it has any.
             PublicHeroSection? pages = _pages.Count > 0
@@ -548,11 +548,9 @@ else
         }
     }
 
-    // The «Викладачі» sheet lists the teachers who have a public page; with none, the tile keeps jumping to the section.
-    private int ListedTeachers => _home is null ? 0
-        : _home.Teachers.Concat(_home.RentingTeachersOrEmpty).Count(t => t.ProfileSlug is not null);
-
-    private bool HasTeachersSheet => ListedTeachers > 0;
+    // Owner 25.11, D52-X37 — the «Викладачі» sheet lists EVERY teacher of the space (one without a public page is the same row, not a link),
+    // so the key and the sheet exist whenever the space has one; the tab is the same condition (`DeskTeacherCount`).
+    private bool HasTeachersSheet => DeskTeacherCount > 0;
 
     // `<base href="/">` makes a bare "#id" resolve against the site root (#5468), so a section link names its path.
     private string SectionHref(string id) => $"/s/{Slug}#{id}";
