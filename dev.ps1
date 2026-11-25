@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "ci-fast", "nightly", "history-secrets", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration", "mutate")]
+    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "dast", "ci", "ci-fast", "nightly", "history-secrets", "format", "lint", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration", "mutate")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -1359,26 +1359,26 @@ function Invoke-DemoReset {
     }
 }
 
-function Invoke-E2ETest {
-    param([switch]$NoBuild)
-
-    $e2eProject = Join-Path $repoRoot "tests\UI\FlowOS.UI.E2E.Tests\FlowOS.UI.E2E.Tests.csproj"
-
-    # #11439 — podman-compose on a developer machine, the docker compose plugin on a GitHub runner (which has no podman).
-    # compose.e2e.yaml adds the demo seed profile so the suite has a studio host to sign in as.
-    $composeCommand = $null
-    $composeBase = @()
+# #11439 — the self-contained stack a runner brings up for the E2E suite and the ZAP scan: compose.yaml plus compose.e2e.yaml
+# (the demo seed profile). podman-compose on a developer machine, the docker compose plugin on a GitHub runner (no podman there).
+function Get-E2EStack {
+    $command = $null
+    $base = @()
     if (Get-Command "podman-compose" -ErrorAction SilentlyContinue) {
-        $composeCommand = "podman-compose"
+        $command = "podman-compose"
     }
     elseif (Get-Command "docker" -ErrorAction SilentlyContinue) {
-        $composeCommand = "docker"
-        $composeBase = @("compose")
+        $command = "docker"
+        $base = @("compose")
     }
     else {
         throw "Neither podman-compose nor docker compose is on PATH."
     }
-    $composeFiles = $composeBase + @("-f", "compose.yaml", "-f", "compose.e2e.yaml")
+    return @{ Command = $command; Files = ($base + @("-f", "compose.yaml", "-f", "compose.e2e.yaml")); BaseUrl = "http://localhost:8080" }
+}
+
+function Invoke-E2EStackUp {
+    param([hashtable]$Stack)
 
     Invoke-Step -Name "Container runtime check" -Action {
         $runtime = $null
@@ -1391,18 +1391,25 @@ function Invoke-E2ETest {
         }
         & $runtime info *>$null
         if ($LASTEXITCODE -ne 0) {
-            throw "$runtime daemon is not running. Start it before running E2E tests."
+            throw "$runtime daemon is not running. Start it before running this stage."
         }
         Write-Host "  Runtime: $runtime" -ForegroundColor DarkGray
     }
 
-    Invoke-Step -Name "Start app stack (Podman Compose)" -Action {
-        & $composeCommand @composeFiles up -d --build
+    Invoke-Step -Name "Start app stack (compose)" -Action {
+        # Podman/buildah read .containerignore; docker reads only .dockerignore. Without one, `COPY . .` of the image build pulls the
+        # host's bin/ and obj/ in over the image's own restore (NETSDK1047: no linux-x64 target in the host's project.assets.json,
+        # the first runner run of #11439), so docker gets the same exclusions from the one source file. The copy is generated and ignored by git.
+        if ($Stack.Command -eq "docker" -and -not (Test-Path -LiteralPath ".dockerignore")) {
+            Copy-Item -LiteralPath ".containerignore" -Destination ".dockerignore"
+        }
+        $files = $Stack.Files
+        & $Stack.Command @files up -d --build
         if ($LASTEXITCODE -ne 0) {
             throw "compose up failed."
         }
 
-        $healthUrl = "http://localhost:8080/health/ready"
+        $healthUrl = "$($Stack.BaseUrl)/health/ready"
         # The demo seed profile runs at boot (compose.e2e.yaml), so a cold runner needs longer than a warm laptop.
         $deadline = [datetime]::UtcNow.AddSeconds(300)
         Write-Host "  Waiting for $healthUrl ..." -ForegroundColor DarkGray
@@ -1421,10 +1428,34 @@ function Invoke-E2ETest {
         }
         Write-Host "  App ready." -ForegroundColor Green
     }
+}
+
+# The web log is written BEFORE the stack goes down: after `down` the container is gone and a stack that never came up
+# would leave an empty log exactly when it is needed.
+function Invoke-E2EStackDown {
+    param([hashtable]$Stack, [switch]$Failed)
+
+    Invoke-Step -Name "Stop app stack (compose)" -Action {
+        $files = $Stack.Files
+        if ($Failed) {
+            if (-not (Test-Path -LiteralPath "artifacts")) { New-Item -ItemType Directory -Path "artifacts" -Force | Out-Null }
+            & $Stack.Command @files logs --no-color --tail 300 web *> (Join-Path "artifacts" "e2e-web.log")
+        }
+        & $Stack.Command @files down
+    }
+}
+
+function Invoke-E2ETest {
+    param([switch]$NoBuild)
+
+    $e2eProject = Join-Path $repoRoot "tests\UI\FlowOS.UI.E2E.Tests\FlowOS.UI.E2E.Tests.csproj"
+    $stack = Get-E2EStack
 
     $testError = $null
     try {
-        $env:FLOWOS_E2E_BASE_URL = "http://localhost:8080"
+        Invoke-E2EStackUp -Stack $stack
+
+        $env:FLOWOS_E2E_BASE_URL = $stack.BaseUrl
         # The studio host of the demo seed (credentials.md: a throwaway local account written by DemoStudiosWithScheduleScenario).
         # Left alone when the caller already set them, so a developer can point the suite at another person.
         if (-not $env:FLOWOS_E2E_EMAIL) { $env:FLOWOS_E2E_EMAIL = "flow.kyiv@demo.flowos.ua" }
@@ -1452,12 +1483,34 @@ function Invoke-E2ETest {
     } catch {
         $testError = $_
     } finally {
-        Invoke-Step -Name "Stop app stack (Podman Compose)" -Action {
-            & $composeCommand @composeFiles down
-        }
+        Invoke-E2EStackDown -Stack $stack -Failed:($null -ne $testError)
     }
 
     if ($null -ne $testError) { throw $testError }
+}
+
+# #11439 — the ZAP baseline scan of the same self-contained stack. dast.ps1 is the one scanner script (the staging DAST of
+# #9892 runs it too); -Scanners zap leaves Nuclei and testssl out, and a run with no report is exit 4, which fails the step.
+function Invoke-DastScan {
+    $stack = Get-E2EStack
+    $dastScript = Join-Path $repoRoot "scripts/security/dast.ps1"
+    $outDir = Join-Path $repoRoot "artifacts/dast"
+
+    $scanError = $null
+    try {
+        Invoke-E2EStackUp -Stack $stack
+
+        Invoke-Step -Name "ZAP baseline scan" -Action {
+            & pwsh -NoProfile -File $dastScript -BaseUrl $stack.BaseUrl -Mode passive -Runtime docker -Scanners zap -OutDir $outDir
+            if ($LASTEXITCODE -ne 0) { throw "dast.ps1 exited $LASTEXITCODE (1 = a confirmed High finding, 4 = no report: a scan that produced nothing is not clean)." }
+        }
+    } catch {
+        $scanError = $_
+    } finally {
+        Invoke-E2EStackDown -Stack $stack -Failed:($null -ne $scanError)
+    }
+
+    if ($null -ne $scanError) { throw $scanError }
 }
 
 function Write-BuildStamp {
@@ -1956,6 +2009,11 @@ switch ($Stage) {
         Invoke-Restore
         Invoke-Build -NoRestore
         Invoke-E2ETest -NoBuild
+    }
+    "dast" {
+        # #11439 — the ZAP baseline scan on a runner (.github/workflows/dast.yml), against the same self-contained stack as `e2e`.
+        # The image is built by the compose bring-up, so no solution build here.
+        Invoke-DastScan
     }
     "ci" {
         if ($ChangeScope -eq "none") {
