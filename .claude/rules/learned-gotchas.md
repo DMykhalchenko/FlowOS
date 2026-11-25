@@ -53,6 +53,7 @@ dropped at the weekly review.
 - **Symptom:** `main` went red five times in 11-09…18 after PRs merged within minutes of opening.
 - **Cause / check:** CI builds with `-p:FlowOsStrictWarnings=true` (xUnit1031, CA5394, RCS1213 unused member), compiles every test project (a new dependency a hand-built DI cannot resolve), and runs the Architecture route guard over every `/account|me|admin/…` string (#11138). These are CI's runs, not the agent's (`pair-mode.md` → *Minimum before a push*). Prevent them by reading: a new handler needs `HandlerScopeAllowlist.txt` (and `KnownOrphans` without a caller); a new error code needs `DomainErrorCodes`, uk+en in `DomainErrorLocalizer` AND `DomainErrorFields`; a removed member or a changed constructor means grep `tests/` for it.
 - 2026-11-20 · Brushka, Tesseract; floor moved to CI 2026-11-25
+
 ### A scratch row inserted by SQL is picked up by workers
 - **Symptom:** a payment inserted as `RefundOwed` got an action item from `RefundOwedActionItemBackfillWorker`.
 - **Cause / check:** workers read tables, not events, and derived rows carry no foreign key back. Before: `grep -rn "BackfillWorker\|Sweeper"` for the table. After: delete the row AND query the derived tables by its id (`notifications.action_items.subject_id`, outbox, notification requests). Name it `VERIFY-…`; on staging it is forbidden (`AGENTS.md` → *Production*).
