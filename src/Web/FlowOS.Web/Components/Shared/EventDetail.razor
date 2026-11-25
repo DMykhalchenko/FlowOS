@@ -1568,7 +1568,16 @@
                     <WhoCameList Rows="@WhoCameRows" Payments="@_rosterPayments" NameOf="RosterRowName" Busy="@_conductBusy"
                                  Locked="@(_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)" Correcting="@CorrectionEditing"
                                  OnToggle="ToggleWhoCameAsync" OnAccept="AcceptWhoCameAsync" OnRemove="RemoveWalkInAfterSealAsync"
-                                 Host="@HostRow" HostName="@HostRowName" HostPresent="@HostPresentNow" HostSwitchable="@HostSwitchable" OnHostToggle="ToggleHostWord" />
+                                 Host="@HostRow" HostName="@HostRowName" HostPresent="@HostPresentNow" HostSwitchable="@HostSwitchable" OnHostToggle="ToggleHostWord"
+                                 EmptyHint="@(AddKeyShown ? Localizer["Detail.WhoCame.Empty"].Value : null)">
+                        <HeaderAction>
+                            @* D52-X38 (board AttendEmpty, Attend): «+ Без запису» stands in the header of «Хто прийшов», so it is there with an empty list too. It opens the add block under the list: the search, the phone door and the visitor. *@
+                            @if (AddKeyShown)
+                            {
+                                <button type="button" class="ev-whocame-add" disabled="@_conductBusy" aria-expanded="@(_walkInOpen ? "true" : "false")" @onclick="ToggleAddDoors">@Localizer["Detail.WhoCame.AddShort"]</button>
+                            }
+                        </HeaderAction>
+                    </WhoCameList>
                 
                     <ul class="ev-roster">
                         @foreach (var row in _roster.Rows)
@@ -1623,20 +1632,18 @@
                     {
                         <p class="ev-step-hint">@Localizer["Detail.UnlinkedTeacher", _roster.UnlinkedTeacherName]</p>
                     }
-                    @* #3932 (#3241 slice c) — adding a walk-in. BELOW the list: the host reads who was
-                       expected first and adds who wasn't second. Disclosed inline in this body, never a
-                       nested sheet — no step in this component is one (component-canon §6b, #2488/#2494). *@
+                    @* #3932 (#3241 slice c) — adding a walk-in. The add block is disclosed inline in this body, never a nested sheet — no step in this component is one
+                       (component-canon §6b, #2488/#2494). While the class is open the key that discloses it is «+ Без запису» in the header of «Хто прийшов» (D52-X38, board AttendEmpty),
+                       and nothing is drawn under the list until it is pressed; on a class that is over and being corrected the key stays «+ Додати людину» under the list, with the dock's «Додати» (board AttendSealed). *@
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Open || CorrectionEditing)
                     {
                         @* #8780 (AttendAddPractitioner) — a practitioner's class in a hall has no client list to search (D27-G1,
                            DEC-276): the only door is the phone and the code, and no guest without data. *@
-                        @if (!_roster.PractitionerClassInHall)
+                        @if (CorrectionEditing && !_roster.PractitionerClassInHall && !_walkInOpen)
                         {
-                        @if (!_walkInOpen)
-                        {
-                            <button type="button" class="ev-walkin-toggle" disabled="@_conductBusy" @onclick="OpenWalkInPicker">@(CorrectionEditing ? Localizer["Detail.Correct.AddPerson"] : Localizer["Detail.RosterAddWalkIn"])</button>
+                            <button type="button" class="ev-walkin-toggle" disabled="@_conductBusy" @onclick="OpenWalkInPicker">@Localizer["Detail.Correct.AddPerson"]</button>
                         }
-                        else
+                        @if (!_roster.PractitionerClassInHall && _walkInOpen)
                         {
                             <div class="ev-walkin" role="group" aria-label="@Localizer["Detail.RosterAddWalkIn"]">
                                 <input class="ev-walkin-field" type="search" autocomplete="off"
@@ -1672,20 +1679,22 @@
                                 <button type="button" class="ev-walkin-cancel" @onclick="CloseWalkInPicker">@Localizer["Detail.RosterWalkInCancel"]</button>
                             </div>
                         }
-                        }
-                        @* #6362 — the picker's «only people with an account» is no longer a dead end: a person
-                           without one joins through their own code and leaves with one. A class that is over takes only a person who already has an
-                           account or by phone (DEC-390 item 5 adds a student part, not a guest). *@
-                        <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenPhoneAdd(Step.Conduct))">
-                            <FlowIcon Name="phone" Size="18" /> @Localizer["Detail.PhoneAdd.Line"]
-                        </button>
-                        @* #6365 — a third door, for someone who wants neither: DEC-057's surrogate visitor, no data at all. Not for a class that is over: the
-                           visitor's subject is not a platform actor, which the correction refuses (act.walk_in_requires_platform_subject). *@
-                        @if (!_roster.PractitionerClassInHall && _roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
+                        @if (CorrectionEditing || _walkInOpen)
                         {
-                            <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenVisitorAdd(Step.Conduct))">
-                                <FlowIcon Name="person" Size="18" /> @Localizer["Detail.VisitorAdd.Line"]
+                            @* #6362 — the picker's «only people with an account» is no longer a dead end: a person
+                               without one joins through their own code and leaves with one. A class that is over takes only a person who already has an
+                               account or by phone (DEC-390 item 5 adds a student part, not a guest). *@
+                            <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenPhoneAdd(Step.Conduct))">
+                                <FlowIcon Name="phone" Size="18" /> @Localizer["Detail.PhoneAdd.Line"]
                             </button>
+                            @* #6365 — a third door, for someone who wants neither: DEC-057's surrogate visitor, no data at all. Not for a class that is over: the
+                               visitor's subject is not a platform actor, which the correction refuses (act.walk_in_requires_platform_subject). *@
+                            @if (!_roster.PractitionerClassInHall && _roster.State == FlowOS.Web.Attendance.RosterStateKind.Open)
+                            {
+                                <button type="button" class="ev-phone-line" disabled="@_conductBusy" @onclick="@(() => OpenVisitorAdd(Step.Conduct))">
+                                    <FlowIcon Name="person" Size="18" /> @Localizer["Detail.VisitorAdd.Line"]
+                                </button>
+                            }
                         }
                     }
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
@@ -5640,6 +5649,21 @@ else if (payOptions.Length == 1)
     private const int WalkInSearchDebounceMs = 250;
 
     private bool _walkInOpen;
+
+    // D52-X38 — the header key of «Хто прийшов» is drawn while the class is open; a class that is over is corrected through the dock's «Додати» and the key under the list.
+    private bool AddKeyShown => _roster?.State == FlowOS.Web.Attendance.RosterStateKind.Open && !CorrectionEditing;
+
+    private void ToggleAddDoors()
+    {
+        if (_walkInOpen)
+        {
+            CloseWalkInPicker();
+        }
+        else
+        {
+            OpenWalkInPicker();
+        }
+    }
     private string _walkInTerm = string.Empty;
     private bool _walkInSearching;
     private IReadOnlyList<FlowOS.Web.Attendance.WalkInCandidateDto> _walkInCandidates = [];

@@ -6058,7 +6058,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".wcl-row"));
         Assert.All(cut.FindAll(".wcl-row .flow-switch"), sw => Assert.True(sw.HasAttribute("disabled")));
         Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Trim() == "Remove");
-        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Add booking"));
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Walk-in"));
     }
 
     // The picker: it must not offer someone the occurrence already holds a part for. The aggregate would
@@ -6080,8 +6080,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.NextCandidates.Add(new(newcomerActorId, "Оксана Лисенко"));
 
         var cut = OpenConductSheet(id, tenantId);
-        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add booking")));
-        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Add booking")).Click());
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Walk-in")));
+        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Walk-in")).Click());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.ev-walkin-field")));
         await cut.InvokeAsync(() => cut.Find("input.ev-walkin-field").Input("лис"));
@@ -6104,7 +6104,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Theory]
     [InlineData(true, 1)]
     [InlineData(false, 2)]
-    public void ConductSheet_OffersOnlyThePhoneDoor_OnAPractitionersClassInAHall(bool practitionersClassInTheHall, int expectedDoors)
+    public async Task ConductSheet_OffersOnlyThePhoneDoor_OnAPractitionersClassInAHall(bool practitionersClassInTheHall, int expectedDoors)
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -6114,8 +6114,68 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = OpenConductSheet(id, tenantId);
 
+        // D52-X38: the doors are behind the header key «+ Без запису», not under the list; a class in a hall has the key too, and only the phone behind it.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-whocame-add")));
+        Assert.Empty(cut.FindAll(".ev-phone-line"));
+        await cut.InvokeAsync(() => cut.Find(".ev-whocame-add").Click());
         cut.WaitForAssertion(() => Assert.Equal(expectedDoors, cut.FindAll(".ev-phone-line").Count));
-        Assert.Equal(!practitionersClassInTheHall, cut.FindAll("button").Any(b => b.TextContent.Contains("Add booking")));
+        Assert.Equal(!practitionersClassInTheHall, cut.FindAll("input.ev-walkin-field").Count == 1);
+    }
+
+    // D52-X38 (board AttendEmpty): a class nobody is registered on keeps the header «Хто прийшов» with «+ Без запису» in it and one quiet line under the organizer's row; no counter «0 з 0».
+    // The key is not inside the list, and nothing of the add block is drawn until it is pressed. The first assertion is the control: the header exists, so a missing key cannot be a missing list.
+    [Fact]
+    public async Task ConductSheet_WithNobodyRegistered_KeepsTheAddKeyInTheHeader_AndTheQuietLine()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 0, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), [], []);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wcl-head")));
+        var key = Assert.Single(cut.FindAll(".wcl-head .ev-whocame-add"));
+        Assert.Equal("+ Walk-in", key.TextContent.Trim());
+        Assert.Empty(cut.FindAll(".wcl-list .ev-whocame-add"));
+        Assert.Empty(cut.FindAll(".wcl-count"));
+        Assert.Contains("Nobody signed up for this class", Assert.Single(cut.FindAll(".wcl-empty")).TextContent);
+        Assert.Empty(cut.FindAll(".ev-walkin"));
+        Assert.Empty(cut.FindAll(".ev-phone-line"));
+        Assert.Empty(cut.FindAll(".ev-walkin-toggle"));
+
+        await cut.InvokeAsync(() => cut.Find(".ev-whocame-add").Click());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-walkin")));
+        Assert.Equal(2, cut.FindAll(".ev-phone-line").Count);
+        Assert.Equal("true", cut.Find(".ev-whocame-add").GetAttribute("aria-expanded"));
+
+        await cut.InvokeAsync(() => cut.Find(".ev-whocame-add").Click());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ev-walkin")));
+        Assert.Empty(cut.FindAll(".ev-phone-line"));
+    }
+
+    // The same key with students on the list: the header carries it beside the counter, the line is gone.
+    [Fact]
+    public void ConductSheet_WithStudentsOnTheList_DrawsTheCounterAndTheAddKeyInTheHeader_AndNoQuietLine()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var seated = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, seated, "Марта Дорошенко",
+                FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present),
+        ], []);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
+        Assert.Single(cut.FindAll(".wcl-head .wcl-count"));
+        Assert.Single(cut.FindAll(".wcl-head .ev-whocame-add"));
+        Assert.Empty(cut.FindAll(".wcl-empty"));
     }
 
     // #6365 — from the start the visitor is a walk-in via AddAnonymousVisitorWalkInAsync (conduct-authority
@@ -6136,9 +6196,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         };
         Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => pay);
 
-        // Both doors sit below the roster's own picker regardless of whether it is open (#6362/#6365) —
+        // Both doors open behind the header key «+ Без запису» (D52-X38), under the list (#6362/#6365) —
         // the phone line renders first, this one second.
         var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ev-whocame-add")));
+        await cut.InvokeAsync(() => cut.Find(".ev-whocame-add").Click());
         cut.WaitForAssertion(() => Assert.True(cut.FindAll(".ev-phone-line").Count >= 2));
         await cut.InvokeAsync(() => cut.FindAll(".ev-phone-line")[1].Click());
 
@@ -6806,8 +6868,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Run the class"));
         await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Run the class").OnClick.InvokeAsync());
 
-        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add booking")));
-        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Add booking")).Click());
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Walk-in")));
+        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Walk-in")).Click());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.ev-walkin-field")));
         await cut.InvokeAsync(() => cut.Find("input.ev-walkin-field").Input("лис"));
 
@@ -6826,8 +6888,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), [], []);
 
         var cut = OpenConductSheet(id, tenantId);
-        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Add booking")));
-        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Add booking")).Click());
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Walk-in")));
+        await cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Contains("Walk-in")).Click());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input.ev-walkin-field")));
 
         await cut.InvokeAsync(() => cut.Find("input.ev-walkin-field").Input("л"));
