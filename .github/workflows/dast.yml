@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#11439 — the ZAP baseline scan on a runner, against a SELF-CONTAINED stack: compose.yaml plus compose.e2e.yaml (the
+# demo seed profile) brought up on the runner itself, the same stack `e2e.yml` uses. No staging, no secret, no Cloudflare
+# Access: a run touches nothing outside its own VM. The staging DAST of #9892 stays with the daemon; this one needs nothing
+# provisioned. The scanner is the same `scripts/security/dast.ps1` (pinned ZAP image, the same exclusions, the same
+# verdict: a confirmed High — risk High and confidence High or Confirmed — fails the run), run with `-Scanners zap`.
+#
+# Not a gate and not a required check: nothing waits for it and nothing merges on it. A run that produced no ZAP report is
+# exit 4 and RED, never green; the summary is uploaded `if: always()`. Like e2e.yml this file declares no scan flags:
+# `./dev.ps1 dast` is the one entry point.
+#
+# Cost: one Ubicloud runner for an unmeasured time (image build + demo seed + a 5-minute baseline); the first
+# `workflow_dispatch` run is the measurement and the timeout is a ceiling on money. It runs weekly until that number is
+# known: the owner may tighten it.
+name: dast
+
+"on":
+  schedule:
+    # Sunday 05:30 UTC — after the e2e run (03:30), off the hours the daily PR traffic uses the same runners.
+    - cron: "30 5 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: dast-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  dast:
+    runs-on: ubicloud-standard-4-ubuntu-2404
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          fetch-depth: 1
+
+      - name: dev.ps1 dast
+        shell: pwsh
+        run: ./dev.ps1 dast
+
+      - name: Upload CI summary
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: ci-summary
+          path: artifacts/ci-summary.json
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
+
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: zap-report
+          path: |
+            artifacts/dast/zap.json
+            artifacts/dast/dast-summary.txt
+            artifacts/e2e-web.log
+          if-no-files-found: ignore
+          retention-days: 14

@@ -62,11 +62,6 @@ jobs:
           FLOWOS_E2E_TRACE_DIR: ${{ github.workspace }}/artifacts/e2e-traces
         run: ./dev.ps1 e2e -Configuration Release
 
-      - name: Stack logs
-        if: failure()
-        shell: bash
-        run: docker compose -f compose.yaml -f compose.e2e.yaml logs --no-color --tail 300 web > artifacts/e2e-web.log || true
-
       - name: Upload CI summary
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
