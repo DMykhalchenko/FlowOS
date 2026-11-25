@@ -724,25 +724,10 @@ else
         _ => ResolvedCredential(row),
     };
 
-    private string MapError(string? errorCode) => errorCode switch
-    {
-        // #4337 — the client's own Pro refusal. Reachable only if the entitlement changed between the render
-        // and the click (or if a caller reached the client past this body), so it is an honest inline error
-        // rather than a state the UI is expected to show.
-        "platform.pro_required" => Shared["PaymentsSettings.ErrProRequired"],
-        "payment.provider_already_connected" => Shared["PaymentsSettings.ErrAlreadyConnected"],
-        "payment.provider_not_connected" => Shared["PaymentsSettings.ErrNotConnected"],
-        "payment.credential_required" => Shared["PaymentsSettings.ErrCredentialRequired"],
-        "payment.liqpay_credential_invalid" => Shared["PaymentsSettings.ErrLiqPayCredentialInvalid"],
-        "payment.monobank_terminal_credential_invalid" => Shared["PaymentsSettings.ErrMonobankTerminalCredentialInvalid"],
-        "payment.monobank_terminal_token_rejected" => Shared["PaymentsSettings.ErrMonobankTerminalTokenRejected"],
-        "payment.monobank_terminal_verification_unavailable" => Shared["PaymentsSettings.ErrMonobankTerminalVerificationUnavailable"],
-        "payment.monobank_terminal_none_registered" => Shared["PaymentsSettings.ErrMonobankTerminalNoneRegistered"],
-        "payment.monobank_terminal_multiple_registered" => Shared["PaymentsSettings.ErrMonobankTerminalMultipleRegistered"],
-        "payment.payout_destination_invalid" => Shared["PaymentsSettings.ErrPayoutInvalid"],
-        "payment.provider_disconnect_blocked_pending_payments" => Shared["PaymentsSettings.ErrPendingPayments"],
-        _ => Shared["PaymentsSettings.ErrGeneric"],
-    };
+    // #11443 — #4337's Pro refusal and the rest of the codes this body can provoke are rows of OperatorErrorKeys.PaymentsSettings.
+    private string MapError(string? errorCode) =>
+        Shared[FlowOS.Web.Errors.OperatorErrorKeys.KeyFor(FlowOS.Web.Errors.OperatorErrorKeys.PaymentsSettings, errorCode)
+            ?? FlowOS.Web.Errors.OperatorErrorKeys.PaymentsGeneric];
 
     private sealed class RowState
     {

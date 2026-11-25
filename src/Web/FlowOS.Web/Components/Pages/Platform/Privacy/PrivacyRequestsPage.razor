@@ -588,18 +588,10 @@
         }
     }
 
-    private string MapError(string? errorCode) => errorCode switch
-    {
-        "platform.audit_reason_required" => Localizer["PrivacyQueue.ErrReasonRequired"],
-        "privacy.steps_incomplete" => Localizer["PrivacyQueue.ErrStepsIncomplete"],
-        "privacy.step_already_done" => Localizer["PrivacyQueue.ErrAlreadyResolved"],
-        "privacy.step_count_invalid" or "privacy.step_count_regressed" => Localizer["PrivacyQueue.ErrStepCount"],
-        "privacy.rejection_reason_required" => Localizer["PrivacyQueue.ErrReasonRequired"],
-        "privacy.export_artifact_required" => Localizer["PrivacyQueue.ErrArtifactRequired"],
-        "privacy.request_already_resolved" => Localizer["PrivacyQueue.ErrAlreadyResolved"],
-        "privacy.request_not_found" => Localizer["PrivacyQueue.ErrNotFound"],
-        _ => Shared["Common.UnexpectedError"],
-    };
+    private string MapError(string? errorCode) =>
+        FlowOS.Web.Errors.OperatorErrorKeys.KeyFor(FlowOS.Web.Errors.OperatorErrorKeys.PrivacyRequest, errorCode) is { } key
+            ? Localizer[key]
+            : Shared[FlowOS.Web.Errors.OperatorErrorKeys.UnexpectedError];
 
     private static bool IsCompleted(PrivacyRequestQueueItem row) => row.Status == nameof(PrivacyRequestStatus.Completed);
 
