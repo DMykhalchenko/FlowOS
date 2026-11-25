@@ -1,4 +1,3 @@
-using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.ContentHub.Application.Queries;
@@ -39,8 +38,7 @@ public sealed class PublicContentClientTests
         profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Wood));
         profile.Activate();
 
-        var founderPage = new ContentPageListItemDto(
-            Guid.NewGuid(), "pro-zasnovnytsyu", "Про засновницю", "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+        var founderPage = PlatformPage("pro-zasnovnytsyu", "Про засновницю");
 
         using var harness = Build(tenant, roster: [instructor], profiles: Map(actor, profile), platformPages: [founderPage]);
 
@@ -68,8 +66,7 @@ public sealed class PublicContentClientTests
             [ContentBlock.CreateRichText(0, new RichTextPayload("Текст"))], DateTimeOffset.UtcNow);
         tenantPage.Publish(DateTimeOffset.UtcNow);
 
-        var founderPage = new ContentPageListItemDto(
-            Guid.NewGuid(), "pro-zasnovnytsyu", "Про засновницю", "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+        var founderPage = PlatformPage("pro-zasnovnytsyu", "Про засновницю");
 
         using var harness = Build(
             tenant, tenantPages: [tenantPage], roster: [instructor], profiles: Map(actor, profile), platformPages: [founderPage]);
@@ -79,6 +76,88 @@ public sealed class PublicContentClientTests
         Assert.Equal(2, links.Count);
         Assert.Equal($"/pages/{TenantSlug}/about", links[0].Href);
         Assert.Equal($"/p/{profile.Slug.Value}/pages/pro-zasnovnytsyu", links[1].Href);
+    }
+
+    // D52-X36 — the row of a page carries the first line of its text: the first paragraph, without markup, cut by the server.
+    private static ContentPage PublishedTenantPage(Tenant tenant, string slug, string title, params ContentBlock[] blocks)
+    {
+        var page = ContentPage.Create(tenant.Id, Slug.Create(slug), title, blocks, DateTimeOffset.UtcNow);
+        page.Publish(DateTimeOffset.UtcNow);
+        return page;
+    }
+
+    [Fact]
+    public async Task TheExcerpt_IsTheFirstParagraphOfText_WithoutMarkup_NotTheHeadingAndNotTheNextParagraph()
+    {
+        var tenant = ActiveTenant();
+        var page = PublishedTenantPage(tenant, "yak-pidhotuvatysia", "Як підготуватися",
+            ContentBlock.CreateRichText(0, new RichTextPayload("## Перший\n\n**Що взяти**, як [дістатися](https://example.com) і що буде на занятті.\n\nДругий абзац сюди не потрапляє.")));
+
+        using var harness = Build(tenant, tenantPages: [page]);
+        var link = Assert.Single(await harness.Client.ListPublishedPagesAsync(TenantSlug, CancellationToken.None));
+
+        Assert.Equal("Що взяти, як дістатися і що буде на занятті.", link.Excerpt);
+    }
+
+    [Fact]
+    public async Task TheExcerpt_SkipsAParagraphWithNoText_AndStripsTheMarkupOfTheNext()
+    {
+        var tenant = ActiveTenant();
+        var page = PublishedTenantPage(tenant, "pravyla", "Правила",
+            ContentBlock.CreateRichText(0, new RichTextPayload("![фото](https://example.com/a.jpg)\n\n**Запізнення**, скасування і [що робимо](https://example.com) під час тривоги.")));
+
+        using var harness = Build(tenant, tenantPages: [page]);
+        var link = Assert.Single(await harness.Client.ListPublishedPagesAsync(TenantSlug, CancellationToken.None));
+
+        Assert.Equal("Запізнення, скасування і що робимо під час тривоги.", link.Excerpt);
+    }
+
+    [Fact]
+    public async Task TheExcerpt_IsCutNearAHundredCharacters_AndClosedWithAnEllipsis()
+    {
+        var tenant = ActiveTenant();
+        var page = PublishedTenantPage(tenant, "dovha", "Довга",
+            ContentBlock.CreateRichText(0, new RichTextPayload(string.Join(' ', Enumerable.Repeat("слово", 60)))));
+
+        using var harness = Build(tenant, tenantPages: [page]);
+        var excerpt = Assert.Single(await harness.Client.ListPublishedPagesAsync(TenantSlug, CancellationToken.None)).Excerpt;
+
+        Assert.NotNull(excerpt);
+        Assert.EndsWith("…", excerpt, StringComparison.Ordinal);
+        Assert.InRange(excerpt!.Length, 80, 101);
+    }
+
+    [Fact]
+    public async Task APageWithNoText_StillAppears_WithoutAnExcerpt()
+    {
+        var tenant = ActiveTenant();
+        var withText = PublishedTenantPage(tenant, "z-tekstom", "З текстом", ContentBlock.CreateRichText(0, new RichTextPayload("Є текст.")));
+        var noText = PublishedTenantPage(tenant, "bez-tekstu", "Без тексту",
+            ContentBlock.CreateCta(0, CtaPayload.AddressingFact("Зателефонувати", TenantFact.Telephone)));
+
+        using var harness = Build(tenant, tenantPages: [withText, noText]);
+        var links = await harness.Client.ListPublishedPagesAsync(TenantSlug, CancellationToken.None);
+
+        Assert.Equal(["Є текст.", null], links.Select(l => l.Excerpt));
+        Assert.Equal(["З текстом", "Без тексту"], links.Select(l => l.Title));
+    }
+
+    [Fact]
+    public async Task AnInstructorPage_CarriesItsExcerptToo()
+    {
+        var tenant = ActiveTenant();
+        var instructor = StudioInstructor.Create(tenant.Id, "Маргарита");
+        var actor = new PlatformActorId(Guid.NewGuid());
+        instructor.LinkActor(actor);
+        var profile = PractitionerProfile.Create(actor, "Тестова Практикиня");
+        profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Wood));
+        profile.Activate();
+
+        using var harness = Build(tenant, roster: [instructor], profiles: Map(actor, profile),
+            platformPages: [PlatformPage("pro-mene", "Про мене", "Практика, яка *повертає* дихання.")]);
+        var link = Assert.Single(await harness.Client.ListPublishedPagesAsync(TenantSlug, CancellationToken.None));
+
+        Assert.Equal("Практика, яка повертає дихання.", link.Excerpt);
     }
 
     // #9975, DEC-139 — a teacher hidden everywhere (an account lock) contributes no content page to a studio's public page; another teacher of the same studio still does (the control), and a projection that is not
@@ -106,8 +185,7 @@ public sealed class PublicContentClientTests
             [hiddenActor.Value] = Active(hiddenActor, "Ірина Коваль"),
             [shownActor.Value] = Active(shownActor, "Тестова Практикиня"),
         };
-        var moment = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        var page = new ContentPageListItemDto(Guid.NewGuid(), "pro-mene", "Про мене", "Published", moment, moment);
+        var page = PlatformPage("pro-mene", "Про мене");
 
         using var oneHidden = Build(tenant, roster: [hiddenInstructor, shownInstructor], profiles: profiles, platformPages: [page],
             hidden: new HiddenPractitioners(new FlowOS.BuildingBlocks.Application.Platform.HiddenActorSet(true, [hiddenActor])));
@@ -140,8 +218,7 @@ public sealed class PublicContentClientTests
 
         var unlinkedInstructor = StudioInstructor.Create(tenant.Id, "Олена");
 
-        var founderPage = new ContentPageListItemDto(
-            Guid.NewGuid(), "pro-zasnovnytsyu", "Про засновницю", "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+        var founderPage = PlatformPage("pro-zasnovnytsyu", "Про засновницю");
 
         using var harness = Build(
             tenant, roster: [draftInstructor, unlinkedInstructor], profiles: Map(draftActor, draftProfile),
@@ -247,10 +324,20 @@ public sealed class PublicContentClientTests
         IReadOnlyList<ContentPage>? tenantPages = null,
         IReadOnlyList<StudioInstructor>? roster = null,
         IReadOnlyDictionary<Guid, PractitionerProfile>? profiles = null,
-        IReadOnlyList<ContentPageListItemDto>? platformPages = null,
+        IReadOnlyList<PlatformContentPage>? platformPages = null,
         IReadOnlyDictionary<string, ContentPage>? publishedPagesBySlug = null,
         FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors? hidden = null)
         => new(tenant, tenantPages, roster, profiles, platformPages, publishedPagesBySlug, hidden);
+
+    // A Published actor page with the given text in its one rich-text block (a page cannot be published without a block).
+    private static PlatformContentPage PlatformPage(string slug, string title, string text = "Текст")
+    {
+        var moment = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var page = PlatformContentPage.Create(new PlatformActorId(Guid.NewGuid()), Slug.Create(slug), title, moment);
+        page.UpdateContent(title, [ContentBlock.CreateRichText(0, new RichTextPayload(text))], null, moment);
+        page.Publish(moment);
+        return page;
+    }
 
     // Same pattern StudioPublicHomeClientTests uses: real ServiceProvider, substituted repositories,
     // the client resolved from a child scope (ADR-0014) exactly as it resolves in production.
@@ -265,7 +352,7 @@ public sealed class PublicContentClientTests
             IReadOnlyList<ContentPage>? tenantPages,
             IReadOnlyList<StudioInstructor>? roster,
             IReadOnlyDictionary<Guid, PractitionerProfile>? profiles,
-            IReadOnlyList<ContentPageListItemDto>? platformPages,
+            IReadOnlyList<PlatformContentPage>? platformPages,
             IReadOnlyDictionary<string, ContentPage>? publishedPagesBySlug = null,
             FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors? hidden = null)
         {
@@ -274,9 +361,8 @@ public sealed class PublicContentClientTests
                 .Returns(call => Task.FromResult((string)call[0] == tenant.Slug ? tenant : null));
 
             var contentPages = Substitute.For<IContentPageRepository>();
-            contentPages.GetPagedAsync(
-                    Arg.Any<TenantId>(), Arg.Any<ContentPageStatus?>(), Arg.Any<PageRequest>(), Arg.Any<CancellationToken>())
-                .Returns(Task.FromResult(((IReadOnlyList<ContentPage>)(tenantPages ?? []), (tenantPages ?? []).Count)));
+            contentPages.GetPublishedWithBlocksAsync(Arg.Any<TenantId>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+                .Returns(call => Task.FromResult<IReadOnlyList<ContentPage>>((tenantPages ?? []).Take((int)call[1]).ToList()));
             contentPages.FindBySlugAsync(Arg.Any<TenantId>(), Arg.Any<Slug>(), Arg.Any<CancellationToken>())
                 .Returns(call => Task.FromResult(
                     publishedPagesBySlug is not null
@@ -298,10 +384,8 @@ public sealed class PublicContentClientTests
                 });
 
             var platformContentPages = Substitute.For<IPlatformContentPageRepository>();
-            platformContentPages.GetPagedAsync(
-                    Arg.Any<PlatformActorId>(), Arg.Any<ContentPageStatus?>(), Arg.Any<PageRequest>(), Arg.Any<CancellationToken>())
-                .Returns(call => Task.FromResult(PagedResult<ContentPageListItemDto>.From(
-                    platformPages ?? [], (platformPages ?? []).Count, (PageRequest)call[2])));
+            platformContentPages.GetPublishedWithBlocksAsync(Arg.Any<PlatformActorId>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+                .Returns(call => Task.FromResult<IReadOnlyList<PlatformContentPage>>((platformPages ?? []).Take((int)call[1]).ToList()));
 
             var services = new ServiceCollection();
 
@@ -311,9 +395,7 @@ public sealed class PublicContentClientTests
             services.AddScoped(_ => instructors);
             services.AddScoped(_ => practitionerProfiles);
             services.AddScoped(_ => platformContentPages);
-            services.AddScoped<GetTenantContentPagesQueryHandler>();
             services.AddScoped<GetStudioInstructorsHandler>();
-            services.AddScoped<GetPlatformContentPagesQueryHandler>();
             services.AddScoped<GetPublishedPageBySlugQueryHandler>();
 
             _provider = services.BuildServiceProvider();

@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Owner 19.11, D52-X36 — the «Сторінки» sheet over the phone front door (board SpacePages). Sizes are the board's own: a row 68px,
+   the title 16, the first line of the text 13 in the muted ink, the chevron 18. The frame is StudioSheetFrame's. */
+
+.stp-list {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line-soft);
+}
+
+.stp-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 68px;
+    padding: 8px 0;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--sumi);
+    text-decoration: none;
+}
+
+.stp-what {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.stp-title,
+.stp-excerpt {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.stp-title {
+    font-size: 16px;
+}
+
+.stp-excerpt {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.stp-chev {
+    font-size: 18px;
+    color: var(--sumi-2);
+}
+
+.stp-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}

@@ -94,4 +94,49 @@ public sealed class ContentPageBlocksIncludeTests(SharedPostgresContainer postgr
             Assert.Single(loaded!.Blocks);
         }
     }
+
+    // D52-X36 — the list of a space's pages reads the first line of each page's text, so the one query that serves it must bring the
+    // blocks along (a plain list query does not). It is also Published-only, newest first, and bounded.
+    [Fact]
+    public async Task GetPublishedWithBlocksAsync_OnAFreshDbContext_LoadsTheBlocks_PublishedOnly_NewestFirst_AndBounded()
+    {
+        await using (var ctx = new ContentHubDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var tenantId = TenantId.New();
+        var older = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        await using (var ctx = new ContentHubDbContext(Options()))
+        {
+            var repo = new ContentPageRepository(ctx);
+
+            var oldPage = ContentPage.Create(tenantId, Slug.Create("starsha"), "Старша",
+                [ContentBlock.CreateRichText(0, new RichTextPayload("Перший абзац старшої.\n\nДругий."))], older);
+            oldPage.Publish(older);
+
+            var newPage = ContentPage.Create(tenantId, Slug.Create("novisha"), "Новіша",
+                [ContentBlock.CreateRichText(0, new RichTextPayload("**Новіша** сторінка."))], older.AddDays(1));
+            newPage.Publish(older.AddDays(1));
+
+            var draft = ContentPage.Create(tenantId, Slug.Create("chernetka"), "Чернетка",
+                [ContentBlock.CreateRichText(0, new RichTextPayload("Не для публіки."))], older.AddDays(2));
+
+            foreach (var page in new[] { oldPage, newPage, draft }) await repo.AddAsync(page, CancellationToken.None);
+            await repo.SaveChangesAsync(CancellationToken.None);
+        }
+
+        await using (var ctx = new ContentHubDbContext(Options()))
+        {
+            var repo = new ContentPageRepository(ctx);
+
+            var all = await repo.GetPublishedWithBlocksAsync(tenantId, 10, CancellationToken.None);
+            Assert.Equal(["Новіша", "Старша"], all.Select(p => p.Title));
+            Assert.Equal(["Новіша сторінка.", "Перший абзац старшої."], all.Select(p => p.ListExcerpt));
+
+            var one = await repo.GetPublishedWithBlocksAsync(tenantId, 1, CancellationToken.None);
+            Assert.Equal("Новіша", Assert.Single(one).Title);
+
+            Assert.Empty(await repo.GetPublishedWithBlocksAsync(TenantId.New(), 10, CancellationToken.None));
+        }
+    }
 }

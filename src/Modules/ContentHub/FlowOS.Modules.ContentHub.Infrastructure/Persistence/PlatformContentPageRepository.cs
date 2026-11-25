@@ -61,6 +61,15 @@ public sealed class PlatformContentPageRepository : IPlatformContentPageReposito
         return PagedResult<ContentPageListItemDto>.From(dtos, total, page);
     }
 
+    public async Task<IReadOnlyList<PlatformContentPage>> GetPublishedWithBlocksAsync(PlatformActorId actorId, int take, CancellationToken ct)
+        => await _db.PlatformContentPages
+            .Include(p => p.Blocks)
+            .Where(p => p.ActorId == actorId && p.Status == ContentPageStatus.Published)
+            .OrderByDescending(p => p.UpdatedAt)
+            .Take(take)
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+
     public Task AddAsync(PlatformContentPage page, CancellationToken ct)
     {
         _db.PlatformContentPages.Add(page);

@@ -95,4 +95,48 @@ public sealed class PlatformContentPageBlocksIncludeTests(SharedPostgresContaine
             Assert.Single(loaded!.Blocks);
         }
     }
+
+    // D52-X36 — the twin of the tenant test: the actor's pages with their blocks, Published only, newest first, bounded.
+    [Fact]
+    public async Task GetPublishedWithBlocksAsync_OnAFreshDbContext_LoadsTheBlocks_PublishedOnly_NewestFirst_AndBounded()
+    {
+        await using (var ctx = new ContentHubPlatformDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var actorId = PlatformActorId.New();
+        var older = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        await using (var ctx = new ContentHubPlatformDbContext(Options()))
+        {
+            var repo = new PlatformContentPageRepository(ctx);
+
+            var oldPage = PlatformContentPage.Create(actorId, Slug.Create("starsha"), "Старша", older);
+            oldPage.UpdateContent("Старша", [ContentBlock.CreateRichText(0, new RichTextPayload("Перший абзац старшої.\n\nДругий."))], SeoMetadata.Empty, older);
+            oldPage.Publish(older);
+
+            var newPage = PlatformContentPage.Create(actorId, Slug.Create("novisha"), "Новіша", older.AddDays(1));
+            newPage.UpdateContent("Новіша", [ContentBlock.CreateRichText(0, new RichTextPayload("**Новіша** сторінка."))], SeoMetadata.Empty, older.AddDays(1));
+            newPage.Publish(older.AddDays(1));
+
+            var draft = PlatformContentPage.Create(actorId, Slug.Create("chernetka"), "Чернетка", older.AddDays(2));
+            draft.UpdateContent("Чернетка", [ContentBlock.CreateRichText(0, new RichTextPayload("Не для публіки."))], SeoMetadata.Empty, older.AddDays(2));
+
+            foreach (var page in new[] { oldPage, newPage, draft }) await repo.AddAsync(page, CancellationToken.None);
+            await repo.SaveChangesAsync(CancellationToken.None);
+        }
+
+        await using (var ctx = new ContentHubPlatformDbContext(Options()))
+        {
+            var repo = new PlatformContentPageRepository(ctx);
+
+            var all = await repo.GetPublishedWithBlocksAsync(actorId, 10, CancellationToken.None);
+            Assert.Equal(["Новіша", "Старша"], all.Select(p => p.Title));
+            Assert.Equal(["Новіша сторінка.", "Перший абзац старшої."], all.Select(p => p.ListExcerpt));
+
+            var one = await repo.GetPublishedWithBlocksAsync(actorId, 1, CancellationToken.None);
+            Assert.Equal("Новіша", Assert.Single(one).Title);
+
+            Assert.Empty(await repo.GetPublishedWithBlocksAsync(PlatformActorId.New(), 10, CancellationToken.None));
+        }
+    }
 }

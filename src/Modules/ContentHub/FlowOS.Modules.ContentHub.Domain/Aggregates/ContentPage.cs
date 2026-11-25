@@ -24,6 +24,11 @@ public sealed class ContentPage : ITenantOwned, IHasDomainEvents
 
     public EffectiveSeo EffectiveSeo => Seo.Effective(Title, _blocks.FirstRichTextMarkdown(), _blocks.FirstImageMediaRef());
 
+    /// <summary>D52-X36 — the line under the page's title in a space's «Сторінки» list: the first paragraph of the first rich-text block, without markup, about a hundred characters; null when the page has no text. It reads <see cref="Blocks"/>, so it is only as good as what was loaded with the page.</summary>
+    public string? ListExcerpt => MarkdownExcerpt.FirstParagraphOf(_blocks.FirstRichTextMarkdown(), ListExcerptMaxLength);
+
+    public const int ListExcerptMaxLength = 100;
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 
