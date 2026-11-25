@@ -18,7 +18,13 @@ public sealed class AccessibilityTests : IClassFixture<PlaywrightFixture>
     [InlineData("/account/register", Theme.Dark)]
     public async Task PublicPage_HasNo_WcagCriticalOrSeriousViolations(string path, Theme theme)
     {
-        await using var context = await _pw.Chromium.NewContextAsync(BrowserProfiles.ForProfile(BrowserProfile.Desktop, theme));
+        // #11476 — `/` brings its copy in with an entrance animation (.lp-reveal, 0.8s after up to 0.38s) and a scroll reveal
+        // (.lp-scroll, opacity 0 → 1 over 0.7s), both only under prefers-reduced-motion: no-preference. axe measured
+        // whatever frame it landed on, so the same commit reported 0 to 65 contrast nodes. Reduced motion draws the
+        // settled colours at once: the contrast a reader gets once the text has arrived, which is what WCAG asks about.
+        var options = BrowserProfiles.ForProfile(BrowserProfile.Desktop, theme);
+        options.ReducedMotion = ReducedMotion.Reduce;
+        await using var context = await _pw.Chromium.NewContextAsync(options);
         // #3438 — ColorScheme alone never reaches a public page's real dark theme (.lp-root reads an
         // explicit cookie/localStorage choice, not prefers-color-scheme); without this, every
         // "Theme.Dark" public-page case above photographed the light theme twice.
