@@ -1397,6 +1397,12 @@ function Invoke-E2EStackUp {
     }
 
     Invoke-Step -Name "Start app stack (compose)" -Action {
+        # Podman/buildah read .containerignore; docker reads only .dockerignore. Without one, `COPY . .` of the image build pulls the
+        # host's bin/ and obj/ in over the image's own restore (NETSDK1047: no linux-x64 target in the host's project.assets.json,
+        # the first runner run of #11439), so docker gets the same exclusions from the one source file. The copy is generated and ignored by git.
+        if ($Stack.Command -eq "docker" -and -not (Test-Path -LiteralPath ".dockerignore")) {
+            Copy-Item -LiteralPath ".containerignore" -Destination ".dockerignore"
+        }
         $files = $Stack.Files
         & $Stack.Command @files up -d --build
         if ($LASTEXITCODE -ne 0) {
