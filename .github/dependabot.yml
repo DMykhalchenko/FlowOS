@@ -23,3 +23,19 @@ updates:
       - "dependencies"
     commit-message:
       prefix: "chore(deps)"
+
+  # GitHub Actions version updates (2026-11-25). Without this entry the pinned actions stayed on Node 20 releases
+  # until every run warned «Node.js 20 is deprecated». One grouped PR a month keeps the SHA pins current.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      actions:
+        patterns:
+          - "*"
+    labels:
+      - "type:chore"
+      - "dependencies"
+    commit-message:
+      prefix: "ci"
