@@ -2,6 +2,7 @@
 @page "/account/complete-phone-signup-form"
 @layout AccountLayout
 @attribute [AllowAnonymous]
+@using FlowOS.Web.Account
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
@@ -126,23 +127,5 @@
         }
     }
 
-    private string? ErrorMessage => ErrorCode switch
-    {
-        "phone_number_required" => Localizer["CompletePhoneSignup.Error.PhoneRequired"].Value,
-        "phone_number_invalid"  => Localizer["CompletePhoneSignup.Error.InvalidPhone"],
-        "otp_unavailable"       => Localizer["CompletePhoneSignup.Error.OtpChannelUnavailable"],
-        "otp_send_failed"       => Localizer["CompletePhoneSignup.Error.OtpSendFailed"],
-        "otp_code_required"     => Localizer["CompletePhoneSignup.Error.OtpCodeRequired"],
-        "otp_incorrect"         => Localizer["CompletePhoneSignup.Error.OtpIncorrect"],
-        "otp_expired"           => Localizer["CompletePhoneSignup.Error.OtpExpired"],
-        "otp_already_used"      => Localizer["CompletePhoneSignup.Error.OtpAlreadyUsed"],
-        "otp_attempts_exceeded" => Localizer["CompletePhoneSignup.Error.OtpAttemptsExceeded"],
-        "otp_not_found"         => Localizer["CompletePhoneSignup.Error.OtpNotFound"],
-        "create_failed"         => Localizer["CompletePhoneSignup.Error.CreateFailed"],
-        // #5205 — the name is required here because it is the account's real name from this point on,
-        // and the alternative this replaced was naming the person after their email address.
-        "display_name_required" => Localizer["CompletePhoneSignup.Error.NameRequired"],
-        "display_name_too_long" => Localizer["CompletePhoneSignup.Error.NameTooLong"],
-        _ => null
-    };
+    private string? ErrorMessage => AccountErrorKeys.KeyFor(AccountErrorKeys.CompletePhoneSignup, ErrorCode) is { } key ? Localizer[key].Value : null;
 }
