@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* #8390 — the «Абонементи» sheet over the phone front door (board SpacePlans). Sizes are the board's own: a row 60px, name
+/* #8390 — the rows of the «Абонементи» sheet over the phone front door (board SpacePlans) and of the 1440 tab (DeskSpacePublicPlans). Sizes are the board's own: a row 60px, name
    15/600, the terms 10/700 uppercase in the take ink, the price a 36px tinted pill, the trial row 52px. Colours are the
    sheet family of the theme, as in the schedule sheet. The frame is StudioSheetFrame's. */
 
@@ -90,4 +90,17 @@
 .spl-trial-value {
     font-weight: 700;
     color: var(--take-ink);
+}
+
+/* DeskSpacePublicPlans — the tab's rows: 62px, the name at 16, the trial row 54px. */
+.spl-list--desk .spl-row {
+    min-height: 62px;
+}
+
+.spl-list--desk .spl-name {
+    font-size: 16px;
+}
+
+.spl-trial--desk {
+    min-height: 54px;
 }
