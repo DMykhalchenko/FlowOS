@@ -458,7 +458,9 @@ as one that is green and wrong.
   skips what it cannot run), so a run that measured nothing is red, never green. Measured 2026-11-25 (run 45618199183): 16 min 33 s
   wall, 664 s of tests, 68 executed. The runner installs Chromium AND WebKit, because the IPhone and IPad profiles launch WebKit
   (#11461). A hung test is killed after 5 min by `--blame-hang-timeout` and named (#11453, #11458). A demo-seed scenario that
-  failed at boot is named in `artifacts/e2e-results/seed-failures.txt`, and the whole web log is kept (#11470). The result
+  failed at boot is named in `artifacts/e2e-results/seed-failures.txt`, and the whole web log is kept (#11470). The stack runs the release flags staging runs (`appsettings.Staging.json` → a compose override under `.tmp/`,
+  #11452), because the boards, the help articles and the tests describe staging; a flag that is off in staging is off here too.
+  The result
   reaches the `ci` topic as `ci.scheduled_result` (the ci-summary ingest), and the triage of its failures lives on #11452. The
   schedule is the owner's to tighten. The staging run below stays the one that needs the credentials.
 - **Environment**: staging (`E2E:BaseUrl`), executed via SSH (`E2E:SshHost`) on a host with the
