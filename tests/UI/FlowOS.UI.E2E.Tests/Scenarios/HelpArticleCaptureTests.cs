@@ -286,7 +286,10 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
             }
 
             await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-            await page.WaitForTimeoutAsync(1_000);
+            // #11452 — a local pause, not page.WaitForTimeoutAsync: that one is a call to the Playwright driver, and on the runner
+            // it never answered (hang dump of run 45690306629: this method awaiting Connection.InnerSendMessageToServerAsync at
+            // this line). The test then never ended, and every e2e run was killed by blame-hang 5 minutes after the last result.
+            await Task.Delay(1_000);
         }
 
         return null;
