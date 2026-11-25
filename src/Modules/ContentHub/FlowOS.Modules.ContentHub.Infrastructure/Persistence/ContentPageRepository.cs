@@ -44,6 +44,15 @@ public sealed class ContentPageRepository : IContentPageRepository
         return (items, total);
     }
 
+    public async Task<IReadOnlyList<ContentPage>> GetPublishedWithBlocksAsync(TenantId tenantId, int take, CancellationToken cancellationToken)
+        => await _db.ContentPages
+            .Include(p => p.Blocks)
+            .Where(p => p.TenantId == tenantId && p.Status == ContentPageStatus.Published)
+            .OrderByDescending(p => p.UpdatedAt)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<ContentPage>> GetAllByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
         => await _db.ContentPages
             .Where(p => p.TenantId == tenantId)

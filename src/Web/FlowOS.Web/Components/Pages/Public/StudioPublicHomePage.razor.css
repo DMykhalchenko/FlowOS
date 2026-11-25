@@ -229,8 +229,25 @@ a.sh-teacher:focus-visible {
     text-decoration: none;
 }
 
-.sh-page-title {
+.sh-page-what {
     flex: 1 1 auto;
+    min-width: 0;
+}
+
+.sh-page-title {
+    display: block;
+}
+
+/* D52-X36 (board DeskSpacePublicPages) — the first line of the page's text, muted, one line. The server cuts it to about a hundred
+   characters; the ellipsis here is for a column narrower than that. */
+.sh-page-excerpt {
+    display: block;
+    margin-top: 2px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 0.8125rem;
+    color: var(--sumi-2);
 }
 
 .sh-page-chevron {

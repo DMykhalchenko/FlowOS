@@ -372,6 +372,10 @@ else
         {
             <StudioTeachersSheet Home="_home" Slug="@Slug" Open="@(Sheet == TeachersSheet)" All="@(All == "1")" />
         }
+        @if (_pages.Count > 0)
+        {
+            <StudioPagesSheet Home="_home" Slug="@Slug" Pages="_pages" Open="@(Sheet == PagesSheet)" />
+        }
     </div>
 
     @* #7415 — outside `.sh-shell` on purpose: the phone shell is hidden from 48rem, and the request sheet is also the desktop's centred card
@@ -412,6 +416,7 @@ else
     private const string HallsSheet = "halls";
     private const string ProposeSheet = "propose";
     private const string TeachersSheet = "teachers";
+    private const string PagesSheet = "pages";
     [SupplyParameterFromQuery(Name = "sheet")] public string? Sheet { get; set; }
     [SupplyParameterFromQuery(Name = "day")] public string? Day { get; set; }
     [SupplyParameterFromQuery(Name = "all")] public string? All { get; set; }
@@ -531,9 +536,14 @@ else
                 ? new($"/s/{Slug}?sheet={TeachersSheet}", Localizer["StudioHome.TeachersHeading"], "teacher-profile")
                 : teachers > 0 ? new(SectionHref("sh-teachers"), Localizer["StudioHome.TeachersHeading"], "teacher-profile") : null;
 
+            // «Сторінки» is the last key (board SpacePublicLong): it opens the sheet of the published pages of the space, when it has any.
+            PublicHeroSection? pages = _pages.Count > 0
+                ? new($"/s/{Slug}?sheet={PagesSheet}", Localizer["StudioHome.PagesHeading"], "content")
+                : null;
+
             PublicHeroSection?[] ordered = RentalAccent
-                ? [halls, conditions, schedule, teachersTile]
-                : [schedule, plans, conditions, halls, teachersTile];
+                ? [halls, conditions, schedule, teachersTile, pages]
+                : [schedule, plans, conditions, halls, teachersTile, pages];
             return [.. ordered.OfType<PublicHeroSection>()];
         }
     }
@@ -882,7 +892,14 @@ else
                            plain text beside the unlinked teacher rows above it, which is exactly what
                            a first render showed. The mockup draws it. *@
                         <a class="sh-page" href="@link.Href">
-                            <span class="sh-page-title">@link.Title</span>
+                            <span class="sh-page-what">
+                                <span class="sh-page-title">@link.Title</span>
+                                @* D52-X36 — the first line of the page's text under its title; none when the page has no text. *@
+                                @if (!string.IsNullOrEmpty(link.Excerpt))
+                                {
+                                    <span class="sh-page-excerpt">@link.Excerpt</span>
+                                }
+                            </span>
                             <span class="sh-page-chevron" aria-hidden="true">›</span>
                         </a>
                     </li>

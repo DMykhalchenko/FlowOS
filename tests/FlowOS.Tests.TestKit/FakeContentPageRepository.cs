@@ -51,6 +51,13 @@ public sealed class FakeContentPageRepository : IContentPageRepository
         return Task.FromResult(((IReadOnlyList<ContentPage>)items, filtered.Count));
     }
 
+    public Task<IReadOnlyList<ContentPage>> GetPublishedWithBlocksAsync(TenantId tenantId, int take, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<ContentPage>>(
+            _pages.Where(p => p.TenantId == tenantId && p.Status == ContentPageStatus.Published)
+                  .OrderByDescending(p => p.UpdatedAt)
+                  .Take(take)
+                  .ToList());
+
     public Task AddAsync(ContentPage page, CancellationToken cancellationToken)
     {
         _pages.Add(page);

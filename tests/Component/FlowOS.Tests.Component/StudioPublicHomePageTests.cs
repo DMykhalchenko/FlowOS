@@ -36,11 +36,12 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         TrialClassPolicyResult? trial = null, string? about = null, string[]? galleryImages = null,
         StudioPublicTeacher[]? rentingTeachers = null, string? telephone = null, string? mapUrl = null,
         StudioPublicConditions? conditions = null, string? navigateTo = null, StudioPublicHall[]? halls = null,
-        StudioPublicSocialLink[]? socials = null, string? addressNote = null, OperatingMode mode = OperatingMode.Rental, CatalogRental? rental = null, params AvailableSlotDto[] slots)
+        StudioPublicSocialLink[]? socials = null, string? addressNote = null, OperatingMode mode = OperatingMode.Rental, CatalogRental? rental = null,
+        StudioContentPageLink[]? pages = null, params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
             new FakeStudioPublicHomeClient(slots, teachers ?? [], plans ?? [], isBookingOpen, bookingOpensAtUtc, logoRef, trial, about, galleryImages, rentingTeachers, telephone, mapUrl, conditions, halls, socials, addressNote, mode: mode, rental: rental));
-        Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
+        Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient(pages ?? []));
         if (navigateTo is not null)
             Services.GetRequiredService<NavigationManager>().NavigateTo(navigateTo);
         return Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
@@ -1077,6 +1078,79 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // Owner 19.11, D52-X36 (board SpacePages) — «Сторінки» is the last key of the column, and its sheet lists the published pages of the space
+    // with the first line of each text. Each claim carries its control: a space with no page has neither the key nor the sheet.
+    private static readonly StudioContentPageLink[] TwoPages =
+    [
+        new("Як підготуватися до першого заняття", "/pages/demo-studio/yak-pidhotuvatysia", "Що взяти, як дістатися і що буде на занятті"),
+        new("Правила простору", "/pages/demo-studio/pravyla"),
+    ];
+
+    [Fact]
+    public void PagesKey_IsTheLastKeyOfTheColumn_AndLeadsToTheSheet_WhenTheSpaceHasPages()
+    {
+        var cut = RenderPage(plans: [Plan(Guid.NewGuid())], pages: TwoPages, slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var keys = cut.FindAll(".pub-hero-section:not(.pub-hero-more)");
+            var last = keys[^1];
+            Assert.Equal($"/s/{Slug}?sheet=pages", last.GetAttribute("href"));
+            Assert.Equal("Pages", last.QuerySelector(".pub-hero-section-label")!.TextContent.Trim());
+            Assert.Equal(["Schedule", "Memberships", "Pages"], keys.Select(k => k.QuerySelector(".pub-hero-section-label")!.TextContent.Trim()));
+        });
+    }
+
+    [Fact]
+    public void PagesSheet_ListsEachPageWithItsFirstLine_AndOpensOnItsQuery()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?sheet=pages", pages: TwoPages, slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", cut.Find(".shs-layer[data-sheet='pages']").GetAttribute("data-open"));
+            var rows = cut.FindAll("a.stp-row");
+            Assert.Equal(["/pages/demo-studio/yak-pidhotuvatysia", "/pages/demo-studio/pravyla"], rows.Select(r => r.GetAttribute("href")));
+            Assert.Equal("Як підготуватися до першого заняття", rows[0].QuerySelector(".stp-title")!.TextContent.Trim());
+            Assert.Equal("Що взяти, як дістатися і що буде на занятті", rows[0].QuerySelector(".stp-excerpt")!.TextContent.Trim());
+            // The control: a page with no text shows its title alone — no empty line, no placeholder.
+            Assert.Null(rows[1].QuerySelector(".stp-excerpt"));
+            Assert.Equal("Правила простору", rows[1].QuerySelector(".stp-title")!.TextContent.Trim());
+        });
+    }
+
+    [Fact]
+    public void PagesSheet_IsClosedWithoutItsQuery_ButStillInThePage()
+    {
+        var cut = RenderPage(pages: TwoPages, slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.NotEqual("true", cut.Find(".shs-layer[data-sheet='pages']").GetAttribute("data-open")));
+    }
+
+    [Fact]
+    public void ASpaceWithNoPages_HasNoPagesKeyAndNoPagesSheet()
+    {
+        var cut = RenderPage(plans: [Plan(Guid.NewGuid())], slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-hero-section:not(.pub-hero-more)")));
+        Assert.DoesNotContain(cut.FindAll(".pub-hero-section:not(.pub-hero-more)"), k => k.GetAttribute("href")!.EndsWith("sheet=pages", StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".shs-layer[data-sheet='pages']"));
+    }
+
+    [Fact]
+    public void DeskPagesTab_RowsCarryTheFirstLineToo()
+    {
+        var cut = RenderPage(navigateTo: $"/s/{Slug}?tab=pages", pages: TwoPages, slots: [Slot(Guid.NewGuid())]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".pub-desk-panel a.sh-page");
+            Assert.Equal(2, rows.Count);
+            Assert.Equal("Що взяти, як дістатися і що буде на занятті", rows[0].QuerySelector(".sh-page-excerpt")!.TextContent.Trim());
+            Assert.Null(rows[1].QuerySelector(".sh-page-excerpt"));
+        });
+    }
+
     // #8390 — the «Викладачі» sheet (board SpaceTeachers) opens on `?sheet=teachers` and lists the teachers who have a public
     // page; the control is the test above, where a teacher without one leaves the tile on the section.
     [Fact]
@@ -1394,13 +1468,13 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
                 RentingTeachers: rentingTeachers, Conditions: conditions, Halls: halls, SocialLinks: socials, AddressNote: addressNote, Business: business, OperatingMode: mode, Rental: rental));
     }
 
-    private sealed class FakePublicContentClient : IPublicContentClient
+    private sealed class FakePublicContentClient(IReadOnlyList<StudioContentPageLink>? pages = null) : IPublicContentClient
     {
         public Task<PublicContentPageDto?> GetPublishedPageBySlugAsync(
             string tenantSlug, string slug, CancellationToken cancellationToken) => Task.FromResult<PublicContentPageDto?>(null);
 
         public Task<IReadOnlyList<StudioContentPageLink>> ListPublishedPagesAsync(
-            string tenantSlug, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StudioContentPageLink>>([]);
+            string tenantSlug, CancellationToken cancellationToken) => Task.FromResult(pages ?? []);
     }
 
     // ── #4086 — the studio mark ──

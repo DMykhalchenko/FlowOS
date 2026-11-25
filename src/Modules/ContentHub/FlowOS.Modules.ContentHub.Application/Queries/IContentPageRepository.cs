@@ -15,6 +15,10 @@ public interface IContentPageRepository
     Task<(IReadOnlyList<ContentPage> Items, int TotalCount)> GetPagedAsync(
         TenantId tenantId, ContentPageStatus? statusFilter, PageRequest page, CancellationToken cancellationToken);
 
+    // D52-X36 — the newest Published pages of the tenant WITH their blocks, for the one-line excerpt of a space's «Сторінки» list.
+    // `GetPagedAsync` does not load blocks (a list does not need them); this one does, and is bounded by `take`.
+    Task<IReadOnlyList<ContentPage>> GetPublishedWithBlocksAsync(TenantId tenantId, int take, CancellationToken cancellationToken);
+
     // Every page of the tenant, unpaged (#2510). The «Сторінки» cell has no date window — a page is a
     // document, not an event, so a window would hide the studio's About page for being old (page-canon §6
     // requires a non-time-shaped cell to state what bounds it instead). What bounds this read is the
