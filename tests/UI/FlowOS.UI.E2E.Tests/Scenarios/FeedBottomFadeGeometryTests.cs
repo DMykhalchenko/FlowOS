@@ -56,7 +56,10 @@ public sealed class FeedBottomFadeGeometryTests : IClassFixture<PlaywrightFixtur
             @"() => {
                 const fd = document.querySelector('.fd');
                 const dock = document.querySelector('.dock-wrap');
-                const fc = document.querySelector('.flow-content');
+                // #11452: since #9462 the feed's body is the list-page scroller `.me-feed-scroll`, and the dock clearance is ITS padding
+                // (FeedPage.razor.css: calc(var(--space-4) + var(--dock-h))); `.flow-content:has(.me-feed)` no longer reserves any, so reading
+                // it measured 0 px and failed on a correct page. The invariant is unchanged; only the box that owns the padding moved.
+                const fc = fd && (fd.closest('.me-feed-scroll') || document.querySelector('.flow-content'));
                 if (!fd || !dock || !fc) return null;
                 const r = fd.getBoundingClientRect();
                 const d = dock.getBoundingClientRect();
