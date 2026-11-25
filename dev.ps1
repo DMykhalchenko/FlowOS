@@ -1527,7 +1527,10 @@ function Invoke-E2ETest {
         Get-ChildItem -LiteralPath $e2eResults -Filter "*.trx" -File -ErrorAction SilentlyContinue | Remove-Item -Force
 
         $dotnetArgs = @("test", $e2eProject, "-c", $Configuration, "--nologo", "-v", "normal",
-                        "--filter", "Category=RequiresE2E", "--logger:trx", "--results-directory", $e2eResults,
+                        # The help capture (HelpArticleCaptureTests) is its own run against a stand (docs/help/README.md): it photographs every step of every
+                        # article in four variants and reports nothing until the end, so inside this suite it ran past the hang timeout and every run
+                        # ended aborted (#11452, read from the hang dumps of runs 45687848894, 45690306629, 45694986129).
+                        "--filter", "Category=RequiresE2E&FullyQualifiedName!~HelpArticleCaptureTests", "--logger:trx", "--results-directory", $e2eResults,
                         # A test that hangs holds the whole run (#11452: the first full run was cancelled by hand after 27 minutes among failing
                         # tests). The host is killed after five minutes without progress (the first complete run printed nothing for six minutes after its ninth failure, then was cancelled by hand) and the run fails with the hung test named.
                         "--blame-hang-timeout", "5m")

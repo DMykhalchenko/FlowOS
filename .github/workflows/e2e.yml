@@ -87,7 +87,7 @@ jobs:
 
       # #11452 — a run that blame-hang aborted leaves a hang dump, and a dump nobody can open here names nothing. Read it on the
       # runner: every managed thread's stack and every pending async state machine (dumpasync — an await holds no thread) go to artifacts/e2e-results/hang-stacks.txt, and the frames of this repository's
-      # code and of Playwright go to the log, so the next abort says what the host was waiting on.
+      # code and of Playwright go to the log, so the next abort says what the host was waiting on (the first reading, #11452, found the help capture running, not hung).
       - name: Read the hang dump
         if: always()
         shell: bash
