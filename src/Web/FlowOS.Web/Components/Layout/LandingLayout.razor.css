@@ -365,24 +365,6 @@
 }
 .lp-footer-chevron { display: none; }
 
-/* #11475 — the footer wordmark (28px) and the payment partner's mark (20px) keep the heights LandingPhoneFooter draws; on a phone
-   their press reaches 44px (D41) through an invisible box, the same reach the shell wordmark has (DEC-334). */
-@media (max-width: 767.98px) {
-    .lp-footer-inner > .lp-brand,
-    .lp-mark { position: relative; }
-
-    .lp-footer-inner > .lp-brand::after,
-    .lp-mark::after {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 50%;
-        width: 100%;
-        height: 44px;
-        transform: translateY(-50%);
-    }
-}
-
 @media (max-width: 767.98px) {
     .lp-footer-inner { flex-direction: column; align-items: stretch; gap: 0; }
     .lp-footer-slogan { display: block; margin: 10px 0 14px; font-size: var(--text-sm); color: var(--sumi-3); }
@@ -399,4 +381,21 @@
     .lp-footer-toggle[aria-expanded="false"] + .lp-footer-panel { display: none; }
     .lp-footer-panel { gap: 0; padding-bottom: 8px; }
     .lp-footer-links { border-bottom: 1px solid var(--line-1); margin-bottom: 14px; }
+
+    /* #11475 — the footer wordmark (28px) and the payment partner's mark (20px) keep the heights LandingPhoneFooter draws; their
+       press reaches 44px (D41) through an invisible box, the same reach the shell wordmark has (DEC-334). Inside this block, not a
+       second one: LandingFooterAccordionGuardTests reads the FIRST phone block as the accordion's. */
+    .lp-footer-inner > .lp-brand,
+    .lp-mark { position: relative; }
+
+    .lp-footer-inner > .lp-brand::after,
+    .lp-mark::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 100%;
+        height: 44px;
+        transform: translateY(-50%);
+    }
 }
