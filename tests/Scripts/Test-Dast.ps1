@@ -33,8 +33,8 @@ function New-Reports {
 }
 
 function Invoke-Dast {
-    param([string]$Dir, [string]$Url = 'https://staging.mykhalchenko.org')
-    $out = & pwsh -NoProfile -File $script -BaseUrl $Url -OutDir $Dir -EvaluateOnly 2>&1 | Out-String
+    param([string]$Dir, [string]$Url = 'https://staging.mykhalchenko.org', [string]$Scanners = 'all')
+    $out = & pwsh -NoProfile -File $script -BaseUrl $Url -OutDir $Dir -Scanners $Scanners -EvaluateOnly 2>&1 | Out-String
     return @{ Out = $out; Code = $LASTEXITCODE }
 }
 
@@ -67,6 +67,26 @@ Assert-True ($r.Code -eq 0) "Nuclei medium does not block (got $($r.Code))"
 
 $r = Invoke-Dast (New-Reports -Testssl '[{"id":"SWEET32","severity":"HIGH","finding":"vulnerable"}]')
 Assert-True ($r.Code -eq 1) "testssl HIGH blocks (got $($r.Code))"
+
+# #11439 — the ZAP-only mode of a runner's self-contained stack: Nuclei and testssl are not run, so their reports are not required.
+function New-ZapOnlyReports {
+    param([string]$Zap = '{"site":[{"alerts":[]}]}', [switch]$NoZap)
+    $d = New-Reports -Zap $Zap -NoZap:$NoZap
+    Remove-Item (Join-Path $d 'nuclei.jsonl'), (Join-Path $d 'testssl.json')
+    return $d
+}
+
+$r = Invoke-Dast (New-ZapOnlyReports) -Url 'http://localhost:8080' -Scanners zap
+Assert-True ($r.Code -eq 0) "zap-only: a clean ZAP report alone is exit 0 (got $($r.Code))"
+
+$r = Invoke-Dast (New-ZapOnlyReports) -Url 'http://localhost:8080'
+Assert-True ($r.Code -eq 4 -and $r.Out -match 'nuclei') "control: the same directory without -Scanners zap is NO REPORT from nuclei, exit 4 (got $($r.Code))"
+
+$r = Invoke-Dast (New-ZapOnlyReports -NoZap) -Url 'http://localhost:8080' -Scanners zap
+Assert-True ($r.Code -eq 4 -and $r.Out -match 'zap') "zap-only: no ZAP report is exit 4, never clean (got $($r.Code))"
+
+$r = Invoke-Dast (New-ZapOnlyReports -Zap (Zap 3 3)) -Url 'http://localhost:8080' -Scanners zap
+Assert-True ($r.Code -eq 1 -and $r.Out -match 'BLOCKING') "zap-only: a confirmed High still blocks (got $($r.Code))"
 
 $r = Invoke-Dast (New-Reports -Testssl '[{"id":"cert","severity":"OK","finding":"fine"},{"id":"HSTS","severity":"MEDIUM","finding":"short"}]')
 Assert-True ($r.Code -eq 0) "testssl OK and MEDIUM do not block (got $($r.Code))"

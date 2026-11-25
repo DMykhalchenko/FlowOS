@@ -29,6 +29,8 @@ param(
     [ValidateSet('passive', 'active')][string]$Mode = 'passive',
     [string]$OutDir = (Join-Path ([IO.Path]::GetTempPath()) 'flowos-dast'),
     [string]$Runtime = 'podman',
+    # 'zap' = the ZAP scan alone, for the self-contained stack of a runner (#11439): Nuclei and testssl are not run and not required in the verdict.
+    [ValidateSet('all', 'zap')][string]$Scanners = 'all',
     [string]$ExclusionsFile = (Join-Path $PSScriptRoot 'dast-exclusions.txt'),
     [int]$ZapMinutes = 0,
     [switch]$EvaluateOnly
@@ -81,11 +83,11 @@ function Read-TestsslFindings([string]$path) {
     }
 }
 
-function Write-Verdict([string]$dir, [bool]$tlsExpected) {
+function Write-Verdict([string]$dir, [bool]$tlsExpected, [bool]$zapOnly = $false) {
     $reports = @(
         @{ Tool = 'zap'; File = 'zap.json'; Reader = ${function:Read-ZapFindings}; Required = $true },
-        @{ Tool = 'nuclei'; File = 'nuclei.jsonl'; Reader = ${function:Read-NucleiFindings}; Required = $true },
-        @{ Tool = 'testssl'; File = 'testssl.json'; Reader = ${function:Read-TestsslFindings}; Required = $tlsExpected }
+        @{ Tool = 'nuclei'; File = 'nuclei.jsonl'; Reader = ${function:Read-NucleiFindings}; Required = (-not $zapOnly) },
+        @{ Tool = 'testssl'; File = 'testssl.json'; Reader = ${function:Read-TestsslFindings}; Required = ($tlsExpected -and -not $zapOnly) }
     )
     $all = @(); $missing = @()
     foreach ($r in $reports) {
@@ -111,8 +113,9 @@ function Write-Verdict([string]$dir, [bool]$tlsExpected) {
     return 0
 }
 
+$zapOnly = ($Scanners -eq 'zap')
 $tls = $BaseUrl.StartsWith('https://', [StringComparison]::OrdinalIgnoreCase)
-if ($EvaluateOnly) { exit (Write-Verdict $OutDir $tls) }
+if ($EvaluateOnly) { exit (Write-Verdict $OutDir $tls $zapOnly) }
 
 $refusal = Get-TargetRefusal $BaseUrl
 if ($refusal) { Write-Host "REFUSED: $refusal"; exit 3 }
@@ -167,12 +170,12 @@ function Invoke-Scanner([string]$label, [string]$report, [string[]]$runArgs, [bo
 }
 
 Invoke-Scanner 'zap' 'zap.json' (@('run', '--rm') + $net + @('-v', "${OutDir}:/zap/wrk:rw,Z", $ZapImage, $zapScript, '-t', $BaseUrl, '-J', 'zap.json', '-m', "$minutes", '-I', '-z', '-configfile /zap/wrk/zap.props'))
-Invoke-Scanner 'nuclei' 'nuclei.jsonl' (@('run', '--rm') + $net + @('-v', "${OutDir}:/out:rw,Z", '-v', 'flowos-nuclei-templates:/root/nuclei-templates', $NucleiImage, '-u', $BaseUrl, '-config', '/out/nuclei.yaml', '-jsonl', '-o', '/out/nuclei.jsonl')) $true
-if ($tls) {
+if (-not $zapOnly) { Invoke-Scanner 'nuclei' 'nuclei.jsonl' (@('run', '--rm') + $net + @('-v', "${OutDir}:/out:rw,Z", '-v', 'flowos-nuclei-templates:/root/nuclei-templates', $NucleiImage, '-u', $BaseUrl, '-config', '/out/nuclei.yaml', '-jsonl', '-o', '/out/nuclei.jsonl')) $true }
+if ($tls -and -not $zapOnly) {
     $u = [Uri]$BaseUrl
     Invoke-Scanner 'testssl' 'testssl.json' (@('run', '--rm') + $net + @('-v', "${OutDir}:/out:rw,Z", $TestsslImage, '--jsonfile', '/out/testssl.json', '--warnings', 'off', '--quiet', "$($u.Host):$($u.Port)"))
 }
 
-$verdict = Write-Verdict $OutDir $tls
+$verdict = Write-Verdict $OutDir $tls $zapOnly
 Remove-Item -Force $propsFile, $nucleiCfg -ErrorAction SilentlyContinue
 exit $verdict
