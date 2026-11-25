@@ -169,12 +169,6 @@
     border-bottom-color: var(--sumi);
 }
 
-.pub-desk-tab-count {
-    margin-left: .3em;
-    font-weight: 500;
-    color: var(--sumi-3);
-}
-
 .pub-desk-tab:focus-visible,
 .pub-desk-main ::deep .pub-desk-back:focus-visible,
 .pub-desk-share:focus-visible,

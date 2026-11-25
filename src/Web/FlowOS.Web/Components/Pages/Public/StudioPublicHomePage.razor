@@ -790,20 +790,18 @@ else
     {
         get
         {
-            var weekEnd = StudioTime.Today.AddDays(StudioScheduleDays.DaysInStrip);
-            var thisWeek = _home!.UpcomingSlots.Count(slot => StudioTime.ToDisplay(slot.StartUtc).Date < weekEnd);
             return DeskTabIds.Select(id => id switch
             {
-                AboutTab => DeskTab(id, Localizer["StudioHome.AboutHeading"], null),
-                SchedTab => DeskTab(id, Localizer["StudioHome.ScheduleHeading"], thisWeek),
-                PlansTab => DeskTab(id, Localizer["StudioHome.PlansHeading"], _home.Plans.Count),
-                TeachersTab => DeskTab(id, Localizer["StudioHome.TeachersHeading"], DeskTeacherCount),
-                _ => DeskTab(id, Localizer["StudioHome.PagesHeading"], _pages.Count),
+                AboutTab => DeskTab(id, Localizer["StudioHome.AboutHeading"]),
+                SchedTab => DeskTab(id, Localizer["StudioHome.ScheduleHeading"]),
+                PlansTab => DeskTab(id, Localizer["StudioHome.PlansHeading"]),
+                TeachersTab => DeskTab(id, Localizer["StudioHome.TeachersHeading"]),
+                _ => DeskTab(id, Localizer["StudioHome.PagesHeading"]),
             }).ToList();
         }
     }
 
-    private PublicDeskTab DeskTab(string id, string label, int? count) => new($"/s/{Slug}?tab={id}", label, count, id == SelectedTab);
+    private PublicDeskTab DeskTab(string id, string label) => new($"/s/{Slug}?tab={id}", label, id == SelectedTab);
 
     // The pill books the nearest class; with booking not yet open it is a look, with nothing coming up it leads to the whole list.
     // A space that lets halls by the hour has no class to book that way: its key goes to the hall search (sign-in first, like the halls sheet's rows).

@@ -588,7 +588,8 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             var tab = Assert.Single(cut.FindAll(".pub-desk-tab"));
             Assert.Equal($"/s/{Slug}?tab=sched", tab.GetAttribute("href"));
             Assert.Equal("page", tab.GetAttribute("aria-current"));
-            Assert.Equal("1", tab.QuerySelector(".pub-desk-tab-count")!.TextContent.Trim());
+            Assert.False(tab.TextContent.Any(char.IsDigit), "the tab carries no count (owner 19.11, #10975)");
+            Assert.NotEmpty(tab.TextContent.Trim());
         });
     }
 

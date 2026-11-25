@@ -806,11 +806,11 @@ else
         {
             var sections = new List<PublicHeroSection>(4);
             if (_sessions.Count > 0)
-                sections.Add(new(SectionHref("pub-sessions"), Localizer["PractitionerPublic.SectionSchedule"], "calendar", _sessions.Count));
+                sections.Add(new(SectionHref("pub-sessions"), Localizer["PractitionerPublic.SectionSchedule"], "calendar"));
             if (!string.IsNullOrWhiteSpace(Profile?.Bio))
                 sections.Add(new(SectionHref("pub-about"), Localizer["PractitionerPublic.SectionAbout"], "profile"));
             if (Profile is { GalleryRefs.Count: > 0 })
-                sections.Add(new(SectionHref("pub-gallery"), Localizer["PractitionerPublic.SectionGallery"], "image", Profile.GalleryRefs.Count));
+                sections.Add(new(SectionHref("pub-gallery"), Localizer["PractitionerPublic.SectionGallery"], "image"));
             if (Profile is not null && ContactLinks.Count > 0)
                 sections.Add(new(SectionHref("pub-contact"), Localizer["PractitionerPublic.SectionContact"], "mail"));
             return sections;
@@ -924,13 +924,13 @@ else
 
     private IReadOnlyList<PublicDeskTab> DeskTabs => DeskTabIds.Select(id => id switch
     {
-        SchedTab => DeskTab(id, Localizer["PractitionerPublic.SectionSchedule"], _sessions.Count),
-        AboutTab => DeskTab(id, Localizer["PractitionerPublic.SectionAbout"], null),
-        GalleryTab => DeskTab(id, Localizer["PractitionerPublic.SectionGallery"], Profile!.GalleryRefs.Count),
-        _ => DeskTab(id, Localizer["PractitionerPublic.SectionContact"], null),
+        SchedTab => DeskTab(id, Localizer["PractitionerPublic.SectionSchedule"]),
+        AboutTab => DeskTab(id, Localizer["PractitionerPublic.SectionAbout"]),
+        GalleryTab => DeskTab(id, Localizer["PractitionerPublic.SectionGallery"]),
+        _ => DeskTab(id, Localizer["PractitionerPublic.SectionContact"]),
     }).ToList();
 
-    private PublicDeskTab DeskTab(string id, string label, int? count) => new($"/p/{Slug}?tab={id}", label, count, id == SelectedTab);
+    private PublicDeskTab DeskTab(string id, string label) => new($"/p/{Slug}?tab={id}", label, id == SelectedTab);
 
     // «Віньяса · Скрипка · 9 занять · 128 підписників» — the disciplines and the class count of the phone's meta line, then the followers.
     // D52-V1 (#10025): the head's one sentence replaces this line (the counts are in the tabs); the line stays only for a profile that has nothing to say in a sentence.
