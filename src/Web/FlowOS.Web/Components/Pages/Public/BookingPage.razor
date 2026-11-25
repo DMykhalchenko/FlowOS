@@ -559,14 +559,16 @@ else if (_state == BookState.PayRedirect && _checkout is not null)
             @* A native form POST needs script-generated fields for monobank's hosted checkout (there are
                none — it is a plain redirect), so a link is the scriptless equivalent of the LiqPay form
                below: one user gesture, no auto-navigate. *@
-            <a class="@ConfirmClass" href="@_checkout.MonobankRedirectUrl"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" /><span class="bk-confirm-text">@Localizer["Booking.PayNow", PriceDisplay]</span></a>
+            @* The pay step is a `.bk-shell` state, not the sheet: its key is the tinted pill, never the accent-filled one. The accent fill is an absolutely positioned SVG and only
+               `.bk-sheet .bk-confirm-btn--accent` is `position: relative`, so here it painted the space's accent over the whole page (prod, 2026-11-25). *@
+            <a class="bk-confirm-btn" href="@_checkout.MonobankRedirectUrl"><span class="bk-confirm-text">@Localizer["Booking.PayNow", PriceDisplay]</span></a>
         }
         else
         {
             <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
                 <input type="hidden" name="data" value="@_checkout.LiqPayData" />
                 <input type="hidden" name="signature" value="@_checkout.LiqPaySignature" />
-                <button type="submit" class="@ConfirmClass"><AccentKeyFill Hex="@Slot?.AccentHex" Radius="27" /><span class="bk-confirm-text">@Localizer["Booking.PayNow", PriceDisplay]</span></button>
+                <button type="submit" class="bk-confirm-btn"><span class="bk-confirm-text">@Localizer["Booking.PayNow", PriceDisplay]</span></button>
             </form>
         }
         <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
