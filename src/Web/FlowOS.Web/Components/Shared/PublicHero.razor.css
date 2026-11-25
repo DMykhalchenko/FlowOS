@@ -97,6 +97,7 @@
 /* SpacePublicLong / SpacePublicShort — on the page of a space the column is the first thing in the identity's flow: 22px above the photo
    dots (or the name), keys 10px apart, right-aligned. A two-line name makes the identity taller and the column rises with it. */
 .pub-hero-sections--flow {
+    --fold-room: none;
     position: static;
     width: fit-content;
     margin: 0 0 22px auto;
@@ -329,7 +330,7 @@
 
 /* Opened, the column is never taller than the room above its foot (set by the script): past that it scrolls, so it cannot cover the top bar. */
 .pub-hero-sections[data-folded][data-open] {
-    max-height: var(--fold-room, none);
+    max-height: var(--fold-room);
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-width: none;
