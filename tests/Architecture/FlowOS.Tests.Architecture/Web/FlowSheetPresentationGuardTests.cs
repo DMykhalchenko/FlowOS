@@ -55,7 +55,6 @@ public sealed class FlowSheetPresentationGuardTests
 
         ["Components/Shared/CrossFeedResultsSheet.razor"] = (1, Kind.Tool),
         ["Components/Shared/FlowTimeField.razor"] = (1, Kind.Tool),
-        ["Components/Shared/FlowUpload.razor"] = (1, Kind.Tool),
     };
 
     private static readonly string WebRoot = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");

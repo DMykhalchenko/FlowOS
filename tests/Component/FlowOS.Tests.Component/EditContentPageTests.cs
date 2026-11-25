@@ -212,6 +212,8 @@ public sealed class EditContentPageTests : FlowOSTestContext
     [Fact]
     public void OgImagePicker_Upload_SetsOgImageUrlField()
     {
+        JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
+        JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult("Y3JvcHBlZA==");
         _client.Page = MakePage(_pageId, "about", "About Us", "Draft");
         _client.UploadedOgImageUrl = "/media/t.freshupload.xyz";
         var cut = RenderPage();
@@ -219,6 +221,10 @@ public sealed class EditContentPageTests : FlowOSTestContext
 
         cut.FindComponent<InputFile>()
             .UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "og.jpg", contentType: "image/jpeg"));
+
+        // D52-X33 (#11406): the share image goes through the same crop screen as every photo; the bytes that travel are the crop's.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fu-crop-acts .fu-trigger")));
+        cut.Find(".fu-crop-acts .fu-trigger").Click();
 
         cut.WaitForAssertion(() =>
         {

@@ -564,10 +564,12 @@ window.flowosCrop = (function () {
 
         // Paint the picked file into the stage. Returns false when there is nothing to crop, so the
         // caller can fall back rather than sit in a cropping state with an empty frame.
-        begin: function (inputId, stageId, dotnet) {
+        begin: function (inputId, stageId, dotnet, url) {
             var input = document.getElementById(inputId);
             var stage = document.getElementById(stageId);
-            if (!input || !stage || !input.files || input.files.length === 0) {
+            // A stored photo (url) is read from its own address; a picked one from the input.
+            var fromUrl = typeof url === 'string' && url.length > 0;
+            if (!input || !stage || (!fromUrl && (!input.files || input.files.length === 0))) {
                 failPick(inputId, !input ? 'no input' : !stage ? 'no stage' : 'no file in the input', !input || !stage ? 'noanswer' : 'unreadable');
                 return false;
             }
@@ -640,7 +642,16 @@ window.flowosCrop = (function () {
                 orig.src = reader.result;
             };
             reader.onerror = function () { fail('the file could not be read'); };
-            reader.readAsDataURL(input.files[0]);
+            if (!fromUrl) {
+                reader.readAsDataURL(input.files[0]);
+                return true;
+            }
+
+            // Same origin (`/media/…`), so the canvas is not tainted and the framed bytes can be read back.
+            fetch(url, { credentials: 'same-origin' })
+                .then(function (response) { if (!response.ok) throw new Error('status ' + response.status); return response.blob(); })
+                .then(function (blob) { reader.readAsDataURL(blob); })
+                .catch(function () { fail('the stored photo could not be read'); });
             return true;
         },
 

@@ -8482,6 +8482,9 @@
   <data name="GalleryEdit.MoveLater" xml:space="preserve">
     <value>Посунути ближче до кінця</value>
   </data>
+  <data name="GalleryEdit.EditPhotoN" xml:space="preserve">
+    <value>Редагувати фото {0}</value>
+  </data>
   <data name="GalleryEdit.PhotoN" xml:space="preserve">
     <value>Фото {0}</value>
   </data>

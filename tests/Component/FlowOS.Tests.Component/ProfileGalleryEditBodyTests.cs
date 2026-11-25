@@ -74,8 +74,8 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
 
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.Contains("2", cut.Find(".pge-sub").TextContent));
-        Assert.Contains("12", cut.Find(".pge-sub").TextContent);
+        cut.WaitForAssertion(() => Assert.Contains("2", cut.Find(".ge-sub").TextContent));
+        Assert.Contains("12", cut.Find(".ge-sub").TextContent);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gre-add")));
         Assert.Empty(cut.FindAll(".gre-tile"));
-        Assert.Contains("cover", cut.Find(".pge-sub").TextContent);
+        Assert.Contains("cover", cut.Find(".ge-sub").TextContent);
     }
 
     // The editor stages the order and the removals; nothing reaches the server until «Зберегти».
@@ -386,8 +386,8 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
 
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gre-add .pge-add-hint")));
-        var lines = cut.FindAll(".gre-add .pge-add-hint > span").Select(l => l.TextContent).ToList();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gre-add .ge-add-hint")));
+        var lines = cut.FindAll(".gre-add .ge-add-hint > span").Select(l => l.TextContent).ToList();
         Assert.Equal(3, lines.Count);
         Assert.Contains("JPEG, PNG, WebP", lines[0]);
         Assert.Contains((PhotoLimits.MaxBytes / (1024 * 1024)).ToString(), lines[1]);
@@ -401,10 +401,10 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
     {
         var cut = RenderBody();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pge[data-fu-host] > [data-testid=fu-opening]")));
-        Assert.Single(cut.FindAll(".pge[data-fu-host] > [data-testid=fu-open-failed]"));
-        Assert.Single(cut.FindAll(".pge[data-fu-host] > [data-testid=fu-no-answer]"));
-        Assert.Single(cut.FindAll(".pge[data-fu-host] > [data-testid=fu-prepare-failed]"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ge[data-fu-host] > [data-testid=fu-opening]")));
+        Assert.Single(cut.FindAll(".ge[data-fu-host] > [data-testid=fu-open-failed]"));
+        Assert.Single(cut.FindAll(".ge[data-fu-host] > [data-testid=fu-no-answer]"));
+        Assert.Single(cut.FindAll(".ge[data-fu-host] > [data-testid=fu-prepare-failed]"));
         Assert.Empty(cut.FindAll(".gre-add [data-testid=fu-opening], .gre-add [data-testid=fu-no-answer], .gre-add [data-testid=fu-open-failed], .gre-add [data-testid=fu-prepare-failed]"));
     }
 
@@ -415,8 +415,10 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         var cut = RenderBody();
 
         cut.WaitForAssertion(() => Assert.Equal(12, cut.FindAll(".gre-img").Count));
-        Assert.Empty(cut.FindAll("input[type=file]"));
+        // The «Додати» tile and its input are gone; the edit door (no trigger, hidden, opened by a tap on a photo) stays so a full gallery can still be edited.
+        Assert.Empty(cut.FindAll(".gre-add input[type=file]"));
         Assert.Empty(cut.FindAll(".gre-add"));
+        Assert.Single(cut.FindAll(".ge-edit-door[hidden] input[type=file]"));
     }
 
     private static string FindRepoRoot()

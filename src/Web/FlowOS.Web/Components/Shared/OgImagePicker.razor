@@ -31,7 +31,8 @@
     <FlowUpload Label="@Loc["OgImagePicker.UploadNew"]"
                 MaxBytes="MaxBytes"
                 Disabled="@(Disabled || Uploading)"
-                OnUpload="OnUpload"
+                CropShape="CropShape.Wide"
+                OnCropped="OnCropped"
                 OnTooLarge="OnTooLarge"
                 OnUnsupported="OnUnsupported" />
 
@@ -52,7 +53,8 @@
     [Parameter] public string? SelectedValue { get; set; }
     [Parameter] public IReadOnlyList<string> ExistingRefs { get; set; } = [];
     [Parameter, EditorRequired] public EventCallback<string> OnPick { get; set; }
-    [Parameter, EditorRequired] public EventCallback<InputFileChangeEventArgs> OnUpload { get; set; }
+    // D52-X33 (#11406): the page's share image goes through the same crop screen as every photo (the wide shape, the one every share card is cut from), never uploaded as picked.
+    [Parameter, EditorRequired] public EventCallback<CroppedImage> OnCropped { get; set; }
     [Parameter] public bool Uploading { get; set; }
     [Parameter] public string? Error { get; set; }
     [Parameter] public EventCallback<long> OnTooLarge { get; set; }
