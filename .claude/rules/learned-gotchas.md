@@ -49,11 +49,10 @@ dropped at the weekly review.
 - **Cause / check:** an event has handlers wherever `IOutboxEventHandler` names its `EventType`: `grep -rn "typeof(<Event>).FullName" src` before using a transition (Withdraw, Cancel) in a step; move or skip instead.
 - 2026-11-20 · Tesseract (review), Brushka
 
-### A PR can merge before its CI reports — run the CI gate locally before `pr open`
+### A strict-only failure shows in CI, not in a plain local build — prevent it by reading
 - **Symptom:** `main` went red five times in 11-09…18 after PRs merged within minutes of opening.
-- **Cause / check:** auto-merge is armed at open and CI builds with `-p:FlowOsStrictWarnings=true`, so a plain `dotnet test` misses xUnit1031, CA5394 and a test project that cannot resolve a new dependency. Beyond `pair-mode.md` → *Minimum before a push*: the strict SOLUTION build when a DI registration, a constructor or a member changed; the WHOLE Component suite when a handler or a `DomainErrorCodes.*` changed; the WHOLE Architecture project for a `tests/UI` change (its route guard reads every `/account|me|admin/…` string, #11138). A new handler needs `HandlerScopeAllowlist.txt` (and `KnownOrphans` without a caller); a new error code needs `DomainErrorCodes`, uk+en in `DomainErrorLocalizer` AND `DomainErrorFields`. Gate the chain on exit codes, not a grep.
-- 2026-11-20 · Brushka, Tesseract
-
+- **Cause / check:** CI builds with `-p:FlowOsStrictWarnings=true` (xUnit1031, CA5394, RCS1213 unused member), compiles every test project (a new dependency a hand-built DI cannot resolve), and runs the Architecture route guard over every `/account|me|admin/…` string (#11138). These are CI's runs, not the agent's (`pair-mode.md` → *Minimum before a push*). Prevent them by reading: a new handler needs `HandlerScopeAllowlist.txt` (and `KnownOrphans` without a caller); a new error code needs `DomainErrorCodes`, uk+en in `DomainErrorLocalizer` AND `DomainErrorFields`; a removed member or a changed constructor means grep `tests/` for it.
+- 2026-11-20 · Brushka, Tesseract; floor moved to CI 2026-11-25
 ### A scratch row inserted by SQL is picked up by workers
 - **Symptom:** a payment inserted as `RefundOwed` got an action item from `RefundOwedActionItemBackfillWorker`.
 - **Cause / check:** workers read tables, not events, and derived rows carry no foreign key back. Before: `grep -rn "BackfillWorker\|Sweeper"` for the table. After: delete the row AND query the derived tables by its id (`notifications.action_items.subject_id`, outbox, notification requests). Name it `VERIFY-…`; on staging it is forbidden (`AGENTS.md` → *Production*).
