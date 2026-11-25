@@ -174,7 +174,7 @@ public sealed class HelpClipRecordingTests : IClassFixture<PlaywrightFixture>
         if (action.StartsWith("click ", StringComparison.Ordinal))
         {
             var control = page.Locator(action["click ".Length..]).Locator("visible=true").First;
-            if (await control.CountAsync() > 0)
+            if (await AppearsAsync(control, optional))
                 await control.ClickAsync();
             else
                 Assert.True(optional, $"the control to press ({action}) is not there");
@@ -183,7 +183,7 @@ public sealed class HelpClipRecordingTests : IClassFixture<PlaywrightFixture>
         {
             var parts = action["fill ".Length..].Split(" = ", 2);
             var field = page.Locator(parts[0]).Locator("visible=true").First;
-            Assert.True(parts.Length == 2 && await field.CountAsync() > 0, $"the field to fill ({parts[0]}) is not there");
+            Assert.True(parts.Length == 2 && await AppearsAsync(field, optional: false), $"the field to fill ({parts[0]}) is not there");
             await field.ClickAsync();
             await field.PressSequentiallyAsync(parts[1], new() { Delay = TypeDelayMs });
         }
@@ -197,5 +197,22 @@ public sealed class HelpClipRecordingTests : IClassFixture<PlaywrightFixture>
         }
 
         await page.WaitForTimeoutAsync(500);
+    }
+
+    // #11452: a control drawn by a Blazor Server round trip (an OptionPicker's sheet) is not in the DOM the instant the previous
+    // click returns. Counting at once skipped every optional step that opens such a sheet, left the sheet open over the wizard,
+    // and the next required field read as «not there». Wait for it as a person does — briefly for an optional step, longer for
+    // a required one — then decide; a person's clip includes that wait.
+    private static async Task<bool> AppearsAsync(ILocator control, bool optional)
+    {
+        try
+        {
+            await control.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = optional ? 2_000 : 5_000 });
+            return true;
+        }
+        catch (Exception ex) when (ex is PlaywrightException or TimeoutException)
+        {
+            return false;
+        }
     }
 }
