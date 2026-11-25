@@ -49,13 +49,10 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 - 2026-11-17 · Tesseract
 
 ### A CSS-only change looks like it failed: `css/app.css` is not fingerprinted
-- **Symptom / check:** after a rebuild the page still rendered the old rule; reload ignoring the cache and `fetch('/css/app.css',{cache:'no-store'})` for your rule. An injected `<style>` is dropped by the CSP (`style-src 'self'`): use `element.style.setProperty`.
-- 2026-09-04 · Tesseract
+- **Check:** `fetch('/css/app.css',{cache:'no-store'})` for your rule; an injected `<style>` is dropped by the CSP, use `element.style.setProperty`. · 2026-09-04 · Tesseract
 
 ### `claude-in-chrome` on `localhost:5000` may be another machine's server
-- **Symptom:** the tab showed a peer's build (a raw resource key, another category list) while this host's server held `:5000` with a different DLL; clicks acted on the peer's app.
-- **Cause / check:** the extension's browser is not necessarily on this host, so loopback can be elsewhere. Before using it against localhost, find a string only your change adds on the page; otherwise use the raw-CDP path (`/verify`, `_cdp.js`, the headless-shell container).
-- 2026-10-06 · Tesseract
+- **Check:** the extension's browser may not be on this host: find a string only your change adds before trusting the page; else use the raw-CDP path (`/verify`). · 2026-10-06 · Tesseract
 
 ### The UI PR gate reads the body file BEFORE the command runs, wants a `Table:` line per route, and an override only as the first token
 - **Symptom:** `flowos issue finish` / `pr open` refused with «body file … not found — write it in an earlier call» when the same Bash call had just written the body; or «no `Table:` line» for a route the change did not touch.
@@ -63,9 +60,7 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 - 2026-10-25 · Tesseract
 
 ### Blazor renders `aria-checked="@bool"` as an empty attribute
-- **Symptom:** a custom checkbox row passed every test and a screen reader (and a DOM read) saw `aria-checked=""`.
-- **Cause / check:** a `bool` binds as a boolean attribute (present or absent), not as the strings ARIA needs. Write `aria-checked="@(x ? "true" : "false")"` and read the rendered attribute in the browser, not the markup.
-- 2026-11-04 · Brushka
+- **Check:** a `bool` binds as present-or-absent; write `aria-checked="@(x ? "true" : "false")"` and read the rendered attribute in the browser. · 2026-11-04 · Brushka
 
 ### An `EnterOver` sheet has no action dock from 768 px up unless it brings its own
 - **Symptom:** the sheet's primary action was invisible on desktop and tablet widths while the phone looked right (#9482).
@@ -82,3 +77,7 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 - **Cause / check:** `ActionItemSheetHost` is only the third place: `FeedPage.OpenActionAsync` (a pattern list of kinds) and `NotificationsPage` (`case … or …`) each list the kinds that open a sheet. Grep the neighbour kind (`SpaceInvitation`) across `src/Web` for every place, and press the row with a real click before calling it done — a component test of the sheet cannot see it.
 - 2026-11-23 · Tesseract
 
+### An `AccentKeyFill` (absolute SVG) outside `.bk-sheet` paints the whole page
+- **Symptom / cause:** prod 2026-11-25 (#11463): the pay step of a space with an accent showed a full-screen block of it. The fill is `position: absolute; inset: 0`; only `.bk-sheet .bk-confirm-btn--accent` is `position: relative`, and the pay step is a `.bk-shell` state.
+- **Check:** a bUnit test cannot see CSS: assert no `svg.akf` under `.bk-shell`.
+- 2026-11-25 · Tesseract
