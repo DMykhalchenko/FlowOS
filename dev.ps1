@@ -1364,6 +1364,22 @@ function Invoke-E2ETest {
 
     $e2eProject = Join-Path $repoRoot "tests\UI\FlowOS.UI.E2E.Tests\FlowOS.UI.E2E.Tests.csproj"
 
+    # #11439 — podman-compose on a developer machine, the docker compose plugin on a GitHub runner (which has no podman).
+    # compose.e2e.yaml adds the demo seed profile so the suite has a studio host to sign in as.
+    $composeCommand = $null
+    $composeBase = @()
+    if (Get-Command "podman-compose" -ErrorAction SilentlyContinue) {
+        $composeCommand = "podman-compose"
+    }
+    elseif (Get-Command "docker" -ErrorAction SilentlyContinue) {
+        $composeCommand = "docker"
+        $composeBase = @("compose")
+    }
+    else {
+        throw "Neither podman-compose nor docker compose is on PATH."
+    }
+    $composeFiles = $composeBase + @("-f", "compose.yaml", "-f", "compose.e2e.yaml")
+
     Invoke-Step -Name "Container runtime check" -Action {
         $runtime = $null
         foreach ($candidate in @("podman", "docker")) {
@@ -1381,13 +1397,14 @@ function Invoke-E2ETest {
     }
 
     Invoke-Step -Name "Start app stack (Podman Compose)" -Action {
-        & podman-compose -f compose.yaml up -d --build
+        & $composeCommand @composeFiles up -d --build
         if ($LASTEXITCODE -ne 0) {
-            throw "podman-compose up failed."
+            throw "compose up failed."
         }
 
         $healthUrl = "http://localhost:8080/health/ready"
-        $deadline = [datetime]::UtcNow.AddSeconds(90)
+        # The demo seed profile runs at boot (compose.e2e.yaml), so a cold runner needs longer than a warm laptop.
+        $deadline = [datetime]::UtcNow.AddSeconds(300)
         Write-Host "  Waiting for $healthUrl ..." -ForegroundColor DarkGray
         $ready = $false
         while ([datetime]::UtcNow -lt $deadline) {
@@ -1400,7 +1417,7 @@ function Invoke-E2ETest {
             Start-Sleep -Seconds 3
         }
         if (-not $ready) {
-            throw "App did not become healthy at $healthUrl within 90 seconds."
+            throw "App did not become healthy at $healthUrl within 300 seconds."
         }
         Write-Host "  App ready." -ForegroundColor Green
     }
@@ -1408,19 +1425,35 @@ function Invoke-E2ETest {
     $testError = $null
     try {
         $env:FLOWOS_E2E_BASE_URL = "http://localhost:8080"
+        # The studio host of the demo seed (credentials.md: a throwaway local account written by DemoStudiosWithScheduleScenario).
+        # Left alone when the caller already set them, so a developer can point the suite at another person.
+        if (-not $env:FLOWOS_E2E_EMAIL) { $env:FLOWOS_E2E_EMAIL = "flow.kyiv@demo.flowos.ua" }
+        if (-not $env:FLOWOS_E2E_PASSWORD) { $env:FLOWOS_E2E_PASSWORD = "Demo!Studio#2026" }
+
+        $e2eResults = Join-Path "artifacts" "e2e-results"
+        if (-not (Test-Path -LiteralPath $e2eResults)) { New-Item -ItemType Directory -Path $e2eResults -Force | Out-Null }
+        Get-ChildItem -LiteralPath $e2eResults -Filter "*.trx" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+
         $dotnetArgs = @("test", $e2eProject, "-c", $Configuration, "--nologo", "-v", "normal",
-                        "--filter", "Category=RequiresE2E")
+                        "--filter", "Category=RequiresE2E", "--logger:trx", "--results-directory", $e2eResults)
         if ($NoBuild) { $dotnetArgs += "--no-build" }
 
         Invoke-Step -Name "E2E Tests ($Configuration)" -Action {
             & dotnet @dotnetArgs
-            if ($LASTEXITCODE -ne 0) { throw "E2E tests failed." }
+            $exit = $LASTEXITCODE
+            Write-TrxReport -Directory $e2eResults
+            if ($exit -ne 0) { throw "E2E tests failed." }
+            # The suite SKIPS what it cannot run (#3390), and a skip is not a failure to xUnit: a run that executed nothing
+            # must say so instead of reading as green.
+            if ($null -eq $script:LastTrxSummary -or $script:LastTrxSummary.Executed -le 0) {
+                throw "No E2E test executed - every one was skipped or none was found, so this run proved nothing."
+            }
         }
     } catch {
         $testError = $_
     } finally {
         Invoke-Step -Name "Stop app stack (Podman Compose)" -Action {
-            & podman-compose -f compose.yaml down
+            & $composeCommand @composeFiles down
         }
     }
 

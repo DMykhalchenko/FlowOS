@@ -451,6 +451,13 @@ as one that is green and wrong.
   `ssh <host> "bash -s"` round-trip (credentials piped over stdin, never argv) rather than going
   through the `deploy-staging` job-dispatch/`PipelineRunner` path — that reporter assumes every job
   has an owning commit/PR to post a GitHub status against, which a nightly probe doesn't have.
+- **Also on a runner (#11439, owner 25.11):** `.github/workflows/e2e.yml` (weekly cron + `workflow_dispatch`, no
+  required status) runs `./dev.ps1 e2e` against a SELF-CONTAINED stack on the runner — `compose.yaml` plus
+  `compose.e2e.yaml` (the `demo` seed profile), the studio host `flow.kyiv@demo.flowos.ua` of that seed. It needs no staging, no
+  secret and no Cloudflare Access, so nothing here has to be provisioned. `dev.ps1 e2e` FAILS when no test executed (the suite
+  skips what it cannot run), so a run that measured nothing is red, never green. Its first `workflow_dispatch` run is the
+  measurement of its duration; the schedule is the owner's to tighten. The staging run below stays the one that needs the
+  credentials.
 - **Environment**: staging (`E2E:BaseUrl`), executed via SSH (`E2E:SshHost`) on a host with the
   product checkout (`E2E:WorkingDir`) and Playwright browsers — the daemon's own runtime host (the
   VPS) does not have those.
