@@ -29,7 +29,7 @@ No parameters — self-contained (reads `CultureInfo.CurrentUICulture`, posts th
 
 ## Order and separator of the separated variant (owner 2026-10-26)
 
-The separated variant reads **«UA · EN»** — Ukrainian first, a `·` between — as the boards write it (`LandingHero`, `LandingPhoneMenu`), not «EN | UA». The order and the separator belong to the component, so every surface that shows both languages (the public bar and its phone menu, the auth pages) changes together. The active language is still emphasised and disabled, the other one submits. The cycle badge is unchanged. `FlowLanguageSwitcherOrderTests` pins the order, the separator and the active mark; the older notes below that write «EN | UA» describe the layout before this change.
+The separated variant reads **«UA · EN»** — Ukrainian first, a `·` between — as the boards write it (`LandingHero`, `LandingPhoneMenu`), not «EN | UA». The order and the separator belong to the component, so every surface that shows both languages (the public bar and its phone menu, the auth pages) changes together. The active language is still emphasised and disabled, the other one submits. The cycle badge is unchanged. The language that can be pressed reaches a **44×44 hit area** through an invisible `::after` (D41, #11475) while the 13 px text stays as drawn; the active, disabled one gets none, so the overlap never takes a tap meant for the other. `FlowLanguageSwitcherOrderTests` pins the order, the separator and the active mark; the older notes below that write «EN | UA» describe the layout before this change.
 
 ## Discrepancies / backlog
 

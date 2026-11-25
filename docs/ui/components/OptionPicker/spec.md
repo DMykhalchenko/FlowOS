@@ -122,7 +122,7 @@ itself. The rule, measured against `FlowLineField` (the field every picker sits 
 
 `Static` · `Inline` (segment or chip: `default`/`hover`/`:active`/`:focus-visible`/selected/`disabled`) · `Sheet` (trigger states
 identical to `FlowSelect`'s desktop trigger; the sheet's open/closed is component state). Every
-interactive target is ≥ 44px (chips `min-height: 44px`, sheet rows `min-height: 44px`). The sheet has
+interactive target is ≥ 44px (chips `min-height: 44px`, sheet rows `min-height: 44px`; Static's 12 px «Змінити» reaches 44×44 through an invisible `::after`, #11475). The sheet has
 no close button of its own (component-canon §4d).
 
 ## Accessibility
