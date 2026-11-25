@@ -129,13 +129,19 @@ async function open(o) {
   };
   // click(selector, nth) — a REAL mouse event (Blazor ignores a synthetic el.click()); false when nothing visible matched.
   s.click = (selector, nth = 0) => C.clickSelector(send, selector, nth);
-  // clickWhere(predicateSrc, label) — click the element a `() => Element|null` expression returns, scrolled to centre.
-  s.clickWhere = async (predicateSrc, label, afterMs = 900) => {
+  // clickWhere(predicateSrc, label, afterMs, effectSrc) — click the element a `() => Element|null` expression returns, scrolled to centre.
+  // Pass `effectSrc` (a `() => boolean` source: «the chip is now aria-checked») and the click is CHECKED: a real click that moved
+  // nothing is recorded as a FAILED check that says which click path is dead, after one `el.click()` has told the two apart (#3113).
+  s.clickWhere = async (predicateSrc, label, afterMs = 900, effectSrc = null) => {
     await s.eval(`document.querySelectorAll('[data-probe]').forEach(e => e.removeAttribute('data-probe'))`);
     const found = await s.eval(`(() => { const el = (${predicateSrc})(); if (!el) return ''; el.setAttribute('data-probe', '1'); el.scrollIntoView({ block: 'center' }); return 'ok'; })()`);
     if (!found) { check(`element exists: ${label}`, false); return false; }
     await s.click('[data-probe="1"]');
     await sleep(afterMs);
+    if (effectSrc) {
+      s.lastClick = await confirmClick(s, effectSrc, label, afterMs);
+      return s.lastClick !== 'none';          // a click that moved nothing is not «clicked»; `s.lastClick` says which path did
+    }
     return true;
   };
   // setValue(selector, value) — the Blazor @bind recipe: native setter, then input + change.
@@ -162,6 +168,31 @@ async function open(o) {
 
   await control(s);
   return s;
+}
+
+// confirmClick(s, effectSrc, label, afterMs) — did the click change the state the caller expected? (#3113)
+// On 2026-11-23 a real CDP click on a staging chip returned true and changed nothing, while `el.click()` on the same chip toggled it
+// and saved; a probe that trusted the first read a working feature as dead. On 2026-08-28 the browser extension's click failed the
+// other way round. Neither click path is reliable on its own, so a click whose effect matters is checked, and when the real one
+// moved nothing, after a second read, ONE `el.click()` separates «the click path is dead here» from «the feature is dead». That fallback is a
+// second press and WRITES (a toggle is a save): use `effectSrc` where a second press is safe to observe. Returns 'real' | 'synthetic' | 'none'.
+async function confirmClick(s, effectSrc, label, afterMs = 900) {
+  const moved = async () => (await s.eval(`(() => { try { return !!(${effectSrc})(); } catch (e) { return false; } })()`)) === true;
+  if (await moved()) { check(`click moved the state: ${label}`, true, 'real click'); return 'real'; }
+
+  // A slow circuit may not have re-rendered yet: read once more after a further wait BEFORE pressing again, because the fallback is a second
+  // press — on a toggle it would undo a click that had worked, and each toggle is a save.
+  await sleep(afterMs);
+  if (await moved()) { check(`click moved the state: ${label}`, true, 'real click, after a slow render'); return 'real'; }
+
+  await s.eval(`(() => { const el = document.querySelector('[data-probe="1"]'); if (el) el.click(); })()`);
+  await sleep(afterMs);
+  if (await moved()) {
+    check(`click moved the state: ${label}`, false, 'the REAL click did nothing, el.click() moved it — the click path is dead on this page, the feature works (#3113)');
+    return 'synthetic';
+  }
+  check(`click moved the state: ${label}`, false, 'neither the real click nor el.click() moved it — the feature, the circuit or the page is dead');
+  return 'none';
 }
 
 // control(s) — the instrument must be able to say NO before any of its YES answers count.
@@ -192,4 +223,4 @@ function run(fn) {
   }).catch(e => { console.error('ERR', e.message); process.exit(1); });
 }
 
-module.exports = { ...C, args, open, authenticate, check, control, run, checks };
+module.exports = { ...C, args, open, authenticate, check, confirmClick, control, run, checks };
