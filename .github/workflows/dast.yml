@@ -27,6 +27,7 @@ concurrency:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   dast:
@@ -36,6 +37,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 1
+
+      - name: Use the image main built
+        # #11466 (layer 3): image.yml pushes ghcr.io/dmykhalchenko/flowos-web:<sha12> for every push to main. When it exists for this
+        # commit, the stack runs it (the image staging runs) instead of building the tree again; when it does not (the image job's
+        # batching skipped this commit, or it failed), FLOWOS_E2E_IMAGE stays unset and dev.ps1 builds as before.
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/dmykhalchenko/flowos-web:$(git rev-parse --short=12 HEAD)"
+          echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_USER}" --password-stdin
+          if docker manifest inspect "${image}" > /dev/null 2>&1; then
+            echo "FLOWOS_E2E_IMAGE=${image}" >> "${GITHUB_ENV}"
+            echo "using ${image}"
+          else
+            echo "no image for this commit; the stack builds"
+          fi
 
       - name: dev.ps1 dast
         shell: pwsh
