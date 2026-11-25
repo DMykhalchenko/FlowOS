@@ -155,8 +155,8 @@ CI дешёвый (≈2,7 мин), поэтому меняется только 
 1. e2e: WebKit + chromium (`e2e.yml`) — FlowOS#11461, внутри #11452.
 2. ops: `main.red` из GHA-сводок main — flowos-ops#3160 (issue #3159). Fleet-`ci` на main для FlowOS
    off — отдельно: его флаг `FLOWOS_CI_ENABLED` гейтит и review-напоминания, это решение по конфигу.
-3. ops: отмена PR-прогона `ci` при merge.
-4. Локальный пол: `pair-mode.md`, `learned-gotchas.md` (после шага 2). ops: `flowos pr open --draft`.
+3. ops: отмена PR-прогона `ci` при merge — flowos-ops#3162 (issue #3161).
+4. Локальный пол: `pair-mode.md`, `learned-gotchas.md`, `learned-tests-and-build.md` — сделано (docs/local-push-floor). Копия правила в `.claude/skills/pair-work/SKILL.md` — защищённое ядро, правка владельцем. ops: `flowos pr open --draft` — не начато.
 5. Build once: образ в GHCR из `ci` на main → staging deploy по digest → e2e/DAST по digest.
 6. Плановые сьюты: issue-on-red, строка в `flowos release`.
 7. e2e-runner-образ.
