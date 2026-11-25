@@ -7467,6 +7467,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.WhoCame.Title" xml:space="preserve">
     <value>Who came</value>
   </data>
+  <data name="Detail.WhoCame.AddShort" xml:space="preserve">
+    <value>+ Walk-in</value>
+  </data>
+  <data name="Detail.WhoCame.Empty" xml:space="preserve">
+    <value>Nobody signed up for this class. Add anyone who came with «+ Walk-in».</value>
+  </data>
   <data name="Detail.WhoCame.Of" xml:space="preserve">
     <value>of</value>
   </data>

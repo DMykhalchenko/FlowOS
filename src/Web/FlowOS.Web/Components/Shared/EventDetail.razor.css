@@ -815,6 +815,11 @@ a.ev-hero-studio:focus-visible,
 .ev-walkin-toggle:disabled { cursor: default; color: var(--sumi-3); }
 .ev-walkin-toggle:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
+/* D52-X38 (board AttendEmpty, Attend) — «+ Без запису» stands in the header of «Хто прийшов», passed into WhoCameList as its HeaderAction. */
+.ev-whocame-add { appearance: none; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; color: var(--take-ink); background: transparent; border: 0; padding: 0 0 0 4px; min-height: 44px; white-space: nowrap; }
+.ev-whocame-add:disabled { cursor: default; color: var(--sumi-3); }
+.ev-whocame-add:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
 .ev-walkin { margin: 0 0 12px; }
 
 /* A flat line-field, not a bordered box (§0 law 3 — lines, not boxes). 16px so iOS does not zoom the

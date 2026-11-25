@@ -5,6 +5,8 @@
 .wcl-title { margin: 0; font: 600 26px/1.1 var(--display); color: var(--sumi); }
 .wcl-count { font-size: 15px; color: var(--sumi-2); }
 .wcl-count b { font-size: 22px; color: var(--sumi); }
+.wcl-head-end { display: flex; align-items: baseline; gap: 14px; }
+.wcl-empty { margin: 14px 0 0; font-size: 14px; line-height: 1.45; color: var(--sumi-2); }
 .wcl-list { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line-1); }
 .wcl-row { border-bottom: 1px solid var(--line-1); }
 .wcl-line { display: flex; align-items: center; gap: 12px; min-height: 56px; }
