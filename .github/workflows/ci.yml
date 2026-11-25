@@ -42,7 +42,16 @@ name: ci
 # Cost control, not tidiness: the repository is private until #4182 flips it, so runner minutes are
 # billed against the plan quota. Superseded runs are the largest avoidable spend at our push rate —
 # a force-push or a quick follow-up commit otherwise leaves a full run burning minutes for a commit
-# nobody will merge. `main` is excluded from cancellation: its runs are the record, not a preview.
+# nobody will merge.
+#
+# What this does on `main` (#10820): `cancel-in-progress` is false, so a RUNNING run of main is never
+# stopped. GitHub still keeps at most ONE pending run per group, so when merges land faster than a run,
+# each new push replaces the waiting one, which shows as `cancelled`. Main is therefore verified in
+# batches: the newest commit of a burst is built, the ones in between are not. This is the owner's
+# ruling (2026-11-25, docs/process/ci-cd-restructure-design.md §3.1): the owner merges before CI to
+# save runners, and `main` is the gate. A red run of main reaches the chat as `main.red`, derived from
+# this workflow's summary since flowos-ops#3160. A red names the batch, not one PR; dispatch the
+# workflow on a commit to bisect.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
