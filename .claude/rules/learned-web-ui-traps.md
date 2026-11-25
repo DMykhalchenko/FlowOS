@@ -19,18 +19,18 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 - 2026-11-24 · Brushka
 
 ### A container query on `.flow-content` is the viewport minus the rail AND its gap (116 px at 1280) — measure it, and `H.open` takes `W`/`H`, not `vp`
-- **Symptom:** a wide-frame threshold of 1176 px «content» (1280 less a 104 px rail) left the 1280 px window one-column (#11275); a probe looping `H.open({...a, vp})` printed `iw: 1080` for every width.
-- **Cause / check:** the rail column and its gap are 116 px (`content` 1163 at 1279, 1164 at 1280, 908 at 1024), and `open()` reads `o.W`/`o.H`, which `args()` already filled from the CLI `vp`. Print `innerWidth` and `.flow-content` width at each size (pass `W` and `H`) before choosing the number; a screenshot pair at 1279 and 1280 proves the switch.
+- **Symptom:** a 1176 px «content» threshold left the 1280 px window one-column (#11275); a probe looping `H.open({...a, vp})` printed `iw: 1080` for every width.
+- **Cause / check:** the rail and its gap are 116 px (`content` 1163 at 1279, 908 at 1024) and `open()` reads `o.W`/`o.H`. Print `innerWidth` and the `.flow-content` width at each size before choosing the number.
 - 2026-11-23 · Tesseract
 
 ### `autofocus` on a field shows no keyboard in an installed iOS PWA, and a tap on the already-focused field often does not open one
-- **Symptom:** S1 on prod (#11161): in the installed iPhone PWA the sign-in number field never opened the keyboard, so nobody could sign in by phone; Chrome here showed nothing wrong.
-- **Cause / check:** iOS standalone gives an autofocused field focus without a gesture and shows no keyboard. Remove `autofocus` from the field (on `SignInPage` both the number and the code field) so focus comes from the person's tap; a component test that the rendered step has no `[autofocus]` is red on the old markup. Only an iPhone in PWA mode proves the keyboard, so the PR says what to tap and the owner runs it.
+- **Symptom:** S1 on prod (#11161): in the installed iPhone PWA the sign-in number field never opened the keyboard, so nobody could sign in by phone.
+- **Cause / check:** iOS standalone focuses an autofocused field without a gesture and shows no keyboard. Remove `autofocus` (number and code field of `SignInPage`); a component test that the step has no `[autofocus]` is red on the old markup. Only an iPhone in PWA mode proves the keyboard: the PR says what to tap, the owner runs it.
 - 2026-11-22 · owner's report, Brushka
 
 ### A sheet that is a flex item and holds a `nowrap` line is as wide as the line, whatever `min-width: 0` says
-- **Symptom:** `CreditDetail` (the merge variant of #7486 8d) measured 504 px inside a 390 px `.fmd-master`; the sub-title and note were clipped, and `min-width: 0` on the shell changed nothing.
-- **Cause / check:** the shell is `margin: 0 auto` in a flex column, so its width is fit-content = the `nowrap` sub-title's min-content. `width: 100%` with `max-width` fixes it (the ellipsis then works); measure `shell.getBoundingClientRect().width` against its container at 390, not only `scrollWidth` of the page — the page does not scroll, the content is cut.
+- **Symptom:** `CreditDetail` measured 504 px inside a 390 px `.fmd-master`; sub-title and note were clipped, `min-width: 0` changed nothing.
+- **Cause / check:** the shell is `margin: 0 auto` in a flex column, so its width is fit-content = the `nowrap` line's min-content. `width: 100%` with `max-width` fixes it; compare `shell.getBoundingClientRect().width` with its container at 390 (the page does not scroll, the content is cut).
 - 2026-11-20 · Brushka
 
 ### A colour literal or an undeclared custom property in a component `.razor.css` reds CI only after the PR is open
@@ -39,12 +39,12 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 - 2026-11-07 … 2026-11-25 · Tesseract, Brushka
 
 ### Stylelint is the only thing that sees CSS formatting — run it, and read its exit code
-- **Symptom:** `font-size: 0.96875rem` merged and `main` went red on Lint for every open PR (#10401 → #10404); the build, Architecture and Component suites were all green.
-- **Cause / check:** `number-max-precision` refuses more than four decimals, and a board's 15.5px / 12.5px written as rem fractions is how they appear. Use the board's own px values; `npx --no-install stylelint <files you touched>` once with a control (the old content must exit non-zero), reading the real exit code, not `| tail`. The other guards only a linter or a guard test shows: `overflow-y` needs `overflow-x`, no `opacity` on `:disabled`.
+- **Symptom:** `font-size: 0.96875rem` merged and `main` went red on Lint for every open PR (#10401 → #10404); build, Architecture and Component suites were green.
+- **Cause / check:** `number-max-precision` refuses more than four decimals (a board's 15.5px written as a rem fraction). Use the board's px; run `npx --no-install stylelint <files>` once with a control (the old content must exit non-zero) and read the real exit code, not `| tail`. Also only a linter sees: `overflow-y` needs `overflow-x`, no `opacity` on `:disabled`.
 - 2026-11-14 · Tesseract
 
 ### A value read from the request in `OnInitialized` is gone when the circuit starts
-- **Symptom:** a page showed an address and a resend countdown for a beat and then lost both (#7537 «Перевірте пошту»); `curl` on the server-rendered HTML showed them.
+- **Symptom:** a page showed an address and a resend countdown, then lost both (#7537); `curl` on the server HTML showed them.
 - **Cause / check:** the app renders `InteractiveServer`, so a page initialises twice — prerender (the `HttpContext` cascading value exists) and again when the circuit starts (it is null) — and a plain field is wiped by the second pass. Put request-derived values on public properties with `[PersistentState]` (.NET 10), written only when `Http is not null`; verify with a browser flow that waits past circuit start, never with `curl` alone.
 - 2026-11-17 · Tesseract
 
@@ -81,3 +81,8 @@ Scoped to the UI surface on purpose: loaded when a matching file is opened, not 
 - **Symptom / cause:** prod 2026-11-25 (#11463): the pay step of a space with an accent showed a full-screen block of it. The fill is `position: absolute; inset: 0`; only `.bk-sheet .bk-confirm-btn--accent` is `position: relative`, and the pay step is a `.bk-shell` state.
 - **Check:** a bUnit test cannot see CSS: assert no `svg.akf` under `.bk-shell`.
 - 2026-11-25 · Tesseract
+
+### A new `@media (max-width: 767.98px)` block placed before the footer accordion's reds `main`: a guard reads the FIRST one
+- **Symptom:** #11495 (touch targets) merged and `LandingFooterAccordionGuardTests.OnAPhone_ACollapsedGroupHidesItsPanel…` failed on `main` (c87533a8, «Pattern not found»); the PR's own build and e2e were green.
+- **Cause / check:** the test takes the first `@media (max-width: 767.98px)` block of `LandingLayout.razor.css` as the accordion's. Add phone rules INSIDE that block, never as a second one before it, and run the Component project after a stylesheet edit (fix: #11498).
+- 2026-11-25 · Brushka (found), Tesseract (approved it with ci pending)
