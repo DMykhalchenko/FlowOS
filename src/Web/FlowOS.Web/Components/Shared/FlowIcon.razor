@@ -37,7 +37,7 @@ else
      pointer-events="none">
     @if (HasState) { @StateDefs }
     @{ RenderFragment glyph = @<text>
-    @switch (Name)
+    @switch (_glyph)
     {
         // ── Role icons (#2653, redrawn #4798) — the owner's OWN artwork, used as drawn: the three
         // glyphs below are the vector outlines of docs/ui/components/FlowIcon/reference/role-*.svg,
@@ -1147,6 +1147,40 @@ else
             <path d="M12,3.5 C14.4,6 15.6,9 15.6,12 C15.6,15 14.4,18 12,20.5 C9.6,18 8.4,15 8.4,12 C8.4,9 9.6,6 12,3.5 Z" fill="none"/>
             break;
 
+        @* D33-I3 (DEC-300, #7548) — the six bases of the 14 base+state pairs, drawn on the board IconAudit
+           so the top-right corner (18.5, 5.5 ± 5.6) carries no meaning: nothing of the base is drawn there,
+           and the ⌀11.2 cut-out of a State removes nothing it would miss. `calendar`, `mail` and `bell` keep
+           their own glyph without a State (D33-K-I2: the other names are not touched) and take these
+           drawings only when a State is set; `person`, `studio` and `ticket` had no glyph before. *@
+        case "pair:calendar":
+            <rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/>
+            <path d="M3.5 9.5h17M8 3v4M16 3v4"/>
+            break;
+
+        case "pair:person":
+            <circle cx="10" cy="8.5" r="3.5"/>
+            <path d="M3.5 20.5a6.5 6.5 0 0 1 13 0"/>
+            break;
+
+        case "pair:mail":
+            <rect x="3" y="6" width="18" height="13" rx="2.5"/>
+            <path d="M3.5 7.5l8.5 6 8.5-6"/>
+            break;
+
+        case "pair:studio":
+            <path d="M4 20.5V9.5l8-5.5 8 5.5v11M3 20.5h18M10 20.5v-5h4v5"/>
+            break;
+
+        case "pair:ticket":
+            <path d="M3.5 8h17v3a1.8 1.8 0 0 0 0 3.6v3.4h-17v-3.4a1.8 1.8 0 0 0 0-3.6z"/>
+            <path d="M14.5 8.5v9"/>
+            break;
+
+        case "pair:bell":
+            <path d="M6 16.5v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/>
+            <path d="M10 20.5a2 2 0 0 0 4 0"/>
+            break;
+
         // ── Fallback ───────────────────────────────────────────────────────
         default:
             <circle cx="12" cy="12" r="9"/>
@@ -1178,6 +1212,24 @@ else
 
     private bool HasState => State != FlowIconState.None;
 
+    // D33-I3 (#7548) — the bases that have a drawing of their own for the base+state pairs. `person`,
+    // `studio` and `ticket` have no other glyph (they drew the fallback circle); `calendar`, `mail` and
+    // `bell` keep theirs unless a State is set, so the ~118 names the pair package does not own render
+    // as before.
+    private static readonly HashSet<string> PairBases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "calendar", "person", "mail", "studio", "ticket", "bell",
+    };
+
+    private static readonly HashSet<string> PairOnlyBases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "person", "studio", "ticket",
+    };
+
+    private string _glyph => PairBases.Contains(Name) && (HasState || PairOnlyBases.Contains(Name))
+        ? "pair:" + Name.ToLowerInvariant()
+        : Name;
+
     // A per-INSTANCE mask id (D33-K-I2): two FlowIcon on one page must not share a <mask> — a shared id
     // would make the first instance's cut-out clip the second. Built once per component, stable across
     // renders, so the <mask> and its url(#…) reference always agree.
@@ -1192,24 +1244,25 @@ else
     private RenderFragment StateSign => @<g fill="none" stroke="currentColor" stroke-width="@_sw" stroke-linecap="round" stroke-linejoin="round">
         @switch (State)
         {
+            @* The signs are the board IconAudit's, not an approximation: a ⌀6.2–6.6 mark inside the ⌀11.2 cut-out. *@
             case FlowIconState.Plus:
-                <path d="M18.5 3.3V7.7M16.3 5.5H20.7" />
+                <path d="M18.5 2.4v6.2M15.4 5.5h6.2" />
                 break;
             case FlowIconState.Check:
-                <path d="M16.6 5.6 18 7l2.4-2.9" />
+                <path d="M15.6 5.6l2 2 3.6-3.8" />
                 break;
             case FlowIconState.Clock:
-                <circle cx="18.5" cy="5.5" r="2.7" />
-                <path d="M18.5 5.5V4M18.5 5.5l1.3 .8" />
+                <circle cx="18.5" cy="5.5" r="3.3" />
+                <path d="M18.5 3.8v1.8l1.2.8" />
                 break;
             case FlowIconState.Cross:
-                <path d="M16.8 3.8 20.2 7.2M20.2 3.8 16.8 7.2" />
+                <path d="M16.3 3.3l4.4 4.4M20.7 3.3l-4.4 4.4" />
                 break;
             case FlowIconState.TakeDot:
-                <circle cx="18.5" cy="5.5" r="2.2" fill="var(--take)" stroke="none" />
+                <circle cx="18.5" cy="5.5" r="2.7" fill="var(--take)" stroke="none" />
                 break;
             case FlowIconState.FireDot:
-                <circle cx="18.5" cy="5.5" r="2.2" fill="var(--fire)" stroke="none" />
+                <circle cx="18.5" cy="5.5" r="2.7" fill="var(--fire)" stroke="none" />
                 break;
         }
     </g>;
