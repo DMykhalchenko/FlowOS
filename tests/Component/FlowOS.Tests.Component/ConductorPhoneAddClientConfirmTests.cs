@@ -251,7 +251,7 @@ public sealed class ConductorPhoneAddClientConfirmTests : IDisposable
         Assert.Equal(PhoneAddConfirmKind.Refused, result.Kind);
         Assert.Equal(expected, result.ErrorCode);
         Assert.Equal(0, await AccountCountAsync());
-        Assert.Empty(_occurrence!.Parts.Where(p => p.Role == ActRole.Student));
+        Assert.DoesNotContain(_occurrence!.Parts, p => p.Role == ActRole.Student);
     }
 
     [Fact]

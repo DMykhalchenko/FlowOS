@@ -193,7 +193,7 @@ public sealed class ConductorPhoneAddClientWalkInTests : IDisposable
 
         Assert.Equal(PhoneAddConfirmKind.Refused, result.Kind);
         Assert.Equal("act.not_conductor", result.ErrorCode);
-        Assert.Empty(_occurrence!.Parts.Where(p => p.Role == ActRole.Student));
+        Assert.DoesNotContain(_occurrence!.Parts, p => p.Role == ActRole.Student);
         Assert.Equal(0, _saves);
     }
 
