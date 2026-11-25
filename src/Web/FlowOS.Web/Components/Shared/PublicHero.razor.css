@@ -94,6 +94,15 @@
     gap: 12px;
 }
 
+/* SpacePublicLong / SpacePublicShort — on the page of a space the column is the first thing in the identity's flow: 22px above the photo
+   dots (or the name), keys 10px apart, right-aligned. A two-line name makes the identity taller and the column rises with it. */
+.pub-hero-sections--flow {
+    position: static;
+    width: fit-content;
+    margin: 0 0 22px auto;
+    gap: 10px;
+}
+
 .pub-hero-section {
     display: flex;
     align-items: center;
@@ -124,23 +133,6 @@
     height: 48px;
     box-sizing: border-box;
     border-radius: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.pub-hero-section-count {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 4px;
-    box-sizing: border-box;
-    border-radius: 9px;
-    background: var(--cover-ink);
-    color: var(--cover-sign-ink);
-    font: 700 11px/1 var(--sans);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -328,59 +320,30 @@
     outline-offset: 3px;
 }
 
-/* D19-S2 — the space's sections are ONE ROW of tiles above the primary key (count over label, tinted glass), and the
-   identity block rises to clear them. The board's own numbers: tile 60px / radius 16, row 100px from the foot, the
-   identity 176px. */
-.pub-hero-screen--tiles .pub-hero-sections {
-    left: 16px;
-    right: 16px;
-    bottom: calc(100px + var(--hero-foot-extra, 0px));
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: 6px;
+/* Owner 19.11, boards SpacePublicShort / SpacePublicLong — on a short phone the column keeps the keys that fit between the top
+   bar and the photo dots and ends with «Ще», which opens the rest above it. hero-fold.js measures and sets data-fold-hidden on the
+   keys that do not fit and data-folded on the column; without the script every key is drawn, as before. */
+.pub-hero-sections[data-folded] .pub-hero-section[data-fold-hidden] { display: none; }
+
+.pub-hero-sections[data-folded][data-open] .pub-hero-section[data-fold-hidden] { display: flex; }
+
+/* Opened, the column is never taller than the room above its foot (set by the script): past that it scrolls, so it cannot cover the top bar. */
+.pub-hero-sections[data-folded][data-open] {
+    max-height: var(--fold-room, none);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
 }
 
-.pub-hero-screen--tiles .pub-hero-id {
-    bottom: calc(176px + var(--hero-foot-extra, 0px));
+.pub-hero-more {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
 }
 
-.pub-hero-tile {
-    height: 60px;
-    box-sizing: border-box;
-    border-radius: 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    background: color-mix(in srgb, var(--cover-glass-base) 34%, transparent);
-    border: 1px solid color-mix(in srgb, var(--cover-ink) 28%, transparent);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    color: var(--cover-ink);
-    text-decoration: none;
-}
-
-.pub-hero-tile-count,
-.pub-hero-tile-glyph {
-    font: 700 17px/1 var(--sans);
-}
-
-.pub-hero-tile-glyph {
-    font-family: var(--display);
-    font-style: italic;
-}
-
-.pub-hero-tile-label {
-    font: 600 10px/1.2 var(--sans);
-    white-space: nowrap;
-}
-
-.pub-hero-tile:focus-visible {
-    outline: 2px solid var(--cover-ink);
-    outline-offset: 3px;
-}
+.pub-hero-more[hidden] { display: none; }
 
 /* From 48rem the layout's sticky banner is back above the hero (LandingLayout hides it on the phone only), so the
    screen is what is left under it — otherwise the last row falls off the bottom of a 1024x768 window (#8390). */

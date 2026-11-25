@@ -125,13 +125,15 @@ else if (_home is null)
 }
 else
 {
-    @* #8390 / D19-S1, S2, S5 — below 48rem the page opens on the shared PublicHero (the board's SpacePublic): the space's
-       photo, name, one row of section tiles, the pill that opens the «Розклад» sheet, «В обране». The desktop frame
-       (DeskSpacePublic, #7570) is unchanged, and the old head, key row and schedule stay in the DOM, hidden on the phone.
-       Абонементи / Умови / Викладачі open their sheets; Викладачі keeps jumping to its section when no teacher has a page. *@
+    @* #8390 / D19-S1, S5; owner 19.11 — below 48rem the page opens on the shared PublicHero (the board's SpacePublic): the space's
+       photo, name, the column of round section keys on the right (SpacePublicLong; «Ще» on a short screen, SpacePublicShort), the pill
+       that opens the «Розклад» sheet, «В обране». The desktop frame (DeskSpacePublic, #7570) is unchanged, and the old head, key row
+       and schedule stay in the DOM, hidden on the phone. Абонементи / Умови / Викладачі open their sheets; Викладачі keeps jumping
+       to its section when no teacher has a page. *@
     <div class="sh-phone">
         <PublicHero Title="@_home.Name"
-                    SectionsLayout="PublicHeroSectionsLayout.Row"
+                    FoldToMore="true"
+                    MoreLabel="@Localizer["StudioHome.HeroMore"]"
                     PhotoSrc="@HeroPhotoSrc"
                     CoverFocusX="@_home.CoverFocusX" CoverFocusY="@_home.CoverFocusY"
                     PhotoPlaceholder="@Localizer["StudioHome.HeroPhotoPlaceholder"]"
@@ -506,29 +508,28 @@ else
         }
     }
 
-    // D19-S2 — Розклад · Абонементи · Умови · Зали · Викладачі, each only when its section exists. Розклад counts the next seven studio days.
+    // Owner 19.11 (SpacePublicLong) — Розклад · Абонементи · Умови · Зали · Викладачі, each only when its section exists, one round key each with
+    // its own glyph and no counter.
     private IReadOnlyList<PublicHeroSection> HeroSections
     {
         get
         {
             if (_home is null) return [];
 
-            var weekEnd = StudioTime.Today.AddDays(7);
-            var thisWeek = _home.UpcomingSlots.Count(slot => StudioTime.ToDisplay(slot.StartUtc).Date < weekEnd);
-            var schedule = new PublicHeroSection(SchedSheetHref, Localizer["StudioHome.ScheduleHeading"], "calendar", thisWeek);
+            var schedule = new PublicHeroSection(SchedSheetHref, Localizer["StudioHome.ScheduleHeading"], "calendar");
             var plans = _home.Plans.Count > 0 && !RentalAccent
-                ? new PublicHeroSection($"/s/{Slug}?sheet={PlansSheet}", Localizer["StudioHome.PlansHeading"], "calendar", _home.Plans.Count)
+                ? new PublicHeroSection($"/s/{Slug}?sheet={PlansSheet}", Localizer["StudioHome.PlansHeading"], "membership")
                 : null;
             var conditions = _home.HasConditionsSheet
-                ? new PublicHeroSection($"/s/{Slug}?sheet={CondSheet}", Conditions["Conditions.Heading"], "calendar", Glyph: "i")
+                ? new PublicHeroSection($"/s/{Slug}?sheet={CondSheet}", Conditions["Conditions.Heading"], "info")
                 : null;
             var halls = ShowsHalls
-                ? new PublicHeroSection(HallsSheetHref, Localizer["StudioHome.HallsHeading"], "calendar", _home.HallsOrEmpty.Count)
+                ? new PublicHeroSection(HallsSheetHref, Localizer["StudioHome.HallsHeading"], "hall-door")
                 : null;
             var teachers = _home.Teachers.Count + _home.RentingTeachersOrEmpty.Count;
             PublicHeroSection? teachersTile = HasTeachersSheet
-                ? new($"/s/{Slug}?sheet={TeachersSheet}", Localizer["StudioHome.TeachersHeading"], "calendar", ListedTeachers)
-                : teachers > 0 ? new(SectionHref("sh-teachers"), Localizer["StudioHome.TeachersHeading"], "calendar", teachers) : null;
+                ? new($"/s/{Slug}?sheet={TeachersSheet}", Localizer["StudioHome.TeachersHeading"], "teacher-profile")
+                : teachers > 0 ? new(SectionHref("sh-teachers"), Localizer["StudioHome.TeachersHeading"], "teacher-profile") : null;
 
             PublicHeroSection?[] ordered = RentalAccent
                 ? [halls, conditions, schedule, teachersTile]
@@ -790,20 +791,18 @@ else
     {
         get
         {
-            var weekEnd = StudioTime.Today.AddDays(StudioScheduleDays.DaysInStrip);
-            var thisWeek = _home!.UpcomingSlots.Count(slot => StudioTime.ToDisplay(slot.StartUtc).Date < weekEnd);
             return DeskTabIds.Select(id => id switch
             {
-                AboutTab => DeskTab(id, Localizer["StudioHome.AboutHeading"], null),
-                SchedTab => DeskTab(id, Localizer["StudioHome.ScheduleHeading"], thisWeek),
-                PlansTab => DeskTab(id, Localizer["StudioHome.PlansHeading"], _home.Plans.Count),
-                TeachersTab => DeskTab(id, Localizer["StudioHome.TeachersHeading"], DeskTeacherCount),
-                _ => DeskTab(id, Localizer["StudioHome.PagesHeading"], _pages.Count),
+                AboutTab => DeskTab(id, Localizer["StudioHome.AboutHeading"]),
+                SchedTab => DeskTab(id, Localizer["StudioHome.ScheduleHeading"]),
+                PlansTab => DeskTab(id, Localizer["StudioHome.PlansHeading"]),
+                TeachersTab => DeskTab(id, Localizer["StudioHome.TeachersHeading"]),
+                _ => DeskTab(id, Localizer["StudioHome.PagesHeading"]),
             }).ToList();
         }
     }
 
-    private PublicDeskTab DeskTab(string id, string label, int? count) => new($"/s/{Slug}?tab={id}", label, count, id == SelectedTab);
+    private PublicDeskTab DeskTab(string id, string label) => new($"/s/{Slug}?tab={id}", label, id == SelectedTab);
 
     // The pill books the nearest class; with booking not yet open it is a look, with nothing coming up it leads to the whole list.
     // A space that lets halls by the hour has no class to book that way: its key goes to the hall search (sign-in first, like the halls sheet's rows).
