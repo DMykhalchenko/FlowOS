@@ -31,17 +31,3 @@ public sealed class GetOpenActionsQueryHandler
     // sent to a form with no way to mark anyone. Offered again when a studio-less class can be conducted. The badge counts the same list.
     private static bool IsActionable(ActionItem item) => !(item.Type == ActionItemType.MarkAttendance && item.TenantId is null);
 }
-
-// The badge. Counts what GetOpenActions would list — the same audience, the same filter — so the number on the bell
-// and the length of the list cannot disagree (D24-Q14).
-public sealed record GetOpenActionCountQuery(ActionItemReader Reader, DateTimeOffset Now);
-
-public sealed class GetOpenActionCountQueryHandler
-{
-    private readonly GetOpenActionsQueryHandler _open;
-
-    public GetOpenActionCountQueryHandler(GetOpenActionsQueryHandler open) => _open = open;
-
-    public async Task<int> HandleAsync(GetOpenActionCountQuery query, CancellationToken cancellationToken) =>
-        (await _open.HandleAsync(new GetOpenActionsQuery(query.Reader, query.Now), cancellationToken).ConfigureAwait(false)).Count;
-}

@@ -34,7 +34,6 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<ExpireDueActionItemsHandler>();
         services.AddScoped<DismissActionItemHandler>();
         services.AddScoped<GetOpenActionsQueryHandler>();
-        services.AddScoped<GetOpenActionCountQueryHandler>();
         services.AddScoped<GetClosedActionsQueryHandler>();
         services.AddScoped<INotificationReadStateRepository, NotificationRepository>();
         services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();

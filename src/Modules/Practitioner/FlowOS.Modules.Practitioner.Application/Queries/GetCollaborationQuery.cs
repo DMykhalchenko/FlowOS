@@ -50,27 +50,6 @@ public sealed class GetIsIndependentPractitionerHandler
     }
 }
 
-public sealed record GetCollaborationsByTenantQuery(TenantId TenantId, int Skip = 0, int Take = 20);
-
-public sealed class GetCollaborationsByTenantHandler
-{
-    private readonly IStudioCollaborationRepository _repository;
-
-    public GetCollaborationsByTenantHandler(IStudioCollaborationRepository repository)
-        => _repository = repository;
-
-    public async Task<IReadOnlyList<CollaborationDto>> HandleAsync(
-        GetCollaborationsByTenantQuery query,
-        CancellationToken cancellationToken)
-    {
-        var collaborations = await _repository
-            .GetByTenantAsync(query.TenantId, query.Skip, query.Take, cancellationToken)
-            .ConfigureAwait(false);
-
-        return collaborations.Select(CollaborationDto.From).ToList();
-    }
-}
-
 // #5505 — the studio's live roster of collaborations (Active|Paused), for the surface that offers the
 // studio its own "end this collaboration" action. Live only: an Ended or Declined row is not a person the
 // studio works with, and nothing on that surface can act on one.

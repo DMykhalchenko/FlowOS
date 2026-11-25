@@ -57,11 +57,8 @@ public sealed class ActionItemHandlerTests
         var reader = ReaderOf(Teacher);
 
         var list = await OpenAsync(reader);
-        var count = await new GetOpenActionCountQueryHandler(
-            new GetOpenActionsQueryHandler(_items, new ActionItemAudience(_spaces))).HandleAsync(new GetOpenActionCountQuery(reader, Now), default);
 
         Assert.Equal(Space.Value, Assert.Single(list).TenantId);
-        Assert.Equal(1, count);
     }
 
     [Fact]
@@ -292,11 +289,8 @@ public sealed class ActionItemHandlerTests
         var reader = ReaderOf(admin, space);
 
         var list = await OpenAsync(reader);
-        var count = await new GetOpenActionCountQueryHandler(
-            new GetOpenActionsQueryHandler(_items, new ActionItemAudience(_spaces))).HandleAsync(new GetOpenActionCountQuery(reader, Now), default);
 
-        Assert.Equal(list.Count, count);
-        Assert.Equal(2, count);
+        Assert.Equal(2, list.Count);
     }
 
     [Fact]
