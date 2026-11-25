@@ -1,0 +1,7 @@
+# Layered over compose.yaml by `./dev.ps1 e2e` (#11439): the stack a runner brings up for the E2E suite and the ZAP scan.
+# Self-contained — no staging, no secret. The demo seed profile gives the suite a studio host and its data; the accounts
+# are the throwaway ones of the seed scenarios (.claude/skills/verify/references/credentials.md), never a real person's.
+services:
+  web:
+    environment:
+      FLOWOS_SEED_PROFILE: demo

@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# FlowOS#11439 — the E2E suite (Category=RequiresE2E) on a runner, against a SELF-CONTAINED stack: compose.yaml plus
+# compose.e2e.yaml (the demo seed profile) brought up on the runner itself. No staging, no secret, no Cloudflare Access:
+# a run touches nothing outside its own VM. The suite had never run on a runner — it is excluded from every gate and its
+# only other trigger, the daemon's E2EStagingScheduler, is off by default — so it was correct and unobserved (#3394).
+#
+# Not a gate and not a required check: nothing waits for it and nothing merges on it. Like ci.yml and nightly.yml this file
+# declares no test filter and no step list — `./dev.ps1 e2e` is the one entry point. A run that executed nothing is RED:
+# the suite skips what it cannot run (#3390), and `dev.ps1 e2e` fails when no test executed, so a night with no
+# measurement is never a green one. The summary is uploaded `if: always()`.
+#
+# Cost: one Ubicloud runner for an unmeasured time (image build + seed + browser install + the suite); the first
+# `workflow_dispatch` run is the measurement and the timeout is a ceiling on money, not a prediction. It runs weekly, not
+# nightly, until that number is known: the owner may tighten it.
+name: e2e
+
+"on":
+  schedule:
+    # Sunday 03:30 UTC — off the hours the daily PR traffic and the nightly (01:30) use the same runners.
+    - cron: "30 3 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubicloud-standard-4-ubuntu-2404
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9  # v4.3.1
+        with:
+          global-json-file: global.json
+          cache: false
+
+      - name: Build
+        # Produces the E2E test assembly and, beside it, the playwright.ps1 the next step installs the browsers with.
+        shell: pwsh
+        run: ./dev.ps1 build -Configuration Release
+
+      - name: Install Playwright browsers
+        # The system libraries need root; the browser binaries do not and must land in the runner user's cache.
+        shell: bash
+        run: |
+          script="$(find tests/UI/FlowOS.UI.E2E.Tests/bin/Release -name playwright.ps1 | head -n 1)"
+          test -n "$script"
+          sudo "$(command -v pwsh)" "$script" install-deps chromium
+          pwsh "$script" install chromium
+
+      - name: dev.ps1 e2e
+        shell: pwsh
+        env:
+          FLOWOS_E2E_TRACE_DIR: ${{ github.workspace }}/artifacts/e2e-traces
+        run: ./dev.ps1 e2e -Configuration Release
+
+      - name: Stack logs
+        if: failure()
+        shell: bash
+        run: docker compose -f compose.yaml -f compose.e2e.yaml logs --no-color --tail 300 web > artifacts/e2e-web.log || true
+
+      - name: Upload CI summary
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: ci-summary
+          path: artifacts/ci-summary.json
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
+
+      - name: Upload E2E results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: e2e-results
+          path: |
+            artifacts/e2e-results
+            artifacts/e2e-traces
+            artifacts/e2e-web.log
+          if-no-files-found: ignore
+          retention-days: 14
