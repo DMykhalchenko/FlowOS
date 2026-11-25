@@ -73,7 +73,7 @@
            tap close it, and it carries no Cancel of its own. It replaced a native modal dialog (#4146), whose
            top layer covers the dock and so could not show the dock key. The shared host draws the panel
            at the shell root, below the dock, whatever stacking context the avatar's `.pf-hero` is in. *@
-        <FlowSheet Centered="true" LabelledBy="@_titleId" OnClose="CancelCropAsync" OnOpened="PaintCropAsync">
+        <FlowSheet LabelledBy="@_titleId" OnClose="CancelCropAsync" OnOpened="PaintCropAsync">
             @* D52-P7 boards UploadCrop* / DeskUploadCrop*: the title and the one line that says what the frame keeps are drawn above the stage. *@
             <h2 class="fu-crop-title" id="@_titleId">@CropText</h2>
             @if (InstructionText is { } instruction)
@@ -261,6 +261,22 @@
     [Parameter] public string? CoverPageLabel { get; set; }
 
     private bool IsCover => CoverMode && CropShape == Shared.CropShape.Free;
+
+    // D52-X34 (#11406): a photo already stored is edited on the SAME screen, from its tile. The picture is read from its own address (same origin), not from the file input.
+    private string? _editSrc;
+
+    /// <summary>Opens the crop screen on a photo that is already stored (an address of this site). The confirmed result arrives through <see cref="OnCropped"/>, as for a picked file.</summary>
+    public Task OpenForEditAsync(string src, string name, string contentType = "image/jpeg")
+    {
+        if (CropShape is null || Disabled)
+            return Task.CompletedTask;
+
+        _editSrc = src;
+        _pickedName = name;
+        _pickedType = Allowed(contentType);
+        _cropping = true;
+        return InvokeAsync(StateHasChanged);
+    }
     private readonly string _coverId = $"fuc-{Guid.NewGuid():N}";
 
     private string ConfirmText => ConfirmLabel ?? Loc["Common.Crop.Confirm"];
@@ -343,6 +359,7 @@
             // NOT MaxBytes here. The guard moves to the cropped output (spec §7): rejecting the pick would
             // turn away a large photo the person was about to make small, which reads as the app refusing
             // work it can plainly do.
+            _editSrc = null;
             _pickedName = e.File.Name;
             _pickedType = Allowed(e.File.ContentType);
             _cropping = true;
@@ -369,7 +386,7 @@
         bool began;
         try
         {
-            began = await JS.InvokeAsync<bool>("flowosCrop.begin", _inputId, _stageId, _self);
+            began = await JS.InvokeAsync<bool>("flowosCrop.begin", _inputId, _stageId, _self, _editSrc);
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
         {
