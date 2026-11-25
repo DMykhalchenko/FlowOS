@@ -285,6 +285,28 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
         Assert.Single(without.FindAll(".eov-hint"));
     }
 
+    // #11447 (board EventOwnerEmpty) — a class nobody is registered on still has the «Записані» header with «+ Додати»: the header used to render
+    // only with a row in it, so on prod (0 / 8 almost everywhere) the owner could not add the FIRST student.
+    [Fact]
+    public void AClassWithNobodyRegistered_KeepsTheAddKeyInTheHeader_AndOneQuietLine()
+    {
+        var cut = Draw(Roster([]), canAdd: true);
+
+        Assert.Single(cut.FindAll(".eov-add"));
+        Assert.Single(cut.FindAll("[data-testid=eov-roster-empty]"));
+        Assert.Contains(cut.FindAll(".eov-label"), l => l.TextContent.Contains("Booked", StringComparison.Ordinal));
+    }
+
+    // The control: where the host may NOT add, an empty roster draws nothing — no header, no key, no line (as before).
+    [Fact]
+    public void AClassWithNobodyRegistered_AndNoRightToAdd_DrawsNoRosterAtAll()
+    {
+        var cut = Draw(Roster([]), canAdd: false);
+
+        Assert.Empty(cut.FindAll(".eov-add"));
+        Assert.Empty(cut.FindAll("[data-testid=eov-roster-empty]"));
+    }
+
     [Fact]
     public void TheLeaderRow_SaysYouAreTheOwner_AndOffersNoSubstitution()
     {

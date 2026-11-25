@@ -1468,8 +1468,8 @@ function Invoke-E2ETest {
         $dotnetArgs = @("test", $e2eProject, "-c", $Configuration, "--nologo", "-v", "normal",
                         "--filter", "Category=RequiresE2E", "--logger:trx", "--results-directory", $e2eResults,
                         # A test that hangs holds the whole run (#11452: the first full run was cancelled by hand after 27 minutes among failing
-                        # tests). The host is killed after ten minutes without progress and the run fails with the hung test named.
-                        "--blame-hang-timeout", "10m")
+                        # tests). The host is killed after five minutes without progress (the first complete run printed nothing for six minutes after its ninth failure, then was cancelled by hand) and the run fails with the hung test named.
+                        "--blame-hang-timeout", "5m")
         if ($NoBuild) { $dotnetArgs += "--no-build" }
 
         Invoke-Step -Name "E2E Tests ($Configuration)" -Action {

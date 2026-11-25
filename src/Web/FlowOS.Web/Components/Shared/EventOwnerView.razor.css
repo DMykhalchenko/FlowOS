@@ -103,6 +103,12 @@
     border-bottom: 1px solid var(--line-1);
 }
 
+/* #11447 (board EventOwnerEmpty): the line that stands where a roster's rows would be on a class nobody is registered on. */
+.eov-row--empty {
+    font: 500 14px/1.3 var(--sans);
+    color: var(--sumi-2);
+}
+
 .eov-row-tx {
     flex: 1;
     min-width: 0;

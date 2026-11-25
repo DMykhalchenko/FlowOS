@@ -6213,6 +6213,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.YouOwner" xml:space="preserve">
     <value>you · space owner</value>
   </data>
+  <data name="EventOwner.RosterEmpty" xml:space="preserve">
+    <value>Nobody is registered yet</value>
+  </data>
   <data name="EventOwner.Roster" xml:space="preserve">
     <value>Booked</value>
   </data>
