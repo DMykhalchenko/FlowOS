@@ -44,7 +44,11 @@ public static class TouchTargetHelper
                 const at = document.elementFromPoint(x, y);
                 return at !== null && (at === el || el.contains(at));
             };
-            const label = el => (el.textContent || el.getAttribute('aria-label') || el.getAttribute('title') || '').trim().substring(0, 40);
+            const label = el => {
+                const name = ((el.textContent || '').trim() || el.getAttribute('aria-label') || el.getAttribute('title') || '').trim().substring(0, 40);
+                const where = `.${[...el.classList].join('.')}${el.getAttribute('href') ? ` ${el.getAttribute('href')}` : ''}`;
+                return `${name} [${where}]`;
+            };
 
             const out = [];
             for (const el of document.querySelectorAll(sel)) {
