@@ -22,13 +22,20 @@ No question: a message to the partner in the team chat; a PR in `flowos-ops` for
 
 ## Minimum before a push
 
-«Avoid extra builds» is stated as a floor, because skipping suites turned `main` red four times in one day (the architecture ratchet after a CSS removal #10676, the domain-rejection guard #10618, xUnit2029 under strict warnings #10683/#10686, the flag mirror):
+**Local work is bounded; CI does the heavy runs** (owner ruling 2026-11-25, `docs/process/ci-cd-restructure-design.md` §3.2). The previous floor here — a strict non-incremental build of every touched project, Architecture, and sometimes the strict solution build and the whole Component suite — was the same work CI repeats on the PR and again on `main`, and on the slower machine of the pair it took 20–30 minutes per push. The owner merges before CI to save runners, so `main` is the gate. Its red reaches the chat as `main.red`, derived from the GitHub Actions run of `main` since flowos-ops#3160.
 
-- the **strict build** (`-p:FlowOsStrictWarnings=true --no-incremental`) of every touched project AND its test project;
-- the **unit project of every module touched** (the flag mirror lives in `Unit.BuildingBlocks.Application`);
-- **`tests/Architecture`** for anything under `src/Web/**`. About two minutes, and it is what CI runs.
+Before a push, run **only what fits in a couple of minutes on the slowest machine of the pair**:
 
-The «extra» build is a full solution build — except when the change reaches beyond the projects it touched: analyzer-only diagnostics (RCS1213 «unused member» and the like) appear only in the strict non-incremental SOLUTION build CI runs, so run it once when you removed or renamed a member, or changed a DI registration or a constructor (the test projects that build their own containers). `.claude/rules/learned-gotchas.md` adds the handler and error-code checklists and does not restate this floor.
+- an incremental build of the touched projects (`dotnet build <project>`), so the change compiles;
+- the unit tests of the module you touched (`--filter` to the class when the project is large).
+
+Do the rest by **reading, not running** — it costs nothing and prevents most reds. Use the checklists in `.claude/rules/learned-gotchas.md` and `learned-tests-and-build.md`: grep `tests/` for the old name, selector or key; add a new handler to `HandlerScopeAllowlist.txt`; register a new error code in all three places. The strict solution build, `tests/Architecture`, Component and Integration run in CI.
+
+After the push:
+
+- **The PR's `ci` verdict is yours to read when it arrives** (`ci.pr_verdict` in the chat). Red: the fix is the next PR, at once.
+- **`main.red` names the commit.** The author of the merge that turned it red fixes it first and announces in `#work` with the PR number.
+- **A test run you need to see before CI** (a test you are writing, a flaky one you are chasing) is a targeted `--filter` run, never the whole project.
 
 ## Blockers
 
