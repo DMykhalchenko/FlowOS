@@ -27,6 +27,7 @@ concurrency:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   e2e:
@@ -37,15 +38,35 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Use the image main built
+        # #11466 (layer 3): image.yml pushes ghcr.io/dmykhalchenko/flowos-web:<sha12> for every push to main. When it exists for this
+        # commit, the stack runs it (the image staging runs) instead of building the tree again; when it does not (the image job's
+        # batching skipped this commit, or it failed), FLOWOS_E2E_IMAGE stays unset and dev.ps1 builds as before.
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/dmykhalchenko/flowos-web:$(git rev-parse --short=12 HEAD)"
+          echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_USER}" --password-stdin
+          if docker manifest inspect "${image}" > /dev/null 2>&1; then
+            echo "FLOWOS_E2E_IMAGE=${image}" >> "${GITHUB_ENV}"
+            echo "using ${image}"
+          else
+            echo "no image for this commit; the stack builds"
+          fi
+
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
         with:
           global-json-file: global.json
           cache: false
 
-      - name: Build
-        # Produces the E2E test assembly and, beside it, the playwright.ps1 the next step installs the browsers with.
+      - name: Build the E2E project
+        # Produces the E2E test assembly and, beside it, the playwright.ps1 the next step installs the browsers with. Only the E2E
+        # project (it references nothing of the solution): the app under test is the container (#11466 layer 3).
         shell: pwsh
-        run: ./dev.ps1 build -Configuration Release
+        run: dotnet build tests/UI/FlowOS.UI.E2E.Tests -c Release --nologo -v minimal
 
       - name: Install Playwright browsers
         # The system libraries need root; the browser binaries do not and must land in the runner user's cache.

@@ -1404,7 +1404,24 @@ function Invoke-E2EStackUp {
             Copy-Item -LiteralPath ".containerignore" -Destination ".dockerignore"
         }
         $files = $Stack.Files
-        & $Stack.Command @files up -d --build
+        # #11466 (layer 3): when the workflow names the image main already built (`ghcr.io/…/flowos-web:<sha12>`, image.yml), the
+        # stack runs THAT image — the one staging runs — instead of building the tree again; compose.yaml's `image:` reads
+        # FLOWOS_IMAGE_TAG. Without it (a local run, a commit the image job skipped) the stack builds as before.
+        $prebuilt = $env:FLOWOS_E2E_IMAGE
+        if ($prebuilt) {
+            Write-Host "  Image: $prebuilt (prebuilt, not built here)" -ForegroundColor DarkGray
+            $env:FLOWOS_IMAGE_TAG = $prebuilt
+            # The runtime pulls a single image; `podman-compose pull <image>` is not a thing, `podman pull` is.
+            $puller = if ($Stack.Command -eq "podman-compose") { "podman" } else { $Stack.Command }
+            & $puller pull $prebuilt
+            if ($LASTEXITCODE -ne 0) {
+                throw "pull of $prebuilt failed."
+            }
+            & $Stack.Command @files up -d --no-build
+        }
+        else {
+            & $Stack.Command @files up -d --build
+        }
         if ($LASTEXITCODE -ne 0) {
             throw "compose up failed."
         }
@@ -2026,9 +2043,10 @@ switch ($Stage) {
         Invoke-CoverageReport
     }
     "e2e" {
-        Invoke-Restore
-        Invoke-Build -NoRestore
-        Invoke-E2ETest -NoBuild
+        # #11466 (layer 3): the E2E project references no project of the solution, so `dotnet test` builds just it; the app under
+        # test is the container (prebuilt when FLOWOS_E2E_IMAGE names one). The whole-solution build here was a second build of
+        # a tree the image already holds.
+        Invoke-E2ETest
     }
     "dast" {
         # #11439 — the ZAP baseline scan on a runner (.github/workflows/dast.yml), against the same self-contained stack as `e2e`.
