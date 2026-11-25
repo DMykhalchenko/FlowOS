@@ -746,15 +746,10 @@ else
         return local.ToString("d MMMM", CultureInfo.CurrentCulture);
     }
 
-    // «N занять» / «Безліміт» · «строк дії: N дн.» — exactly what MembershipPlan carries, nothing invented
+    // «групові · онлайн · 60 днів · 8 занять» (owner 25.11, D52-X37) — exactly what MembershipPlan carries, nothing invented
     // (spec → Абонементи, "the one thing they must not invent": no description, no per-visit price). One formatter
-    // for this section and the «Абонементи» sheet.
+    // for this section, the «Абонементи» sheet and its 1440 tab; the areas a plan covers are its first part, not a second line.
     private string PlanTerms(MembershipPlanDto plan) => StudioPlanTerms.For(plan, Localizer);
-
-    // D19-M2: the areas a plan covers, one more line under its terms; nothing when it covers none.
-    private RenderFragment PlanScope(MembershipPlanDto plan) => StudioPlanTerms.ScopeLine(plan, Localizer) is { Length: > 0 } scope
-        ? @<text><br /><span class="sh-plan-scope" data-testid="plan-scope">@scope</span></text>
-        : @<text></text>;
 
     // #5594 — Discounted always carries a positive DiscountedPriceKopecks (TenantTrialPolicy's own
     // Validate refuses Discounted with no price), so the amount is always available to format; Free
@@ -832,7 +827,7 @@ else
                         <li class="pub-fd-item">
                             <a class="pub-fd-row" href="/s/@Slug/buy/@plan.Id">
                                 <span class="pub-fd-title">@plan.Name</span>
-                                <span class="pub-fd-when">@PlanTerms(plan)@PlanScope(plan)</span>
+                                <span class="pub-fd-when">@PlanTerms(plan)</span>
                                 <span class="pub-fd-seats">
                                     @PublicPriceDisplay.Format(plan.PriceKopecks)<br />
                                     <span class="sh-plan-buy">@Localizer["StudioHome.PlanBuy"]</span>
@@ -845,7 +840,7 @@ else
                         <li class="pub-fd-item">
                             <span class="pub-fd-row pub-fd-row--inert">
                                 <span class="pub-fd-title">@plan.Name</span>
-                                <span class="pub-fd-when">@PlanTerms(plan)@PlanScope(plan)</span>
+                                <span class="pub-fd-when">@PlanTerms(plan)</span>
                                 <span class="pub-fd-seats">@PublicPriceDisplay.Format(plan.PriceKopecks)</span>
                             </span>
                         </li>
