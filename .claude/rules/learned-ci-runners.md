@@ -24,9 +24,9 @@ Scoped to the workflows, `dev.ps1` and the compose files: loaded when one is ope
 - **Cause / check:** `COPY . .` pulled the host's `bin/` and `obj/` (left by an earlier `dev.ps1 build`) over the restore done in the image. `dev.ps1` now copies `.containerignore` to a git-ignored `.dockerignore` before `docker compose up`; `ls -a | grep ignore` on the runner shows which file exists.
 - 2026-11-25 · Brushka
 
-### A Development-environment container cannot write the DataProtection keys: every antiforgery token throws and each page redirects to itself
-- **Symptom:** 90 of 91 E2E tests failed in 17 s with `net::ERR_TOO_MANY_REDIRECTS` on every page; a bare `dotnet run` was fine.
-- **Cause / check:** `appsettings.Development.json` points the keys at the relative `.flowos/dp-keys`, under `/app`, which the non-root user cannot write (`UnauthorizedAccessException: '/app/.flowos' is denied` in the web log). `compose.e2e.yaml` sets `DataProtection__KeyPath: /tmp/flowos-dp-keys`. Read the container's own log for the first exception, not the browser's error.
+### A Development-environment container cannot write ANY relative `.flowos/…` root: the keys, then the media store
+- **Symptom:** (1) 90 of 91 E2E tests failed in 17 s with `net::ERR_TOO_MANY_REDIRECTS` (the DataProtection keys); (2) after that fix, every `/admin/*` page landed on the disciplines gate: eight demo seed scenarios threw at the first photo they saved and `SeedRunner` went on silently.
+- **Cause / check:** `appsettings.Development.json` puts FOUR roots under a relative `.flowos/…` in `/app`, which the non-root user cannot write (`UnauthorizedAccessException: '/app/.flowos' is denied`): `DataProtection:KeyPath`, `Media:Filesystem:RootPath`, `Privacy:Export:Filesystem:RootPath`, `Signing:Artifacts:Filesystem:RootPath`. `compose.e2e.yaml` sends all four to `/tmp` (#11439, #11474). A new relative root there needs the same line. Read `artifacts/e2e-results/seed-failures.txt` (#11470) and the container's first exception, not the browser's error.
 - 2026-11-25 · Brushka
 
 ### A suite that "hangs" is silent, not slow: find the last result line, and give the host a hang timeout

@@ -435,7 +435,7 @@ Trace ID: N/A (исследовательский отчёт, не канон) �
 | `CanonComputedStyleTests` | `.lf-input` ≥16px; `.dock` без `box-shadow`, с `backdrop-filter` (`:27-127`) | №2, №10 |
 | `VisualRegressionTests`, `SeededPageBaselineTests`, `BrandAlignmentBaselineTests` | попиксельные базлайны (2% порог) — в т.ч. `/practitioner/profile` (`BrandAlignmentBaselineTests.cs:81-96`), 5 профилей × 2 темы | №1, №6, №7, №10 — **любое** визуальное изменение |
 | `TouchTargetTests`, `AccessibilityTests` (axe) | ≥44px; доступность (в основном `/account/*`, `/admin/*`) | №2, №8 |
-| `FeedHoverLineTests`, `FeedBottomFadeGeometryTests`, `CalendarHoverLineTests` | линия строки при hover; геометрия фейда | №7 |
+| `FeedHoverLineTests`, `FeedBottomFadeGeometryTests` | линия строки при hover; геометрия фейда | №7 |
 | `NavSmokeTests`, `Infrastructure/FoldedRoutes.cs` | редиректы свёрнутых маршрутов (`:24-41`) | №5, №6 (добавление/удаление маршрутов) |
 
 ### 4.4 Скрипты проверки и хуки
