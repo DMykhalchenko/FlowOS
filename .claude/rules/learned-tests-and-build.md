@@ -15,8 +15,8 @@ Scoped to tests, projects and migrations: loaded when a matching file is opened.
 ## Entries
 
 ### Two integration tests on the shared `OutboxFixture` database collide on a slug; a new member on a public read model needs two review lists
-- **Symptom:** `PractitionerGalleryOrderPersistenceTests` red with `23505 ix_practitioner_profiles_slug` once a second test created `PractitionerProfile.Create(actorId, "Olena")`; after `CoverFocusX/Y` went onto `PublicPractitionerProfileDto` and `SocialCardModel`, `AStudentFacingReadModel_HasExactlyTheMembersItWasReviewedWith` (Architecture) and `TheModel_HasNoMemberForAStudent` (Component) failed on a green build (#11406).
-- **Cause / check:** the slug comes from the display name: `$"Focus {Guid.NewGuid():N}"`. A new public-DTO member also goes, with its reason, into `Allowed` of `StudentFacingReadModelsCarryNoOtherPersonGuardTests` and the member array of `SocialCardRendererTests`.
+- **Symptom:** `PractitionerGalleryOrderPersistenceTests` red with `23505 ix_practitioner_profiles_slug` once a second test created `PractitionerProfile.Create(actorId, "Olena")`; a new member on `PublicPractitionerProfileDto` failed `AStudentFacingReadModel_HasExactlyTheMembersItWasReviewedWith` (Architecture) and `TheModel_HasNoMemberForAStudent` (Component) on a green build (#11406).
+- **Check:** the slug comes from the display name: `$"Focus {Guid.NewGuid():N}"`; a new public-DTO member goes, with its reason, into `Allowed` of `StudentFacingReadModelsCarryNoOtherPersonGuardTests` and the member array of `SocialCardRendererTests`.
 - 2026-11-25 · Brushka
 
 ### A GitHub Actions job summary is not in the run log — read it from the run page
@@ -41,18 +41,18 @@ Scoped to tests, projects and migrations: loaded when a matching file is opened.
 - 2026-11-20 · Brushka
 
 ### Local green is not CI's build — four gaps
-- **Symptom:** CI red at **build** or **format** on a solution that built locally: `CA5394` / `RCS1075` after a plain build said `0 Warning(s)`; `xUnit2029` / `xUnit2012` (`Assert.Empty(x.Where(p))`, `Assert.False(text.Any(p))` → `Assert.DoesNotContain`); `CS4014` after a test turned `async Task`; `error WHITESPACE`; `WallClockReadGuardTests` TIME-004 after a test file lost its `DateTime(Offset).UtcNow` reads.
-- **Cause / check:** (1) an incremental strict build skips a project compiled without the flag: `dotnet build FlowOS.sln -c Debug --no-incremental -p:FlowOsStrictWarnings=true`, read `Warning(s)`; `dotnet test` has no `--no-incremental`: build, then `dotnet test <proj> --no-build`. (2) CI is warnings-as-errors; the failing `error <ID>` is in `flowos pipeline status <run>`. (3) pre-commit runs `dotnet format whitespace` on staged files, CI `--verify-no-changes` with analyzers: one property per line. (4) the clock baseline only shrinks: `FLOWOS_UPDATE_CLOCK_BASELINE=1 dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter WallClockRead`, commit the changed line.
+- **Symptom:** CI red at **build** or **format** on a solution that built locally: `CA5394` / `RCS1075` after a plain build said `0 Warning(s)`; `xUnit2029` / `xUnit2012` (`Assert.Empty(x.Where(p))` → `Assert.DoesNotContain`); `CS4014`; `error WHITESPACE`; `WallClockReadGuardTests` TIME-004 after a test file lost its `UtcNow` reads.
+- **Cause / check:** (1) an incremental strict build skips a project compiled without the flag: `dotnet build FlowOS.sln -c Debug --no-incremental -p:FlowOsStrictWarnings=true` (CI's run, not the local floor); `dotnet test` has no `--no-incremental`: build, then `--no-build`. (2) the failing `error <ID>` is in `flowos pipeline status <run>`. (3) pre-commit runs `dotnet format whitespace` on staged files, CI `--verify-no-changes` with analyzers: one property per line. (4) the clock baseline only shrinks: `FLOWOS_UPDATE_CLOCK_BASELINE=1 dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter WallClockRead`, commit the changed line.
 - 2026-08-13 … 2026-11-25 · Tesseract, Brushka
 
-### A change breaks test code the Web build never compiles — grep `tests/` for the OLD thing, run the WHOLE project
-- **Symptom:** `FlowOS.Web.csproj` and Architecture green, CI red: (1) a test builds a changed record/DTO positionally; (2) an integration class with its own `ServiceCollection` fails «Unable to resolve service …» after a handler gained a dependency (#7450); (3) `main` red after a new exception subclass or default interface method (#10505); (4) guards reading a stylesheet or `app.css` as TEXT failed after a rule moved to `@container …` (#11304); (5) a `config/**` JSON copied by `<Content Include>` broke an integration test (#2743); (6) a new member on a repository interface (`IContentPageRepository.GetPublishedWithBlocksAsync`) needs the TestKit fake and every NSubstitute setup of it (#11381).
-- **Cause / check:** the host project does not compile `tests/**`, a hand-built DI names dependencies the compiler cannot see, and a test that reads a file by path or copy has no `using` edge. Grep tests for the old query, selector, key, `new TypeName`, `AddScoped<TheHandler>`, `Throws.*<BaseType>` (ALL test projects; the strict build wants the three standard exception constructors, RCS1194; a new default interface method makes an NSubstitute double answer empty); `grep -rn "<file>" --include=*.csproj` lists projects copying a file. The strict SOLUTION build and whole projects are CI's; the grep is yours, before the push.
+### A change breaks test code the Web build never compiles — grep `tests/` for the OLD thing
+- **Symptom:** Web and Architecture green, CI red: a test builds a changed record/DTO positionally; a hand-built `ServiceCollection` fails «Unable to resolve service …» after a handler gained a dependency (#7450); a new exception subclass or default interface method (#10505); a guard reading a stylesheet as TEXT after a rule moved to `@container …` (#11304); a `config/**` JSON copied by `<Content Include>` (#2743); a new repository-interface member needs the TestKit fake and every NSubstitute setup (#11381).
+- **Cause / check:** the host project does not compile `tests/**`, a hand-built DI names dependencies the compiler cannot see, and a test that reads a file by path or copy has no `using` edge. Grep tests for the old query, selector, key, `new TypeName`, `AddScoped<TheHandler>`, `Throws.*<BaseType>` (ALL test projects; strict wants the three standard exception constructors, RCS1194); `grep -rn "<file>" --include=*.csproj` lists projects copying a file. The strict SOLUTION build and whole projects are CI's; the grep is yours, before the push.
 - 2026-07-08 … 2026-11-25 · Tesseract, Brushka
 
 ### A test run's COUNT is the tell — stale assembly, stale compile list, aborted host
 - **Symptom:** `CS0117` for a member that just compiled; «21/21 passed» with new tests counted as run and not; a strict Architecture run printed `Passed: 974` (earlier 302) with `Test Run Aborted … Test host process crashed`.
-- **Cause / check:** the test project can keep an older copy of the Web assembly (compare the DLLs' mtimes, `dotnet clean` it); MSBuild lists Compile items when the project starts, so a file saved after is missing; the host also dies mid-run. Read `Total:` against the baseline (Architecture 1540 on 2026-11-25) and re-run alone; no `Passed!` / `Failed!` line is no measurement. An edit AFTER the last green run (a stylesheet too) is not covered by it: re-run the whole project before the push.
+- **Cause / check:** the test project can keep an older copy of the Web assembly (compare the DLLs' mtimes, `dotnet clean` it); MSBuild lists Compile items when the project starts, so a file saved after is missing; the host also dies mid-run. Read `Total:` against the baseline (Architecture 1540 on 2026-11-25) and re-run alone; no `Passed!` / `Failed!` line is no measurement. An edit AFTER the last green run (a stylesheet too) is not covered by it; switching branch while a background build or test runs changes the sources under it, so wait or discard that result.
 - 2026-08-13 … 2026-11-25 · Tesseract, Brushka
 
 ### Component tests render the EN copy, not the Ukrainian one
@@ -61,7 +61,7 @@ Scoped to tests, projects and migrations: loaded when a matching file is opened.
 
 ### A mutation control can lie four ways
 - **Symptom:** four of five mutation-proven guards had measured nothing; a mutation that did not compile read as a pass; an uncommitted fix vanished (twice).
-- **Cause / check:** (1) `git checkout -- <file>` wipes an UNCOMMITTED fix: restore from a copy; the unmutated control failing at the end is the tell. (2) A same-second, same-size restore leaves `__pycache__` valid: delete it between runs. (3) A red run from an edit that does not compile proves nothing: build first (under the strict build an unreachable `throw;` is `CS0162`; mutate to `if (false && …)`). (4) No `Passed!` / `Failed!` line measured nothing: read a log file, not a pipe.
+- **Check:** (1) `git checkout -- <file>` wipes an UNCOMMITTED fix: restore from a copy; the unmutated control failing at the end is the tell. (2) A same-second, same-size restore leaves `__pycache__` valid: delete it between runs. (3) A red run from an edit that does not compile proves nothing: build first (mutate an unreachable `throw;` to `if (false && …)`). (4) No `Passed!` / `Failed!` line is no measurement: read a log file, not a pipe.
 - 2026-09-05 … 2026-11-21 · Tesseract
 
 ### `ids.Contains(s.TenantId.Value)` on a converted nullable `TenantId` throws only against Postgres
@@ -71,3 +71,8 @@ Scoped to tests, projects and migrations: loaded when a matching file is opened.
 ### `dotnet ef migrations add` drops the SPDX line of the snapshot and puts a BOM in the file
 - **Symptom / check:** `LicenseHeaderBoundaryGuardTests` (LIC-002) red on `main` after a migration; `format` says `CHARSET`: the regenerated `<Module>DbContextModelSnapshot.cs` has no SPDX identifier and a UTF-8 BOM, — the migration and its Designer need `// SPDX-License-Identifier: Apache-2.0` (Designer: `// <auto-generated />` first). Run `pwsh ./scripts/tooling/license-headers.ps1` right after `migrations add`, then the Architecture project.
 - 2026-11-01 · Tesseract
+
+### NSubstitute throws `AmbiguousArgumentsException` when a matcher and a raw value share a type
+- **Symptom:** `x.Find(Arg.Any<PlatformActorId>(), Student, …).Returns(…)` → «more than one argument of type PlatformActorId»; red before any assertion.
+- **Check:** `Arg.Any<T>()` for every argument of that type and read the real one back with `call.ArgAt<T>(i)` inside `Returns`.
+- 2026-11-25 · Tesseract
