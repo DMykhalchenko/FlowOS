@@ -110,6 +110,29 @@ public sealed class IntegrationsOperabilityAdminClientTests
         Assert.Equal(TimeSpan.FromMinutes(10), view.SilenceFor);
     }
 
+    // #11449 — the studio NAME is the first key of the list, so two studios that share a name (and a count) must not interleave or swap: the tenant id, then the failure itself.
+    [Fact]
+    public async Task Failures_OfTwoStudiosOfOneName_AndOneCount_ReadByTenantThenByTheFailure()
+    {
+        var ids = new[] { TenantId.New(), TenantId.New() }.OrderBy(t => t.Value).ToArray();
+        var (first, second) = (ids[0], ids[1]);
+        var integrations = Substitute.For<IPlatformAdminIntegrationRepository>();
+        integrations.ListFailureGroupsAsync(default, default, default).ReturnsForAnyArgs(new List<IntegrationFailureGroup>
+        {
+            new(second.Value, ExternalProvider.Google, "b_code", 3, new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero)),
+            new(first.Value, ExternalProvider.Google, "z_code", 3, new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero)),
+            new(first.Value, ExternalProvider.Google, "a_code", 3, new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero)),
+        });
+        var tenants = Substitute.For<ITenantRepository>();
+        tenants.FindAsync(default, default).ReturnsForAnyArgs(call => Tenant.Create(call.Arg<TenantId>(), "Студія", $"studio-{Guid.NewGuid():N}"));
+
+        var section = await ClientWith(integrations: integrations, tenants: tenants).GetFailuresAsync(CancellationToken.None);
+
+        Assert.Equal(
+            [(first.Value, "a_code"), (first.Value, "z_code"), (second.Value, "b_code")],
+            section.Value!.Select(v => (v.TenantId, v.ErrorCode)));
+    }
+
     private static IntegrationsOperabilityAdminClient ClientWith(
         IPlatformAdminIntegrationRepository? integrations = null,
         ITenantRepository? tenants = null,

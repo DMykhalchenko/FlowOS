@@ -44,7 +44,7 @@ internal sealed class SpaceAccessStore : ISpaceAccessStore
     public async Task<IReadOnlyList<SpaceMember>> ListMembersAsync(TenantId space, CancellationToken cancellationToken)
         => await _db.SpaceMembers.AsNoTracking()
             .Where(m => m.TenantId == space)
-            .OrderBy(m => m.CreatedAtUtc)
+            .OrderBy(m => m.CreatedAtUtc).ThenBy(m => m.Id) // #11449
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

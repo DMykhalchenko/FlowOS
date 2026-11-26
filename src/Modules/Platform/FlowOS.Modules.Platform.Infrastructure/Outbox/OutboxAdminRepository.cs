@@ -26,6 +26,7 @@ public sealed class OutboxAdminRepository : IOutboxAdminRepository
             .AsNoTracking()
             .Where(m => m.HandledAtUtc == null && m.Attempts >= OutboxDrainer.MaxAttempts)
             .OrderBy(m => m.EventType).ThenByDescending(m => m.Attempts)
+            .ThenBy(m => m.OccurredAtUtc).ThenBy(m => m.Id) // #11449 — every stuck row is at the maximum attempts, so Attempts alone ties them all
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
