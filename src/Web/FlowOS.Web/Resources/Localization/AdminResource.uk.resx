@@ -5986,6 +5986,21 @@
   <data name="Studios.CardPrivacy" xml:space="preserve">
     <value>Розклад, учнів і оплати простору оператор не відкриває. Кожна дія тут — запис в Аудит з причиною.</value>
   </data>
+  <data name="Studios.ColActivity" xml:space="preserve">
+    <value>Активність</value>
+  </data>
+  <data name="Studios.ActivityToday" xml:space="preserve">
+    <value>сьогодні</value>
+  </data>
+  <data name="Studios.ActivityYesterday" xml:space="preserve">
+    <value>вчора</value>
+  </data>
+  <data name="Studios.ActivityDaysAgo" xml:space="preserve">
+    <value>{0} дн. тому</value>
+  </data>
+  <data name="Studios.ActivityFailed" xml:space="preserve">
+    <value>Активність не вдалося отримати.</value>
+  </data>
   <data name="Studios.BackToList" xml:space="preserve">
     <value>← Простори</value>
   </data>

@@ -65,7 +65,10 @@ Inspector. The directory has the three chips of the board `PlatformSpaces` over 
   `/account/tenant-unavailable?state=setup-incomplete` is not a reusable read on `main`.
 - **List** — one flat list in the server's order, no status groups (a suspended space is one tap away on its chip). From
   768 px a header row «Простір · Тариф · Стан»; on a phone the name takes the first line, tariff and state share the second.
-  The column «Активність» of the board (last booking or held class) is **not built yet**.
+  **Активність** (#7555 layer 4) is the later of the last booking requested (Booking) and the last class held and closed (Attendance) — a moment, never a
+  person — read for the rows drawn (a page at a time, «Показати ще» asks only for the new rows) and shown as «сьогодні», «вчора», «N дн. тому» within a week, then
+  the date, in the studio's own days; a space with neither shows a dash. A failed read draws no value and says «Активність не вдалося отримати», never a dash
+  that would read as «no activity».
 - **Studio row** — the whole row is one link to the detail:
 
 ```

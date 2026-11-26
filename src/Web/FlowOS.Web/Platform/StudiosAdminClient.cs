@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.PlatformAdmin;
 using FlowOS.Modules.Booking.Application.PlatformAdmin;
 using FlowOS.Modules.CRM.Application.PlatformAdmin;
 using FlowOS.Modules.Integrations.Application.PlatformAdmin;
@@ -93,6 +94,14 @@ public interface IStudiosAdminClient
     /// Monday-first week in the studio zone (<see cref="StudioTime"/>, one for the platform). A number, never a person. Same contract as <see cref="GetStudentCountAsync"/>.
     /// </summary>
     Task<StudiosResult<int>> GetWeekBookingsAsync(Guid studioId, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// «Активність» of the list (D34-S1): when each of these spaces last had a booking requested or held and closed a class — the later of the two,
+    /// a moment and never a person. A space with neither is absent from the result. Booking and Attendance are asked separately (neither reads the other)
+    /// and one failing is a failure of the whole read: a half answer would show a space as quieter than it is.
+    /// </summary>
+    Task<StudiosResult<IReadOnlyDictionary<Guid, DateTimeOffset>>> GetActivityAsync(
+        IReadOnlyCollection<Guid> studioIds, string operatorId, CancellationToken cancellationToken);
 }
 
 // Each call resolves its handler from its OWN fresh DI child scope (#2453, ADR-0014): the circuit-scoped
@@ -243,6 +252,24 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
                     .HandleAsync(new GetStudioClassIdsInWindowForOperatorQuery(op, studioId, week.FromUtc, week.ToUtc.AddTicks(-1)), ct).ConfigureAwait(false);
                 return (await sp.GetRequiredService<GetStudioBookingsOfClassesForOperatorHandler>()
                     .HandleAsync(new GetStudioBookingsOfClassesForOperatorQuery(op, slotIds), ct).ConfigureAwait(false)).Bookings;
+            },
+            cancellationToken);
+
+    public Task<StudiosResult<IReadOnlyDictionary<Guid, DateTimeOffset>>> GetActivityAsync(
+        IReadOnlyCollection<Guid> studioIds, string operatorId, CancellationToken cancellationToken)
+        => RunAsync<IReadOnlyDictionary<Guid, DateTimeOffset>>(
+            operatorId,
+            async (sp, op, ct) =>
+            {
+                var booked = await sp.GetRequiredService<GetStudiosLastBookingForOperatorHandler>()
+                    .HandleAsync(new GetStudiosLastBookingForOperatorQuery(op, studioIds), ct).ConfigureAwait(false);
+                var held = await sp.GetRequiredService<GetStudiosLastHeldClassForOperatorHandler>()
+                    .HandleAsync(new GetStudiosLastHeldClassForOperatorQuery(op, studioIds), ct).ConfigureAwait(false);
+
+                var latest = new Dictionary<Guid, DateTimeOffset>(booked.LastRequestedAt);
+                foreach (var (studio, at) in held.LastSealedAt)
+                    latest[studio] = latest.TryGetValue(studio, out var other) && other > at ? other : at;
+                return latest;
             },
             cancellationToken);
 

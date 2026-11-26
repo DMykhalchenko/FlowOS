@@ -5986,6 +5986,21 @@
   <data name="Studios.CardPrivacy" xml:space="preserve">
     <value>The operator does not open a space's schedule, students or payments. Every action here is an Audit entry with a reason.</value>
   </data>
+  <data name="Studios.ColActivity" xml:space="preserve">
+    <value>Activity</value>
+  </data>
+  <data name="Studios.ActivityToday" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="Studios.ActivityYesterday" xml:space="preserve">
+    <value>yesterday</value>
+  </data>
+  <data name="Studios.ActivityDaysAgo" xml:space="preserve">
+    <value>{0} days ago</value>
+  </data>
+  <data name="Studios.ActivityFailed" xml:space="preserve">
+    <value>Activity could not be read.</value>
+  </data>
   <data name="Studios.BackToList" xml:space="preserve">
     <value>← Studios</value>
   </data>
