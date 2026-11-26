@@ -1,30 +1,46 @@
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #6106 — EnrollmentsId was added to the ring by #5246 with no glyph of its own, so
-// WorkspaceTileIcons.For() silently fell back to the generic dot. (The «Шляхи» tile left the ring with its
-// feed cell, #6954 — it is a settings catalogue now and carries no workspace tile.)
-public sealed class WorkspaceTileIconsTests
+// The «Меню» tiles draw FlowIcon glyphs (D33-I4, #7549). The class of gap this file exists for is unchanged since #6106: a new or renamed
+// tile id with no glyph used to fall back to a dot, silently. Now a tile id with no FlowIcon name — or a name FlowIcon does not draw — is red.
+public sealed class WorkspaceTileIconsTests : FlowOSTestContext
 {
     [Fact]
-    public void For_Enrollments_ReturnsRealGlyph_NotFallbackDot()
+    public void EveryTileId_HasAName()
     {
-        var markup = WorkspaceTileIcons.For(FeedGroupPolicy.EnrollmentsId).Value;
+        string[] expected =
+        [
+            FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.StudioId,
+            FeedGroupPolicy.PaymentsId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.BookingsId,
+            FeedGroupPolicy.OrdersId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.EnrollmentsId, FeedGroupPolicy.PractitionersId,
+            FeedGroupPolicy.HostLeasesId, FeedGroupPolicy.StudioRelationsId,
+            LauncherAccountTiles.FindHallId, LauncherAccountTiles.ProfileId, LauncherAccountTiles.FeedbackId,
+        ];
 
-        Assert.DoesNotContain("cx=\"12\" cy=\"12\" r=\"1.4\"", markup);
-        Assert.Contains("<path d=\"M12 5v16\"/>", markup);
+        Assert.Equal(expected.Order(), WorkspaceTileIcons.TileIds.Order());
+        Assert.All(expected, id => Assert.False(string.IsNullOrWhiteSpace(WorkspaceTileIcons.NameFor(id)), id));
     }
 
-    // #6296 — «Студії» merges «Запити»/«Оренда приміщень» into one workspace tile. Guards against exactly
-    // the class of gap this file exists for: a new/renamed tile id silently falling back to the dot.
     [Fact]
-    public void For_StudioRelations_ReturnsRealGlyph_NotFallbackDot()
+    public void EveryName_IsADrawnFlowIconGlyph_NotAnEmptySvg()
     {
-        var markup = WorkspaceTileIcons.For(FeedGroupPolicy.StudioRelationsId).Value;
+        foreach (var id in WorkspaceTileIcons.TileIds)
+        {
+            var name = WorkspaceTileIcons.NameFor(id)!;
+            var cut = Render<FlowIcon>(parameters => parameters.Add(p => p.Name, name).Add(p => p.Decorative, true));
 
-        Assert.DoesNotContain("cx=\"12\" cy=\"12\" r=\"1.4\"", markup);
-        Assert.Contains("<path d=\"M2 20h3\"/>", markup);
+            Assert.True(
+                cut.FindAll("svg path, svg circle, svg rect, svg line, svg polyline, svg g").Count > 0,
+                $"tile «{id}» names FlowIcon glyph «{name}», which draws nothing");
+        }
+    }
+
+    [Fact]
+    public void AnUnknownTileId_HasNoName()
+    {
+        Assert.Null(WorkspaceTileIcons.NameFor("not-a-tile"));
     }
 }

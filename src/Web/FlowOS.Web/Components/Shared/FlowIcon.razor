@@ -298,10 +298,10 @@
             <path d="M10,17 C10,18.1 10.9,19 12,19 C13.1,19 14,18.1 14,17" fill="none"/>
             break;
 
-        @* D52-N12 — the «Вийти» button of the «Меню» panel's personal block: the power glyph (lucide `power`), drawn by the board DeskMenuOwner. *@
+        @* D52-N12 — the «Вийти» button of the «Меню» panel's personal block: the power glyph, drawn on the board IconRedraw (D33-I4). *@
         case "power":
-            <path d="M12 2v10" fill="none"/>
-            <path d="M18.4 6.6a9 9 0 1 1-12.77.04" fill="none"/>
+            <path d="M12 3.5v7.5" fill="none"/>
+            <path d="M7.2 6.2a7.8 7.8 0 1 0 9.6 0" fill="none"/>
             break;
 
         case "notification":
@@ -470,11 +470,9 @@
             break;
 
         case "crown":
-            @* #6490 — FlowAccountMenu's «Розблокувати Pro» row, moved here from the retired workspace-grid
-               tile it replaces (WorkspaceTileIcons' own "lucide: crown" glyph, reused verbatim for visual
-               continuity). Raw Lucide path data (24×24), not hand-drawn like this file's other cases. *@
-            <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/>
-            <path d="M5 21h14"/>
+            @* #6490 — FlowAccountMenu's «Розблокувати Pro» row. Drawn anew on the board IconRedraw (D33-I4). *@
+            <path d="M3.5 8.5l4.5 4 4-7 4 7 4.5-4-1.8 9.5H5.3z"/>
+            <path d="M5.8 21h12.4"/>
             break;
 
         case "phone":
@@ -630,26 +628,25 @@
             <path d="M4,21 C4,17 7.6,14 12,14 C16.4,14 20,17 20,21" fill="none"/>
             break;
 
-        @* #7181 — everything about a studio↔practitioner collaboration is a HANDSHAKE; the corner mark
-           says which kind (join = plus, lease = a building, rent = a coin). The handshake outline is
-           Lucide's "handshake" (ISC licence, compatible with Apache-2.0; https://lucide.dev/license),
-           redrawn here as inline strokes like every other glyph in this file. *@
+        @* #7181 — everything about a studio↔practitioner collaboration is a HANDSHAKE; the corner mark says which kind
+           (join = plus, lease = a building, rent = a coin). The handshake is the board IconRedraw's own drawing (two cuffs
+           and a closed clasp), not a library glyph (D33-I4). *@
         case "studio-collaboration":
         case "collaboration":
-            <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
-            <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
-            <path d="m21 3 1 11h-2"/>
-            <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
-            <path d="M3 4h8"/>
+            <path d="M2.5 8h3.2v8H2.5z"/>
+            <path d="M18.3 8h3.2v8h-3.2z"/>
+            <path d="M5.7 9l3.6-1.8h4.2l2.6 2.2h2.2v5.6h-2.4l-3 3h-2.4L5.7 14.2z"/>
+            <path d="M9.6 11.4l3.4 3.4"/>
+            <path d="M12 9.6l3.4 3.4"/>
             break;
 
         case "collaboration-join":
             <g transform="scale(.78)">
-                <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
-                <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
-                <path d="m21 3 1 11h-2"/>
-                <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
-                <path d="M3 4h8"/>
+                <path d="M2.5 8h3.2v8H2.5z"/>
+                <path d="M18.3 8h3.2v8h-3.2z"/>
+                <path d="M5.7 9l3.6-1.8h4.2l2.6 2.2h2.2v5.6h-2.4l-3 3h-2.4L5.7 14.2z"/>
+                <path d="M9.6 11.4l3.4 3.4"/>
+                <path d="M12 9.6l3.4 3.4"/>
             </g>
             <circle cx="18.5" cy="18.5" r="4.5" fill="var(--paper, #fff)"/>
             <path d="M18.5 16v5M16 18.5h5"/>
@@ -657,11 +654,11 @@
 
         case "collaboration-lease":
             <g transform="scale(.78)">
-                <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
-                <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
-                <path d="m21 3 1 11h-2"/>
-                <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
-                <path d="M3 4h8"/>
+                <path d="M2.5 8h3.2v8H2.5z"/>
+                <path d="M18.3 8h3.2v8h-3.2z"/>
+                <path d="M5.7 9l3.6-1.8h4.2l2.6 2.2h2.2v5.6h-2.4l-3 3h-2.4L5.7 14.2z"/>
+                <path d="M9.6 11.4l3.4 3.4"/>
+                <path d="M12 9.6l3.4 3.4"/>
             </g>
             <path d="M13 22v-6l4-3 4 3v6z" fill="var(--paper, #fff)"/>
             <path d="M16 22v-3h2v3"/>
@@ -669,11 +666,11 @@
 
         case "collaboration-rent":
             <g transform="scale(.78)">
-                <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
-                <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
-                <path d="m21 3 1 11h-2"/>
-                <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
-                <path d="M3 4h8"/>
+                <path d="M2.5 8h3.2v8H2.5z"/>
+                <path d="M18.3 8h3.2v8h-3.2z"/>
+                <path d="M5.7 9l3.6-1.8h4.2l2.6 2.2h2.2v5.6h-2.4l-3 3h-2.4L5.7 14.2z"/>
+                <path d="M9.6 11.4l3.4 3.4"/>
+                <path d="M12 9.6l3.4 3.4"/>
             </g>
             <circle cx="18" cy="18" r="4.5" fill="var(--paper, #fff)"/>
             <circle cx="18" cy="18" r="1.6"/>

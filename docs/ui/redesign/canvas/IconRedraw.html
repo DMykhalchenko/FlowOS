@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="uk"><head><style>
+    .sc-placeholder{background:color-mix(in srgb,currentColor 8%,transparent);
+      border:1px solid color-mix(in srgb,currentColor 50%,transparent);
+      border-radius:2px;box-sizing:border-box;overflow:hidden}
+    @keyframes sc-shine{0%{background-position:100% 50%}100%{background-position:0% 50%}}
+    html.sc-dc-streaming .sc-placeholder,
+    html.sc-dc-streaming .sc-interp.sc-missing{position:relative;
+      background:color-mix(in srgb,currentColor 5%,transparent);
+      border-color:transparent}
+    html.sc-dc-streaming .sc-placeholder::before,
+    html.sc-dc-streaming .sc-interp.sc-missing::before{content:'';
+      position:absolute;inset:0;pointer-events:none;
+      background:linear-gradient(90deg,rgba(217,119,87,0) 25%,rgba(247,225,211,.95) 37%,rgba(217,119,87,0) 63%);
+      background-size:400% 100%;animation:sc-shine 1.4s ease infinite}
+    html.sc-dc-streaming .sc-placeholder:nth-child(n+9 of .sc-placeholder)::before,
+    html.sc-dc-streaming .sc-interp.sc-missing:nth-child(n+9 of .sc-interp.sc-missing)::before{animation:none;
+      background:color-mix(in srgb,currentColor 8%,transparent)}
+    .sc-placeholder-error{padding:4px 8px;font:11px/1.4 ui-monospace,monospace;
+      color:color-mix(in srgb,currentColor 70%,transparent);word-break:break-word}
+    .sc-interp.sc-missing{display:inline-block;width:2em;height:1em;overflow:hidden;
+      vertical-align:text-bottom;background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.5);
+      border-radius:2px;box-sizing:border-box;color:transparent;
+      user-select:none}
+    .sc-interp.sc-unresolved{font-family:ui-monospace,monospace;font-size:.85em;
+      color:color-mix(in srgb,currentColor 50%,transparent);
+      background:color-mix(in srgb,currentColor 10%,transparent);border-radius:3px;
+      padding:0 3px}
+    .sc-host.sc-has-error{position:relative}
+    .sc-logic-error{position:absolute;top:8px;left:8px;z-index:2147483647;max-width:60ch;
+      padding:6px 10px;background:#b00020;color:#fff;font:12px/1.4 ui-monospace,monospace;
+      border-radius:4px;white-space:pre-wrap;pointer-events:none}
+    /* Mirrors PRINT_BASELINE_CSS in apps/web deck-stage-export.ts — keep both
+       in sync until dc-runtime regains a build step. */
+    @media print {
+      @page { margin: 0.5cm; }
+      figure, table { break-inside: avoid; }
+      #dc-root, #dc-root > .sc-host { height: auto; }
+      *, *::before, *::after {
+        print-color-adjust: exact; -webkit-print-color-adjust: exact;
+        backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+        animation-delay: -99s !important; animation-duration: .001s !important;
+        animation-iteration-count: 1 !important; animation-fill-mode: both !important;
+        animation-play-state: running !important; transition-duration: 0s !important;
+      }
+    }
+  </style><meta charset="utf-8"><!-- FlowOS redesign board · RATIFIED BY THE OWNER PENDING · FlowIcon, crown / studio-collaboration / power; based on IconLearning, IconAudit --><title>Іконки · корона, рукостискання, вимкнення</title><style>x-dc{display:none!important}</style><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500;1,600&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><style>body{margin:0}</style></head><body>
+<div id="dc-root"><div class="sc-host" data-sc-name="IconRedraw"><div style="width: 1440px; height: 900px; box-sizing: border-box; padding: 32px 44px; background: linear-gradient(rgb(210, 194, 164) 0%, rgb(228, 217, 196) 30%, rgb(240, 232, 218) 100%); color: rgb(42, 38, 32); font-family: &quot;Golos Text&quot;, system-ui, sans-serif; overflow: hidden;"><div style="display: flex; align-items: baseline; justify-content: space-between;"><h1 style="margin: 0px; font-family: &quot;Cormorant Garamond&quot;, Georgia, serif; font-size: 40px; font-weight: 600; line-height: 1;">Іконки · корона, співпраця, вимкнення</h1><span style="font-size: 15px; color: rgb(90, 81, 68);">D33-I4 · три основи, намальовані наново</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 24px;">
+<div><div style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgb(90, 81, 68); padding-bottom: 6px; border-bottom: 2px solid rgb(42, 38, 32);">Корона · <span style="font-family: ui-monospace, Menlo, monospace; text-transform: none;">crown</span></div>
+<div style="display: flex; gap: 18px; margin-top: 16px; align-items: center;"><span style="width: 140px; height: 140px; border-radius: 14px; background: rgb(249, 245, 238); display: flex; align-items: center; justify-content: center;"><svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="#2a2620" stroke-width="0.22" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l4.5 4 4-7 4 7 4.5-4-1.8 9.5H5.3z"/><path d="M5.8 21h12.4"/></svg></span></div>
+<div style="display: grid; grid-template-columns: 90px repeat(3, 56px); row-gap: 14px; align-items: end; margin-top: 22px; font-size: 13px; color: rgb(90, 81, 68);"><span></span><span>16</span><span>20</span><span>24</span><span style="color: rgb(42, 38, 32); font-weight: 600;">Лінія<br><span style="font-weight: 400;">1,1 px</span></span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2620" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l4.5 4 4-7 4 7 4.5-4-1.8 9.5H5.3z"/><path d="M5.8 21h12.4"/></svg></span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2620" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l4.5 4 4-7 4 7 4.5-4-1.8 9.5H5.3z"/><path d="M5.8 21h12.4"/></svg></span><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2a2620" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l4.5 4 4-7 4 7 4.5-4-1.8 9.5H5.3z"/><path d="M5.8 21h12.4"/></svg></span></div>
+<p style="margin: 16px 0 0; font-size: 14px; line-height: 1.5; color: rgb(42, 38, 32);"><b>Де.</b> «Розблокувати Pro» у меню акаунта.</p></div>
+<div><div style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgb(90, 81, 68); padding-bottom: 6px; border-bottom: 2px solid rgb(42, 38, 32);">Співпраця · <span style="font-family: ui-monospace, Menlo, monospace; text-transform: none;">studio-collaboration</span></div>
+<div style="display: flex; gap: 18px; margin-top: 16px; align-items: center;"><span style="width: 140px; height: 140px; border-radius: 14px; background: rgb(249, 245, 238); display: flex; align-items: center; justify-content: center;"><svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="#2a2620" stroke-width="0.22" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h3.2v8H2.5z"/><path d="M18.3 8h3.2v8h-3.2z"/><path d="M5.7 9l3.6-1.8h4.2l2.6 2.2h2.2v5.6h-2.4l-3 3h-2.4L5.7 14.2z"/><path d="M9.6 11.4l3.4 3.4"/><path d="M12 9.6l3.4 3.4"/></svg></span></div>
+<div style="display: grid; grid-template-columns: 90px repeat(3, 56px); row-gap: 14px; align-items: end; margin-top: 22px; font-size: 13px; color: rgb(90, 81, 68);"><span></span><span>16</span><span>20</span><span>24</span><span style="color: rgb(42, 38, 32); font-weight: 600;">Лінія<br><span style="font-weight: 400;">1,1 px</span></span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2620" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h3.2v8H2.5z"/><path d="M18.3 8h3.2v8h-3.2z"/><path d="M5.7 9l3.6-1.8h4.2l2.6 2.2h2.2v5.6h-2.4l-3 3h-2.4L5.7 14.2z"/><path d="M9.6 11.4l3.4 3.4"/><path d="M12 9.6l3.4 3.4"/></svg></span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2620" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h3.2v8H2.5z"/><path d="M18.3 8h3.2v8h-3.2z"/><path d="M5.7 9l3.6-1.8h4.2l2.6 2.2h2.2v5.6h-2.4l-3 3h-2.4L5.7 14.2z"/><path d="M9.6 11.4l3.4 3.4"/><path d="M12 9.6l3.4 3.4"/></svg></span><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2a2620" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h3.2v8H2.5z"/><path d="M18.3 8h3.2v8h-3.2z"/><path d="M5.7 9l3.6-1.8h4.2l2.6 2.2h2.2v5.6h-2.4l-3 3h-2.4L5.7 14.2z"/><path d="M9.6 11.4l3.4 3.4"/><path d="M12 9.6l3.4 3.4"/></svg></span></div>
+<p style="margin: 16px 0 0; font-size: 14px; line-height: 1.5; color: rgb(42, 38, 32);"><b>Де.</b> студія ↔ викладач: співпраця, запит, оренда.</p></div>
+<div><div style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgb(90, 81, 68); padding-bottom: 6px; border-bottom: 2px solid rgb(42, 38, 32);">Вийти · <span style="font-family: ui-monospace, Menlo, monospace; text-transform: none;">power</span></div>
+<div style="display: flex; gap: 18px; margin-top: 16px; align-items: center;"><span style="width: 140px; height: 140px; border-radius: 14px; background: rgb(249, 245, 238); display: flex; align-items: center; justify-content: center;"><svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="#2a2620" stroke-width="0.22" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v7.5"/><path d="M7.2 6.2a7.8 7.8 0 1 0 9.6 0"/></svg></span></div>
+<div style="display: grid; grid-template-columns: 90px repeat(3, 56px); row-gap: 14px; align-items: end; margin-top: 22px; font-size: 13px; color: rgb(90, 81, 68);"><span></span><span>16</span><span>20</span><span>24</span><span style="color: rgb(42, 38, 32); font-weight: 600;">Лінія<br><span style="font-weight: 400;">1,1 px</span></span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2620" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v7.5"/><path d="M7.2 6.2a7.8 7.8 0 1 0 9.6 0"/></svg></span><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2620" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v7.5"/><path d="M7.2 6.2a7.8 7.8 0 1 0 9.6 0"/></svg></span><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2a2620" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v7.5"/><path d="M7.2 6.2a7.8 7.8 0 1 0 9.6 0"/></svg></span></div>
+<p style="margin: 16px 0 0; font-size: 14px; line-height: 1.5; color: rgb(42, 38, 32);"><b>Де.</b> кнопка «Вийти» в «Меню».</p></div>
+</div>
+<p style="margin: 28px 0 0; font-size: 14px; line-height: 1.5; color: rgb(42, 38, 32); max-width: 900px;"><b>Чому.</b> Ці три основи в наборі були шляхами Lucide (корона, рукостискання, вимкнення). D33-I4: один набір, власного малюнка. Лінія 1,1 px на екрані, круглі кінці, колір тексту — як у решти основ. Знак стану, якщо він знадобиться, лягає в правий верхній кут: у корони й «Вийти» він порожній, у рукостискання виріз зрізає верх правої манжети.</p>
+</div></div></div>
+</body></html>

@@ -277,7 +277,7 @@ else
                                data-track-click-facet="@_activeFacetName"
                                data-track-click-tile="@tile.IconId">
                                 <span class="ws-sq" aria-hidden="true">
-                                    @WorkspaceTileIcons.For(tile.IconId)
+                                    <FlowIcon Name="@(WorkspaceTileIcons.NameFor(tile.IconId))" Size="32" Decorative="true" />
                                     @if (tile.Count is > 0)
                                     {
                                         <span class="ws-badge">@tile.Count</span>
