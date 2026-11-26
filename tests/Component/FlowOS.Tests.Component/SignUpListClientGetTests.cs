@@ -172,6 +172,40 @@ public sealed class SignUpListClientGetTests
         Assert.Null(row.Email);
     }
 
+    // #11449 — the repository answers in booking order and a booking's id is a random Guid, so a list in that order read as no order at
+    // all. The signed-up section is by the name read on the row, a nameless row last, and two people of one name keep one order.
+    [Fact]
+    public async Task TheSignedUpList_ReadsByName_WhateverOrderTheBookingsCameIn_ANamelessRowLast()
+    {
+        var slot = StudioClass();
+        Booked(Person("Ярослав", "Мудрий"));
+        Booked(Person("", ""));
+        Booked(Person("Олена", "Яр"));
+        Booked(Person("анна", "Бондар"));
+        Booked(Person("Олена", "Бойко"));
+
+        var view = await Sut().GetAsync(slot.Id.Value, Host(), CancellationToken.None);
+
+        Assert.Equal(["анна Бондар", "Олена Бойко", "Олена Яр", "Ярослав Мудрий", ""], view!.SignedUp.Select(e => e.DisplayName));
+    }
+
+    [Fact]
+    public async Task TwoPeopleOfOneName_KeepOneOrder_WhateverOrderTheBookingsCameIn()
+    {
+        var slot = StudioClass();
+        var one = Person("Олена", "Яр");
+        var two = Person("Олена", "Яр");
+        Booked(one);
+        Booked(two);
+        var sut = Sut();
+        var first = (await sut.GetAsync(slot.Id.Value, Host(), CancellationToken.None))!.SignedUp.Select(e => e.BookingId).ToList();
+
+        _bookings.Reverse();
+        var reversed = (await sut.GetAsync(slot.Id.Value, Host(), CancellationToken.None))!.SignedUp.Select(e => e.BookingId).ToList();
+
+        Assert.Equal(first, reversed);
+    }
+
     [Fact]
     public async Task TheQueue_KeepsItsOrder_AndAnErasedOrMissingClient_IsSkippedWithoutReorderingTheRest()
     {

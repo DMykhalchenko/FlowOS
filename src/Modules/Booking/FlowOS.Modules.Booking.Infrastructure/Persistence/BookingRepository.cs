@@ -73,6 +73,7 @@ public sealed class BookingRepository : IBookingRepository
         return await _db.Bookings
             .Where(b => ids.Contains(b.SlotId))
             .OrderByDescending(b => b.RequestedAtUtc)
+            .ThenByDescending(b => b.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
@@ -273,7 +274,8 @@ public sealed class BookingRepository : IBookingRepository
     public async Task<IReadOnlyList<BookingAggregate>> GetBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
         => await _db.Bookings
             .Where(b => b.TenantIdOrNull == tenantId && b.SlotId == slotId)
-            .OrderBy(b => b.Id)
+            .OrderBy(b => b.RequestedAtUtc)
+            .ThenBy(b => b.Id)
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyDictionary<ClientId, IReadOnlyList<SlotId>>> GetActiveSlotIdsByClientsAsync(

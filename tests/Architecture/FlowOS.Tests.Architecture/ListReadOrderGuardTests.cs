@@ -18,6 +18,11 @@ namespace FlowOS.Tests.Architecture;
 // «a worker's batch», «a single tenant's rows read for a count». An order on the primary key counts: it states an order, and
 // whether it is the order the person reads is the audit's question, not this guard's.
 //
+// Two things the detector is lenient about, on purpose: an `OrderBy` inside a nested lambda of the statement (a projection sorting its
+// own children) satisfies it, so read the chain and not only the guard; and a query composed in a variable counts as ordered when an
+// `OrderBy`/`ThenBy`/`orderby` was assigned to that same variable earlier in the same member (`q = q.OrderBy(...)`), so `ToListAsync` on `q`
+// needs no marker.
+//
 // To lower the baseline after a cleanup, or to see the fresh numbers:
 //   FLOWOS_UPDATE_LIST_ORDER_BASELINE=1 dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter ListReadOrder
 // The update refuses to RAISE a count: that is a decision to make in review, by editing the file by hand.
@@ -34,7 +39,12 @@ public sealed class ListReadOrderGuardTests
 
     private static readonly Regex Read = new(@"\.\s*To(List|Array)Async\s*\(", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-    private static readonly Regex Ordered = new(@"\.\s*(OrderBy|OrderByDescending|ThenBy|ThenByDescending)\s*\(", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex Ordered = new(@"\.\s*(OrderBy|OrderByDescending|ThenBy|ThenByDescending)\s*\(|\borderby\b", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    // `q.ToListAsync(` where `q` is a name: the order may have been put on it in an earlier statement of the same method.
+    private static readonly Regex NamedQueryRead = new(@"(?<![\w.])(?<name>[A-Za-z_]\w*)\s*\.\s*To(List|Array)Async\s*\($", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex MemberStart = new(@"\n[ \t]*(public|private|internal|protected)\b[^\n;]*\(", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     [Fact]
     public void NoFileGainsAListReadWithoutAnOrder()
@@ -101,6 +111,13 @@ public sealed class ListReadOrderGuardTests
     [InlineData("return await _db.Items.Where(x => x.A).ToListAsync(ct); // orderly, not marked", 1)]
     [InlineData("var x = list.OrderBy(i => i).ToList();", 0)]
     [InlineData("return await _db.Items\n    .Where(x => x.A)\n    .ToListAsync(ct);", 1)]
+    [InlineData("public async Task<List<X>> All(CancellationToken ct)\n{\n    var q = _db.Items.Where(x => x.A);\n    q = q.OrderBy(x => x.Name).ThenBy(x => x.Id);\n    return await q.ToListAsync(ct);\n}", 0)]
+    [InlineData("public async Task<List<X>> All(CancellationToken ct)\n{\n    var q = _db.Items.Where(x => x.A).OrderBy(x => x.Id);\n    return await q.ToListAsync(ct);\n}", 0)]
+    [InlineData("public async Task<List<X>> All(CancellationToken ct)\n{\n    var q = _db.Items.Where(x => x.A);\n    return await q.ToListAsync(ct);\n}", 1)]
+    [InlineData("public async Task<List<X>> A(CancellationToken ct)\n{\n    var q = _db.Items.OrderBy(x => x.Id);\n    return await q.ToListAsync(ct);\n}\npublic async Task<List<X>> B(CancellationToken ct)\n{\n    var q = _db.Items.Where(x => x.A);\n    return await q.ToListAsync(ct);\n}", 1)]
+    [InlineData("public async Task<List<X>> All(CancellationToken ct)\n{\n    var q = _db.Items.OrderBy(x => x.Id);\n    var other = _db.Others.Where(x => x.A);\n    return await other.ToListAsync(ct);\n}", 1)]
+    [InlineData("var items = await (from x in _db.Items orderby x.Name select x).ToListAsync(ct);", 0)]
+    [InlineData("return await _db.Items.Select(x => new { Kids = x.Kids.OrderBy(k => k.N) }).ToListAsync(ct);", 0)]
     public void TheDetectorCountsAnUnorderedReadAndNothingElse(string source, int expected) =>
         Assert.Equal(expected, CountUnordered(source));
 
@@ -144,11 +161,30 @@ public sealed class ListReadOrderGuardTests
         {
             var start = StatementStart(source, read.Index);
             var statement = source[start..(read.Index + read.Length)];
-            if (!Ordered.IsMatch(statement) && !statement.Contains(Marker, StringComparison.Ordinal))
-                count++;
+            if (Ordered.IsMatch(statement) || statement.Contains(Marker, StringComparison.Ordinal))
+                continue;
+            if (OrderedEarlierInTheMember(source, start, statement))
+                continue;
+            count++;
         }
 
         return count;
+    }
+
+    // `return await q.ToListAsync(ct);` — look for `q = ....OrderBy(...)` between the start of the member and this statement.
+    private static bool OrderedEarlierInTheMember(string source, int statementStart, string statement)
+    {
+        var named = NamedQueryRead.Match(statement.TrimEnd());
+        if (!named.Success) return false;
+
+        var before = source[..statementStart];
+        var member = MemberStart.Matches(before).LastOrDefault();
+        var scope = member is null ? before : before[member.Index..];
+        var name = Regex.Escape(named.Groups["name"].Value);
+        return Regex.IsMatch(
+            scope,
+            $@"(?<![\w.]){name}\s*=[^;]*(\.\s*(OrderBy|OrderByDescending|ThenBy|ThenByDescending)\s*\(|\borderby\b)",
+            RegexOptions.CultureInvariant);
     }
 
     private static int StatementStart(string source, int readIndex)

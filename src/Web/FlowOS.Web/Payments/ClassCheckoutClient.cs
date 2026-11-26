@@ -7,6 +7,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
+using FlowOS.Web.People;
 using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Payments;
@@ -125,7 +126,8 @@ public sealed class ClassCheckoutClient : IClassCheckoutClient
                 attendees.Add(client);
         }
 
-        return attendees;
+        // #11449 — the pay-link picker lists them by name, not in booking order.
+        return [.. attendees.ByName(a => $"{a.FirstName} {a.LastName}", a => a.Id)];
     }
 
     public async Task<ClassCheckoutSubjectResult> ResolveSubjectAsync(
