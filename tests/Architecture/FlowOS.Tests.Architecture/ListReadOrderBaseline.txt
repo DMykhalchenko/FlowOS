@@ -44,7 +44,7 @@ src/Modules/Notifications/FlowOS.Modules.Notifications.Infrastructure/Persistenc
 src/Modules/Notifications/FlowOS.Modules.Notifications.Infrastructure/PlatformAdmin/PlatformAdminNotificationRepository.cs	1
 src/Modules/Payments/FlowOS.Modules.Payments.Infrastructure/Persistence/OrderRepository.cs	1
 src/Modules/Payments/FlowOS.Modules.Payments.Infrastructure/Persistence/PaymentOrderSubjectLookup.cs	1
-src/Modules/Payments/FlowOS.Modules.Payments.Infrastructure/Persistence/PaymentRepository.cs	3
+src/Modules/Payments/FlowOS.Modules.Payments.Infrastructure/Persistence/PaymentRepository.cs	2
 src/Modules/Platform/FlowOS.Modules.Platform.Infrastructure/Conversion/ConversionLeadRepository.cs	2
 src/Modules/Platform/FlowOS.Modules.Platform.Infrastructure/Feedback/FeedbackSubmissionRepository.cs	1
 src/Modules/Platform/FlowOS.Modules.Platform.Infrastructure/Hiding/SubjectHidingStore.cs	1
