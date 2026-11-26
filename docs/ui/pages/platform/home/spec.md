@@ -159,7 +159,7 @@ and the queue cannot mean different things by «прострочений».
 
 ## «Потребує уваги» — the list of the 1440 frame (#7553, layer 3 of 3)
 
-From 1200 px the board `PlatformOverview` draws, in place of the phone's header, queues and sections, a list titled «Потребує уваги · N»: one row per thing that waits for the operator, each with a dot, a name, one line of counts and **one** button into the page that works it. The tree beside the page is the way to the sections. Below 1200 px the page is what it was.
+From 1366 px the board `PlatformOverview` draws, in place of the phone's header, queues and sections, a list titled «Потребує уваги · N»: one row per thing that waits for the operator, each with a dot, a name, one line of counts and **one** button into the page that works it. The tree beside the page is the way to the sections. Below 1366 px the page is what it was.
 
 **Order, by term and harm:** legal terms (privacy requests) → failures to reach a person (delivery failures of the last day, stuck outbox events) → the state of spaces (suspended) → feedback and leads. The board's «documents» row (a policy draft with no translation) has no read behind it yet and is **absent, not zero**.
 
