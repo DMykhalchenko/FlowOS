@@ -2123,6 +2123,24 @@ Submitted: {SubmittedAt}</value>
   <data name="MeFeedback.HandOverHint" xml:space="preserve">
     <value>the space gets the text and the error number, not your contact</value>
   </data>
+  <data name="MeFeedback.ReplyInConversation" xml:space="preserve">
+    <value>The answer will come into the conversation</value>
+  </data>
+  <data name="MeFeedback.ReplyInConversationName" xml:space="preserve">
+    <value>«FlowOS Support»</value>
+  </data>
+  <data name="MeFeedback.ReplyInConversationWhere" xml:space="preserve">
+    <value>in your «Messages» — you can clarify there too.</value>
+  </data>
+  <data name="MeFeedback.NoteChat" xml:space="preserve">
+    <value>We send the technical error number (TraceId) with the report so we can find what happened. FlowOS does not open your bookings or payments.</value>
+  </data>
+  <data name="MeFeedback.DoneBodyConversation" xml:space="preserve">
+    <value>We will answer in the «FlowOS Support» conversation in your «Messages» during working hours.</value>
+  </data>
+  <data name="MeFeedback.ThreadScreen" xml:space="preserve">
+    <value>Screen: {0}</value>
+  </data>
   <data name="MeFeedback.Note" xml:space="preserve">
     <value>“No need” is only for signed-in people; without signing in an e-mail is required. With the feedback we send a technical error number (TraceId) so we can find what happened. FlowOS does not open your bookings or payments.</value>
   </data>

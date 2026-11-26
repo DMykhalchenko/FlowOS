@@ -166,24 +166,41 @@ public sealed class MeFeedbackPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("input[name=notifyMe]"));
     }
 
+    // Board FeedbackFormChat (D52-X28, DEC-425): a signed-in person is not asked where to answer — the line says the answer comes into their conversation, and the form posts no channel at all.
     [Fact]
-    public void ReplyChoices_AreEmailAndNone_ForAnAccountWithAnAddress_NeverTelegramWithoutABinding()
+    public void TheForm_AsksNoReplyChannel_AndSaysTheAnswerComesIntoTheConversation()
     {
         WithAccount();
 
         var cut = RenderPage("/me/feedback", email: "m@example.com");
 
-        Assert.Equal(["Email", "None"], cut.FindAll("input[name=replyChannel]").Select(i => i.GetAttribute("value")));
+        Assert.Empty(cut.FindAll("input[name=replyChannel]"));
+        var line = cut.Find(".mf-reply").TextContent;
+        Assert.Contains("The answer will come into the conversation", line, StringComparison.Ordinal);
+        Assert.Contains("FlowOS Support", line, StringComparison.Ordinal);
+        Assert.Contains("you can clarify there too", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("Telegram", cut.Markup, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ReplyChoices_AreOnlyNone_ForAnAccountWithoutAnAddress()
+    public void TheNote_NoLongerOffersNoReply_ButStillPromisesTheTraceIdAndNothingElseOpened()
     {
         WithAccount();
 
-        var cut = RenderPage("/me/feedback");
+        var note = RenderPage("/me/feedback").Find(".mf-note").TextContent;
 
-        Assert.Equal(["None"], cut.FindAll("input[name=replyChannel]").Select(i => i.GetAttribute("value")));
+        Assert.Contains("TraceId", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("«No reply»", note, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheSentScreen_ForAConversationAnswer_SaysWhereTheAnswerComes()
+    {
+        WithAccount();
+
+        var cut = RenderPage("/me/feedback?done=1&n=2041&ch=Conversation");
+
+        Assert.Contains("We will answer in the «FlowOS Support» conversation", cut.Find(".mf-done-body").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -2096,6 +2096,24 @@ Email: {Email}
   <data name="MeFeedback.HandOverHint" xml:space="preserve">
     <value>простір отримає текст і номер помилки, без вашого контакту</value>
   </data>
+  <data name="MeFeedback.ReplyInConversation" xml:space="preserve">
+    <value>Відповідь прийде в розмову</value>
+  </data>
+  <data name="MeFeedback.ReplyInConversationName" xml:space="preserve">
+    <value>«Підтримка FlowOS»</value>
+  </data>
+  <data name="MeFeedback.ReplyInConversationWhere" xml:space="preserve">
+    <value>у «Повідомленнях» — там можна й уточнити.</value>
+  </data>
+  <data name="MeFeedback.NoteChat" xml:space="preserve">
+    <value>Разом із відгуком надішлемо технічний номер помилки (TraceId) — так знайдемо, що сталося. Ваших записів і оплат FlowOS не відкриває.</value>
+  </data>
+  <data name="MeFeedback.DoneBodyConversation" xml:space="preserve">
+    <value>Відповімо в розмові «Підтримка FlowOS» у «Повідомленнях» у робочий час.</value>
+  </data>
+  <data name="MeFeedback.ThreadScreen" xml:space="preserve">
+    <value>Екран: {0}</value>
+  </data>
   <data name="MeFeedback.Note" xml:space="preserve">
     <value>«Не треба» — лише коли ви ввійшли; без входу потрібен e-mail. Разом із відгуком надішлемо технічний номер помилки (TraceId) — так знайдемо, що сталося. Ваших записів і оплат FlowOS не відкриває.</value>
   </data>
