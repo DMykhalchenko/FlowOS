@@ -787,6 +787,27 @@
   <data name="ContentBlockEditor.HeadingText" xml:space="preserve">
     <value>Heading text</value>
   </data>
+  <data name="ContentBlockEditor.MoveUp" xml:space="preserve">
+    <value>Move block up</value>
+  </data>
+  <data name="ContentBlockEditor.MoveDown" xml:space="preserve">
+    <value>Move block down</value>
+  </data>
+  <data name="ContentBlockEditor.Remove" xml:space="preserve">
+    <value>Delete block</value>
+  </data>
+  <data name="ContentBlockEditor.RemoveImage" xml:space="preserve">
+    <value>Delete image</value>
+  </data>
+  <data name="LearningPathEditor.StepMoveUp" xml:space="preserve">
+    <value>Move step up</value>
+  </data>
+  <data name="LearningPathEditor.StepMoveDown" xml:space="preserve">
+    <value>Move step down</value>
+  </data>
+  <data name="LearningPathEditor.StepRemove" xml:space="preserve">
+    <value>Delete step</value>
+  </data>
   <data name="ContentBlockEditor.HeadingLevel" xml:space="preserve">
     <value>Heading level</value>
   </data>

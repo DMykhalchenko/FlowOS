@@ -249,15 +249,14 @@
     justify-content: center;
 }
 
-/* ::deep required: the svg is raw MarkupString (WorkspaceTileIcons.For), so Blazor's CSS-isolation
-   build step never stamps the scope attribute onto it — a plain `.ws-sq svg` rule silently never
-   matches, leaving every icon at the browser default (black fill, no stroke). */
+/* ::deep required: the svg is drawn by the child component FlowIcon, so Blazor's CSS-isolation build step never stamps
+   this component's scope attribute onto it — a plain `.ws-sq svg` rule silently never matches. The line weight is
+   FlowIcon's own (1.1 px on screen, D33-I1), so no stroke-width is set here. */
 .ws-sq ::deep svg {
     width: 32px;
     height: 32px;
     stroke: var(--sumi-2);
     fill: none;
-    stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
     transition: transform .08s ease, stroke .15s ease;

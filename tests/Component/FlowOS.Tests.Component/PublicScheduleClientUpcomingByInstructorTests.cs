@@ -48,6 +48,28 @@ public sealed class PublicScheduleClientUpcomingByInstructorTests
         Assert.Equal(tomorrow.Id.Value, sessions[0].SlotId);
     }
 
+    // #11449 — two classes of one teacher at one start: the sticky CTA books `_sessions[0]`, so the pair must keep one order between reads
+    // whichever way the repository returns them (the slot id breaks the tie).
+    [Fact]
+    public async Task TwoClassesAtOneStart_KeepOneOrder_WhateverOrderTheRepositoryReturnsThem()
+    {
+        var tenant = Tenant.Create(TenantId.New(), "Синтез", "syntez");
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(tenant.Id, "Маргарита");
+        instructor.LinkActor(actor);
+        var start = new DateTimeOffset(2099, 3, 2, 18, 0, 0, TimeSpan.Zero);
+        var slots = Enumerable.Range(0, 4).Select(i => Slot(tenant.Id, instructor.Id, $"Клас {i}", start)).ToList();
+
+        using var forward = new Harness(tenant, slots, instructor);
+        using var backward = new Harness(tenant, [.. Enumerable.Reverse(slots)], instructor);
+        var first = (await forward.Client.GetUpcomingClassesByInstructorAsync(actor.Value, CancellationToken.None)).Select(s => s.SlotId).ToList();
+        var second = (await backward.Client.GetUpcomingClassesByInstructorAsync(actor.Value, CancellationToken.None)).Select(s => s.SlotId).ToList();
+
+        Assert.Equal(4, first.Count);
+        Assert.Equal(first, second);
+        Assert.Equal(first.Order(), first);
+    }
+
     // #6676 — a venue-less session has no TenantId and no roster instructor, so the only thing that says
     // whose class it is, is its owner. It must reach the practitioner's profile and book through the
     // slug-less door, and another practitioner's venue-less class must not leak onto this profile.

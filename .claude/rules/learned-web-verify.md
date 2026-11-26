@@ -74,3 +74,8 @@ it; no duplicate of the core; no host, address or token).
 - **Cause / check:** the label exists twice — a hidden `.ar-key.ar-dock` inside `.dock-wrap` (rect 0×0) and the visible `.fpa-key`. Select by `getBoundingClientRect().width > 0` or by `.fpa-key`, and print the rect of what you are about to click; the browser container reaches the dev server as `http://host.containers.internal:5000`, not `localhost`.
 - 2026-11-23 · Tesseract
 
+
+### The shared local database holds rows encrypted with lost DataProtection keys, so every demo seed fails there
+- **Symptom:** a local server's `/embed/s/demo-stand` answered «Сервіс тимчасово недоступний» (the page swallows the exception); the log said `Seed scenario … failed` with `CryptographicException: key {…} was not found in the key ring`.
+- **Cause / check:** the dev key ring is `.flowos/dp-keys` inside the checkout, and a worktree starts with none, while the DB `flowos` keeps rows made under an older ring. `grep -c "Seed scenario.*failed" .tmp/devserver.log` is non-zero. Create a scratch database (`CREATE DATABASE flowos_verify…`) and start the server with `ConnectionStrings__Platform` / `__Integrations` pointing at it: seeds ran clean (0 failures). Never reset the shared one.
+- 2026-11-26 · Brushka

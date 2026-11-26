@@ -411,7 +411,9 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         // ownership. One slot is one row however many of the two match.
         var mine = slots
             .Where(s => s.InstructorActorId == instructorActorId || s.OwnerActorId == instructorActorId)
+            // #11449 — the slot id breaks a tie: the profile's booking key books «the first» row, and two classes at one start must not swap places between reads.
             .OrderBy(s => s.StartUtc)
+            .ThenBy(s => s.SlotId)
             .Take(20)
             .ToList();
         if (mine.Count == 0) return [];

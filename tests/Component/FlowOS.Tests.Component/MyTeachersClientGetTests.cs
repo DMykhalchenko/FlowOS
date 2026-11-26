@@ -196,9 +196,9 @@ public sealed class MyTeachersClientGetTests
         var studioA = TenantId.New();
         var studioB = TenantId.New();
         var gone = TenantId.New();
+        _linked.Add(Client.Create(studioB, "Ніна", "Клієнт", "nina@example.com", gdprConsentGiven: true));
         _linked.Add(Client.Create(studioA, "Ніна", "Клієнт", "nina@example.com", gdprConsentGiven: true));
         _linked.Add(Client.Create(studioA, "Ніна", "Клієнт", "nina2@example.com", gdprConsentGiven: true));
-        _linked.Add(Client.Create(studioB, "Ніна", "Клієнт", "nina@example.com", gdprConsentGiven: true));
         _linked.Add(Client.Create(gone, "Ніна", "Клієнт", "nina@example.com", gdprConsentGiven: true));
         _tenants.FindAsync(studioA, Arg.Any<CancellationToken>()).Returns(Tenant.Create(studioA, "Простір А", "prostir-a"));
         _tenants.FindAsync(studioB, Arg.Any<CancellationToken>()).Returns(Tenant.Create(studioB, "Простір Б", "prostir-b"));
@@ -206,7 +206,24 @@ public sealed class MyTeachersClientGetTests
 
         var spaces = (await Sut().GetAsync(Student, CancellationToken.None)).Spaces;
 
-        Assert.Equal(["Простір А", "Простір Б"], spaces.Select(s => s.Name).Order());
+        // #11449 — the clients were added B first: the order is the client's own, by name, not the repository's (the old assertion sorted the
+        // result itself and so could not see that nothing did).
+        Assert.Equal(["Простір А", "Простір Б"], spaces.Select(s => s.Name));
         await _tenants.Received(1).FindAsync(studioA, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task TheTeachers_ReadByName_WhateverOrderTheEdgesCameIn_ANamelessTeacherLast()
+    {
+        StudentSharing(phone: true, email: true);
+        Account("+380671234567", "nina@example.com");
+        Teacher("Ярослав Мудрий");
+        Teacher(null);
+        Teacher("олена Яр");
+        Teacher("Анна Бондар");
+
+        var teachers = (await Sut().GetAsync(Student, CancellationToken.None)).Teachers;
+
+        Assert.Equal(["Анна Бондар", "олена Яр", "Ярослав Мудрий", string.Empty], teachers.Select(t => t.DisplayName));
     }
 }

@@ -97,7 +97,10 @@ public sealed class MyTeachersClient : IMyTeachersClient
                 spaces.Add(new MySpaceRowDto(tenantId.Value, tenant.Name));
         }
 
-        return new MyTeachersDto(teachers, spaces);
+        // #11449 — the repositories return no order: teachers by the name read on the row, spaces by theirs; a teacher with no profile name last.
+        return new MyTeachersDto(
+            [.. teachers.ByName(t => t.DisplayName, t => t.ActorId.Value)],
+            [.. spaces.ByName(s => s.Name, s => s.TenantId)]);
     }
 
     public async Task SetDisclosureAsync(PlatformActorId studentId, PlatformActorId teacherId, TeacherContactDisclosureKind channel, bool? show, CancellationToken cancellationToken)
