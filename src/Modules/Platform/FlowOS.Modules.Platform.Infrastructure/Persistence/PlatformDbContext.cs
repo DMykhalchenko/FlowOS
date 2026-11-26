@@ -866,6 +866,10 @@ public sealed class PlatformDbContext : IdentityDbContext<
             // extension marker. See Subscription.StopDunning/ExtendTrial for why each exists.
             b.Property(s => s.DunningHeldAt).HasColumnName("dunning_held_at");
             b.Property(s => s.TrialExtended).HasColumnName("trial_extended");
+            // DEC-320 — the one «відстрочка» of a case of non-payment, and the marker that an operator (not billing) suspended the row.
+            b.Property(s => s.GraceUntil).HasColumnName("grace_until");
+            b.Property(s => s.GraceGrantedInCase).HasColumnName("grace_granted_in_case");
+            b.Property(s => s.SuspendedByOperator).HasColumnName("suspended_by_operator");
             // #3212 — the in-flight-charge marker: a non-null ChargeInitiatedAt excludes the row from the
             // due-for-charge sweep, and PendingChargeOrderId is the stable order_id reused across a retry.
             b.Property(s => s.ChargeInitiatedAt).HasColumnName("charge_initiated_at");
