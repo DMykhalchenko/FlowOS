@@ -14,15 +14,15 @@ Code side (agent): every place in `src/Web/**` where an add action is drawn insi
 |---|---|---|---|
 | `/me/event/{SlotId}` owner / leader | `EventOwner` (9 / 12), `EventOwnerEmpty` (#11447) | done: `EventOwnerEmpty`; `EventOwner` now carries «+ Додати» in the «Записані» header too | «+ Додати» in the section header |
 | `/admin/attendance`, `/me/close/{id}` | `Attend` (6 booked) | done: `AttendEmpty` — «Ви · організатор», one line, «Готово» alone | «+ Без запису» in the header (moved out of the list end on `Attend` too, D52-X6) |
-| `/admin/memberships/plans` | `MembershipPlans`, `DeskMembershipPlans` | `MembershipPlansEmpty` | «+ Новий вид» in the header |
-| `/admin/memberships` | — (no board) | `MembershipsEmpty` | «Видати абонемент» |
-| `/admin/shop/products` | `Shop`, `DeskShop` | `ShopEmpty` | «+ Новий товар» |
-| `/admin/shop/orders` | — | `OrdersEmpty` | «Нове замовлення» |
+| `/admin/memberships/plans` | `MembershipPlans`, `DeskMembershipPlans` | done: `MembershipPlansEmpty` | «+ Новий вид» in the header |
+| `/admin/memberships` | — (no board) | done: `FeedMembershipsEmpty` (feed cell) | «Новий абонемент» above the cell |
+| `/admin/shop/products` | `Shop`, `DeskShop` | done: `ShopEmpty` | «+ Додати» in «Товари» |
+| `/admin/shop/orders` | — | done: `FeedOrdersEmpty` (feed cell) | «Нове замовлення» above the cell |
 | `/practitioner/packages` | `TeacherPackages` | `TeacherPackagesEmpty` | create in the header |
-| `/admin/practitioners` | `Leaders` | `LeadersEmpty` — both section headers drawn at 0 (D52-X6a) | «+ Запросити» / «+ Додати» in the section headers |
-| `/admin/content`, `/practitioner/content` | `ContentPages`, `PractitionerPages` | `ContentPagesEmpty` | «+ Нова сторінка» |
+| `/admin/practitioners` | `Leaders` | done: `LeadersEmpty` — both section headers drawn at 0 (D52-X6a) | «+ Запросити» / «+ Додати» in the section headers |
+| `/admin/content`, `/practitioner/content` | `ContentPages`, `PractitionerPages` | done: `ContentPagesEmpty` | «Нова сторінка» in the header |
 | `/admin/gamification` | `RewardRules` | `RewardRulesEmpty` | «+ Нове правило» |
-| `/practitioner/host-leases` | `RentRequest`, `Halls` | `HostLeasesEmpty` | «Запропонувати оренду» |
+| `/practitioner/host-leases` | `RentRequest`, `Halls` | done: `FeedHostLeasesEmpty` (feed cell) | «Запропонувати оренду» above the cell |
 | `/admin/settings/disciplines`, `/me/settings/disciplines` | `SpaceDisc`, `SettingsDiscLearn` | `…Empty` | «+ Додати дисципліну» |
 
 ## State 0 missing — the screen is only empty, nothing is blocked
@@ -63,13 +63,13 @@ Result: of the 12 «blocks work» rows above, **none hides its action at 0 on `m
 | `EventDetail` conduct step | the class sheet «Провести заняття» (`/admin/attendance`, `/me/close/{id}` redirect here) | «+ Без запису» (opens the search, «За номером», «Відвідувач») | with no student: header «Хто прийшов» + «+ Без запису», the organizer's row, one quiet line, no counter «0 з 0»; the add block is drawn only after the key is pressed | fixed, #11506 (layer 3 of #11456) | `AttendEmpty` ✓ |
 | `EventDetail` sign-ups | the class sheet | «Додати учасника» (`ev-signup-add`) | drawn while `!SignUpsKnownEmpty \|\| CanAddParticipant \|\| …` — present for whoever may add | OK | `EventOwnerEmpty` ✓ |
 | `FlowParticipants` | `CreateSlotPage`, `EventDetail` | `fp-add` | after the rows, drawn unless `MaxCount` is reached | OK | — |
-| `InstructorsSettingsBody` | `/admin/practitioners` → settings «Ведучі» | «+ Додати» / «+ Запросити» in each section header | both headers always drawn («· 0 · + Додати»), no line under a zero header | fixed, #11183 | `LeadersEmpty` — to draw |
-| `MembershipPlansSettingsBody` | `/admin/memberships/plans` | `mp-new` «+ Новий вид» | key above the list, then `mp-empty` line | OK | `MembershipPlansEmpty` — to draw |
-| `FeedPage`, group Memberships | `/admin/memberships` → `/me/feed?group=memberships` | «Видати абонемент» (`Create`) | page action of the group, independent of rows; `Feed.MembershipsEmpty` line | OK | `MembershipsEmpty` — to draw |
-| `ProductListPage` | `/admin/shop/products` | `shp-add` «Додати товар» | in the section header, drawn for a Pro space; `_products.Count == 0` adds a line | OK (a non-Pro space gets the lock row, by design) | `ShopEmpty` — to draw |
-| `FeedPage`, group Orders | `/admin/shop/orders` → feed | «Нове замовлення» (`Create`) | page action of the group | OK | `OrdersEmpty` — to draw |
-| `ContentPagesSettingsBody` | `/admin/content`, `/practitioner/content` | «Нова сторінка» (`AssistRow`) | row above the list, before the load state | OK | `ContentPagesEmpty` — to draw |
-| `FeedPage`, group HostLeases | `/practitioner/host-leases` → feed | «Запропонувати оренду» (`Create`) | page action of the group; `Feed.HostLeasesEmpty` line | OK | `HostLeasesEmpty` — to draw |
+| `InstructorsSettingsBody` | `/admin/practitioners` → settings «Ведучі» | «+ Додати» / «+ Запросити» in each section header | both headers always drawn («· 0 · + Додати»), no line under a zero header | fixed, #11183 | `LeadersEmpty` ✓ |
+| `MembershipPlansSettingsBody` | `/admin/memberships/plans` | `mp-new` «+ Новий вид» | key above the list, then `mp-empty` line | OK | `MembershipPlansEmpty` ✓ |
+| `FeedPage`, group Memberships | `/admin/memberships` → `/me/feed?group=memberships` | «Видати абонемент» (`Create`) | page action of the group, independent of rows; `Feed.MembershipsEmpty` line | OK | `FeedMembershipsEmpty` ✓ |
+| `ProductListPage` | `/admin/shop/products` | `shp-add` «Додати товар» | in the section header, drawn for a Pro space; `_products.Count == 0` adds a line | OK (a non-Pro space gets the lock row, by design) | `ShopEmpty` ✓ |
+| `FeedPage`, group Orders | `/admin/shop/orders` → feed | «Нове замовлення» (`Create`) | page action of the group | OK | `FeedOrdersEmpty` ✓ |
+| `ContentPagesSettingsBody` | `/admin/content`, `/practitioner/content` | «Нова сторінка» (`AssistRow`) | row above the list, before the load state | OK | `ContentPagesEmpty` ✓ |
+| `FeedPage`, group HostLeases | `/practitioner/host-leases` → feed | «Запропонувати оренду» (`Create`) | page action of the group; `Feed.HostLeasesEmpty` line | OK | `FeedHostLeasesEmpty` ✓ |
 | `TeacherDisciplinesBoard` | `/me/settings/disciplines` | pick from the catalogue; «+ Власна» chip | the catalogue is the list, so it is never empty; the chip is drawn while `Mine.Count(IsOwn) < MaxOwn` | OK | `…Empty` not needed — no empty list |
 | `SpaceDisciplinesBoard` | `/admin/settings/disciplines` | pick from the catalogue | same — the catalogue is the list | OK | `…Empty` not needed |
 | — | `/practitioner/packages` | — | no `@page` in `src/Web` for this route; only the board `TeacherPackages` exists | nothing to fence | `TeacherPackagesEmpty` — wait for the screen |
