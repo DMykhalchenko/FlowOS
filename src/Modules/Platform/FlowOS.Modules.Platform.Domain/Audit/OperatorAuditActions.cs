@@ -69,6 +69,7 @@ public static class OperatorAuditActions
     // #5985/DEC-140 — the operator lifecycle actions on a subscription.
     public const string SubscriptionsTrialExtend = "platform.subscriptions.trial_extend";
     public const string SubscriptionsChargeRetry = "platform.subscriptions.charge_retry";
+    public const string SubscriptionsGraceGrant = "platform.subscriptions.grace_grant";
     public const string SubscriptionsDunningStop = "platform.subscriptions.dunning_stop";
     public const string SubscriptionsDunningRestart = "platform.subscriptions.dunning_restart";
     public const string SubscriptionsCancel = "platform.subscriptions.cancel";

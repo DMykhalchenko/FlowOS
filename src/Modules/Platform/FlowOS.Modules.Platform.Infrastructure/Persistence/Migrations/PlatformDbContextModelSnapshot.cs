@@ -1320,6 +1320,14 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("dunning_held_at");
 
+                    b.Property<bool>("GraceGrantedInCase")
+                        .HasColumnType("boolean")
+                        .HasColumnName("grace_granted_in_case");
+
+                    b.Property<DateTimeOffset?>("GraceUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("grace_until");
+
                     b.Property<DateTimeOffset?>("NextChargeAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("next_charge_at");
@@ -1353,6 +1361,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
+
+                    b.Property<bool>("SuspendedByOperator")
+                        .HasColumnType("boolean")
+                        .HasColumnName("suspended_by_operator");
 
                     b.Property<string>("TermsAcceptanceOrderId")
                         .HasMaxLength(200)

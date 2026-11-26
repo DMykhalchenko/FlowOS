@@ -128,6 +128,11 @@ public sealed record SubscriptionTrialExtended(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, int Days, DateTimeOffset NewTrialEndsAt,
     DateTimeOffset At);
 
+// DEC-320 — an operator gave a subscription behind on payment its one «відстрочка». Days is what was granted (1-7); GraceUntil is the resulting
+// date, so a consumer composes «відстрочка до …» without a second read of the aggregate.
+public sealed record SubscriptionGraceGranted(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, int Days, DateTimeOffset GraceUntil, DateTimeOffset At);
+
 // #5985/DEC-140 — an operator asked the scheduler to retry a charge right now rather than waiting for the
 // policy's own delay. Not itself a charge attempt (that is SubscriptionChargeInitiated, raised later when
 // the sweep actually picks the row up) — only the request to bring the next attempt forward.

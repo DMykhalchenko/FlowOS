@@ -8,6 +8,8 @@ namespace FlowOS.Modules.Platform.Application.Billing;
 // (audited) and a reason (required, SubscriptionOperatorActionRules.MinReasonLength) — DEC-140 gives every
 // action here a reason, unlike AccountControlCommands' two exceptions.
 public sealed record ExtendSubscriptionTrialCommand(OperatorContext Operator, SubscriptionSubject Subject, int Days, string Reason);
+// DEC-320 — the one «відстрочка» of a case of non-payment, 1-7 days, with a reason.
+public sealed record GrantSubscriptionGraceCommand(OperatorContext Operator, SubscriptionSubject Subject, int Days, string Reason);
 public sealed record RetrySubscriptionChargeCommand(OperatorContext Operator, SubscriptionSubject Subject, string Reason);
 public sealed record StopSubscriptionDunningCommand(OperatorContext Operator, SubscriptionSubject Subject, string Reason);
 public sealed record RestartSubscriptionDunningCommand(OperatorContext Operator, SubscriptionSubject Subject, string Reason);

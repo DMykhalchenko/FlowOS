@@ -14,6 +14,11 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 
 ## Entries
 
+### A new `OperatorAuditActions` constant or a new migration file reds CI on guards the build and the unit projects never run
+- **Symptom:** #11531 (a `platform.subscriptions.grace_grant` action, a migration) was green locally and red on CI: `AuditLogPageTests.EveryActionAndSubjectKind_HasAPhrase_InBothLanguages` («no phrase for Audit.Action…»), and locally `LicenseHeaderBoundaryGuardTests` on the generated migration files; the PR was merged with the first still red and `main` went red.
+- **Cause / check:** every action needs `Audit.Action.<key>` in `AdminResource.resx` AND `AdminResource.uk.resx` (Component project); `dotnet ef migrations add` writes no SPDX line (`pwsh ./scripts/tooling/license-headers.ps1`, Architecture project). After adding an action or a migration run the Component project's `AuditLogPageTests` and the whole Architecture project before pushing.
+- 2026-11-26 · Brushka
+
 ### An in-memory database named inside the options lambda is a new, empty database for every scope
 - **Symptom:** a user created through one `UserManager` scope was not found by the next (`FindByIdAsync` null, an NRE in the test helper), and before that 10 of 14 tests were green for the wrong reason (account counts of 0).
 - **Cause / check:** `AddDbContext<…>(o => o.UseInMemoryDatabase("x-" + Guid.NewGuid()))` runs the lambda for every `DbContext`, so each scope gets its own store. Compute the name once outside it, and have one test create in one scope and read in another.
