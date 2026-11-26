@@ -462,6 +462,40 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         Assert.Empty((await world_.Client.ListAsync(stranger.Value, [world_.Studio.Value], default)).Value!);
     }
 
+    // DEC-425 (#11550 layer 2, screen half) — the pane before the first message to support: no thread yet answers with the space's name for the empty stream, an existing thread
+    // answers with its id (never a second one, D24-Q3), and a space the reader is not in is one answer, NotFound.
+    [Fact]
+    public async Task PreparingASupportThread_OpensTheExistingOne_NamesTheSpace_AndRefusesAStranger()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var stranger = PlatformActorId.New();
+        await using (var seed = world_.Services.CreateAsyncScope())
+        {
+            var platformDb = seed.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            platformDb.Tenants.Add(FlowOS.Modules.Platform.Domain.Tenants.Tenant.Create(world_.Studio, "Простір Дихання", $"dykhannia-{Guid.NewGuid():N}"));
+            await platformDb.SaveChangesAsync();
+        }
+
+        var none = await world_.Client.PrepareNewSupportAsync(world_.Student.Value, null, default);
+        Assert.Equal(ConversationsResultKind.Success, none.Kind);
+        Assert.Null(none.Value!.ExistingConversationId);
+
+        var noneForSpace = await world_.Client.PrepareNewSupportAsync(world_.Host.Value, world_.Studio.Value, default);
+        Assert.Null(noneForSpace.Value!.ExistingConversationId);
+        Assert.Equal("Простір Дихання", noneForSpace.Value.SpaceName);
+
+        Assert.Equal(ConversationsResultKind.NotFound, (await world_.Client.PrepareNewSupportAsync(stranger.Value, world_.Studio.Value, default)).Kind);
+
+        var started = await world_.Client.SendToSupportAsync(world_.Student.Value, null, "Оплатила, а запису немає", default);
+        Assert.Equal(started.Value, (await world_.Client.PrepareNewSupportAsync(world_.Student.Value, null, default)).Value!.ExistingConversationId);
+        Assert.Null((await world_.Client.PrepareNewSupportAsync(world_.Host.Value, world_.Studio.Value, default)).Value!.ExistingConversationId);
+
+        var row = Assert.Single((await world_.Client.ListAsync(world_.Student.Value, [], default)).Value!);
+        Assert.Equal(ConversationCounterpartKind.Platform, row.CounterpartKind);
+        Assert.Null(row.CounterpartName);
+    }
+
     [Fact]
     public async Task AWriteToASpace_ByAStranger_ByItsOwnHost_OrToAMissingSpace_IsOneAnswer_AndStoresNothing()
     {
