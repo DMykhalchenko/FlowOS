@@ -33,7 +33,6 @@ secrets
 # one path keeps the promise the comment makes. If the negation is ever mis-scoped the build FAILS at
 # that COPY rather than shipping a subtly different image — a safe way to be wrong.
 docs
-!docs/ui/icon-registry.solar.reference.json
 !docs/changelog/*.md
 !docs/help/articles/*.md
 !docs/guides/*.md

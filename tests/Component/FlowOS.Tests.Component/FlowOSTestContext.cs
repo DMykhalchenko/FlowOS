@@ -372,10 +372,6 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddLogging();
         Services.AddLocalization(options => options.ResourcesPath = "Resources");
 
-        // FlowIcon injects IIconRegistry; register the real singleton so any component that
-        // uses FlowIcon (directly or transitively) can render without injection errors.
-        Services.AddSingleton<IIconRegistry, IconRegistry>();
-
         // #4016 — FlowAvatar injects the nebula render cache. One instance per BunitContext, i.e. per test,
         // so a test that asserts on Hits/Misses reads only its own renders and never a sibling test's.
         Services.AddSingleton<FlowOS.Web.Components.Shared.Nebula.FlowAvatarNebulaCache>();
