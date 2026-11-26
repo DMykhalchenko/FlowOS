@@ -6001,6 +6001,27 @@
   <data name="Studios.ActivityFailed" xml:space="preserve">
     <value>Активність не вдалося отримати.</value>
   </data>
+  <data name="Studios.CardLimits" xml:space="preserve">
+    <value>Ліміти</value>
+  </data>
+  <data name="Studios.CardLimitsNone" xml:space="preserve">
+    <value>без ліміту</value>
+  </data>
+  <data name="Studios.CardLimitsHalls" xml:space="preserve">
+    <value>зали в оренду {0}</value>
+  </data>
+  <data name="Studios.CardLimitsHallsOf" xml:space="preserve">
+    <value>зали в оренду {0} з {1}</value>
+  </data>
+  <data name="Studios.CardLimitsOnline" xml:space="preserve">
+    <value>онлайн {0} на тиждень</value>
+  </data>
+  <data name="Studios.CardLimitsOnlineOf" xml:space="preserve">
+    <value>онлайн {0} з {1} на тиждень</value>
+  </data>
+  <data name="Studios.CardLimitsOver" xml:space="preserve">
+    <value>понад ліміт</value>
+  </data>
   <data name="Studios.BackToList" xml:space="preserve">
     <value>← Простори</value>
   </data>

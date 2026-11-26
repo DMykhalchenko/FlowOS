@@ -31,6 +31,7 @@ public static class LeasingInfrastructureExtensions
         services.AddScoped<SetRentalTermsHandler>();
         services.AddScoped<GetRentalTermsHandler>();
         services.AddScoped<GetRentableHallQuotaHandler>();
+        services.AddScoped<FlowOS.Modules.Leasing.Application.PlatformAdmin.GetStudioRentableHallsForOperatorHandler>();
         services.AddScoped<GetNewSpaceRentableHallQuotaHandler>();
         services.AddScoped<CheckNewHallRentalTermsHandler>();
         services.AddScoped<GetRentableHallIdsHandler>();

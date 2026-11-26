@@ -6001,6 +6001,27 @@
   <data name="Studios.ActivityFailed" xml:space="preserve">
     <value>Activity could not be read.</value>
   </data>
+  <data name="Studios.CardLimits" xml:space="preserve">
+    <value>Limits</value>
+  </data>
+  <data name="Studios.CardLimitsNone" xml:space="preserve">
+    <value>no limit</value>
+  </data>
+  <data name="Studios.CardLimitsHalls" xml:space="preserve">
+    <value>halls for rent {0}</value>
+  </data>
+  <data name="Studios.CardLimitsHallsOf" xml:space="preserve">
+    <value>halls for rent {0} of {1}</value>
+  </data>
+  <data name="Studios.CardLimitsOnline" xml:space="preserve">
+    <value>online {0} a week</value>
+  </data>
+  <data name="Studios.CardLimitsOnlineOf" xml:space="preserve">
+    <value>online {0} of {1} a week</value>
+  </data>
+  <data name="Studios.CardLimitsOver" xml:space="preserve">
+    <value>over the limit</value>
+  </data>
   <data name="Studios.BackToList" xml:space="preserve">
     <value>← Studios</value>
   </data>
