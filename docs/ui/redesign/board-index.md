@@ -244,7 +244,7 @@ Trace ID: TRC-UI-BOARD-INDEX-001 · Задача #8174 (под #7960) · Осн�
 | `/platform` | [`MeOwnerPlatform`](canvas/MeOwnerPlatform.html) (вхід: ключ «Платформа» в «Я», #9554) | [`PlatformOverview`](canvas/PlatformOverview.html) | — | — | [spec](../pages/platform/home/spec.md) | — |
 | `/platform/audit` | — | [`PlatformAudit`](canvas/PlatformAudit.html) | — | — | [spec](../pages/platform/audit/spec.md) | — |
 | `/platform/conversion-leads` | — | [`PlatformLeads`](canvas/PlatformLeads.html) | — | — | [spec](../pages/platform/conversion-leads/spec.md) | — |
-| `/platform/feedback` | — | [`PlatformFeedback`](canvas/PlatformFeedback.html), [`PlatformFeedbackChat`](canvas/PlatformFeedbackChat.html) (відповідь іде в розмову «Підтримка FlowOS», D52-X40) | — | — | [spec](../pages/platform/feedback/spec.md) | — |
+| `/platform/feedback` | — | [`PlatformInbox`](canvas/PlatformInbox.html), [`PlatformInboxPerson`](canvas/PlatformInboxPerson.html) — розділ «Звернення», черга розмов людей і просторів (D52-X41); `PlatformFeedback`, `PlatformFeedbackChat` замінено | — | — | [spec](../pages/platform/feedback/spec.md) | — |
 | `/platform/integrations` | — | [`PlatformIntegrations`](canvas/PlatformIntegrations.html) | — | — | [spec](../pages/platform/integrations/spec.md) | — |
 | `/platform/legal` | — | [`PlatformLegal`](canvas/PlatformLegal.html) | — | — | [spec](../pages/platform/legal/spec.md) | — |
 | `/platform/metrics` | — | [`PlatformMetrics`](canvas/PlatformMetrics.html), [`PlatformMetricsAcquisition`](canvas/PlatformMetricsAcquisition.html) (таблица «За джерелами · 4 тижні» + деталь источника) | — | D52-V3, D52-V3a | [spec](../pages/platform/metrics/spec.md) | #9981 (b) |
