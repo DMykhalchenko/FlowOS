@@ -3,6 +3,7 @@
 @using FlowOS.Web.Platform
 @inject IPlatformWeekClient Week
 @inject TimeProvider Clock
+@inject FlowOS.Web.Scheduling.StudioTime Studio
 @inject IStringLocalizer<AdminResource> Localizer
 
 @* «Тиждень у числах» (D34-O2, board PlatformOverview): six sums over the last seven days. Sums only — no row names a person.
@@ -91,10 +92,11 @@
         return string.Format(CultureInfo.CurrentCulture, "{0}{1} %", percent > 0 ? "+" : string.Empty, percent);
     }
 
-    // The window is the last seven days ending now; the label names those days, so the numbers never claim a calendar week they do not cover.
+    // The window is the last seven days ending now; the label names those days — in the studio's own zone, not UTC's: between midnight UTC and
+    // midnight in Kyiv the end day would otherwise be the wrong one.
     private string Range()
     {
-        var to = Clock.GetUtcNow();
+        var to = Studio.ToDisplay(Clock.GetUtcNow());
         var from = to - PlatformWeekClient.Window;
         var culture = CultureInfo.CurrentCulture;
         return $"{from.ToString("d MMMM", culture)} – {to.ToString("d MMMM", culture)}";
