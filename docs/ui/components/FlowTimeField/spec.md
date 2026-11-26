@@ -2,7 +2,7 @@
 
 > **D47 (DEC-351, owner 2026-10-13):** chips by 15 minutes in ранок · день · вечір; the busy by the hall struck through, the crossing the duration toned; the duration as chips; typing by digits (1900 → 19:00); the end moves with the start.
 >
-> **Built in layer 3d-1 of #10828 (this spec):** the chips, the three parts of the day, the typed entry, the sheet below 1024 px and the popover from 1024 px. **Not built yet, and named so it is not read as done:** the busy and toned chips, the duration chips and «the end moves with the start» (layer 3d-3, they need the hall at minute precision, 3d-2).
+> **Built in layer 3d-1 of #10828 (this spec):** the chips, the three parts of the day, the typed entry, the sheet below 1024 px and the popover from 1024 px. **Not built yet, and named so it is not read as done:** the busy and toned chips, the duration chips and «the end moves with the start» (layer 3d-3). The hall at minute precision they need is read now (layer 3d-2): `GetHallBusyIntervalsQuery` in Scheduling, and `IHallBusyClient` in the Web layer, which answers a day of one hall as stretches on the studio's wall clock; no field asks it yet.
 
 | field | value |
 |---|---|
