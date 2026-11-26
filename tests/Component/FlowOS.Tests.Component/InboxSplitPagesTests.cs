@@ -305,6 +305,9 @@ public sealed class InboxSplitPagesTests : FlowOSTestContext
         public Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
 
+        public Task<ConversationsResult<Guid>> SendToSupportAsync(Guid actorId, Guid? actingForSpaceId, string? text, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<Guid>.NotFound());
+
         public Task<ConversationsResult<Guid>> StartWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<Guid>.NotFound());
 

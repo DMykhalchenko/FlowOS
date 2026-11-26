@@ -969,6 +969,14 @@ public sealed class InboxConversationTests : FlowOSTestContext
             return Task.FromResult(PrepareResult ?? ConversationsResult<NewConversationView>.NotFound());
         }
 
+        public (Guid? ActingForSpaceId, string? Text)? LastSupportSend { get; private set; }
+
+        public Task<ConversationsResult<Guid>> SendToSupportAsync(Guid actorId, Guid? actingForSpaceId, string? text, CancellationToken cancellationToken)
+        {
+            LastSupportSend = (actingForSpaceId, text);
+            return Task.FromResult(StartResult ?? ConversationsResult<Guid>.NotFound());
+        }
+
         public Task<ConversationsResult<Guid>> StartWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken)
         {
             LastSpaceStart = (counterpartSpaceId, text);

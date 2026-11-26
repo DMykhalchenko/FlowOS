@@ -418,6 +418,50 @@ public sealed class ConversationsClientTests(ScenarioWorld world) : IClassFixtur
         Assert.Equal(started.Value, again.Value!.ExistingConversationId);
     }
 
+    // DEC-425 (D52-X28, #11550 layer 2) — through the REAL host: a space's host writes to «Підтримка FlowOS» as the space, a stranger cannot, the thread is the
+    // space's own, and what an operator writes back reaches the space with the platform's id and the operator's FIRST name — never the operator's id.
+    [Fact]
+    public async Task ASpacesHostWritesToSupport_TheThreadIsTheSpacesOwn_AndTheOperatorsIdNeverReachesIt()
+    {
+        var world_ = await BuildAsync();
+        using var _ = world_.Factory;
+        var stranger = PlatformActorId.New();
+
+        var sent = await world_.Client.SendToSupportAsync(world_.Host.Value, world_.Studio.Value, "Підписка не оновилась", default);
+        var refused = await world_.Client.SendToSupportAsync(stranger.Value, world_.Studio.Value, "Привіт", default);
+        Assert.Equal(ConversationsResultKind.Success, sent.Kind);
+        Assert.Equal(ConversationsResultKind.NotFound, refused.Kind);
+
+        // The operator side is layer 4; here the operator's answer is written through the aggregate, as that layer will store it.
+        var operatorId = PlatformActorId.New();
+        await using (var scope = world_.Services.CreateAsyncScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Queries.IConversationRepository>();
+            var conversation = (await repository.FindByPairAsync(ConversationParty.Space(world_.Studio), ConversationParty.Platform, default))!;
+            await repository.AddMessageAsync(
+                conversation.Send(operatorId, ConversationParty.Platform, "Ми виправили оплату", WriteBasis.Support, new DateTimeOffset(2099, 1, 1, 12, 0, 0, TimeSpan.Zero)), default);
+            await repository.SaveChangesAsync(default);
+        }
+
+        var row = Assert.Single((await world_.Client.ListAsync(world_.Host.Value, [world_.Studio.Value], default)).Value!);
+        Assert.Equal(ConversationCounterpartKind.Platform, row.CounterpartKind);
+        Assert.Equal(ConversationParty.PlatformId, row.CounterpartId);
+        Assert.Null(row.CounterpartName);
+        Assert.Equal(world_.Studio.Value, row.ActingForSpaceId);
+        Assert.Equal(sent.Value, row.ConversationId);
+        Assert.NotNull(row.Last);
+        Assert.Equal(ConversationParty.PlatformId, row.Last.AuthorActorId);
+        Assert.False(row.Last.IsMine);
+
+        var thread = (await world_.Client.OpenAsync(world_.Host.Value, [world_.Studio.Value], sent.Value, null, default)).Value!;
+        Assert.Equal(["Підписка не оновилась", "Ми виправили оплату"], thread.Messages.Select(m => m.Text).ToArray());
+        Assert.All(thread.Messages, m => Assert.NotEqual(operatorId.Value, m.AuthorActorId));
+        Assert.Equal(ConversationParty.PlatformId, thread.Messages[1].AuthorActorId);
+
+        // A stranger sees nothing of the space's thread, and the host's own person list does not carry it.
+        Assert.Empty((await world_.Client.ListAsync(stranger.Value, [world_.Studio.Value], default)).Value!);
+    }
+
     [Fact]
     public async Task AWriteToASpace_ByAStranger_ByItsOwnHost_OrToAMissingSpace_IsOneAnswer_AndStoresNothing()
     {
