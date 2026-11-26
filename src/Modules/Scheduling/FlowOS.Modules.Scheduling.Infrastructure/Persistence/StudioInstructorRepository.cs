@@ -22,6 +22,7 @@ public sealed class StudioInstructorRepository : IStudioInstructorRepository
         => await _db.StudioInstructors
                     .Where(i => i.TenantId == tenantId && !i.IsArchived)
                     .OrderBy(i => i.DisplayName)
+                    .ThenBy(i => i.Id) // #11449
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
 

@@ -82,4 +82,26 @@ public sealed class ShopListOrderTests(SharedPostgresContainer postgres) : IAsyn
         Assert.Equal(expected, byId!.LineItems.Select(l => l.ProductName));
         Assert.Equal(expected, Assert.Single(inWindow).LineItems.Select(l => l.ProductName));
     }
+    // Pinned, not proven: the query Includes the lines, so EF appends the owner's key to the ORDER BY itself and removing the explicit ThenBy leaves this green (the same as the learning paths).
+    [Fact]
+    public async Task OrdersPlacedAtOneInstant_ReadTheIdAfterThePlacement()
+    {
+        var tenant = TenantId.New();
+        var orders = Enumerable.Range(0, 4)
+            .Select(_ => Order.Place(tenant, new ShopClientId(Guid.NewGuid()), [new OrderLineItem(ProductId.New(), "Ремінь", 1, 10_000)], Now))
+            .OrderByDescending(o => o.Id.Value.ToString(), StringComparer.Ordinal)
+            .ToList();
+        foreach (var order in orders)
+        {
+            await using var write = new ShopDbContext(Options());
+            await new OrderRepository(write).AddAsync(order, CancellationToken.None);
+            await write.SaveChangesAsync();
+        }
+
+        await using var ctx = new ShopDbContext(Options());
+        var byTheDatabase = await ctx.Orders.Where(o => o.TenantId == tenant).OrderBy(o => o.Id).Select(o => o.Id).ToListAsync();
+        var found = await new OrderRepository(ctx).GetInWindowAsync(tenant, Now.AddHours(-1), Now.AddHours(1), CancellationToken.None);
+
+        Assert.Equal(byTheDatabase, found.Select(o => o.Id));
+    }
 }

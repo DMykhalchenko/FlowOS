@@ -184,6 +184,17 @@ public sealed class BookingWidgetClientTests
         Assert.Equal(["sooner", "later"], view!.Classes.Select(c => c.Title));
     }
 
+    // #11449 — classes that start together keep one order between two reads of the page.
+    [Fact]
+    public async Task ClassesOfOneStart_AreListedByTheirId()
+    {
+        _slots = [.. new[] { Slot("a", 3), Slot("b", 3), Slot("c", 3), Slot("d", 3) }.OrderByDescending(s => s.Id)];
+
+        var view = await Build().GetAsync(Slug, CancellationToken.None);
+
+        Assert.Equal(_slots.Select(s => s.Id).Order(), view!.Classes.Select(c => c.SlotId));
+    }
+
     [Fact]
     public async Task TheReadIsTheFourteenDayWindowFromNow()
     {

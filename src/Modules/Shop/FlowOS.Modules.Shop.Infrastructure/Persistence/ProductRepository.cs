@@ -20,7 +20,7 @@ public sealed class ProductRepository : IProductRepository
         _db.Products.Where(p => p.TenantId == tenantId).OrderBy(p => p.Name).ThenBy(p => p.Id).Skip(skip).Take(take).ToListAsync(ct);
 
     public async Task<IReadOnlyList<Product>> GetAllByTenantAsync(TenantId tenantId, CancellationToken ct)
-        => await _db.Products.Where(p => p.TenantId == tenantId).OrderBy(p => p.Name).ToListAsync(ct);
+        => await _db.Products.Where(p => p.TenantId == tenantId).OrderBy(p => p.Name).ThenBy(p => p.Id).ToListAsync(ct);
 
     public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
         => _db.Products.CountAsync(p => p.TenantId == tenantId, ct);

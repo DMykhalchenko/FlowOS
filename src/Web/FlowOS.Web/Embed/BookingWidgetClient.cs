@@ -91,6 +91,7 @@ public sealed class BookingWidgetClient : IBookingWidgetClient
         var classes = slots
             .Where(s => s.Status == PublicClassStatus.Open && s.BookedCount < s.Capacity && s.StartUtc > now)
             .OrderBy(s => s.StartUtc)
+            .ThenBy(s => s.Id) // #11449
             .Select(s => new BookingWidgetClass(
                 s.Id, s.Title, s.StartUtc, s.EndUtc, s.Capacity, s.BookedCount, s.PriceKopecks,
                 s.InstructorId,

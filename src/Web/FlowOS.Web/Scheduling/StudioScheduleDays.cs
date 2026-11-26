@@ -26,6 +26,7 @@ public static class StudioScheduleDays
     public static IReadOnlyList<AvailableSlotDto> RowsOn(StudioPublicHome home, StudioTime studioTime, DateTime day) => home.UpcomingSlots
         .Where(slot => studioTime.ToDisplay(slot.StartUtc).Date == day)
         .OrderBy(slot => slot.StartUtc)
+        .ThenBy(slot => slot.Id) // #11449
         .ToList();
 
     public static bool HasClasses(StudioPublicHome home, StudioTime studioTime, DateTime day) =>

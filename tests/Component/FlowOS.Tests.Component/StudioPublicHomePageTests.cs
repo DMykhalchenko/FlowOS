@@ -183,6 +183,19 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         new(id, "Ранкова практика", DateTimeOffset.UtcNow.AddHours(2), DateTimeOffset.UtcNow.AddHours(3), 10, 4);
 
     // A class on a studio day at a studio hour — the strip reads the studio's days, which are not UTC's.
+    // #11449 — a day of the studio's strip lists its classes by start and, for classes that start together, by id: the source (a repository) answers in any order for a tie.
+    [Fact]
+    public void TheClassesOfOneDay_ListedByStart_AreKeptInOneOrderWhenTheyStartTogether()
+    {
+        var day = StudioClock.Today;
+        var slots = Enumerable.Range(0, 4).Select(i => SlotOnStudioDay(day, 18, $"Клас {i}")).OrderByDescending(s => s.Id).ToArray();
+        var home = new StudioPublicHome("Demo Studio", "demo", "вул. Прикладна, 1", "Київ", null, null, slots, [], [], true, null);
+
+        var rows = StudioScheduleDays.RowsOn(home, StudioClock, day);
+
+        Assert.Equal(slots.Select(s => s.Id).Order(), rows.Select(r => r.Id));
+    }
+
     private AvailableSlotDto SlotOnStudioDay(DateTime studioDay, int hour, string title)
     {
         var studio = StudioClock;
