@@ -6283,6 +6283,9 @@
   <data name="Audit.Action.platform.subscriptions.trial_extend" xml:space="preserve">
     <value>Extended a subscription's trial</value>
   </data>
+  <data name="Audit.Action.platform.subscriptions.grace_grant" xml:space="preserve">
+    <value>Granted a subscription's one grace period</value>
+  </data>
   <data name="Audit.Action.platform.subscriptions.charge_retry" xml:space="preserve">
     <value>Retried a subscription charge</value>
   </data>

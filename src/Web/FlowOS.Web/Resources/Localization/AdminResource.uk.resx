@@ -6283,6 +6283,9 @@
   <data name="Audit.Action.platform.subscriptions.trial_extend" xml:space="preserve">
     <value>Продовжено пробний період підписки</value>
   </data>
+  <data name="Audit.Action.platform.subscriptions.grace_grant" xml:space="preserve">
+    <value>Надано відстрочку за підпискою</value>
+  </data>
   <data name="Audit.Action.platform.subscriptions.charge_retry" xml:space="preserve">
     <value>Повторено списання за підпискою</value>
   </data>
