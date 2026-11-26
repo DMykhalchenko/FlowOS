@@ -37,6 +37,9 @@ public sealed class SearchSpacesByDisciplinesHandler
                 place.DisciplinesWelcomed));
         }
 
-        return results;
+        // #11449 — by the space's name, the id last: the places come back in no order, and the page only moves the recommended space first.
+        return [.. results
+            .OrderBy(r => r.TenantName, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(r => r.TenantId)];
     }
 }

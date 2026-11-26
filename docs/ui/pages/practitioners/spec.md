@@ -278,6 +278,8 @@ therefore widens the window and the chip applies to it again.
 that have one; ties by name). The order is data, not drawing — the board shows no rule. «Усі» carries the city picker and the chips;
 the name search, the discipline filter and the amenity filter narrow one list each and appear only under their own cell.
 
+**«Викладачі» and «Навч. простори».** Each reads by the name on the card — case-insensitive, the id last (#11449). The window of the first 24 is cut from that order, so *which* teachers it holds is the same on every read; it was cut from the order of an id (a Guid), and the page then re-sorted only «Усі». The JSON search (`GET /practitioners/search`) pages over the same sequence.
+
 **Heading and grid.** The board draws «Каталог» as a visible `h1` again (34 px phone, 48 px desktop) — this overrides #6706's `sr-only`
 title. From 1024 px the cards sit three across (`repeat(3, minmax(0,1fr))`, shell up to 1200 px); under it, one column.
 
