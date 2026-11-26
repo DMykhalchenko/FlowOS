@@ -64,23 +64,30 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TheDirectory_GroupsByStatus_SuspendedFirst_AndOmitsEmptyGroups()
+    public void TheDirectory_IsOneFlatList_WithTheCity_TheTariffGrantedNow_AndTheState()
     {
         _client.Page = Page(
-            Item("Дзеркало", TenantStatus.Suspended), Item("Потік", TenantStatus.Active), Item("Yoga Room", TenantStatus.Active));
+            Item("Дзеркало", TenantStatus.Suspended, city: "Львів", hasPro: true),
+            Item("Потік", TenantStatus.Active),
+            Item("Рух", TenantStatus.Deactivated, city: "Вінниця"));
 
         var cut = RenderDirectory();
 
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("a.sd-row").Count));
-        var headings = cut.FindAll("h2.sd-group").Select(h => h.TextContent).ToList();
-        Assert.Equal(2, headings.Count);
-        Assert.Contains("Suspended", headings[0], StringComparison.Ordinal);
-        Assert.Contains("Active", headings[1], StringComparison.Ordinal);
-        Assert.DoesNotContain(headings, h => h.Contains("Deactivated", StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll("h2.sd-group"));
+        var rows = cut.FindAll("a.sd-row").Select(r => r.TextContent).ToList();
+        Assert.Contains("Львів", rows[0], StringComparison.Ordinal);
+        Assert.Contains("Pro", rows[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("no Pro", rows[0], StringComparison.Ordinal);
+        Assert.Contains("suspended", rows[0], StringComparison.Ordinal);
+        Assert.Contains("—", rows[1], StringComparison.Ordinal);
+        Assert.Contains("no Pro", rows[1], StringComparison.Ordinal);
+        Assert.Contains("active", rows[1], StringComparison.Ordinal);
+        Assert.Contains("closed by owner", rows[2], StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ADirectoryRow_ShowsTheOwnerCount_NeverAnOwner()
+    public void ADirectoryRow_NeverShowsAnOwner()
     {
         _client.Page = Page(Item("Потік", TenantStatus.Active, owners: 2));
 
@@ -88,9 +95,32 @@ public sealed class StudiosPagesTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.sd-row")));
         var row = cut.Find("a.sd-row");
-        Assert.Contains("owners: 2", row.TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain("@", row.TextContent, StringComparison.Ordinal);
         Assert.Empty(cut.FindAll("a.sd-row button"));
+    }
+
+    [Fact]
+    public void TheChips_CountTheWholeSet_AndAChipReadsAgainWithItsFilter_KeepingTheSearchedTerm()
+    {
+        _client.Page = new StudioPage(
+            [Item("Потік", TenantStatus.Active)], 128,
+            new Dictionary<TenantStatus, int> { [TenantStatus.Active] = 125, [TenantStatus.Suspended] = 3 }, ProCount: 41);
+
+        var cut = RenderDirectory();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll("button.sd-chip").Count));
+        var chips = cut.FindAll("button.sd-chip").Select(c => c.TextContent.Trim()).ToList();
+        Assert.Equal(["All 128", "Suspended 3", "Pro 41"], chips);
+        Assert.Equal(StudioListFilter.All, _client.LastFilter);
+
+        cut.Find("input.sd-fld-in").Input("потік");
+        cut.Find("form.sd-fld").Submit();
+        cut.WaitForAssertion(() => Assert.Equal("потік", _client.LastTerm));
+        cut.FindAll("button.sd-chip")[2].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(StudioListFilter.Pro, _client.LastFilter));
+        Assert.Equal("потік", _client.LastTerm);
+        Assert.Equal("true", cut.FindAll("button.sd-chip")[2].GetAttribute("aria-pressed"));
+        Assert.Equal("false", cut.FindAll("button.sd-chip")[0].GetAttribute("aria-pressed"));
     }
 
     [Fact]
@@ -686,8 +716,8 @@ public sealed class StudiosPagesTests : FlowOSTestContext
             [new Claim(ClaimTypes.Name, "danylo@example.com"), new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())],
             "test"))));
 
-    private static StudioListItem Item(string name, TenantStatus status, int owners = 1)
-        => new(Guid.NewGuid(), name, name.ToLowerInvariant().Replace(' ', '-'), status, owners, null);
+    private static StudioListItem Item(string name, TenantStatus status, int owners = 1, string? city = null, bool hasPro = false)
+        => new(Guid.NewGuid(), name, name.ToLowerInvariant().Replace(' ', '-'), status, owners, null, city, hasPro);
 
     private static StudioPage Page(params StudioListItem[] items)
         => new(items, items.Length, items.GroupBy(i => i.Status).ToDictionary(g => g.Key, g => g.Count()));
@@ -731,9 +761,13 @@ public sealed class StudiosPagesTests : FlowOSTestContext
 
         public Guid LastStudio { get; private set; }
 
-        public Task<StudiosResult<StudioPage>> ListAsync(string? term, int skip, string operatorId, CancellationToken cancellationToken)
+        public StudioListFilter LastFilter { get; private set; }
+
+        public Task<StudiosResult<StudioPage>> ListAsync(
+            string? term, int skip, string operatorId, CancellationToken cancellationToken, StudioListFilter filter = StudioListFilter.All)
         {
             ListCalls++;
+            LastFilter = filter;
             LastTerm = term;
             LastSkip = skip;
             return Task.FromResult(NextList ?? List ?? StudiosResult<StudioPage>.Success(Page));

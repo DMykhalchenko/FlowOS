@@ -5836,15 +5836,6 @@
   <data name="Studios.NoStudiosLine" xml:space="preserve">
     <value>no studios</value>
   </data>
-  <data name="Studios.GroupSuspended" xml:space="preserve">
-    <value>Suspended</value>
-  </data>
-  <data name="Studios.GroupActive" xml:space="preserve">
-    <value>Active</value>
-  </data>
-  <data name="Studios.GroupDeactivated" xml:space="preserve">
-    <value>Deactivated</value>
-  </data>
   <data name="Studios.CountSuspended" xml:space="preserve">
     <value>{0} suspended</value>
   </data>
@@ -5863,17 +5854,47 @@
   <data name="Studios.StatusDeactivated" xml:space="preserve">
     <value>Deactivated</value>
   </data>
-  <data name="Studios.Since" xml:space="preserve">
-    <value>{0} · since {1}</value>
-  </data>
-  <data name="Studios.Owners" xml:space="preserve">
-    <value>owners: {0}</value>
-  </data>
   <data name="Studios.Shown" xml:space="preserve">
     <value>showing {0} of {1}</value>
   </data>
   <data name="Studios.More" xml:space="preserve">
     <value>Show more</value>
+  </data>
+  <data name="Studios.ChipsLabel" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="Studios.ChipAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Studios.ChipSuspended" xml:space="preserve">
+    <value>Suspended</value>
+  </data>
+  <data name="Studios.ChipPro" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="Studios.ColSpace" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="Studios.ColPlan" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="Studios.ColState" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="Studios.PlanPro" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="Studios.PlanNone" xml:space="preserve">
+    <value>no Pro</value>
+  </data>
+  <data name="Studios.StateActive" xml:space="preserve">
+    <value>active</value>
+  </data>
+  <data name="Studios.StateSuspended" xml:space="preserve">
+    <value>suspended</value>
+  </data>
+  <data name="Studios.StateClosed" xml:space="preserve">
+    <value>closed by owner</value>
   </data>
   <data name="Studios.BackToList" xml:space="preserve">
     <value>← Studios</value>
