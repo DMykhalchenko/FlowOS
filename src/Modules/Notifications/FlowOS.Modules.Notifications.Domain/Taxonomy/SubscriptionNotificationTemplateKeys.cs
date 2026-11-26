@@ -23,6 +23,8 @@ public static class SubscriptionNotificationTemplateKeys
     // #5985/DEC-140 — the operator lifecycle actions. Every one notifies (item 10), same rule as the four
     // above, so these follow the identical outbox-consumer shape rather than a bespoke notify call.
     public const string TrialExtended = "platform.subscription.trial_extended";
+    // DEC-320 (#7583) — the operator gave a subscription behind on payment its one «відстрочка»: the subject is told the day it runs to.
+    public const string GraceGranted = "platform.subscription.grace_granted";
     public const string ChargeRetryRequested = "platform.subscription.charge_retry_requested";
     public const string DunningStopped = "platform.subscription.dunning_stopped";
     public const string DunningRestarted = "platform.subscription.dunning_restarted";

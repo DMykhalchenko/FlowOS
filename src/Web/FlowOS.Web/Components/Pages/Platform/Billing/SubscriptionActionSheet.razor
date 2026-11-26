@@ -56,10 +56,7 @@
         <p id="sas-reason-hint" class="sas-hint">@Localizer["SubscriptionDetail.Sheet.ReasonHint"]</p>
     }
 
-    @if (ShowNotifyLine)
-    {
-        <p class="sas-notify">@Localizer["SubscriptionDetail.Sheet.NotifyLine"]</p>
-    }
+    <p class="sas-notify">@Localizer["SubscriptionDetail.Sheet.NotifyLine"]</p>
 
     <div class="sas-keys">
         <button type="button" class="sas-key sas-primary @(Danger ? string.Empty : "sas-take")"
@@ -95,10 +92,6 @@
     /// <summary>The most days the field accepts: 14 for the trial, 7 for the «відстрочка» (DEC-320). The label and the error text follow it.</summary>
     [Parameter]
     public int MaxDays { get; set; } = 14;
-
-    /// <summary>«Суб'єкта буде повідомлено» — false for an action whose event has no notification yet (the «відстрочка», DEC-320: its letter is a later layer), so the sheet never promises one that is not sent.</summary>
-    [Parameter]
-    public bool ShowNotifyLine { get; set; } = true;
 
     [Parameter]
     public string? DaysLabel { get; set; }

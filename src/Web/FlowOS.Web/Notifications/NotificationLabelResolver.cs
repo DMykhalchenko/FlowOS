@@ -146,6 +146,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
 
             // #5985/DEC-140 — the operator lifecycle actions' own notices, registered for the same reason.
             [SubscriptionNotificationTemplateKeys.TrialExtended] = "Notifications.Type.SubscriptionTrialExtended",
+            [SubscriptionNotificationTemplateKeys.GraceGranted] = "Notifications.Type.SubscriptionGraceGranted",
             [SubscriptionNotificationTemplateKeys.ChargeRetryRequested] = "Notifications.Type.SubscriptionChargeRetryRequested",
             [SubscriptionNotificationTemplateKeys.DunningStopped] = "Notifications.Type.SubscriptionDunningStopped",
             [SubscriptionNotificationTemplateKeys.DunningRestarted] = "Notifications.Type.SubscriptionDunningRestarted",
