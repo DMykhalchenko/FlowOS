@@ -22,6 +22,6 @@ public sealed class GetStudioStatusCountsQueryHandlerTests
 
         Assert.Same(counts, result);
         await studios.Received(1).CountByStatusAsync(Arg.Any<CancellationToken>());
-        await studios.DidNotReceiveWithAnyArgs().ListAsync(default, default, default, default);
+        await studios.DidNotReceiveWithAnyArgs().ListAsync(default, default, default, default, default, default);
     }
 }
