@@ -67,7 +67,11 @@ public sealed class EmbeddedHelpCatalogue : IHelpCatalogue
 
     public HelpArticle? Find(string slug) => _bySlug.GetValueOrDefault(slug);
 
-    public IReadOnlyList<HelpArticle> OfRole(HelpRole role) => [.. _all.Where(a => a.Role == role)];
+    // #11449 — what a reader scans is read by the title they see, the slug last; `_all` stays in file order because ForRoute resolves a tie by it.
+    public IReadOnlyList<HelpArticle> OfRole(HelpRole role) => ByTitle(_all.Where(a => a.Role == role));
+
+    private static IReadOnlyList<HelpArticle> ByTitle(IEnumerable<HelpArticle> articles) =>
+        [.. articles.OrderBy(a => a.Title, StringComparer.CurrentCultureIgnoreCase).ThenBy(a => a.Slug, StringComparer.Ordinal)];
 
     public HelpArticle? ForRoute(string path)
     {
@@ -118,9 +122,9 @@ public sealed class EmbeddedHelpCatalogue : IHelpCatalogue
     {
         var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (words.Length == 0)
-            return _all;
+            return ByTitle(_all);
 
-        return [.. _all.Where(a => words.All(w => Haystack(a).Contains(w, StringComparison.CurrentCultureIgnoreCase)))];
+        return ByTitle(_all.Where(a => words.All(w => Haystack(a).Contains(w, StringComparison.CurrentCultureIgnoreCase))));
     }
 
     private static string Haystack(HelpArticle article) =>

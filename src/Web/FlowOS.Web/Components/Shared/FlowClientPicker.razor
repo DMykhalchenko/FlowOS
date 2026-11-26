@@ -130,7 +130,7 @@
     ];
 
     // #6453 — the default (untyped) listing puts PriorityClients first, then fills the rest with the
-    // ordinary recent-client search, de-duplicated. A typed query always goes straight to the ordinary
+    // ordinary search (the first 10 by name, #11449), de-duplicated. A typed query always goes straight to the ordinary
     // tenant-wide search — a client not on the priority list must still be findable by name.
     private async Task<IReadOnlyList<ClientDto>> LoadClientsAsync(string? query)
     {

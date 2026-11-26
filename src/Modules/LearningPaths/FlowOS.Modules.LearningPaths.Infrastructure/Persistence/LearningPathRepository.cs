@@ -34,7 +34,10 @@ public sealed class LearningPathRepository : ILearningPathRepository
 
         var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
         var items = await query
-            .OrderByDescending(p => p.UpdatedAt)
+            // #11449 — a draft above, then the newest edit, the id last (docs/ui/pages/me/feed/spec.md «Навчання»): paging on UpdatedAt alone drops or repeats rows.
+            .OrderBy(p => p.Status == LearningPathStatus.Draft ? 0 : 1)
+            .ThenByDescending(p => p.UpdatedAt)
+            .ThenBy(p => p.Id)
             .Skip(page.Skip)
             .Take(page.PageSize)
             .ToListAsync(cancellationToken).ConfigureAwait(false);

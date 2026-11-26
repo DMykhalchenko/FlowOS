@@ -34,8 +34,11 @@ public sealed class ContentPageRepository : IContentPageRepository
             query = query.Where(p => p.Status == status);
 
         var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
+        // #11449 — a draft above, then the newest edit, the id last: paging on UpdatedAt alone drops or repeats the rows that share it.
         var items = await query
-            .OrderByDescending(p => p.UpdatedAt)
+            .OrderBy(p => p.Status == ContentPageStatus.Draft ? 0 : 1)
+            .ThenByDescending(p => p.UpdatedAt)
+            .ThenBy(p => p.Id)
             .Skip(page.Skip)
             .Take(page.PageSize)
             .ToListAsync(cancellationToken)
@@ -49,6 +52,7 @@ public sealed class ContentPageRepository : IContentPageRepository
             .Include(p => p.Blocks)
             .Where(p => p.TenantId == tenantId && p.Status == ContentPageStatus.Published)
             .OrderByDescending(p => p.UpdatedAt)
+            .ThenBy(p => p.Id)
             .Take(take)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -56,7 +60,9 @@ public sealed class ContentPageRepository : IContentPageRepository
     public async Task<IReadOnlyList<ContentPage>> GetAllByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
         => await _db.ContentPages
             .Where(p => p.TenantId == tenantId)
-            .OrderByDescending(p => p.UpdatedAt)
+            .OrderBy(p => p.Status == ContentPageStatus.Draft ? 0 : 1)
+            .ThenByDescending(p => p.UpdatedAt)
+            .ThenBy(p => p.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

@@ -18,7 +18,7 @@ public sealed class HallRepository : IHallRepository
             .FirstOrDefaultAsync(h => h.Id == id && h.TenantId == tenantId, cancellationToken);
 
     public async Task<IReadOnlyList<Hall>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
-        => await _db.Halls.Where(h => h.TenantId == tenantId).OrderBy(h => h.Name).ToListAsync(cancellationToken);
+        => await _db.Halls.Where(h => h.TenantId == tenantId).OrderBy(h => h.Name).ThenBy(h => h.Id).ToListAsync(cancellationToken);
 
     public Task AddAsync(Hall hall, CancellationToken cancellationToken)
     {

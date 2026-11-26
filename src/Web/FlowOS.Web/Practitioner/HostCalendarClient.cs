@@ -6,6 +6,7 @@ using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Web.People;
 
 namespace FlowOS.Web.Practitioner;
 
@@ -68,7 +69,8 @@ public sealed class HostCalendarClient : IHostCalendarClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetHallsHandler>();
         var dtos = await handler.HandleAsync(new GetHallsQuery(new TenantId(tenantId)), cancellationToken).ConfigureAwait(false);
-        return dtos.Select(h => new HallView(h.Id, h.Name, h.Capacity, h.Equipment, h.PhotoUrl)).ToList();
+        // #11449 — the same order as the scheduling wizards' list: by name, the id last.
+        return dtos.ByName(h => h.Name, h => h.Id).Select(h => new HallView(h.Id, h.Name, h.Capacity, h.Equipment, h.PhotoUrl)).ToList();
     }
 
     public async Task<Guid> CreateHallAsync(Guid tenantId, string name, int capacity, string? equipment, string? photoUrl, CancellationToken cancellationToken)

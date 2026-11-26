@@ -25,6 +25,7 @@ This is the **first folded cell whose items are not events**, and page-canon §6
 - **A page is a document, not something that happens at a time.** A 90-day window — the bound «Оплати» and «Досягнення» use — would be **nonsense** here: it would hide the studio's own *About* page for the crime of being old.
 - **What bounds it instead: the tenant's page set itself.** A studio has a handful of pages, not thousands. The cell loads **all** of them. No date window, no «Show more» — and, deliberately, **no arbitrary page-size cap**: a cap that silently drops the 21st page is not a bound, it is a lie. (That is the `/admin/practitioners` defect, recorded during the #2473 inventory: a hard limit of 20 rows with no page 2.)
 - **The axis still means something — through STATUS**, exactly as «Оплати» does. A **draft** is what the operator has yet to do (publish it) → above «зараз». **Published** and **archived** pages are the settled half → below, newest-updated first.
+- **That is the order of the settings list too (#11449).** The cell is retired; its successor, the pages list of `/settings` (studio and teacher), reads the same way, and the repository says it: a draft first, then the newest edit, the page id last — `ContentPageRepository` and `PlatformContentPageRepository` order by status band, `UpdatedAt` desc, id, so a page boundary neither drops nor repeats two pages saved in one instant. The public lists (`/s/{slug}`, `/p/{slug}`) carry published pages only and read newest first, the id last.
 
 ## Where each capability went
 
