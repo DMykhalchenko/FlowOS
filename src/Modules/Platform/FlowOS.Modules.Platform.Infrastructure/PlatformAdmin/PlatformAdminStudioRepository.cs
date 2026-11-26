@@ -199,7 +199,7 @@ public sealed class PlatformAdminStudioRepository : IPlatformAdminStudioReposito
             : AccountKeyShape.Other;
         var phone = string.IsNullOrEmpty(r.PhoneNumber) ? null
             : PhoneMask.Phone(AccountPhoneKey.TryCreate(r.PhoneNumber, out var key) ? key.Value : r.PhoneNumber.Trim());
-        return new StudioOwner(r.Id, string.IsNullOrEmpty(r.Email) ? null : r.Email, phone, shape);
+        return new StudioOwner(r.Id, string.IsNullOrEmpty(r.Email) ? null : EmailMask.Mask(r.Email), phone, shape);
     }
 
     private sealed class OwnerRow

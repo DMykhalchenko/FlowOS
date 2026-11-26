@@ -183,7 +183,7 @@ public sealed class PlatformAdminStudioRepositoryTests(SharedPostgresContainer p
     }
 
     [Fact]
-    public async Task ListOwners_MasksThePhone_AndNeverReturnsAnotherStudiosOwner()
+    public async Task ListOwners_MasksThePhoneAndTheEmail_AndNeverReturnsAnotherStudiosOwner()
     {
         var studio = await SeedStudioAsync("Потік", $"potik-{Guid.NewGuid():N}"[..16]);
         var other = await SeedStudioAsync("Ритм", $"rytm-{Guid.NewGuid():N}"[..16]);
@@ -194,7 +194,8 @@ public sealed class PlatformAdminStudioRepositoryTests(SharedPostgresContainer p
         var owners = await new PlatformAdminStudioRepository(db).ListOwnersAsync(studio.Value, 20, default);
 
         var owner = Assert.Single(owners.Items);
-        Assert.Equal("mine@example.com", owner.Email);
+        Assert.Equal("m•••@example.com", owner.Email);
+        Assert.DoesNotContain("mine", owner.Email, StringComparison.Ordinal);
         Assert.DoesNotContain("1234521", owner.PhoneMasked!, StringComparison.Ordinal);
         Assert.Equal(1, owners.Total);
     }

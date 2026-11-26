@@ -77,6 +77,68 @@
             <p class="sd-done" role="status">@_result</p>
         }
 
+        @* The card of the board PlatformSpaces (D34-S2): the rows an operator reads first. The sections below stay as they were. *@
+        <dl class="sd-card">
+            <div class="sd-card-row">
+                <dt>@Localizer["Studios.CardState"]</dt>
+                <dd>
+                    <b class="@(detail.Studio.Status == TenantStatus.Suspended ? "sd-card-hold" : null)">@CardState(detail)</b>
+                    @if (CardReason() is { } reason)
+                    {
+                        <span>@reason</span>
+                    }
+                </dd>
+            </div>
+            <div class="sd-card-row">
+                <dt>@Localizer["Studios.CardOwner"]</dt>
+                <dd>
+                    @if (detail.Owners.Items.Count == 0)
+                    {
+                        <b>@Localizer["Studios.NoOwners"]</b>
+                    }
+                    else
+                    {
+                        var first = detail.Owners.Items[0];
+                        <b>@(first.Email ?? first.PhoneMasked ?? string.Empty)</b>
+                        <span>@CardOwnerNote(first, detail.Owners.Total)</span>
+                    }
+                </dd>
+            </div>
+            <div class="sd-card-row">
+                <dt>@Localizer["Studios.CardPlan"]</dt>
+                <dd>
+                    @if (detail.Subscription is null)
+                    {
+                        <b>@Localizer["Studios.PlanNone"]</b>
+                    }
+                    else
+                    {
+                        <b>@detail.Subscription.Plan</b>
+                        <span>@SubscriptionStatusName(detail.Subscription.Status) · @string.Format(CultureInfo.CurrentCulture, Localizer["Studios.SubscriptionSince"].Value, StudioTime.ToDisplay(detail.Subscription.StartedAtUtc).ToString("d MMM yyyy", CultureInfo.CurrentCulture))</span>
+                    }
+                </dd>
+            </div>
+            <div class="sd-card-row">
+                <dt>@Localizer["Studios.CardStudents"]</dt>
+                <dd>
+                    <b>@CardNumber(_students, "Studios.CardCount")</b>
+                    <span>@Localizer["Studios.CardStudentsNote"]</span>
+                </dd>
+            </div>
+            <div class="sd-card-row">
+                <dt>@Localizer["Studios.CardWeek"]</dt>
+                <dd>
+                    <b>@CardNumber(_weekBookings, "Studios.CardWeekValue")</b>
+                    <span>@Localizer["Studios.CardWeekNote"]</span>
+                </dd>
+            </div>
+        </dl>
+        @if (_numbersFailed)
+        {
+            <button type="button" class="sd-key" @onclick="LoadNumbersAsync">@Localizer["Studios.Retry"]</button>
+        }
+        <p class="sd-card-note">@Localizer["Studios.CardPrivacy"]</p>
+
         <h2 class="sd-group">@Localizer["Studios.SectionStatus"]</h2>
         @if (detail.Studio.Status == TenantStatus.Deactivated)
         {
@@ -272,6 +334,10 @@
     private StudioTelegramBot? _telegram;
     private bool _telegramLoaded;
     private bool _telegramFailed;
+    private int? _students;
+    private int? _weekBookings;
+    private bool _numbersFailed;
+    private SuspensionDisplayReason _displayReason;
 
     protected override async Task OnInitializedAsync()
     {
@@ -317,11 +383,76 @@
         // Only after the opening was recorded: a section read never happens for a studio that was not audited.
         if (_detail is not null)
         {
+            await LoadNumbersAsync();
+            await LoadDisplayReasonAsync();
             await LoadPaymentsAsync();
             await LoadIntegrationsAsync();
             await LoadTelegramAsync();
         }
     }
+
+    // Two numbers and never a person (D34-S2, D37-G2). One failing leaves the other readable and the card says which it
+    // could not read; a failed read is never shown as zero.
+    private async Task LoadNumbersAsync()
+    {
+        _numbersFailed = false;
+        var students = await StudiosAdmin.GetStudentCountAsync(StudioId, _operator, CancellationToken.None);
+        var week = await StudiosAdmin.GetWeekBookingsAsync(StudioId, _operator, CancellationToken.None);
+        _students = students.Ok ? students.Value : null;
+        _weekBookings = week.Ok ? week.Value : null;
+        _numbersFailed = !students.Ok || !week.Ok;
+        if (_numbersFailed)
+            Logger.LogWarning("Reading the card numbers of studio {StudioId} failed: {Students} {Week}", StudioId, students.Error, week.Error);
+        StateHasChanged();
+    }
+
+    // The closed value the owner is shown (#7540) — the operator's own text stays in the history below.
+    private async Task LoadDisplayReasonAsync()
+    {
+        _displayReason = SuspensionDisplayReason.NotSpecified;
+        if (_detail?.Studio.Status != TenantStatus.Suspended)
+            return;
+
+        var result = await StudiosAdmin.GetSuspensionReasonAsync(StudioId, CancellationToken.None);
+        if (result.Ok)
+            _displayReason = result.Value;
+        StateHasChanged();
+    }
+
+    private string CardState(StudioDetail detail)
+    {
+        var name = detail.Studio.Status switch
+        {
+            TenantStatus.Suspended => Localizer["Studios.CardStateSuspended"].Value,
+            TenantStatus.Deactivated => Localizer["Studios.CardStateClosed"].Value,
+            _ => Localizer["Studios.CardStateActive"].Value,
+        };
+
+        // The date is the newest recorded change; a studio whose change predates the trail has none and says nothing.
+        return detail.Studio.Status != TenantStatus.Active && detail.StatusHistory.Count > 0
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["Studios.CardStateSince"].Value, name,
+                StudioTime.ToDisplay(detail.StatusHistory[0].OccurredAtUtc).ToString("d MMMM", CultureInfo.CurrentCulture))
+            : name;
+    }
+
+    private string? CardReason() => _displayReason switch
+    {
+        SuspensionDisplayReason.TariffUnpaid => Localizer["Studios.CardReasonTariffUnpaid"].Value,
+        _ => null,
+    };
+
+    private string CardOwnerNote(StudioOwner owner, int total)
+    {
+        var parts = new List<string>();
+        if (owner.PhoneMasked is not null)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["Studios.CardOwnerPhone"].Value, owner.PhoneMasked));
+        if (total > 1)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["Studios.CardOwnerMore"].Value, total - 1));
+        return string.Join(" · ", parts);
+    }
+
+    private string CardNumber(int? value, string key)
+        => value is { } n ? string.Format(CultureInfo.CurrentCulture, Localizer[key].Value, n) : Localizer["Studios.CardUnknown"].Value;
 
     private void OpenSheet(StudioStatusAction action)
     {

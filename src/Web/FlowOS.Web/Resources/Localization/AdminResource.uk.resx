@@ -5896,6 +5896,60 @@
   <data name="Studios.StateClosed" xml:space="preserve">
     <value>закрито власником</value>
   </data>
+  <data name="Studios.CardState" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="Studios.CardStateActive" xml:space="preserve">
+    <value>Активний</value>
+  </data>
+  <data name="Studios.CardStateSuspended" xml:space="preserve">
+    <value>Призупинено</value>
+  </data>
+  <data name="Studios.CardStateClosed" xml:space="preserve">
+    <value>Закрито власником</value>
+  </data>
+  <data name="Studios.CardStateSince" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Studios.CardReasonTariffUnpaid" xml:space="preserve">
+    <value>оплата тарифу не пройшла</value>
+  </data>
+  <data name="Studios.CardOwner" xml:space="preserve">
+    <value>Власник</value>
+  </data>
+  <data name="Studios.CardOwnerPhone" xml:space="preserve">
+    <value>телефон {0}</value>
+  </data>
+  <data name="Studios.CardOwnerMore" xml:space="preserve">
+    <value>і ще {0}</value>
+  </data>
+  <data name="Studios.CardPlan" xml:space="preserve">
+    <value>Тариф</value>
+  </data>
+  <data name="Studios.CardStudents" xml:space="preserve">
+    <value>Учні</value>
+  </data>
+  <data name="Studios.CardStudentsNote" xml:space="preserve">
+    <value>лише число</value>
+  </data>
+  <data name="Studios.CardCount" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="Studios.CardWeek" xml:space="preserve">
+    <value>Цього тижня</value>
+  </data>
+  <data name="Studios.CardWeekValue" xml:space="preserve">
+    <value>записів: {0}</value>
+  </data>
+  <data name="Studios.CardWeekNote" xml:space="preserve">
+    <value>не скасовано — вирішує власник (D33-T2)</value>
+  </data>
+  <data name="Studios.CardUnknown" xml:space="preserve">
+    <value>Не вдалося отримати</value>
+  </data>
+  <data name="Studios.CardPrivacy" xml:space="preserve">
+    <value>Розклад, учнів і оплати простору оператор не відкриває. Кожна дія тут — запис в Аудит з причиною.</value>
+  </data>
   <data name="Studios.BackToList" xml:space="preserve">
     <value>← Простори</value>
   </data>

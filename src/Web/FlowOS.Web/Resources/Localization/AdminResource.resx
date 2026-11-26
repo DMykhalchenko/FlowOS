@@ -5896,6 +5896,60 @@
   <data name="Studios.StateClosed" xml:space="preserve">
     <value>closed by owner</value>
   </data>
+  <data name="Studios.CardState" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="Studios.CardStateActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Studios.CardStateSuspended" xml:space="preserve">
+    <value>Suspended</value>
+  </data>
+  <data name="Studios.CardStateClosed" xml:space="preserve">
+    <value>Closed by the owner</value>
+  </data>
+  <data name="Studios.CardStateSince" xml:space="preserve">
+    <value>{0} since {1}</value>
+  </data>
+  <data name="Studios.CardReasonTariffUnpaid" xml:space="preserve">
+    <value>the tariff payment failed</value>
+  </data>
+  <data name="Studios.CardOwner" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="Studios.CardOwnerPhone" xml:space="preserve">
+    <value>phone {0}</value>
+  </data>
+  <data name="Studios.CardOwnerMore" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="Studios.CardPlan" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="Studios.CardStudents" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="Studios.CardStudentsNote" xml:space="preserve">
+    <value>a number only</value>
+  </data>
+  <data name="Studios.CardCount" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="Studios.CardWeek" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="Studios.CardWeekValue" xml:space="preserve">
+    <value>bookings: {0}</value>
+  </data>
+  <data name="Studios.CardWeekNote" xml:space="preserve">
+    <value>not cancelled — the owner decides (D33-T2)</value>
+  </data>
+  <data name="Studios.CardUnknown" xml:space="preserve">
+    <value>Could not be read</value>
+  </data>
+  <data name="Studios.CardPrivacy" xml:space="preserve">
+    <value>The operator does not open a space's schedule, students or payments. Every action here is an Audit entry with a reason.</value>
+  </data>
   <data name="Studios.BackToList" xml:space="preserve">
     <value>← Studios</value>
   </data>
