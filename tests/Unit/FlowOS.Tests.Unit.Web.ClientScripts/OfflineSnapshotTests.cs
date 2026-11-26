@@ -158,6 +158,17 @@ public sealed class OfflineSnapshotTests
         Assert.False(js.Evaluate("out.entries.some(function (e) { return e.title === 'Too far' || e.title === 'Past'; })").AsBoolean());
     }
 
+    // #11449 — classes of one start (and one end) keep one order whatever order the page gave them in: the title decides.
+    [Fact]
+    public void ClassesOfOneStart_AreKeptInOneOrder_WhateverOrderTheyCameIn()
+    {
+        var js = Load();
+        Await(js, "flowosOfflineSnapshot.setEnabled('A', true)");
+        Await(js, "flowosOfflineSnapshot.write('A', 's', [entry(HOUR, { title: 'C' }), entry(HOUR, { title: 'A' }), entry(HOUR, { title: 'B' })], sessionEnd)");
+        Await(js, "flowosOfflineSnapshot.read()");
+        Assert.Equal("A,B,C", js.Evaluate("out.entries.map(function (e) { return e.title; }).join(',')").AsString());
+    }
+
     [Fact]
     public void SignOut_ClearsTheSnapshot_ButKeepsTheChoice()
     {

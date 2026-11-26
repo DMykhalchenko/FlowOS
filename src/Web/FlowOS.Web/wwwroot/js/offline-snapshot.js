@@ -115,7 +115,12 @@
             if (isNaN(start) || start < now || start > now + HORIZON_MS) return;
             out.push({ at: start, entry: e });
         });
-        out.sort(function (a, b) { return a.at - b.at; });
+        // #11449 — the start, then the end, title and place: two classes of one start keep one order whatever order the page gave them in.
+        function compare(x, y) { return x < y ? -1 : x > y ? 1 : 0; }
+        out.sort(function (a, b) {
+            return a.at - b.at || compare(a.entry.endUtc || '', b.entry.endUtc || '') || compare(a.entry.title || '', b.entry.title || '')
+                || compare(a.entry.place || '', b.entry.place || '');
+        });
         return out.slice(0, MAX_ENTRIES).map(function (x) { return x.entry; });
     }
 

@@ -2,11 +2,13 @@
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Hiding;
+using FlowOS.Modules.Practitioner.Application.PlatformAdmin;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Infrastructure;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using FlowOS.Modules.Practitioner.Infrastructure.PlatformAdmin;
 using FlowOS.Tests.TestKit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +48,29 @@ public sealed class PractitionerSearchOrderTests(ScenarioWorld world) : IClassFi
         Assert.Equal(twins.Order(), twins);
         Assert.Equal(all.Select(p => p.Id), [.. firstPage.Select(p => p.Id), .. secondPage.Select(p => p.Id)]);
         Assert.Equal(all.Select(p => p.Id), byDiscipline.Select(p => p.Id));
+    }
+
+    // The operator's list of a teacher's OWN disciplines: a discipline keeps no added-at, so the name the operator reads is the only key — added here in the reverse of it.
+    [Fact]
+    public async Task TheOwnDisciplinesOfATeacher_ReadByName_NotInTheOrderTheyWereAdded()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        await using (var seed = new PractitionerDbContext(world.OptionsFor<PractitionerDbContext>()))
+        {
+            var profile = PractitionerProfile.Create(PlatformActorId.New(), $"Own{tag} Олена");
+            profile.SetSlug(PractitionerSlug.From($"own-{tag}"));
+            foreach (var name in new[] { "Яблуко", "Бета", "Альфа" })
+                profile.AddOwnDiscipline(name, "movement");
+            profile.Activate();
+            seed.PractitionerProfiles.Add(profile);
+            await seed.SaveChangesAsync();
+        }
+
+        await using var db = new PractitionerDbContext(world.OptionsFor<PractitionerDbContext>());
+        var page = await new PlatformAdminPractitionerRepository(db, new NoInternalActors()).ListAsync($"Own{tag}", 0, 50, CancellationToken.None);
+
+        var item = Assert.Single(page.Items);
+        Assert.Equal(["Альфа", "Бета", "Яблуко"], item.OwnDisciplines!.Select(d => d.Name));
     }
 
     private async Task SeedAsync(string tag, string[] names, PlatformActorId[] actors)

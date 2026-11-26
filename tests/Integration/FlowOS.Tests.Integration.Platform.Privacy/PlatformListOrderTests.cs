@@ -2,12 +2,15 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Platform.Application.Audit;
+using FlowOS.Modules.Platform.Domain.Access;
 using FlowOS.Modules.Platform.Domain.Audit;
 using FlowOS.Modules.Platform.Domain.Conversion;
 using FlowOS.Modules.Platform.Domain.Feedback;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Privacy;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Platform.Infrastructure.Audit;
 using FlowOS.Modules.Platform.Infrastructure.Conversion;
 using FlowOS.Modules.Platform.Infrastructure.Feedback;
 using FlowOS.Modules.Platform.Infrastructure.Identity;
@@ -274,6 +277,39 @@ public sealed class PlatformListOrderTests(SharedPostgresContainer postgres) : I
 
         Assert.Equal(firstTwoByTheDatabase.Count, found.Count);
         Assert.Equal(reasons, found.Select(f => f.Reason));
+    }
+
+    [Fact]
+    public async Task TheMembersOfASpace_JoinedAtOneInstant_ReadTheIdAfterTheInvitation()
+    {
+        var space = TenantId.New();
+        var inviter = PlatformActorId.New();
+        var at = new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero);
+        var rows = Enumerable.Range(0, 4).Select(_ => SpaceMember.InviteAdministrator(space, PlatformActorId.New(), inviter, at)).ToList();
+        await SaveOneByOneAgainstTheTieBreakAsync(rows, r => r.Id, (db, r) => db.SpaceMembers.Add(r));
+
+        await using var read = Db();
+        var byTheDatabase = await read.SpaceMembers.Where(m => m.TenantId == space).OrderBy(m => m.CreatedAtUtc).ThenBy(m => m.Id).Select(m => m.Id).ToListAsync();
+        var found = await new SpaceAccessStore(read).ListMembersAsync(space, CancellationToken.None);
+
+        Assert.Equal(byTheDatabase, found.Select(m => m.Id));
+    }
+
+    [Fact]
+    public async Task TheAuditLog_OfOneInstant_IsCutByTheIdNewestFirst()
+    {
+        var studio = Guid.NewGuid();
+        var at = new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero);
+        var rows = Enumerable.Range(0, 4).Select(i => OperatorAuditEntry.RecordChange(
+            PlatformActorId.New(), OperatorAuditActions.TenantsSuspend, OperatorAuditSubjectKind.Studio, studio, studio, $"reason {i}", null, at)).ToList();
+        await SaveOneByOneAgainstTheTieBreakAsync(rows, r => r.Id, (db, r) => db.Set<OperatorAuditEntry>().Add(r), tieBreakIsAscending: false);
+
+        await using var read = Db();
+        var firstTwoByTheDatabase = await read.Set<OperatorAuditEntry>().Where(e => e.SubjectStudioId == studio)
+            .OrderByDescending(e => e.OccurredAtUtc).ThenByDescending(e => e.Id).Take(2).Select(e => e.Id).ToListAsync();
+        var found = await new OperatorAuditRepository(read).ListAsync(new OperatorAuditFilter(StudioId: studio), 0, 2, CancellationToken.None);
+
+        Assert.Equal(firstTwoByTheDatabase, found.Select(e => e.Id));
     }
 
     [Fact]
