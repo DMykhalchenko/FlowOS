@@ -2294,6 +2294,21 @@ Submitted: {SubmittedAt}</value>
   <data name="TimeField.Err.OffStep" xml:space="preserve">
     <value>Pick a time in steps of {0} minutes.</value>
   </data>
+  <data name="TimeField.Err.Busy" xml:space="preserve">
+    <value>The hall is taken at this time ({0}–{1}).</value>
+  </data>
+  <data name="TimeField.Legend" xml:space="preserve">
+    <value>Struck through — the hall is taken. Toned — with the chosen length the class will run into the next one.</value>
+  </data>
+  <data name="TimeField.Crosses" xml:space="preserve">
+    <value>Runs into the next class at {0}</value>
+  </data>
+  <data name="TimeField.RowBusy" xml:space="preserve">
+    <value>taken</value>
+  </data>
+  <data name="TimeField.RowCrosses" xml:space="preserve">
+    <value>overlap</value>
+  </data>
   <data name="WhatsNew.PageTitle" xml:space="preserve">
     <value>What's new</value>
   </data>

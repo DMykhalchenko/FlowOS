@@ -2,7 +2,7 @@
 
 > **D47 (DEC-351, owner 2026-10-13):** chips by 15 minutes in ранок · день · вечір; the busy by the hall struck through, the crossing the duration toned; the duration as chips; typing by digits (1900 → 19:00); the end moves with the start.
 >
-> **Built in layer 3d-1 of #10828 (this spec):** the chips, the three parts of the day, the typed entry, the sheet below 1024 px and the popover from 1024 px. **Not built yet, and named so it is not read as done:** the busy and toned chips, the duration chips and «the end moves with the start» (layer 3d-3). The hall at minute precision they need is read now (layer 3d-2): `GetHallBusyIntervalsQuery` in Scheduling, and `IHallBusyClient` in the Web layer, which answers a day of one hall as stretches on the studio's wall clock; no field asks it yet.
+> **Built in layers 3d-1…3d-3 of #10828 (this spec):** the chips, the three parts of the day, the typed entry, the sheet below 1024 px and the popover from 1024 px (3d-1); the hall at minute precision, `GetHallBusyIntervalsQuery` in Scheduling and `IHallBusyClient` in the Web layer (3d-2); and the taken and toned chips from `Busy` and `DurationMinutes` (3d-3), asked by the create-class wizard's step «Коли» when the class has a hall of this studio. **Not built, and named so it is not read as done:** the duration chips *inside* the sheet (the ratified wizard board `EventWhen` draws the length as a row beside the start, and that row stays), and «the end moves with the start» is the wizard's own (a duration, not an end).
 
 | field | value |
 |---|---|
@@ -30,6 +30,8 @@ A **time-only** field. A line + chevron trigger shows the time as `HH:MM`; press
 | `Name` | `string?` | `null` | Field name; the trigger's `id`. |
 | `MinuteStep` | `int` | `1` | Which chips exist: the quarter hours the step can represent (15 and below → `:00 :15 :30 :45`, 30 → `:00 :30`, 60 → `:00`). A time between the chips is typed; the typed entry refuses a minute the step cannot represent. `1` accepts any minute. |
 | `Disabled` | `bool` | `false` | Reduced opacity, no interaction. |
+| `Busy` | `IReadOnlyList<TimeBusySpan>?` | `null` | What is taken on the day this time is for, as minutes of the day (`[from, to)`) with an optional reason (the class that holds it). A taken chip is struck through and cannot be pressed; a typed time inside a stretch is refused with the stretch named. Only a caller that knows what the time is for passes it. |
+| `DurationMinutes` | `int` | `0` | How long the thing that starts at this time lasts; with `Busy` it tones a chip from which that length would run into the next stretch. `0` counts only the moment itself. |
 | `Class` | `string?` | `null` | Extra CSS. |
 
 `HourLabel` / `MinuteLabel` were removed with the hour and minute halves they named.
@@ -44,6 +46,7 @@ A **time-only** field. A line + chevron trigger shows the time as `HH:MM`; press
 - **Typed entry:** `1900`, `19:00`, `19.00`, `930`, `9:30`, `19`, `9` → a 24-hour time. An hour above 23 or a minute above 59 is «Введіть час, наприклад 19:00»; a minute the step cannot represent (07:15 under a 30-minute step) is «Оберіть час із кроком 30 хв» — each under the field (D45), never a silent rounding.
 - **Out-of-step values:** a stored `Value` the step cannot represent (`22:37` under 5) is added to the chips as an extra, already-chosen chip rather than rounded. Rounding would edit a person's saved setting as a side effect of displaying it.
 - **Emit rule:** `ValueChanged` fires when a time is applied (`Готово`, a row, Enter) and only with a complete `HH:mm`; nothing is emitted for a cancelled or empty sheet.
+- **Taken and toned (board TimePhone, DateTimeDesk):** a chip whose moment lies in a stretch of `Busy` is **struck through**, dashed, disabled and carries the reason as its title; the end of a stretch is free (a class may begin when the last one ends). A chip that is free but from which `DurationMinutes` would run into the next stretch is **toned** and stays pressable; once chosen, a note under the chips says into what («Перетнеться з наступним заняттям о 18:00 · Pilates для спини»). A legend line («Закреслене — зал зайнятий. Тоноване — …») is drawn only when something is taken. In the popover a taken row is struck through with the word «зайнято», a toned one says «перетин»; pressing a taken row keeps the popover open with the reason. A typed time inside a stretch is refused under the field with its start and end. The single tab stop of the sheet is the chosen chip, else the first chip that can be pressed.
 - **Disabled:** trigger disabled, reduced opacity, no interaction.
 - **Keyboard:** the trigger opens on Enter/Space and on ↓; a digit opens the popover seeded with it. In the sheet the chosen (else first) chip is the single tab stop and the arrows move across the chips (←/→ by one, ↑/↓ by a row of four, Home/End); in the popover the focus stays in the typing field and ↑/↓/Home/End move the cursor.
 - **Dark theme:** all surfaces are tokens (`--paper`, `--paper-1`, `--sumi`, `--line-1`, `--take`); there is no browser-drawn popup.

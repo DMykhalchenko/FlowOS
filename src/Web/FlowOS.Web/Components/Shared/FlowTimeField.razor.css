@@ -156,6 +156,31 @@
     font-weight: 700;
 }
 
+/* What is taken (D47-P3, layer 3d-3; TimePhone): struck through, dashed and not pressable — the strike is the channel for a reader who cannot tell tones. A chip from which the chosen length would run
+   into the next stretch is toned and stays pressable; the note under the chips says into what. */
+.ftf-chip--busy {
+    border-style: dashed;
+    color: var(--sumi-3);
+    text-decoration: line-through;
+    cursor: default;
+}
+
+.ftf-chip--cross {
+    background: color-mix(in srgb, var(--rose) 8%, transparent);
+    color: var(--sumi-2);
+}
+
+.ftf-legend,
+.ftf-note {
+    margin: 8px 0 0;
+    font: 400 12px/1.4 var(--sans);
+    color: var(--sumi-3);
+}
+
+.ftf-note {
+    color: var(--rose-ink);
+}
+
 .ftf-chip:focus-visible,
 .ftf-period:focus-visible {
     outline: var(--focus-ring);
@@ -253,6 +278,32 @@
 .ftf-pop-opt--sel {
     color: var(--take-ink);
     font-weight: 600;
+}
+
+/* A taken row: struck through with its reason beside it, not pressable; a toned one names the overlap. */
+.ftf-pop-opt--busy {
+    color: var(--sumi-3);
+    text-decoration: line-through;
+    cursor: default;
+}
+
+.ftf-pop-opt--cross {
+    background: color-mix(in srgb, var(--rose) 8%, transparent);
+}
+
+.ftf-pop-why {
+    margin-right: auto;
+    margin-left: 8px;
+    font: 400 12px/1 var(--sans);
+    color: var(--sumi-3);
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .ftf-pop-opt--busy:hover {
+        background: none;
+        color: var(--sumi-3);
+    }
 }
 
 /* The keyboard cursor (aria-activedescendant) is NOT the selection: a ring, where the selection is a check. */
