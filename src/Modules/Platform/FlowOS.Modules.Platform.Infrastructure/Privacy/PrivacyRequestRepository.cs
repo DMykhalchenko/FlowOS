@@ -39,19 +39,26 @@ public sealed class PrivacyRequestRepository : IPrivacyRequestRepository
         // it is the one to work next. That is the opposite of the newest-first ledger at /platform/legal,
         // and the difference is the point. The resolved tail below is re-sorted newest-first in memory:
         // there its only job is answering "did I already do this one?".
-        var requests = await _db.PrivacyRequests
-            // A request the person withdrew (Cancelled, DEC-326) is in neither half: it was never resolved by anyone and leaves the queue.
-            .Where(r => r.Status == PrivacyRequestStatus.Requested || (r.Status != PrivacyRequestStatus.Cancelled && r.ResolvedAtUtc >= resolvedSince))
-            .OrderByDescending(r => r.Status == PrivacyRequestStatus.Requested)
-            .ThenBy(r => r.RequestedAtUtc)
+        // #11449 — two reads, each cut by ITS OWN order. One query cut by «requested first, then oldest request» before the closed half was re-sorted
+        // by when it was resolved: over the limit the cut dropped the closed requests with the NEWEST request date, which are usually the ones
+        // resolved last — exactly the ones «did I already do this one?» is asked about. The open half keeps the deadline order; what room it leaves
+        // goes to the closed half, newest resolution first.
+        var open = await _db.PrivacyRequests
+            .Where(r => r.Status == PrivacyRequestStatus.Requested)
+            .OrderBy(r => r.RequestedAtUtc).ThenBy(r => r.Id)
             .Take(limit)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        requests = [
-            .. requests.Where(r => r.Status == PrivacyRequestStatus.Requested),
-            .. requests.Where(r => r.Status != PrivacyRequestStatus.Requested).OrderByDescending(r => r.ResolvedAtUtc)
-        ];
+        // A request the person withdrew (Cancelled, DEC-326) is in neither half: it was never resolved by anyone and leaves the queue.
+        var closed = await _db.PrivacyRequests
+            .Where(r => r.Status != PrivacyRequestStatus.Requested && r.Status != PrivacyRequestStatus.Cancelled && r.ResolvedAtUtc >= resolvedSince)
+            .OrderByDescending(r => r.ResolvedAtUtc).ThenByDescending(r => r.Id)
+            .Take(Math.Max(0, limit - open.Count))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var requests = open.Concat(closed).ToList();
 
         var actorIds = requests.Select(r => r.ActorId.Value).Distinct().ToList();
         var emails = await _db.Users

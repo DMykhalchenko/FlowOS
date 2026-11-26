@@ -33,7 +33,7 @@ internal sealed class TelegramAnnouncementChannelRepository : ITelegramAnnouncem
         TenantId tenantId, CancellationToken cancellationToken) =>
         await _context.TelegramAnnouncementChannels
             .Where(c => c.TenantId == tenantId)
-            .OrderByDescending(c => c.RegisteredAtUtc)
+            .OrderByDescending(c => c.RegisteredAtUtc).ThenBy(c => c.Id) // #11449
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

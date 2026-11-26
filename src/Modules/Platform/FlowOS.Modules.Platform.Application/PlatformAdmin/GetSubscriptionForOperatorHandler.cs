@@ -65,7 +65,7 @@ public sealed class GetSubscriptionForOperatorHandler
         if (subscription is null)
             return null;
 
-        var invoices = subscription.Invoices.OrderByDescending(i => i.IssuedAt).ToList();
+        var invoices = subscription.Invoices.OrderByDescending(i => i.IssuedAt).ThenBy(i => i.Id).ToList(); // #11449
         var invoicesTruncated = invoices.Count > InvoiceCap;
         if (invoicesTruncated)
             invoices = invoices.Take(InvoiceCap).ToList();

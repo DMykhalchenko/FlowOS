@@ -30,9 +30,10 @@ public sealed class PlatformAdminPractitionerRepository : IPlatformAdminPractiti
 
         var internalActors = (await _internalActors.GetInternalActorIdsAsync(cancellationToken).ConfigureAwait(false)).ToHashSet();
 
+        // #11449 — an operator's list of a teacher's own disciplines reads by name: a discipline keeps no added-at to read instead.
         var all = rows
             .Select(r => new PractitionerListItem(r.Id.Value, r.ActorId.Value, r.DisplayName, r.Slug.Value, r.Status, internalActors.Contains(r.ActorId),
-                r.Disciplines.Where(d => d.IsOwn).Select(d => new OperatorOwnDiscipline(d.Name, d.Category)).ToList()))
+                r.Disciplines.Where(d => d.IsOwn).OrderBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase).Select(d => new OperatorOwnDiscipline(d.Name, d.Category)).ToList()))
             .ToList();
 
         var matches = term is null

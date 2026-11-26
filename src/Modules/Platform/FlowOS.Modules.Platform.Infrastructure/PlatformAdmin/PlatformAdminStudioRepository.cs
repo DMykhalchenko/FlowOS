@@ -103,7 +103,7 @@ public sealed class PlatformAdminStudioRepository : IPlatformAdminStudioReposito
         TenantId? studio = new TenantId(studioId);
         var query = OwnerRows().Where(o => o.TenantId == studio);
         var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await query.OrderBy(o => o.Id).Take(cap).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var rows = await query.OrderBy(o => o.NormalizedKey).ThenBy(o => o.Id).Take(cap).ToListAsync(cancellationToken).ConfigureAwait(false); // #11449 — by account key, like the users lookup
         return new StudioOwners([.. rows.Select(ToOwner)], total);
     }
 
@@ -113,6 +113,7 @@ public sealed class PlatformAdminStudioRepository : IPlatformAdminStudioReposito
         var rows = await _db.Set<OperatorAuditEntry>().AsNoTracking()
             .Where(e => e.SubjectStudioId == studioId && StatusActions.Contains(e.Action))
             .OrderByDescending(e => e.OccurredAtUtc)
+            .ThenByDescending(e => e.Id) // #11449 — the same tie-break as the audit log itself
             .Take(cap)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 

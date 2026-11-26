@@ -118,6 +118,7 @@ public sealed class PlatformRolesAdminClient : IPlatformRolesAdminClient
                 .SelectMany(e => e.Roles.Select(role => new RoleHolderView(e.User.Id, DisplayOf(e.User), role, e.User.Id == actorId)))
                 .OrderByDescending(h => PlatformRoleHierarchy.Rank(h.Role))
                 .ThenBy(h => h.Display, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(h => h.AccountId).ThenBy(h => h.Role, StringComparer.Ordinal) // #11449 — two people of one display name, one person's two roles
                 .ToList();
 
             return RolesResult<RoleHoldersView>.Success(new RoleHoldersView(holders, actorRole));

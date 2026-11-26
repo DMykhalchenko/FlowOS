@@ -27,7 +27,7 @@ public sealed class StoredPaymentMethodRepository : IStoredPaymentMethodReposito
         TenantId tenantId, PaymentClientId clientId, CancellationToken cancellationToken)
         => await _db.StoredPaymentMethods
             .Where(m => m.TenantId == tenantId && m.ClientId == clientId)
-            .OrderByDescending(m => m.SavedAt)
+            .OrderByDescending(m => m.SavedAt).ThenBy(m => m.Id) // #11449
             .ToListAsync(cancellationToken);
 
     public Task<bool> HasActiveMethodAsync(TenantId tenantId, PaymentClientId clientId, CancellationToken cancellationToken)

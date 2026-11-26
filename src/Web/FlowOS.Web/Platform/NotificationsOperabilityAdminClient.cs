@@ -76,6 +76,8 @@ public sealed class NotificationsOperabilityAdminClient : IPlatformNotifications
                     g.Channel, g.FailureCode, g.Count, g.LastFailedAtUtc))
                 .OrderBy(v => v.StudioName ?? v.TenantId.ToString(), StringComparer.Ordinal)
                 .ThenByDescending(v => v.Count)
+                // #11449 — as the integrations list: two studios of one name keep their own rows, then the failure itself
+                .ThenBy(v => v.TenantId).ThenBy(v => v.Channel).ThenBy(v => v.FailureCode, StringComparer.Ordinal)
                 .ToList();
 
             return OperabilitySection<IReadOnlyList<NotificationFailureView>>.Ok(views);

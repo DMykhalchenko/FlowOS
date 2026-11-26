@@ -41,8 +41,10 @@ internal sealed class PlatformTelegramBindingAdminReader : IPlatformTelegramBind
         return [.. rows
             .GroupBy(r => r.TelegramUserId!.Value)
             .Where(g => g.Select(r => r.ActorId).Distinct().Count() > 1)
+            .OrderBy(g => g.Key)
             .Select(g => new DuplicateTelegramUser(
                 g.Key,
-                [.. g.Select(r => new ActiveTelegramBindingView(r.ActorId.Value, g.Key, r.ActivatedAtUtc!.Value))]))];
+                // #11449 — the groups by Telegram user and the bindings inside one by when they were activated, the actor last
+                [.. g.OrderBy(r => r.ActivatedAtUtc).ThenBy(r => r.ActorId.Value).Select(r => new ActiveTelegramBindingView(r.ActorId.Value, g.Key, r.ActivatedAtUtc!.Value))]))];
     }
 }

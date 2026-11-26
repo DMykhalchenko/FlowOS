@@ -44,7 +44,7 @@ public sealed class FeedbackSubmissionRepository : IFeedbackSubmissionRepository
     public async Task<IReadOnlyList<FeedbackSubmission>> GetOpenAsync(int limit, CancellationToken cancellationToken)
         => await _db.FeedbackSubmissions
             .Where(f => f.Status != FeedbackSubmissionStatus.Resolved)
-            .OrderBy(f => f.SubmittedAtUtc)
+            .OrderBy(f => f.SubmittedAtUtc).ThenBy(f => f.Id) // #11449 — the cut at `limit` must not move between two messages of one instant
             .Take(limit)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

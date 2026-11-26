@@ -43,8 +43,8 @@ public sealed class ConversionLeadRepository : IConversionLeadRepository
     {
         var query = _db.ConversionLeads.Where(l => l.Status == status);
         query = status == ConversionLeadStatus.Unanswered
-            ? query.OrderBy(l => l.SubmittedAtUtc)
-            : query.OrderByDescending(l => l.ResolvedAtUtc);
+            ? query.OrderBy(l => l.SubmittedAtUtc).ThenBy(l => l.Id)
+            : query.OrderByDescending(l => l.ResolvedAtUtc).ThenByDescending(l => l.Id); // #11449 — the cut at `limit` keeps one set
 
         return await query.Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -56,8 +56,8 @@ public sealed class ConversionLeadRepository : IConversionLeadRepository
         var query = _db.ConversionLeads.Where(l => statuses.Contains(l.Status));
         var allOpen = statuses.All(s => s is ConversionLeadStatus.Unanswered or ConversionLeadStatus.Answered or ConversionLeadStatus.BookingShown);
         query = allOpen
-            ? query.OrderBy(l => l.SubmittedAtUtc)
-            : query.OrderByDescending(l => l.ResolvedAtUtc);
+            ? query.OrderBy(l => l.SubmittedAtUtc).ThenBy(l => l.Id)
+            : query.OrderByDescending(l => l.ResolvedAtUtc).ThenByDescending(l => l.Id); // #11449 — the cut at `limit` keeps one set
 
         return await query.Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
