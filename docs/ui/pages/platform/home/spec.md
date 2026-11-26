@@ -157,6 +157,23 @@ and the queue cannot mean different things by «прострочений».
 - The **audit log** entry (`/platform/audit`, #5973) is a «Розділи» row — landed with that page
   (`pages/platform/audit/spec.md`).
 
+## «Тиждень у числах» — the weekly card (#7553, layer 2 of 3)
+
+Board `PlatformOverview` draws, right of the list at 1440 px, a card of six sums over the last seven days (D34-O2). It is **sums only**: no row of it names a person or a phone, and opening one person's data goes only through a privacy request.
+
+| Figure | Source | Note |
+|---|---|---|
+| Активні простори | `GetStudioStatusCounts` (`TenantStatus.Active`) | no change figure: the platform keeps no history of how many were active a week ago |
+| Записи на заняття | `CountPlatformBookings` over [now−7d, now) and the week before | «+N %» only when the previous week had some; a change from zero has no percentage |
+| Нові облікові записи | `GetNewAccountCounts` over `AspNetUsers.created_at_utc` | «з них без телефону»; **«Невідомо» until the 7 days are covered** by stamped registrations (older accounts carry no time) |
+| Коди входу · SMS | `GetSmsSpendForOperator` × `Platform:SmsPricing:PricePerCodeUah` (1,26 ₴) | the sum is an estimate: always «≈», rounded to a whole hryvnia; the count is an upper bound on the codes sent |
+| Коди входу · Telegram | `CountTelegramSignInCodes` | «0 ₴» |
+| Доставка повідомлень | `GetNotificationDeliveryOutcomesForOperator` | delivered over delivered plus **final** failures (a failure with a retry coming is not an outcome); no traffic is «Невідомо», never 100 % |
+
+Every figure is read by its own query from a fresh `IServiceScopeFactory` child scope (`IPlatformWeekClient`, ADR-0014) and settles on its own; a failed read says «Невідомо» on that figure only.
+
+**Where it is drawn.** From 1200 px, to the right of the list (`.ph-frame` grid). Below that width the card is **not rendered**: the boards draw it at 1440 only, and a phone drawing of it is a board to be made (`board-authoring.md`), not a layout to guess in code.
+
 ## The operator frame (#8400, layer 1 of 4)
 
 Every `/platform/*` page sits in `PlatformLayout` (`Components/Pages/Platform/_Imports.razor`): from 768 px the tree `PlatformTree` — six groups, fifteen rows (D34-F2, board PlatformOverview) — stands beside the page in a 250 px column; below it nothing is drawn and the page is the phone screen it was, with its «← Платформа» link (hidden on wide, where the tree is the way back). A counter is drawn only where a count exists and is above zero (privacy requests, leads, feedback, stuck outbox; red for the legal row and delivery failures only); a row with no count source, a failed count and a zero draw none. The tree is drawn for an operator only. Layers 2–4: the selected-row card, contact masking, the routes wired to the card.
