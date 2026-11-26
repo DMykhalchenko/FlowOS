@@ -87,4 +87,4 @@ A reserve sized against the **pill** instead of the **fade** is the defect this 
 ## Discrepancies / backlog
 
 - ~~**No visible separators between dock keys today** — align the dock to the plate (add static slits). Candidate under #1885.~~ **RESOLVED** — `FlowDock.razor.css:52-62` renders the tapering hairline slits between keys (canon-rot sweep #2460).
-- Glyphs are inline `MarkupString` SVGs, not `FlowIcon` semantic names, for close/guide/check — consider routing through `FlowIcon`/`IIconRegistry` for consistency (§8).
+- Glyphs are inline `MarkupString` SVGs, not `FlowIcon` semantic names, for close/guide/check — consider routing through `FlowIcon` for consistency (§8).

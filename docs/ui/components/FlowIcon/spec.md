@@ -11,7 +11,7 @@
 | **Board** | `canvas/AppIcons.html`, `canvas/IconAudit.html`, `canvas/IconLearning.html`, `canvas/StatesLight.html` — via [`board-index.md`](../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Status** | spec-done |
 
-Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: currentColor`, `viewBox 24×24` (2px padding, live 20×20). Requested by **semantic name** via the **Solar adapter** (`IIconRegistry`, embedded JSON, inline SVG, offline-safe) — never a Solar glyph name at the call site.
+Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: currentColor`, `viewBox 24×24` (2px padding, live 20×20). Requested by **semantic name** from `FlowIcon`'s own glyph `@switch` (inline SVG, offline-safe; the Solar adapter and `IIconRegistry` were removed, #7549) — never a library glyph name at the call site.
 
 ## API
 
@@ -54,7 +54,7 @@ Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: curre
 
 ## Composition
 
-- **Composes:** the Solar registry SVG (inline).
+- **Composes:** its own inline SVG glyphs (no registry).
 - **Composed by:** `FlowButton`/keys, `FlowDock`, `FlowFeedItem`, fields (search lead), empty states — everywhere an icon appears.
 
 ## Discrepancies / backlog
@@ -62,7 +62,7 @@ Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: curre
 - **#5404 — new `feedback` icon.** A speech-bubble outline (tail bottom-left), generic line-icon style, added for `FlowAccountMenu`'s «Зворотній зв'язок» row. Registered in `FlowIcon.razor`'s switch and in the "Required glyph set" list in `../../icon-system-spec.md` (the actual source-of-truth for the glyph roster — this file documents the component's API/behaviour, not an enumeration of every registered name).
 - **#6490 — new `crown` icon.** The «Розблокувати Pro» row's account-menu glyph, added when the retired workspace-grid tile it replaces was removed — reuses `WorkspaceTileIcons`' own verbatim-Lucide crown path (raw `<path>` data, not hand-drawn like this file's other cases) for visual continuity with the surface it left. Registered in `FlowIcon.razor`'s switch only; not yet added to `../../icon-system-spec.md`'s glyph roster (same follow-up gap the `feedback` entry above already flags for that file).
 - **#6836 — new `home` and `log-in` icons.** The public header's two icon keys (`LandingLayout`: signed-in return-to-app, anonymous sign-in). `home` is a house outline (roof, walls, door); `log-in` is an arrow crossing into a CLOSED door outline — `exit_to_app` is an open bracket and reads as leaving, so it was not borrowed. Registered in `FlowIcon.razor`'s switch; both always-on detail (the keys only render at the nav tier, 22px). Roster entry in `../../icon-system-spec.md`.
-- Some surfaces still inline raw `MarkupString` SVGs instead of `FlowIcon` semantic names — `FlowDock.razor:158-163` (close/guide/check) and `FlowRing.razor:124-130` (lock/check). Route them through `FlowIcon`/`IIconRegistry` for one source. (#1884) *(citation corrected, canon-rot sweep #2460: the lock/check glyphs are no longer in `SettingsCategoryDrum` — that is now a ~20-line `FlowRing` adapter with no SVG; the raw glyphs moved into `FlowRing`.)*
+- Some surfaces still inline raw `MarkupString` SVGs instead of `FlowIcon` semantic names — `FlowDock.razor:158-163` (close/guide/check) and `FlowRing.razor:124-130` (lock/check). Route them through `FlowIcon` for one source. (#1884) *(citation corrected, canon-rot sweep #2460: the lock/check glyphs are no longer in `SettingsCategoryDrum` — that is now a ~20-line `FlowRing` adapter with no SVG; the raw glyphs moved into `FlowRing`.)*
 - Confirm the `.s-crest` utility is the single source (canon §8) and used for shell/empty-state lead icons. (#1884)
 
 ## The 14 base+state pairs (D33-I3, DEC-300, #7548)
