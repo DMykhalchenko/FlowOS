@@ -18,15 +18,15 @@
 
     @if (ShowDaysField)
     {
-        <label class="sas-lbl" for="sas-days">@Localizer["SubscriptionDetail.Sheet.DaysLabel"]</label>
+        <label class="sas-lbl" for="sas-days">@(DaysLabel ?? Localizer["SubscriptionDetail.Sheet.DaysLabel"].Value)</label>
         <div class="sas-fld @(DaysInvalid ? "sas-bad" : string.Empty)">
-            <input id="sas-days" @ref="_daysInput" type="number" min="1" max="14" inputmode="numeric"
+            <input id="sas-days" @ref="_daysInput" type="number" min="1" max="@MaxDays" inputmode="numeric"
                    @bind="_days" @bind:event="oninput" disabled="@Busy" aria-invalid="@(DaysInvalid ? "true" : "false")"
                    class="sas-in" />
         </div>
         @if (DaysInvalid)
         {
-            <p class="sas-err">@Localizer["SubscriptionDetail.Sheet.DaysInvalid"]</p>
+            <p class="sas-err">@(DaysInvalidText ?? Localizer["SubscriptionDetail.Sheet.DaysInvalid"].Value)</p>
         }
     }
 
@@ -56,7 +56,10 @@
         <p id="sas-reason-hint" class="sas-hint">@Localizer["SubscriptionDetail.Sheet.ReasonHint"]</p>
     }
 
-    <p class="sas-notify">@Localizer["SubscriptionDetail.Sheet.NotifyLine"]</p>
+    @if (ShowNotifyLine)
+    {
+        <p class="sas-notify">@Localizer["SubscriptionDetail.Sheet.NotifyLine"]</p>
+    }
 
     <div class="sas-keys">
         <button type="button" class="sas-key sas-primary @(Danger ? string.Empty : "sas-take")"
@@ -88,6 +91,20 @@
     /// <summary>Extend trial only — every other action carries no extra field (DEC-140's own action table).</summary>
     [Parameter]
     public bool ShowDaysField { get; set; }
+
+    /// <summary>The most days the field accepts: 14 for the trial, 7 for the «відстрочка» (DEC-320). The label and the error text follow it.</summary>
+    [Parameter]
+    public int MaxDays { get; set; } = 14;
+
+    /// <summary>«Суб'єкта буде повідомлено» — false for an action whose event has no notification yet (the «відстрочка», DEC-320: its letter is a later layer), so the sheet never promises one that is not sent.</summary>
+    [Parameter]
+    public bool ShowNotifyLine { get; set; } = true;
+
+    [Parameter]
+    public string? DaysLabel { get; set; }
+
+    [Parameter]
+    public string? DaysInvalidText { get; set; }
 
     /// <summary>DEC-415 — «Видати Pro» only: how many billing periods the grant lasts, optional (empty = until suspended). Raised through the same Days slot of <see cref="OnConfirm"/>; no action asks for both fields.</summary>
     [Parameter]
@@ -124,9 +141,9 @@
 
     private bool ReasonValid => !ShowReasonField || _reason.Trim().Length >= SubscriptionOperatorActionRules.MinReasonLength;
 
-    private bool DaysInvalid => ShowDaysField && _days is { } d && d is < 1 or > 14;
+    private bool DaysInvalid => ShowDaysField && _days is { } d && (d < 1 || d > MaxDays);
 
-    private bool DaysValid => !ShowDaysField || _days is >= 1 and <= 14;
+    private bool DaysValid => !ShowDaysField || _days is { } d && d >= 1 && d <= MaxDays;
 
     private bool PeriodsInvalid => ShowPeriodsField && _periods is { } n && n is < 1 or > 60;
 
