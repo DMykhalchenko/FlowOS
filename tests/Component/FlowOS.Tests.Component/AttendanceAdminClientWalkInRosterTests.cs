@@ -120,6 +120,41 @@ public sealed class AttendanceAdminClientWalkInRosterTests
         await h.Crm.DidNotReceiveWithAnyArgs().GetClientAsync(default, default, default);
     }
 
+    // #11449 — the booked students came in the order of a random booking id and the walk-ins in the order of the occurrence's parts
+    // (a split query with no order), so the roster read in neither the order of a name nor the order of arrival. The host stays first,
+    // then every student — booked and walk-in together — by the name read on the row, a nameless one last.
+    [Fact]
+    public async Task TheStudents_ReadByName_BookedAndWalkInTogether_TheHostFirst_ANamelessOneLast()
+    {
+        var h = new Harness();
+        h.AddBooking(h.AddClient(PlatformActorId.New().Value, "Ярослав", "Мудрий"));
+        h.AddRentedBooking(PlatformActorId.New());
+        h.AddBooking(h.AddClient(PlatformActorId.New().Value, "Олена", "Яр"));
+        var walkIn = h.AddClient(linkedActor: null, "Анна", "Бондар");
+        h.MarkPresent(TrustSubjectRef.From(Tenant, new ClientId(walkIn)));
+        h.AddBooking(h.AddClient(PlatformActorId.New().Value, "Олена", "Бойко"));
+
+        var roster = await h.Client.GetRosterForSlotAsync(Tenant.Value, h.SlotId, CancellationToken.None);
+
+        Assert.Equal(ActRole.Host, roster.Rows[0].Role);
+        Assert.Equal(
+            ["Анна Бондар", "Олена Бойко", "Олена Яр", "Ярослав Мудрий", string.Empty],
+            roster.Rows.Where(r => r.Role == ActRole.Student).Select(r => r.DisplayName));
+    }
+
+    [Fact]
+    public async Task TheUnlinkedBookedStudents_ReadByName_NotInBookingOrder()
+    {
+        var h = new Harness();
+        h.AddBooking(h.AddClient(linkedActor: null, "Ярослав", "Мудрий"));
+        h.AddBooking(h.AddClient(linkedActor: null, "Анна", "Бондар"));
+        h.AddBooking(h.AddClient(linkedActor: null, "Олена", "Яр"));
+
+        var roster = await h.Client.GetRosterForSlotAsync(Tenant.Value, h.SlotId, CancellationToken.None);
+
+        Assert.Equal(["Анна Бондар", "Олена Яр", "Ярослав Мудрий"], roster.UnlinkedStudents.Select(u => u.DisplayName));
+    }
+
     // #8780 / DEC-276 item 4 — the surface hides the client picker and the guest door on a practitioner's class in a hall, so the
     // roster must say which kind of class it is; a studio's own class keeps all three doors.
     [Theory]

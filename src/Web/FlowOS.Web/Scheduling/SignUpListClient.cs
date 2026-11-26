@@ -15,6 +15,7 @@ using FlowOS.Web.Admin;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Components;
+using FlowOS.Web.People;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Scheduling;
@@ -121,6 +122,10 @@ public sealed class SignUpListClient : ISignUpListClient
             if (await ResolveEntryAsync(crm, tenantId, booking.ClientId, actorByClient, cancellationToken).ConfigureAwait(false) is { } entry)
                 signedUp.Add(entry with { BookingId = booking.Id, Source = BookingSource.Describe(booking.Attribution) });
         }
+
+        // #11449 — the confirmed list reads by name, as the teacher's «Присутні» does; nobody is listed in the order of a booking's id.
+        // A row with no name goes last. The queue below is NOT sorted: its order is the point.
+        signedUp = [.. signedUp.ByName(e => e.DisplayName, e => e.BookingId ?? Guid.Empty, e => e.ClientId)];
 
         // The queue, IN ORDER (GetSlotWaitlistQuery → GetQueuedBySlotAsync orders by Position). The order
         // is the point — the person at the top is the first call when a seat frees — so the foreach must

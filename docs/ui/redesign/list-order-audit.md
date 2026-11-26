@@ -35,7 +35,7 @@ The layers are decided here, up front (`AGENTS.md` → *A task is finished by it
 |---|---|---|
 | 1/8 | this table | — |
 | 2/8 | the guard: a read path of a list states its order, with a baseline that only shrinks; the review rule | none (it names every unordered read once) |
-| 3/8 | bookings of a class: sign-up list, roster «Хто прийшов», cancel-class bookings | B1 B2 B3 |
+| 3/8 | bookings of a class: sign-up list, roster «Хто прийшов», cancel-class bookings, the pay-link attendees | B1 B2 B3 B4 |
 | 4/8 | people and spaces: teacher search, collaborations, find-space, studios of a teacher, «Мої викладачі», notification rows per space | P1–P7 |
 | 5/8 | catalogues: shop picker and order lines, content pages, learning plans, help, the «recent clients» default, halls | C1–C7 |
 | 6/8 | the feed and the calendar: one comparer with a tie-break, the repositories under it, the class catalogue, the schedule lists | F1–F8 |
@@ -46,9 +46,10 @@ The layers are decided here, up front (`AGENTS.md` → *A task is finished by it
 
 | # | Defect | Where | Verdict |
 |---|---|---|---|
-| B1 | the sign-up list «Записані» of a class sheet sorts by `BookingId`, a random Guid | `BookingRepository.GetBySlotAsync:276` → `SignUpListClient:104-118` → `EventDetail.razor:1368` (also `/me/event/{id}`, `EventOwnerView:147`) | NO ORDER |
-| B2 | the roster «Хто прийшов»: host, teacher, then students in that random order, then walk-ins in `occurrence.Parts` order | `AttendanceAdminClient.cs:353-455`, `ResolveConfirmedStudentsAsync:899-906` → `WhoCameList.razor:39` | NO ORDER |
-| B3 | cancel-class «paid bookings» list: `RequestedAtUtc` desc, no tie-break | `BookingRepository.cs:66-77` → `EventDetailClient:1700` | NO TIE-BREAK |
+| B1 | the sign-up list «Записані» of a class sheet sorts by `BookingId`, a random Guid | `BookingRepository.GetBySlotAsync:276` → `SignUpListClient:104-118` → `EventDetail.razor:1368`. (The owner's view, `EventOwnerView:147`, reads `ClassRosterClient` → `GetClassRosterQuery`, which sorts `RequestedAtUtc, Id`: defined, and left as it is — layer 3 corrects this row, which first named it.) | NO ORDER — **fixed, layer 3** |
+| B2 | the roster «Хто прийшов»: host, teacher, then students in that random order, then walk-ins in `occurrence.Parts` order (a split query with no order of its own) | `AttendanceAdminClient.cs:353-455`, `ResolveConfirmedStudentsAsync:899-906` → `WhoCameList.razor:39` | NO ORDER — **fixed, layer 3** |
+| B3 | cancel-class «paid bookings» list: `RequestedAtUtc` desc, no tie-break | `BookingRepository.cs:66-77` (`GetBySlotIdsAsync`) → `EventDetailClient:1700` | NO TIE-BREAK — **fixed, layer 3** (`ThenByDescending(Id)`) |
+| B4 | the pay-link picker's attendees: booking order | `ClassCheckoutClient.GetAttendeesAsync:116-126` → `PayLinkSheet.razor:275` (found by the layer-3 scout, not by the sweep) | NO ORDER — **fixed, layer 3** (by name) |
 
 ### P — people and spaces (layer 4)
 

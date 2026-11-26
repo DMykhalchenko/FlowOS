@@ -90,6 +90,7 @@ public interface IBookingRepository
     // only a caller that reads a hybrid class asks, and the real repository answers.
     Task<IReadOnlyDictionary<SlotId, int>> CountConfirmedInPersonForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken)
         => throw new NotSupportedException("CountConfirmedInPersonForSlotsAsync must be implemented by the real repository.");
+    // #11449 — in the order they were asked for, oldest first, then by id: a list a person reads never comes back in the order of a random id.
     Task<IReadOnlyList<BookingAggregate>> GetBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
 
     // #7674 — for the roster's «вперше»: the slots each of these clients holds a NON-cancelled booking on, in

@@ -11,6 +11,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
+using FlowOS.Web.People;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
 using Microsoft.Extensions.DependencyInjection;
@@ -454,8 +455,20 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
                 part.PartId, part.OwnPaymentRequested, part.OwnPaymentSettled, bookingId, CorrectionLock: part.CorrectionLock));
         }
 
+        // #11449 — host and teacher first, then everyone who is a student here — booked or walk-in — by the name read on the row. The
+        // booked students came in booking order and the walk-ins in the occurrence's part order (a split query with no order of its own),
+        // so without this the list read in neither the order of a name nor the order of arrival.
+        rows =
+        [
+            .. rows.Where(r => r.Role != ActRole.Student),
+            .. rows.Where(r => r.Role == ActRole.Student).ByName(r => r.DisplayName, r => r.ActorId ?? Guid.Empty, r => r.PartId, r => r.BookingId ?? Guid.Empty),
+        ];
+
         var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
-        var stillUnlinked = unlinkedStudents.Where(u => u.BookingId is not { } b || !mergedBookingIds.Contains(b)).ToList();
+        var stillUnlinked = unlinkedStudents
+            .Where(u => u.BookingId is not { } b || !mergedBookingIds.Contains(b))
+            .ByName(u => u.DisplayName, u => u.BookingId ?? Guid.Empty, u => u.ClientId ?? Guid.Empty)
+            .ToList();
         var practitionerInHall = scope.ServiceProvider.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential);
         // One call for the whole list: a face is the person's, and a surrogate (CRM-client) subject has none.
         var faces = await scope.ServiceProvider.GetRequiredService<FlowOS.Web.Profile.IPersonAvatarClient>()
