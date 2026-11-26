@@ -74,7 +74,11 @@ jobs:
       - name: Playwright version
         id: playwright
         shell: bash
-        run: echo "version=$(grep -oP 'Include="Microsoft.Playwright" Version="\K[^"]+' Directory.Packages.props)" >> "$GITHUB_OUTPUT"
+        # An empty version would key every run to one cache and hide a version bump: fail here instead.
+        run: |
+          version="$(grep -oP 'Include="Microsoft.Playwright" Version="\K[^"]+' Directory.Packages.props)"
+          test -n "$version" || { echo "::error::no Microsoft.Playwright version in Directory.Packages.props"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright browsers
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
