@@ -330,8 +330,9 @@ mirrors it. The sheet asks for the days (1–7, `max` 7, no default) and the man
 reason (`platform.subscriptions.grace_grant`). While it runs a `Suspended` subscription grants Pro again and a `PastDue` one's next
 retry waits for it. A row «Відстрочка» in **Нарахування** says «відстрочки не було», «відстрочка до 15 жовтня» while it runs and
 «відстрочка була до 10 жовтня» once it lapsed (the date is kept so the page can say it was given); under it «одна на випадок
-несплати · до 7 днів». **Not built yet (layer 3 of #7583):** the letter to the subject («відстрочка до …») and the line in the
-space's settings, which is why this sheet carries no «Суб'єкта буде повідомлено» line; no refund is offered.
+несплати · до 7 днів». The subject gets a letter with the days and the date (`SubscriptionGraceGrantedNotificationHandler`,
+template `platform.subscription.grace_granted`: «Вам надано відстрочку оплати FlowOS на N дн., до <date>»), so the sheet carries the usual
+«Суб'єкта буде повідомлено» line. **Not built yet:** the line «відстрочка до …» in the space's settings (no board draws it); no refund is offered.
 
 ### Скасувати (Cancel)
 

@@ -343,7 +343,7 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         cut.FindAll(".sd-act").First(e => e.TextContent.Contains("Grace up to 7 days", StringComparison.Ordinal)).Click();
         cut.WaitForAssertion(() => Assert.Contains("sas-in", cut.Markup));
         Assert.Equal("7", cut.Find("#sas-days").GetAttribute("max"));
-        Assert.Empty(cut.FindAll(".sas-notify")); // the grace has no letter yet: the sheet does not promise one
+        Assert.NotEmpty(cut.FindAll(".sas-notify")); // the grace has its letter (SubscriptionGraceGrantedNotificationHandler): the sheet says so
 
         cut.FindAll(".sas-in")[0].Input("8");
         cut.FindAll(".sas-in")[1].Input("The bank confirmed the transfer is on its way");

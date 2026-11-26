@@ -1143,6 +1143,18 @@ TraceId: {TraceId}</value>
   <data name="Notifications.Type.SubscriptionDiscountExpired" xml:space="preserve">
     <value>Your subscription discount ended</value>
   </data>
+  <data name="Email.platform.subscription.grace_granted.Subject" xml:space="preserve">
+    <value>You were given a grace period for your FlowOS payment</value>
+  </data>
+  <data name="Email.platform.subscription.grace_granted.Body" xml:space="preserve">
+    <value>You were given a grace period for your FlowOS payment. See Settings for the date.</value>
+  </data>
+  <data name="Email.platform.subscription.grace_granted.Body.Templated" xml:space="preserve">
+    <value>You were given a grace period for your FlowOS payment: {Days} day(s), until {GraceUntil}. Pro stays available until then.</value>
+  </data>
+  <data name="Notifications.Type.SubscriptionGraceGranted" xml:space="preserve">
+    <value>You were given a grace period</value>
+  </data>
   <data name="Notifications.Type.SubscriptionTrialExtended" xml:space="preserve">
     <value>Your trial was extended</value>
   </data>
