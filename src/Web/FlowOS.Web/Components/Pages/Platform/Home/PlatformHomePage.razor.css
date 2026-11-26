@@ -212,7 +212,8 @@ a.ph-row:focus-visible {
 }
 
 /* ── the week's card (board PlatformOverview, 1440) ─────────────────────── */
-.ph-week {
+.ph-week,
+.ph-attention {
     display: none;
 }
 
@@ -224,7 +225,12 @@ a.ph-row:focus-visible {
         align-items: start;
     }
 
-    .ph-week {
+    .ph-week,
+    .ph-attention {
         display: block;
+    }
+
+    .ph-phone {
+        display: none;
     }
 }

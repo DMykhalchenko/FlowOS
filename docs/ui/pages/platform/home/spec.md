@@ -157,6 +157,25 @@ and the queue cannot mean different things by «прострочений».
 - The **audit log** entry (`/platform/audit`, #5973) is a «Розділи» row — landed with that page
   (`pages/platform/audit/spec.md`).
 
+## «Потребує уваги» — the list of the 1440 frame (#7553, layer 3 of 3)
+
+From 1200 px the board `PlatformOverview` draws, in place of the phone's header, queues and sections, a list titled «Потребує уваги · N»: one row per thing that waits for the operator, each with a dot, a name, one line of counts and **one** button into the page that works it. The tree beside the page is the way to the sections. Below 1200 px the page is what it was.
+
+**Order, by term and harm:** legal terms (privacy requests) → failures to reach a person (delivery failures of the last day, stuck outbox events) → the state of spaces (suspended) → feedback and leads. The board's «documents» row (a policy draft with no translation) has no read behind it yet and is **absent, not zero**.
+
+| Row | Source | Dot | Button |
+|---|---|---|---|
+| Запити на приватність | `PrivacyRequests` queue count (open, overdue) | red when one is overdue, else amber | Відкрити |
+| Збої доставки | notifications that failed with no retry coming, last 24 h (`GetNotificationDeliveryOutcomesForOperator`) | red | Переглянути |
+| Застряглі події | stuck outbox count | amber | Переглянути |
+| Призупинені простори | `GetStudioStatusCounts` (`Suspended`) | amber | Відкрити |
+| Відгуки | feedback queue count | green | Читати |
+| Ліди | conversion-leads queue count | green | Відкрити |
+
+**No row names a person.** The board's example row names one («Запит на видалення даних · Ірина М.»); the product does not: a row is a queue with a count, and a person's data opens only through the privacy request itself. Neither a phone, a mail address nor a studio name is on a row.
+
+**Unknown is not zero.** A queue known to be empty is not a row; one that could not be counted **is** a row with a hollow dot, «Не вдалося порахувати» and a retry button, and the title says how many could not be counted. A capped count prints «200+». Nothing waiting says «Нічого не чекає».
+
 ## «Тиждень у числах» — the weekly card (#7553, layer 2 of 3)
 
 Board `PlatformOverview` draws, right of the list at 1440 px, a card of six sums over the last seven days (D34-O2). It is **sums only**: no row of it names a person or a phone, and opening one person's data goes only through a privacy request.

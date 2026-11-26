@@ -23,7 +23,7 @@
 
 <div class="ph-frame">
 <section class="ph" aria-labelledby="ph-region-title">
-    <header class="ph-head">
+    <header class="ph-head ph-phone">
         <h1 id="ph-region-title" class="ph-title">@Localizer["PlatformHome.Heading"]</h1>
         @if (_state == HomeState.Ready && SubLine() is { } sub)
         {
@@ -42,6 +42,13 @@
     }
     else if (_state == HomeState.Ready)
     {
+        @* From 1200 px the board draws «Потребує уваги» in place of the phone's header, queues and sections (the tree beside the page is the way to
+           the sections); the phone keeps what it always had. *@
+        <div class="ph-attention">
+            <PlatformAttentionList />
+        </div>
+
+        <div class="ph-phone">
         <h2 class="ph-group">@Localizer["PlatformHome.GroupQueues"]</h2>
         <ul class="ph-rows" role="list">
             @foreach (var row in OrderedRows())
@@ -88,6 +95,7 @@
             <li class="ph-row-item"><a class="ph-row" href="/platform/notifications"><span class="ph-name">@Shared["Nav.Platform.Notifications"]</span></a></li>
             <li class="ph-row-item"><a class="ph-row" href="/platform/integrations"><span class="ph-name">@Shared["Nav.Platform.Integrations"]</span></a></li>
         </ul>
+        </div>
     }
 </section>
 
