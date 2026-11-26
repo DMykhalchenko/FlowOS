@@ -10411,4 +10411,46 @@
   <data name="Payments.UnconfirmedRefund.KeyNotMade" xml:space="preserve">
     <value>Не пройшло</value>
   </data>
+  <data name="PlatformWeek.Kicker" xml:space="preserve">
+    <value>Тиждень · {0}</value>
+  </data>
+  <data name="PlatformWeek.Title" xml:space="preserve">
+    <value>Як працює FlowOS</value>
+  </data>
+  <data name="PlatformWeek.ActiveSpaces" xml:space="preserve">
+    <value>Активні простори</value>
+  </data>
+  <data name="PlatformWeek.Bookings" xml:space="preserve">
+    <value>Записи на заняття</value>
+  </data>
+  <data name="PlatformWeek.NewAccounts" xml:space="preserve">
+    <value>Нові облікові записи</value>
+  </data>
+  <data name="PlatformWeek.NewAccountsNoPhone" xml:space="preserve">
+    <value>з них без телефону: {0}</value>
+  </data>
+  <data name="PlatformWeek.SmsCodes" xml:space="preserve">
+    <value>Коди входу · SMS</value>
+  </data>
+  <data name="PlatformWeek.SmsEstimate" xml:space="preserve">
+    <value>≈ {0} ₴ · по {1} ₴</value>
+  </data>
+  <data name="PlatformWeek.TelegramCodes" xml:space="preserve">
+    <value>Коди входу · Telegram</value>
+  </data>
+  <data name="PlatformWeek.TelegramCost" xml:space="preserve">
+    <value>0 ₴</value>
+  </data>
+  <data name="PlatformWeek.Delivery" xml:space="preserve">
+    <value>Доставка повідомлень</value>
+  </data>
+  <data name="PlatformWeek.DeliveryFailed" xml:space="preserve">
+    <value>збоїв за тиждень: {0}</value>
+  </data>
+  <data name="PlatformWeek.Unknown" xml:space="preserve">
+    <value>Невідомо</value>
+  </data>
+  <data name="PlatformWeek.Footer" xml:space="preserve">
+    <value>Лише сумарні числа. Особисті дані учнів оператор не бачить; відкриття даних конкретної людини — тільки через запит приватності.</value>
+  </data>
 </root>

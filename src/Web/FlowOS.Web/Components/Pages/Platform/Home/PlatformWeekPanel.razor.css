@@ -1,0 +1,91 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Тиждень у числах» — the card of board PlatformOverview (1440). Hairline-divided figures, no tiles; Washi tokens only. */
+
+.pw {
+    padding: 22px 22px 24px;
+    border-radius: 24px;
+    background: linear-gradient(var(--paper-2), var(--paper-1));
+    border: 1px solid var(--line);
+    color: var(--sumi);
+}
+
+.pw-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.pw-title {
+    margin: 4px 0 6px;
+    font-family: var(--display);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.pw-list {
+    margin: 0;
+}
+
+.pw-item {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.pw-label {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.pw-value {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0;
+    min-height: 33px;
+}
+
+.pw-num {
+    font-family: var(--display);
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.pw-note {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.pw-note[data-tone="up"] {
+    color: var(--take-dark);
+}
+
+.pw-note[data-tone="cost"] {
+    color: var(--rose);
+}
+
+/* Unknown is not zero: its own words, never a numeral. */
+.pw-unknown {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.pw-sk {
+    display: block;
+    width: 96px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--line);
+}
+
+.pw-foot {
+    margin: 12px 0 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}

@@ -58,6 +58,7 @@ public static class TelegramInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Telegram.Application.PlatformAdmin.IPlatformAdminTelegramBotRepository,
             FlowOS.Modules.Telegram.Infrastructure.PlatformAdmin.PlatformAdminTelegramBotRepository>();
         services.AddScoped<FlowOS.Modules.Telegram.Application.PlatformAdmin.GetStudioTelegramBotForOperatorHandler>();
+        services.AddScoped<FlowOS.Modules.Telegram.Application.PlatformAdmin.CountTelegramSignInCodesHandler>();
         services.AddScoped<ITelegramSignInCodeRepository, TelegramSignInCodeRepository>();
         services.AddScoped<IssueTelegramBindingAdoptionCodeHandler>();
         services.AddScoped<AdoptTelegramBindingHandler>();

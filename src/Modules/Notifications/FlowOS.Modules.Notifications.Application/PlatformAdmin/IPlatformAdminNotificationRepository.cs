@@ -18,6 +18,13 @@ public sealed record NotificationFailureGroup(
 /// namespace (ADR-0022 §3) — even though this one method needs no operator context, the read itself spans
 /// every tenant's <see cref="Domain.Entities.NotificationRequest"/> rows with no <c>TenantId</c> predicate.
 /// </summary>
+/// <summary>Final outcomes of the window: requests delivered, and requests that failed with no further attempt coming.</summary>
+public sealed record NotificationDeliveryOutcomes(int Delivered, int FailedFinally)
+{
+    /// <summary>Null when nothing was delivered or failed: no traffic is not a 100 % share, it is no figure (unknown is not zero).</summary>
+    public decimal? DeliveredShare => Delivered + FailedFinally is var all and > 0 ? (decimal)Delivered / all : null;
+}
+
 [CrossTenantRead]
 public interface IPlatformAdminNotificationRepository
 {
@@ -28,5 +35,9 @@ public interface IPlatformAdminNotificationRepository
     /// the same choice the metrics page's current-state counts make.
     /// </summary>
     Task<IReadOnlyList<NotificationFailureGroup>> ListFailureGroupsAsync(
+        DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
+
+    /// <summary>Counts only, studio-less requests included (DEC-366) — the share is about the platform's delivery, not a studio's board.</summary>
+    Task<NotificationDeliveryOutcomes> CountDeliveryOutcomesAsync(
         DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
 }

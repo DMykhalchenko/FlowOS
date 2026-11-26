@@ -21,6 +21,7 @@
 
 <PageTitle>@Localizer["PlatformHome.Heading"] — FlowOS</PageTitle>
 
+<div class="ph-frame">
 <section class="ph" aria-labelledby="ph-region-title">
     <header class="ph-head">
         <h1 id="ph-region-title" class="ph-title">@Localizer["PlatformHome.Heading"]</h1>
@@ -89,6 +90,16 @@
         </ul>
     }
 </section>
+
+@if (_state == HomeState.Ready)
+{
+    @* The week's numbers are drawn only where the board draws them: the 1440 frame, to the right of the list. The phone has no
+       drawing of this card yet, so below that width it is not rendered rather than guessed (board-index → PlatformOverview). *@
+    <div class="ph-week">
+        <PlatformWeekPanel />
+    </div>
+}
+</div>
 
 @code {
     private enum HomeState { Loading, Ready, Denied }
