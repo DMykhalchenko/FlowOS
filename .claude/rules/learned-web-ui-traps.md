@@ -13,39 +13,44 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 
 ## Entries
 
+### A mutation of a `.razor.css` leaks into the live stand's bundle once a test run rebuilds Web
+- **Symptom:** after restoring a mutated rule the stand still measured the OLD numbers (#11546).
+- **Cause / check:** `dotnet test tests/Architecture` rebuilds Web, so the served scoped-CSS bundle came from the mutated file. After a CSS mutation test rebuild Web, restart the server, and re-measure; discard numbers taken in between.
+- 2026-11-26 · Brushka
+
 ### A Razor component calling a `Set…Async` / `Create…Async` on ANY store trips `DomainRejectionGuardTests` until it has an unfiltered `catch`
 - **Symptom:** `EveryComponentThatMutates_HasANet` failed twice in a day (#11319: a setting, then a feed row) on components that call a device-side JS store, not the domain; build and Component tests were green.
 - **Cause / check:** the guard reads the `.razor` text and wants `DomainAction.TryAsync`, a domain-code catch, or a plain `catch (Exception)`; a filtered `catch … when` is no net. Wrap a best-effort store call in a plain `catch (Exception)`; run the WHOLE Architecture project.
 - 2026-11-24 · Brushka
 
 ### A container query on `.flow-content` is the viewport minus the rail AND its gap (116 px at 1280) — measure it, and `H.open` takes `W`/`H`, not `vp`
-- **Symptom:** a 1176 px «content» threshold left the 1280 px window one-column (#11275); a probe looping `H.open({...a, vp})` printed `iw: 1080` for every width.
-- **Cause / check:** the rail and its gap are 116 px (`content` 1163 at 1279, 908 at 1024) and `open()` reads `o.W`/`o.H`. Print `innerWidth` and the `.flow-content` width at each size before choosing the number.
+- **Symptom:** a 1176 px threshold left a 1280 px window one-column (#11275); a probe passing `vp` to `H.open` printed `iw: 1080` for every width.
+- **Cause / check:** the rail and gap take 116 px, and `open()` reads `o.W`/`o.H`. Print `innerWidth` and the `.flow-content` width at each size before choosing the number.
 - 2026-11-23 · Tesseract
 
 ### `autofocus` on a field shows no keyboard in an installed iOS PWA, and a tap on the already-focused field often does not open one
-- **Symptom:** S1 on prod (#11161): in the installed iPhone PWA the sign-in number field never opened the keyboard, so nobody could sign in by phone.
-- **Cause / check:** iOS standalone focuses an autofocused field without a gesture and shows no keyboard. Remove `autofocus` (number and code field of `SignInPage`); a component test that the step has no `[autofocus]` is red on the old markup. Only an iPhone in PWA mode proves the keyboard: the PR says what to tap, the owner runs it.
+- **Symptom:** S1 on prod (#11161): in the installed iPhone PWA the sign-in field never opened the keyboard.
+- **Cause / check:** iOS standalone focuses an autofocused field without a gesture and shows no keyboard. Remove `autofocus` (`SignInPage`); a component test that the step has none proves it. Only an iPhone in PWA mode proves the keyboard.
 - 2026-11-22 · owner's report, Brushka
 
 ### A sheet that is a flex item and holds a `nowrap` line is as wide as the line, whatever `min-width: 0` says
-- **Symptom:** `CreditDetail` measured 504 px inside a 390 px `.fmd-master`; sub-title and note were clipped, `min-width: 0` changed nothing.
-- **Cause / check:** the shell is `margin: 0 auto` in a flex column, so its width is fit-content = the `nowrap` line's min-content. `width: 100%` with `max-width` fixes it; compare `shell.getBoundingClientRect().width` with its container at 390 (the page does not scroll, the content is cut).
+- **Symptom:** `CreditDetail` measured 504 px inside a 390 px `.fmd-master`, text clipped; `min-width: 0` changed nothing.
+- **Cause / check:** the shell is `margin: 0 auto` in a flex column, so its width is the `nowrap` line's min-content. `width: 100%` with `max-width` fixes it; compare `getBoundingClientRect().width` with the container at 390.
 - 2026-11-20 · Brushka
 
 ### A colour literal or an undeclared custom property in a component `.razor.css` reds CI only after the PR is open
-- **Symptom:** `DesignRuleRatchetGuardTests.ColorLiterals_OutsideTokens_NeverRiseAboveBaseline` failed on a green build and component tests (a board's hex fill #9735; a hex `var()` fallback #11429); `TokenAllowlistGuardTests` failed on `var(--fold-room)`, a property a script sets at run time that no stylesheet declared (#11427 merged red).
-- **Cause / check:** the literal baseline only shrinks (D44-A3) and every `var(--x)` must resolve to the theme or to a declaration in the SAME file; the build and Component tests run neither. Add the `--name` to the `:root` of `wwwroot/css/radzen-theme.css`, or declare a script-set property with its default (`.x { --fold-room: none; }`), no hex fallback; run the whole Architecture project before pushing `src/Web` CSS.
+- **Symptom:** `DesignRuleRatchetGuardTests.ColorLiterals_OutsideTokens_NeverRiseAboveBaseline` failed on a green build (a board's hex fill #9735; a hex `var()` fallback #11429); `TokenAllowlistGuardTests` failed on `var(--fold-room)`, a script-set property no stylesheet declared (#11427 merged red).
+- **Cause / check:** the literal baseline only shrinks (D44-A3) and every `var(--x)` must resolve to the theme or a declaration in the SAME file. Add the `--name` to `:root` of `wwwroot/css/radzen-theme.css`, or declare a script-set property with its default (`.x { --fold-room: none; }`), no hex fallback; run the whole Architecture project before pushing `src/Web` CSS.
 - 2026-11-07 … 2026-11-25 · Tesseract, Brushka
 
 ### Stylelint is the only thing that sees CSS formatting — run it, and read its exit code
 - **Symptom:** `font-size: 0.96875rem` merged and `main` went red on Lint for every open PR (#10401 → #10404); build, Architecture and Component suites were green.
-- **Cause / check:** `number-max-precision` refuses more than four decimals (a board's 15.5px written as a rem fraction). Use the board's px; run `npx --no-install stylelint <files>` with a control (the old content must exit non-zero) and read the real exit code. Also: `overflow-y` needs `overflow-x`, no `opacity` on `:disabled`.
+- **Cause / check:** `number-max-precision` refuses more than four decimals (a board's 15.5px as a rem fraction). Use the board's px; run `npx --no-install stylelint <files>` and read the real exit code. Also: `overflow-y` needs `overflow-x`, no `opacity` on `:disabled`.
 - 2026-11-14 · Tesseract
 
 ### A value read from the request in `OnInitialized` is gone when the circuit starts
 - **Symptom:** a page showed an address and a resend countdown, then lost both (#7537); `curl` on the server HTML showed them.
-- **Cause / check:** `InteractiveServer` initialises a page twice: prerender (`HttpContext` exists) and circuit start (null), and the second pass wipes a plain field. Use `[PersistentState]` properties written only when `Http is not null`; verify in a browser that waits past circuit start, never with `curl` alone.
+- **Cause / check:** `InteractiveServer` initialises a page twice (prerender with `HttpContext`, then circuit start without) and the second pass wipes a plain field. Use `[PersistentState]` written only when `Http is not null`; verify in a browser past circuit start, never with `curl`.
 - 2026-11-17 · Tesseract
 
 ### A detail route has no row in #8226, so `board-gate` refuses the PR; and a new operator error code is three places
