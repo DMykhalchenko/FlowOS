@@ -289,7 +289,8 @@ public sealed class PeopleClient : IPeopleClient
             .HandleAsync(new GetEnrollmentsForSubjectsQuery([EnrollmentSubject.OfActor(studentId)]), cancellationToken).ConfigureAwait(false);
         var on = enrollments.Where(e => e.PlanOwner == own && e.Status == nameof(EnrollmentStatus.Active)).Select(e => e.LearningPathId).ToHashSet();
 
-        return [.. plans.Items.Select(p => new PlanChoice(p.Id, p.Title, p.StepCount, on.Contains(p.Id)))];
+        // #11449 — the sheet reads titles, so it lists them by title (the 500 the plans are cut to are still the newest).
+        return [.. plans.Items.Select(p => new PlanChoice(p.Id, p.Title, p.StepCount, on.Contains(p.Id))).ByName(c => c.Title, c => c.PathId)];
     }
 
     public async Task EnrolTeacherStudentIntoPlanAsync(PlatformActorId teacherId, PlatformActorId studentId, Guid learningPathId, CancellationToken cancellationToken)

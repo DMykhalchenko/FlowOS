@@ -13,6 +13,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Web.People;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -155,7 +156,10 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetHallsHandler>();
-        return await handler.HandleAsync(new GetHallsQuery(tenantId), cancellationToken).ConfigureAwait(false);
+        var halls = await handler.HandleAsync(new GetHallsQuery(tenantId), cancellationToken).ConfigureAwait(false);
+
+        // #11449 — one order for every screen, by the name read on the row (the database's collation is not the reader's): the first row is also the wizard's default space.
+        return [.. halls.ByName(h => h.Name, h => h.Id)];
     }
 
     public async Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true, PlatformActorId? createdByActorId = null, bool byInvitation = false, ClassFormat format = ClassFormat.InPerson, string? meetingLink = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false)

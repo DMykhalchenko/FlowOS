@@ -26,7 +26,10 @@ public sealed class FakeContentPageRepository : IContentPageRepository
 
     public Task<IReadOnlyList<ContentPage>> GetAllByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<ContentPage>>(
-            _pages.Where(p => p.TenantId == tenantId).OrderByDescending(p => p.UpdatedAt).ToList());
+            _pages.Where(p => p.TenantId == tenantId)
+                  .OrderBy(p => p.Status == ContentPageStatus.Draft ? 0 : 1)
+                  .ThenByDescending(p => p.UpdatedAt)
+                  .ToList());
 
     public Task<IReadOnlySet<TenantId>> ListTenantIdsWithPublishedPageAsync(IReadOnlyCollection<TenantId> candidateTenantIds, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlySet<TenantId>>(

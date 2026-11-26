@@ -44,6 +44,23 @@ public sealed class HelpCatalogueTests
         Assert.All(Catalogue.OfRole(HelpRole.Teaching), a => Assert.Equal(HelpRole.Teaching, a.Role));
     }
 
+    // #11449 — a reader scans the index by the title they see. The catalogue's own order is the order of the embedded file names, which are English slugs; `OfRole` and `Search` (the
+    // two things the index and the help panel list) read by title, the slug last. The control: the file order is NOT the title order, or this test could not tell the sort from nothing.
+    [Fact]
+    public void WhatTheIndexLists_ReadsByTitle_NotInTheOrderOfTheFileNames()
+    {
+        static string[] ByTitle(IEnumerable<HelpArticle> articles) =>
+            [.. articles.OrderBy(a => a.Title, StringComparer.CurrentCultureIgnoreCase).ThenBy(a => a.Slug, StringComparer.Ordinal).Select(a => a.Slug)];
+
+        Assert.NotEqual(ByTitle(Catalogue.All), Catalogue.All.Select(a => a.Slug));
+        Assert.Equal(ByTitle(Catalogue.All), Catalogue.Search("   ").Select(a => a.Slug));
+        foreach (var role in Enum.GetValues<HelpRole>())
+            Assert.Equal(ByTitle(Catalogue.All.Where(a => a.Role == role)), Catalogue.OfRole(role).Select(a => a.Slug));
+        var found = Catalogue.Search("заняття");
+        Assert.True(found.Count > 1);
+        Assert.Equal(ByTitle(found), found.Select(a => a.Slug));
+    }
+
     [Theory]
     [InlineData(1, "uk", HelpFormat.PluralForm.One)]
     [InlineData(21, "uk", HelpFormat.PluralForm.One)]

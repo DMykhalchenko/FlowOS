@@ -93,6 +93,9 @@ public sealed class HelpPagesTests : FlowOSTestContext
     {
         var cut = Render<HelpIndexPage>();
 
+        // A group shows its first three and «Усі N ›»; since #11449 the first three are the first by title, so the whole group is opened before the article is looked for.
+        while (cut.FindAll("button.hi-all").Count > 0)
+            cut.Find("button.hi-all").Click();
         var link = cut.Find("a.hf-link[href='/help/create-series']");
         Assert.Equal("Як створити серію занять", link.QuerySelector("span")!.TextContent.Trim());
         Assert.Contains(cut.FindAll(".hf-group"), g => g.TextContent.Contains("ВИКЛАДАННЯ", StringComparison.Ordinal));
