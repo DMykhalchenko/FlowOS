@@ -7,6 +7,6 @@ namespace FlowOS.Web.Leasing;
 public interface IHallBusyClient
 {
     /// <summary>The busy stretches of <paramref name="hallId"/> on the local <paramref name="date"/> of the studio, sorted by start. A hall of another studio and an unknown hall are the same refusal
-    /// (<c>schedule.hall_not_found</c>).</summary>
-    Task<IReadOnlyList<HallBusySpan>> ForDayAsync(TenantId tenant, Guid hallId, DateOnly date, CancellationToken cancellationToken);
+    /// (<c>schedule.hall_not_found</c>). <paramref name="excludeSlotId"/> is the class being edited: its own stretch is not busy for itself.</summary>
+    Task<IReadOnlyList<HallBusySpan>> ForDayAsync(TenantId tenant, Guid hallId, DateOnly date, Guid? excludeSlotId, CancellationToken cancellationToken);
 }

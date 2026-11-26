@@ -52,7 +52,7 @@
                 <span class="wzw-label" id="wzw-when-label">@Shared["Wizard.When.StartAndDuration"]</span>
             </div>
             <div class="wzw-startrow" role="group" aria-labelledby="wzw-when-label">
-                <FlowTimeField Value="@Model.Start.ToString("HH:mm", CultureInfo.InvariantCulture)" ValueChanged="OnStartChanged" MinuteStep="5" />
+                <FlowTimeField Value="@Model.Start.ToString("HH:mm", CultureInfo.InvariantCulture)" ValueChanged="OnStartChanged" MinuteStep="5" Busy="Busy" DurationMinutes="Model.DurationMinutes" />
                 <FlowSegmented Filled="true" Items="_durationLabels" AriaLabel="@Shared["Wizard.When.Duration"].Value" ActiveIndex="DurationIndex" ActiveIndexChanged="OnDurationChanged" />
             </div>
         </div>
@@ -64,7 +64,7 @@
     else
     {
         <FlowTimeField Label="@Shared["Wizard.When.Start"].Value" Value="@Model.Start.ToString("HH:mm", CultureInfo.InvariantCulture)"
-                       ValueChanged="OnStartChanged" MinuteStep="5" />
+                       ValueChanged="OnStartChanged" MinuteStep="5" Busy="Busy" DurationMinutes="Model.DurationMinutes" />
         @if (Has(WhenError.StartInPast))
         {
             <p class="wzw-err" role="alert">@Shared["Wizard.When.ErrStartInPast"]</p>
@@ -93,6 +93,10 @@
     [Parameter] public IReadOnlyCollection<WhenError> Errors { get; set; } = [];
 
     [Parameter] public EventCallback OnChanged { get; set; }
+
+    // D47-P3 (#10828 layer 3d-3) — what is taken in the class's hall on the chosen day or days, as minutes of the day. Only a host that knows the hall passes it; the time field strikes the taken chips
+    // and tones those a class of the chosen length would run into. Null draws no mark: the save still refuses a busy hall (schedule.hall_busy).
+    [Parameter] public IReadOnlyList<TimeBusySpan>? Busy { get; set; }
 
     // #7347 — the form that chooses the new time of a moved class: no length chips and no repeat; `NoSelection` draws no chosen date (the hall is busy a week on); `Hint` is the line under the date row.
     [Parameter] public bool NewTimeOnly { get; set; }

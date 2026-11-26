@@ -36,10 +36,11 @@ public sealed class GetHallBusyIntervalsHandlerTests
     private static TimeOnly Local(DateTimeOffset instant) =>
         TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, TimeZoneInfo.FindSystemTimeZoneById(Kyiv)).DateTime);
 
-    private async Task AddClassAsync(SlotOwner? owner, DateTimeOffset start, DateTimeOffset end, string title = "Клас", TenantId? tenant = null)
+    private async Task<ScheduleSlot> AddClassAsync(SlotOwner? owner, DateTimeOffset start, DateTimeOffset end, string title = "Клас", TenantId? tenant = null)
     {
         var slot = ScheduleSlot.Create(tenant ?? _studio, title, new TimeRange(start, end), 10, "yoga", _hall.Id, ownedBy: owner);
         await _slots.AddAsync(slot, default);
+        return slot;
     }
 
     private GetHallBusyIntervalsQuery Query(int days = 1) => new(_studio, _hall.Id, Monday, days, Kyiv);
@@ -148,6 +149,22 @@ public sealed class GetHallBusyIntervalsHandlerTests
         Assert.Equal(LocalToUtc(Monday.AddDays(1), 0), second.StartUtc);
         Assert.Equal(new TimeOnly(0, 45), Local(second.EndUtc));
         Assert.Equal("Нічна практика", second.Title);
+    }
+
+    // A class being edited must not strike out its own time: its own stretch is left out, the neighbour's stays.
+    [Fact]
+    public async Task TheClassBeingEdited_IsNotBusyForItself_ButItsNeighbourIs()
+    {
+        var handler = await HandlerAsync();
+        var edited = await AddClassAsync(SlotOwner.Studio(_studio), LocalToUtc(Monday, 19), LocalToUtc(Monday, 20), "Моє");
+        await AddClassAsync(SlotOwner.Studio(_studio), LocalToUtc(Monday, 21), LocalToUtc(Monday, 22), "Сусіднє");
+
+        var all = Assert.Single(await handler.HandleAsync(Query(), default)).Intervals;
+        var withoutOwn = Assert.Single(await handler.HandleAsync(Query() with { ExcludeSlotId = edited.Id.Value }, default)).Intervals;
+
+        Assert.Equal(2, all.Count);
+        var neighbour = Assert.Single(withoutOwn);
+        Assert.Equal("Сусіднє", neighbour.Title);
     }
 
     [Fact]

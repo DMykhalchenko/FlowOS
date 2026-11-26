@@ -205,6 +205,7 @@ public abstract class FlowOSTestContext : BunitContext
 
         // #7373 — the wizard host reads the weekly online limit and keeps what was typed across «Активувати Pro»; the default answer is a Pro owner. A test of the limit registers its own after this.
         Services.AddSingleton<FlowOS.Web.Scheduling.IOnlineWeekQuotaClient>(new FakeOnlineWeekQuotaClient());
+        Services.AddSingleton<FlowOS.Web.Leasing.IHallBusyClient>(new FakeHallBusyClient());
         // Meta v2 L1 (#10243): /p/{slug} reads a teacher's confirmed Instagram; by default nobody has one. A test about it registers its own.
         Services.AddSingleton<FlowOS.Web.Messenger.IPractitionerInstagramClient>(new NoInstagramClient());
         // Zoom Z1 (#10373): the settings page and the wizard page ask whether Zoom is on; by default the flag is off and nobody is connected. A test about Zoom registers its own.
