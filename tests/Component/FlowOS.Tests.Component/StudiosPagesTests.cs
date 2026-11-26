@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Platform;
 using System.Security.Claims;
 using FlowOS.Modules.Integrations.Application.PlatformAdmin;
 using FlowOS.Modules.Integrations.Domain.Enums;
@@ -8,14 +9,17 @@ using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Audit;
+using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Telegram.Application.PlatformAdmin;
+using FlowOS.Web.Billing;
 using FlowOS.Web.Components.Pages.Platform.Studios;
 using FlowOS.Web.Platform;
 using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -32,11 +36,15 @@ public sealed class StudiosPagesTests : FlowOSTestContext
 {
     private readonly FakeStudiosAdminClient _client = new();
     private readonly SwitchableGate _gate = new();
+    private readonly GraceRoles _roles = new();
+    private readonly ISubscriptionAdminClient _subscriptions = Substitute.For<ISubscriptionAdminClient>();
 
     public StudiosPagesTests()
     {
         Services.AddSingleton<IStudiosAdminClient>(_client);
         Services.AddSingleton<IPlatformAdminGate>(_gate);
+        Services.AddSingleton<IPlatformRoleGate>(_roles);
+        Services.AddSingleton(_subscriptions);
         // ElementReference.FocusAsync — the status sheet focuses its first field on open.
         JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
     }
@@ -878,6 +886,81 @@ public sealed class StudiosPagesTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Studio not found", cut.Markup, StringComparison.Ordinal));
         Assert.Equal(0, _client.TelegramCalls);
+    }
+
+    [Fact]
+    public void TheGraceKey_IsOfferedOnlyWhenTheAggregateWouldAcceptIt_AndOnlyFromOperator()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(DetailWithGrace(id, graceOffered: false));
+        var withoutGrace = RenderDetail(id);
+        withoutGrace.WaitForAssertion(() => Assert.Contains("sd-card", withoutGrace.Markup));
+        Assert.DoesNotContain("+7 days", withoutGrace.Markup, StringComparison.Ordinal);
+
+        _client.Detail = StudiosResult<StudioDetail?>.Success(DetailWithGrace(id, graceOffered: true));
+        var offered = RenderDetail(id);
+        offered.WaitForAssertion(() => Assert.Contains("+7 days", offered.Markup, StringComparison.Ordinal));
+
+        _roles.OperatorOrAbove = false;
+        var support = RenderDetail(id);
+        support.WaitForAssertion(() => Assert.Contains("sd-card", support.Markup));
+        Assert.DoesNotContain("+7 days", support.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheGrace_Confirmed_CallsTheSubscriptionCommandForTheStudio_AndTheKeyIsGoneAfterIt()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(DetailWithGrace(id, graceOffered: true));
+        _subscriptions.GrantGraceAsync(Arg.Any<SubscriptionSubjectKind>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<string>(), Arg.Any<OperatorContext>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new SubscriptionActionResult(true, null)));
+        var cut = RenderDetail(id);
+        cut.WaitForAssertion(() => Assert.Contains("+7 days", cut.Markup, StringComparison.Ordinal));
+
+        cut.FindAll(".sd-act").First(e => e.TextContent.Contains("+7 days", StringComparison.Ordinal)).Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sas-in")));
+        cut.FindAll(".sas-in")[0].Input("5");
+        cut.FindAll(".sas-in")[1].Input("The bank confirmed the transfer is on its way");
+        cut.Find(".sas-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("+7 days", cut.Markup, StringComparison.Ordinal));
+        _subscriptions.Received(1).GrantGraceAsync(
+            SubscriptionSubjectKind.Studio, id, 5, "The bank confirmed the transfer is on its way", Arg.Any<OperatorContext>(), Arg.Any<CancellationToken>());
+        Assert.Contains("Grace period given.", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheGrace_Refused_StaysInTheOpenSheet_AndTheKeyStays()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(DetailWithGrace(id, graceOffered: true));
+        _subscriptions.GrantGraceAsync(Arg.Any<SubscriptionSubjectKind>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<string>(), Arg.Any<OperatorContext>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new SubscriptionActionResult(false, "platform.subscription.grace_already_granted")));
+        var cut = RenderDetail(id);
+        cut.WaitForAssertion(() => Assert.Contains("+7 days", cut.Markup, StringComparison.Ordinal));
+
+        cut.FindAll(".sd-act").First(e => e.TextContent.Contains("+7 days", StringComparison.Ordinal)).Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sas-in")));
+        cut.FindAll(".sas-in")[0].Input("3");
+        cut.FindAll(".sas-in")[1].Input("A second request in the same case");
+        cut.Find(".sas-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("already", cut.Markup, StringComparison.OrdinalIgnoreCase));
+        Assert.NotEmpty(cut.FindAll(".sas-in"));
+        Assert.DoesNotContain("Grace period given.", cut.Markup, StringComparison.Ordinal);
+    }
+
+    private static StudioDetail DetailWithGrace(Guid id, bool graceOffered)
+        => new(new StudioCore(id, "Дзеркало", "dzerkalo", TenantStatus.Active), [], new StudioOwners([], 0),
+            new StudioSubscriptionSummary(SubscriptionPlan.Pro, SubscriptionStatus.PastDue, new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero), false, graceOffered));
+
+    private sealed class GraceRoles : IPlatformRoleGate
+    {
+        public bool OperatorOrAbove { get; set; } = true;
+
+        public Task<bool> IsAtLeastSupportAsync(ClaimsPrincipal user) => Task.FromResult(true);
+        public Task<bool> IsAtLeastOperatorAsync(ClaimsPrincipal user) => Task.FromResult(OperatorOrAbove);
+        public Task<bool> IsAtLeastAdminAsync(ClaimsPrincipal user) => Task.FromResult(false);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderDirectory() =>

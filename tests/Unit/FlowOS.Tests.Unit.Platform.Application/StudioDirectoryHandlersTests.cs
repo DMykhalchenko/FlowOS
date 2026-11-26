@@ -146,6 +146,42 @@ public sealed class StudioDirectoryHandlersTests
         Assert.Null(detail.Subscription);
     }
 
+    private static async Task<bool?> GraceOfferedFor(Action<Subscription> shape)
+    {
+        var studio = new StudioCore(Guid.NewGuid(), "Потік", "potik", TenantStatus.Active);
+        var row = Subscription.StartTrial(
+            SubscriptionSubject.Studio(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(studio.Id)), SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-40), TimeSpan.FromDays(14));
+        row.Activate(Now.AddDays(-30), Now);
+        shape(row);
+        var repository = NoSubscription();
+        repository.FindBySubjectAsync(Arg.Any<SubscriptionSubject>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<Subscription?>(row));
+        var (trail, _) = Trail([]);
+
+        var detail = await new GetStudioForOperatorHandler(new FakeStudios([]) { Studio = studio }, repository, trail)
+            .HandleAsync(new GetStudioForOperatorQuery(Operator, studio.Id), CancellationToken.None);
+        return detail!.Subscription?.GraceOffered;
+    }
+
+    [Fact]
+    public async Task Get_APastDueSubscription_OffersTheGrace()
+        => Assert.True(await GraceOfferedFor(row => row.MarkPastDue(Now)));
+
+    [Fact]
+    public async Task Get_AnActiveSubscription_OffersNoGrace()
+        => Assert.False(await GraceOfferedFor(_ => { }));
+
+    [Fact]
+    public async Task Get_AfterTheGraceWasGiven_OffersNoSecondOne()
+        => Assert.False(await GraceOfferedFor(row =>
+        {
+            row.MarkPastDue(Now);
+            row.GrantGrace(3, Now);
+        }));
+
+    [Fact]
+    public async Task Get_ASubscriptionTheOperatorSuspended_OffersNoGrace()
+        => Assert.False(await GraceOfferedFor(row => row.SuspendByOperator(Now)));
+
     // #7555 (D34-S1) — the chips: a studio grants Pro by the aggregate's own rule, and the directory only narrows by ids.
     private static readonly DateTimeOffset Now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
 
