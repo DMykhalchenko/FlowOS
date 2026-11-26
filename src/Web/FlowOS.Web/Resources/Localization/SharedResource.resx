@@ -2582,6 +2582,18 @@ Submitted: {SubmittedAt}</value>
   <data name="Inbox.Row.Redacted" xml:space="preserve">
     <value>Message deleted</value>
   </data>
+  <data name="Support.Title" xml:space="preserve">
+    <value>FlowOS Support</value>
+  </data>
+  <data name="Support.Hours" xml:space="preserve">
+    <value>we reply on working days, 10:00–19:00</value>
+  </data>
+  <data name="Support.SpaceSeen" xml:space="preserve">
+    <value>{0} · seen by the owner and administrators</value>
+  </data>
+  <data name="Support.EmptyText" xml:space="preserve">
+    <value>Write what happened — FlowOS Support will answer here.</value>
+  </data>
   <data name="Inbox.Row.UnknownName" xml:space="preserve">
     <value>User</value>
   </data>

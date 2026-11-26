@@ -2555,6 +2555,18 @@ Email: {Email}
   <data name="Inbox.Row.Redacted" xml:space="preserve">
     <value>Повідомлення видалено</value>
   </data>
+  <data name="Support.Title" xml:space="preserve">
+    <value>Підтримка FlowOS</value>
+  </data>
+  <data name="Support.Hours" xml:space="preserve">
+    <value>відповідаємо в робочі дні, 10:00–19:00</value>
+  </data>
+  <data name="Support.SpaceSeen" xml:space="preserve">
+    <value>{0} · бачать власник і адміністратори</value>
+  </data>
+  <data name="Support.EmptyText" xml:space="preserve">
+    <value>Напишіть, що сталося — Підтримка FlowOS відповість тут.</value>
+  </data>
   <data name="Inbox.Row.UnknownName" xml:space="preserve">
     <value>Користувач</value>
   </data>

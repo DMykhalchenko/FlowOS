@@ -1754,6 +1754,10 @@ public abstract class FlowOSTestContext : BunitContext
             Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken) =>
             Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.NewConversationView>.NotFound());
 
+        public Task<FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.NewConversationView>> PrepareNewSupportAsync(
+            Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken) =>
+            Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<FlowOS.Web.Conversations.NewConversationView>.NotFound());
+
         public Task<FlowOS.Web.Conversations.ConversationsResult<Guid>> SendToSupportAsync(
             Guid actorId, Guid? actingForSpaceId, string? text, CancellationToken cancellationToken) =>
             Task.FromResult(FlowOS.Web.Conversations.ConversationsResult<Guid>.NotFound());
