@@ -792,6 +792,12 @@ public sealed class StudiosPagesTests : FlowOSTestContext
             return Task.FromResult(Telegram);
         }
 
+        public Task<StudiosResult<int>> GetStudentCountAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)
+            => Task.FromResult(StudiosResult<int>.Success(0));
+
+        public Task<StudiosResult<int>> GetWeekBookingsAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)
+            => Task.FromResult(StudiosResult<int>.Success(0));
+
         public Task<StudiosResult<IReadOnlyList<StudioPaymentConnection>>> GetPaymentConnectionsAsync(
             Guid studioId, string operatorId, CancellationToken cancellationToken)
         {
