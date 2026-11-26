@@ -52,6 +52,58 @@ public sealed class SubscriptionOperatorActionHandlerTests
         Assert.Empty(audit.Entries);
     }
 
+    private static Subscription PastDueRow()
+    {
+        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-40), TimeSpan.FromDays(14));
+        sub.AttachPaymentMethod(BillingPaymentMethodId.New(), Now.AddDays(-40));
+        sub.Activate(Now.AddDays(-35), Now.AddDays(-5));
+        sub.MarkPastDue(Now.AddDays(-4));
+        return sub;
+    }
+
+    // DEC-320 — the one «відстрочка»: one audit entry with its reason, in the same unit of work as the change.
+    [Fact]
+    public async Task GrantGraceAsync_GrantsTheGrace_AndStagesOneAuditEntryWithTheReason()
+    {
+        var sub = PastDueRow();
+        var (handler, repo, audit) = MakeHandler(sub);
+
+        await handler.GrantGraceAsync(new GrantSubscriptionGraceCommand(TestOperator.Context, Subject, 7, Reason), Now, CancellationToken.None);
+
+        Assert.Equal(Now.AddDays(7), sub.GraceUntil);
+        Assert.Equal(1, repo.SaveCount);
+        var entry = Assert.Single(audit.Entries);
+        Assert.Equal(OperatorAuditActions.SubscriptionsGraceGrant, entry.Action);
+    }
+
+    [Fact]
+    public async Task GrantGraceAsync_WithAReasonTooShort_Throws_AndTouchesNeitherTheAggregateNorTheAudit()
+    {
+        var sub = PastDueRow();
+        var (handler, repo, audit) = MakeHandler(sub);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.GrantGraceAsync(
+            new GrantSubscriptionGraceCommand(TestOperator.Context, Subject, 7, "short"), Now, CancellationToken.None));
+
+        Assert.Equal("platform.subscription.reason_required", ex.Message);
+        Assert.Null(sub.GraceUntil);
+        Assert.Equal(0, repo.SaveCount);
+        Assert.Empty(audit.Entries);
+    }
+
+    [Fact]
+    public async Task GrantGraceAsync_ASecondTime_IsRefused_AndWritesNoSecondAuditEntry()
+    {
+        var sub = PastDueRow();
+        var (handler, _, audit) = MakeHandler(sub);
+        await handler.GrantGraceAsync(new GrantSubscriptionGraceCommand(TestOperator.Context, Subject, 2, Reason), Now, CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.GrantGraceAsync(
+            new GrantSubscriptionGraceCommand(TestOperator.Context, Subject, 2, Reason), Now.AddDays(1), CancellationToken.None));
+
+        Assert.Single(audit.Entries);
+    }
+
     [Fact]
     public async Task RetryChargeAsync_ArmsNextChargeAtNow_AndStagesOneAuditEntry()
     {
