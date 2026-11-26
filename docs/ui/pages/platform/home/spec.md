@@ -174,7 +174,7 @@ Every figure is read by its own query from a fresh `IServiceScopeFactory` child 
 
 The week's label names the seven days in the studio's zone (`StudioTime`), not UTC's.
 
-**Where it is drawn.** From 1200 px, to the right of the list (`.ph-frame` grid). Below that width the card is **not rendered**: the boards draw it at 1440 only, and a phone drawing of it is a board to be made (`board-authoring.md`), not a layout to guess in code.
+**Where it is drawn.** From 1366 px (the scale's widest step, `BreakpointScaleCssGuardTests`), to the right of the list (`.ph-frame` grid). Below that width the card is **not rendered**: the boards draw it at 1440 only, and a phone drawing of it is a board to be made (`board-authoring.md`), not a layout to guess in code.
 
 ## The operator frame (#8400, layer 1 of 4)
 
