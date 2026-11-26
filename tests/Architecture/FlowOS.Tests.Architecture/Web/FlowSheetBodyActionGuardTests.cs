@@ -23,6 +23,7 @@ public sealed class FlowSheetBodyActionGuardTests
         "Pages/Platform/Practitioners/OwnDisciplineTakedownSheet.razor",
         "Pages/Platform/Roles/PlatformRolesPage.razor",
         "Pages/Platform/Studios/StudioStatusSheet.razor",
+        "Pages/Platform/Studios/StudioWriteSheet.razor",
         "Pages/Platform/Users/AccountControlSheet.razor",
         "Pages/Platform/Users/MergeAccountsSheet.razor",
         "Pages/Platform/Users/ReleaseEmptyDuplicateSheet.razor",
