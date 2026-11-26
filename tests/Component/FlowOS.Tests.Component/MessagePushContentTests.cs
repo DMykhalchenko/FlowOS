@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Conversations.Application;
 using FlowOS.Modules.Conversations.Application.Queries;
 using FlowOS.Modules.Conversations.Domain.Aggregates;
 using FlowOS.Modules.Conversations.Domain.Events;
@@ -25,6 +26,7 @@ public sealed class MessagePushContentTests
     private static readonly DateTimeOffset At = new(2026, 11, 24, 12, 0, 0, TimeSpan.Zero);
 
     private readonly IConversationRepository _conversations = Substitute.For<IConversationRepository>();
+    private readonly ISupportOperatorNameReader _operators = Substitute.For<ISupportOperatorNameReader>();
 
     private MessagePushContent Content(string? mariaName = "Марія Бондар", string? spaceName = "Простір Дихання")
     {
@@ -40,6 +42,7 @@ public sealed class MessagePushContentTests
             .AddSingleton(students)
             .AddSingleton(Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>())
             .AddSingleton(tenants)
+            .AddSingleton(_operators)
             .BuildServiceProvider();
         return new MessagePushContent(services, NullLogger<MessagePushContent>.Instance);
     }
@@ -56,6 +59,38 @@ public sealed class MessagePushContentTests
         _conversations.GetMessagesAsync(conversation.Id, null, Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Message>>([message]));
         return (new MessageSent(conversation.Id, message.Id, Maria, onBehalfOf, recipient, At), message);
+    }
+
+    // DEC-425 (D52-X28): a message the platform writes is titled by the operator's FIRST name and the platform's name, never a surname or an id.
+    private MessageSent WrittenByTheOperator(string text, ConversationParty recipient)
+    {
+        var conversation = Conversation.Start(ConversationParty.Platform, recipient, At);
+        var message = conversation.Send(Maria, ConversationParty.Platform, text, WriteBasis.Support, At);
+        _conversations.GetMessagesAsync(conversation.Id, null, Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<Message>>([message]));
+        return new MessageSent(conversation.Id, message.Id, Maria, ConversationParty.Platform, recipient, At);
+    }
+
+    [Fact]
+    public async Task AMessageFromThePlatform_IsTitledByTheOperatorsFirstNameAndThePlatform_NeverTheSurname()
+    {
+        _operators.ReadFirstNameAsync(Maria, Arg.Any<CancellationToken>()).Returns(Task.FromResult<string?>("Марія"));
+        var sent = WrittenByTheOperator("Ми виправили оплату", ConversationParty.Space(Studio));
+
+        var text = await Content(mariaName: "Марія Бондар").ForMessageAsync(sent, default);
+
+        Assert.Equal(new MessagePushText("Марія · Підтримка FlowOS", "Ми виправили оплату"), text);
+    }
+
+    [Fact]
+    public async Task AMessageFromThePlatform_WithAnOperatorWhoHasNoName_IsTitledByThePlatformAlone()
+    {
+        _operators.ReadFirstNameAsync(Maria, Arg.Any<CancellationToken>()).Returns(Task.FromResult<string?>(null));
+        var sent = WrittenByTheOperator("Ми виправили оплату", ConversationParty.Person(Olena));
+
+        var text = await Content().ForMessageAsync(sent, default);
+
+        Assert.Equal(new MessagePushText("Підтримка FlowOS", "Ми виправили оплату"), text);
     }
 
     [Fact]

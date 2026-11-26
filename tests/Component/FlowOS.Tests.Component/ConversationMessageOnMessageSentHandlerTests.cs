@@ -42,6 +42,34 @@ public sealed class ConversationMessageOnMessageSentHandlerTests
     public void ItReadsTheEventThatSaysAMessageWasSent() =>
         Assert.Equal("FlowOS.Modules.Conversations.Domain.Events.MessageSent", Handler().EventType);
 
+    // DEC-425: the platform is no actor to signal — no scope is made from its constant id; the person or the space's team on the other side is told.
+    [Fact]
+    public async Task ToThePlatform_TheSenderIsSignalled_AndNoScopeIsMadeOfThePlatformId()
+    {
+        var platformScope = LiveSignalScope.ForActor(new PlatformActorId(ConversationParty.PlatformId));
+        Listen(platformScope);
+        Listen(LiveSignalScope.ForActor(Student));
+
+        await Handler().HandleAsync(Sent(Student, ConversationParty.Person(Student), ConversationParty.Platform), default);
+
+        Assert.Single(_heard);
+        Assert.Equal(LiveSignalScope.ForActor(Student), _heard[0].Scope);
+        Assert.DoesNotContain(_heard, h => h.Scope == platformScope);
+    }
+
+    [Fact]
+    public async Task FromThePlatformToASpace_TheAdministratorsAreSignalled_AndNoScopeIsMadeOfThePlatformId()
+    {
+        var platformScope = LiveSignalScope.ForActor(new PlatformActorId(ConversationParty.PlatformId));
+        Listen(platformScope);
+        Listen(LiveSignalScope.ForActor(Admin));
+
+        await Handler().HandleAsync(Sent(Teacher, ConversationParty.Platform, ConversationParty.Space(Studio)), default);
+
+        Assert.Contains(_heard, h => h.Scope == LiveSignalScope.ForActor(Admin));
+        Assert.DoesNotContain(_heard, h => h.Scope == platformScope);
+    }
+
     [Fact]
     public async Task APersonToAPerson_SignalsTheRecipientAndTheSendersOwnScreens_WithOnlyTheConversationId()
     {

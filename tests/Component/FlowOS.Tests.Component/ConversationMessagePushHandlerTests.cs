@@ -102,6 +102,29 @@ public sealed class ConversationMessagePushHandlerTests
         Assert.Equal($"/me/messages/c/{conversation.Value}", row.Parameters[NotificationParameterKeys.TargetRoute]);
     }
 
+    // DEC-425: the platform is no person to push to, even when somebody registered a device on its constant id; a message TO the person from the platform is pushed.
+    [Fact]
+    public async Task AMessageToThePlatform_IsPushedToNobody_EvenWithADeviceOnItsId()
+    {
+        _withDevice.Add(new PlatformActorId(ConversationParty.PlatformId));
+
+        await Handler().HandleAsync(
+            Sent(ConversationId.New(), MessageId.New(), Student, ConversationParty.Person(Student), ConversationParty.Platform), default);
+
+        Assert.Empty(_rows);
+    }
+
+    [Fact]
+    public async Task AMessageFromThePlatform_IsPushedToThePersonItIsWrittenTo()
+    {
+        _withDevice.Add(Student);
+
+        await Handler().HandleAsync(
+            Sent(ConversationId.New(), MessageId.New(), Teacher, ConversationParty.Platform, ConversationParty.Person(Student)), default);
+
+        Assert.Equal(RecipientRef.ForActor(Student.Value).ToString(), Assert.Single(_rows).RecipientRef);
+    }
+
     [Fact]
     public async Task APersonWithNoDevice_GetsNoRow()
     {

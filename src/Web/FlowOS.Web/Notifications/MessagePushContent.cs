@@ -25,6 +25,9 @@ internal sealed class MessagePushContent(IServiceProvider services, ILogger<Mess
             if (message is null || message.IsRedacted)
                 return null;
 
+            if (sent.OnBehalfOf.IsPlatform)
+                return await ComposeFromSupportAsync(sent.Author, message.Text, cancellationToken).ConfigureAwait(false);
+
             var space = sent.OnBehalfOf.IsSpace ? new TenantId(sent.OnBehalfOf.Id) : (TenantId?)null;
             return await ComposeAsync(sent.Author, space, message.Text, cancellationToken).ConfigureAwait(false);
         }
@@ -53,6 +56,18 @@ internal sealed class MessagePushContent(IServiceProvider services, ILogger<Mess
             logger.LogWarning(ex, "The text of team message {MessageId} could not be read for its push; it goes by its template.", posted.MessageId.Value);
             return null;
         }
+    }
+
+    // DEC-425: «Данило · Підтримка FlowOS» — the operator's first name and the platform's name, never a surname or an id; with no first name, the platform's name alone.
+    private async Task<MessagePushText?> ComposeFromSupportAsync(PlatformActorId @operator, string text, CancellationToken cancellationToken)
+    {
+        var body = Excerpt(text);
+        if (body is null)
+            return null;
+
+        var first = await services.GetRequiredService<FlowOS.Modules.Conversations.Application.ISupportOperatorNameReader>()
+            .ReadFirstNameAsync(@operator, cancellationToken).ConfigureAwait(false);
+        return new MessagePushText(string.IsNullOrWhiteSpace(first) ? SupportThread.Title : $"{first} · {SupportThread.Title}", body);
     }
 
     private async Task<MessagePushText?> ComposeAsync(PlatformActorId author, TenantId? space, string text, CancellationToken cancellationToken)

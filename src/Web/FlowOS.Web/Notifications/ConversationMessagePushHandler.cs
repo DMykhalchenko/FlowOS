@@ -43,9 +43,12 @@ internal sealed class ConversationMessagePushHandler(
         var sent = JsonSerializer.Deserialize<MessageSent>(message.Payload)
             ?? throw new InvalidOperationException($"outbox.payload_not_readable:{EventType}");
 
-        var recipients = sent.Recipient.IsSpace
-            ? await spaces.GetOwnersAndAdminsAsync(new TenantId(sent.Recipient.Id), cancellationToken).ConfigureAwait(false)
-            : [new PlatformActorId(sent.Recipient.Id)];
+        // The platform is no person to push to: its operators are told by their own side (DEC-425).
+        IEnumerable<PlatformActorId> recipients = sent.Recipient.IsPlatform
+            ? []
+            : sent.Recipient.IsSpace
+                ? await spaces.GetOwnersAndAdminsAsync(new TenantId(sent.Recipient.Id), cancellationToken).ConfigureAwait(false)
+                : [new PlatformActorId(sent.Recipient.Id)];
 
         var parameters = new Dictionary<string, string>
         {

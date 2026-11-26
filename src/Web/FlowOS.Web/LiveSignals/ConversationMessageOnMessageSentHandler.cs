@@ -59,6 +59,10 @@ internal sealed class ConversationMessageOnMessageSentHandler(
 
     private async Task AddScopesOfAsync(HashSet<LiveSignalScope> scopes, ConversationParty party, CancellationToken cancellationToken)
     {
+        // The platform is no person to signal: its operators read their own side (DEC-425).
+        if (party.IsPlatform)
+            return;
+
         if (!party.IsSpace)
         {
             scopes.Add(LiveSignalScope.ForActor(new PlatformActorId(party.Id)));
