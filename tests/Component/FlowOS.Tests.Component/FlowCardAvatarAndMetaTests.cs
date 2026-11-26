@@ -17,7 +17,9 @@ public sealed class FlowCardAvatarAndMetaTests : FlowOSTestContext
 
         var glyph = cut.Find(".fc-loc svg");
 
-        Assert.Equal("location-pin", glyph.GetAttribute("aria-label"));
+        // The pin sits beside the location text, so it is hidden from a screen reader and never named by its key (D33-I5).
+        Assert.Equal("true", glyph.GetAttribute("aria-hidden"));
+        Assert.Null(glyph.GetAttribute("aria-label"));
     }
 
     // A CONTENT-FREE eyebrow is not an empty one: PractitionerDiscoveryFeedSource composes its context by

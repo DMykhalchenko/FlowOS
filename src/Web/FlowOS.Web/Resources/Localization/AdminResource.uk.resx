@@ -787,6 +787,27 @@
   <data name="ContentBlockEditor.HeadingText" xml:space="preserve">
     <value>Текст заголовка</value>
   </data>
+  <data name="ContentBlockEditor.MoveUp" xml:space="preserve">
+    <value>Перемістити блок вгору</value>
+  </data>
+  <data name="ContentBlockEditor.MoveDown" xml:space="preserve">
+    <value>Перемістити блок вниз</value>
+  </data>
+  <data name="ContentBlockEditor.Remove" xml:space="preserve">
+    <value>Видалити блок</value>
+  </data>
+  <data name="ContentBlockEditor.RemoveImage" xml:space="preserve">
+    <value>Видалити зображення</value>
+  </data>
+  <data name="LearningPathEditor.StepMoveUp" xml:space="preserve">
+    <value>Перемістити крок вгору</value>
+  </data>
+  <data name="LearningPathEditor.StepMoveDown" xml:space="preserve">
+    <value>Перемістити крок вниз</value>
+  </data>
+  <data name="LearningPathEditor.StepRemove" xml:space="preserve">
+    <value>Видалити крок</value>
+  </data>
   <data name="ContentBlockEditor.HeadingLevel" xml:space="preserve">
     <value>Рівень заголовка</value>
   </data>
