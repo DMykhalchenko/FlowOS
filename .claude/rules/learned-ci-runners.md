@@ -4,6 +4,7 @@ paths:
   - "dev.ps1"
   - "compose*.yaml"
   - "scripts/security/**"
+  - "tests/UI/**"
 ---
 
 # Learned gotchas — scheduled workflows and the self-contained stack on a runner
@@ -32,4 +33,10 @@ Scoped to the workflows, `dev.ps1` and the compose files: loaded when one is ope
 ### A suite that "hangs" is silent, not slow: find the last result line, and give the host a hang timeout
 - **Symptom:** the owner cancelled two E2E runs by hand after 27 and 15 minutes; the second had printed nothing for six minutes after its ninth failure.
 - **Cause / check:** each Playwright failure waits 15 s and prints, so slowness shows as a steady trickle; one test that never returns shows as silence. `dotnet test --blame-hang-timeout 5m` kills the host and writes a dump that names the test. A run cancelled before the timeout loses that name: say «do not cancel, it ends itself in five minutes».
-- 2026-11-25 · Brushka
+- **Silence is not always a hang (11 of 11 runs «Aborted» on 25.11):** `HelpArticleCaptureTests` photographs every help step in four variants and reports only at its end, so it ran past the timeout while working; it now has its own run (#11503). The workflow writes `artifacts/e2e-results/hang-stacks.txt` (`dotnet-dump` `clrstack` + `dumpasync` — an `await` holds no thread): two dumps that catch ONE test at two different points mean it moves. Fetch that file alone (`gh api …/artifacts/<id>/zip`, `unzip` the one path): `gh run download` pulls the ~900 MB dump and filled the 19 GB `/tmp` once.
+- 2026-11-25 … 11-26 · Brushka
+
+### axe reported 0 to 65 contrast nodes on one commit of `/`: it measured text mid-animation
+- **Symptom:** `AccessibilityTests` on `/` failed in 5 of 7 runs with a different node count each time; the colours never changed.
+- **Cause / check:** the landing fades its copy in (`.lp-reveal`, `.lp-scroll`), only under `prefers-reduced-motion: no-preference`, and axe ran on whatever frame it landed on. The context is opened with `ReducedMotion = Reduce` (#11499): the settled colours, which is what WCAG measures. A count that moves between runs on one commit is timing; `AxeHelper` now prints the nodes with axe's ratio, which says which.
+- 2026-11-26 · Brushka
