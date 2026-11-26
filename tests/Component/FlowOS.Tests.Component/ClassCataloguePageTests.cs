@@ -16,7 +16,8 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
 {
     private static readonly JsonCityReference Cities = JsonCityReference.FromJson("""
         { "version": "v1", "cities": [ { "slug": "kyiv", "nameUk": "Київ", "locativeUk": "у Києві", "aliases": [],
-          "districts": [ { "slug": "podil", "nameUk": "Поділ", "locativeUk": "на Подолі" }, { "slug": "obolon", "nameUk": "Оболонь", "locativeUk": "на Оболоні" } ] } ] }
+          "districts": [ { "slug": "podil", "nameUk": "Поділ", "locativeUk": "на Подолі" }, { "slug": "obolon", "nameUk": "Оболонь", "locativeUk": "на Оболоні" } ] },
+          { "slug": "kharkiv", "nameUk": "Харків", "locativeUk": "у Харкові", "aliases": [], "districts": [] } ] }
         """);
 
     private readonly CultureInfo _before = CultureInfo.CurrentUICulture;
@@ -207,6 +208,23 @@ public sealed class ClassCataloguePageTests : FlowOSTestContext
         Assert.Equal("/classes/kyiv", cut.Find("a.cc-card-name").GetAttribute("href"));
         Assert.Equal("/classes/kyiv/yoga", cut.Find("a.cc-chip").GetAttribute("href"));
         Assert.Contains("Міста з’являються тут", cut.Find(".cc-foot").TextContent, StringComparison.Ordinal);
+    }
+
+    // #11449 (F6, L1) — the index reads its cities by the name on the card (Київ before Харків), not by the slug the supply happens to use (kharkiv before kyiv), and the chips of a
+    // city of equal counts by the name they read (Йога before Танці), not by the order the supply listed them in.
+    [Fact]
+    public void TheIndexPage_ListsCitiesAndChipsByTheNameRead_NotBySlugOrSupplyOrder()
+    {
+        Page(new ClassCatalogueTarget(null, null), ClassCataloguePageState.Indexable, 80, 9);
+        Page(new ClassCatalogueTarget("kharkiv", null), ClassCataloguePageState.Indexable, 20, 3);
+        Page(new ClassCatalogueTarget("kyiv", null), ClassCataloguePageState.Indexable, 60, 9);
+        Page(new ClassCatalogueTarget("kyiv", "dance"), ClassCataloguePageState.Indexable, 10, 2);
+        Page(new ClassCatalogueTarget("kyiv", "yoga"), ClassCataloguePageState.Indexable, 10, 2);
+
+        var cut = Render<CataloguePage>();
+
+        Assert.Equal(["/classes/kyiv", "/classes/kharkiv"], cut.FindAll("a.cc-card-name").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["/classes/kyiv/yoga", "/classes/kyiv/dance"], cut.FindAll("a.cc-chip").Select(a => a.GetAttribute("href")));
     }
 
     [Fact]

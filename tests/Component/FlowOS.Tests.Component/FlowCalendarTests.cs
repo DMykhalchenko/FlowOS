@@ -28,6 +28,36 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.True(cells is >= 28 and <= 42, $"Expected 28–42 cells, got {cells}");
     }
 
+    // #11449 (F2) — items of one start in a day's cell keep one order whatever order the loader returned them in: the id last.
+    [Fact]
+    public async Task Month_ItemsOfOneStart_AreListedByTheirId_InTheDaysCell()
+    {
+        var today = StudioToday;
+        var ids = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).Order().ToArray();
+        var items = ids.Select((id, rank) => MakeItem($"T{rank}", today) with { Id = id }).Reverse().ToArray();
+
+        var cut = RenderMonth(items);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-ev").Count > 0);
+        var texts = cut.FindAll(".fcal-cell--today .fcal-ev").Select(e => e.TextContent).ToList();
+        Assert.Equal(["T0", "T1", "T2"], texts.Select(t => new[] { "T0", "T1", "T2" }.First(k => t.Contains(k, StringComparison.Ordinal))));
+    }
+
+    // #11449 (F2) — the week's list of a day keeps one order for items of one start, whatever order the loader returned them in.
+    [Fact]
+    public async Task Week_ItemsOfOneStart_AreListedByTheirId_InTheDaysList()
+    {
+        var today = StudioToday;
+        var ids = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).Order().ToArray();
+        var items = ids.Select((id, rank) => MakeItem($"T{rank}", today) with { Id = id }).Reverse().ToArray();
+
+        var cut = RenderWeek(items);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-item").Count >= 3);
+        var texts = cut.FindAll(".fcal-week-item").Select(e => e.TextContent).ToList();
+        Assert.Equal(["T0", "T1", "T2"], texts.Select(t => new[] { "T0", "T1", "T2" }.First(k => t.Contains(k, StringComparison.Ordinal))));
+    }
+
     [Fact]
     public async Task Month_WhenEmpty_StillRendersGrid_WithNoNote()
     {
@@ -2387,9 +2417,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         var sides = cut.FindAll(".cdr .cdr-side");
         Assert.Equal(3, sides.Count);
-        Assert.Empty(sides[0].QuerySelectorAll(".csm"));
-        Assert.NotNull(sides[0].QuerySelector(".cdr-time"));
-        Assert.All(sides.Skip(1), s => Assert.True(s.FirstElementChild!.ClassList.Contains("csm")));
+        // #11449 — the three rows share one start, so their order is the id's, not the order the source listed them in: the own row is found, not assumed first.
+        var own = Assert.Single(sides, s => s.QuerySelectorAll(".csm").Length == 0);
+        Assert.NotNull(own.QuerySelector(".cdr-time"));
+        Assert.All(sides.Where(s => !ReferenceEquals(s, own)), s => Assert.True(s.FirstElementChild!.ClassList.Contains("csm")));
         Assert.Empty(cut.FindAll(".csm-shape"));
     }
 

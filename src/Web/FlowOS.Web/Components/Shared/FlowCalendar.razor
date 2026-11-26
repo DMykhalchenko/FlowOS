@@ -897,7 +897,7 @@
         var now = StudioTime.UtcNow;
         var origin = WeekStartHour;
         var gridEnd = WeekEndHour - origin;               // the grid's last line, in hours from its first
-        var ordered = day.Items.OrderBy(i => i.StartUtc).ThenBy(i => i.EndUtc).ToList();
+        var ordered = day.Items.OrderBy(i => i.StartUtc).ThenBy(i => i.EndUtc).ThenBy(i => i.Id).ToList(); // #11449 — the id last: items of one start and end keep one order
 
         // Lanes by CLUSTER: a class shares its width only with the classes it chains into by overlap — a lone class between two overlapping pairs is full width, not narrowed
         // by a collision elsewhere in the day.
@@ -1157,7 +1157,7 @@
     private bool HasRequestOn(DateOnly day) => MyRequestsOn && _myRequests.Any(r => r.StartUtc is { } start && StudioDay(start) == day);
 
     private IReadOnlyList<MyRequestRow> RequestsOn(DateOnly day) =>
-        MyRequestsOn ? [.. _myRequests.Where(r => r.StartUtc is { } start && StudioDay(start) == day).OrderBy(r => r.StartUtc)] : [];
+        MyRequestsOn ? [.. _myRequests.Where(r => r.StartUtc is { } start && StudioDay(start) == day).OrderBy(r => r.StartUtc).ThenBy(r => r.Id)] : []; // #11449
 
     // The drafts without a time, the one most recently saved first (owner 2026-10-22).
     private IReadOnlyList<MyRequestRow> UndatedRequests() =>
@@ -2037,7 +2037,7 @@
 
         var grouped = items
             .GroupBy(i => DateOnly.FromDateTime(StudioTime.ToDisplay(i.FeedTime).Date))
-            .ToDictionary(g => g.Key, g => g.OrderBy(i => i.FeedTime).ToList());
+            .ToDictionary(g => g.Key, g => g.OrderBy(i => i.FeedTime).ThenBy(i => i.Id).ToList()); // #11449
 
         return Enumerable.Range(0, totalCells)
             .Select(i =>
@@ -2072,7 +2072,7 @@
                     // the two agree only outside 00:00-03:00 Kyiv. Inside that band a 00:30 class has a
                     // UTC date of the previous day, matches no cell in the week, and vanishes silently.
                     .Where(i => StudioTime.ToDisplay(i.FeedTime).Date == day)
-                    .OrderBy(i => i.FeedTime)
+                    .OrderBy(i => i.FeedTime).ThenBy(i => i.Id) // #11449
                     .ToList();
                 return new WeekDay(
                     day.ToString("ddd", CultureInfo.CurrentCulture),

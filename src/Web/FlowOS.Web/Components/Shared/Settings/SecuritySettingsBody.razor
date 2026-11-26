@@ -453,7 +453,7 @@
             _logins = await UserManager.GetLoginsAsync(user);
             try
             {
-                _passkeys = await UserManager.GetPasskeysAsync(user);
+                _passkeys = (await UserManager.GetPasskeysAsync(user)).OrderBy(p => p.CreatedAt).ThenBy(p => Convert.ToHexString(p.CredentialId), StringComparer.Ordinal).ToList(); // #11449 L5: oldest first, the order they were added
                 _passkeysSupported = true;
             }
             catch (NotSupportedException)

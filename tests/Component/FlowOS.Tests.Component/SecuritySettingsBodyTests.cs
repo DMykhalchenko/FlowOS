@@ -367,6 +367,23 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
         });
     }
 
+    // #11449 L5: the keys read oldest first, the order they were added; two added at the same moment fall back to their credential id.
+    [Fact]
+    public void Passkeys_ListOldestFirst_ThenByCredentialId()
+    {
+        static UserPasskeyInfo Key(byte id, int day) =>
+            new([id], [4], new DateTimeOffset(2026, 10, day, 0, 0, 0, TimeSpan.Zero), 0, null, false, false, false, [5], [6]);
+        _fakePasskeys = [Key(9, 1), Key(1, 3), Key(5, 1)];
+        WireUp(UserWithPhone(), []);
+
+        var cut = RenderBody();
+
+        string[] expected = [.. new byte[] { 5, 9, 1 }.Select(id => System.Buffers.Text.Base64Url.EncodeToString([id]))];
+        cut.WaitForAssertion(() => Assert.Equal(
+            expected,
+            cut.FindAll("form[action='/account/passkey/remove'] input[name='CredentialId']").Select(i => i.GetAttribute("value")!).ToArray()));
+    }
+
     // #7147 — with no passkey registered the row says so and offers the add control, hidden until the browser has WebAuthn.
     [Fact]
     public void Passkey_WithNone_SaysNotAdded_AndOffersAHiddenAdd()
