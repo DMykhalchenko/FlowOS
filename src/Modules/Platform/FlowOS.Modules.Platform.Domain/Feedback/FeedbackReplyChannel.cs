@@ -12,4 +12,7 @@ public enum FeedbackReplyChannel
     None,
     Email,
     Telegram,
+
+    // D52-X28 (DEC-425): the signed-in person's answer comes into their conversation «Підтримка FlowOS»; the text they sent is its first message. Appended; persisted as a string, so no migration.
+    Conversation,
 }
