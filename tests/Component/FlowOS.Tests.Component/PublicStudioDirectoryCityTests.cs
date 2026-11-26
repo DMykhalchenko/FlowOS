@@ -80,6 +80,24 @@ public sealed class PublicStudioDirectoryCityTests
         Assert.Equal(["Київ", "Львів", "Невідоме село"], localities);
     }
 
+    // #11449 (L1) — the city filter is read in the alphabet of the person: «Ірпінь» comes after «Алчевськ», not before it as its code point would put it (І is U+0406, А is U+0410).
+    [Fact]
+    public async Task TheCities_AreOrderedByTheUkrainianAlphabet_NotByCodePoint()
+    {
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("uk");
+        try
+        {
+            var localities = await Client([Studio("A", "Ірпінь"), Studio("B", "Алчевськ"), Studio("C", "Єнакієве")]).GetListableLocalitiesAsync(CancellationToken.None);
+
+            Assert.Equal(["Алчевськ", "Єнакієве", "Ірпінь"], localities);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = before;
+        }
+    }
+
     [Fact]
     public async Task ChoosingTheCity_ListsTheSpacesOfEverySpelling()
     {
