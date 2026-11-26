@@ -563,7 +563,7 @@
     {
         FeedbackReplyChannel.Telegram => "Telegram",
         // D52-X28: the signed-in sender's answer goes into their thread «Підтримка FlowOS» (the operator side of that is #11550 layer 4); it is not an e-mail.
-        FeedbackReplyChannel.Conversation => "Підтримка FlowOS",
+        FeedbackReplyChannel.Conversation => Localizer["FeedbackQueue.ChannelConversation"],
         _ => "e-mail",
     };
 

@@ -3988,6 +3988,9 @@
   <data name="FeedbackQueue.ReplyDone" xml:space="preserve">
     <value>Відповідь надіслано.</value>
   </data>
+  <data name="FeedbackQueue.ChannelConversation" xml:space="preserve">
+    <value>Підтримка FlowOS</value>
+  </data>
   <data name="FeedbackQueue.ReplyNone" xml:space="preserve">
     <value>Людина попросила не відповідати.</value>
   </data>
