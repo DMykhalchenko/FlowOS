@@ -68,6 +68,24 @@ jobs:
         shell: pwsh
         run: dotnet build tests/UI/FlowOS.UI.E2E.Tests -c Release --nologo -v minimal
 
+      # Step 7 of docs/process/ci-cd-restructure-design.md (owner 2026-11-26: «давай кеш»). Measured on run 45702541073: 48 s for this
+      # pair of steps, 29 s of them the system libraries (apt, root — not cached) and 19 s the browser downloads. The downloads are
+      # cached under the Playwright version, so a version bump downloads once; `install` below finds them present and fetches nothing.
+      - name: Playwright version
+        id: playwright
+        shell: bash
+        # An empty version would key every run to one cache and hide a version bump: fail here instead.
+        run: |
+          version="$(grep -oP 'Include="Microsoft.Playwright" Version="\K[^"]+' Directory.Packages.props)"
+          test -n "$version" || { echo "::error::no Microsoft.Playwright version in Directory.Packages.props"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-webkit
+
       - name: Install Playwright browsers
         # The system libraries need root; the browser binaries do not and must land in the runner user's cache.
         # Both engines PlaywrightFixture launches: Chromium for Desktop/DesktopWide, WebKit for IPhone11/IPhone15/IPad.
