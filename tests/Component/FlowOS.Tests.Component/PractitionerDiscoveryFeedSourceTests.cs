@@ -207,6 +207,67 @@ public sealed class PractitionerDiscoveryFeedSourceTests
         Assert.Equal(row.StandingLabel, ((IEventFeedItem)row).StatusSuffix);
     }
 
+    // #11449 — «Де веде» on a teacher's sheet: the roster rows come back in no order, so the studios read by name (the tenant id last).
+    [Fact]
+    public async Task GetAsync_WhereTheyTeach_ReadsByStudioName_WhateverOrderTheRosterCameIn()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var teacher = PractitionerProfile.Create(actorId, "Демо Викладач");
+        teacher.AddDiscipline(new PractitionerDiscipline("Hatha", "Yoga", DisciplineElement.Fire));
+        teacher.Activate();
+
+        var studios = new[] { "Ґама", "Бета", "альфа" }.Select(name => (Id: TenantId.New(), Name: name)).ToList();
+        var roster = studios.Select(s =>
+        {
+            var instructor = StudioInstructor.Create(s.Id, "Демо Викладач");
+            instructor.LinkActor(actorId);
+            return instructor;
+        }).ToList();
+
+        var profileRepo = Substitute.For<IPractitionerProfileRepository>();
+        profileRepo.GetByDisciplineAsync("Hatha", 0, 20, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PractitionerProfile>)[teacher]);
+        profileRepo.GetByActorIdsAsync(Arg.Any<IReadOnlyList<PlatformActorId>>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PractitionerProfile>)[]);
+        var slotRepo = Substitute.For<IScheduleSlotRepository>();
+        slotRepo.GetAllBookingOpenByDateRangeAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<ScheduleSlot>)[]);
+        var instructorRepo = Substitute.For<IStudioInstructorRepository>();
+        instructorRepo.GetByLinkedActorIdsAsync(Arg.Any<IReadOnlyList<PlatformActorId>>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<StudioInstructor>)roster);
+        var tenantRepo = Substitute.For<ITenantRepository>();
+        foreach (var s in studios)
+            tenantRepo.FindAsync(s.Id, Arg.Any<CancellationToken>()).Returns(Tenant.Create(s.Id, s.Name, $"slug-{Guid.NewGuid():N}"));
+        var bookingRepo = Substitute.For<IBookingRepository>();
+        var taxonomyReader = Substitute.For<IDisciplineTaxonomyReader>();
+        taxonomyReader.GetAll().Returns((IReadOnlyList<DisciplineTaxonomyEntry>)[]);
+        var occurrenceRepo = Substitute.For<IActOccurrenceRepository>();
+        occurrenceRepo.CountConductedBySubjectsAsync(Arg.Any<IReadOnlyCollection<TrustSubjectRef>>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyDictionary<TrustSubjectRef, int>)new Dictionary<TrustSubjectRef, int>());
+        var avatarClient = Substitute.For<IPersonAvatarClient>();
+        avatarClient.GetManyAsync(Arg.Any<IReadOnlyCollection<PlatformActorId>>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyDictionary<Guid, string>)new Dictionary<Guid, string>());
+
+        var services = new ServiceCollection();
+        services.AddScoped(_ => profileRepo);
+        services.AddScoped(_ => slotRepo);
+        services.AddScoped(_ => instructorRepo);
+        services.AddScoped(_ => tenantRepo);
+        services.AddScoped(_ => bookingRepo);
+        services.AddScoped(_ => taxonomyReader);
+        services.AddScoped(_ => occurrenceRepo);
+        services.AddScoped(_ => Substitute.For<IStudioCollaborationRepository>());
+        services.AddScoped<GetPractitionersByDisciplineHandler>();
+        services.AddScoped<GetPractitionersByActorIdsHandler>();
+        services.AddScoped<FlowOS.Modules.Practitioner.Application.Hiding.IPractitionerHiddenActors, AllVisiblePractitionerHiddenActors>();
+        services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.Hiding.ISchedulingHiddenActors, AllVisibleSchedulingHiddenActors>();
+        services.AddScoped<GetConductedClassCountsQueryHandler>();
+        using var provider = services.BuildServiceProvider();
+
+        var rows = await new PractitionerDiscoveryFeedSource(Localizer(), avatarClient, provider.GetRequiredService<IServiceScopeFactory>())
+            .GetAsync(["Hatha"], From, To, CancellationToken.None);
+
+        var row = Assert.Single(rows);
+        Assert.Equal(["альфа", "Бета", "Ґама"], row.Studios.Select(s => s.Name));
+    }
+
     // The student's Discover never passes a studioTenantId — #6420's row status marker (and the extra
     // guard fields it depends on) must stay absent there, exactly as CollaborationStatus already does.
     [Fact]

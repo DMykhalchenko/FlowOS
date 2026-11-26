@@ -17,6 +17,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using FlowOS.Web.People;
 
 namespace FlowOS.Web.CRM;
 
@@ -396,7 +397,10 @@ public sealed class CrmAdminClient : ICrmAdminClient
             var tenant = await tenants.FindAsync(c.TenantId, cancellationToken).ConfigureAwait(false);
             result.Add((c.TenantId, c.Id.Value, tenant?.Name ?? string.Empty));
         }
-        return result;
+
+        // #11449 — by the space's name, then the ids: the repository returns them in no order, and the first row decides whose
+        // notification preferences the settings body loads. A space with no name last.
+        return [.. result.ByName(r => r.Item3, r => r.Item1.Value, r => r.Item2)];
     }
 
     public async Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)

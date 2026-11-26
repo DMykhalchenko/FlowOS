@@ -13,6 +13,7 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Admin;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using FlowOS.Web.People;
 
 namespace FlowOS.Web.Practitioner;
 
@@ -88,12 +89,15 @@ public sealed class CollaborationClient : ICollaborationClient
             tenantInfo[tenantId] = (tenant?.Name ?? string.Empty, tenant?.Slug ?? string.Empty, tenant?.LogoRef, disciplines);
         }
 
+        // #11449 — by the studio's name, the way the page and the public profile read them. The repository returns them in no order, and
+        // «Де викладаю» keeps the first 20 of this list, so which twenty studios a person sees was the database's choice.
         return collaborations
             .Select(c =>
             {
                 var (name, slug, logoRef, disciplines) = tenantInfo.GetValueOrDefault(c.TenantId);
                 return c with { TenantName = name, TenantSlug = slug, TenantLogoRef = logoRef, TenantDisciplines = disciplines };
             })
+            .ByName(c => c.TenantName, c => c.TenantId, c => c.Id)
             .ToList();
     }
 

@@ -54,6 +54,30 @@ public sealed class CollaborationClientTests
         Assert.Equal(2, tenants.LookupCount); // one per distinct tenant, not one per collaboration
     }
 
+    // #11449 — the repository returns the collaborations in no order, and «Де викладаю» keeps the first 20 of this list, so the order is by
+    // the studio's name (a studio with no name last), and two rows of one studio keep one order.
+    [Fact]
+    public async Task GetOwnCollaborationsAsync_ReadsByStudioName_WhateverOrderTheStoreReturnsThem_ANamelessStudioLast()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantC = TenantId.New();
+        var tenantA = TenantId.New();
+        var tenantB = TenantId.New();
+        var nameless = TenantId.New();
+        var repository = new FakeStudioCollaborationRepository();
+        foreach (var tenant in new[] { tenantC, nameless, tenantA, tenantB })
+            await repository.AddAsync(StudioCollaboration.Invite(tenant, actorId, new PractitionerProfileId(Guid.NewGuid()), CollaborationParty.Practitioner(actorId)), CancellationToken.None);
+
+        var tenants = new FakeTenantRepository();
+        tenants.Seed(tenantA, "Альфа");
+        tenants.Seed(tenantB, "Бета");
+        tenants.Seed(tenantC, "Ґама");
+
+        var result = await BuildClient(repository, tenants).GetOwnCollaborationsAsync(actorId, CancellationToken.None);
+
+        Assert.Equal(["Альфа", "Бета", "Ґама", string.Empty], result.Select(c => c.TenantName));
+    }
+
     [Fact]
     public async Task GetOwnCollaborationsAsync_NoCollaborations_SkipsTenantLookupsEntirely()
     {
