@@ -64,10 +64,16 @@
                     var index = i;
                     var time = rows[i];
                     var isSel = time == Value;
-                    <li id="@RowId(index)" class="ftf-pop-opt @(isSel ? "ftf-pop-opt--sel" : "") @(_cursor == index ? "ftf-pop-opt--cur" : "")"
-                        role="option" aria-selected="@(isSel ? "true" : "false")"
+                    var state = StateOf(time);
+                    <li id="@RowId(index)" class="ftf-pop-opt @(isSel ? "ftf-pop-opt--sel" : "") @(_cursor == index ? "ftf-pop-opt--cur" : "") @StateClass("ftf-pop-opt", state)"
+                        role="option" aria-selected="@(isSel ? "true" : "false")" aria-disabled="@(state == TimeChipState.Busy ? "true" : null)"
+                        title="@ReasonOf(time, state)"
                         @onclick="() => PickInPopoverAsync(time)">
                         <span>@time</span>
+                        @if (state != TimeChipState.Free)
+                        {
+                            <span class="ftf-pop-why">@WhyText(state)</span>
+                        }
                         @if (isSel)
                         {
                             <FlowIcon Name="check" Size="16" />
@@ -105,14 +111,26 @@
                     var index = i;
                     var time = chips[i];
                     var isSel = time == _draft;
+                    var state = StateOf(time);
                     <button type="button" id="@ChipId(index)"
-                            class="ftf-chip @(isSel ? "ftf-chip--sel" : "")"
+                            class="ftf-chip @(isSel ? "ftf-chip--sel" : "") @StateClass("ftf-chip", state)"
                             aria-pressed="@(isSel ? "true" : "false")"
+                            disabled="@(state == TimeChipState.Busy)"
+                            title="@ReasonOf(time, state)"
                             tabindex="@(index == ChipTabStop(chips) ? 0 : -1)"
                             @onclick="() => PickChip(time)"
                             @onkeydown="e => OnChipKey(e, index, chips.Count)">@time</button>
                 }
             </div>
+
+            @if (HasBusy)
+            {
+                <p class="ftf-legend">@Shared["TimeField.Legend"]</p>
+            }
+            @if (CrossNote is { } crossNote)
+            {
+                <p class="ftf-note" role="status">@crossNote</p>
+            }
 
             <div class="ftf-other">
                 @if (!_typing)
@@ -157,6 +175,13 @@
 
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public string? Class { get; set; }
+
+    /// <summary>What is taken on the day this time is for (D47-P3, #10828 layer 3d-3): a taken chip is struck through and cannot be picked, and a typed time inside it is refused with the stretch named.
+    /// Only a caller that knows what the time is for passes it (the class of a hall on a day); without it every chip is free and the field is what it was.</summary>
+    [Parameter] public IReadOnlyList<TimeBusySpan>? Busy { get; set; }
+
+    /// <summary>How long the thing that starts at this time lasts. With <see cref="Busy"/> it tones a chip from which that length would run into the next taken stretch; 0 (the default) counts only the moment.</summary>
+    [Parameter] public int DurationMinutes { get; set; }
 
     private readonly string _uid = Guid.NewGuid().ToString("N");
     private readonly string _listId = $"ftf-ls-{Guid.NewGuid():N}";
@@ -210,9 +235,70 @@
         _ => Shared["TimeField.Evening"],
     };
 
-    private string ProblemText => _problem == TimeEntryProblem.OffStep
-        ? string.Format(Shared["TimeField.Err.OffStep"], MinuteStep)
-        : Shared["TimeField.Err.NotATime"];
+    private TimeBusySpan? _problemSpan;
+
+    private string ProblemText => _problem switch
+    {
+        TimeEntryProblem.OffStep => string.Format(Shared["TimeField.Err.OffStep"], MinuteStep),
+        TimeEntryProblem.Busy when _problemSpan is { } span =>
+            string.Format(Shared["TimeField.Err.Busy"], Clock(span.FromMinutes), Clock(span.ToMinutes)) + (span.Reason is { Length: > 0 } why ? $" · {why}" : string.Empty),
+        _ => Shared["TimeField.Err.NotATime"],
+    };
+
+    private bool HasBusy => Busy is { Count: > 0 };
+
+    private TimeChipState StateOf(string time) => FlowTimeEntry.StateOf(time, DurationMinutes, Busy);
+
+    private static string StateClass(string prefix, TimeChipState state) => state switch
+    {
+        TimeChipState.Busy => $"{prefix}--busy",
+        TimeChipState.Crossing => $"{prefix}--cross",
+        _ => string.Empty,
+    };
+
+    private string WhyText(TimeChipState state) => state == TimeChipState.Busy ? Shared["TimeField.RowBusy"] : Shared["TimeField.RowCrosses"];
+
+    // The name of what holds a taken chip, for the title of the chip; a toned chip names the stretch it would run into.
+    private string? ReasonOf(string time, TimeChipState state) => state switch
+    {
+        TimeChipState.Busy => FlowTimeEntry.SpanAt(time, Busy)?.Reason,
+        TimeChipState.Crossing => FlowTimeEntry.SpanCrossed(time, DurationMinutes, Busy)?.Reason,
+        _ => null,
+    };
+
+    // «Перетнеться з …» under the chips when the chosen chip is a toned one: the person is told, and may still choose it.
+    private string? CrossNote
+    {
+        get
+        {
+            if (_draft is null || StateOf(_draft) != TimeChipState.Crossing || FlowTimeEntry.SpanCrossed(_draft, DurationMinutes, Busy) is not { } span)
+                return null;
+
+            return string.Format(Shared["TimeField.Crosses"], Clock(span.FromMinutes)) + (span.Reason is { Length: > 0 } why ? $" · {why}" : string.Empty);
+        }
+    }
+
+    private static string Clock(int minutes) => minutes >= 24 * 60 ? "24:00" : FlowTimeEntry.Format(minutes / 60, minutes % 60);
+
+    // What is typed is accepted only if it is a time of this field's step and does not fall in a taken stretch; otherwise the reason is kept for the line under the field.
+    private bool TryAccept(string typed, out string time)
+    {
+        _problemSpan = null;
+        if (!FlowTimeEntry.TryParse(typed, MinuteStep, out time, out var problem))
+        {
+            _problem = problem;
+            return false;
+        }
+
+        if (FlowTimeEntry.SpanAt(time, Busy) is { } span)
+        {
+            _problem = TimeEntryProblem.Busy;
+            _problemSpan = span;
+            return false;
+        }
+
+        return true;
+    }
 
     protected override void OnParametersSet()
     {
@@ -281,16 +367,24 @@
 
     private void PickChip(string time)
     {
+        // A taken chip is disabled in the markup; this is the second line, for a press that reaches it anyway.
+        if (StateOf(time) == TimeChipState.Busy) return;
+
         _draft = time;
         _typing = false;
         _typed = string.Empty;
         _problem = TimeEntryProblem.None;
+        _problemSpan = null;
     }
 
+    // The chosen chip, else the first one that can be pressed: a taken chip cannot hold the focus.
     private int ChipTabStop(IReadOnlyList<string> chips)
     {
         var at = _draft is null ? -1 : chips.ToList().IndexOf(_draft);
-        return at < 0 ? 0 : at;
+        if (at >= 0) return at;
+
+        var free = chips.ToList().FindIndex(c => StateOf(c) != TimeChipState.Busy);
+        return free < 0 ? 0 : free;
     }
 
     private void BeginTyping()
@@ -322,11 +416,8 @@
         var time = _draft;
         if (_typing && _typed.Trim().Length > 0)
         {
-            if (!FlowTimeEntry.TryParse(_typed, MinuteStep, out var parsed, out var problem))
-            {
-                _problem = problem;
+            if (!TryAccept(_typed, out var parsed))
                 return;
-            }
 
             time = parsed;
         }
@@ -421,17 +512,22 @@
             return;
         }
 
-        if (!FlowTimeEntry.TryParse(_typed, MinuteStep, out var parsed, out var problem))
-        {
-            _problem = problem;
+        if (!TryAccept(_typed, out var parsed))
             return;
-        }
 
         await PickInPopoverAsync(parsed);
     }
 
+    // A taken row is not an answer: the popover stays open and says which stretch holds it.
     private async Task PickInPopoverAsync(string time)
     {
+        if (FlowTimeEntry.SpanAt(time, Busy) is { } taken)
+        {
+            _problem = TimeEntryProblem.Busy;
+            _problemSpan = taken;
+            return;
+        }
+
         await ClosePopoverAsync(restoreFocus: true);
         await EmitAsync(time);
     }

@@ -60,7 +60,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         var cut = RenderTab();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-row").Count));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-row:not(.ib-row--support)").Count));
         var keys = cut.FindAll(".fsr").Select(f => f.QuerySelectorAll(".fsr-key").Select(k => k.TextContent.Trim()).ToArray()).ToArray();
         Assert.Equal(["Read"], keys[0]);
         Assert.Empty(keys[1]);
@@ -132,8 +132,8 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("3", cut.Find(".ib-count").TextContent);
-            Assert.Contains("ib-time--unread", cut.Find(".ib-time").ClassName);
+            Assert.Equal("3", cut.Find(".ib-row:not(.ib-row--support) .ib-count").TextContent);
+            Assert.Contains("ib-time--unread", cut.Find(".ib-row:not(.ib-row--support) .ib-time").ClassName);
         });
     }
 
@@ -148,7 +148,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var rows = cut.FindAll(".ib-row");
+            var rows = cut.FindAll(".ib-row:not(.ib-row--support)");
             Assert.Equal(2, rows.Count);
             Assert.Contains("ib-row--team", rows[0].ClassName);
             Assert.Equal($"/me/messages/c/{chat}", rows[0].GetAttribute("href"));
@@ -156,6 +156,78 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
             Assert.Equal("Олена К.: Завтра зал на прибиранні", rows[0].QuerySelector(".ib-last")!.TextContent);
             Assert.Equal("3", rows[0].QuerySelector(".ib-count")!.TextContent);
         });
+    }
+
+    // DEC-425 (D52-X28; boards InboxChatsSupport / DeskChatSupport): «Підтримка FlowOS» is the first row — a row of its own even before the first message, opening the empty thread.
+    [Fact]
+    public void ThePersonWithNoSupportThread_StillHasTheSupportRowFirst_OpeningTheEmptyThread_AndTheEmptyStateSitsUnderIt()
+    {
+        _client.Rows = [];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() =>
+        {
+            var support = Assert.Single(cut.FindAll("[data-testid=inbox-support-row]"));
+            Assert.Equal("/me/messages/c/new?support=1", support.GetAttribute("href"));
+            Assert.Contains("FlowOS Support", support.TextContent, StringComparison.Ordinal);
+            Assert.StartsWith("f", support.QuerySelector(".ib-avatar")!.TextContent, StringComparison.Ordinal);
+            Assert.NotEmpty(cut.FindAll(".ib-empty"));
+        });
+        Assert.True(cut.Markup.IndexOf("inbox-support-row", StringComparison.Ordinal) < cut.Markup.IndexOf("ib-empty", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AnExistingSupportThread_IsThePinnedFirstRow_WithItsLastLineAndUnread_AndNotAnOrdinaryRow()
+    {
+        var support = Row(name: null, unread: 2, last: Msg("Знайшли: оплата дійшла", author: "Данило"), kind: ConversationCounterpartKind.Platform);
+        _client.Rows = [Row("Марія Бондар", last: Msg("привіт")), support];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() =>
+        {
+            var rows = cut.FindAll(".ib-row").ToList();
+            Assert.Equal(2, rows.Count);
+            Assert.Contains("ib-row--support", rows[0].ClassName, StringComparison.Ordinal);
+            Assert.Equal($"/me/messages/c/{support.ConversationId}", rows[0].GetAttribute("href"));
+            Assert.Contains("Знайшли: оплата дійшла", rows[0].TextContent, StringComparison.Ordinal);
+            Assert.DoesNotContain("Данило:", rows[0].TextContent, StringComparison.Ordinal);
+            Assert.Equal("2", rows[0].QuerySelector(".ib-count")!.TextContent.Trim());
+            Assert.DoesNotContain("ib-row--support", rows[1].ClassName, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void ASpacesSupportThread_IsAPinnedRowToo_NamedBySpace_BesideThePersonsOwn()
+    {
+        var own = Row(name: null, last: Msg("своє"), kind: ConversationCounterpartKind.Platform);
+        var space = Row(name: null, last: Msg("простір"), space: Studio, spaceName: "Простір Дихання", kind: ConversationCounterpartKind.Platform);
+        _client.Rows = [space, own];
+
+        var cut = RenderTab();
+
+        cut.WaitForAssertion(() =>
+        {
+            var support = cut.FindAll("[data-testid=inbox-support-row]").ToList();
+            Assert.Equal(2, support.Count);
+            Assert.Equal($"/me/messages/c/{own.ConversationId}", support[0].GetAttribute("href"));
+            Assert.Contains("Простір Дихання", support[1].TextContent, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void TheSearchPill_NarrowsTheSupportRowByItsTitleLikeAnyOther()
+    {
+        _client.Rows = [Row("Марія Бондар", last: Msg("привіт"))];
+        var cut = RenderTab();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=inbox-support-row]")));
+
+        cut.Find("[data-testid=inbox-search]").Input("Марія");
+        Assert.Empty(cut.FindAll("[data-testid=inbox-support-row]"));
+
+        cut.Find("[data-testid=inbox-search]").Input("support");
+        Assert.NotEmpty(cut.FindAll("[data-testid=inbox-support-row]"));
     }
 
     [Fact]
@@ -170,7 +242,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
         {
             Assert.Equal($"/me/messages/c/new?team={Studio}", cut.Find(".ib-row--team").GetAttribute("href"));
             Assert.Empty(cut.FindAll(".ib-empty"));
-            Assert.Empty(cut.FindAll(".ib-count"));
+            Assert.Empty(cut.FindAll(".ib-row:not(.ib-row--support) .ib-count"));
         });
     }
 
@@ -196,8 +268,8 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
         {
             Assert.Contains("Ірина Мороз", cut.Markup);
             Assert.Contains("Дякую! А можна на вівторок?", cut.Markup);
-            Assert.Single(cut.FindAll(".ib-count"));
-            Assert.Equal("Unread", cut.Find(".ib-count").GetAttribute("aria-label"));
+            Assert.Single(cut.FindAll(".ib-row:not(.ib-row--support) .ib-count"));
+            Assert.Equal("Unread", cut.Find(".ib-row:not(.ib-row--support) .ib-count").GetAttribute("aria-label"));
         });
     }
 
@@ -212,7 +284,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
         {
             var photo = Assert.Single(cut.FindAll(".ib-photo"));
             Assert.Equal("/media/avatars/irina.jpg", photo.GetAttribute("src"));
-            Assert.Equal(2, cut.FindAll(".ib-avatar").Count);
+            Assert.Equal(2, cut.FindAll(".ib-row:not(.ib-row--support) .ib-avatar").Count);
         });
     }
 
@@ -223,8 +295,8 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         var cut = RenderTab();
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ib-count")));
-        Assert.Single(cut.FindAll(".ib-row"));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ib-row:not(.ib-row--support) .ib-count")));
+        Assert.Single(cut.FindAll(".ib-row:not(.ib-row--support)"));
     }
 
     [Fact]
@@ -234,7 +306,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         var cut = RenderTab();
 
-        cut.WaitForAssertion(() => Assert.Contains("You: Чекаємо на пробну!", cut.Find(".ib-last").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("You: Чекаємо на пробну!", cut.Find(".ib-row:not(.ib-row--support) .ib-last").TextContent));
     }
 
     [Fact]
@@ -244,7 +316,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         var cut = RenderTab();
 
-        cut.WaitForAssertion(() => Assert.Contains("Анна М. writes: Нагадую про оплату", cut.Find(".ib-last").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("Анна М. writes: Нагадую про оплату", cut.Find(".ib-row:not(.ib-row--support) .ib-last").TextContent));
     }
 
     [Fact]
@@ -254,7 +326,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         var cut = RenderTab();
 
-        cut.WaitForAssertion(() => Assert.Contains("Message deleted", cut.Find(".ib-last").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("Message deleted", cut.Find(".ib-row:not(.ib-row--support) .ib-last").TextContent));
     }
 
     [Fact]
@@ -267,7 +339,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("User", cut.Find(".ib-name").TextContent);
+            Assert.Contains("User", cut.Find(".ib-row:not(.ib-row--support) .ib-name").TextContent);
             Assert.DoesNotContain(row.CounterpartId.ToString(), cut.Markup);
             // The conversation id is the route of the link, which is what a link is; no id may be READABLE text.
             Assert.DoesNotMatch(@"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-", cut.Find("a.ib-row").TextContent);
@@ -283,7 +355,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var initials = cut.Find(".ib-avatar").TextContent;
+            var initials = cut.Find(".ib-row:not(.ib-row--support) .ib-avatar").TextContent;
             Assert.Equal("\U0001F33F\u041B", initials);
             Assert.DoesNotContain('\uFFFD', initials);
         });
@@ -310,8 +382,8 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         var cut = RenderTab();
 
-        cut.WaitForAssertion(() => Assert.Equal("Марія Бондар · leads in your space", cut.Find(".ib-name").TextContent));
-        Assert.NotNull(cut.Find(".ib-name").QuerySelector(".ib-context"));
+        cut.WaitForAssertion(() => Assert.Equal("Марія Бондар · leads in your space", cut.Find(".ib-row:not(.ib-row--support) .ib-name").TextContent));
+        Assert.NotNull(cut.Find(".ib-row:not(.ib-row--support) .ib-name").QuerySelector(".ib-context"));
     }
 
     // Boards InboxChats / DeskChatTeam (#9733, owner 2026-11-07): a person's avatar fill is one of five, by the conversation id.
@@ -324,8 +396,8 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         var cut = RenderTab();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-avatar").Count));
-        var avatars = cut.FindAll(".ib-avatar");
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-row:not(.ib-row--support) .ib-avatar").Count));
+        var avatars = cut.FindAll(".ib-row:not(.ib-row--support) .ib-avatar");
         Assert.Contains($"ib-avatar--tone-{ConversationAvatarTone.Of(person.ConversationId)}", avatars[0].ClassList);
         Assert.Contains("ib-avatar--space", avatars[1].ClassList);
         Assert.DoesNotContain(avatars[1].ClassList, c => c.StartsWith("ib-avatar--tone-", StringComparison.Ordinal));
@@ -349,20 +421,20 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
     {
         _client.Rows = [Row("Марія Бондар", last: Msg("a")), Row("Ірина Мороз", last: Msg("b"))];
         var cut = RenderTab();
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-row").Count));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-row:not(.ib-row--support)").Count));
 
         cut.Find("[data-testid=inbox-search]").Input("мор");
 
-        cut.WaitForAssertion(() => Assert.Equal("Ірина Мороз", Assert.Single(cut.FindAll(".ib-name")).TextContent));
+        cut.WaitForAssertion(() => Assert.Equal("Ірина Мороз", Assert.Single(cut.FindAll(".ib-row:not(.ib-row--support) .ib-name")).TextContent));
 
         cut.Find("[data-testid=inbox-search]").Input("zzz");
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ib-row")));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ib-row:not(.ib-row--support)")));
         Assert.NotNull(cut.Find(".ib-no-results"));
 
         cut.Find("[data-testid=inbox-search]").Input("");
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-row").Count));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ib-row:not(.ib-row--support)").Count));
     }
 
     [Fact]
@@ -396,7 +468,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var rows = cut.FindAll("a.ib-row");
+            var rows = cut.FindAll("a.ib-row:not(.ib-row--support)");
             Assert.Equal($"/me/messages/c/{first.ConversationId}", rows[0].GetAttribute("href"));
             Assert.Null(rows[0].GetAttribute("aria-current"));
             Assert.Equal("true", rows[1].GetAttribute("aria-current"));
@@ -417,7 +489,8 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
             Assert.Equal("A conversation will appear here when you write to someone — or someone writes to you.", cut.Find(".ib-empty-text").TextContent);
             Assert.Empty(cut.FindAll(".ib-empty li"));
             Assert.Empty(cut.FindAll("button"));
-            Assert.Empty(cut.FindAll("a"));
+            // The one link left is «Підтримка FlowOS», always the first row (DEC-425); the empty state itself offers none.
+            Assert.Empty(cut.FindAll("a:not(.ib-row--support)"));
         });
     }
 
@@ -434,7 +507,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
         _client.Rows = [Row(last: Msg("Привіт"))];
         cut.Find("button").Click();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ib-row")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ib-row:not(.ib-row--support)")));
     }
 
     [Fact]
@@ -476,7 +549,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
     {
         _client.Rows = [Row(name: "Перша", last: Msg("a"))];
         var cut = RenderTab();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ib-row")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ib-row:not(.ib-row--support)")));
 
         _client.Rows = [Row(name: "Нова", unread: 1, last: Msg("b")), .. _client.Rows];
         await _broker.PublishAsync(
@@ -484,8 +557,8 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(2, cut.FindAll(".ib-row").Count);
-            Assert.Single(cut.FindAll(".ib-count"));
+            Assert.Equal(2, cut.FindAll(".ib-row:not(.ib-row--support)").Count);
+            Assert.Single(cut.FindAll(".ib-row:not(.ib-row--support) .ib-count"));
         });
     }
 
@@ -496,7 +569,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
     {
         _client.Rows = [Row(name: "Перша", last: Msg("a"))];
         var cut = RenderTab();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ib-row")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ib-row:not(.ib-row--support)")));
 
         _client.Rows = [Row(name: "Нова", last: Msg("b")), .. _client.Rows];
         await _broker.PublishAsync(
@@ -504,7 +577,7 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
             new LiveSignal(LiveSignalKind.ConversationMessage, Guid.NewGuid()), CancellationToken.None);
         await Task.Delay(300);
 
-        Assert.Single(cut.FindAll(".ib-row"));
+        Assert.Single(cut.FindAll(".ib-row:not(.ib-row--support)"));
     }
 
     private sealed class FixedUser(ClaimsPrincipal user) : AuthenticationStateProvider
@@ -521,6 +594,9 @@ public sealed class InboxMessagesTabTests : FlowOSTestContext
             Task.FromResult(ConversationsResult<IReadOnlyList<NewChatCandidate>>.Success([]));
 
         public Task<ConversationsResult<NewConversationView>> PrepareNewWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, CancellationToken cancellationToken) =>
+            Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
+
+        public Task<ConversationsResult<NewConversationView>> PrepareNewSupportAsync(Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken) =>
             Task.FromResult(ConversationsResult<NewConversationView>.NotFound());
 
         public Task<ConversationsResult<Guid>> SendToSupportAsync(Guid actorId, Guid? actingForSpaceId, string? text, CancellationToken cancellationToken) =>

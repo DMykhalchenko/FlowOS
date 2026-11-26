@@ -171,6 +171,13 @@
         {
             @* Not hidden silently: Tenant refuses to suspend or reactivate a deactivated studio, so the row says why. *@
             <p class="sd-line">@Localizer["Studios.Final"]</p>
+            @if (_canGrantGrace)
+            {
+                @* A space the owner closed can still be written to: its owners and administrators read their Messages (DEC-425). *@
+                <div class="sd-acts">
+                    <button type="button" class="sd-act" @onclick="OpenWrite">@Localizer["Studios.Key.Write"]</button>
+                </div>
+            }
         }
         else
         {
@@ -184,6 +191,10 @@
                     <button type="button" class="sd-act sd-act-danger" @onclick="() => OpenSheet(StudioStatusAction.Suspend)">@Localizer["Studios.Key.Suspend"]</button>
                 }
                 <button type="button" class="sd-act sd-act-danger" @onclick="() => OpenSheet(StudioStatusAction.Deactivate)">@Localizer["Studios.Key.Deactivate"]</button>
+                @if (_canGrantGrace)
+                {
+                    <button type="button" class="sd-act" @onclick="OpenWrite">@Localizer["Studios.Key.Write"]</button>
+                }
                 @* DEC-320: the ONE grace of a case of non-payment, offered only when the aggregate would accept it (GraceOffered mirrors its own refusals). *@
                 @if (_canGrantGrace && detail.Subscription is { GraceOffered: true })
                 {
@@ -338,6 +349,12 @@
     }
 </section>
 
+@if (_writeOpen && _detail is not null)
+{
+    <StudioWriteSheet StudioName="@_detail.Studio.Name" SenderFirstName="@_senderFirstName" Busy="_busy" Error="@_sheetError"
+                      OnConfirm="ConfirmWriteAsync" OnCancel="CloseWrite" />
+}
+
 @if (_graceOpen && _detail is not null)
 {
     <SubscriptionActionSheet
@@ -392,6 +409,8 @@
     private string? _ownerName;
     private bool _canGrantGrace;
     private bool _graceOpen;
+    private bool _writeOpen;
+    private string? _senderFirstName;
     private OperatorContext _operatorContext = null!;
 
     protected override async Task OnInitializedAsync()
@@ -568,6 +587,66 @@
     {
         if (!_busy)
             _pending = null;
+    }
+
+    // «Написати власнику» (D34-K7, D52-X40, DEC-425): the operator's first name is read once the sheet opens, so «Від кого» says what the space will read.
+    private async Task OpenWrite()
+    {
+        _sheetError = null;
+        _result = null;
+        var name = await StudiosAdmin.GetOperatorFirstNameAsync(_operator, CancellationToken.None);
+        _senderFirstName = name.Ok ? name.Value : null;
+        _writeOpen = true;
+    }
+
+    private void CloseWrite()
+    {
+        if (!_busy)
+            _writeOpen = false;
+    }
+
+    private async Task ConfirmWriteAsync((string Reason, string Text) input)
+    {
+        if (!_writeOpen || _busy)
+            return;
+
+        _busy = true;
+        _sheetError = null;
+        try
+        {
+            if (!await Roles.IsAtLeastOperatorAsync((await (AuthenticationStateTask ?? Task.FromResult(new AuthenticationState(new ClaimsPrincipal())))).User))
+            {
+                _writeOpen = false;
+                _canGrantGrace = false;
+                return;
+            }
+
+            var result = await StudiosAdmin.WriteToOwnerAsync(StudioId, input.Text, input.Reason, _operator, CancellationToken.None);
+            if (result.Ok)
+            {
+                _writeOpen = false;
+                _result = Localizer["Studios.Done.Written"].Value;
+                return;
+            }
+
+            _sheetError = result.Error switch
+            {
+                "tenant.reason_required" => Localizer["Studios.Sheet.ReasonRequired"],
+                "conversations.message_empty" => Localizer["Studios.Write.MessageRequired"],
+                _ => Localizer["Studios.Sheet.Unknown"],
+            };
+            if (_sheetError == Localizer["Studios.Sheet.Unknown"])
+                Logger.LogWarning("Writing to the owners of studio {StudioId} failed: {Error}", StudioId, result.Error);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Writing to the owners of studio {StudioId} failed unexpectedly", StudioId);
+            _sheetError = Localizer["Studios.Sheet.Unknown"];
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 
     private void OpenGrace()

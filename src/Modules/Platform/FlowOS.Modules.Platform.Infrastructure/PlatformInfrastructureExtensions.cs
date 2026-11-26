@@ -299,6 +299,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.ListStudiosForOperatorHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioForOperatorHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioOwnerNameForOperatorHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.WriteToStudioOwnersHandler>();
 
         // #5988 — SMS issuance count for the operator operability view.
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminSmsRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminSmsRepository>();

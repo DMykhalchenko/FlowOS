@@ -1,0 +1,105 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Modules.Platform.Domain.Tenants
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* «Написати власнику · простір» (board PlatformSpacesWrite, D52-X40, DEC-425): the operator writes to the studio's owners and administrators in the space's
+   thread «Підтримка FlowOS». Who it goes to and from whom are read-only lines (the operator is shown by first name only — the space never sees a surname or a
+   contact); the REASON is required and goes to the Audit only, the MESSAGE is what the space reads. The sheet is FlowSheet's shell: a bottom sheet on a phone and
+   the right-hand panel from 1024 px (D52-D1; the board PlatformSpacesWrite draws a panel, not a window). It does not submit on Enter and the primary is never pre-focused. *@
+
+<FlowSheet CssClass="sw" LabelledBy="sw-title" OnClose="DismissAsync" OnOpened="OpenedAsync">
+    <h2 id="sw-title" class="sw-title">@Localizer["Studios.Write.Title"]</h2>
+    <p class="sw-space">@StudioName</p>
+
+    @if (Error is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@Error</p>
+    }
+
+    <p class="sw-lbl">@Localizer["Studios.Write.To"]</p>
+    <p class="sw-line">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Write.ToValue"].Value, StudioName)</p>
+    <p class="sw-hint">@Localizer["Studios.Write.ToNote"]</p>
+
+    <p class="sw-lbl">@Localizer["Studios.Write.From"]</p>
+    <p class="sw-line">@(string.IsNullOrWhiteSpace(SenderFirstName) ? Localizer["Studios.Write.Platform"].Value : string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Write.FromValue"].Value, SenderFirstName))</p>
+    <p class="sw-hint">@Localizer["Studios.Write.FromNote"]</p>
+
+    <label class="sw-lbl" for="sw-reason">@Localizer["Studios.Write.Reason"]</label>
+    <div class="sw-fld @(ReasonInvalid ? "sw-bad" : string.Empty)">
+        <input id="sw-reason" @ref="_reasonInput" @bind="_reason" @bind:event="oninput"
+               disabled="@Busy" autocomplete="off" aria-invalid="@(ReasonInvalid ? "true" : "false")"
+               aria-describedby="sw-reason-hint" class="sw-in" />
+    </div>
+    @if (ReasonInvalid)
+    {
+        <p class="sw-err">@string.Format(CultureInfo.CurrentCulture, Localizer["Studios.Sheet.ReasonTooShort"].Value, Tenant.MinReasonLength)</p>
+    }
+    <p id="sw-reason-hint" class="sw-hint">@Localizer["Studios.Write.ReasonHint"]</p>
+
+    <label class="sw-lbl" for="sw-text">@Localizer["Studios.Write.Message"]</label>
+    <div class="sw-fld">
+        <textarea id="sw-text" @bind="_text" @bind:event="oninput" disabled="@Busy" rows="5" maxlength="@MaxMessageLength"
+                  class="sw-in sw-area"></textarea>
+    </div>
+    <p class="sw-hint">@Localizer["Studios.Write.Note"]</p>
+
+    <div class="sw-keys">
+        <button type="button" class="sw-key" disabled="@Busy" @onclick="DismissAsync">@Localizer["Studios.Write.Cancel"]</button>
+        <button type="button" class="sw-key sw-primary" disabled="@(!CanSend)" @onclick="ConfirmAsync">
+            @(Busy ? Localizer["Studios.Sheet.Working"] : Localizer["Studios.Write.Send"])
+        </button>
+    </div>
+</FlowSheet>
+
+@code {
+    // The longest message the conversation accepts (MessageText.MaxTextElements, D24-Q8): the field says so rather than refusing after the audit entry is written.
+    private const int MaxMessageLength = 2000;
+
+    private ElementReference _reasonInput;
+    private string _reason = string.Empty;
+    private string _text = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string StudioName { get; set; } = string.Empty;
+
+    /// <summary>The operator's first name as the space will read it; null when their profile has none, and the platform's name stands alone.</summary>
+    [Parameter]
+    public string? SenderFirstName { get; set; }
+
+    /// <summary>A write is in flight: every field and key is disabled, and the sheet cannot be dismissed.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    /// <summary>Raised with the trimmed reason and the trimmed message.</summary>
+    [Parameter]
+    public EventCallback<(string Reason, string Text)> OnConfirm { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    // Shown only once the operator has typed something: an empty field on opening is not yet a mistake.
+    private bool ReasonInvalid => _reason.Length > 0 && !ReasonValid;
+
+    private bool ReasonValid => _reason.Trim().Length >= Tenant.MinReasonLength;
+
+    private bool CanSend => !Busy && ReasonValid && _text.Trim().Length > 0;
+
+    private async Task OpenedAsync() => await _reasonInput.FocusAsync();
+
+    private async Task ConfirmAsync()
+    {
+        if (CanSend)
+            await OnConfirm.InvokeAsync((_reason.Trim(), _text.Trim()));
+    }
+
+    // Never while a write is in flight: a dismissed sheet over a message that then goes reads as «not now».
+    private async Task DismissAsync()
+    {
+        if (!Busy)
+            await OnCancel.InvokeAsync();
+    }
+}

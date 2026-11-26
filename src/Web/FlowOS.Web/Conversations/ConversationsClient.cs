@@ -130,6 +130,11 @@ public interface IConversationsClient
     Task<ConversationsResult<Guid>> SendToSupportAsync(
         Guid actorId, Guid? actingForSpaceId, string? text, CancellationToken cancellationToken);
 
+    // DEC-425 — the pane before the first message to «Підтримка FlowOS»: the thread of this person (or of the space they act for) when it already exists, to be opened
+    // instead of a second one (D24-Q3), otherwise the space's name for the empty stream. A space the reader is not in is NotFound (INV-PRIV-003).
+    Task<ConversationsResult<NewConversationView>> PrepareNewSupportAsync(
+        Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken);
+
     // #9400 (board NewChat) — the people a reader acting for a space has a basis to write to: its teachers (an active collaboration, or they lead in it) and its
     // students (linked clients), each once, a person with no account never. `spaceIds` is only a HINT — each one is checked through ISpaceAuthority and one the
     // reader is not in is simply not asked, so a reader who is in none gets an empty list, not an error. The send asks the basis again.
@@ -475,6 +480,26 @@ public sealed class ConversationsClient : IConversationsClient
             return ConversationsResult<Guid>.NotFound();
 
         return await SendFirstAsync(actor, ConversationParty.Person(actor), counterpart, text, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ConversationsResult<NewConversationView>> PrepareNewSupportAsync(
+        Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken)
+    {
+        var actor = new PlatformActorId(actorId);
+        var as_ = ActingAs(actor, actingForSpaceId);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        if (!await MayActAsync(sp, actor, as_, cancellationToken).ConfigureAwait(false))
+            return ConversationsResult<NewConversationView>.NotFound();
+
+        var existing = await sp.GetRequiredService<IConversationRepository>()
+            .FindByPairAsync(as_, ConversationParty.Platform, cancellationToken).ConfigureAwait(false);
+        if (existing is not null)
+            return ConversationsResult<NewConversationView>.Success(new NewConversationView(existing.Id.Value, null, null));
+
+        var names = new NameBook(sp, cancellationToken);
+        return ConversationsResult<NewConversationView>.Success(new NewConversationView(
+            null, null, as_.IsSpace ? await names.SpaceAsync(new TenantId(as_.Id)).ConfigureAwait(false) : null));
     }
 
     public async Task<ConversationsResult<Guid>> SendToSupportAsync(

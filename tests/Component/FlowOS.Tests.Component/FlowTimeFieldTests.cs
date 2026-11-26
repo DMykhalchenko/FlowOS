@@ -15,7 +15,8 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
     private const string Id = "tf";
 
     private IRenderedComponent<FlowTimeField> RenderField(
-        string? value, Action<string?>? onChanged = null, int minuteStep = 1, bool disabled = false, bool wide = false)
+        string? value, Action<string?>? onChanged = null, int minuteStep = 1, bool disabled = false, bool wide = false,
+        IReadOnlyList<TimeBusySpan>? busy = null, int duration = 0)
     {
         var module = JSInterop.SetupModule($"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}");
         module.Mode = JSRuntimeMode.Loose;
@@ -25,7 +26,9 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
             p.Add(x => x.Name, Id)
              .Add(x => x.Value, value)
              .Add(x => x.MinuteStep, minuteStep)
-             .Add(x => x.Disabled, disabled);
+             .Add(x => x.Disabled, disabled)
+             .Add(x => x.Busy, busy)
+             .Add(x => x.DurationMinutes, duration);
             if (onChanged is not null) p.Add(x => x.ValueChanged, v => onChanged(v));
         });
     }
@@ -367,6 +370,179 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
         Assert.Equal("untouched", emitted);
         Assert.Equal("Enter a time like 19:00.", cut.Find(".ftf-err").TextContent.Trim());
         Assert.NotNull(cut.Find(".ftf-pop"));
+    }
+
+    // ── What is taken (D47-P3, layer 3d-3; the board TimePhone): 18:00–18:45 is held by a class of the studio. ──
+
+    private static readonly IReadOnlyList<TimeBusySpan> Taken = [new(18 * 60, 18 * 60 + 45, "Pilates для спини")];
+
+    private static string StateOfChip(AngleSharp.Dom.IElement chip) =>
+        chip.ClassList.Contains("ftf-chip--busy") ? "busy" : chip.ClassList.Contains("ftf-chip--cross") ? "cross" : "free";
+
+    [Fact]
+    public void ATakenChip_IsStruckThroughAndDisabled_AToneIsAChipThatWouldRunIntoIt_AndTheRestAreFree()
+    {
+        var cut = RenderField("19:00", busy: Taken, duration: 60);
+        cut.Find($"#{Id}").Click();
+
+        var states = TimeFieldTestHelper.Chips(cut, Id).ToDictionary(c => c.TextContent, StateOfChip);
+
+        Assert.Equal("free", states["17:00"]);
+        Assert.Equal("cross", states["17:15"]);
+        Assert.Equal("cross", states["17:45"]);
+        Assert.Equal("busy", states["18:00"]);
+        Assert.Equal("busy", states["18:30"]);
+        Assert.Equal("free", states["18:45"]);
+        Assert.Equal("free", states["19:00"]);
+        Assert.True(TimeFieldTestHelper.Chip(cut, Id, "18:15").HasAttribute("disabled"));
+        Assert.False(TimeFieldTestHelper.Chip(cut, Id, "17:15").HasAttribute("disabled"));
+        Assert.Equal("Pilates для спини", TimeFieldTestHelper.Chip(cut, Id, "18:15").GetAttribute("title"));
+    }
+
+    // Control: with nothing taken, no chip is marked and no legend is drawn — the field is what it was.
+    [Fact]
+    public void NothingTaken_NoChipIsMarked_AndThereIsNoLegend()
+    {
+        var cut = RenderField("19:00");
+        cut.Find($"#{Id}").Click();
+
+        Assert.All(TimeFieldTestHelper.Chips(cut, Id), c => Assert.Equal("free", StateOfChip(c)));
+        Assert.Empty(cut.FindAll(".ftf-legend"));
+        Assert.Empty(cut.FindAll(".ftf-note"));
+    }
+
+    [Fact]
+    public void TheLegend_IsDrawnOnlyWhenSomethingIsTaken()
+    {
+        var cut = RenderField("19:00", busy: Taken, duration: 60);
+
+        cut.Find($"#{Id}").Click();
+
+        Assert.Contains("Struck through", cut.Find(".ftf-legend").TextContent);
+    }
+
+    [Fact]
+    public void PressingATakenChip_ChangesNothing()
+    {
+        string? emitted = "untouched";
+        var cut = RenderField("19:00", v => emitted = v, busy: Taken, duration: 60);
+
+        cut.Find($"#{Id}").Click();
+        TimeFieldTestHelper.Chip(cut, Id, "18:15").Click();
+        TimeFieldTestHelper.Done(cut, Id);
+
+        Assert.Equal("untouched", emitted);
+        Assert.Equal("19:00", cut.Find($"#{Id}").TextContent.Trim());
+    }
+
+    // A toned chip is still an answer — the person is told into what it runs, and may keep it.
+    [Fact]
+    public void AToneChip_StaysPressable_AndSaysIntoWhatItRuns()
+    {
+        string? emitted = null;
+        var cut = RenderField("19:00", v => emitted = v, busy: Taken, duration: 60);
+
+        cut.Find($"#{Id}").Click();
+        TimeFieldTestHelper.Choose(cut, Id, "17:30");
+
+        Assert.Equal("Runs into the next class at 18:00 · Pilates для спини", cut.Find(".ftf-note").TextContent.Trim());
+
+        TimeFieldTestHelper.Done(cut, Id);
+
+        Assert.Equal("17:30", emitted);
+    }
+
+    [Fact]
+    public void ATypedTime_InATakenStretch_IsRefusedWithTheStretchNamed_AndEmitsNothing()
+    {
+        string? emitted = "untouched";
+        var cut = RenderField(null, v => emitted = v, minuteStep: 5, busy: Taken, duration: 60);
+
+        cut.Find($"#{Id}").Click();
+        cut.Find(".ftf-other-open").Click();
+        cut.Find(".ftf-sheet-input").Input("1815");
+        TimeFieldTestHelper.Done(cut, Id);
+
+        Assert.Equal("untouched", emitted);
+        Assert.Equal("The hall is taken at this time (18:00–18:45). · Pilates для спини", cut.Find(".ftf-err").TextContent.Trim());
+        Assert.NotNull(cut.Find(".ftf-done"));
+    }
+
+    // The end of a stretch is free: a class may begin when the last one ends.
+    [Fact]
+    public void ATypedTime_AtTheEndOfAStretch_IsAccepted()
+    {
+        string? emitted = null;
+        var cut = RenderField(null, v => emitted = v, minuteStep: 5, busy: Taken, duration: 45);
+
+        cut.Find($"#{Id}").Click();
+        cut.Find(".ftf-other-open").Click();
+        cut.Find(".ftf-sheet-input").Input("1845");
+        TimeFieldTestHelper.Done(cut, Id);
+
+        Assert.Equal("18:45", emitted);
+    }
+
+    // The single tab stop must be a chip that can be pressed: a taken first chip cannot hold the focus.
+    [Fact]
+    public void WhenTheFirstChipsAreTaken_TheTabStopIsTheFirstFreeOne()
+    {
+        var cut = RenderField(null, busy: [new TimeBusySpan(0, 60)]);
+
+        cut.Find($"#{Id}").Click();
+
+        var stop = Assert.Single(TimeFieldTestHelper.Chips(cut, Id), c => c.GetAttribute("tabindex") == "0");
+        Assert.Equal("01:00", stop.TextContent);
+    }
+
+    [Fact]
+    public void Wide_ATakenRowIsStruckThroughWithItsWord_AToneRowSaysOverlap()
+    {
+        var cut = RenderField("19:00", wide: true, busy: Taken, duration: 60);
+
+        cut.Find($"#{Id}").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftf-pop-opt")));
+
+        var taken = cut.FindAll(".ftf-pop-opt").Single(o => o.TextContent.Trim().StartsWith("18:15", StringComparison.Ordinal));
+        Assert.Contains("ftf-pop-opt--busy", taken.ClassList);
+        Assert.Equal("true", taken.GetAttribute("aria-disabled"));
+        Assert.Contains("taken", taken.TextContent);
+        var toned = cut.FindAll(".ftf-pop-opt").Single(o => o.TextContent.Trim().StartsWith("17:30", StringComparison.Ordinal));
+        Assert.Contains("ftf-pop-opt--cross", toned.ClassList);
+        Assert.Contains("overlap", toned.TextContent);
+        var free = cut.FindAll(".ftf-pop-opt").Single(o => o.TextContent.Trim().StartsWith("19:30", StringComparison.Ordinal));
+        Assert.DoesNotContain("ftf-pop-opt--busy", free.ClassList);
+        Assert.DoesNotContain("ftf-pop-opt--cross", free.ClassList);
+    }
+
+    [Fact]
+    public void Wide_PressingATakenRow_KeepsThePopoverOpen_WithTheReason_AndEmitsNothing()
+    {
+        string? emitted = "untouched";
+        var cut = RenderField("19:00", v => emitted = v, wide: true, busy: Taken, duration: 60);
+
+        cut.Find($"#{Id}").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftf-pop-opt")));
+        cut.FindAll(".ftf-pop-opt").Single(o => o.TextContent.Trim().StartsWith("18:15", StringComparison.Ordinal)).Click();
+
+        Assert.Equal("untouched", emitted);
+        Assert.NotNull(cut.Find(".ftf-pop"));
+        Assert.Equal("The hall is taken at this time (18:00–18:45). · Pilates для спини", cut.Find(".ftf-err").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Wide_ATypedTimeInATakenStretch_IsRefusedOnEnter()
+    {
+        string? emitted = "untouched";
+        var cut = RenderField(null, v => emitted = v, minuteStep: 5, wide: true, busy: Taken, duration: 60);
+
+        cut.Find($"#{Id}").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftf-pop-opt")));
+        cut.Find(".ftf-pop-input").Input("1815");
+        cut.Find(".ftf-pop-input").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+
+        Assert.Equal("untouched", emitted);
+        Assert.Contains("18:00–18:45", cut.Find(".ftf-err").TextContent);
     }
 
     [Fact]

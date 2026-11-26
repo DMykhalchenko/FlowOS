@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Web.Leasing;
+
+// A singleton that opens a fresh DI scope per operation (ADR-0014, WebClientScopeIsolationGuardTests): a circuit shares one DbContext, and a picker that asks for a day while its parent loads would
+// race it.
+public sealed class HallBusyClient : IHallBusyClient
+{
+    private readonly IServiceScopeFactory _scopes;
+
+    public HallBusyClient(IServiceScopeFactory scopes) => _scopes = scopes;
+
+    public async Task<IReadOnlyList<HallBusySpan>> ForDayAsync(TenantId tenant, Guid hallId, DateOnly date, Guid? excludeSlotId, CancellationToken cancellationToken)
+    {
+        using var scope = _scopes.CreateScope();
+        var services = scope.ServiceProvider;
+
+        var studio = await services.GetRequiredService<ITenantRepository>().FindAsync(tenant, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("schedule.hall_not_found");
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(studio.TimeZoneId);
+
+        var days = await services.GetRequiredService<GetHallBusyIntervalsHandler>()
+            .HandleAsync(new GetHallBusyIntervalsQuery(tenant, new HallId(hallId), date, 1, studio.TimeZoneId, excludeSlotId), cancellationToken)
+            .ConfigureAwait(false);
+
+        return
+        [
+            .. days[0].Intervals.Select(i => new HallBusySpan(
+                TimeZoneInfo.ConvertTime(i.StartUtc, zone).DateTime, TimeZoneInfo.ConvertTime(i.EndUtc, zone).DateTime, i.Kind, i.Title)),
+        ];
+    }
+}

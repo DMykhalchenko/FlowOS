@@ -2123,6 +2123,24 @@ Submitted: {SubmittedAt}</value>
   <data name="MeFeedback.HandOverHint" xml:space="preserve">
     <value>the space gets the text and the error number, not your contact</value>
   </data>
+  <data name="MeFeedback.ReplyInConversation" xml:space="preserve">
+    <value>The answer will come into the conversation</value>
+  </data>
+  <data name="MeFeedback.ReplyInConversationName" xml:space="preserve">
+    <value>«FlowOS Support»</value>
+  </data>
+  <data name="MeFeedback.ReplyInConversationWhere" xml:space="preserve">
+    <value>in your «Messages» — you can clarify there too.</value>
+  </data>
+  <data name="MeFeedback.NoteChat" xml:space="preserve">
+    <value>We send the technical error number (TraceId) with the report so we can find what happened. FlowOS does not open your bookings or payments.</value>
+  </data>
+  <data name="MeFeedback.DoneBodyConversation" xml:space="preserve">
+    <value>We will answer in the «FlowOS Support» conversation in your «Messages» during working hours.</value>
+  </data>
+  <data name="MeFeedback.ThreadScreen" xml:space="preserve">
+    <value>Screen: {0}</value>
+  </data>
   <data name="MeFeedback.Note" xml:space="preserve">
     <value>“No need” is only for signed-in people; without signing in an e-mail is required. With the feedback we send a technical error number (TraceId) so we can find what happened. FlowOS does not open your bookings or payments.</value>
   </data>
@@ -2293,6 +2311,21 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="TimeField.Err.OffStep" xml:space="preserve">
     <value>Pick a time in steps of {0} minutes.</value>
+  </data>
+  <data name="TimeField.Err.Busy" xml:space="preserve">
+    <value>The hall is taken at this time ({0}–{1}).</value>
+  </data>
+  <data name="TimeField.Legend" xml:space="preserve">
+    <value>Struck through — the hall is taken. Toned — with the chosen length the class will run into the next one.</value>
+  </data>
+  <data name="TimeField.Crosses" xml:space="preserve">
+    <value>Runs into the next class at {0}</value>
+  </data>
+  <data name="TimeField.RowBusy" xml:space="preserve">
+    <value>taken</value>
+  </data>
+  <data name="TimeField.RowCrosses" xml:space="preserve">
+    <value>overlap</value>
   </data>
   <data name="WhatsNew.PageTitle" xml:space="preserve">
     <value>What's new</value>
@@ -2548,6 +2581,18 @@ Submitted: {SubmittedAt}</value>
   </data>
   <data name="Inbox.Row.Redacted" xml:space="preserve">
     <value>Message deleted</value>
+  </data>
+  <data name="Support.Title" xml:space="preserve">
+    <value>FlowOS Support</value>
+  </data>
+  <data name="Support.Hours" xml:space="preserve">
+    <value>we reply on working days, 10:00–19:00</value>
+  </data>
+  <data name="Support.SpaceSeen" xml:space="preserve">
+    <value>{0} · seen by the owner and administrators</value>
+  </data>
+  <data name="Support.EmptyText" xml:space="preserve">
+    <value>Write what happened — FlowOS Support will answer here.</value>
   </data>
   <data name="Inbox.Row.UnknownName" xml:space="preserve">
     <value>User</value>

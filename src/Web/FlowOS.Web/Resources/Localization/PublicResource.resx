@@ -8256,6 +8256,18 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Help.No" xml:space="preserve">
     <value>No</value>
   </data>
+  <data name="Help.AskSupport" xml:space="preserve">
+    <value>Didn't find the answer? Write to us — we will answer in the «FlowOS Support» conversation.</value>
+  </data>
+  <data name="Help.AskSupportPublic" xml:space="preserve">
+    <value>Didn't find the answer? Write to us.</value>
+  </data>
+  <data name="Help.AskWrite" xml:space="preserve">
+    <value>Write ›</value>
+  </data>
+  <data name="Help.AskScreen" xml:space="preserve">
+    <value>Help: {0}</value>
+  </data>
   <data name="Help.Thanks" xml:space="preserve">
     <value>Thank you for your answer.</value>
   </data>

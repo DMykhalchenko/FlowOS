@@ -16,7 +16,7 @@
    (a phone). It was the «Повідомлення» tab of «Вхідні». Boards: InboxMsgs (phone), DeskInbox (1440), TabletInbox (834). Spec: docs/ui/pages/me/messages/spec.md. *@
 <PageTitle>@Localizer["Messages.PageTitle"] — FlowOS</PageTitle>
 
-<div class="ms-shell flow-list-page @(!IsPicker && !IsIdle ? "flow-list-page--wide" : "") @(ConversationId is not null || With is not null || WithSpace is not null || Team is not null ? "ms-shell--convo" : "") @(IsPicker ? "ms-shell--convo ms-shell--pick" : "") @(IsIdle ? "ms-shell--convo ms-shell--idle" : "")">
+<div class="ms-shell flow-list-page @(!IsPicker && !IsIdle ? "flow-list-page--wide" : "") @(ConversationId is not null || With is not null || WithSpace is not null || Team is not null || Support ? "ms-shell--convo" : "") @(IsPicker ? "ms-shell--convo ms-shell--pick" : "") @(IsIdle ? "ms-shell--convo ms-shell--idle" : "")">
     <div class="ms-split">
         <div class="ms-master">
             @if (IsPicker)
@@ -82,6 +82,13 @@
                 <TeamChatPane NewSpace="team" OnRead="RefreshListAsync" />
             </div>
         }
+        else if (Support)
+        {
+            @* «Підтримка FlowOS» before its first message (DEC-425): the thread of this person, or of the space `as` they act for, has no id yet; the first message opens it. *@
+            <div class="ms-detail">
+                <InboxConversation NewSupport="true" NewAs="As" OnRead="RefreshListAsync" />
+            </div>
+        }
         else if (WithSpace is { } withSpace)
         {
             @* A teacher writing to a space they collaborate with (#9400 layer 9): as themselves, to a space. *@
@@ -106,6 +113,12 @@
     // The third route, `/me/messages/c/new?with=&as=`: who is written to, and the space written for (null: as themselves).
     [SupplyParameterFromQuery(Name = "with")] private Guid? With { get; set; }
     [SupplyParameterFromQuery(Name = "as")] private Guid? As { get; set; }
+
+    // The sixth form: `/me/messages/c/new?support=1[&as={spaceId}]` — the thread «Підтримка FlowOS» of this person (or of the space they act for) before its first message.
+    // A string, not a bool: Blazor parses a bool query value as «true»/«false» only, and `support=1` (the address the list's row links to) made the page throw (found live, #11550).
+    [SupplyParameterFromQuery(Name = "support")] private string? SupportQuery { get; set; }
+
+    private bool Support => SupportQuery is "1" or "true";
 
     // The fifth form: `/me/messages/c/new?space={spaceId}` — the reader writes, as themselves, to a space they collaborate with.
     [SupplyParameterFromQuery(Name = "space")] private Guid? WithSpace { get; set; }
@@ -143,10 +156,10 @@
             DockActions.Clear(this);
     }
 
-    private bool IsIdle => !IsPicker && ConversationId is null && With is null && WithSpace is null && Team is null;
+    private bool IsIdle => !IsPicker && ConversationId is null && With is null && WithSpace is null && Team is null && !Support;
 
     private bool IsPicker =>
-        ConversationId is null && With is null && WithSpace is null && Team is null
+        ConversationId is null && With is null && WithSpace is null && Team is null && !Support
         && string.Equals(Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].TrimEnd('/'), "me/messages/c/new", StringComparison.OrdinalIgnoreCase);
 
     protected override async Task OnParametersSetAsync()

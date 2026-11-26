@@ -100,6 +100,32 @@ internal static class FlowTimeEntry
         }).ToList();
     }
 
+    // The chip of a time of day against what is taken that day. Busy: the moment itself lies in a stretch (the start inclusive, the end not — a class may begin when the last one ends).
+    // Crossing: the moment is free but a class of durationMinutes would run into a stretch that starts after it. Without a duration the length is one minute, so only the
+    // moment itself counts.
+    public static TimeChipState StateOf(string time, int durationMinutes, IReadOnlyList<TimeBusySpan>? busy)
+        => busy is null or { Count: 0 } ? TimeChipState.Free
+            : SpanAt(time, busy) is not null ? TimeChipState.Busy
+            : SpanCrossed(time, durationMinutes, busy) is not null ? TimeChipState.Crossing
+            : TimeChipState.Free;
+
+    public static TimeBusySpan? SpanAt(string time, IReadOnlyList<TimeBusySpan>? busy)
+    {
+        var minutes = MinutesOf(time);
+        return busy?.FirstOrDefault(s => s.FromMinutes <= minutes && minutes < s.ToMinutes);
+    }
+
+    // The first stretch that begins after the moment and before a class of this length would end.
+    public static TimeBusySpan? SpanCrossed(string time, int durationMinutes, IReadOnlyList<TimeBusySpan>? busy)
+    {
+        var minutes = MinutesOf(time);
+        var end = minutes + Math.Max(1, durationMinutes);
+        return busy?.Where(s => s.FromMinutes > minutes && s.FromMinutes < end).OrderBy(s => s.FromMinutes).FirstOrDefault();
+    }
+
+    public static int MinutesOf(string time)
+        => int.Parse(time.AsSpan(0, 2), CultureInfo.InvariantCulture) * 60 + int.Parse(time.AsSpan(3, 2), CultureInfo.InvariantCulture);
+
     public static string Format(int hour, int minute)
         => string.Create(CultureInfo.InvariantCulture, $"{hour:00}:{minute:00}");
 

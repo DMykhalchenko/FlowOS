@@ -3988,6 +3988,9 @@
   <data name="FeedbackQueue.ReplyDone" xml:space="preserve">
     <value>Відповідь надіслано.</value>
   </data>
+  <data name="FeedbackQueue.ChannelConversation" xml:space="preserve">
+    <value>Підтримка FlowOS</value>
+  </data>
   <data name="FeedbackQueue.ReplyNone" xml:space="preserve">
     <value>Людина попросила не відповідати.</value>
   </data>
@@ -6340,6 +6343,9 @@
   <data name="Audit.Action.platform.studios.search" xml:space="preserve">
     <value>Пошук простору</value>
   </data>
+  <data name="Audit.Action.platform.studios.write_to_owner" xml:space="preserve">
+    <value>Написав(ла) власнику простору</value>
+  </data>
   <data name="Audit.Action.platform.studios.open" xml:space="preserve">
     <value>Відкрито простір</value>
   </data>
@@ -6519,6 +6525,57 @@
   </data>
   <data name="Studios.Done.Grace" xml:space="preserve">
     <value>Відстрочку надано.</value>
+  </data>
+  <data name="Studios.Key.Write" xml:space="preserve">
+    <value>Написати власнику</value>
+  </data>
+  <data name="Studios.Write.Title" xml:space="preserve">
+    <value>Написати власнику · простір</value>
+  </data>
+  <data name="Studios.Write.To" xml:space="preserve">
+    <value>Кому</value>
+  </data>
+  <data name="Studios.Write.ToValue" xml:space="preserve">
+    <value>{0} · власник і адміністратори</value>
+  </data>
+  <data name="Studios.Write.ToNote" xml:space="preserve">
+    <value>розмова «Підтримка FlowOS» простору</value>
+  </data>
+  <data name="Studios.Write.From" xml:space="preserve">
+    <value>Від кого</value>
+  </data>
+  <data name="Studios.Write.FromValue" xml:space="preserve">
+    <value>{0} · Підтримка FlowOS</value>
+  </data>
+  <data name="Studios.Write.Platform" xml:space="preserve">
+    <value>Підтримка FlowOS</value>
+  </data>
+  <data name="Studios.Write.FromNote" xml:space="preserve">
+    <value>прізвища й контактів не видно</value>
+  </data>
+  <data name="Studios.Write.Reason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="Studios.Write.ReasonHint" xml:space="preserve">
+    <value>обовʼязково · піде в Аудит</value>
+  </data>
+  <data name="Studios.Write.Message" xml:space="preserve">
+    <value>Повідомлення</value>
+  </data>
+  <data name="Studios.Write.Note" xml:space="preserve">
+    <value>Повідомлення піде в «Повідомлення» простору, власник і адміністратори зможуть відповісти. Причину бачить лише Аудит.</value>
+  </data>
+  <data name="Studios.Write.Cancel" xml:space="preserve">
+    <value>Не зараз</value>
+  </data>
+  <data name="Studios.Write.Send" xml:space="preserve">
+    <value>Надіслати</value>
+  </data>
+  <data name="Studios.Write.MessageRequired" xml:space="preserve">
+    <value>Напишіть повідомлення.</value>
+  </data>
+  <data name="Studios.Done.Written" xml:space="preserve">
+    <value>Повідомлення надіслано простору.</value>
   </data>
   <data name="Studios.Key.Deactivate" xml:space="preserve">
     <value>Деактивувати</value>

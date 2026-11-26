@@ -116,6 +116,15 @@ public interface IStudiosAdminClient
     /// opening was audited; the account must be one of the studio's owners.
     /// </summary>
     Task<StudiosResult<string?>> GetOwnerNameAsync(Guid studioId, Guid ownerAccountId, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// «Написати власнику» (D34-K7, D52-X40, DEC-425): the operator writes to the studio's owners and administrators in the space's thread «Підтримка FlowOS». The reason is
+    /// required and goes to the Audit only; a refusal comes back as its domain code (a reason too short, an empty text). Returns the conversation's id.
+    /// </summary>
+    Task<StudiosResult<Guid>> WriteToOwnerAsync(Guid studioId, string? text, string? reason, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>The operator's own first name as the space will read it («Данило · Підтримка FlowOS»), or null when their profile has none. Not audited: it is the operator's own.</summary>
+    Task<StudiosResult<string?>> GetOperatorFirstNameAsync(string operatorId, CancellationToken cancellationToken);
 }
 
 /// <summary>A null limit is «no limit» (a space with Pro); the use is always a number, because «без ліміту» still shows what the space uses.</summary>
@@ -291,6 +300,41 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
                     latest[studio] = latest.TryGetValue(studio, out var other) && other > at ? other : at;
                 return latest;
             },
+            cancellationToken);
+
+    public async Task<StudiosResult<Guid>> WriteToOwnerAsync(Guid studioId, string? text, string? reason, string operatorId, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(operatorId, out var actor))
+            return StudiosResult<Guid>.Fail(ErrorNoOperator);
+
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var context = new OperatorContext(PlatformActorId.From(actor), System.Diagnostics.Activity.Current?.TraceId.ToString());
+            var conversation = await scope.ServiceProvider.GetRequiredService<WriteToStudioOwnersHandler>()
+                .HandleAsync(new WriteToStudioOwnersCommand(context, studioId, text, reason), cancellationToken).ConfigureAwait(false);
+            return StudiosResult<Guid>.Success(conversation);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return StudiosResult<Guid>.Fail(ex.Message);
+        }
+        catch (OperatorAuditFailedException ex)
+        {
+            _logger.LogError(ex, "The operator audit entry for writing to a studio's owners could not be written; nothing was sent");
+            return StudiosResult<Guid>.Fail(ErrorAuditFailed);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Writing to a studio's owners failed");
+            return StudiosResult<Guid>.Fail(ErrorWriteFailed);
+        }
+    }
+
+    public Task<StudiosResult<string?>> GetOperatorFirstNameAsync(string operatorId, CancellationToken cancellationToken)
+        => RunAsync(
+            operatorId,
+            (sp, op, ct) => sp.GetRequiredService<FlowOS.Modules.Conversations.Application.ISupportOperatorNameReader>().ReadFirstNameAsync(op.Actor, ct),
             cancellationToken);
 
     public Task<StudiosResult<string?>> GetOwnerNameAsync(Guid studioId, Guid ownerAccountId, string operatorId, CancellationToken cancellationToken)

@@ -6,6 +6,7 @@
 @using FlowOS.Web.ContentHub
 @using FlowOS.Web.Help
 @using FlowOS.Web.Localization
+@using Microsoft.AspNetCore.Components.Authorization
 @inject IHelpCatalogue Catalogue
 @inject IHelpShotCatalogue Shots
 @inject IStringLocalizer<PublicResource> Localizer
@@ -54,6 +55,15 @@
             @if (_voted)
             {
                 <p class="hv-thanks" role="status">@Localizer["Help.Thanks"]</p>
+                @if (!_helpful)
+                {
+                    @* Board HelpArticleNotHelped (D52-X28): after «Ні» — «Не знайшли відповіді? · Написати ›». A signed-in reader writes into the conversation «Підтримка FlowOS»; a visitor without
+                       sign-in has no conversation, so the sentence does not promise one and the link is the public form. *@
+                    <div class="hv-ask">
+                        <span class="hv-ask-text">@Localizer[_signedIn ? "Help.AskSupport" : "Help.AskSupportPublic"]</span>
+                        <a class="hv-ask-key" href="@AskHref">@Localizer["Help.AskWrite"]</a>
+                    </div>
+                }
             }
             else
             {
@@ -99,19 +109,28 @@
 
     private IReadOnlyList<HelpArticle> _related = [];
     private bool _voted;
+    private bool _helpful;
+    private bool _signedIn;
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    // The form of a signed-in reader is /me/feedback (the answer comes into their conversation); the public one stays /feedback.
+    private string AskHref => _signedIn ? $"/me/feedback?screen={Uri.EscapeDataString(string.Format(CultureInfo.CurrentCulture, Localizer["Help.AskScreen"].Value, Article.Title))}" : "/feedback";
     private string TitleId => $"hv-title-{Article.Slug}";
     private string VoteId => $"hv-vote-{Article.Slug}";
     private string NextId => $"hv-next-{Article.Slug}";
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         _related = [.. Article.Related.Select(Catalogue.Find).OfType<HelpArticle>().Take(3)];
         _voted = false;
+        _signedIn = AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true;
     }
 
     private void Vote(bool helpful)
     {
         HelpTelemetry.RecordVote(Article.Slug, helpful);
+        _helpful = helpful;
         _voted = true;
     }
 

@@ -153,6 +153,35 @@
     color: var(--sumi-3);
 }
 
+/* Board HelpArticleNotHelped (D52-X28): the plate under the vote after «Ні» — the sentence and the key that opens the form. */
+.hv-ask {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--paper-2);
+    font-size: var(--text-base);
+    line-height: 1.4;
+}
+
+.hv-ask-text {
+    flex: 1;
+}
+
+.hv-ask-key {
+    font-weight: 700;
+    color: var(--take-ink);
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.hv-ask-key:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
 .hv-next {
     margin-top: 22px;
 }
