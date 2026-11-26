@@ -3,12 +3,17 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.PlatformAdmin;
+using FlowOS.Modules.CRM.Application.PlatformAdmin;
 using FlowOS.Modules.Integrations.Application.PlatformAdmin;
 using FlowOS.Modules.Payments.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Scheduling.Application.PlatformAdmin;
 using FlowOS.Modules.Telegram.Application.PlatformAdmin;
+using FlowOS.Web.Overview;
+using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -69,6 +74,18 @@ public interface IStudiosAdminClient
     /// </summary>
     Task<StudiosResult<StudioTelegramBot?>> GetTelegramBotAsync(
         Guid studioId, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// «Учні N» on the studio card (D34-S2): a number, never a person. Same contract as <see cref="GetPaymentConnectionsAsync"/> — its own
+    /// call, its own failure, called only after the studio's opening was audited.
+    /// </summary>
+    Task<StudiosResult<int>> GetStudentCountAsync(Guid studioId, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// «Цього тижня N записів» on the studio card (D34-S2, D33-T2): the not-cancelled bookings of the classes that start in the current
+    /// Monday-first week in the studio zone (<see cref="StudioTime"/>, one for the platform). A number, never a person. Same contract as <see cref="GetStudentCountAsync"/>.
+    /// </summary>
+    Task<StudiosResult<int>> GetWeekBookingsAsync(Guid studioId, string operatorId, CancellationToken cancellationToken);
 }
 
 // Each call resolves its handler from its OWN fresh DI child scope (#2453, ADR-0014): the circuit-scoped
@@ -82,11 +99,15 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<StudiosAdminClient> _logger;
+    private readonly TimeProvider _clock;
+    private readonly StudioTime _studioTime;
 
-    public StudiosAdminClient(IServiceScopeFactory scopeFactory, ILogger<StudiosAdminClient> logger)
+    public StudiosAdminClient(IServiceScopeFactory scopeFactory, ILogger<StudiosAdminClient> logger, TimeProvider clock, StudioTime studioTime)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _clock = clock;
+        _studioTime = studioTime;
     }
 
     public Task<StudiosResult<StudioPage>> ListAsync(
@@ -178,6 +199,28 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
             operatorId,
             (sp, op, ct) => sp.GetRequiredService<GetStudioTelegramBotForOperatorHandler>()
                 .HandleAsync(new GetStudioTelegramBotForOperatorQuery(op, studioId), ct),
+            cancellationToken);
+
+    public Task<StudiosResult<int>> GetStudentCountAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)
+        => RunAsync(
+            operatorId,
+            async (sp, op, ct) => (await sp.GetRequiredService<GetStudioStudentCountForOperatorHandler>()
+                .HandleAsync(new GetStudioStudentCountForOperatorQuery(op, studioId), ct).ConfigureAwait(false)).Students,
+            cancellationToken);
+
+    // The window is inclusive at both ends in Scheduling, and ToUtc is next Monday's midnight: a class starting then is next week's.
+    // Scheduling names the classes of the week and Booking counts their bookings: Booking cannot see class time, and neither module reads the other.
+    public Task<StudiosResult<int>> GetWeekBookingsAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)
+        => RunAsync(
+            operatorId,
+            async (sp, op, ct) =>
+            {
+                var week = SpaceOverviewCalculator.Windows(OverviewPeriod.Week, _clock.GetUtcNow(), _studioTime.Zone).Current;
+                var slotIds = await sp.GetRequiredService<GetStudioClassIdsInWindowForOperatorHandler>()
+                    .HandleAsync(new GetStudioClassIdsInWindowForOperatorQuery(op, studioId, week.FromUtc, week.ToUtc.AddTicks(-1)), ct).ConfigureAwait(false);
+                return (await sp.GetRequiredService<GetStudioBookingsOfClassesForOperatorHandler>()
+                    .HandleAsync(new GetStudioBookingsOfClassesForOperatorQuery(op, slotIds), ct).ConfigureAwait(false)).Bookings;
+            },
             cancellationToken);
 
     // The handlers wrap ONLY the audit write in OperatorAuditFailedException, so the two failures stay apart:

@@ -55,6 +55,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<ILeasedHostGrantRepository, LeasedHostGrantRepository>();
         services.AddScoped<IPersonOccurrenceRelationRepository, PersonOccurrenceRelationRepository>();
         services.AddScoped<OccurrenceRelationHandler>();
+        services.AddScoped<FlowOS.Modules.Scheduling.Application.PlatformAdmin.GetStudioClassIdsInWindowForOperatorHandler>();
         services.AddScoped<CreateScheduleSlotHandler>();
         services.AddScoped<CreateScheduleSlotDraftHandler>();
         services.AddScoped<CreateSlotSeriesDraftHandler>();

@@ -25,6 +25,8 @@ public sealed class PlatformHomePageTests : FlowOSTestContext
     {
         Services.AddSingleton<IPlatformWorkQueueClient>(_client);
         Services.AddSingleton<IPlatformAdminGate>(new StubGate(true));
+        Services.AddSingleton<IPlatformWeekClient>(new PlatformWeekPanelTests.FakeWeekClient());
+        Services.AddSingleton<IPlatformAttentionClient>(new PlatformAttentionListTests.FakeAttentionClient());
     }
 
     [Fact]
@@ -97,12 +99,16 @@ public sealed class PlatformHomePageTests : FlowOSTestContext
         var cut = RenderHome();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.ph-retry")));
 
+        // The page draws two lists from the same queue client (the phone's queues and the desktop's «Потребує уваги»), so the retry is
+        // measured as what it ADDED: one more read of the privacy queue, none of the leads queue.
+        var privacyBefore = _client.PrivacyCalls;
+        var leadsBefore = _client.LeadCalls;
         _client.Privacy = new PlatformQueueCount(Open: 0, Overdue: 0);
         cut.Find("button.ph-retry").Click();
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("button.ph-retry")));
-        Assert.Equal(2, _client.PrivacyCalls);
-        Assert.Equal(1, _client.LeadCalls);
+        Assert.Equal(privacyBefore + 1, _client.PrivacyCalls);
+        Assert.Equal(leadsBefore, _client.LeadCalls);
     }
 
     [Fact]

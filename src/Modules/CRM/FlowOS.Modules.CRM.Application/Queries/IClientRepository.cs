@@ -52,6 +52,10 @@ public interface IClientRepository
     Task<IReadOnlyList<Client>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
     Task<int> CountAsync(TenantId tenantId, string? searchTerm, CancellationToken cancellationToken);
+
+    // #7554 — the clients of the space with status Active who are not erased: the number on the operator's studio card. Default member so the many test fakes stay unchanged; the real repository answers.
+    Task<int> CountActiveAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => throw new NotSupportedException("CountActiveAsync must be implemented by the real repository.");
     Task AddAsync(Client client, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

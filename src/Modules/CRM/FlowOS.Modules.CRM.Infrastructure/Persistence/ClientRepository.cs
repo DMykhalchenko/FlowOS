@@ -122,6 +122,9 @@ public sealed class ClientRepository : IClientRepository
         return query.CountAsync(cancellationToken);
     }
 
+    public Task<int> CountActiveAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => _db.Clients.CountAsync(c => c.TenantId == tenantId && c.Status == ClientStatus.Active && !c.IsErased, cancellationToken);
+
     public Task AddAsync(Client client, CancellationToken cancellationToken)
     {
         _db.Clients.Add(client);

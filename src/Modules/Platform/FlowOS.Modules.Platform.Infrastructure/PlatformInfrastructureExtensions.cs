@@ -303,6 +303,13 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminSmsRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminSmsRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetSmsSpendForOperatorHandler>();
 
+        // #7553 — the platform home's weekly numbers: new accounts (sums only) and the configured price of an SMS.
+        services.Configure<FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.SmsPricingOptions>(
+            configuration.GetSection(FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.SmsPricingOptions.SectionName));
+        services.AddSingleton<FlowOS.Modules.Platform.Application.PlatformAdmin.ISmsPriceSource, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.ConfiguredSmsPriceSource>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminAccountsRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminAccountsRepository>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetNewAccountCountsHandler>();
+
         // #5990 — the metrics page's current-state studio counts, unaudited (no subject named).
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioStatusCountsQueryHandler>();
 

@@ -10411,4 +10411,79 @@
   <data name="Payments.UnconfirmedRefund.KeyNotMade" xml:space="preserve">
     <value>Did not go through</value>
   </data>
+  <data name="PlatformWeek.Kicker" xml:space="preserve">
+    <value>Week · {0}</value>
+  </data>
+  <data name="PlatformWeek.Title" xml:space="preserve">
+    <value>How FlowOS is doing</value>
+  </data>
+  <data name="PlatformWeek.ActiveSpaces" xml:space="preserve">
+    <value>Active spaces</value>
+  </data>
+  <data name="PlatformWeek.Bookings" xml:space="preserve">
+    <value>Class bookings</value>
+  </data>
+  <data name="PlatformWeek.NewAccounts" xml:space="preserve">
+    <value>New accounts</value>
+  </data>
+  <data name="PlatformWeek.NewAccountsNoPhone" xml:space="preserve">
+    <value>of them without a phone: {0}</value>
+  </data>
+  <data name="PlatformWeek.SmsCodes" xml:space="preserve">
+    <value>Sign-in codes · SMS</value>
+  </data>
+  <data name="PlatformWeek.SmsEstimate" xml:space="preserve">
+    <value>≈ {0} ₴ · {1} ₴ each</value>
+  </data>
+  <data name="PlatformWeek.TelegramCodes" xml:space="preserve">
+    <value>Sign-in codes · Telegram</value>
+  </data>
+  <data name="PlatformWeek.TelegramCost" xml:space="preserve">
+    <value>0 ₴</value>
+  </data>
+  <data name="PlatformWeek.Delivery" xml:space="preserve">
+    <value>Message delivery</value>
+  </data>
+  <data name="PlatformWeek.DeliveryFailed" xml:space="preserve">
+    <value>failed in the week: {0}</value>
+  </data>
+  <data name="PlatformWeek.Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="PlatformWeek.Footer" xml:space="preserve">
+    <value>Totals only. The operator does not see students' personal data; opening a particular person's data goes only through a privacy request.</value>
+  </data>
+  <data name="PlatformAttention.Heading" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="PlatformAttention.Count" xml:space="preserve">
+    <value>Needs attention · {0}</value>
+  </data>
+  <data name="PlatformAttention.None" xml:space="preserve">
+    <value>Nothing is waiting</value>
+  </data>
+  <data name="PlatformAttention.Delivery" xml:space="preserve">
+    <value>Delivery failures</value>
+  </data>
+  <data name="PlatformAttention.DeliverySub" xml:space="preserve">
+    <value>in the last day: {0}</value>
+  </data>
+  <data name="PlatformAttention.Spaces" xml:space="preserve">
+    <value>Suspended spaces</value>
+  </data>
+  <data name="PlatformAttention.SpacesSub" xml:space="preserve">
+    <value>suspended: {0}</value>
+  </data>
+  <data name="PlatformAttention.ActionOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="PlatformAttention.ActionView" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="PlatformAttention.ActionRead" xml:space="preserve">
+    <value>Read</value>
+  </data>
+  <data name="PlatformAttention.Order" xml:space="preserve">
+    <value>Ordered by term and harm: legal terms and delivery failures first, then the state of spaces, then feedback and leads.</value>
+  </data>
 </root>
