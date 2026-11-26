@@ -28,6 +28,7 @@ public static class AttendanceInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "attendance")));
 
         services.AddScoped<IActOccurrenceRepository, ActOccurrenceRepository>();
+        services.AddScoped<FlowOS.Modules.Attendance.Application.PlatformAdmin.GetStudiosLastHeldClassForOperatorHandler>();
         services.AddScoped<IActOccurrenceSlotLookup, ActOccurrenceSlotLookup>();
         services.AddScoped<IPresenceProof, MutualConfirmationPresenceProof>();
         services.AddScoped<IEmptinessProbe, AttendanceOccurrenceEmptinessProbe>();

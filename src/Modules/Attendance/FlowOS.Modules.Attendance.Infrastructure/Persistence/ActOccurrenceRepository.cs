@@ -188,6 +188,28 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // pushing it through IN-clauses/GroupBy in SQL (see CountConductedBySubjectsAsync above) — filtering
     // Parts in memory, the same way OccurrenceSealedMasteryHandler already does per occurrence, is the
     // path known to work. One-time backfill; not a hot path.
+    public async Task<IReadOnlyDictionary<TenantId, DateTimeOffset>> LastSealedAtForTenantsAsync(
+        IReadOnlyCollection<TenantId> tenants, CancellationToken cancellationToken)
+    {
+        if (tenants.Count == 0)
+            return new Dictionary<TenantId, DateTimeOffset>();
+
+        // shortcut: one MAX per space of the page (at most 50), because a TenantId list against the value-converted nullable column (a class with no studio has
+        // none) does not translate (it throws against PostgreSQL, found by ActOccurrenceLastSealedAtTests) — upgrade when a caller asks for hundreds at once.
+        var last = new Dictionary<TenantId, DateTimeOffset>();
+        foreach (var tenant in tenants.Distinct())
+        {
+            var at = await _db.ActOccurrences
+                .Where(o => o.TenantIdOrNull == tenant && o.Status == OccurrenceStatus.Sealed)
+                .MaxAsync(o => o.SealedAt, cancellationToken)
+                .ConfigureAwait(false);
+            if (at is { } found)
+                last[tenant] = found;
+        }
+
+        return last;
+    }
+
     public async Task<IReadOnlyList<ActOccurrenceId>> ListSealedIdsAsync(DateTimeOffset sealedBefore, CancellationToken cancellationToken)
         => await _db.ActOccurrences
             .AsNoTracking()

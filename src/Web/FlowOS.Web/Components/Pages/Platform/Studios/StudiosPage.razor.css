@@ -61,12 +61,16 @@
     padding: 12px 20px; min-height: 52px; color: inherit; text-decoration: none;
 }
 .sd-row > .sd-cell:first-child { grid-column: 1 / -1; }
+.sd-activity { grid-column: 1 / -1; font-size: 12px; color: var(--sumi-2); }
+.sd-activity:empty { display: none; }
 .sd-cell { min-width: 0; font-size: 14px; color: var(--sumi); }
 .sd-plan { font-size: 13px; color: var(--sumi-2); }
 
 @media (min-width: 768px) {
-    .sd-cols, .sd-row { display: grid; grid-template-columns: 1.6fr .6fr 1fr; gap: 12px; }
+    .sd-cols, .sd-row { display: grid; grid-template-columns: 1.6fr .6fr 1fr .8fr; gap: 12px; }
     .sd-row > .sd-cell:first-child { grid-column: auto; }
+    .sd-activity { grid-column: auto; font-size: 14px; }
+    .sd-activity:empty { display: block; }
     .sd-cols {
         margin: 14px 20px 0; padding: 0 0 6px; border-bottom: 1px solid var(--line-1);
         font: 700 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-2);
