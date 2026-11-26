@@ -2267,14 +2267,32 @@ Submitted: {SubmittedAt}</value>
   <data name="Picker.ColOutstanding" xml:space="preserve">
     <value>Outstanding</value>
   </data>
-  <data name="TimeField.Hour" xml:space="preserve">
-    <value>Hour</value>
+  <data name="TimeField.Title" xml:space="preserve">
+    <value>Time</value>
   </data>
-  <data name="TimeField.Minute" xml:space="preserve">
-    <value>Minute</value>
+  <data name="TimeField.Morning" xml:space="preserve">
+    <value>Morning</value>
   </data>
-  <data name="TimeField.Done" xml:space="preserve">
-    <value>Done</value>
+  <data name="TimeField.Day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="TimeField.Evening" xml:space="preserve">
+    <value>Evening</value>
+  </data>
+  <data name="TimeField.TypeOther" xml:space="preserve">
+    <value>Enter another time</value>
+  </data>
+  <data name="TimeField.TypedLabel" xml:space="preserve">
+    <value>Time, hours and minutes</value>
+  </data>
+  <data name="TimeField.Placeholder" xml:space="preserve">
+    <value>HH:MM</value>
+  </data>
+  <data name="TimeField.Err.NotATime" xml:space="preserve">
+    <value>Enter a time like 19:00.</value>
+  </data>
+  <data name="TimeField.Err.OffStep" xml:space="preserve">
+    <value>Pick a time in steps of {0} minutes.</value>
   </data>
   <data name="WhatsNew.PageTitle" xml:space="preserve">
     <value>What's new</value>

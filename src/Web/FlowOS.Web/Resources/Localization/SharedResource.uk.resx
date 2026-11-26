@@ -2240,14 +2240,32 @@ Email: {Email}
   <data name="Picker.ColOutstanding" xml:space="preserve">
     <value>До сплати</value>
   </data>
-  <data name="TimeField.Hour" xml:space="preserve">
-    <value>Година</value>
+  <data name="TimeField.Title" xml:space="preserve">
+    <value>Час</value>
   </data>
-  <data name="TimeField.Minute" xml:space="preserve">
-    <value>Хвилини</value>
+  <data name="TimeField.Morning" xml:space="preserve">
+    <value>Ранок</value>
   </data>
-  <data name="TimeField.Done" xml:space="preserve">
-    <value>Готово</value>
+  <data name="TimeField.Day" xml:space="preserve">
+    <value>День</value>
+  </data>
+  <data name="TimeField.Evening" xml:space="preserve">
+    <value>Вечір</value>
+  </data>
+  <data name="TimeField.TypeOther" xml:space="preserve">
+    <value>Ввести інший час</value>
+  </data>
+  <data name="TimeField.TypedLabel" xml:space="preserve">
+    <value>Час: години й хвилини</value>
+  </data>
+  <data name="TimeField.Placeholder" xml:space="preserve">
+    <value>ГГ:ХХ</value>
+  </data>
+  <data name="TimeField.Err.NotATime" xml:space="preserve">
+    <value>Введіть час, наприклад 19:00.</value>
+  </data>
+  <data name="TimeField.Err.OffStep" xml:space="preserve">
+    <value>Оберіть час із кроком {0} хв.</value>
   </data>
   <data name="WhatsNew.PageTitle" xml:space="preserve">
     <value>Що нового</value>

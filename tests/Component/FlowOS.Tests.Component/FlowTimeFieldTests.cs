@@ -4,20 +4,23 @@ using FlowOS.Web.Components.Shared;
 
 namespace FlowOS.Tests.Component;
 
-// #3421 — the quiet-hours rows rendered «10:00 PM» in a product that is 24-hour everywhere, because a
-// native <input type="time"> takes its 12h/24h form from the BROWSER's UI locale, which the application
-// cannot set (verified live in #3301 against uk-UA, uk, en-GB, de — none of them changed it).
+// #3421 — the quiet-hours rows rendered «10:00 PM» in a product that is 24-hour everywhere, because a native <input type="time"> takes its 12h/24h form from the
+// BROWSER's UI locale, which the application cannot set (verified live in #3301 against uk-UA, uk, en-GB, de — none of them changed it).
 //
-// FlowTimeField exists so the cell TEXT is ours. #6827 replaced its pair of native <select>s with an hour
-// grid → minute grid sheet; these tests assert the properties that carry the 24h guarantee, the two
-// data-loss shapes the spec calls out, and the new three-tap path, rather than that the component renders.
+// FlowTimeField exists so the chip TEXT is ours. D47-P3 (#10828, layer 3d-1) made it the 15-minute chips of the boards TimePhone / DateTimeDesk: a sheet below 1024 px
+// («Скасувати · Час · Готово», a draft), a popover under the field from 1024 px (typing wins). These tests assert the properties that carry the 24h guarantee, the draft,
+// the typed entry and the step, rather than that the component renders.
 public sealed class FlowTimeFieldTests : FlowOSTestContext
 {
     private const string Id = "tf";
 
     private IRenderedComponent<FlowTimeField> RenderField(
-        string? value, Action<string?>? onChanged = null, int minuteStep = 1, bool disabled = false)
-        => Render<FlowTimeField>(p =>
+        string? value, Action<string?>? onChanged = null, int minuteStep = 1, bool disabled = false, bool wide = false)
+    {
+        var module = JSInterop.SetupModule($"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.Mode = JSRuntimeMode.Loose;
+        module.Setup<bool>("isWide").SetResult(wide);
+        return Render<FlowTimeField>(p =>
         {
             p.Add(x => x.Name, Id)
              .Add(x => x.Value, value)
@@ -25,18 +28,32 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
              .Add(x => x.Disabled, disabled);
             if (onChanged is not null) p.Add(x => x.ValueChanged, v => onChanged(v));
         });
+    }
+
+    private static IReadOnlyList<string> ChipsUnder(IRenderedComponent<FlowTimeField> cut, int tab)
+    {
+        cut.FindAll(".ftf-period")[tab].Click();
+        return TimeFieldTestHelper.Chips(cut, Id).Select(c => c.TextContent).ToList();
+    }
 
     [Fact]
-    public void HourGrid_IsTwentyFour_ZeroPadded_WithNoAmPmAnywhere()
+    public void TheChips_AreTheQuarterHours_ZeroPadded_WithNoAmPmAnywhere()
     {
         var cut = RenderField("22:00");
         cut.Find($"#{Id}").Click();
 
-        var hours = TimeFieldTestHelper.Cells(cut, Id).Select(c => c.TextContent).ToList();
+        var morning = ChipsUnder(cut, 0);
+        var day = ChipsUnder(cut, 1);
+        var evening = ChipsUnder(cut, 2);
 
-        Assert.Equal(24, hours.Count);
-        Assert.Equal("00", hours[0]);
-        Assert.Equal("23", hours[^1]);
+        Assert.Equal(48, morning.Count);
+        Assert.Equal("00:00", morning[0]);
+        Assert.Equal("11:45", morning[^1]);
+        Assert.Equal(20, day.Count);
+        Assert.Equal("12:00", day[0]);
+        Assert.Equal(28, evening.Count);
+        Assert.Equal("17:00", evening[0]);
+        Assert.Equal("23:45", evening[^1]);
         // The whole point: no meridiem marker can appear, in any casing.
         Assert.DoesNotContain("PM", cut.Markup, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("AM", cut.Markup, StringComparison.OrdinalIgnoreCase);
@@ -44,13 +61,13 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("select"));
     }
 
-    // The defect's own mechanism, turned into an assertion: whatever the ambient culture, the rendered
-    // cells are identical. An en-US host is where a native input would render 12-hour.
+    // The defect's own mechanism, turned into an assertion: whatever the ambient culture, the rendered chips are identical. An en-US host is where a native input would
+    // render 12-hour.
     [Theory]
     [InlineData("en-US")]
     [InlineData("uk-UA")]
     [InlineData("de-DE")]
-    public void CellText_IsIdenticalUnderEveryCulture(string culture)
+    public void ChipText_IsIdenticalUnderEveryCulture(string culture)
     {
         var original = CultureInfo.CurrentUICulture;
         try
@@ -59,9 +76,9 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
             var cut = RenderField("22:00");
             cut.Find($"#{Id}").Click();
 
-            var hours = TimeFieldTestHelper.Cells(cut, Id).Select(c => c.TextContent);
+            var evening = TimeFieldTestHelper.Chips(cut, Id).Select(c => c.TextContent);
 
-            Assert.Equal(Enumerable.Range(0, 24).Select(h => h.ToString("00")), hours);
+            Assert.Equal(Enumerable.Range(17, 7).SelectMany(h => new[] { "00", "15", "30", "45" }.Select(m => $"{h:00}:{m}")), evening);
             Assert.Equal("22:00", cut.Find($"#{Id}").TextContent.Trim());
         }
         finally
@@ -81,21 +98,71 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
     }
 
     [Fact]
-    public void HalfEnteredTime_EmitsNothing()
+    public void TheSheetOpensOnThePartOfTheDayOfTheValue_WithItsChipChosen()
+    {
+        var cut = RenderField("19:00");
+
+        cut.Find($"#{Id}").Click();
+
+        Assert.Equal("true", cut.FindAll(".ftf-period")[2].GetAttribute("aria-pressed"));
+        Assert.Equal("false", cut.FindAll(".ftf-period")[0].GetAttribute("aria-pressed"));
+        var chosen = Assert.Single(TimeFieldTestHelper.Chips(cut, Id), c => c.ClassList.Contains("ftf-chip--sel"));
+        Assert.Equal("19:00", chosen.TextContent);
+        Assert.Equal("true", chosen.GetAttribute("aria-pressed"));
+    }
+
+    // A chip is a DRAFT: «Готово» applies it, nothing else does.
+    [Fact]
+    public void AChip_IsADraft_UntilDone()
+    {
+        string? emitted = "untouched";
+        var cut = RenderField("08:00", v => emitted = v);
+
+        cut.Find($"#{Id}").Click();
+        TimeFieldTestHelper.Chip(cut, Id, "08:30").Click();
+
+        Assert.Equal("untouched", emitted);
+        Assert.Equal("08:00", cut.Find($"#{Id}").TextContent.Trim());
+
+        TimeFieldTestHelper.Done(cut, Id);
+
+        Assert.Equal("08:30", emitted);
+        Assert.Equal("08:30", cut.Find($"#{Id}").TextContent.Trim());
+        // §4d: «Готово» closes the sheet — there is nothing left to pick from.
+        Assert.Empty(TimeFieldTestHelper.Chips(cut, Id));
+    }
+
+    [Fact]
+    public void Cancel_LeavesTheValueAsItWas()
+    {
+        string? emitted = "untouched";
+        var cut = RenderField("08:00", v => emitted = v);
+
+        cut.Find($"#{Id}").Click();
+        TimeFieldTestHelper.Chip(cut, Id, "08:30").Click();
+        cut.Find(".ftf-bar .flow-btn-link").Click();
+
+        Assert.Equal("untouched", emitted);
+        Assert.Equal("08:00", cut.Find($"#{Id}").TextContent.Trim());
+        Assert.Empty(TimeFieldTestHelper.Chips(cut, Id));
+    }
+
+    [Fact]
+    public void DoneWithNothingChosen_EmitsNothing_AndCloses()
     {
         string? emitted = "untouched";
         var cut = RenderField(null, v => emitted = v);
 
-        TimeFieldTestHelper.PickHour(cut, Id, "22");
+        cut.Find($"#{Id}").Click();
+        TimeFieldTestHelper.Done(cut, Id);
 
-        // Only the hour is set. Emitting here would save a time the person has not finished choosing.
         Assert.Equal("untouched", emitted);
-        Assert.Equal("22:—", cut.Find($"#{Id}").TextContent.Trim());
+        Assert.Equal("—:—", cut.Find($"#{Id}").TextContent.Trim());
+        Assert.Empty(TimeFieldTestHelper.Chips(cut, Id));
     }
 
-    // The three-tap path the redesign exists for: open, hour, minute — and the minute pick commits.
     [Fact]
-    public void OpenHourMinute_EmitsTwentyFourHourValue_AndClosesTheSheet()
+    public void OpenTabChipDone_EmitsTwentyFourHourValue()
     {
         string? emitted = null;
         var cut = RenderField(null, v => emitted = v, minuteStep: 5);
@@ -103,99 +170,90 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
         TimeFieldTestHelper.PickTime(cut, Id, "22", "30");
 
         Assert.Equal("22:30", emitted);
-        // §4d: a committed minute closes the sheet — there is no grid left to pick from.
-        Assert.Empty(TimeFieldTestHelper.Cells(cut, Id));
         Assert.Equal("22:30", cut.Find($"#{Id}").TextContent.Trim());
     }
 
-    [Fact]
-    public void PickingAnHour_AdvancesToTheMinuteGrid()
+    [Theory]
+    [InlineData(1, 96)]
+    [InlineData(5, 96)]
+    [InlineData(15, 96)]
+    [InlineData(30, 48)]
+    [InlineData(60, 24)]
+    public void MinuteStep_LimitsTheChips(int step, int expectedTotal)
     {
-        var cut = RenderField(null, minuteStep: 5);
-
+        var cut = RenderField("22:00", minuteStep: step);
         cut.Find($"#{Id}").Click();
-        TimeFieldTestHelper.Cell(cut, Id, "09").Click();
 
-        var minutes = TimeFieldTestHelper.Cells(cut, Id).Select(c => c.TextContent).ToList();
-        Assert.Equal(12, minutes.Count);
-        Assert.Equal("00", minutes[0]);
-        Assert.Equal("55", minutes[^1]);
-    }
+        var total = ChipsUnder(cut, 0).Count + ChipsUnder(cut, 1).Count + ChipsUnder(cut, 2).Count;
 
-    // Changing only the hour of a complete time must emit at once with the minute kept — a person fixing
-    // 22:30 → 21:30 should not have to re-pick the minute for the value to save.
-    [Fact]
-    public void ChangingTheHourOfACompleteTime_KeepsTheMinute_AndEmits()
-    {
-        string? emitted = null;
-        var cut = RenderField("22:30", v => emitted = v, minuteStep: 5);
-
-        TimeFieldTestHelper.PickHour(cut, Id, "21");
-
-        Assert.Equal("21:30", emitted);
+        Assert.Equal(expectedTotal, total);
     }
 
     // Rounding would edit a person's saved setting as a side effect of merely displaying it.
     [Fact]
-    public void StoredMinuteOutOfStep_IsOffered_NotRounded()
+    public void StoredTimeOutOfStep_IsOffered_NotRounded()
     {
         var cut = RenderField("22:37", minuteStep: 5);
 
         cut.Find($"#{Id}").Click();
-        cut.Find(".ftf-half:last-of-type").Click();
 
-        var minutes = TimeFieldTestHelper.Cells(cut, Id).Select(c => c.TextContent).ToList();
-        Assert.Contains("37", minutes);
-        Assert.Contains("35", minutes);
-        Assert.Equal("37", TimeFieldTestHelper.Cells(cut, Id)
-            .Single(c => c.ClassList.Contains("ftf-cell--sel")).TextContent);
+        var chips = TimeFieldTestHelper.Chips(cut, Id).Select(c => c.TextContent).ToList();
+        Assert.Contains("22:37", chips);
+        Assert.Contains("22:30", chips);
+        Assert.Equal("22:37", Assert.Single(TimeFieldTestHelper.Chips(cut, Id), c => c.ClassList.Contains("ftf-chip--sel")).TextContent);
     }
 
+    // «Ввести інший час»: a time between the chips is typed, digits first (1907 → 19:07).
     [Fact]
-    public void MinuteStep_LimitsTheOfferedMinutes()
-    {
-        var cut = RenderField("22:00", minuteStep: 5);
-
-        cut.Find($"#{Id}").Click();
-        cut.Find(".ftf-half:last-of-type").Click();
-
-        var minutes = TimeFieldTestHelper.Cells(cut, Id).Select(c => c.TextContent).ToList();
-        Assert.Equal(12, minutes.Count);
-        Assert.DoesNotContain("07", minutes);
-    }
-
-    // MinuteStep=1 cannot show 60 cells on a phone: the grid is the 5-minute cells and −1/+1 reach the rest.
-    [Fact]
-    public void MinuteStepOne_ShowsFiveMinuteCells_AndNudgesToTheExactMinute()
+    public void ATypedTime_BetweenTheChips_IsAcceptedUnderAOneMinuteStep()
     {
         string? emitted = null;
-        var cut = RenderField("09:00", v => emitted = v, minuteStep: 1);
+        var cut = RenderField(null, v => emitted = v, minuteStep: 1);
 
         cut.Find($"#{Id}").Click();
-        cut.Find(".ftf-half:last-of-type").Click();
+        cut.Find(".ftf-other-open").Click();
+        cut.Find(".ftf-sheet-input").Input("1907");
+        TimeFieldTestHelper.Done(cut, Id);
 
-        Assert.Equal(12, TimeFieldTestHelper.Cells(cut, Id).Count);
-        cut.FindAll(".ftf-nudge")[1].Click();
-        cut.FindAll(".ftf-nudge")[1].Click();
-
-        Assert.Equal("09:02", emitted);
-        // Under MinuteStep=1 a minute pick must NOT close the sheet — that would make −1/+1 unreachable.
-        Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier == "flowosDialog.close");
+        Assert.Equal("19:07", emitted);
+        Assert.Empty(TimeFieldTestHelper.Chips(cut, Id));
     }
 
+    // What is typed last wins over a chip chosen before it.
     [Fact]
-    public void Nudge_IsClampedToTheHour()
+    public void ATypedTime_WinsOverAChosenChip()
     {
         string? emitted = null;
-        var cut = RenderField("09:59", v => emitted = v, minuteStep: 1);
+        var cut = RenderField(null, v => emitted = v, minuteStep: 5);
 
         cut.Find($"#{Id}").Click();
-        cut.Find(".ftf-half:last-of-type").Click();
-        cut.FindAll(".ftf-nudge")[1].Click();
+        TimeFieldTestHelper.Choose(cut, Id, "17:00");
+        cut.Find(".ftf-other-open").Click();
+        cut.Find(".ftf-sheet-input").Input("1830");
+        TimeFieldTestHelper.Done(cut, Id);
 
-        // 59 + 1 must not roll into the next hour or wrap to 00: that would edit the hour unasked.
-        Assert.Null(emitted);
-        Assert.Equal("09:59", cut.Find($"#{Id}").TextContent.Trim());
+        Assert.Equal("18:30", emitted);
+    }
+
+    [Theory]
+    [InlineData("7pm", 1, "Enter a time like 19:00.")]
+    [InlineData("2460", 1, "Enter a time like 19:00.")]
+    [InlineData("0715", 30, "Pick a time in steps of 30 minutes.")]
+    public void ATypedTimeThatIsNotOne_StaysOnScreenWithItsReason_AndEmitsNothing(string typed, int step, string reason)
+    {
+        string? emitted = "untouched";
+        var cut = RenderField(null, v => emitted = v, minuteStep: step);
+
+        cut.Find($"#{Id}").Click();
+        cut.Find(".ftf-other-open").Click();
+        cut.Find(".ftf-sheet-input").Input(typed);
+        TimeFieldTestHelper.Done(cut, Id);
+
+        Assert.Equal("untouched", emitted);
+        Assert.Equal(reason, cut.Find(".ftf-err").TextContent.Trim());
+        Assert.Equal("true", cut.Find(".ftf-sheet-input").GetAttribute("aria-invalid"));
+        // The sheet stayed open: the person fixes the time rather than losing it.
+        Assert.NotNull(cut.Find(".ftf-done"));
     }
 
     [Fact]
@@ -208,25 +266,120 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ArrowKeys_MoveFocusAcrossTheGrid()
+    public void ArrowKeys_MoveFocusAcrossTheChips()
     {
         var cut = RenderField("22:00");
         cut.Find($"#{Id}").Click();
 
-        TimeFieldTestHelper.Cell(cut, Id, "22").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
+        TimeFieldTestHelper.Chip(cut, Id, "22:00").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
 
+        // 22:00 is the 21st chip of the evening (index 20); the arrow lands on index 21.
         Assert.Contains(JSInterop.Invocations, i =>
-            i.Identifier == "flowosDialog.focus" && ((string)i.Arguments[0]!).EndsWith("-h23"));
+            i.Identifier == "flowosDialog.focus" && ((string)i.Arguments[0]!).EndsWith("-c21"));
     }
 
     [Fact]
-    public void GridCell_IsTheSingleTabStop_OnlyForTheSelectedHour()
+    public void TheChosenChip_IsTheSingleTabStop()
     {
         var cut = RenderField("22:00");
         cut.Find($"#{Id}").Click();
 
-        var stops = TimeFieldTestHelper.Cells(cut, Id).Where(c => c.GetAttribute("tabindex") == "0").ToList();
+        var stops = TimeFieldTestHelper.Chips(cut, Id).Where(c => c.GetAttribute("tabindex") == "0").ToList();
 
-        Assert.Equal("22", Assert.Single(stops).TextContent);
+        Assert.Equal("22:00", Assert.Single(stops).TextContent);
+    }
+
+    // From 1024 px the same trigger opens a popover under the field, not the sheet (D52-D1: a window never opens a window; the field sits in a right-hand panel there).
+    [Fact]
+    public void Wide_TheFieldOpensAPopoverUnderTheField_WithNoSheet()
+    {
+        var cut = RenderField("19:00", wide: true);
+
+        cut.Find($"#{Id}").Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftf-pop-opt")));
+        Assert.Empty(cut.FindAll(".fsh-sheet"));
+        Assert.Empty(cut.FindAll(".ftf-chip"));
+        Assert.Equal(96, cut.FindAll(".ftf-pop-opt").Count);
+        Assert.Equal("combobox", cut.Find(".ftf-pop-input").GetAttribute("role"));
+        var selected = Assert.Single(cut.FindAll(".ftf-pop-opt"), o => o.GetAttribute("aria-selected") == "true");
+        Assert.Equal("19:00", selected.TextContent.Trim());
+    }
+
+    [Fact]
+    public void Wide_PickingARowEmitsAtOnce_AndClosesThePopover()
+    {
+        string? emitted = null;
+        var cut = RenderField("19:00", v => emitted = v, wide: true);
+
+        cut.Find($"#{Id}").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftf-pop-opt")));
+        cut.FindAll(".ftf-pop-opt").First(o => o.TextContent.Trim() == "19:30").Click();
+
+        Assert.Equal("19:30", emitted);
+        Assert.Empty(cut.FindAll(".ftf-pop"));
+    }
+
+    // Typing IS the filter, and typing wins: 193 narrows the list to 19:30, Enter takes it.
+    [Fact]
+    public void Wide_TypingNarrowsTheList_AndEnterTakesTheFirstRow()
+    {
+        string? emitted = null;
+        var cut = RenderField("19:00", v => emitted = v, wide: true);
+
+        cut.Find($"#{Id}").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftf-pop-opt")));
+        cut.Find(".ftf-pop-input").Input("193");
+
+        Assert.Equal(["19:30"], cut.FindAll(".ftf-pop-opt").Select(o => o.TextContent.Trim()).ToArray());
+
+        cut.Find(".ftf-pop-input").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+
+        Assert.Equal("19:30", emitted);
+    }
+
+    // With no row left the typed digits are parsed: a minute between the chips under a one-minute step.
+    [Fact]
+    public void Wide_ATypedTimeBetweenTheChips_IsTakenOnEnter()
+    {
+        string? emitted = null;
+        var cut = RenderField(null, v => emitted = v, minuteStep: 1, wide: true);
+
+        cut.Find($"#{Id}").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftf-pop-opt")));
+        cut.Find(".ftf-pop-input").Input("1907");
+        cut.Find(".ftf-pop-input").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+
+        Assert.Equal("19:07", emitted);
+    }
+
+    [Fact]
+    public void Wide_ATypedTimeThatIsNotOne_StaysOpenWithItsReason()
+    {
+        string? emitted = "untouched";
+        var cut = RenderField(null, v => emitted = v, minuteStep: 1, wide: true);
+
+        cut.Find($"#{Id}").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftf-pop-opt")));
+        cut.Find(".ftf-pop-input").Input("99");
+        cut.Find(".ftf-pop-input").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+
+        Assert.Equal("untouched", emitted);
+        Assert.Equal("Enter a time like 19:00.", cut.Find(".ftf-err").TextContent.Trim());
+        Assert.NotNull(cut.Find(".ftf-pop"));
+    }
+
+    [Fact]
+    public void Wide_EscapeClosesThePopover_WithoutChangingTheValue()
+    {
+        string? emitted = "untouched";
+        var cut = RenderField("19:00", v => emitted = v, wide: true);
+
+        cut.Find($"#{Id}").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftf-pop-opt")));
+        cut.Find(".ftf-pop-input").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+        Assert.Equal("untouched", emitted);
+        Assert.Empty(cut.FindAll(".ftf-pop"));
     }
 }
