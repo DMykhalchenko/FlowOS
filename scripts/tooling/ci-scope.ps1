@@ -47,7 +47,7 @@ $script:NonePathPatterns = @(
 )
 
 # `docs/` is NOT wholly light: FlowOS.Web.csproj embeds docs/changelog/*.md and the Containerfile COPYs
-# docs/ui/icon-registry.solar.reference.json, so a change there alters the build and the container's
+# docs/help/articles/*.md, so a change there alters the build and the container's
 # own publish (found 2026-10-23, before this list existed). Rather than hand-copy those two paths and
 # trust the next embed to remember, read them from the build files themselves: a `docs/...` path that a
 # project file names in an attribute value, or that a Containerfile COPY/ADD or .containerignore line

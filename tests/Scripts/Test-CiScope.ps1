@@ -78,13 +78,13 @@ Assert-True ((Scope @("docs/a.md", "src/B.cs", "docs/c.md")) -eq "full") "order 
 Assert-True ((Scope @("src/Web/Old.razor", "docs/old.md")) -eq "full") "a move out of src/ into docs/ is full"
 
 # --- docs/ paths the build consumes ------------------------------------------------------------------
-$inputs = @("docs/changelog/", "docs/ui/icon-registry.solar.reference.json")
+$inputs = @("docs/changelog/", "docs/help/articles/")
 Assert-True ((Scope @("docs/changelog/2026-w43.md") $inputs) -eq "full") "an embedded changelog file is full"
-Assert-True ((Scope @("docs/ui/icon-registry.solar.reference.json") $inputs) -eq "full") "the icon registry the Containerfile COPYs is full"
+Assert-True ((Scope @("docs/help/articles/start.md") $inputs) -eq "full") "a help article the Containerfile COPYs is full"
 Assert-True ((Scope @("docs/ui/redesign/a.md") $inputs) -eq "light") "other docs/ui files stay light"
 
 $real = Get-DocsBuildInput -Root $repoRoot
-Assert-True (($real -contains "docs/changelog/") -and ($real -contains "docs/ui/icon-registry.solar.reference.json")) "derived from this repo's build files: the changelog embed and the icon registry"
+Assert-True (($real -contains "docs/changelog/") -and ($real -contains "docs/help/articles/")) "derived from this repo's build files: the changelog embed and the help articles"
 Assert-True (@($real).Count -le 6) "derivation did not sweep in every docs mention ($(@($real).Count) inputs)"
 
 # --- derivation on a controlled tree -----------------------------------------------------------------

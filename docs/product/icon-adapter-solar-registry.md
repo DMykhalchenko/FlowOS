@@ -1,5 +1,10 @@
 # Icon adapter — semantic names → Solar (embedded JSON registry)
 
+> **Superseded (#7549, D33-I4 / DEC-300).** The Solar adapter was empty — every glyph is drawn inline in `FlowIcon` — so
+> `IIconRegistry`, `IconRegistry`, `SolarIcon` and the embedded `icon-registry.solar.reference.json` were removed. The
+> text below is the history of that decision, not the current design: `FlowIcon` has one source, its own `@switch`.
+
+
 Trace ID: TRC-ICON-ADAPTER-001
 Status: CONFIRMED (owner 2026-06-19). How icons are sourced and rendered. Icon set = **Solar** (MIT,
 bold-duotone), chosen over Phosphor (warmer, rounder, rhymes with washi; one set, no hybrid). Access

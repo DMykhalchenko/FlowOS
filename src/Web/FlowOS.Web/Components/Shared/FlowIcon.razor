@@ -4,25 +4,6 @@
    Optical tiers: sm (≤18 px) minimal · md (19–27 px) moderate detail · lg (≥28 px) full detail.
    viewBox 24×24, 2 px padding, live area 20×20.
    Trace ID: TRC-ICON-SYSTEM-001, TRC-ICON-ADAPTER-001 *@
-@inject IIconRegistry Registry
-
-@if (_solarIcon is not null)
-{
-    <svg xmlns="http://www.w3.org/2000/svg"
-         viewBox="@_solarIcon.ViewBox"
-         width="@Size" height="@Size"
-         role="@(Decorative ? null : "img")"
-         aria-label="@(Decorative ? null : Name)"
-         aria-hidden="@(Decorative ? "true" : null)"
-         pointer-events="none">
-        @if (HasState) { @StateDefs }
-        @if (HasState) { <g mask="url(#@_maskId)">@((MarkupString)_solarIcon.Body)</g> } else { @((MarkupString)_solarIcon.Body) }
-        @if (HasState) { @StateSign }
-    </svg>
-}
-else
-{
-
 <svg xmlns="http://www.w3.org/2000/svg"
      viewBox="0 0 24 24"
      width="@Size" height="@Size"
@@ -473,7 +454,6 @@ else
             break;
 
         case "mail":
-        case "email":
             <rect x="3" y="5" width="18" height="14" rx="2"/>
             <polyline points="3.5,7.5 12,13 20.5,7.5" fill="none"/>
             break;
@@ -648,11 +628,6 @@ else
         case "profile":
             <circle cx="12" cy="7.5" r="4"/>
             <path d="M4,21 C4,17 7.6,14 12,14 C16.4,14 20,17 20,21" fill="none"/>
-            break;
-
-        case "teacher-profile":
-            <circle cx="12" cy="6" r="3.5"/>
-            <path d="M5,19 C5,15.5 8,13 12,13 C16,13 19,15.5 19,19" fill="none"/>
             break;
 
         @* #7181 — everything about a studio↔practitioner collaboration is a HANDSHAKE; the corner mark
@@ -1193,8 +1168,6 @@ else
     @if (HasState) { @StateSign }
 </svg>
 
-}
-
 @code {
     [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
 
@@ -1240,7 +1213,7 @@ else
 
     // The sign itself (not masked): the base's own weight and currentColor, except the take/fire dots,
     // which carry the only colour in the set (D33-I2). stroke attrs are set here, not inherited, so the
-    // sign renders the same over a Solar body (whose <svg> sets no stroke-width) as over a hand glyph.
+    // sign draws with its own weight whatever the base sets.
     private RenderFragment StateSign => @<g fill="none" stroke="currentColor" stroke-width="@_sw" stroke-linecap="round" stroke-linejoin="round">
         @switch (State)
         {
@@ -1266,8 +1239,6 @@ else
                 break;
         }
     </g>;
-
-    private SolarIcon? _solarIcon;
 
     private string _tier => Size <= 18 ? "sm" : Size <= 27 ? "md" : "lg";
 
@@ -1311,8 +1282,4 @@ else
         ? (_roleOutlineTier ?? 0) + StudentInkBoost
         : _roleOutlineTier;
 
-    protected override void OnParametersSet()
-    {
-        Registry.TryGet(Name, out _solarIcon);
-    }
 }

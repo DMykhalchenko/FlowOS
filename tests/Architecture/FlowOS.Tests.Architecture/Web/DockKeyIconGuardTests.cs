@@ -5,9 +5,9 @@ namespace FlowOS.Tests.Architecture.Web;
 
 // #2621 — A DOCK KEY WITH AN ICON NOBODY DREW IS A KEY WITH NO ICON, AND NOTHING SAYS SO.
 //
-// `FlowIcon` resolves a name in exactly one place: the `@switch` inside `FlowIcon.razor`. The Solar
-// registry it falls back to is **intentionally empty** (`docs/ui/icon-registry.solar.reference.json` —
-// the canonical set is the bespoke washi glyphs drawn inline). So an unknown name does not throw, does not
+// `FlowIcon` resolves a name in exactly one place: the `@switch` inside `FlowIcon.razor`. There is
+// no fallback registry (the Solar adapter was removed, #7549) — the canonical set is the bespoke
+// washi glyphs drawn inline. So an unknown name does not throw, does not
 // warn, and does not fall back: it renders an **empty `<svg>`**. The key is there, the label is there, and
 // the glyph is simply gone.
 //

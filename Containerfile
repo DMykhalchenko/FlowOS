@@ -84,9 +84,6 @@ COPY src/ ./src/
 # Governed runtime config (e.g. config/trust/weights.neutral-v1.json) — referenced by Web csproj
 # <Content Include> and packaged into the publish output (DEC-030 A).
 COPY config/ ./config/
-# Solar icon registry embedded as a resource by FlowOS.Web.csproj (TRC-ICON-ADAPTER-001).
-# Only this file is needed from docs/ — targeted copy keeps build context minimal.
-COPY docs/ui/icon-registry.solar.reference.json ./docs/ui/icon-registry.solar.reference.json
 # Release changelog (#6974): FlowOS.Web.csproj embeds docs/changelog/*.md for /me/whats-new. Without this COPY the
 # glob matches nothing and the page silently shows "no updates yet" — the build still succeeds. The COPY
 # itself fails when docs/changelog is absent from the context (.containerignore re-includes it).

@@ -179,7 +179,7 @@ else if (MenuBoard)
                             <h2 id="dp-h-start" class="dp-h">@Shared["Menu.Start"]</h2>
                             @if (!_menu.Teaches)
                             {
-                                <a class="dp-start" href="/activate" @onclick="NavigateAsync"><FlowIcon Name="teacher-profile" Size="20" Decorative="true" /><span>@Shared["Menu.BecomeTeacher"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
+                                <a class="dp-start" href="/activate" @onclick="NavigateAsync"><FlowIcon Name="profile" Size="20" Decorative="true" /><span>@Shared["Menu.BecomeTeacher"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
                             }
                             <a class="dp-start" href="/onboarding/host" @onclick="NavigateAsync"><FlowIcon Name="add" Size="20" Decorative="true" /><span>@Shared["Menu.CreateSpace"]</span><FlowIcon Name="chevron-right" Size="16" Decorative="true" /></a>
                         </section>
@@ -479,7 +479,7 @@ else
                     new("students", Shared["Rail.Students"].Value, Group(FeedGroupPolicy.ClientsId), "clients", Has(Group(FeedGroupPolicy.ClientsId))),
                     new("memberships", Shared["Menu.Memberships"].Value, Group(FeedGroupPolicy.MembershipsId), "membership", Has(Group(FeedGroupPolicy.MembershipsId))),
                     new("rent-requests", Shared["Menu.D.RentRequests"].Value, Group(FeedGroupPolicy.HostLeasesId), "key-rental", facts.LetsHalls, Count(facts.RentalRequests)),
-                    new("leaders", Localizer["Settings.List.Facilitators"].Value, SettingsDeepLinks.LeadersRoute, "teacher-profile", Has(SettingsDeepLinks.LeadersRoute)),
+                    new("leaders", Localizer["Settings.List.Facilitators"].Value, SettingsDeepLinks.LeadersRoute, "profile", Has(SettingsDeepLinks.LeadersRoute)),
                     new("demand", Shared["Menu.D.Demand"].Value, "/admin/demand", "search", Has("/admin/demand")),
                 ];
         }

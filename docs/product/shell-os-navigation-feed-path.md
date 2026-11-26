@@ -118,7 +118,7 @@ detail (the focused step) on the right.
   square), no fill, the type icon inside in the type colour. Different entities → different shapes; both
   are thin-contour light, one family.
 - Card accent = discipline gradient at −20% (rgba fixed-stop technique), NOT a left colour bar.
-- Icon PACK = **Solar** (MIT, bold-duotone), sourced via a thin adapter (TRC-ICON-ADAPTER-001). One
+- Icon set = `FlowIcon`'s own glyphs (the Solar adapter, TRC-ICON-ADAPTER-001, was removed, #7549). One
   set, no hybrid. Person avatar (nebula) is NOT from this set.
 
 ## CODE / IMPLEMENTATION FLAGS
@@ -141,8 +141,7 @@ detail (the focused step) on the right.
 8. Type icon = squircle thin-contour; person = nebula ring. Keep the two shapes distinct.
 9. Top-bar context shows the ACTIVE FEED (mobile + web): active-window-title indicator (Стрічка / a
    launched feed / Календар), compact, collapses studio name on narrow. Indicator, not a control.
-10. Icons via the Solar adapter (TRC-ICON-ADAPTER-001): `FlowIcon` + `IIconRegistry`, embedded JSON,
-    semantic names; person avatar (nebula) stays separate.
+10. Icons via `FlowIcon` (semantic names, glyphs drawn inline; the Solar adapter is gone, #7549); person avatar (nebula) stays separate.
 
 ## Status
 
