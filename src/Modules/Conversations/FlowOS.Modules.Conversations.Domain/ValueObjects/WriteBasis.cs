@@ -14,4 +14,6 @@ public enum WriteBasis
 
     // #9400 (DEC-397 item 1): a space with a teacher who works with it (an active collaboration, or they lead in it). Appended: the values above are fixed.
     Collaboration = 3,
+    // DEC-425 (D52-X28): the pair has the platform on one side — «Підтримка FlowOS». Decided by the policy like the others; nobody is refused support. Appended: the values above are fixed.
+    Support = 4,
 }
