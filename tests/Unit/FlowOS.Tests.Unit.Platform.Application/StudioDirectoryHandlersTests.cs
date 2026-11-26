@@ -20,7 +20,7 @@ public sealed class StudioDirectoryHandlersTests
     {
         var log = new List<string>();
         var (trail, audit) = Trail(log);
-        var handler = new ListStudiosForOperatorHandler(new FakeStudios(log), trail);
+        var handler = new ListStudiosForOperatorHandler(new FakeStudios(log), NoSubscription(), trail, TimeProvider.System);
 
         await handler.HandleAsync(new ListStudiosForOperatorQuery(Operator, "+380671234512"), CancellationToken.None);
 
@@ -36,7 +36,7 @@ public sealed class StudioDirectoryHandlersTests
     {
         var (trail, audit) = Trail([]);
 
-        await new ListStudiosForOperatorHandler(new FakeStudios([]), trail)
+        await new ListStudiosForOperatorHandler(new FakeStudios([]), NoSubscription(), trail, TimeProvider.System)
             .HandleAsync(new ListStudiosForOperatorQuery(Operator, "   "), CancellationToken.None);
 
         Assert.Empty(audit.Entries);
@@ -49,7 +49,7 @@ public sealed class StudioDirectoryHandlersTests
         var (trail, _) = Trail(log, failOnSave: true);
 
         await Assert.ThrowsAsync<OperatorAuditFailedException>(() =>
-            new ListStudiosForOperatorHandler(new FakeStudios(log), trail)
+            new ListStudiosForOperatorHandler(new FakeStudios(log), NoSubscription(), trail, TimeProvider.System)
                 .HandleAsync(new ListStudiosForOperatorQuery(Operator, "olena"), CancellationToken.None));
     }
 
@@ -60,7 +60,7 @@ public sealed class StudioDirectoryHandlersTests
         var studios = new FakeStudios([]) { FailList = true };
 
         await Assert.ThrowsAsync<TimeoutException>(() =>
-            new ListStudiosForOperatorHandler(studios, trail)
+            new ListStudiosForOperatorHandler(studios, NoSubscription(), trail, TimeProvider.System)
                 .HandleAsync(new ListStudiosForOperatorQuery(Operator, "olena"), CancellationToken.None));
 
         Assert.Empty(audit.Entries);
@@ -72,7 +72,7 @@ public sealed class StudioDirectoryHandlersTests
         var studios = new FakeStudios([]);
         var (trail, _) = Trail([]);
 
-        await new ListStudiosForOperatorHandler(studios, trail)
+        await new ListStudiosForOperatorHandler(studios, NoSubscription(), trail, TimeProvider.System)
             .HandleAsync(new ListStudiosForOperatorQuery(Operator, null, Skip: -5, Take: 10_000), CancellationToken.None);
 
         Assert.Equal((0, ListStudiosForOperatorQuery.MaxPageSize), studios.LastPage);
@@ -146,11 +146,87 @@ public sealed class StudioDirectoryHandlersTests
         Assert.Null(detail.Subscription);
     }
 
+    // #7555 (D34-S1) — the chips: a studio grants Pro by the aggregate's own rule, and the directory only narrows by ids.
+    private static readonly DateTimeOffset Now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private static (Guid StudioId, Subscription Row) ProStudio()
+    {
+        var studio = Guid.NewGuid();
+        var row = Subscription.StartTrial(
+            SubscriptionSubject.Studio(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(studio)), SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-1), TimeSpan.FromDays(14));
+        return (studio, row);
+    }
+
+    private static ISubscriptionRepository SubscriptionsOf(params Subscription[] rows)
+    {
+        var repository = NoSubscription();
+        repository.ListForStudiosAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Subscription>>(rows));
+        return repository;
+    }
+
+    [Fact]
+    public async Task List_TheProChip_NarrowsByTheStudiosThatGrantProRightNow_AndCountsThemAcrossAllStudios()
+    {
+        var (proId, proRow) = ProStudio();
+        var expired = Subscription.StartTrial(
+            SubscriptionSubject.Studio(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(Guid.NewGuid())), SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-40), TimeSpan.FromDays(14));
+        var (trail, _) = Trail([]);
+        var studios = new FakeStudios([]);
+
+        var page = await new ListStudiosForOperatorHandler(studios, SubscriptionsOf(proRow, expired), trail, new FixedClock())
+            .HandleAsync(new ListStudiosForOperatorQuery(Operator, null, Filter: StudioListFilter.Pro), CancellationToken.None);
+
+        Assert.Equal([proId], studios.LastNarrowing.Ids!.ToArray());
+        Assert.Null(studios.LastNarrowing.Status);
+        Assert.Equal(1, page.ProCount);
+    }
+
+    [Fact]
+    public async Task List_TheSuspendedChip_NarrowsByStatus_NotByIds()
+    {
+        var (trail, _) = Trail([]);
+        var studios = new FakeStudios([]);
+
+        await new ListStudiosForOperatorHandler(studios, NoSubscription(), trail, new FixedClock())
+            .HandleAsync(new ListStudiosForOperatorQuery(Operator, null, Filter: StudioListFilter.Suspended), CancellationToken.None);
+
+        Assert.Equal(TenantStatus.Suspended, studios.LastNarrowing.Status);
+        Assert.Null(studios.LastNarrowing.Ids);
+    }
+
+    [Fact]
+    public async Task List_MarksEachRowWithTheTariffItGrantsRightNow()
+    {
+        var (proId, proRow) = ProStudio();
+        var freeId = Guid.NewGuid();
+        var (trail, _) = Trail([]);
+        var studios = new FakeStudios([])
+        {
+            Rows =
+            [
+                new StudioListItem(proId, "Pro", "pro", TenantStatus.Active, 1, null, "Київ"),
+                new StudioListItem(freeId, "Free", "free", TenantStatus.Active, 1, null),
+            ],
+        };
+
+        var page = await new ListStudiosForOperatorHandler(studios, SubscriptionsOf(proRow), trail, new FixedClock())
+            .HandleAsync(new ListStudiosForOperatorQuery(Operator, null), CancellationToken.None);
+
+        Assert.True(page.Items.Single(i => i.Id == proId).HasPro);
+        Assert.False(page.Items.Single(i => i.Id == freeId).HasPro);
+    }
+
     private static ISubscriptionRepository NoSubscription()
     {
         var repository = Substitute.For<ISubscriptionRepository>();
         repository.FindBySubjectAsync(Arg.Any<SubscriptionSubject>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<Subscription?>(null));
+        repository.ListForStudiosAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Subscription>>([]));
         return repository;
     }
 
@@ -174,13 +250,19 @@ public sealed class StudioDirectoryHandlersTests
 
         public (int Skip, int Take) LastPage { get; private set; }
 
-        public Task<StudioPage> ListAsync(string? term, int skip, int take, CancellationToken cancellationToken)
+        public (TenantStatus? Status, IReadOnlyCollection<Guid>? Ids) LastNarrowing { get; private set; }
+
+        public StudioListItem[] Rows { get; init; } = [];
+
+        public Task<StudioPage> ListAsync(
+            string? term, int skip, int take, TenantStatus? onlyStatus, IReadOnlyCollection<Guid>? onlyIds, CancellationToken cancellationToken)
         {
             _log.Add("list");
             LastPage = (skip, take);
+            LastNarrowing = (onlyStatus, onlyIds);
             if (FailList)
                 throw new TimeoutException("db timeout");
-            return Task.FromResult(new StudioPage([], 0, new Dictionary<TenantStatus, int>()));
+            return Task.FromResult(new StudioPage(Rows, Rows.Length, new Dictionary<TenantStatus, int>()));
         }
 
         public Task<StudioCore?> FindAsync(Guid studioId, CancellationToken cancellationToken)

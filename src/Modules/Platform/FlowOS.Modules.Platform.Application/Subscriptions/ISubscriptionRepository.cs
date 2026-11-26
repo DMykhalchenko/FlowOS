@@ -44,6 +44,11 @@ public interface ISubscriptionRepository
     /// as <c>IPlatformAdminStudioRepository.CountByStatusAsync</c>.</summary>
     Task<IReadOnlyDictionary<SubscriptionStatus, int>> CountByStatusAsync(CancellationToken cancellationToken);
 
+    // #7555 (D34-S1) — the subscription of every studio, for the operator's directory: which studios grant Pro right now. One row per studio at most
+    // (uq_subscriptions_subject). Default member so the many test fakes stay unchanged; the real repository answers.
+    Task<IReadOnlyList<Subscription>> ListForStudiosAsync(CancellationToken cancellationToken)
+        => throw new NotSupportedException("ListForStudiosAsync must be implemented by the real repository.");
+
     Task AddAsync(Subscription subscription, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
