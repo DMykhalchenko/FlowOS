@@ -359,6 +359,103 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         Assert.Empty(state.QuerySelectorAll("span"));
     }
 
+    // D52-X40 / DEC-425 — «Написати власнику»: the key is the operator's, the sheet says to whom and from whom, the reason (Audit) and the message are both required,
+    // and what goes to the client is the trimmed pair.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> OpenWriteSheet(Guid id, TenantStatus status = TenantStatus.Active)
+    {
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, status, history: []));
+        var cut = RenderDetail(id);
+        cut.WaitForAssertion(() => Assert.Contains("Write to the owner", cut.Markup, StringComparison.Ordinal));
+        cut.FindAll(".sd-act").First(e => e.TextContent.Contains("Write to the owner", StringComparison.Ordinal)).Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sw-in")));
+        return cut;
+    }
+
+    [Fact]
+    public void TheWriteKey_IsOfferedToAnOperator_AlsoOnAClosedStudio_AndNotBelow()
+    {
+        var id = Guid.NewGuid();
+        var closed = OpenWriteSheet(id, TenantStatus.Deactivated);
+        Assert.Contains("Write to the owner", closed.Markup, StringComparison.Ordinal);
+
+        _roles.OperatorOrAbove = false;
+        var support = RenderDetail(id);
+        support.WaitForAssertion(() => Assert.Contains("sd-card", support.Markup));
+        Assert.DoesNotContain("Write to the owner", support.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheWriteSheet_SaysToWhomAndFromWhom_TheOperatorByFirstNameOnly()
+    {
+        var cut = OpenWriteSheet(Guid.NewGuid());
+
+        var text = cut.Find(".sw").TextContent;
+        Assert.Contains("Дзеркало · owner and administrators", text, StringComparison.Ordinal);
+        Assert.Contains("Данило · FlowOS Support", text, StringComparison.Ordinal);
+        Assert.Contains("no surname or contacts are shown", text, StringComparison.Ordinal);
+        Assert.Contains("required · goes to the Audit", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheWriteSheet_WithAnOperatorWhoHasNoFirstName_SaysThePlatformAlone()
+    {
+        _client.OperatorFirstName = StudiosResult<string?>.Success(null);
+
+        var cut = OpenWriteSheet(Guid.NewGuid());
+
+        Assert.DoesNotContain("· FlowOS Support", cut.Find(".sw").TextContent, StringComparison.Ordinal);
+        Assert.Contains("FlowOS Support", cut.Find(".sw").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheSendKey_NeedsAReasonOfTenCharactersAndAMessage_AndTheTrimmedPairIsSent()
+    {
+        var id = Guid.NewGuid();
+        var cut = OpenWriteSheet(id);
+        Assert.True(cut.Find(".sw-primary").HasAttribute("disabled"));
+
+        cut.Find("#sw-reason").Input("коротко");
+        cut.Find("#sw-text").Input("Привіт");
+        Assert.True(cut.Find(".sw-primary").HasAttribute("disabled"));
+
+        cut.Find("#sw-reason").Input("  Оплата тарифу не пройшла двічі  ");
+        cut.Find("#sw-text").Input("  Добрий день!  ");
+        Assert.False(cut.Find(".sw-primary").HasAttribute("disabled"));
+        cut.Find(".sw-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_client.Written));
+        Assert.Equal((id, "Добрий день!", "Оплата тарифу не пройшла двічі"), _client.Written[0]);
+        cut.WaitForAssertion(() => Assert.Contains("The message was sent to the space.", cut.Markup, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".sw-in"));
+    }
+
+    [Fact]
+    public void ARefusedWrite_StaysInTheOpenSheet_WithAnAnswer_AndSendsNothingTwice()
+    {
+        _client.WriteResult = StudiosResult<Guid>.Fail("conversations.message_empty");
+        var cut = OpenWriteSheet(Guid.NewGuid());
+
+        cut.Find("#sw-reason").Input("Оплата тарифу не пройшла двічі");
+        cut.Find("#sw-text").Input("Привіт");
+        cut.Find(".sw-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Write the message.", cut.Markup, StringComparison.Ordinal));
+        Assert.NotEmpty(cut.FindAll(".sw-in"));
+        Assert.DoesNotContain("The message was sent to the space.", cut.Markup, StringComparison.Ordinal);
+        Assert.Single(_client.Written);
+    }
+
+    [Fact]
+    public void NotNow_ClosesTheSheet_AndSendsNothing()
+    {
+        var cut = OpenWriteSheet(Guid.NewGuid());
+
+        cut.FindAll(".sw-key").First(e => e.TextContent.Contains("Not now", StringComparison.Ordinal)).Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".sw-in")));
+        Assert.Empty(_client.Written);
+    }
+
     private StudioDetail DetailWithOwners(Guid id, out Guid firstOwner)
     {
         firstOwner = Guid.NewGuid();
@@ -491,7 +588,7 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     {
         var cut = OpenDetail(TenantStatus.Active);
 
-        Assert.Equal(["Suspend", "Deactivate"], cut.FindAll("button.sd-act").Select(b => b.TextContent.Trim()));
+        Assert.Equal(["Suspend", "Deactivate", "Write to the owner"], cut.FindAll("button.sd-act").Select(b => b.TextContent.Trim()));
     }
 
     [Fact]
@@ -499,7 +596,7 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     {
         var cut = OpenDetail(TenantStatus.Suspended);
 
-        Assert.Equal(["Reactivate", "Deactivate"], cut.FindAll("button.sd-act").Select(b => b.TextContent.Trim()));
+        Assert.Equal(["Reactivate", "Deactivate", "Write to the owner"], cut.FindAll("button.sd-act").Select(b => b.TextContent.Trim()));
     }
 
     [Fact]
@@ -507,7 +604,8 @@ public sealed class StudiosPagesTests : FlowOSTestContext
     {
         var cut = OpenDetail(TenantStatus.Deactivated);
 
-        Assert.Empty(cut.FindAll("button.sd-act"));
+        // No status action is left; the one key a closed studio still has is the message to its owners (DEC-425).
+        Assert.Equal(["Write to the owner"], cut.FindAll("button.sd-act").Select(b => b.TextContent.Trim()));
         Assert.Contains("Deactivation is final", cut.Markup, StringComparison.Ordinal);
     }
 
@@ -667,7 +765,7 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         cut.Find("#ss-reason").Input("Repeated charge complaint");
         cut.Find("button.ss-primary").Click();
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("button.sd-act")));
+        cut.WaitForAssertion(() => Assert.Equal(["Write to the owner"], cut.FindAll("button.sd-act").Select(b => b.TextContent.Trim())));
         Assert.Contains("Deactivation is final", cut.Markup, StringComparison.Ordinal);
     }
 
@@ -1143,6 +1241,20 @@ public sealed class StudiosPagesTests : FlowOSTestContext
 
         public Task<StudiosResult<StudioLimits>> GetLimitsAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)
             => Task.FromResult(Limits);
+
+        public StudiosResult<Guid> WriteResult { get; set; } = StudiosResult<Guid>.Success(Guid.NewGuid());
+
+        public List<(Guid StudioId, string? Text, string? Reason)> Written { get; } = [];
+
+        public Task<StudiosResult<Guid>> WriteToOwnerAsync(Guid studioId, string? text, string? reason, string operatorId, CancellationToken cancellationToken)
+        {
+            Written.Add((studioId, text, reason));
+            return Task.FromResult(WriteResult);
+        }
+
+        public StudiosResult<string?> OperatorFirstName { get; set; } = StudiosResult<string?>.Success("Данило");
+
+        public Task<StudiosResult<string?>> GetOperatorFirstNameAsync(string operatorId, CancellationToken cancellationToken) => Task.FromResult(OperatorFirstName);
 
         public StudiosResult<string?> OwnerName { get; set; } = StudiosResult<string?>.Success(null);
 
