@@ -652,6 +652,12 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc")
+                        .HasDefaultValueSql("now()");
+
                     b.Property<string>("DeauthorizedFacebookUserId")
                         .HasColumnType("text");
 
@@ -745,6 +751,8 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnName("whats_new_viewed_at");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAtUtc");
 
                     b.HasIndex("InternalAccountReason")
                         .HasDatabaseName("ix_aspnetusers_internal_account_reason")
