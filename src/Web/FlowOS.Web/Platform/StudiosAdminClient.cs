@@ -110,6 +110,12 @@ public interface IStudiosAdminClient
     /// as <see cref="GetStudentCountAsync"/> — its own call, its own failure, called only after the studio's opening was audited.
     /// </summary>
     Task<StudiosResult<StudioLimits>> GetLimitsAsync(Guid studioId, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// «Власник» of the studio card (D34-S2): the name of the owner the card shows first, null when that person has no profile. Its own call and its own failure, called only after the studio's
+    /// opening was audited; the account must be one of the studio's owners.
+    /// </summary>
+    Task<StudiosResult<string?>> GetOwnerNameAsync(Guid studioId, Guid ownerAccountId, string operatorId, CancellationToken cancellationToken);
 }
 
 /// <summary>A null limit is «no limit» (a space with Pro); the use is always a number, because «без ліміту» still shows what the space uses.</summary>
@@ -285,6 +291,13 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
                     latest[studio] = latest.TryGetValue(studio, out var other) && other > at ? other : at;
                 return latest;
             },
+            cancellationToken);
+
+    public Task<StudiosResult<string?>> GetOwnerNameAsync(Guid studioId, Guid ownerAccountId, string operatorId, CancellationToken cancellationToken)
+        => RunAsync(
+            operatorId,
+            (sp, op, ct) => sp.GetRequiredService<GetStudioOwnerNameForOperatorHandler>()
+                .HandleAsync(new GetStudioOwnerNameForOperatorQuery(op, studioId, ownerAccountId), ct),
             cancellationToken);
 
     public Task<StudiosResult<StudioLimits>> GetLimitsAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)

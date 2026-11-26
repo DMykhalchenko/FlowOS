@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Audit;
+using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Audit;
@@ -144,6 +145,46 @@ public sealed class StudioDirectoryHandlersTests
         Assert.Empty(detail!.StatusHistory);
         Assert.Equal(TenantStatus.Deactivated, detail.Studio.Status);
         Assert.Null(detail.Subscription);
+    }
+
+    private static async Task<(string? Name, IStudioOwnerNameReader Reader)> OwnerNameOf(Guid asked, string? stored)
+    {
+        var studios = Substitute.For<IPlatformAdminStudioRepository>();
+        var owner = new StudioOwner(Guid.Parse("11111111-1111-1111-1111-111111111111"), "o•••@example.com", null, AccountKeyShape.Email);
+        studios.ListOwnersAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(new StudioOwners([owner], 1)));
+        var reader = Substitute.For<IStudioOwnerNameReader>();
+        reader.ReadAsync(Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(stored));
+
+        var name = await new GetStudioOwnerNameForOperatorHandler(studios, reader)
+            .HandleAsync(new GetStudioOwnerNameForOperatorQuery(Operator, Guid.NewGuid(), asked), CancellationToken.None);
+        return (name, reader);
+    }
+
+    [Fact]
+    public async Task OwnerName_OfAnOwnerOfTheStudio_IsTheNameTheReaderHolds_Trimmed()
+    {
+        var (name, _) = await OwnerNameOf(Guid.Parse("11111111-1111-1111-1111-111111111111"), "  Остап Гнатів ");
+
+        Assert.Equal("Остап Гнатів", name);
+    }
+
+    [Fact]
+    public async Task OwnerName_OfAnAccountThatIsNotAnOwnerOfTheStudio_IsNull_AndNeverReadsThatPerson()
+    {
+        var (name, reader) = await OwnerNameOf(Guid.NewGuid(), "Хтось Інший");
+
+        Assert.Null(name);
+        await reader.DidNotReceiveWithAnyArgs().ReadAsync(default, default);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public async Task OwnerName_OfAnOwnerWithNoProfileName_IsNull(string? stored)
+    {
+        var (name, _) = await OwnerNameOf(Guid.Parse("11111111-1111-1111-1111-111111111111"), stored);
+
+        Assert.Null(name);
     }
 
     private static async Task<bool?> GraceOfferedFor(Action<Subscription> shape)

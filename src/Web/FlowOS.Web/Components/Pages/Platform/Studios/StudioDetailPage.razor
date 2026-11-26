@@ -104,7 +104,7 @@
                     else
                     {
                         var first = detail.Owners.Items[0];
-                        <b>@(first.Email ?? first.PhoneMasked ?? string.Empty)</b>
+                        <b>@(_ownerName ?? first.Email ?? first.PhoneMasked ?? string.Empty)</b>
                         <span>@CardOwnerNote(first, detail.Owners.Total)</span>
                     }
                 </dd>
@@ -389,6 +389,7 @@
     private int? _weekBookings;
     private bool _numbersFailed;
     private SuspensionDisplayReason _displayReason;
+    private string? _ownerName;
     private bool _canGrantGrace;
     private bool _graceOpen;
     private OperatorContext _operatorContext = null!;
@@ -444,6 +445,7 @@
         {
             await LoadNumbersAsync();
             await LoadLimitsAsync();
+            await LoadOwnerNameAsync();
             await LoadDisplayReasonAsync();
             await LoadPaymentsAsync();
             await LoadIntegrationsAsync();
@@ -467,6 +469,21 @@
     }
 
     // «Ліміти»: the plan's limit and the space's use in one line (owner answer 2026-11-26). Its own failure: the row says it could not read, never «no limit».
+    // The name of the owner the card shows first. A failed read leaves the masked e-mail in its place (the old line), so the row never says «no name» for a name it could not read.
+    private async Task LoadOwnerNameAsync()
+    {
+        _ownerName = null;
+        if (_detail?.Owners.Items is not [var first, ..])
+            return;
+
+        var result = await StudiosAdmin.GetOwnerNameAsync(StudioId, first.AccountId, _operator, CancellationToken.None);
+        if (result.Ok)
+            _ownerName = result.Value;
+        else
+            Logger.LogWarning("Reading the owner's name of studio {StudioId} failed: {Error}", StudioId, result.Error);
+        StateHasChanged();
+    }
+
     private async Task LoadLimitsAsync()
     {
         _limitsFailed = false;
