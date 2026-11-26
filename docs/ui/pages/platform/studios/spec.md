@@ -83,6 +83,17 @@ Inspector. The directory has the three chips of the board `PlatformSpaces` over 
 
 ### Detail (`/platform/studios/{StudioId}`)
 
+**The card** (board `PlatformSpaces`, D34-S2, #7555 layer 3) opens the detail: five rows above the sections —
+**Стан** («Призупинено з 10 жовтня», the date of the newest recorded change, none when the trail has none; under it the
+closed display reason of #7540, «оплата тарифу не пройшла», never the operator's text — that stays in the history),
+**Власник** (the first owner by the masked e-mail `n•••@gmail.com` — masked in the read, DEC-315 — and the masked phone,
+«і ще N» for more), **Тариф** (the plan, its state and since when, «без Pro» with none), **Учні** and **Цього тижня**
+(two numbers, never a person; a failed read says «Не вдалося отримати» with a retry, never a zero), and the line that the
+operator does not open a space's schedule, students or payments. **Not built yet:** the owner's name (no module the
+Platform query may read holds it), **Ліміти** (the board shows «без ліміту» over «зали в оренду 2 · онлайн 4 на тиждень»:
+whether the second line is the plan's limit or the space's usage is open, and usage is Leasing's and Scheduling's to
+count), and the actions «+7 днів» and «Написати власнику» (later layers).
+
 Header: back link to the directory, the studio's name, the status pill. Then sections, each a heading over
 plain rows, each **fetched from its own module** (below) so one failing does not blank the page:
 

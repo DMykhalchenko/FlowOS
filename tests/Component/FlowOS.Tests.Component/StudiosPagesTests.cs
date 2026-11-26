@@ -4,6 +4,7 @@ using FlowOS.Modules.Integrations.Domain.Enums;
 using FlowOS.Modules.Payments.Application.PlatformAdmin;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Audit;
@@ -253,6 +254,79 @@ public sealed class StudiosPagesTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Repeated charge complaint", cut.Markup, StringComparison.Ordinal));
         Assert.Contains("suspended", cut.Find(".sd-hist b").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheCard_ForASuspendedStudio_ShowsTheStateWithItsDate_AndTheDisplayReason_NeverTheOperatorText()
+    {
+        var id = Guid.NewGuid();
+        var change = new StudioStatusChange(
+            OperatorAuditActions.TenantsSuspend, Guid.NewGuid(), null, "Repeated charge complaint", new DateTimeOffset(2026, 10, 10, 9, 0, 0, TimeSpan.Zero));
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Suspended, history: [change]));
+        _client.SuspensionReason = StudiosResult<SuspensionDisplayReason>.Success(SuspensionDisplayReason.TariffUnpaid);
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("the tariff payment failed", cut.Find(".sd-card").TextContent, StringComparison.Ordinal));
+        var card = cut.Find(".sd-card").TextContent;
+        Assert.Contains("Suspended since", card, StringComparison.Ordinal);
+        Assert.Contains("October", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("Repeated charge complaint", card, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheCard_WithNoDisplayReason_ShowsNoReasonLine_AndAnActiveStudioNoDate()
+    {
+        _client.SuspensionReason = StudiosResult<SuspensionDisplayReason>.Success(SuspensionDisplayReason.NotSpecified);
+        var id = Guid.NewGuid();
+        var change = new StudioStatusChange(OperatorAuditActions.TenantsActivate, Guid.NewGuid(), null, "ok", new DateTimeOffset(2026, 10, 12, 9, 0, 0, TimeSpan.Zero));
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: [change]));
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".sd-card-row")));
+        var state = cut.FindAll(".sd-card-row")[0];
+        Assert.Equal("Active", state.QuerySelector("b")!.TextContent.Trim());
+        Assert.Empty(state.QuerySelectorAll("span"));
+    }
+
+    [Fact]
+    public void TheCard_ShowsTheFirstOwnerMasked_TheNumbers_AndNeverAFullAddress()
+    {
+        var id = Guid.NewGuid();
+        var owners = new StudioOwners(
+            [new StudioOwner(Guid.NewGuid(), "o•••@example.com", "••• 88 21", AccountKeyShape.Email),
+             new StudioOwner(Guid.NewGuid(), "p•••@example.com", null, AccountKeyShape.Email)], 2);
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []) with { Owners = owners });
+        _client.Students = StudiosResult<int>.Success(214);
+        _client.WeekBookings = StudiosResult<int>.Success(18);
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("214", cut.Find(".sd-card").TextContent, StringComparison.Ordinal));
+        var card = cut.Find(".sd-card").TextContent;
+        Assert.Contains("o•••@example.com", card, StringComparison.Ordinal);
+        Assert.Contains("phone ••• 88 21", card, StringComparison.Ordinal);
+        Assert.Contains("and 1 more", card, StringComparison.Ordinal);
+        Assert.Contains("bookings: 18", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("p•••", card, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheCard_WhenANumberCannotBeRead_SaysSo_NotZero()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []));
+        _client.Students = StudiosResult<int>.Fail(StudiosAdminClient.ErrorReadFailed);
+        _client.WeekBookings = StudiosResult<int>.Success(7);
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("Could not be read", cut.Find(".sd-card").TextContent, StringComparison.Ordinal));
+        var card = cut.Find(".sd-card").TextContent;
+        Assert.Contains("bookings: 7", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("Students0", card.Replace(" ", string.Empty), StringComparison.Ordinal);
+        Assert.NotEmpty(cut.FindAll("button.sd-key"));
     }
 
     [Fact]
@@ -826,11 +900,21 @@ public sealed class StudiosPagesTests : FlowOSTestContext
             return Task.FromResult(Telegram);
         }
 
+        public StudiosResult<int> Students { get; set; } = StudiosResult<int>.Success(0);
+
+        public StudiosResult<int> WeekBookings { get; set; } = StudiosResult<int>.Success(0);
+
+        public StudiosResult<SuspensionDisplayReason> SuspensionReason { get; set; } =
+            StudiosResult<SuspensionDisplayReason>.Success(SuspensionDisplayReason.NotSpecified);
+
         public Task<StudiosResult<int>> GetStudentCountAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)
-            => Task.FromResult(StudiosResult<int>.Success(0));
+            => Task.FromResult(Students);
 
         public Task<StudiosResult<int>> GetWeekBookingsAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)
-            => Task.FromResult(StudiosResult<int>.Success(0));
+            => Task.FromResult(WeekBookings);
+
+        public Task<StudiosResult<SuspensionDisplayReason>> GetSuspensionReasonAsync(Guid studioId, CancellationToken cancellationToken)
+            => Task.FromResult(SuspensionReason);
 
         public Task<StudiosResult<IReadOnlyList<StudioPaymentConnection>>> GetPaymentConnectionsAsync(
             Guid studioId, string operatorId, CancellationToken cancellationToken)

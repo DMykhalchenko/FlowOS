@@ -27,7 +27,7 @@ public sealed record StudioPage(
     IReadOnlyDictionary<TenantStatus, int> CountsByStatus,
     int ProCount = 0);
 
-/// <summary>An owner as an operator sees it: a person, masked where a mask is the ratified floor.</summary>
+/// <summary>An owner as an operator sees it: a person, masked where a mask is the ratified floor. The e-mail is already masked here (D37-G3, DEC-315), so no full address reaches a page.</summary>
 public sealed record StudioOwner(Guid AccountId, string? Email, string? PhoneMasked, AccountKeyShape KeyShape);
 
 public sealed record StudioOwners(IReadOnlyList<StudioOwner> Items, int Total)

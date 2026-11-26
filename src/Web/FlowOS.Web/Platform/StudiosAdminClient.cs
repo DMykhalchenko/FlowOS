@@ -56,6 +56,12 @@ public interface IStudiosAdminClient
     Task<StudiosResult<TenantStatus?>> GetStatusAsync(Guid studioId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The closed value a suspension shows its owner (DEC-296, #7540) — never the operator's free text. Not audited: a
+    /// closed set discloses nothing, and the page asks only for a studio whose opening was audited.
+    /// </summary>
+    Task<StudiosResult<SuspensionDisplayReason>> GetSuspensionReasonAsync(Guid studioId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The «Оплата клієнтів» section (Payments). Its own call and its own failure, so one failing section does not
     /// blank the page; the page calls it only after <see cref="GetAsync"/> opened (and audited) the studio.
     /// </summary>
@@ -175,6 +181,22 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
         {
             _logger.LogError(ex, "A platform studio status read failed");
             return StudiosResult<TenantStatus?>.Fail(ErrorReadFailed);
+        }
+    }
+
+    public async Task<StudiosResult<SuspensionDisplayReason>> GetSuspensionReasonAsync(Guid studioId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var reason = await scope.ServiceProvider.GetRequiredService<ITenantSuspensionReasonQuery>()
+                .GetDisplayReasonAsync(new TenantId(studioId), cancellationToken).ConfigureAwait(false);
+            return StudiosResult<SuspensionDisplayReason>.Success(reason);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "A platform studio suspension reason read failed");
+            return StudiosResult<SuspensionDisplayReason>.Fail(ErrorReadFailed);
         }
     }
 
