@@ -164,13 +164,15 @@ Board `PlatformOverview` draws, right of the list at 1440 px, a card of six sums
 | Figure | Source | Note |
 |---|---|---|
 | Активні простори | `GetStudioStatusCounts` (`TenantStatus.Active`) | no change figure: the platform keeps no history of how many were active a week ago |
-| Записи на заняття | `CountPlatformBookings` over [now−7d, now) and the week before | «+N %» only when the previous week had some; a change from zero has no percentage |
+| Записи на заняття | `CountPlatformBookings` over [now−7d, now) and the week before | every booking **requested** in the window, whatever became of it afterwards (a cancelled or declined one is counted): the read is by request time, not by status. «+N %» only when the previous week had some; a change from zero has no percentage; a drop carries no tone of its own (the board draws only a rise) |
 | Нові облікові записи | `GetNewAccountCounts` over `AspNetUsers.created_at_utc` | «з них без телефону»; **«Невідомо» until the 7 days are covered** by stamped registrations (older accounts carry no time) |
 | Коди входу · SMS | `GetSmsSpendForOperator` × `Platform:SmsPricing:PricePerCodeUah` (1,26 ₴) | the sum is an estimate: always «≈», rounded to a whole hryvnia; the count is an upper bound on the codes sent |
 | Коди входу · Telegram | `CountTelegramSignInCodes` | «0 ₴» |
 | Доставка повідомлень | `GetNotificationDeliveryOutcomesForOperator` | delivered over delivered plus **final** failures (a failure with a retry coming is not an outcome); no traffic is «Невідомо», never 100 % |
 
 Every figure is read by its own query from a fresh `IServiceScopeFactory` child scope (`IPlatformWeekClient`, ADR-0014) and settles on its own; a failed read says «Невідомо» on that figure only.
+
+The week's label names the seven days in the studio's zone (`StudioTime`), not UTC's.
 
 **Where it is drawn.** From 1200 px, to the right of the list (`.ph-frame` grid). Below that width the card is **not rendered**: the boards draw it at 1440 only, and a phone drawing of it is a board to be made (`board-authoring.md`), not a layout to guess in code.
 

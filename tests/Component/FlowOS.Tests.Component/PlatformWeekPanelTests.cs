@@ -97,6 +97,20 @@ public sealed class PlatformWeekPanelTests : FlowOSTestContext
         Assert.Contains("26", cut.Find(".pw-kicker").TextContent);
     }
 
+    [Fact]
+    public void TheKicker_NamesTheDayInKyiv_NotTheDayInUtc()
+    {
+        Services.RemoveAll<TimeProvider>();
+        Services.AddSingleton<TimeProvider>(new FixedTime(new DateTimeOffset(2026, 11, 25, 22, 30, 0, TimeSpan.Zero)));
+
+        var cut = Render<PlatformWeekPanel>();
+
+        // 22:30 UTC on the 25th is 00:30 on the 26th in Kyiv: the week ends on the 26th, and starts on the 19th.
+        cut.WaitForAssertion(() => Assert.Contains("19", cut.Find(".pw-kicker").TextContent));
+        Assert.Contains("26", cut.Find(".pw-kicker").TextContent);
+        Assert.DoesNotContain("25", cut.Find(".pw-kicker").TextContent.Replace("2026", string.Empty));
+    }
+
     internal sealed class FakeWeekClient : IPlatformWeekClient
     {
         public OperabilitySection<int> Spaces { get; set; } = OperabilitySection<int>.Ok(96);
