@@ -596,6 +596,7 @@ builder.Services.AddScoped<FlowOS.Web.Leasing.FindFreeHallsHandler>();
 builder.Services.AddSingleton<FlowOS.Web.Leasing.IFindHallClient, FlowOS.Web.Leasing.FindHallClient>();
 builder.Services.AddSingleton<FlowOS.Web.Leasing.IRentHallClient, FlowOS.Web.Leasing.RentHallClient>();
 builder.Services.AddSingleton<FlowOS.Web.Leasing.ISpaceHallsClient, FlowOS.Web.Leasing.SpaceHallsClient>();
+builder.Services.AddSingleton<FlowOS.Web.Leasing.IHallBusyClient, FlowOS.Web.Leasing.HallBusyClient>();
 // #7337 — Leasing asks whether a hall's window is free of the studio's own classes; Scheduling answers (Web composes both).
 builder.Services.AddScoped<FlowOS.Modules.Leasing.Application.Queries.IHallWindowAvailability, FlowOS.Web.Leasing.HallWindowAvailability>();
 builder.Services.AddScoped<FlowOS.Modules.Scheduling.Application.Queries.IHallRentalClosure, FlowOS.Web.Leasing.HallRentalClosure>();
