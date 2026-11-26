@@ -39,6 +39,12 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // modelling accident — asked as #2681. This change is correct under either answer.
     public string? AvatarRef { get; private set; }
 
+    // #7553 / DEC-301 — when the account was registered. Stamped by the database on insert (a column default),
+    // so no factory takes a clock; NULL for every account that existed before the column did, because no exact
+    // source of that time is held anywhere — the weekly panel counts only rows that carry it and says «невідомо»
+    // until a full week of them exists. Never written by the application.
+    public DateTimeOffset? CreatedAtUtc { get; private set; }
+
     // #4521 — the Facebook app-scoped user id, RETAINED past a deauthorisation and for one purpose only.
     //
     // Meta fires two callbacks when a person removes the app AND asks for their data to be deleted, in no

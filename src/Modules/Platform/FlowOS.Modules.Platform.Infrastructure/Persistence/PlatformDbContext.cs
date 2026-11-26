@@ -139,6 +139,11 @@ public sealed class PlatformDbContext : IdentityDbContext<
                  id => id == null ? (Guid?)null : id.Value.Value,
                  raw => raw == null ? (TenantId?)null : new TenantId(raw.Value))
              .HasColumnName("tenant_id");
+            b.Property(u => u.CreatedAtUtc)
+             .HasColumnName("created_at_utc")
+             .HasDefaultValueSql("now()")
+             .ValueGeneratedOnAdd();
+            b.HasIndex(u => u.CreatedAtUtc);
             b.Property(u => u.Attribution)
              .HasColumnName("attribution")
              .HasColumnType("jsonb")
