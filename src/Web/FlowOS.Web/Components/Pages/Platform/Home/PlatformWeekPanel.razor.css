@@ -61,11 +61,11 @@
 }
 
 .pw-note[data-tone="up"] {
-    color: var(--take-dark);
+    color: var(--take-ink);
 }
 
 .pw-note[data-tone="cost"] {
-    color: var(--rose);
+    color: var(--rose-ink);
 }
 
 /* Unknown is not zero: its own words, never a numeral. */
