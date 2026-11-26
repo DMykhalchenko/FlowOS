@@ -359,6 +359,50 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         Assert.Empty(state.QuerySelectorAll("span"));
     }
 
+    private StudioDetail DetailWithOwners(Guid id, out Guid firstOwner)
+    {
+        firstOwner = Guid.NewGuid();
+        var owners = new StudioOwners(
+            [new StudioOwner(firstOwner, "o•••@example.com", "••• 88 21", AccountKeyShape.Email),
+             new StudioOwner(Guid.NewGuid(), "p•••@example.com", null, AccountKeyShape.Email)], 2);
+        return Detail(id, TenantStatus.Active, history: []) with { Owners = owners };
+    }
+
+    private static string OwnerRow(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+        => cut.FindAll(".sd-card-row").First(r => r.QuerySelector("dt")!.TextContent.Trim() == "Owner").TextContent;
+
+    [Fact]
+    public void TheOwnerRow_ShowsTheOwnersName_AskedForTheFirstOwnerOnly_AndTheMaskedPhoneStaysUnderIt()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(DetailWithOwners(id, out var first));
+        _client.OwnerName = StudiosResult<string?>.Success("Ostap Hnativ");
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("Ostap Hnativ", OwnerRow(cut), StringComparison.Ordinal));
+        Assert.Contains("••• 88 21", OwnerRow(cut), StringComparison.Ordinal);
+        Assert.DoesNotContain("o•••@example.com", OwnerRow(cut), StringComparison.Ordinal);
+        Assert.Equal([first], _client.OwnerNameAsked);
+    }
+
+    [Fact]
+    public void TheOwnerRow_WithNoNameOrAFailedRead_KeepsTheMaskedAddress_NeverClaimsThereIsNoName()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(DetailWithOwners(id, out _));
+
+        var none = RenderDetail(id);
+        none.WaitForAssertion(() => Assert.Equal(1, _client.OwnerNameAsked.Count));
+        none.WaitForAssertion(() => Assert.Contains("o•••@example.com", OwnerRow(none), StringComparison.Ordinal));
+
+        _client.OwnerName = StudiosResult<string?>.Fail(StudiosAdminClient.ErrorReadFailed);
+        var failed = RenderDetail(id);
+        failed.WaitForAssertion(() => Assert.Equal(2, _client.OwnerNameAsked.Count));
+        failed.WaitForAssertion(() => Assert.Contains("o•••@example.com", OwnerRow(failed), StringComparison.Ordinal));
+        Assert.Contains("••• 88 21", OwnerRow(failed), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheCard_ShowsTheFirstOwnerMasked_TheNumbers_AndNeverAFullAddress()
     {
@@ -1099,6 +1143,16 @@ public sealed class StudiosPagesTests : FlowOSTestContext
 
         public Task<StudiosResult<StudioLimits>> GetLimitsAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)
             => Task.FromResult(Limits);
+
+        public StudiosResult<string?> OwnerName { get; set; } = StudiosResult<string?>.Success(null);
+
+        public List<Guid> OwnerNameAsked { get; } = [];
+
+        public Task<StudiosResult<string?>> GetOwnerNameAsync(Guid studioId, Guid ownerAccountId, string operatorId, CancellationToken cancellationToken)
+        {
+            OwnerNameAsked.Add(ownerAccountId);
+            return Task.FromResult(OwnerName);
+        }
 
         public StudiosResult<IReadOnlyDictionary<Guid, DateTimeOffset>> Activity { get; set; } =
             StudiosResult<IReadOnlyDictionary<Guid, DateTimeOffset>>.Success(new Dictionary<Guid, DateTimeOffset>());
