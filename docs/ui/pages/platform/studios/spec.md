@@ -49,8 +49,7 @@ Host ring.
 
 Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)): **Header** · one
 **line-field** (§4a) · flat divided rows · status **pill** (dot + text). No **Plate**, no card-fills, no
-filter pills, no Inspector, no table. Status is not a filter: the directory is **grouped** by status, which
-is how a suspended studio reaches the top without a control.
+Inspector. The directory has the three chips of the board `PlatformSpaces` over a flat list (below).
 
 ### Directory (`/platform/studios`)
 
@@ -59,25 +58,26 @@ is how a suspended studio reaches the top without a control.
   [`../home/spec.md`](../home/spec.md) → *Navigation*).
 - **Search line-field** — «Назва, адреса студії або власник». Submitted with Enter or the trailing key,
   **never per keystroke** (every search is audited; a row per keystroke would bury the real ones).
-- **Groups** — «Призупинені», «Активні», «Деактивовані», in that order, each a heading over rows. An empty
-  group is **omitted**, not shown with a zero: the header line carries the counts. Suspended goes first
-  because it is the state that means somebody decided something and may be waiting.
+- **Chips** (board `PlatformSpaces`, D34-S1, #7555 layer 2) — «Усі N», «Призупинені N», «Pro N» above the list; one is
+  pressed (`aria-pressed`), the default is «Усі». The counts are of the whole set, not of the search. A chip reads the list
+  again with its filter and keeps the term last searched; `?f=suspended|pro` opens the page on one. «Налаштування N» (the
+  setup-incomplete spaces) is on the board and is **not built yet**: the check behind
+  `/account/tenant-unavailable?state=setup-incomplete` is not a reusable read on `main`.
+- **List** — one flat list in the server's order, no status groups (a suspended space is one tap away on its chip). From
+  768 px a header row «Простір · Тариф · Стан»; on a phone the name takes the first line, tariff and state share the second.
+  The column «Активність» of the board (last booking or held class) is **not built yet**.
 - **Studio row** — the whole row is one link to the detail:
 
 ```
-[ Студія «Дзеркало»                                                     ]
-[ /s/dzerkalo · власників: 1                                            ]
-[ ● Призупинена · з 3 верес.                                            ]
+[ Студія «Дзеркало»        Pro        ● призупинено ]
+[ Львів                                              ]
 ```
 
-  Name; the public address (`/s/{slug}`); the **number** of owners; the status pill in words with, for a
-  non-active studio, **since when** — taken from the latest audit entry for that studio, and **omitted when
-  no entry exists** rather than invented (below, *Status history*). A row never shows an owner's name, a raw
-  GUID, an email or a phone: a row is a list of studios, and the personal data of an owner stays behind the
-  detail (which is audited). **No owner display name, by construction:** `FlowOSUser` carries none — a
-  display name lives on `PractitionerProfile` in the Practitioner module, and a Platform query cannot read
-  it without crossing the module boundary. An earlier draft of this spec showed «власник: Олена К.»; it was
-  dropped when implementation found the name absent from the module that owns the query (#5978).
+  Name; the city of the space's address (a dash when it has none); the tariff granted **now** — «Pro» (Trialing / Active /
+  PastDue) or «без Pro»; the state in words — «активний», «призупинено», «закрито власником» (Deactivated). A row never shows
+  an owner's name, a raw GUID, an email or a phone: a row is a list of studios, and the personal data of an owner stays
+  behind the detail (which is audited). The public address and the owner count left the row with the board; the «since when»
+  of a status stays on the detail.
 - **Bounded** — a page of at most 50 rows, then «Показати ще». Says «показано N з M» whenever it is not
   the whole set; a capped list that reads as complete is the defect named in AGENTS.md → *Evidence*.
 

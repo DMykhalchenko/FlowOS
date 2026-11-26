@@ -35,7 +35,8 @@ public sealed record StudiosResult<T>(T? Value, string? Error)
 /// </summary>
 public interface IStudiosAdminClient
 {
-    Task<StudiosResult<StudioPage>> ListAsync(string? term, int skip, string operatorId, CancellationToken cancellationToken);
+    Task<StudiosResult<StudioPage>> ListAsync(
+        string? term, int skip, string operatorId, CancellationToken cancellationToken, StudioListFilter filter = StudioListFilter.All);
 
     /// <returns>Success with a null value when no such studio exists — and no audit entry, nothing was opened.</returns>
     Task<StudiosResult<StudioDetail?>> GetAsync(Guid studioId, string operatorId, CancellationToken cancellationToken);
@@ -111,11 +112,11 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
     }
 
     public Task<StudiosResult<StudioPage>> ListAsync(
-        string? term, int skip, string operatorId, CancellationToken cancellationToken)
+        string? term, int skip, string operatorId, CancellationToken cancellationToken, StudioListFilter filter = StudioListFilter.All)
         => RunAsync(
             operatorId,
             (sp, op, ct) => sp.GetRequiredService<ListStudiosForOperatorHandler>()
-                .HandleAsync(new ListStudiosForOperatorQuery(op, term, skip), ct),
+                .HandleAsync(new ListStudiosForOperatorQuery(op, term, skip, Filter: filter), ct),
             cancellationToken);
 
     public Task<StudiosResult<StudioDetail?>> GetAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)
