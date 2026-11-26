@@ -95,9 +95,9 @@ AMD Kaveri, и его локальные прогоны идут уже 20–30 
 - Локально: `./dev.ps1 fast` по затронутым проектам и unit-тесты затронутого модуля. Strict solution
   build, Component, Architecture и Integration — **только в CI**. Переписать `pair-mode.md` →
   *Minimum before a push* и записи в `learned-gotchas.md`.
-- Ранняя обратная связь без локальной нагрузки: открыть PR **draft** сразу после первого коммита.
-  CI крутится, auto-merge не взводится. `flowos pr ready` снимает draft и взводит auto-merge.
-  Нужна поддержка в `flowos pr open --draft` (ops).
+- ~~Ранняя обратная связь через PR **draft** (`flowos pr open --draft`, `flowos pr ready`).~~ Отказ (владелец
+  2026-11-26): владелец мерджит раньше CI (решение 1 ниже), а draft GitHub не мерджит, пока его не переведут в
+  ready, — это лишний шаг на стороне владельца, а локальную нагрузку уже снимает ограниченный пол выше.
 - `ci-scope` (none/light/full) остаётся. Следующий шаг — `affected`: тесты только затронутых модулей
   плюс Architecture на PR, full — в очереди. Отдельная задача, после 3.1.
 
@@ -156,7 +156,7 @@ CI дешёвый (≈2,7 мин), поэтому меняется только 
 2. ops: `main.red` из GHA-сводок main — flowos-ops#3160 (issue #3159). Fleet-`ci` на main для FlowOS
    off — отдельно: его флаг `FLOWOS_CI_ENABLED` гейтит и review-напоминания, это решение по конфигу.
 3. ops: отмена PR-прогона `ci` при merge — flowos-ops#3162 (issue #3161).
-4. Локальный пол: `pair-mode.md`, `learned-gotchas.md`, `learned-tests-and-build.md` — сделано (docs/local-push-floor). Копия правила в `.claude/skills/pair-work/SKILL.md` — защищённое ядро, правка владельцем. ops: `flowos pr open --draft` — не начато.
+4. Локальный пол: `pair-mode.md`, `learned-gotchas.md`, `learned-tests-and-build.md` — сделано (docs/local-push-floor). Копия правила в `.claude/skills/pair-work/SKILL.md` — защищённое ядро, правка владельцем. Копия в SKILL.md переписана (владелец `core-edit:ok`, 2026-11-26). `flowos pr open --draft` — отказ (владелец 2026-11-26), см. §3.2.
 5. Build once: образ в GHCR из `ci` на main → staging deploy по digest → e2e/DAST по digest.
 6. Плановые сьюты: issue-on-red, строка в `flowos release` — сделано: flowos-ops#3179 (#3181, #3182). Красный прогон `main` открывает один issue `scheduled-red` в flowos-ops на workflow, следующий зелёный его закрывает; `flowos release --plan` показывает строку «Scheduled suites» и предупреждение по красному, релиз не блокирует.
 7. e2e-runner-образ — вместо образа кеш браузеров (владелец 2026-11-26). Замер на прогоне 45702541073: установка Playwright 48 с, из них 29 с системные библиотеки (apt под root) и 19 с скачивание браузеров. Кешируются только браузеры, по версии Playwright: прогон 45764619111 восстановил кеш за 6 с и ничего не скачал (установка 30 с против 41 с при промахе). Экономия около 12 с из 8,5 мин. Образ сэкономил бы ещё ~30 с, но требует своего образа в Ubicloud (не проверено) и его сопровождения; основное время прогона — подъём стека и демо-сид.
