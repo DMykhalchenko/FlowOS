@@ -1,71 +1,34 @@
 // SPDX-License-Identifier: Apache-2.0
-using Microsoft.AspNetCore.Components;
-
 namespace FlowOS.Web.Feed;
 
-// The Workspace grid's own line-glyph set (docs/ui/pages/workspace/spec.md, mockup.html), one per
-// FeedGroupPolicy id. Kept local to the Workspace feature
-// rather than folded into FlowIcon.razor's shared switch: every path here exists to reproduce the
-// ratified mockup exactly, not to be a general-purpose icon another surface would reach for.
-//
-// 13 glyphs (#5381) are verbatim Lucide (lucide.dev, MIT) path data, re-stroked to Workspace's own
-// 1.6px convention via WorkspacePage.razor.css's `.ws-sq ::deep svg` rule — the geometry itself is
-// unmodified from the library source, not hand-retraced. That includes "new-students", which until
-// #5381 had no glyph of its own and literally reused the "clients" path (#4953's stopgap, both read
-// as a two-person roster) — it now gets Lucide's own user-plus.
-//
-// LearningPathsId/EnrollmentsId (#6106) were added to the ring by #5241/#5246, after #5381's icon-set
-// overhaul, and fell back to FallbackPath's plain dot until now. Same convention: verbatim Lucide
-// route/book-open path data.
+// The «Меню» grid's glyph for each tile id is a FlowIcon name, drawn by FlowIcon like every other icon (D33-I4, DEC-300):
+// one set, one line weight, no second library. The ids are the ring's (FeedGroupPolicy) and the account tiles'
+// (LauncherAccountTiles); the names are the meanings FlowIcon already draws. A new tile id with no row here is a test failure
+// (WorkspaceTileIconsTests), not a dot on the screen.
 public static class WorkspaceTileIcons
 {
-    private static readonly Dictionary<string, string> Paths = new()
+    private static readonly Dictionary<string, string> Names = new()
     {
-        // lucide: flame
-        [FeedGroupPolicy.ActualId] = "<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/>",
-        [FeedGroupPolicy.FavoritesId] = "<path d=\"M12 4.8c1-2 3.6-2.6 5.2-1.2 1.7 1.5 1.7 4 0 6L12 14.5 6.8 9.6c-1.7-2-1.7-4.5 0-6 1.6-1.4 4.2-.8 5.2 1.2z\"/>",
-        // lucide: calendar-days
-        [FeedGroupPolicy.ScheduleId] = "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/>",
-        // lucide: building-2
-        [FeedGroupPolicy.StudioId] = "<path d=\"M10 12h4\"/><path d=\"M10 8h4\"/><path d=\"M14 21v-3a2 2 0 0 0-4 0v3\"/><path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\"/><path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\"/>",
-        [FeedGroupPolicy.PaymentsId] = "<rect x=\"3.5\" y=\"6.5\" width=\"17\" height=\"12\" rx=\"1.8\"/><path d=\"M3.5 10.5h17\"/><path d=\"M7 15h3\"/>",
-        // lucide: users
-        [FeedGroupPolicy.ClientsId] = "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>",
-        // lucide: user-plus
-        [FeedGroupPolicy.NewStudentsId] = "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M19 8v6\"/><path d=\"M22 11h-6\"/>",
-        // lucide: calendar-clock
-        // lucide: calendar-check
-        [FeedGroupPolicy.BookingsId] = "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><path d=\"M3 9h18\"/><path d=\"m9 15 2 2 4-4\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/>",
-        [FeedGroupPolicy.OrdersId] = "<path d=\"M4 7h16l-1.5 11.5a1.6 1.6 0 01-1.6 1.4H7.1a1.6 1.6 0 01-1.6-1.4L4 7z\"/><path d=\"M8.5 7V5.5a3.5 3.5 0 017 0V7\"/>",
-        [FeedGroupPolicy.MembershipsId] = "<rect x=\"3.5\" y=\"6.5\" width=\"17\" height=\"12\" rx=\"2\"/><path d=\"M3.5 10.5h17\"/><circle cx=\"7.5\" cy=\"14.5\" r=\"1\"/>",
-        // «Сторінки»/«Шляхи» icons removed with their feed cells (#6954) — the catalogues moved into the
-        // settings tree, whose rows carry their own FlowIcon (content / milestone-step).
-        // lucide: book-open — Student-facing «Навчання», matching FeedGroupPolicy's rank placement (#5246);
-        // also the Student ring's own rank, right after «Актуальне».
-        [FeedGroupPolicy.EnrollmentsId] = "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/>",
-        // lucide: id-card
-        [FeedGroupPolicy.PractitionersId] = "<path d=\"M16 10h2\"/><path d=\"M16 14h2\"/><path d=\"M6.17 15a3 3 0 0 1 5.66 0\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/>",
-        // lucide: key-round
-        [FeedGroupPolicy.HostLeasesId] = "<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>",
-        // lucide: door-open — a hall a venue has opened to you (#6296: «Студії» merges this with the
-        // request-sent glyph below; door-open wins because the merged cell defaults to «Оренда приміщень»,
-        // the leases sub-view).
-        [FeedGroupPolicy.StudioRelationsId] = "<path d=\"M13 4h3a2 2 0 0 1 2 2v14\"/><path d=\"M2 20h3\"/><path d=\"M13 20h9\"/><path d=\"M10 12v.01\"/><path d=\"M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z\"/>",
-        // The "lucide: crown" glyph that used to live here (ProUpgradeId) moved to FlowIcon's "crown"
-        // case by #6490 — the tile it drew is gone, but the account-menu item replacing it reuses the
-        // same path for visual continuity.
-        // lucide: id-card — the Student's tile to the public directory (#6696) wears the same glyph as the Host's
-        // «Викладачі» cell: one word, one picture, two destinations.
-        // #7053 — «Профіль» / «Зворотній звʼязок» tiles (left the account menu); same glyphs as FlowIcon's
-        // "profile" / "feedback" cases, so the tile and the old row read as one thing.
-        // lucide: map-pin — #7361 «Знайти зал»: a hall in a place.
-        [LauncherAccountTiles.FindHallId] = "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>",
-        [LauncherAccountTiles.ProfileId] = "<circle cx=\"12\" cy=\"7.5\" r=\"4\"/><path d=\"M4 21C4 17 7.6 14 12 14s8 3 8 7\"/>",
-        [LauncherAccountTiles.FeedbackId] = "<path d=\"M4 5C4 3.9 4.9 3 6 3h12c1.1 0 2 .9 2 2v10c0 1.1-.9 2-2 2H8.5L4 21z\"/><path d=\"M8 8h8\"/><path d=\"M8 11.5h5\"/>",
+        [FeedGroupPolicy.ActualId] = "feed",
+        [FeedGroupPolicy.FavoritesId] = "heart",
+        [FeedGroupPolicy.ScheduleId] = "schedule",
+        [FeedGroupPolicy.StudioId] = "building",
+        [FeedGroupPolicy.PaymentsId] = "payment",
+        [FeedGroupPolicy.ClientsId] = "clients",
+        [FeedGroupPolicy.NewStudentsId] = "person_add",
+        [FeedGroupPolicy.BookingsId] = "bookings",
+        [FeedGroupPolicy.OrdersId] = "shop",
+        [FeedGroupPolicy.MembershipsId] = "membership",
+        [FeedGroupPolicy.EnrollmentsId] = "cap",
+        [FeedGroupPolicy.PractitionersId] = "role-teacher",
+        [FeedGroupPolicy.HostLeasesId] = "key-rental",
+        [FeedGroupPolicy.StudioRelationsId] = "hall-door",
+        [LauncherAccountTiles.FindHallId] = "location-pin",
+        [LauncherAccountTiles.ProfileId] = "profile",
+        [LauncherAccountTiles.FeedbackId] = "feedback",
     };
 
-    private static readonly string FallbackPath = "<circle cx=\"12\" cy=\"12\" r=\"1.4\" fill=\"currentColor\" stroke=\"none\"/>";
+    public static IReadOnlyCollection<string> TileIds => Names.Keys;
 
-    public static MarkupString For(string id) =>
-        new($"<svg viewBox=\"0 0 24 24\">{(Paths.TryGetValue(id, out var path) ? path : FallbackPath)}</svg>");
+    public static string? NameFor(string id) => Names.GetValueOrDefault(id);
 }
