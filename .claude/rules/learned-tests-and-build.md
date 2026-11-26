@@ -53,12 +53,12 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 
 ### A test run's COUNT is the tell — stale assembly, stale compile list, aborted host
 - **Symptom:** `CS0117` for a member that just compiled; «21/21 passed» with new tests not counted; a strict Architecture run printed `Passed: 974` (earlier 302) after `Test Run Aborted`.
-- **Cause / check:** the test project can hold an older Web assembly (compare DLL mtimes, `dotnet clean`); MSBuild lists Compile items when the project starts, so a file saved later is missing; the host can die mid-run. Read `Total:` against the baseline (Architecture 1540 on 2026-11-25) and re-run alone; no `Passed!` / `Failed!` line is no measurement; an edit after the last green run, or a branch switch under a background build, voids that result. A step's `$GITHUB_STEP_SUMMARY` («0 files scanned», #11311) is on the run page, not in `gh run view --log`.
+- **Cause / check:** the test project can hold an older Web assembly (compare DLL mtimes, `dotnet clean`); MSBuild lists Compile items when the project starts, so a file saved later is missing; the host can die mid-run. Read `Total:` against the last run's and re-run alone; no `Passed!` / `Failed!` line is no measurement; an edit after the last green run, or a branch switch under a background build, voids that result. A step's `$GITHUB_STEP_SUMMARY` («0 files scanned», #11311) is on the run page, not in `gh run view --log`.
 - 2026-08-13 … 2026-11-25 · Tesseract, Brushka
 
 ### A mutation control can lie five ways
 - **Symptom:** four of five mutation-proven guards had measured nothing; a mutation that did not compile read as a pass; an uncommitted fix vanished (twice); an absence check could not fail (#11479).
-- **Check:** (1) `git checkout -- <file>` wipes an UNCOMMITTED fix: restore from a copy; the unmutated control failing at the end is the tell. (2) A same-second, same-size restore leaves `__pycache__` valid: delete it between runs. (3) A red run from an edit that does not compile proves nothing: build first; under the strict build an unreachable `throw;` is CS0162, so mutate with `if (false && …)`. (4) No `Passed!` / `Failed!` line is no measurement: read a log file, not a pipe. (5) An ABSENCE assertion read right after releasing an async continuation passes before it has run: `await cut.InvokeAsync(() => { })` queues behind it, then remove the guard once and see the test go red.
+- **Check:** (1) `git checkout -- <file>` wipes an UNCOMMITTED fix: restore from a copy; the unmutated control failing at the end is the tell. (2) A same-second, same-size restore leaves `__pycache__` valid: delete it between runs. (3) A mutation that does not compile proves nothing either way — the old binary runs, red or green (a removed argument: CS9113 «parameter is unread», 26.11): build first, read `Build succeeded`; under the strict build mutate with `if (false && …)`, not by deleting code. (4) No `Passed!` / `Failed!` line is no measurement: read a log file, not a pipe. (5) An ABSENCE assertion read right after an async continuation passes before it ran: `await cut.InvokeAsync(() => { })` queues behind it; remove the guard once, see it red.
 - 2026-09-05 … 2026-11-25 · Tesseract
 
 ### `ids.Contains(s.TenantId.Value)` on a converted nullable `TenantId` throws only against Postgres
@@ -70,5 +70,5 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 - 2026-11-01 · Tesseract
 
 ### NSubstitute throws `AmbiguousArgumentsException` when a matcher and a raw value share a type
-- **Symptom / check:** `x.Find(Arg.Any<PlatformActorId>(), Student, …)` → «more than one argument of type PlatformActorId», red before any assertion: use `Arg.Any<T>()` for every argument of that type and read the real one with `call.ArgAt<T>(i)` inside `Returns`.
+- **Symptom / check:** `x.Find(Arg.Any<PlatformActorId>(), Student, …)` → «more than one argument of type PlatformActorId»: use `Arg.Any<T>()` for every argument of that type, read the real one with `call.ArgAt<T>(i)` in `Returns`.
 - 2026-11-25 · Tesseract
