@@ -543,4 +543,74 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         Assert.Contains("2", cut.Find(".wzo-mb-row--count").TextContent);
         Assert.DoesNotContain("5", cut.Find(".wzo-mb-row--count").TextContent);
     }
+
+    // ── D47-P3 (#10828 layer 3d-3): the time field of step 2 strikes what the hall has taken on the chosen day ──
+
+    private FakeHallBusyClient HallBusy => (FakeHallBusyClient)Services.GetRequiredService<FlowOS.Web.Leasing.IHallBusyClient>();
+
+    [Fact]
+    public async Task StepTwo_AsksTheHallForTheChosenDay_AndTheTimeFieldStrikesTheTakenChips()
+    {
+        HallBusy.TakeEveryDay(new TimeOnly(18, 0), new TimeOnly(18, 45), "Pilates для спини");
+        var cut = RenderLimited(answer: null);
+        await NameItAsync(cut);
+
+        await PressAsync(cut, 2);
+
+        var asked = Assert.Single(HallBusy.Asked);
+        Assert.Equal(OneHall[0].Id, asked.Hall);
+        Assert.Null(asked.Excluded);
+        cut.Find(".ftf-trigger").Click();
+        cut.FindAll(".ftf-period")[2].Click();
+        var taken = cut.FindAll(".ftf-chip").First(c => c.TextContent == "18:15");
+        Assert.Contains("ftf-chip--busy", taken.ClassList);
+        Assert.True(taken.HasAttribute("disabled"));
+        // The wizard's default length is 60 minutes: 17:30 would run into the class at 18:00.
+        Assert.Contains("ftf-chip--cross", cut.FindAll(".ftf-chip").First(c => c.TextContent == "17:30").ClassList);
+    }
+
+    // A day the hall has answered for is not asked again when the person goes back and forth.
+    [Fact]
+    public async Task ADayAlreadyAnswered_IsNotAskedAgain()
+    {
+        var cut = RenderLimited(answer: null);
+        await NameItAsync(cut);
+
+        await PressAsync(cut, 2);
+        await PressAsync(cut, 0);
+        await PressAsync(cut, 2);
+
+        Assert.Single(HallBusy.Asked);
+    }
+
+    // No hall, no ask: a class that has not chosen where it is (or is online) has nothing to strike out.
+    [Fact]
+    public async Task WithNoHall_NothingIsAsked_AndNoChipIsMarked()
+    {
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.OwnerTenant, TenantId.New()));
+        await NameItAsync(cut);
+
+        await PressAsync(cut, 2);
+
+        Assert.Empty(HallBusy.Asked);
+        cut.Find(".ftf-trigger").Click();
+        Assert.Empty(cut.FindAll(".ftf-chip--busy"));
+        Assert.Empty(cut.FindAll(".ftf-legend"));
+    }
+
+    // The marks are advice: a read that fails draws none and the step still works.
+    [Fact]
+    public async Task AFailedRead_DrawsNoMarks_AndTheStepStillWorks()
+    {
+        HallBusy.Throws = true;
+        var cut = RenderLimited(answer: null);
+        await NameItAsync(cut);
+
+        await PressAsync(cut, 2);
+
+        Assert.Equal("When", cut.Find("h1").TextContent);
+        cut.Find(".ftf-trigger").Click();
+        Assert.Empty(cut.FindAll(".ftf-chip--busy"));
+        Assert.Empty(cut.FindAll(".ftf-legend"));
+    }
 }

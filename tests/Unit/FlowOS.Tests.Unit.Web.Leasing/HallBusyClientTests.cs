@@ -61,7 +61,7 @@ public sealed class HallBusyClientTests
     {
         GivenSlots(StudioClass("Pilates для спини", KyivToUtc(Monday, 19, 30), KyivToUtc(Monday, 20, 30)));
 
-        var span = Assert.Single(await Client().ForDayAsync(_studio.Id, _hall.Id.Value, Monday, CancellationToken.None));
+        var span = Assert.Single(await Client().ForDayAsync(_studio.Id, _hall.Id.Value, Monday, null, CancellationToken.None));
 
         Assert.Equal(new DateTime(2030, 10, 28, 19, 30, 0), span.StartLocal);
         Assert.Equal(new DateTime(2030, 10, 28, 20, 30, 0), span.EndLocal);
@@ -75,7 +75,7 @@ public sealed class HallBusyClientTests
     {
         GivenSlots(StudioClass("Нічна практика", KyivToUtc(Monday, 23, 30), KyivToUtc(Monday.AddDays(1), 0, 45)));
 
-        var span = Assert.Single(await Client().ForDayAsync(_studio.Id, _hall.Id.Value, Monday, CancellationToken.None));
+        var span = Assert.Single(await Client().ForDayAsync(_studio.Id, _hall.Id.Value, Monday, null, CancellationToken.None));
 
         Assert.Equal(new DateTime(2030, 10, 28, 23, 30, 0), span.StartLocal);
         Assert.Equal(new DateTime(2030, 10, 29, 0, 0, 0), span.EndLocal);
@@ -86,7 +86,7 @@ public sealed class HallBusyClientTests
     {
         GivenSlots();
 
-        Assert.Empty(await Client().ForDayAsync(_studio.Id, _hall.Id.Value, Monday, CancellationToken.None));
+        Assert.Empty(await Client().ForDayAsync(_studio.Id, _hall.Id.Value, Monday, null, CancellationToken.None));
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class HallBusyClientTests
             _studio.Id, "Приватне заняття", new TimeRange(KyivToUtc(Monday, 14), KyivToUtc(Monday, 15)), 10, "yoga", _hall.Id,
             ownedBy: SlotOwner.Practitioner(PlatformActorId.New())));
 
-        var span = Assert.Single(await Client().ForDayAsync(_studio.Id, _hall.Id.Value, Monday, CancellationToken.None));
+        var span = Assert.Single(await Client().ForDayAsync(_studio.Id, _hall.Id.Value, Monday, null, CancellationToken.None));
 
         Assert.Equal(HallBusyKind.Rented, span.Kind);
         Assert.Null(span.Title);
@@ -109,9 +109,9 @@ public sealed class HallBusyClientTests
         _tenants.FindAsync(Arg.Is<TenantId>(t => t != _studio.Id), Arg.Any<CancellationToken>()).Returns((Tenant?)null);
 
         var unknownStudio = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Client().ForDayAsync(TenantId.New(), _hall.Id.Value, Monday, CancellationToken.None));
+            Client().ForDayAsync(TenantId.New(), _hall.Id.Value, Monday, null, CancellationToken.None));
         var unknownHall = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Client().ForDayAsync(_studio.Id, Guid.NewGuid(), Monday, CancellationToken.None));
+            Client().ForDayAsync(_studio.Id, Guid.NewGuid(), Monday, null, CancellationToken.None));
 
         Assert.Equal("schedule.hall_not_found", unknownStudio.Message);
         Assert.Equal("schedule.hall_not_found", unknownHall.Message);

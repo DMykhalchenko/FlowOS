@@ -34,7 +34,9 @@ public sealed class GetHallBusyIntervalsHandler
         var rangeEnd = LocalMidnightUtc(days[^1].AddDays(1), zone);
 
         var slots = await _slots
-            .GetOverlappingAsync(query.TenantId, rangeStart, rangeEnd, query.HallId, instructorId: null, excludeSlotId: null, cancellationToken)
+            .GetOverlappingAsync(
+                query.TenantId, rangeStart, rangeEnd, query.HallId, instructorId: null,
+                excludeSlotId: query.ExcludeSlotId is { } excluded ? new ScheduleSlotId(excluded) : null, cancellationToken)
             .ConfigureAwait(false);
         var grants = await _grants
             .ListForHallAsync(query.TenantId, query.HallId, rangeStart, rangeEnd, cancellationToken)

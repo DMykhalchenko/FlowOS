@@ -149,6 +149,44 @@ public sealed class FlowTimeEntryTests
         Assert.Equal(expectedRows, kept.ToArray());
     }
 
+    // 18:00–18:45 is taken (the board TimePhone). The start is inclusive, the end is not: a class may begin when the last one ends.
+    private static readonly IReadOnlyList<TimeBusySpan> Taken = [new(18 * 60, 18 * 60 + 45, "Pilates для спини"), new(20 * 60, 21 * 60)];
+
+    [Theory]
+    [InlineData("17:45", 60, TimeChipState.Crossing)]
+    [InlineData("17:00", 60, TimeChipState.Free)]
+    [InlineData("17:00", 75, TimeChipState.Crossing)]
+    [InlineData("18:00", 60, TimeChipState.Busy)]
+    [InlineData("18:30", 45, TimeChipState.Busy)]
+    [InlineData("18:45", 60, TimeChipState.Free)]
+    [InlineData("18:45", 90, TimeChipState.Crossing)]
+    [InlineData("19:00", 60, TimeChipState.Free)]
+    [InlineData("19:15", 60, TimeChipState.Crossing)]
+    [InlineData("20:30", 60, TimeChipState.Busy)]
+    [InlineData("21:00", 60, TimeChipState.Free)]
+    [InlineData("12:00", 0, TimeChipState.Free)]
+    [InlineData("17:59", 0, TimeChipState.Free)]
+    [InlineData("17:59", 2, TimeChipState.Crossing)]
+    public void AChipIsBusy_OrCrossing_OrFree_AgainstWhatIsTaken(string time, int duration, TimeChipState expected)
+        => Assert.Equal(expected, FlowTimeEntry.StateOf(time, duration, Taken));
+
+    [Fact]
+    public void NothingTaken_EveryChipIsFree()
+    {
+        Assert.Equal(TimeChipState.Free, FlowTimeEntry.StateOf("18:00", 60, null));
+        Assert.Equal(TimeChipState.Free, FlowTimeEntry.StateOf("18:00", 60, []));
+    }
+
+    [Fact]
+    public void TheSpanAtAMoment_IsTheOneHoldingIt_AndTheSpanCrossedIsTheFirstThatBeginsInsideTheClass()
+    {
+        Assert.Equal("Pilates для спини", FlowTimeEntry.SpanAt("18:15", Taken)!.Reason);
+        Assert.Null(FlowTimeEntry.SpanAt("18:45", Taken));
+        Assert.Equal(20 * 60, FlowTimeEntry.SpanCrossed("18:45", 120, Taken)!.FromMinutes);
+        Assert.Equal(18 * 60, FlowTimeEntry.SpanCrossed("17:30", 120, Taken)!.FromMinutes);
+        Assert.Null(FlowTimeEntry.SpanCrossed("21:00", 120, Taken));
+    }
+
     [Fact]
     public void NothingTyped_KeepsEveryRow()
     {

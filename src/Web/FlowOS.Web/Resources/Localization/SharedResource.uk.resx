@@ -2267,6 +2267,21 @@ Email: {Email}
   <data name="TimeField.Err.OffStep" xml:space="preserve">
     <value>Оберіть час із кроком {0} хв.</value>
   </data>
+  <data name="TimeField.Err.Busy" xml:space="preserve">
+    <value>Зал зайнятий у цей час ({0}–{1}).</value>
+  </data>
+  <data name="TimeField.Legend" xml:space="preserve">
+    <value>Закреслене — зал зайнятий. Тоноване — за обраної тривалості заняття перетнеться з наступним.</value>
+  </data>
+  <data name="TimeField.Crosses" xml:space="preserve">
+    <value>Перетнеться з наступним заняттям о {0}</value>
+  </data>
+  <data name="TimeField.RowBusy" xml:space="preserve">
+    <value>зайнято</value>
+  </data>
+  <data name="TimeField.RowCrosses" xml:space="preserve">
+    <value>перетин</value>
+  </data>
   <data name="WhatsNew.PageTitle" xml:space="preserve">
     <value>Що нового</value>
   </data>
