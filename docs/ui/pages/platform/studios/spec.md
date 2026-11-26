@@ -96,8 +96,8 @@ operator does not open a space's schedule, students or payments. **Not built yet
 Platform query may read holds it), **Ліміти** (#7555 layer 5, owner answer 2026-11-26): the plan's limit and the space's use in ONE row. Without Pro «зали в оренду 2 з 3 · онлайн 4 з 5 на тиждень»
 (the limit from `IPlanQuotaQuery`, the halls counted by the very arithmetic the guard on the rental terms uses, the online classes of the studio's current Monday-to-Monday week counted
 as the weekly quota counts them; «· понад ліміт» when a number is over); with Pro «без ліміту» and, under it, the use «зали в оренду 2 · онлайн 4 на тиждень». Numbers only; a failed
-read says «Не вдалося отримати» with a retry, never «без ліміту». **Not built yet:** the owner's name (no module the Platform query may read holds it), and the actions
-«+7 днів» and «Написати власнику» (later layers).
+read says «Не вдалося отримати» with a retry, never «без ліміту». **«+7 днів»** (#7555 layer 7, DEC-320) sits in the action row beside «Відновити»: the ONE grace of a case of non-payment, 1–7 days, a reason, an audit entry — the very command of the subscription's page (`GrantGraceAsync`, Operator+), through the same confirmation sheet. It is drawn only where the aggregate would accept it (the subscription is PastDue or lapsed by dunning, not the operator's own suspension, no grace given in this case — `StudioSubscriptionSummary.GraceOffered`), and after it the card says «Відстрочку надано» without re-reading the studio (opening a studio is itself audited). **Not built yet:** the owner's name (no module the Platform query may read holds it), and the action
+«Написати власнику» (a later layer, after D52-X28).
 
 Header: back link to the directory, the studio's name, the status pill. Then sections, each a heading over
 plain rows, each **fetched from its own module** (below) so one failing does not blank the page:

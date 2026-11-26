@@ -6514,6 +6514,12 @@
   <data name="Studios.Key.Activate" xml:space="preserve">
     <value>Відновити</value>
   </data>
+  <data name="Studios.Key.Grace" xml:space="preserve">
+    <value>+7 днів</value>
+  </data>
+  <data name="Studios.Done.Grace" xml:space="preserve">
+    <value>Відстрочку надано.</value>
+  </data>
   <data name="Studios.Key.Deactivate" xml:space="preserve">
     <value>Деактивувати</value>
   </data>
