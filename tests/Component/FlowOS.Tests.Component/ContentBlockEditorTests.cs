@@ -86,11 +86,12 @@ public sealed class ContentBlockEditorTests : FlowOSTestContext
         Assert.DoesNotContain('✕', cut.Markup);
 
         // The reorder/remove controls route through FlowIcon (semantic svg icons).
-        var barIcons = cut.FindAll(".cbe-block-bar .flow-button svg");
-        var labels = barIcons.Select(i => i.GetAttribute("aria-label")).ToList();
-        Assert.Contains("chevron-up", labels);
-        Assert.Contains("chevron-down", labels);
-        Assert.Contains("remove", labels);
+        // The three bar controls are icon-only buttons: each is named on the BUTTON, in words, and its icon is hidden (D33-I5).
+        var buttons = cut.FindAll(".cbe-block-bar .flow-button");
+        Assert.Equal(6, buttons.Count);
+        Assert.Equal(["Move block up", "Move block down", "Delete block"], buttons.Take(3).Select(x => x.GetAttribute("aria-label")));
+        Assert.All(cut.FindAll(".cbe-block-bar .flow-button svg"), i => Assert.Equal("true", i.GetAttribute("aria-hidden")));
+        Assert.All(cut.FindAll(".cbe-block-bar .flow-button svg"), i => Assert.Null(i.GetAttribute("aria-label")));
     }
 
     [Fact]

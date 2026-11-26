@@ -12,9 +12,9 @@
      stroke-width="@_sw"
      stroke-linecap="round"
      stroke-linejoin="round"
-     role="@(Decorative ? null : "img")"
-     aria-label="@(Decorative ? null : Name)"
-     aria-hidden="@(Decorative ? "true" : null)"
+     role="@(_hidden ? null : "img")"
+     aria-label="@(_hidden ? null : Label)"
+     aria-hidden="@(_hidden ? "true" : null)"
      pointer-events="none">
     @if (HasState) { @StateDefs }
     @{ RenderFragment glyph = @<text>
@@ -1178,6 +1178,13 @@
     // label). Default false keeps every standalone icon self-labelled; opt in where the icon only
     // decorates a labelled parent.
     [Parameter] public bool Decorative { get; set; }
+
+    // D33-I5 (DEC-300) — what an icon announces is a sentence for a person, never its key. An icon with no
+    // Label is aria-hidden: it sits beside text, or inside a button that carries the aria-label itself.
+    // Only a standalone icon that must say something passes a Label.
+    [Parameter] public string? Label { get; set; }
+
+    private bool _hidden => Decorative || string.IsNullOrWhiteSpace(Label);
 
     // D33-I2 (DEC-300) — an optional status mark in the top-right corner. None (default) renders the
     // base glyph unchanged; any other value cuts a ⌀11.2 hole behind a ⌀6.6 sign at (18.5, 5.5).

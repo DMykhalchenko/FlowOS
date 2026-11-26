@@ -132,10 +132,10 @@
                             var idx = _steps.IndexOf(captured);
                             <div class="lpe-step">
                                 <div class="lpe-step-order">
-                                    <FlowButton Icon="chevron-up" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
+                                    <FlowButton Icon="chevron-up" AriaLabel="@Localizer["LearningPathEditor.StepMoveUp"]" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
                                                 Disabled="@(_isMutating || idx == 0)"
                                                 Click="@(() => MoveStep(captured, -1))" />
-                                    <FlowButton Icon="chevron-down" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
+                                    <FlowButton Icon="chevron-down" AriaLabel="@Localizer["LearningPathEditor.StepMoveDown"]" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
                                                 Disabled="@(_isMutating || idx == _steps.Count - 1)"
                                                 Click="@(() => MoveStep(captured, 1))" />
                                 </div>
@@ -169,7 +169,7 @@
                                               ValueChanged="@(v => captured.IsRequired = v)"
                                               Disabled="@_isMutating"
                                               Label="@Localizer["LearningPathEditor.StepRequired"]" />
-                                <FlowButton Icon="remove" Style="FlowButtonStyle.Destructive" Size="FlowButtonSize.Small"
+                                <FlowButton Icon="remove" AriaLabel="@Localizer["LearningPathEditor.StepRemove"]" Style="FlowButtonStyle.Destructive" Size="FlowButtonSize.Small"
                                             Disabled="@_isMutating"
                                             Click="@(() => _steps.Remove(captured))" />
                             </div>
