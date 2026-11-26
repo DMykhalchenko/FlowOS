@@ -30,8 +30,6 @@
         <FlowTimeField Label="@Label"
                        Name="@Name"
                        Disabled="@Disabled"
-                       HourLabel="@EffectiveHoursLabel"
-                       MinuteLabel="@EffectiveMinutesLabel"
                        MinuteStep="@MinuteStep"
                        Class="@(invalid ? "dtf-time-invalid" : null)"
                        Value="@_time"
@@ -119,8 +117,6 @@
                     <div class="dtf-foot">
                         <FlowTimeField Label="@EffectiveTimeLabel"
                                        Name="@Name"
-                                       HourLabel="@EffectiveHoursLabel"
-                                       MinuteLabel="@EffectiveMinutesLabel"
                                        MinuteStep="@MinuteStep"
                                        Value="@_time"
                                        ValueChanged="OnPopupTimeChanged" />
@@ -178,8 +174,6 @@
 
     private string EffectiveQuickDaysLabel => Localizer["DateTimeField.QuickDays"];
     private string EffectiveTimeLabel => TimeLabel ?? Localizer["DateTimeField.Time"];
-    private string EffectiveHoursLabel => Localizer["DateTimeField.Hours"];
-    private string EffectiveMinutesLabel => Localizer["DateTimeField.Minutes"];
     private string EffectiveDoneLabel => DoneLabel ?? Localizer["DateTimeField.Done"];
     private string EffectivePrevMonthLabel => PrevMonthLabel ?? Localizer["DateTimeField.PrevMonth"];
     private string EffectiveNextMonthLabel => NextMonthLabel ?? Localizer["DateTimeField.NextMonth"];

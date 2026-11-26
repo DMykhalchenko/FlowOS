@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
+
+namespace FlowOS.Web.Components.Shared;
+
+// What FlowTimeField knows about a time of day, apart from how it is drawn (D47-P3, boards TimePhone / DateTimeDesk): the digits a person types,
+// the 15-minute marks the chips offer, and the three parts of the day those marks are grouped into. Pure, so the rules are tested without a browser.
+internal static class FlowTimeEntry
+{
+    public const int QuarterMinutes = 15;
+
+    // The part of the day a chip belongs to. The boards draw «Вечір» from 17:00; the other two lines are the owner's to move.
+    // «Ранок» holds the night too, because quiet hours reach 00:00–06:00 and the field has no fourth part to put them in.
+    public const int DayStartsAtHour = 12;
+    public const int EveningStartsAtHour = 17;
+
+    // «1900», «19:00», «19.00», «930», «9:30», «19», «9» — digits first, a separator is only a comfort. Not a time: a letter, a third
+    // group, an hour above 23, a minute above 59. A time the field's step cannot represent (07:15 under a 30-minute step) is its own problem,
+    // because the answer to it is «pick a multiple of the step», not «that is not a time».
+    public static bool TryParse(string? text, int minuteStep, out string value, out TimeEntryProblem problem)
+    {
+        value = string.Empty;
+        problem = TimeEntryProblem.NotATime;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+
+        var typed = text.Trim();
+        string hourPart;
+        string minutePart;
+        var separator = typed.IndexOfAny([':', '.', ',']);
+        if (separator >= 0)
+        {
+            hourPart = typed[..separator];
+            minutePart = typed[(separator + 1)..];
+            if (hourPart.Length is < 1 or > 2 || minutePart.Length != 2) return false;
+        }
+        else
+        {
+            if (typed.Length is < 1 or > 4) return false;
+            (hourPart, minutePart) = typed.Length switch
+            {
+                1 or 2 => (typed, "00"),
+                3 => (typed[..1], typed[1..]),
+                _ => (typed[..2], typed[2..]),
+            };
+        }
+
+        if (!hourPart.All(char.IsAsciiDigit) || !minutePart.All(char.IsAsciiDigit)) return false;
+        var hour = int.Parse(hourPart, CultureInfo.InvariantCulture);
+        var minute = int.Parse(minutePart, CultureInfo.InvariantCulture);
+        if (hour > 23 || minute > 59) return false;
+
+        if (minuteStep > 1 && minute % minuteStep != 0)
+        {
+            problem = TimeEntryProblem.OffStep;
+            return false;
+        }
+
+        value = Format(hour, minute);
+        problem = TimeEntryProblem.None;
+        return true;
+    }
+
+    // The marks of the day the chips draw: every quarter hour the field's step can represent, and the stored value when the grid cannot
+    // (22:37 under a 5-minute step). Adding it beats rounding — rounding would edit a saved setting by merely showing it.
+    public static IReadOnlyList<string> Slots(int minuteStep, string? stored)
+    {
+        var step = Math.Max(1, minuteStep);
+        var marks = new SortedSet<string>(StringComparer.Ordinal);
+        for (var minutes = 0; minutes < 24 * 60; minutes += QuarterMinutes)
+        {
+            if (minutes % 60 % step != 0) continue;
+            marks.Add(Format(minutes / 60, minutes % 60));
+        }
+
+        if (stored is not null && IsClockTime(stored)) marks.Add(stored);
+        return marks.ToList();
+    }
+
+    public static DayPeriod PeriodOf(string time)
+    {
+        var hour = int.Parse(time.AsSpan(0, 2), CultureInfo.InvariantCulture);
+        return hour >= EveningStartsAtHour ? DayPeriod.Evening : hour >= DayStartsAtHour ? DayPeriod.Day : DayPeriod.Morning;
+    }
+
+    public static IReadOnlyList<string> InPeriod(IEnumerable<string> slots, DayPeriod period)
+        => slots.Where(s => PeriodOf(s) == period).ToList();
+
+    // The rows a typed prefix keeps: «19» → 19:00…19:45, «193» → 19:30, «9» → 09:00…09:45. A time is
+    // matched by its digits with and without the leading zero, so a person who types «9» finds the morning, not the nineties.
+    public static IReadOnlyList<string> Matching(IEnumerable<string> slots, string? typed)
+    {
+        var digits = new string((typed ?? string.Empty).Where(char.IsAsciiDigit).ToArray());
+        if (digits.Length == 0) return slots.ToList();
+
+        return slots.Where(s =>
+        {
+            var full = s.Replace(":", string.Empty, StringComparison.Ordinal);
+            var withoutLeadingZero = full[0] == '0' ? full[1..] : full;
+            return full.StartsWith(digits, StringComparison.Ordinal) || digits[0] != '0' && withoutLeadingZero.StartsWith(digits, StringComparison.Ordinal);
+        }).ToList();
+    }
+
+    public static string Format(int hour, int minute)
+        => string.Create(CultureInfo.InvariantCulture, $"{hour:00}:{minute:00}");
+
+    private static bool IsClockTime(string value)
+        => value.Length == 5 && value[2] == ':' && TryParse(value, 1, out _, out _);
+}

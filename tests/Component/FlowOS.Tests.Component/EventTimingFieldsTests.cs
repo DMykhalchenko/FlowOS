@@ -33,8 +33,9 @@ public sealed class EventTimingFieldsTests : FlowOSTestContext
             .Add(c => c.StartChanged, EventCallback.Factory.Create<string?>(this, v => start = v)));
 
         cut.Find(".ftf-trigger").Click();
-        cut.FindAll(".ftf-cell").First(c => c.TextContent.Trim() == "17").Click();
-        cut.FindAll(".ftf-cell").First(c => c.TextContent.Trim() == "30").Click();
+        cut.FindAll(".ftf-period")[2].Click();
+        cut.FindAll(".ftf-chip").First(c => c.TextContent.Trim() == "17:30").Click();
+        cut.Find(".ftf-done").Click();
         cut.Find(".etf .dtf-trigger").Click();
         cut.FindAll(".dtf-day").First(c => c.TextContent.Trim() == "20" && !c.ClassList.Contains("dtf-day--other")).Click();
 

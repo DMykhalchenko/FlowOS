@@ -15,6 +15,10 @@ it; no duplicate of the core; no host, address or token).
 
 ## Entries
 
+### A probe's sign-in fails «email/password not found inside the auth sheet» — the door is phone-first, and every `H.open` starts a fresh session
+- **Cause / check:** the email form is behind «Продовжити з email» (1440) or «Інші способи» then the email option (phone); each script signs in itself (`setValue('input[name="Email"]' / '"Password"')`, the form's last submit). At 390 a real click can miss while `el.click()` works — say so in the PR. Proof: the path after sign-in is not `/account/sign-in`.
+- 2026-11-26 · Tesseract
+
 ### A scratch payment inserted by SQL is invisible in «Оплати» unless it has an order whose payee is the studio
 - **Symptom:** six `payments.payments` rows in the signed-in studio's tenant, signed in as its host with the Host facet, and the cell said «Немає платежів, що очікують підтвердження» (3 reloads, a longer settle, a deep link `?item=`); the first `.fmd-master` row list had no payment at all.
 - **Cause / check:** `PaymentRepository.GetByTenantInWindowAsync` INNER JOINs `payments.orders` on `order_id` with `order.payee_kind = Studio AND order.payee_id = tenant_id`. A random `order_id` has no order; a clone of an existing order keeps ITS payee (not the tenant), so set `payee_id = tenant_id` on the clone. Read the repository query before inserting rows for a cell, and pick amounts unique among the rows on screen (a second 500 ₴ row took the click). Delete the scratch rows and their orders when done; the DB is the local one only.
