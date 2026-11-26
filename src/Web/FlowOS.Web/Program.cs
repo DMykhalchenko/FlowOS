@@ -804,7 +804,6 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformWorkQueueClient, FlowOS.
 builder.Services.AddScoped<FlowOS.Web.Billing.ISubscriptionAdminClient, FlowOS.Web.Billing.SubscriptionAdminClient>();
 // #5987 — the stuck-outbox-events page's data door: Support+ list read, Admin-only requeue (DEC-138).
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformOutboxAdminClient, FlowOS.Web.Platform.PlatformOutboxAdminClient>();
-builder.Services.AddSingleton<IIconRegistry, IconRegistry>();
 
 // The domain-event outbox (ADR-0015, #2549). One open-generic registration attaches the drain
 // interceptor to EVERY DbContext — including ones that do not exist yet — so an aggregate's events

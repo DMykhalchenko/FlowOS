@@ -509,7 +509,7 @@ as `-ChangeScope`:
   mixes light and heavy paths, an empty or unreadable diff, a push to `main`, a manual dispatch. Local runs,
   the pre-push gate and the daemon pipeline never pass the flag, so they stay `full`.
 - **`docs/` is not wholly light.** `docs/changelog/*.md` is embedded in `FlowOS.Web` and
-  `docs/ui/icon-registry.solar.reference.json` is COPYed by the Containerfile; the classifier derives such
+  `docs/help/articles/*.md` is COPYed by the Containerfile; the classifier derives such
   paths from the build files themselves (a csproj attribute value, a Containerfile `COPY`/`ADD`), so a new
   embed is covered without anyone remembering to list it.
 - **The skipped half is guarded.** `LightCiScopeSkippedSuitesDoNotReadDocumentationTests` (Architecture) fails
