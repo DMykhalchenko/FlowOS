@@ -6346,6 +6346,18 @@
   <data name="Audit.Action.platform.studios.write_to_owner" xml:space="preserve">
     <value>Wrote to a studio's owners</value>
   </data>
+  <data name="Audit.Action.platform.support.reply" xml:space="preserve">
+    <value>Operator answered in a support thread</value>
+  </data>
+  <data name="Audit.Action.platform.support.close" xml:space="preserve">
+    <value>Operator closed a support thread</value>
+  </data>
+  <data name="Audit.Action.platform.support.link_task" xml:space="preserve">
+    <value>Operator linked an issue to a support thread</value>
+  </data>
+  <data name="Audit.Kind.SupportThread" xml:space="preserve">
+    <value>Support thread</value>
+  </data>
   <data name="Audit.Action.platform.studios.open" xml:space="preserve">
     <value>Opened a studio</value>
   </data>

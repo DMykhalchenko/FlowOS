@@ -18,4 +18,6 @@ public enum OperatorAuditSubjectKind
     AuditLog,
     // #5987 — an operator-initiated outbox requeue.
     OutboxMessage,
+    // D52-X41 — a support thread «Підтримка FlowOS» an operator answered, closed or linked to an issue.
+    SupportThread,
 }

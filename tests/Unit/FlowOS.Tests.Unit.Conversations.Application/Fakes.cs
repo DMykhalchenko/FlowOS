@@ -89,6 +89,22 @@ internal sealed class FakeConversationRepository : IConversationRepository
             .Take(take)
             .ToList());
 
+    public Task<IReadOnlyList<Conversation>> ListSupportAsync(int take, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Conversation>>(_conversations
+            .Where(c => c.IsSupport)
+            .OrderByDescending(c => c.LastMessageAt ?? c.StartedAt)
+            .Take(take)
+            .ToList());
+
+    public Task<Conversation?> FindSupportAsync(ConversationId id, CancellationToken cancellationToken) =>
+        Task.FromResult(_conversations.FirstOrDefault(c => c.Id == id && c.IsSupport));
+
+    public Task<IReadOnlySet<ConversationId>> GetPlatformWrittenAsync(IReadOnlyCollection<ConversationId> conversations, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlySet<ConversationId>>(_messages
+            .Where(m => conversations.Contains(m.ConversationId) && m.OnBehalfOf.IsPlatform)
+            .Select(m => m.ConversationId)
+            .ToHashSet());
+
     public Task<IReadOnlyList<Message>> GetMessagesAsync(ConversationId id, MessageCursor? before, int take, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Message>>(_messages
             .Where(m => m.ConversationId == id

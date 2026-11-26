@@ -6346,6 +6346,18 @@
   <data name="Audit.Action.platform.studios.write_to_owner" xml:space="preserve">
     <value>Написав(ла) власнику простору</value>
   </data>
+  <data name="Audit.Action.platform.support.reply" xml:space="preserve">
+    <value>Відповів(ла) в розмові підтримки</value>
+  </data>
+  <data name="Audit.Action.platform.support.close" xml:space="preserve">
+    <value>Закрив(ла) розмову підтримки</value>
+  </data>
+  <data name="Audit.Action.platform.support.link_task" xml:space="preserve">
+    <value>Прив'язав(ла) задачу до розмови підтримки</value>
+  </data>
+  <data name="Audit.Kind.SupportThread" xml:space="preserve">
+    <value>Розмова підтримки</value>
+  </data>
   <data name="Audit.Action.platform.studios.open" xml:space="preserve">
     <value>Відкрито простір</value>
   </data>

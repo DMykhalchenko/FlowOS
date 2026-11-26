@@ -111,3 +111,10 @@ SetPractitionerFlowOsCalendarHandler	id-addressed
 ReceiveZoomParticipantEventHandler	inbound-webhook
 AdvancePrivacyRequestStepHandler	platform-scope
 NotifyMergeSurvivorHandler	platform-scope
+SupportInboxHandler	platform-scope
+SupportThreadHandler	platform-scope
+CloseSupportThreadHandler	platform-scope
+LinkSupportTaskHandler	platform-scope
+ReplyToSupportThreadHandler	platform-scope
+OperatorCloseSupportThreadHandler	platform-scope
+OperatorLinkSupportTaskHandler	platform-scope

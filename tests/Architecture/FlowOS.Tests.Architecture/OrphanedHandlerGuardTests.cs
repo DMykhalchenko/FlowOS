@@ -91,6 +91,10 @@ public sealed class OrphanedHandlerGuardTests
         // продати / списати візит»; their callers are the package form and the redemption path on a studio-less class (the
         // StudioLessOccurrence flag, #7393), which are the later layers of this same issue — they leave this list when wired.
         // #7486 (DEC-277 item 5): the merge of two clients, layer 2 of the stack. Its caller is the host's «Обʼєднати» on the student card and the import row, layer 4 of the same issue (needs a board) — it leaves this list when wired.
+        // #11550 (DEC-425, D52-X41): the operator side of «Підтримка FlowOS», layer 4 part 1 (no screen). The three audited handlers are called by the «Звернення» screen, part 2 of the layer — they leave this list when it is wired.
+        ["ReplyToSupportThreadHandler"] = "#11550 — the «Відповісти» of the «Звернення» queue (part 2 of layer 4) calls it",
+        ["OperatorCloseSupportThreadHandler"] = "#11550 — the «Закрити» of the «Звернення» queue (part 2 of layer 4) calls it",
+        ["OperatorLinkSupportTaskHandler"] = "#11550 — the «Завести задачу» of the «Звернення» queue (part 2 of layer 4) calls it",
         ["MergeClientsHandler"] = "#7486 — the host's «Обʼєднати» (UI layer of the same stack) calls it",
         ["CreateTeacherMembershipPlanHandler"] = "#9266 — the teacher's package form calls it (later layer of the same stack)",
         ["SellTeacherMembershipHandler"] = "#9266 — the sale step and the payment to the teacher's payee call it (later layer of the same stack)",
