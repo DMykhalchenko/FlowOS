@@ -6,4 +6,6 @@ public enum ConversationPartyKind
 {
     Person = 0,
     Space = 1,
+    // DEC-425 (D52-X28): the platform itself, the other side of «Підтримка FlowOS». Appended: the values above are fixed.
+    Platform = 2,
 }

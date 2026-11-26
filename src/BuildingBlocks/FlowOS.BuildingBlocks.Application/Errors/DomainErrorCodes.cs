@@ -662,6 +662,7 @@ public static class DomainErrorCodes
         public const string NoBasis = "conversations.no_basis";
         public const string ParticipantDeleted = "conversations.participant_deleted";
         public const string InvalidParties = "conversations.invalid_parties";
+        public const string BasisMismatch = "conversations.basis_mismatch";
         public const string NotAParticipant = "conversations.not_a_participant";
         public const string TeamTooManyMentions = "conversations.team_too_many_mentions";
         public const string TeamNotifyLevelUnknown = "conversations.team_notify_level_unknown";

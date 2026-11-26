@@ -12440,3 +12440,23 @@ broken one (#4788).
 - Code: `CoverFocus` (BuildingBlocks.Domain.Media), `SetCoverFocus` on both aggregates, `SetCoverFocusHandler` / `SetTenantCoverFocusHandler`, migrations `AddCoverFocus` and `AddTenantCoverFocus`.
 - Not checked: how the public hero, the catalogue card and `og:image` read the point — layer 3 of #11406.
 - Next Action: layer 3 (the cover editor and the readers).
+
+## DEC-425
+- Title: The platform is a conversation party — «Підтримка FlowOS», one thread per person and one per space (D52-X28, #11550)
+- Status: **ACCEPTED** — owner rulings of 2026-11-26 (chat, relayed by Danylo: operator writes to the SPACE, the space's owner and administrators read and write, the operator is shown as «Name · Підтримка FlowOS»; a reason for EVERY operator message); `core-edit:ok` of the same day for the `AGENTS.md` register row.
+- Owner: Danylo
+- Related: #11550, #7555 (layer 8 is layer 5 here), D52-X28, D52-X40, DEC-262, DEC-360, DEC-402, ADR-0022, ADR-0025
+- Decision:
+  1. `ConversationPartyKind` gains `Platform = 2` (appended, ordinal written out) and one fixed id, `ConversationParty.PlatformId`. The platform is not a person, not a tenant and not a row: a constant. `Conversation.Start` accepts it only with that id and never with itself (`conversations.invalid_parties`).
+  2. «Підтримка FlowOS» is a conversation of a pair {person or space} + platform, one per counterpart, so there are two kinds: person ↔ platform (opened from the form «Що сталося?» and from the help article; in the person's own «Повідомлення») and space ↔ platform (where «Написати власнику» writes; in the space's «Повідомлення»). A space's side is read and written by its owner and administrators, as in any space conversation (DEC-257).
+  3. A message on behalf of the platform is written by an operator, who is stored as its AUTHOR with `OnBehalfOf = Platform` — the model of a space written for by someone (D24-I4); no new field on `Message`. The operator's id is never in a person-facing read model. The person sees «Name · Підтримка FlowOS»: the first name from the operator's profile (`ISupportOperatorNameReader`), never a surname, a contact or the id.
+  4. Who may write as the platform is decided by the caller (roles are not this module's knowledge): only an operator. **Every** message an operator writes from the console carries a reason and writes an operator audit entry (ADR-0022); the buttons are inactive without one (board `PlatformFeedback`). The person's own messages need neither.
+  5. The write basis of a support pair is `WriteBasis.Support = 4` (appended), decided in `WriteBasisPolicy` like the others: nobody is refused support, the platform with itself is no pair. `Conversation.Send` refuses a basis that does not match the pair (`conversations.basis_mismatch`): the support basis belongs to a support pair and to nothing else.
+- Consequences:
+  - The register row of `Conversations…Conversation` in `AGENTS.md` names the platform side; it stays a marker-less aggregate, there is no new marker and no new guard. `Message` takes its scope from its conversation as before.
+  - Tenant isolation holds: the space's side still carries its `TenantId`, and a read of a space's thread is by participant, never by a global query. An operator reads and writes through the audited path of ADR-0022.
+  - An operator erasing their account redacts nothing of the platform's words (they are on behalf of the platform, not of the person); a person erasing theirs makes their support thread read-only like any other (D24-Q7).
+  - The enum is persisted by ordinal: both new values are appended and numbered; the party column («Kind:Id», 45 characters at most) needs no migration.
+  - Every read that lists a party's conversations or names a counterpart must be taught the platform side BEFORE a support thread exists: today a counterpart that is not a space is read as a person (`ConversationsClient`, the push and live-signal handlers). Layer 2 of #11550 does it; layer 1 creates no thread.
+- Not checked: the operator-side reads (layer 4); the reason on the operator's first versus later messages is the same rule here (item 4), enforced in the handler of layers 4–5 — the domain cannot see an audit.
+- Next Action: layer 2 of #11550 (the counterpart's side: the pinned row, `SendToSupport`; board `ChatSupportSpace`).

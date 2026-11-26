@@ -249,6 +249,32 @@ public sealed class ConversationsPersistenceTests : IClassFixture<OutboxFixture>
         Assert.Contains(ConversationsDbContext.PairIndexName, ex.InnerException?.Message ?? "", StringComparison.Ordinal);
     }
 
+    // DEC-425 (D52-X28): the platform party is stored in the same one column as the others («Platform:<id>»), reads back as the same party, and the pair
+    // stays ONE conversation under the unique index — for a person and for a space, whichever side asks.
+    [Fact]
+    public async Task ASupportConversation_RoundTripsThePlatformParty_AndItsPairIsUnique()
+    {
+        await using var db = NewContext();
+        var forPerson = Conversation.Start(Student, ConversationParty.Platform, Instant);
+        var forSpace = Conversation.Start(ConversationParty.Platform, StudioA, Instant);
+        db.Conversations.AddRange(forPerson, forSpace);
+        await db.SaveChangesAsync();
+
+        await using var read = NewContext();
+        var person = await read.Conversations.SingleAsync(c => c.Id == forPerson.Id);
+        var space = await read.Conversations.SingleAsync(c => c.Id == forSpace.Id);
+        Assert.Equal(ConversationParty.Platform, person.PartyB);
+        Assert.Equal(ConversationParty.Platform, space.PartyB);
+        Assert.True(person.IsSupport && space.IsSupport);
+        Assert.Equal(Student, person.PartyA);
+        Assert.Equal(StudioA, space.PartyA);
+
+        await using var again = NewContext();
+        again.Conversations.Add(Conversation.Start(ConversationParty.Platform, Student, Instant));
+        var ex = await Assert.ThrowsAsync<DbUpdateException>(() => again.SaveChangesAsync());
+        Assert.Contains(ConversationsDbContext.PairIndexName, ex.InnerException?.Message ?? "", StringComparison.Ordinal);
+    }
+
     // INV-PRIV-003 against the real tables: a space reads only its own conversations; a stranger's read finds nothing.
     [Fact]
     public async Task ASpaceReadsOnlyItsOwnConversations_AndAStrangerFindsNothing()
