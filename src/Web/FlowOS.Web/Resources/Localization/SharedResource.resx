@@ -2327,6 +2327,9 @@ Submitted: {SubmittedAt}</value>
   <data name="TimeField.RowCrosses" xml:space="preserve">
     <value>overlap</value>
   </data>
+  <data name="TimeField.BusyDays" xml:space="preserve">
+    <value>Taken on {0} of {1} days: {2}</value>
+  </data>
   <data name="WhatsNew.PageTitle" xml:space="preserve">
     <value>What's new</value>
   </data>

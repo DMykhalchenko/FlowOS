@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -33,5 +34,15 @@ public sealed class HallBusyClient : IHallBusyClient
             .. days[0].Intervals.Select(i => new HallBusySpan(
                 TimeZoneInfo.ConvertTime(i.StartUtc, zone).DateTime, TimeZoneInfo.ConvertTime(i.EndUtc, zone).DateTime, i.Kind, i.Title)),
         ];
+    }
+
+    public async Task<int?> EveningFromMinutesAsync(TenantId tenant, Guid hallId, CancellationToken cancellationToken)
+    {
+        using var scope = _scopes.CreateScope();
+
+        // The hall's own terms, else the studio's (ResolveAsync answers with whichever applies); a studio that never set them has none, and the picker says 17:00.
+        var terms = await scope.ServiceProvider.GetRequiredService<IRentalTermsRepository>()
+            .ResolveAsync(tenant, hallId, cancellationToken).ConfigureAwait(false);
+        return terms is null ? null : terms.EveningFrom.Hour * 60 + terms.EveningFrom.Minute;
     }
 }

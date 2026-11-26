@@ -564,7 +564,7 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         cut.FindAll(".ftf-period")[2].Click();
         var taken = cut.FindAll(".ftf-chip").First(c => c.TextContent == "18:15");
         Assert.Contains("ftf-chip--busy", taken.ClassList);
-        Assert.True(taken.HasAttribute("disabled"));
+        Assert.Equal("true", taken.GetAttribute("aria-disabled"));
         // The wizard's default length is 60 minutes: 17:30 would run into the class at 18:00.
         Assert.Contains("ftf-chip--cross", cut.FindAll(".ftf-chip").First(c => c.TextContent == "17:30").ClassList);
     }
@@ -612,5 +612,58 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         cut.Find(".ftf-trigger").Click();
         Assert.Empty(cut.FindAll(".ftf-chip--busy"));
         Assert.Empty(cut.FindAll(".ftf-legend"));
+    }
+
+    // D52-X42: a series asks the hall for EVERY chosen day, and the field says on how many of them a time is taken.
+    [Fact]
+    public async Task ASeries_AsksEveryChosenDay_AndTheDaysLineCountsThem()
+    {
+        HallBusy.TakeEveryDay(new TimeOnly(18, 0), new TimeOnly(18, 45), "Pilates для спини");
+        var cut = RenderLimited(answer: null);
+        await NameItAsync(cut);
+        await PressAsync(cut, 2);
+
+        // A weekday pill and a span of four weeks: the same weekday, four times (the days the rule draws).
+        await cut.InvokeAsync(() => cut.FindAll(".wzdy-pill")[0].Click());
+        await cut.InvokeAsync(() => cut.FindAll(".wzdy-chip").Single(c => c.TextContent == "4 weeks").Click());
+
+        Assert.True(HallBusy.Asked.Select(a => a.Day).Distinct().Count() > 1);
+        cut.Find(".ftf-trigger").Click();
+        cut.FindAll(".ftf-period")[2].Click();
+        cut.FindAll(".ftf-chip").First(c => c.TextContent == "18:15").Click();
+        Assert.Matches(@"^Taken on (\d+) of \1 days: ", cut.Find(".ftf-err").TextContent.Trim());
+        Assert.DoesNotMatch(@"^Taken on 1 of 1 days", cut.Find(".ftf-err").TextContent.Trim());
+    }
+
+    // D52-X42: the evening tab begins at the host's «Вечір з»; it is read once per hall.
+    [Fact]
+    public async Task TheHostsEveningFrom_MovesTheEveningTab_AndIsReadOncePerHall()
+    {
+        HallBusy.EveningFrom = 19 * 60;
+        var cut = RenderLimited(answer: null);
+        await NameItAsync(cut);
+
+        await PressAsync(cut, 2);
+        await PressAsync(cut, 0);
+        await PressAsync(cut, 2);
+
+        Assert.Single(HallBusy.EveningAsked);
+        cut.Find(".ftf-trigger").Click();
+        cut.FindAll(".ftf-period")[2].Click();
+        Assert.Equal("19:00", cut.FindAll(".ftf-chip")[0].TextContent);
+    }
+
+    // No terms, no «Вечір з»: the evening begins at 17:00.
+    [Fact]
+    public async Task WithNoTerms_TheEveningBeginsAtSeventeen()
+    {
+        var cut = RenderLimited(answer: null);
+        await NameItAsync(cut);
+
+        await PressAsync(cut, 2);
+
+        cut.Find(".ftf-trigger").Click();
+        cut.FindAll(".ftf-period")[2].Click();
+        Assert.Equal("17:00", cut.FindAll(".ftf-chip")[0].TextContent);
     }
 }

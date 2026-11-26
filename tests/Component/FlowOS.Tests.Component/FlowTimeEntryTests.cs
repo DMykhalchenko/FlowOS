@@ -170,6 +170,79 @@ public sealed class FlowTimeEntryTests
     public void AChipIsBusy_OrCrossing_OrFree_AgainstWhatIsTaken(string time, int duration, TimeChipState expected)
         => Assert.Equal(expected, FlowTimeEntry.StateOf(time, duration, Taken));
 
+    // ── D52-X42 (#10828 layer 3e): the evening of the host, and a series of days ──
+
+    [Theory]
+    [InlineData("11:59", 17 * 60, DayPeriod.Morning)]
+    [InlineData("16:59", 17 * 60, DayPeriod.Day)]
+    [InlineData("17:00", 17 * 60, DayPeriod.Evening)]
+    [InlineData("17:45", 18 * 60, DayPeriod.Day)]
+    [InlineData("18:00", 18 * 60, DayPeriod.Evening)]
+    [InlineData("12:00", 9 * 60, DayPeriod.Evening)]
+    [InlineData("11:59", 9 * 60, DayPeriod.Morning)]
+    public void TheEvening_StartsAtTheHostsEveningFrom_ButNeverBeforeTheDay(string time, int eveningFrom, DayPeriod expected)
+        => Assert.Equal(expected, FlowTimeEntry.PeriodOf(time, eveningFrom));
+
+    [Fact]
+    public void AHostsEveningFrom_MovesTheChipsBetweenDayAndEvening_AndKeepsTheDayWhole()
+    {
+        var slots = FlowTimeEntry.Slots(1, stored: null);
+        var parts = Enum.GetValues<DayPeriod>().Select(p => FlowTimeEntry.InPeriod(slots, p, 18 * 60)).ToList();
+
+        Assert.Equal(slots.Count, parts.Sum(p => p.Count));
+        Assert.Equal(48, parts[0].Count);
+        Assert.Equal(24, parts[1].Count);
+        Assert.Equal(24, parts[2].Count);
+        Assert.Equal("18:00", parts[2][0]);
+        Assert.Equal("17:45", parts[1][^1]);
+    }
+
+    // A series of three days: the first has Pilates at 18:00–18:45, the third has Віньяса at 18:30–19:30, the second is free.
+    private static readonly IReadOnlyList<TimeBusyDay> Series =
+    [
+        new("пт 16.10", [new TimeBusySpan(18 * 60, 18 * 60 + 45, "Pilates для спини")]),
+        new("пн 19.10", []),
+        new("ср 21.10", [new TimeBusySpan(18 * 60 + 30, 19 * 60 + 30, "Вечірня віньяса")]),
+    ];
+
+    [Theory]
+    [InlineData("18:00", 60, TimeChipState.Busy)]
+    [InlineData("19:00", 60, TimeChipState.Busy)]
+    [InlineData("19:30", 60, TimeChipState.Free)]
+    [InlineData("17:30", 60, TimeChipState.Crossing)]
+    [InlineData("17:45", 60, TimeChipState.Crossing)]
+    [InlineData("18:45", 60, TimeChipState.Busy)]
+    [InlineData("12:00", 60, TimeChipState.Free)]
+    public void OverSeveralDays_AChipIsStruckWhenItIsTakenOnAnyDay_AndTonedWhenOnlyAClassWouldRunIntoOne(string time, int duration, TimeChipState expected)
+        => Assert.Equal(expected, FlowTimeEntry.StateOverDays(time, duration, Series));
+
+    [Fact]
+    public void NoDays_EveryChipIsFree_AndNothingIsTaken()
+    {
+        Assert.Equal(TimeChipState.Free, FlowTimeEntry.StateOverDays("18:00", 60, null));
+        Assert.Equal(TimeChipState.Free, FlowTimeEntry.StateOverDays("18:00", 60, []));
+        Assert.Empty(FlowTimeEntry.TakenOn("18:00", null));
+    }
+
+    [Fact]
+    public void TheDaysATimeIsTakenOn_AreListedInTheOrderGiven_EachWithItsStretch()
+    {
+        var taken = FlowTimeEntry.TakenOn("18:30", Series);
+
+        Assert.Equal(["пт 16.10", "ср 21.10"], taken.Select(t => t.Day.Label));
+        Assert.Equal(["Pilates для спини", "Вечірня віньяса"], taken.Select(t => t.Span.Reason));
+        Assert.Equal(["ср 21.10"], FlowTimeEntry.TakenOn("19:15", Series).Select(t => t.Day.Label));
+        Assert.Empty(FlowTimeEntry.TakenOn("19:30", Series));
+    }
+
+    [Fact]
+    public void TheStretchACrossingClassRunsInto_IsTheEarliestOnAnyDay()
+    {
+        Assert.Equal(18 * 60, FlowTimeEntry.CrossedOn("17:30", 120, Series)!.FromMinutes);
+        Assert.Equal(18 * 60 + 30, FlowTimeEntry.CrossedOn("18:15", 60, Series)!.FromMinutes);
+        Assert.Null(FlowTimeEntry.CrossedOn("20:00", 60, Series));
+    }
+
     [Fact]
     public void NothingTaken_EveryChipIsFree()
     {

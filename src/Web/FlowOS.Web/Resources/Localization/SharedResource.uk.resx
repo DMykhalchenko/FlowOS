@@ -2300,6 +2300,9 @@ Email: {Email}
   <data name="TimeField.RowCrosses" xml:space="preserve">
     <value>перетин</value>
   </data>
+  <data name="TimeField.BusyDays" xml:space="preserve">
+    <value>Зайнято {0} з {1} днів: {2}</value>
+  </data>
   <data name="WhatsNew.PageTitle" xml:space="preserve">
     <value>Що нового</value>
   </data>
