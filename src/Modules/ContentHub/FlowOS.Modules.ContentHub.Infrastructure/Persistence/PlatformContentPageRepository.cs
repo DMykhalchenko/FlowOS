@@ -50,8 +50,11 @@ public sealed class PlatformContentPageRepository : IPlatformContentPageReposito
             query = query.Where(p => p.Status == status);
 
         var total = await query.CountAsync(ct).ConfigureAwait(false);
+        // #11449 — a draft above, then the newest edit, the id last (see ContentPageRepository.GetPagedAsync).
         var items = await query
-            .OrderByDescending(p => p.UpdatedAt)
+            .OrderBy(p => p.Status == ContentPageStatus.Draft ? 0 : 1)
+            .ThenByDescending(p => p.UpdatedAt)
+            .ThenBy(p => p.Id)
             .Skip(page.Skip)
             .Take(page.PageSize)
             .ToListAsync(ct)
@@ -66,6 +69,7 @@ public sealed class PlatformContentPageRepository : IPlatformContentPageReposito
             .Include(p => p.Blocks)
             .Where(p => p.ActorId == actorId && p.Status == ContentPageStatus.Published)
             .OrderByDescending(p => p.UpdatedAt)
+            .ThenBy(p => p.Id)
             .Take(take)
             .ToListAsync(ct)
             .ConfigureAwait(false);
