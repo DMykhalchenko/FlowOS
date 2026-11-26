@@ -290,7 +290,6 @@
         PrimaryLabel="@Localizer["SubscriptionDetail.Sheet.Primary." + action]"
         ShowDaysField="@(action is ActionKind.ExtendTrial or ActionKind.GrantGrace)"
         MaxDays="@(action == ActionKind.GrantGrace ? 7 : 14)"
-        ShowNotifyLine="@(action != ActionKind.GrantGrace)"
         DaysLabel="@(action == ActionKind.GrantGrace ? Localizer["SubscriptionDetail.Sheet.DaysLabelGrace"].Value : null)"
         DaysInvalidText="@(action == ActionKind.GrantGrace ? Localizer["SubscriptionDetail.Sheet.DaysInvalidGrace"].Value : null)"
         ShowPeriodsField="@(action == ActionKind.GrantPro)"

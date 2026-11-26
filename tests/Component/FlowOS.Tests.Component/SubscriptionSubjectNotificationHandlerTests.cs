@@ -326,4 +326,66 @@ public sealed class SubscriptionSubjectNotificationHandlerTests
         Assert.NotEmpty(attempted);
         Assert.All(attempted, a => Assert.Equal(SubscriptionNotificationTemplateKeys.DiscountExpired, a.TemplateKey));
     }
+
+    // DEC-320 (#7583) — the «відстрочка» reaches the subject with the days and the day it runs to, so the letter never says «є відстрочка» without a date.
+    [Fact]
+    public async Task GraceGranted_StudioSubject_NotifiesTheHostWithTheDaysAndTheDate()
+    {
+        var tenantId = TenantId.New();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var subscriptionId = SubscriptionId.New();
+
+        var (attempted, request) = BuildRequestHandler();
+        var handler = new SubscriptionGraceGrantedNotificationHandler(
+            HostResolver(actorId), request, NullLogger<SubscriptionGraceGrantedNotificationHandler>.Instance);
+
+        var message = AMessage(
+            typeof(SubscriptionGraceGranted).FullName!,
+            tenantId,
+            new
+            {
+                SubscriptionId = new { Value = subscriptionId.Value },
+                Subject = new { Kind = SubscriptionSubjectKind.Studio, Id = tenantId.Value },
+                Days = 5,
+                GraceUntil = At.AddDays(5),
+                At,
+            });
+
+        await handler.HandleAsync(message, CancellationToken.None);
+
+        Assert.NotEmpty(attempted);
+        Assert.All(attempted, a => Assert.Equal(SubscriptionNotificationTemplateKeys.GraceGranted, a.TemplateKey));
+        Assert.All(attempted, a => Assert.Equal($"actor:{actorId.Value}", a.RecipientRef));
+        Assert.All(attempted, a => Assert.Equal("5", a.Parameters["Days"]));
+        Assert.All(attempted, a => Assert.False(string.IsNullOrWhiteSpace(a.Parameters["GraceUntil"])));
+    }
+
+    [Fact]
+    public async Task GraceGranted_PractitionerSubject_UsesTheActorDirectly_NoHostLookup()
+    {
+        var actorId = PlatformActorId.New();
+        var subscriptionId = SubscriptionId.New();
+
+        var (attempted, request) = BuildRequestHandler();
+        var handler = new SubscriptionGraceGrantedNotificationHandler(
+            Substitute.For<ITenantHostResolver>(), request, NullLogger<SubscriptionGraceGrantedNotificationHandler>.Instance);
+
+        var message = AMessage(
+            typeof(SubscriptionGraceGranted).FullName!,
+            null,
+            new
+            {
+                SubscriptionId = new { Value = subscriptionId.Value },
+                Subject = new { Kind = SubscriptionSubjectKind.Practitioner, Id = actorId.Value },
+                Days = 7,
+                GraceUntil = At.AddDays(7),
+                At,
+            });
+
+        await handler.HandleAsync(message, CancellationToken.None);
+
+        Assert.NotEmpty(attempted);
+        Assert.All(attempted, a => Assert.Equal(SubscriptionNotificationTemplateKeys.GraceGranted, a.TemplateKey));
+        Assert.All(attempted, a => Assert.Equal($"actor:{actorId.Value}", a.RecipientRef));
+    }
 }
