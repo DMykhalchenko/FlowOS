@@ -31,6 +31,7 @@ public static class CrmInfrastructureExtensions
         services.AddScoped<ITenantWriteBasis, TenantWriteBasis>();
         services.AddScoped<ISpaceWriteCandidates, SpaceStudentCandidates>();
         services.AddScoped<ISpaceActiveLinkedStudents, SpaceActiveLinkedStudents>();
+        services.AddScoped<FlowOS.Modules.CRM.Application.PlatformAdmin.GetStudioStudentCountForOperatorHandler>();
         services.AddScoped<IEmptinessProbe, ClientInvitationEmptinessProbe>();
         services.AddScoped<IClientInvitationRepository, ClientInvitationRepository>();
         services.AddScoped<InviteClientAsStudentHandler>();

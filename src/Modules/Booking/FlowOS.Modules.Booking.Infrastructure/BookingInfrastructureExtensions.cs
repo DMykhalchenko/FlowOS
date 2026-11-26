@@ -28,6 +28,7 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<IBookingSlotLookup, BookingSlotLookup>();
         services.AddScoped<IWaitlistRepository, WaitlistRepository>();
         services.AddScoped<CreateBookingHandler>();
+        services.AddScoped<FlowOS.Modules.Booking.Application.PlatformAdmin.GetStudioBookingsOfClassesForOperatorHandler>();
         services.AddScoped<CreateWalkInBookingHandler>();
         services.AddScoped<CancelWalkInBookingHandler>();
         // #5200 review: missing from this list entirely. VenuelessBookingEndpoints resolves this from
