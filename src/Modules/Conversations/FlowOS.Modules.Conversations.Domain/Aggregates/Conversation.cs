@@ -68,6 +68,9 @@ public sealed class Conversation : IHasDomainEvents
     {
         if (one == other || (one.IsSpace && other.IsSpace))
             throw new InvalidOperationException("conversations.invalid_parties");
+        // DEC-425: the platform is one fixed party, never an id somebody names (and never with itself: `one == other` above).
+        if ((one.IsPlatform && one.Id != ConversationParty.PlatformId) || (other.IsPlatform && other.Id != ConversationParty.PlatformId))
+            throw new InvalidOperationException("conversations.invalid_parties");
 
         var (a, b) = one.CompareTo(other) <= 0 ? (one, other) : (other, one);
         var conversation = new Conversation(ConversationId.New(), a, b, now);
@@ -76,6 +79,9 @@ public sealed class Conversation : IHasDomainEvents
     }
 
     public bool Includes(ConversationParty party) => party == PartyA || party == PartyB;
+
+    /// <summary>«Підтримка FlowOS» (DEC-425): one side is the platform. In the canonical order the platform is always party B.</summary>
+    public bool IsSupport => PartyA.IsPlatform || PartyB.IsPlatform;
 
     /// <summary>
     /// Stores a message written by <paramref name="author"/> on behalf of <paramref name="onBehalfOf"/>. The caller has
@@ -105,6 +111,10 @@ public sealed class Conversation : IHasDomainEvents
 
         if (basis == WriteBasis.None)
             throw new InvalidOperationException("conversations.no_basis");
+        // DEC-425: the support basis belongs to a support pair and to nothing else — a made-up basis would let a person-to-person thread
+        // skip its own, and a support thread must not rest on a relationship that is not there.
+        if ((basis == WriteBasis.Support) != IsSupport)
+            throw new InvalidOperationException("conversations.basis_mismatch");
 
         var messageText = MessageText.Create(text);
 

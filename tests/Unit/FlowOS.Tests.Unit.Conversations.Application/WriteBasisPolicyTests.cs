@@ -18,6 +18,25 @@ public sealed class WriteBasisPolicyTests
 
     private WriteBasisPolicy Policy() => new(_platform, _tenant);
 
+    // DEC-425 (D52-X28): «Підтримка FlowOS» — nobody is refused support, and the platform with itself is no pair.
+    [Fact]
+    public async Task ThePlatformWithAPersonOrASpace_IsTheSupportBasis_InEitherOrder_WhateverTheChannelsSay()
+    {
+        _platform.State = ChannelState.None;
+        _tenant.Linked = false;
+
+        Assert.Equal(WriteBasis.Support, await Policy().DecideAsync(_student, ConversationParty.Platform, default));
+        Assert.Equal(WriteBasis.Support, await Policy().DecideAsync(ConversationParty.Platform, _student, default));
+        Assert.Equal(WriteBasis.Support, await Policy().DecideAsync(_studio, ConversationParty.Platform, default));
+        Assert.Equal(WriteBasis.Support, await Policy().DecideAsync(ConversationParty.Platform, _studio, default));
+    }
+
+    [Fact]
+    public async Task ThePlatformWithItself_IsNoBasis()
+    {
+        Assert.Equal(WriteBasis.None, await Policy().DecideAsync(ConversationParty.Platform, ConversationParty.Platform, default));
+    }
+
     [Fact]
     public async Task PersonWithPerson_OpenChannel_IsThePlatformBasis_InEitherOrder()
     {
