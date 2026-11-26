@@ -736,6 +736,21 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
     private static ClientFeedItem Item(ClientDto client) =>
         new(client, $"{client.FirstName} {client.LastName}", "Активний");
 
+    // #11449 — people of one last visit and one relationship start (an import stamps one instant on many clients) keep one place on the phone's list: the id last.
+    [Fact]
+    public void ThePhonesList_OfPeopleWhoTieOnVisitAndStart_IsOrderedByTheirId()
+    {
+        var start = new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero);
+        var visits = new ClientVisitSummary(start, start.AddDays(10), 3);
+        var ids = Enumerable.Range(0, 4).Select(_ => Guid.NewGuid()).Order().ToArray();
+        var items = ids.Select((id, rank) => new ClientFeedItem(
+            Client($"T{rank}", "Імпорт") with { Id = id, RelationshipStartedAt = start }, $"T{rank}", "Активний", Visits: visits)).Reverse().ToList();
+
+        var cut = Render<ClientsTable>(p => p.Add(c => c.Items, items));
+
+        Assert.Equal(["T0", "T1", "T2", "T3"], cut.FindAll(".cp-name").Select(n => n.TextContent.Trim()));
+    }
+
     private static ClientDto Client(string firstName, string lastName) => new(
         Guid.NewGuid(), firstName, lastName, $"{firstName}@example.com", null, "Active",
         GdprConsentGiven: true, IsErased: false, RelationshipStartedAt: DateTimeOffset.UtcNow.AddDays(-3));

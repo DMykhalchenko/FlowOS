@@ -343,7 +343,7 @@ else
     private RenderFragment Chips => @<div class="cc-filters" role="group" aria-label="@Localizer["Catalogue.FiltersLabel"]">
         @{
             var f = Filter;
-            var disciplines = _page!.Rows.Where(r => r.Discipline is not null).GroupBy(r => r.Discipline!, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
+            var disciplines = _page!.Rows.Where(r => r.Discipline is not null).GroupBy(r => r.Discipline!, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase).Select(g => g.Key).ToList(); // #11449 — the name last: equal counts keep one order
         }
         @if (disciplines.Count > 1)
         {
@@ -484,7 +484,7 @@ else
 
     private RenderFragment CityBody => @<text>
         @{
-            var groups = _all.Where(r => r.Target.City == _resolution!.Target.City && r.Target.Group is not null).OrderByDescending(r => r.Classes).ToList();
+            var groups = _all.Where(r => r.Target.City == _resolution!.Target.City && r.Target.Group is not null).OrderByDescending(r => r.Classes).ThenBy(r => _text!.GroupName(r.Target.Group!), StringComparer.CurrentCultureIgnoreCase).ToList(); // #11449 — the name read last
             var cards = groups.Where(g => g.State == ClassCataloguePageState.Indexable).ToList();
             var rest = groups.Except(cards).ToList();
         }
@@ -527,12 +527,13 @@ else
 
     private RenderFragment IndexBody => @<text>
         <div class="cc-cards cc-cards--index">
-            @foreach (var city in _all.Where(r => r.Target.City is not null && r.Target.Group is null))
+            @* #11449 (F6, L1) — the cities by the name the card reads, not by the slug the supply happens to use. *@
+            @foreach (var city in _all.Where(r => r.Target.City is not null && r.Target.Group is null).OrderBy(r => CityName(r.Target.City!), StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.Target.City, StringComparer.Ordinal))
             {
                 @IndexCard(CityName(city.Target.City!), city.Classes, city.Target.City!, city.CanonicalPath)
             }
             @{
-                var online = _all.Where(r => r.Target.City == ICityReference.OnlineSlug && r.Target.Group is not null).ToList();
+                var online = _all.Where(r => r.Target.City == ICityReference.OnlineSlug && r.Target.Group is not null).OrderByDescending(r => r.Classes).ThenBy(r => _text!.GroupName(r.Target.Group!), StringComparer.CurrentCultureIgnoreCase).ToList(); // #11449 — like the chips of a city
             }
             @if (online.Count > 0)
             {
@@ -558,7 +559,7 @@ else
         <a class="cc-card-name" href="@H(path)">@name</a>
         <span class="cc-card-line">@Localizer["Catalogue.CityLine", _text!.Count("Catalogue.Classes", classes)]</span>
         <span class="cc-chips">
-            @foreach (var g in _all.Where(r => r.Target.City == citySlug && r.Target.Group is not null).OrderByDescending(r => r.Classes))
+            @foreach (var g in _all.Where(r => r.Target.City == citySlug && r.Target.Group is not null).OrderByDescending(r => r.Classes).ThenBy(r => _text!.GroupName(r.Target.Group!), StringComparer.CurrentCultureIgnoreCase))
             {
                 <a class="cc-chip" href="@H(g.CanonicalPath)">@_text.GroupName(g.Target.Group!) @g.Classes</a>
             }

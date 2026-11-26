@@ -146,12 +146,14 @@
     protected override void OnParametersSet()
     {
         _gone = ShowLongAbsent
-            ? [.. Items.Where(c => c.Segment == ClientSegment.Gone && c.Visits is not null).OrderByDescending(c => c.Visits!.LastVisitUtc)]
+            ? [.. Items.Where(c => c.Segment == ClientSegment.Gone && c.Visits is not null).OrderByDescending(c => c.Visits!.LastVisitUtc).ThenBy(c => c.Client.Id)]
             : [];
+        // #11449 — the id last: people of one visit time and one start (an import) keep one place whatever order the source gave them.
         _rest = [.. Items.Except(_gone)
             .OrderByDescending(c => c.Visits is not null)
             .ThenByDescending(c => c.Visits?.LastVisitUtc)
-            .ThenByDescending(c => c.Client.RelationshipStartedAt)];
+            .ThenByDescending(c => c.Client.RelationshipStartedAt)
+            .ThenBy(c => c.Client.Id)];
     }
 
     // «чекає 250 ₴»: whole hryvnias without the kopecks, as the board writes it; a part of a hryvnia keeps its two digits.
