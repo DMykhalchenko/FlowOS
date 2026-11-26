@@ -85,6 +85,11 @@ public interface IBookingRepository
     // every heterogeneous feed DTO for no isolation benefit. Slots with no confirmed booking are absent
     // from the result (the caller reads 0).
     Task<IReadOnlyDictionary<SlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken);
+    // #7555 — «Активність» of the operator's studios list (D34-S1): when each of these spaces last had a booking requested. Cross-tenant by design, scoped by
+    // the ids the caller passes (the page of spaces it is drawing); a space with no booking is absent from the result. Default member so the many test
+    // fakes stay unchanged; the real repository answers.
+    Task<IReadOnlyDictionary<TenantId, DateTimeOffset>> LastRequestedAtForTenantsAsync(IReadOnlyCollection<TenantId> tenants, CancellationToken cancellationToken)
+        => throw new NotSupportedException("LastRequestedAtForTenantsAsync must be implemented by the real repository.");
     // #7370 / DEC-233 item 5 — the hall's seats of a hybrid class: confirmed bookings that attend IN PERSON only. Cross-tenant by
     // design, like CountConfirmedForSlotsAsync (a SlotId is globally unique). Default member so the many test fakes stay unchanged;
     // only a caller that reads a hybrid class asks, and the real repository answers.

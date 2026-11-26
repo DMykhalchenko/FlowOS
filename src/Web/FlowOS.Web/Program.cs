@@ -1461,6 +1461,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionD
 // shape as the four above. CancellationScheduled also covers the pre-existing self-service cancel path
 // (RequestSubscriptionCancellationHandler), which raises the identical event and had no notice until now.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionTrialExtendedNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionGraceGrantedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionChargeRetryRequestedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionDunningStoppedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Billing.SubscriptionDunningRestartedNotificationHandler>();

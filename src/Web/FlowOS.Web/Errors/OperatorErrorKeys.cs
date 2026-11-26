@@ -41,6 +41,8 @@ internal static class OperatorErrorKeys
         ["platform.subscription.reason_required"] = "SubscriptionDetail.Sheet.ErrReasonRequired",
         ["platform.subscription.trial_already_extended"] = "SubscriptionDetail.Sheet.ErrTrialAlreadyExtended",
         ["platform.subscription.trial_extension_days_invalid"] = "SubscriptionDetail.Sheet.ErrDaysInvalid",
+        ["platform.subscription.grace_already_granted"] = "SubscriptionDetail.Sheet.ErrGraceAlreadyGranted",
+        ["platform.subscription.grace_days_invalid"] = "SubscriptionDetail.Sheet.ErrGraceDaysInvalid",
         ["platform.subscription.charge_already_in_flight"] = "SubscriptionDetail.Sheet.ErrChargeInFlight",
         ["platform.subscription.dunning_held"] = "SubscriptionDetail.Sheet.ErrDunningHeld",
         ["platform.subscription.dunning_already_held"] = "SubscriptionDetail.Sheet.ErrDunningAlreadyHeld",

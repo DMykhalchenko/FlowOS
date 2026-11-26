@@ -16,6 +16,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject ILogger<SubscriptionDetailPage> Logger
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject TimeProvider Clock
 
 @* One subscription's invoice detail (#5983, spec: docs/ui/pages/platform/subscriptions/spec.md → Detail).
    Composed from ONE audited query — unlike the studio detail, every fact here belongs to the Platform
@@ -217,6 +218,21 @@
                 }
             </span>
         </div>
+        @if (detail.GraceUntil is not null || detail.State is SubscriptionViewState.PastDue or SubscriptionViewState.Suspended)
+        {
+            <div class="sd-kv">
+                <b>@GraceText(detail)</b>
+                <span>@Localizer["SubscriptionDetail.GraceNote"]</span>
+            </div>
+        }
+        @* DEC-320 (#7583, board PlatformSubs «Відстрочка до 7 днів») — Operator+, for a subscription behind on payment (PastDue, or lapsed by dunning), ONE per case of
+           non-payment: not offered once given, nor for the operator's own suspension (a grant lifts that, waiting does not) — the domain refuses both anyway. *@
+        @if (_isOperator && detail.State is SubscriptionViewState.PastDue or SubscriptionViewState.Suspended && !detail.GraceGrantedInCase && !detail.SuspendedByOperator)
+        {
+            <div class="sd-acts">
+                <button type="button" class="sd-act" @onclick="@(() => OpenAction(ActionKind.GrantGrace))">@Localizer["SubscriptionDetail.GrantGrace"]</button>
+            </div>
+        }
         @* #5985/DEC-140 — retry gated on no charge in flight; stop/restart are mutually exclusive on
            DunningHeld. Neither is offered while a charge is already in flight (the ledger's own precedent:
            an action the domain will refuse is not shown, page-canon's #2520 rule). *@
@@ -272,7 +288,10 @@
         Body="@ActionBody(action, sheetDetail)"
         ReasonLabel="@(action == ActionKind.Cancel ? Localizer["SubscriptionDetail.Sheet.ReasonLabel.Cancel"].Value : Localizer["SubscriptionDetail.Sheet.ReasonLabel"].Value)"
         PrimaryLabel="@Localizer["SubscriptionDetail.Sheet.Primary." + action]"
-        ShowDaysField="@(action == ActionKind.ExtendTrial)"
+        ShowDaysField="@(action is ActionKind.ExtendTrial or ActionKind.GrantGrace)"
+        MaxDays="@(action == ActionKind.GrantGrace ? 7 : 14)"
+        DaysLabel="@(action == ActionKind.GrantGrace ? Localizer["SubscriptionDetail.Sheet.DaysLabelGrace"].Value : null)"
+        DaysInvalidText="@(action == ActionKind.GrantGrace ? Localizer["SubscriptionDetail.Sheet.DaysInvalidGrace"].Value : null)"
         ShowPeriodsField="@(action == ActionKind.GrantPro)"
         Danger="@(action == ActionKind.Cancel)"
         Busy="_actionBusy"
@@ -308,7 +327,7 @@
     // #5985/DEC-140 — the five operator actions plus #6063's ConfirmSettlement (the sixth the confirmation
     // sheet's own spec section already accounts for). Not Reactivate/Suspend: DEC-140 still marks both
     // (proposal), so this surface offers no key for either (spec: Operator actions → What's not here).
-    private enum ActionKind { ExtendTrial, RetryCharge, StopDunning, RestartDunning, Cancel, ConfirmSettlement, GrantPro, SuspendPro }
+    private enum ActionKind { ExtendTrial, GrantGrace, RetryCharge, StopDunning, RestartDunning, Cancel, ConfirmSettlement, GrantPro, SuspendPro }
 
     private ActionKind? _openAction;
     private bool _actionBusy;
@@ -448,6 +467,14 @@
         return string.Format(CultureInfo.CurrentCulture, Localizer["SubscriptionDetail.Sheet.Title." + action].Value, subjectLabel);
     }
 
+    // «не було» / «до 20 жовтня» while it runs / «була до 20 жовтня» once it lapsed — kept after it ends so the page can say it was given.
+    private string GraceText(SubscriptionDetailView detail) => detail.GraceUntil is not { } until
+        ? Localizer["SubscriptionDetail.GraceNone"].Value
+        : string.Format(
+            CultureInfo.CurrentCulture,
+            Localizer[until >= Clock.GetUtcNow() ? "SubscriptionDetail.GraceUntil" : "SubscriptionDetail.GraceWas"].Value,
+            StudioTime.ToDisplay(until).ToString("d MMMM", CultureInfo.CurrentCulture));
+
     private string ActionBody(ActionKind action, SubscriptionDetailView detail) => action switch
     {
         ActionKind.Cancel when detail.CurrentPeriodEndsAt is { } end =>
@@ -566,6 +593,7 @@
                 var result = action switch
                 {
                     ActionKind.ExtendTrial => await Subscriptions.ExtendTrialAsync(kind, SubjectId, input.Days ?? 0, input.Reason, _operatorContext, CancellationToken.None),
+                    ActionKind.GrantGrace => await Subscriptions.GrantGraceAsync(kind, SubjectId, input.Days ?? 0, input.Reason, _operatorContext, CancellationToken.None),
                     ActionKind.RetryCharge => await Subscriptions.RetryChargeAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
                     ActionKind.StopDunning => await Subscriptions.StopDunningAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),
                     ActionKind.RestartDunning => await Subscriptions.RestartDunningAsync(kind, SubjectId, input.Reason, _operatorContext, CancellationToken.None),

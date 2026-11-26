@@ -4852,6 +4852,42 @@
   <data name="SubscriptionDetail.Signing.Cancelled" xml:space="preserve">
     <value>Cancelled</value>
   </data>
+  <data name="SubscriptionDetail.GrantGrace" xml:space="preserve">
+    <value>Grace up to 7 days</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.GrantGrace" xml:space="preserve">
+    <value>Grant a grace: {0}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.GrantGrace" xml:space="preserve">
+    <value>One grace per case of non-payment, up to 7 days. While it runs a lapsed subscription keeps Pro and the next retry waits for it. No refund.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.GrantGrace" xml:space="preserve">
+    <value>Grant</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.DaysLabelGrace" xml:space="preserve">
+    <value>Days (at most 7)</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.DaysInvalidGrace" xml:space="preserve">
+    <value>Enter a number of days from 1 to 7.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrGraceAlreadyGranted" xml:space="preserve">
+    <value>This case of non-payment has already had its grace.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrGraceDaysInvalid" xml:space="preserve">
+    <value>Enter a number of days from 1 to 7.</value>
+  </data>
+  <data name="SubscriptionDetail.GraceNone" xml:space="preserve">
+    <value>no grace given</value>
+  </data>
+  <data name="SubscriptionDetail.GraceUntil" xml:space="preserve">
+    <value>grace until {0}</value>
+  </data>
+  <data name="SubscriptionDetail.GraceWas" xml:space="preserve">
+    <value>grace was until {0}</value>
+  </data>
+  <data name="SubscriptionDetail.GraceNote" xml:space="preserve">
+    <value>one per case of non-payment · up to 7 days</value>
+  </data>
   <data name="SubscriptionDetail.ExtendTrial" xml:space="preserve">
     <value>Extend trial</value>
   </data>
@@ -5949,6 +5985,42 @@
   </data>
   <data name="Studios.CardPrivacy" xml:space="preserve">
     <value>The operator does not open a space's schedule, students or payments. Every action here is an Audit entry with a reason.</value>
+  </data>
+  <data name="Studios.ColActivity" xml:space="preserve">
+    <value>Activity</value>
+  </data>
+  <data name="Studios.ActivityToday" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="Studios.ActivityYesterday" xml:space="preserve">
+    <value>yesterday</value>
+  </data>
+  <data name="Studios.ActivityDaysAgo" xml:space="preserve">
+    <value>{0} days ago</value>
+  </data>
+  <data name="Studios.ActivityFailed" xml:space="preserve">
+    <value>Activity could not be read.</value>
+  </data>
+  <data name="Studios.CardLimits" xml:space="preserve">
+    <value>Limits</value>
+  </data>
+  <data name="Studios.CardLimitsNone" xml:space="preserve">
+    <value>no limit</value>
+  </data>
+  <data name="Studios.CardLimitsHalls" xml:space="preserve">
+    <value>halls for rent {0}</value>
+  </data>
+  <data name="Studios.CardLimitsHallsOf" xml:space="preserve">
+    <value>halls for rent {0} of {1}</value>
+  </data>
+  <data name="Studios.CardLimitsOnline" xml:space="preserve">
+    <value>online {0} a week</value>
+  </data>
+  <data name="Studios.CardLimitsOnlineOf" xml:space="preserve">
+    <value>online {0} of {1} a week</value>
+  </data>
+  <data name="Studios.CardLimitsOver" xml:space="preserve">
+    <value>over the limit</value>
   </data>
   <data name="Studios.BackToList" xml:space="preserve">
     <value>← Studios</value>

@@ -124,6 +124,67 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         Assert.Equal("false", cut.FindAll("button.sd-chip")[0].GetAttribute("aria-pressed"));
     }
 
+    // D34-S1 «Активність» — the later of the last booking and the last held class, read for the rows drawn and shown as a day, never as a person.
+    private static readonly DateTimeOffset ActivityNow = new(2026, 10, 12, 9, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void TheActivityColumn_SaysTodayYesterdayDaysAgoAndTheDate_AndADashWhereThereIsNone()
+    {
+        Services.AddSingleton<TimeProvider>(new FixedClock(ActivityNow));
+        var today = Item("Сьогодні", TenantStatus.Active);
+        var yesterday = Item("Вчора", TenantStatus.Active);
+        var days = Item("Дні", TenantStatus.Active);
+        var date = Item("Дата", TenantStatus.Active);
+        var lastYear = Item("Торік", TenantStatus.Active);
+        var none = Item("Немає", TenantStatus.Active);
+        _client.Page = Page(today, yesterday, days, date, lastYear, none);
+        _client.Activity = StudiosResult<IReadOnlyDictionary<Guid, DateTimeOffset>>.Success(new Dictionary<Guid, DateTimeOffset>
+        {
+            [today.Id] = ActivityNow.AddHours(-1),
+            [yesterday.Id] = ActivityNow.AddDays(-1),
+            [days.Id] = ActivityNow.AddDays(-3),
+            [date.Id] = ActivityNow.AddDays(-20),
+            [lastYear.Id] = ActivityNow.AddDays(-400),
+        });
+
+        var cut = RenderDirectory();
+
+        cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll(".sd-activity").Count));
+        var cells = cut.FindAll(".sd-activity").Select(c => c.TextContent.Trim()).ToList();
+        Assert.Equal(["today", "yesterday", "3 days ago", "22 Sep", "7 Sep 2025", "—"], cells);
+    }
+
+    [Fact]
+    public void TheActivityColumn_WhenTheReadFails_DrawsNothingAndSaysSo_NeverADashThatReadsAsNoActivity()
+    {
+        _client.Page = Page(Item("Потік", TenantStatus.Active));
+        _client.Activity = StudiosResult<IReadOnlyDictionary<Guid, DateTimeOffset>>.Fail(StudiosAdminClient.ErrorReadFailed);
+
+        var cut = RenderDirectory();
+
+        cut.WaitForAssertion(() => Assert.Contains("Activity could not be read.", cut.Markup, StringComparison.Ordinal));
+        Assert.Single(cut.FindAll("a.sd-row"));
+        Assert.All(cut.FindAll(".sd-activity"), c => Assert.Equal(string.Empty, c.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void TheActivityRead_AsksForTheRowsDrawn_AndShowMoreAsksOnlyForTheNewOnes()
+    {
+        var first = Item("Перший", TenantStatus.Active);
+        var second = Item("Другий", TenantStatus.Active);
+        _client.Page = new StudioPage([first], 2, new Dictionary<TenantStatus, int> { [TenantStatus.Active] = 2 });
+        var cut = RenderDirectory();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.sd-more")));
+
+        _client.NextList = StudiosResult<StudioPage>.Success(
+            new StudioPage([second], 2, new Dictionary<TenantStatus, int> { [TenantStatus.Active] = 2 }));
+        cut.Find("button.sd-more").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, _client.ActivityAsked.Count));
+        Assert.Equal([first.Id], _client.ActivityAsked[0]);
+        Assert.Equal([second.Id], _client.ActivityAsked[1]);
+    }
+
     [Fact]
     public void LoadingTheDirectory_WithNoTerm_ReadsOnce_AndIsNotASearch()
     {
@@ -326,6 +387,50 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         var card = cut.Find(".sd-card").TextContent;
         Assert.Contains("bookings: 7", card, StringComparison.Ordinal);
         Assert.DoesNotContain("Students0", card.Replace(" ", string.Empty), StringComparison.Ordinal);
+        Assert.NotEmpty(cut.FindAll("button.sd-key"));
+    }
+
+    [Fact]
+    public void TheLimitsRow_WithoutPro_SaysTheLimitAndTheUseInOneLine_AndFlagsAnOverLimitHall()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []));
+        _client.Limits = StudiosResult<StudioLimits>.Success(new StudioLimits(3, 2, 5, 4));
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("halls for rent 2 of 3 · online 4 of 5 a week", cut.Find(".sd-card").TextContent, StringComparison.Ordinal));
+        Assert.DoesNotContain("over the limit", cut.Find(".sd-card").TextContent, StringComparison.Ordinal);
+
+        _client.Limits = StudiosResult<StudioLimits>.Success(new StudioLimits(1, 2, 5, 4));
+        var over = RenderDetail(id);
+        over.WaitForAssertion(() => Assert.Contains("halls for rent 2 of 1 · online 4 of 5 a week · over the limit", over.Find(".sd-card").TextContent, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheLimitsRow_WithPro_SaysNoLimit_AndShowsTheUseUnderIt()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []));
+        _client.Limits = StudiosResult<StudioLimits>.Success(new StudioLimits(null, 2, null, 4));
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("no limit", cut.Find(".sd-card").TextContent, StringComparison.Ordinal));
+        Assert.Contains("halls for rent 2 · online 4 a week", cut.Find(".sd-card").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheLimitsRow_WhenItCannotBeRead_SaysSo_NeverNoLimit_AndOffersARetry()
+    {
+        var id = Guid.NewGuid();
+        _client.Detail = StudiosResult<StudioDetail?>.Success(Detail(id, TenantStatus.Active, history: []));
+        _client.Limits = StudiosResult<StudioLimits>.Fail(StudiosAdminClient.ErrorReadFailed);
+
+        var cut = RenderDetail(id);
+
+        cut.WaitForAssertion(() => Assert.Contains("Could not be read", cut.Find(".sd-card").TextContent, StringComparison.Ordinal));
+        Assert.DoesNotContain("no limit", cut.Find(".sd-card").TextContent, StringComparison.Ordinal);
         Assert.NotEmpty(cut.FindAll("button.sd-key"));
     }
 
@@ -906,6 +1011,23 @@ public sealed class StudiosPagesTests : FlowOSTestContext
 
         public StudiosResult<SuspensionDisplayReason> SuspensionReason { get; set; } =
             StudiosResult<SuspensionDisplayReason>.Success(SuspensionDisplayReason.NotSpecified);
+
+        public StudiosResult<StudioLimits> Limits { get; set; } = StudiosResult<StudioLimits>.Success(new StudioLimits(null, 0, null, 0));
+
+        public Task<StudiosResult<StudioLimits>> GetLimitsAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)
+            => Task.FromResult(Limits);
+
+        public StudiosResult<IReadOnlyDictionary<Guid, DateTimeOffset>> Activity { get; set; } =
+            StudiosResult<IReadOnlyDictionary<Guid, DateTimeOffset>>.Success(new Dictionary<Guid, DateTimeOffset>());
+
+        public List<IReadOnlyCollection<Guid>> ActivityAsked { get; } = [];
+
+        public Task<StudiosResult<IReadOnlyDictionary<Guid, DateTimeOffset>>> GetActivityAsync(
+            IReadOnlyCollection<Guid> studioIds, string operatorId, CancellationToken cancellationToken)
+        {
+            ActivityAsked.Add(studioIds);
+            return Task.FromResult(Activity);
+        }
 
         public Task<StudiosResult<int>> GetStudentCountAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)
             => Task.FromResult(Students);

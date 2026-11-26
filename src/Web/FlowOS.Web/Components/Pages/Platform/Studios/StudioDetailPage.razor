@@ -132,7 +132,29 @@
                     <span>@Localizer["Studios.CardWeekNote"]</span>
                 </dd>
             </div>
+            <div class="sd-card-row">
+                <dt>@Localizer["Studios.CardLimits"]</dt>
+                <dd>
+                    @if (_limits is null)
+                    {
+                        <b>@Localizer["Studios.CardUnknown"]</b>
+                    }
+                    else if (_limits.HasNoLimit)
+                    {
+                        <b>@Localizer["Studios.CardLimitsNone"]</b>
+                        <span>@LimitsLine(_limits)</span>
+                    }
+                    else
+                    {
+                        <b>@LimitsLine(_limits)</b>
+                    }
+                </dd>
+            </div>
         </dl>
+        @if (_limitsFailed)
+        {
+            <button type="button" class="sd-key" @onclick="LoadLimitsAsync">@Localizer["Studios.Retry"]</button>
+        }
         @if (_numbersFailed)
         {
             <button type="button" class="sd-key" @onclick="LoadNumbersAsync">@Localizer["Studios.Retry"]</button>
@@ -334,6 +356,8 @@
     private StudioTelegramBot? _telegram;
     private bool _telegramLoaded;
     private bool _telegramFailed;
+    private StudioLimits? _limits;
+    private bool _limitsFailed;
     private int? _students;
     private int? _weekBookings;
     private bool _numbersFailed;
@@ -384,6 +408,7 @@
         if (_detail is not null)
         {
             await LoadNumbersAsync();
+            await LoadLimitsAsync();
             await LoadDisplayReasonAsync();
             await LoadPaymentsAsync();
             await LoadIntegrationsAsync();
@@ -404,6 +429,32 @@
         if (_numbersFailed)
             Logger.LogWarning("Reading the card numbers of studio {StudioId} failed: {Students} {Week}", StudioId, students.Error, week.Error);
         StateHasChanged();
+    }
+
+    // «Ліміти»: the plan's limit and the space's use in one line (owner answer 2026-11-26). Its own failure: the row says it could not read, never «no limit».
+    private async Task LoadLimitsAsync()
+    {
+        _limitsFailed = false;
+        var result = await StudiosAdmin.GetLimitsAsync(StudioId, _operator, CancellationToken.None);
+        _limits = result.Ok ? result.Value : null;
+        _limitsFailed = !result.Ok;
+        if (_limitsFailed)
+            Logger.LogWarning("Reading the limits of studio {StudioId} failed: {Error}", StudioId, result.Error);
+        StateHasChanged();
+    }
+
+    private string LimitsLine(StudioLimits limits)
+    {
+        var halls = limits.HallsLimit is { } hallsMax
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["Studios.CardLimitsHallsOf"].Value, limits.HallsUsed, hallsMax)
+            : string.Format(CultureInfo.CurrentCulture, Localizer["Studios.CardLimitsHalls"].Value, limits.HallsUsed);
+        var online = limits.OnlineLimit is { } onlineMax
+            ? string.Format(CultureInfo.CurrentCulture, Localizer["Studios.CardLimitsOnlineOf"].Value, limits.OnlineUsed, onlineMax)
+            : string.Format(CultureInfo.CurrentCulture, Localizer["Studios.CardLimitsOnline"].Value, limits.OnlineUsed);
+        var over = limits.HallsLimit is { } h && limits.HallsUsed > h || limits.OnlineLimit is { } o && limits.OnlineUsed > o
+            ? " · " + Localizer["Studios.CardLimitsOver"].Value
+            : string.Empty;
+        return halls + " · " + online + over;
     }
 
     // The closed value the owner is shown (#7540) — the operator's own text stays in the history below.

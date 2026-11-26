@@ -77,6 +77,7 @@ internal static class EmailLetterMoodMap
         // falls back to plain text. Each is something about the subject's OWN account that moved (Movement, a call to Settings), except the receipt, which has
         // settled and asks for nothing (Settled — no call to action by rule).
         [SubscriptionNotificationTemplateKeys.TrialExtended] = EmailLetterMood.Movement,
+        [SubscriptionNotificationTemplateKeys.GraceGranted] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.ChargeRetryRequested] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.DunningStopped] = EmailLetterMood.Movement,
         [SubscriptionNotificationTemplateKeys.DunningRestarted] = EmailLetterMood.Movement,

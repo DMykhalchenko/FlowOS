@@ -4852,6 +4852,42 @@
   <data name="SubscriptionDetail.Signing.Cancelled" xml:space="preserve">
     <value>Скасовано</value>
   </data>
+  <data name="SubscriptionDetail.GrantGrace" xml:space="preserve">
+    <value>Відстрочка до 7 днів</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.GrantGrace" xml:space="preserve">
+    <value>Надати відстрочку: {0}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.GrantGrace" xml:space="preserve">
+    <value>Одна відстрочка на випадок несплати, до 7 днів. Поки вона триває, підписка після збою оплати зберігає Pro, а наступна спроба списання чекає. Повернення коштів тут немає.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.GrantGrace" xml:space="preserve">
+    <value>Надати</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.DaysLabelGrace" xml:space="preserve">
+    <value>Днів (максимум 7)</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.DaysInvalidGrace" xml:space="preserve">
+    <value>Введіть кількість днів від 1 до 7.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrGraceAlreadyGranted" xml:space="preserve">
+    <value>У цьому випадку несплати відстрочку вже надано.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrGraceDaysInvalid" xml:space="preserve">
+    <value>Введіть кількість днів від 1 до 7.</value>
+  </data>
+  <data name="SubscriptionDetail.GraceNone" xml:space="preserve">
+    <value>відстрочки не було</value>
+  </data>
+  <data name="SubscriptionDetail.GraceUntil" xml:space="preserve">
+    <value>відстрочка до {0}</value>
+  </data>
+  <data name="SubscriptionDetail.GraceWas" xml:space="preserve">
+    <value>відстрочка була до {0}</value>
+  </data>
+  <data name="SubscriptionDetail.GraceNote" xml:space="preserve">
+    <value>одна на випадок несплати · до 7 днів</value>
+  </data>
   <data name="SubscriptionDetail.ExtendTrial" xml:space="preserve">
     <value>Продовжити пробний період</value>
   </data>
@@ -5949,6 +5985,42 @@
   </data>
   <data name="Studios.CardPrivacy" xml:space="preserve">
     <value>Розклад, учнів і оплати простору оператор не відкриває. Кожна дія тут — запис в Аудит з причиною.</value>
+  </data>
+  <data name="Studios.ColActivity" xml:space="preserve">
+    <value>Активність</value>
+  </data>
+  <data name="Studios.ActivityToday" xml:space="preserve">
+    <value>сьогодні</value>
+  </data>
+  <data name="Studios.ActivityYesterday" xml:space="preserve">
+    <value>вчора</value>
+  </data>
+  <data name="Studios.ActivityDaysAgo" xml:space="preserve">
+    <value>{0} дн. тому</value>
+  </data>
+  <data name="Studios.ActivityFailed" xml:space="preserve">
+    <value>Активність не вдалося отримати.</value>
+  </data>
+  <data name="Studios.CardLimits" xml:space="preserve">
+    <value>Ліміти</value>
+  </data>
+  <data name="Studios.CardLimitsNone" xml:space="preserve">
+    <value>без ліміту</value>
+  </data>
+  <data name="Studios.CardLimitsHalls" xml:space="preserve">
+    <value>зали в оренду {0}</value>
+  </data>
+  <data name="Studios.CardLimitsHallsOf" xml:space="preserve">
+    <value>зали в оренду {0} з {1}</value>
+  </data>
+  <data name="Studios.CardLimitsOnline" xml:space="preserve">
+    <value>онлайн {0} на тиждень</value>
+  </data>
+  <data name="Studios.CardLimitsOnlineOf" xml:space="preserve">
+    <value>онлайн {0} з {1} на тиждень</value>
+  </data>
+  <data name="Studios.CardLimitsOver" xml:space="preserve">
+    <value>понад ліміт</value>
   </data>
   <data name="Studios.BackToList" xml:space="preserve">
     <value>← Простори</value>

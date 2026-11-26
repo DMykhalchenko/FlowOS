@@ -65,7 +65,10 @@ Inspector. The directory has the three chips of the board `PlatformSpaces` over 
   `/account/tenant-unavailable?state=setup-incomplete` is not a reusable read on `main`.
 - **List** — one flat list in the server's order, no status groups (a suspended space is one tap away on its chip). From
   768 px a header row «Простір · Тариф · Стан»; on a phone the name takes the first line, tariff and state share the second.
-  The column «Активність» of the board (last booking or held class) is **not built yet**.
+  **Активність** (#7555 layer 4) is the later of the last booking requested (Booking) and the last class held and closed (Attendance) — a moment, never a
+  person — read for the rows drawn (a page at a time, «Показати ще» asks only for the new rows) and shown as «сьогодні», «вчора», «N дн. тому» within a week, then
+  the date, in the studio's own days; a space with neither shows a dash. A failed read draws no value and says «Активність не вдалося отримати», never a dash
+  that would read as «no activity».
 - **Studio row** — the whole row is one link to the detail:
 
 ```
@@ -90,9 +93,11 @@ closed display reason of #7540, «оплата тарифу не пройшла�
 «і ще N» for more), **Тариф** (the plan, its state and since when, «без Pro» with none), **Учні** and **Цього тижня**
 (two numbers, never a person; a failed read says «Не вдалося отримати» with a retry, never a zero), and the line that the
 operator does not open a space's schedule, students or payments. **Not built yet:** the owner's name (no module the
-Platform query may read holds it), **Ліміти** (the board shows «без ліміту» over «зали в оренду 2 · онлайн 4 на тиждень»:
-whether the second line is the plan's limit or the space's usage is open, and usage is Leasing's and Scheduling's to
-count), and the actions «+7 днів» and «Написати власнику» (later layers).
+Platform query may read holds it), **Ліміти** (#7555 layer 5, owner answer 2026-11-26): the plan's limit and the space's use in ONE row. Without Pro «зали в оренду 2 з 3 · онлайн 4 з 5 на тиждень»
+(the limit from `IPlanQuotaQuery`, the halls counted by the very arithmetic the guard on the rental terms uses, the online classes of the studio's current Monday-to-Monday week counted
+as the weekly quota counts them; «· понад ліміт» when a number is over); with Pro «без ліміту» and, under it, the use «зали в оренду 2 · онлайн 4 на тиждень». Numbers only; a failed
+read says «Не вдалося отримати» with a retry, never «без ліміту». **Not built yet:** the owner's name (no module the Platform query may read holds it), and the actions
+«+7 днів» and «Написати власнику» (later layers).
 
 Header: back link to the directory, the studio's name, the status pill. Then sections, each a heading over
 plain rows, each **fetched from its own module** (below) so one failing does not blank the page:
