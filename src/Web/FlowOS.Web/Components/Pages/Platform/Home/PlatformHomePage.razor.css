@@ -217,7 +217,7 @@ a.ph-row:focus-visible {
     display: none;
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 1366px) {
     .ph-frame {
         display: grid;
         grid-template-columns: minmax(0, 640px) minmax(320px, 426px);
