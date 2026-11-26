@@ -117,4 +117,49 @@ public sealed class PlatformAdminNotificationRepositoryTests
 
         Assert.Empty(groups);
     }
+
+    // #7553 / D34-O2 — the week's delivery share: delivered over delivered plus FINAL failures. A failure with a retry coming is not an outcome,
+    // an Undeliverable row is not a platform failure, and a request with no studio still counts (the share is the platform's, not a studio's).
+    [Fact]
+    public async Task DeliveryOutcomes_CountDeliveredAndFinalFailuresOfTheWindow()
+    {
+        using var db = CreateDb();
+        var tenant = TenantId.New();
+        var now = new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero);
+
+        var delivered = NewRequest(tenant);
+        delivered.MarkSent("a-1", "provider-1", now.AddDays(-1));
+        var deliveredEarlier = NewRequest(tenant);
+        deliveredEarlier.MarkSent("a-1", "provider-2", now.AddDays(-9));
+        var failedFinally = CreateFailed(tenant, NotificationChannel.Telegram, "chat_not_found", now.AddDays(-2));
+        var failedWithRetry = NewRequest(tenant);
+        failedWithRetry.MarkFailed("a-1", "smtp_timeout", now.AddDays(-2), willRetry: true);
+        db.Notifications.AddRange(delivered, deliveredEarlier, failedFinally, failedWithRetry);
+        await db.SaveChangesAsync();
+
+        var outcomes = await new PlatformAdminNotificationRepository(db)
+            .CountDeliveryOutcomesAsync(now.AddDays(-7), now, CancellationToken.None);
+
+        Assert.Equal(1, outcomes.Delivered);
+        Assert.Equal(1, outcomes.FailedFinally);
+        Assert.Equal(0.5m, outcomes.DeliveredShare);
+    }
+
+    [Fact]
+    public async Task DeliveryOutcomes_NothingInTheWindow_HasNoShare()
+    {
+        using var db = CreateDb();
+        var now = new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero);
+
+        var outcomes = await new PlatformAdminNotificationRepository(db)
+            .CountDeliveryOutcomesAsync(now.AddDays(-7), now, CancellationToken.None);
+
+        Assert.Equal(0, outcomes.Delivered);
+        Assert.Null(outcomes.DeliveredShare);
+    }
+
+    private static NotificationRequest NewRequest(TenantId tenant) =>
+        NotificationRequest.Create(
+            tenant, NotificationChannel.Email, "booking.confirmation", "client:1", $"booking:{Guid.NewGuid()}:x",
+            channelConfigured: true, duplicateRequest: false);
 }

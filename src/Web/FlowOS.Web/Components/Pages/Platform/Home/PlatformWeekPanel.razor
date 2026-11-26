@@ -1,0 +1,102 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.Web.Platform
+@inject IPlatformWeekClient Week
+@inject TimeProvider Clock
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* «Тиждень у числах» (D34-O2, board PlatformOverview): six sums over the last seven days. Sums only — no row names a person.
+   Each number settles on its own and says «Невідомо» when it could not be counted: unknown is not zero. The SMS sum is an
+   ESTIMATE (the configured price, an upper bound on the codes sent), and is always drawn with «≈». *@
+<aside class="pw" aria-labelledby="pw-title">
+    <div class="pw-kicker">@string.Format(CultureInfo.CurrentCulture, Localizer["PlatformWeek.Kicker"], Range())</div>
+    <h2 id="pw-title" class="pw-title">@Localizer["PlatformWeek.Title"]</h2>
+
+    <dl class="pw-list">
+        @Item("PlatformWeek.ActiveSpaces", _spaces, v => (Number(v), null, null))
+        @Item("PlatformWeek.Bookings", _bookings, v => (Number(v.ThisWeek), ChangeNote(v), v.ChangeFraction > 0 ? "up" : null))
+        @Item("PlatformWeek.NewAccounts", _accounts, v => (Number(v.Total),
+            string.Format(CultureInfo.CurrentCulture, Localizer["PlatformWeek.NewAccountsNoPhone"], Number(v.WithoutPhone)), null))
+        @Item("PlatformWeek.SmsCodes", _sms, v => (Number(v.Estimate.Codes),
+            string.Format(CultureInfo.CurrentCulture, Localizer["PlatformWeek.SmsEstimate"],
+                Number((long)v.Estimate.EstimatedUah), v.Estimate.PricePerCodeUah.ToString("0.00", CultureInfo.CurrentCulture)), "cost"))
+        @Item("PlatformWeek.TelegramCodes", _telegram, v => (Number(v), Localizer["PlatformWeek.TelegramCost"], null))
+        @Item("PlatformWeek.Delivery", _delivery, v => v.DeliveredShare is { } share
+            ? (string.Format(CultureInfo.CurrentCulture, "{0} %", (share * 100).ToString("0.0", CultureInfo.CurrentCulture)),
+               string.Format(CultureInfo.CurrentCulture, Localizer["PlatformWeek.DeliveryFailed"], Number(v.FailedFinally)), null)
+            : (null, null, null))
+    </dl>
+
+    <p class="pw-foot">@Localizer["PlatformWeek.Footer"]</p>
+</aside>
+
+@code {
+    private sealed record Slot<T>(bool Loaded, OperabilitySection<T>? Section);
+
+    private Slot<int> _spaces = new(false, null);
+    private Slot<WeeklyBookings> _bookings = new(false, null);
+    private Slot<WeeklyNewAccounts> _accounts = new(false, null);
+    private Slot<WeeklySmsFigure> _sms = new(false, null);
+    private Slot<int> _telegram = new(false, null);
+    private Slot<WeeklyDelivery> _delivery = new(false, null);
+
+    protected override Task OnInitializedAsync() => Task.WhenAll(
+        Settle(Week.GetActiveSpacesAsync(CancellationToken.None), s => _spaces = s),
+        Settle(Week.GetBookingsAsync(CancellationToken.None), s => _bookings = s),
+        Settle(Week.GetNewAccountsAsync(CancellationToken.None), s => _accounts = s),
+        Settle(Week.GetSmsAsync(CancellationToken.None), s => _sms = s),
+        Settle(Week.GetTelegramCodesAsync(CancellationToken.None), s => _telegram = s),
+        Settle(Week.GetDeliveryAsync(CancellationToken.None), s => _delivery = s));
+
+    // Each number settles on its own, so a slow read never holds the others back.
+    private async Task Settle<T>(Task<OperabilitySection<T>> read, Action<Slot<T>> assign)
+    {
+        assign(new Slot<T>(true, await read));
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private RenderFragment Item<T>(string labelKey, Slot<T> slot, Func<T, (string? Value, string? Note, string? Tone)> draw) => __builder =>
+    {
+        <div class="pw-item">
+            <dt class="pw-label">@Localizer[labelKey]</dt>
+            <dd class="pw-value">
+                @if (!slot.Loaded)
+                {
+                    <span class="pw-sk" aria-busy="true"></span>
+                }
+                else if (slot.Section is { Known: true, Value: { } value } && draw(value) is ({ } text, var note, var tone))
+                {
+                    <span class="pw-num">@text</span>
+                    @if (note is not null)
+                    {
+                        <span class="pw-note" data-tone="@tone">@note</span>
+                    }
+                }
+                else
+                {
+                    <span class="pw-unknown">@Localizer["PlatformWeek.Unknown"]</span>
+                }
+            </dd>
+        </div>
+    };
+
+    private static string Number(long n) => n.ToString("N0", CultureInfo.CurrentCulture);
+
+    private string? ChangeNote(WeeklyBookings bookings)
+    {
+        if (bookings.ChangeFraction is not { } change)
+            return null;
+
+        var percent = (int)Math.Round(change * 100, MidpointRounding.AwayFromZero);
+        return string.Format(CultureInfo.CurrentCulture, "{0}{1} %", percent > 0 ? "+" : string.Empty, percent);
+    }
+
+    // The window is the last seven days ending now; the label names those days, so the numbers never claim a calendar week they do not cover.
+    private string Range()
+    {
+        var to = Clock.GetUtcNow();
+        var from = to - PlatformWeekClient.Window;
+        var culture = CultureInfo.CurrentCulture;
+        return $"{from.ToString("d MMMM", culture)} – {to.ToString("d MMMM", culture)}";
+    }
+}

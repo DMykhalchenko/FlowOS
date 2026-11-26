@@ -82,6 +82,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<SetTenantDefaultQuietHoursHandler>();
         services.AddScoped<IPlatformAdminNotificationRepository, PlatformAdminNotificationRepository>();
         services.AddScoped<ListFailedNotificationsForOperatorHandler>();
+        services.AddScoped<GetNotificationDeliveryOutcomesForOperatorHandler>();
         services.AddScoped<IEmptinessProbe, PlatformDigestPreferenceEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PlatformHiddenBannerEmptinessProbe>();
         services.AddScoped<IEmptinessProbe, PlatformNotificationPreferenceEmptinessProbe>();

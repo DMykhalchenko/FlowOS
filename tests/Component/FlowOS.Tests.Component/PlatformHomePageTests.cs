@@ -25,6 +25,7 @@ public sealed class PlatformHomePageTests : FlowOSTestContext
     {
         Services.AddSingleton<IPlatformWorkQueueClient>(_client);
         Services.AddSingleton<IPlatformAdminGate>(new StubGate(true));
+        Services.AddSingleton<IPlatformWeekClient>(new PlatformWeekPanelTests.FakeWeekClient());
     }
 
     [Fact]
