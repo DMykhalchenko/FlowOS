@@ -10453,4 +10453,37 @@
   <data name="PlatformWeek.Footer" xml:space="preserve">
     <value>Лише сумарні числа. Особисті дані учнів оператор не бачить; відкриття даних конкретної людини — тільки через запит приватності.</value>
   </data>
+  <data name="PlatformAttention.Heading" xml:space="preserve">
+    <value>Потребує уваги</value>
+  </data>
+  <data name="PlatformAttention.Count" xml:space="preserve">
+    <value>Потребує уваги · {0}</value>
+  </data>
+  <data name="PlatformAttention.None" xml:space="preserve">
+    <value>Нічого не чекає</value>
+  </data>
+  <data name="PlatformAttention.Delivery" xml:space="preserve">
+    <value>Збої доставки</value>
+  </data>
+  <data name="PlatformAttention.DeliverySub" xml:space="preserve">
+    <value>за останню добу: {0}</value>
+  </data>
+  <data name="PlatformAttention.Spaces" xml:space="preserve">
+    <value>Призупинені простори</value>
+  </data>
+  <data name="PlatformAttention.SpacesSub" xml:space="preserve">
+    <value>призупинених: {0}</value>
+  </data>
+  <data name="PlatformAttention.ActionOpen" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
+  <data name="PlatformAttention.ActionView" xml:space="preserve">
+    <value>Переглянути</value>
+  </data>
+  <data name="PlatformAttention.ActionRead" xml:space="preserve">
+    <value>Читати</value>
+  </data>
+  <data name="PlatformAttention.Order" xml:space="preserve">
+    <value>Порядок — за строком і шкодою: спершу юридичні строки й збої доставки, далі стан просторів, потім відгуки й ліди.</value>
+  </data>
 </root>

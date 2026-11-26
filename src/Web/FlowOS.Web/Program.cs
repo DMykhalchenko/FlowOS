@@ -758,6 +758,7 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPractitionersAdminClient, FlowOS
 // #5988 — cross-tenant notification failures and SMS issuance for /platform/notifications.
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformNotificationsAdminClient, FlowOS.Web.Platform.NotificationsOperabilityAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformWeekClient, FlowOS.Web.Platform.PlatformWeekClient>();
+builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformAttentionClient, FlowOS.Web.Platform.PlatformAttentionClient>();
 // #5989 — cross-tenant integration failures and this process's worker heartbeats for /platform/integrations.
 builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformIntegrationsAdminClient, FlowOS.Web.Platform.IntegrationsOperabilityAdminClient>();
 // #5976 / DEC-141 — the operator account controls. The notifier lives in Web because it owns the channels
