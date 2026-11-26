@@ -5,6 +5,11 @@
     min-height: 0;
 }
 
+/* A page that is not a list scrolls as a whole in the content area, so the frame is as tall as the page. At `height: 100%` it kept the height of the area while the page overflowed it: the overflow still scrolled, but the content area's reserve for the dock and its fade (its padding-bottom) lay after the 100 % box and not after the page, so the end of the page came to rest under the fade (measured at 390 px: the studio card, 576 px frame under 1032 px of content, last line 148 px below the fade's top). */
+.plf:not(:has(.flow-list-page)) {
+    height: auto;
+}
+
 .plf-body {
     min-width: 0;
 }
