@@ -320,6 +320,19 @@ the request actually needs, not always the ceiling). Notify copy: «Ваш пр�
 <date>.» Once used, the key disappears — not disabled — for the same «Зняти»-style honesty about a key the
 domain will now refuse.
 
+### Відстрочка до 7 днів (Grace, DEC-320, #7583)
+
+The successor of DEC-140's refund idea, drawn on the board `PlatformSubs` («Відстрочка до 7 днів» beside «Повторити списання»).
+Shown at Operator+ **only** while the subscription is behind on payment — `PastDue`, or `Suspended` by dunning — **and the case
+has not had its grace** (`GraceGrantedInCase`), and never for an operator's own suspension (`SuspendedByOperator`: a grant lifts
+that, waiting does not). «Once per case» is enforced in the domain (`platform.subscription.grace_already_granted`), the key only
+mirrors it. The sheet asks for the days (1–7, `max` 7, no default) and the mandatory reason; the entry goes to the Audit with the
+reason (`platform.subscriptions.grace_grant`). While it runs a `Suspended` subscription grants Pro again and a `PastDue` one's next
+retry waits for it. A row «Відстрочка» in **Нарахування** says «відстрочки не було», «відстрочка до 15 жовтня» while it runs and
+«відстрочка була до 10 жовтня» once it lapsed (the date is kept so the page can say it was given); under it «одна на випадок
+несплати · до 7 днів». **Not built yet (layer 3 of #7583):** the letter to the subject («відстрочка до …») and the line in the
+space's settings, which is why this sheet carries no «Суб'єкта буде повідомлено» line; no refund is offered.
+
 ### Скасувати (Cancel)
 
 Shown beside the status pill on every subscription that is not already `Cancelled`, **regardless of role**

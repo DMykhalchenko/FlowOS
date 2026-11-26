@@ -4852,6 +4852,42 @@
   <data name="SubscriptionDetail.Signing.Cancelled" xml:space="preserve">
     <value>Cancelled</value>
   </data>
+  <data name="SubscriptionDetail.GrantGrace" xml:space="preserve">
+    <value>Grace up to 7 days</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.GrantGrace" xml:space="preserve">
+    <value>Grant a grace: {0}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.GrantGrace" xml:space="preserve">
+    <value>One grace per case of non-payment, up to 7 days. While it runs a lapsed subscription keeps Pro and the next retry waits for it. No refund.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.GrantGrace" xml:space="preserve">
+    <value>Grant</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.DaysLabelGrace" xml:space="preserve">
+    <value>Days (at most 7)</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.DaysInvalidGrace" xml:space="preserve">
+    <value>Enter a number of days from 1 to 7.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrGraceAlreadyGranted" xml:space="preserve">
+    <value>This case of non-payment has already had its grace.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrGraceDaysInvalid" xml:space="preserve">
+    <value>Enter a number of days from 1 to 7.</value>
+  </data>
+  <data name="SubscriptionDetail.GraceNone" xml:space="preserve">
+    <value>no grace given</value>
+  </data>
+  <data name="SubscriptionDetail.GraceUntil" xml:space="preserve">
+    <value>grace until {0}</value>
+  </data>
+  <data name="SubscriptionDetail.GraceWas" xml:space="preserve">
+    <value>grace was until {0}</value>
+  </data>
+  <data name="SubscriptionDetail.GraceNote" xml:space="preserve">
+    <value>one per case of non-payment · up to 7 days</value>
+  </data>
   <data name="SubscriptionDetail.ExtendTrial" xml:space="preserve">
     <value>Extend trial</value>
   </data>

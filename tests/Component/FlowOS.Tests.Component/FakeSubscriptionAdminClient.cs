@@ -34,6 +34,8 @@ internal sealed class FakeSubscriptionAdminClient : ISubscriptionAdminClient
     // per action, same shape as Granted/GrantResult above.
     public List<(SubscriptionSubjectKind Kind, Guid SubjectId, int Days, string Reason)> ExtendedTrial { get; } = [];
     public SubscriptionActionResult ExtendTrialResult { get; set; } = SubscriptionActionResult.Ok();
+    public List<(SubscriptionSubjectKind Kind, Guid SubjectId, int Days, string Reason)> GrantedGrace { get; } = [];
+    public SubscriptionActionResult GrantGraceResult { get; set; } = SubscriptionActionResult.Ok();
     public List<(SubscriptionSubjectKind Kind, Guid SubjectId, string Reason)> RetriedCharge { get; } = [];
     public SubscriptionActionResult RetryChargeResult { get; set; } = SubscriptionActionResult.Ok();
     public List<(SubscriptionSubjectKind Kind, Guid SubjectId, string Reason)> StoppedDunning { get; } = [];
@@ -118,6 +120,15 @@ internal sealed class FakeSubscriptionAdminClient : ISubscriptionAdminClient
         LastOperator = @operator;
         ExtendedTrial.Add((subjectKind, subjectId, days, reason));
         return Task.FromResult(ExtendTrialResult);
+    }
+
+    public Task<SubscriptionActionResult> GrantGraceAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, int days, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        LastOperator = @operator;
+        GrantedGrace.Add((subjectKind, subjectId, days, reason));
+        return Task.FromResult(GrantGraceResult);
     }
 
     public Task<SubscriptionActionResult> RetryChargeAsync(

@@ -27,7 +27,11 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
     {
         Services.AddSingleton<ISubscriptionAdminClient>(_client);
         Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: true));
+        Services.AddSingleton<TimeProvider>(new FixedClock(Today));
     }
+
+    // The page's own clock for «відстрочка до» / «була до»: one fixed instant, every other date an offset from it.
+    private static readonly DateTimeOffset Today = new(2026, 10, 12, 9, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public void Host_IsRefused_AndNothingIsRead()
@@ -279,6 +283,99 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         Assert.True(cut.Find(".sas-primary").HasAttribute("disabled"));
     }
 
+    // ── DEC-320 (#7583, board PlatformSubs «Відстрочка до 7 днів») — one grace per case of non-payment.
+
+    [Theory]
+    [InlineData(SubscriptionViewState.PastDue, false, false, true)]
+    [InlineData(SubscriptionViewState.Suspended, false, false, true)]
+    [InlineData(SubscriptionViewState.PastDue, true, false, false)]
+    [InlineData(SubscriptionViewState.Suspended, false, true, false)]
+    [InlineData(SubscriptionViewState.Active, false, false, false)]
+    [InlineData(SubscriptionViewState.Trialing, false, false, false)]
+    public void TheGraceKey_IsOfferedOnlyWhereTheDomainWouldAcceptIt(SubscriptionViewState state, bool graceGiven, bool suspendedByOperator, bool offered)
+    {
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(
+            Detail(invoices: [], state: state, graceGrantedInCase: graceGiven, suspendedByOperator: suspendedByOperator));
+
+        var cut = RenderDetail("studio", Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("sd-title", cut.Markup));
+        Assert.Equal(offered, cut.Markup.Contains("Grace up to 7 days", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheGraceKey_IsHiddenBelowOperator()
+    {
+        Services.AddSingleton<IPlatformRoleGate>(new StubRoles(support: true, @operator: false));
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.PastDue));
+
+        var cut = RenderDetail("studio", Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("sd-title", cut.Markup));
+        Assert.DoesNotContain("Grace up to 7 days", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheGraceRow_SaysNoneWasGiven_ThenUntilWhileItRuns_ThenWasOnceItLapsed()
+    {
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.PastDue));
+        var none = RenderDetail("studio", Guid.NewGuid());
+        none.WaitForAssertion(() => Assert.Contains("no grace given", none.Markup, StringComparison.Ordinal));
+
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(
+            Detail(invoices: [], state: SubscriptionViewState.Suspended, graceUntil: Today.AddDays(3), graceGrantedInCase: true));
+        var running = RenderDetail("studio", Guid.NewGuid());
+        running.WaitForAssertion(() => Assert.Contains("grace until 15 October", running.Markup, StringComparison.Ordinal));
+
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(
+            Detail(invoices: [], state: SubscriptionViewState.Suspended, graceUntil: Today.AddDays(-2), graceGrantedInCase: true));
+        var lapsed = RenderDetail("studio", Guid.NewGuid());
+        lapsed.WaitForAssertion(() => Assert.Contains("grace was until 10 October", lapsed.Markup, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Grace_Confirmed_CallsTheClientWithDaysAndReason_AndTheSheetRefusesMoreThanSeven()
+    {
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.PastDue, dunningAttempt: 2));
+        var cut = RenderDetail("studio", Guid.NewGuid());
+        cut.WaitForAssertion(() => Assert.Contains("Grace up to 7 days", cut.Markup, StringComparison.Ordinal));
+
+        cut.FindAll(".sd-act").First(e => e.TextContent.Contains("Grace up to 7 days", StringComparison.Ordinal)).Click();
+        cut.WaitForAssertion(() => Assert.Contains("sas-in", cut.Markup));
+        Assert.Equal("7", cut.Find("#sas-days").GetAttribute("max"));
+        Assert.Empty(cut.FindAll(".sas-notify")); // the grace has no letter yet: the sheet does not promise one
+
+        cut.FindAll(".sas-in")[0].Input("8");
+        cut.FindAll(".sas-in")[1].Input("The bank confirmed the transfer is on its way");
+        Assert.Contains("from 1 to 7", cut.Markup, StringComparison.Ordinal);
+        Assert.True(cut.Find(".sas-primary").HasAttribute("disabled"));
+
+        cut.FindAll(".sas-in")[0].Input("5");
+        cut.Find(".sas-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Single(_client.GrantedGrace));
+        Assert.Equal(5, _client.GrantedGrace[0].Days);
+        Assert.Equal("The bank confirmed the transfer is on its way", _client.GrantedGrace[0].Reason);
+    }
+
+    [Fact]
+    public void Grace_ASecondOneInTheSameCase_RendersTheRefusalInsideTheStillOpenSheet()
+    {
+        _client.Detail = SubscriptionReadResult<SubscriptionDetailView>.Success(Detail(invoices: [], state: SubscriptionViewState.PastDue));
+        _client.GrantGraceResult = SubscriptionActionResult.Fail("platform.subscription.grace_already_granted");
+        var cut = RenderDetail("studio", Guid.NewGuid());
+        cut.WaitForAssertion(() => Assert.Contains("Grace up to 7 days", cut.Markup, StringComparison.Ordinal));
+
+        cut.FindAll(".sd-act").First(e => e.TextContent.Contains("Grace up to 7 days", StringComparison.Ordinal)).Click();
+        cut.WaitForAssertion(() => Assert.Contains("sas-in", cut.Markup));
+        cut.FindAll(".sas-in")[0].Input("3");
+        cut.FindAll(".sas-in")[1].Input("Another operator already gave one");
+        cut.Find(".sas-primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("has already had its grace", cut.Markup, StringComparison.Ordinal));
+        Assert.Contains("sas-in", cut.Markup, StringComparison.Ordinal);
+    }
+
     // #6063 — the scoped entry points deferred by #5985. Operator+ for issuing, Admin only for confirming
     // (DEC-140, the one action on this page gated above Operator) — the key is ABSENT below the gating
     // role, never disabled (same #2520 rule the five #5985 actions already follow). Two tests each, not
@@ -524,7 +621,10 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
         DateTimeOffset? trialEndsAt = null,
         int dunningAttempt = 0,
         bool trialExtended = false,
-        bool dunningHeld = false) =>
+        bool dunningHeld = false,
+        DateTimeOffset? graceUntil = null,
+        bool graceGrantedInCase = false,
+        bool suspendedByOperator = false) =>
         new(
             SubscriptionSubjectKind.Studio,
             Guid.NewGuid(),
@@ -548,7 +648,10 @@ public sealed class SubscriptionDetailPageTests : FlowOSTestContext
             signingRequests ?? [],
             false,
             trialExtended,
-            dunningHeld);
+            dunningHeld,
+            graceUntil,
+            graceGrantedInCase,
+            suspendedByOperator);
 
     // #5985/DEC-140 — the page's read gate is Support-level (DEC-138 §6); operator-action visibility is a
     // separate Operator-level question tracked on the same stub, matching the shape MetricsPageTests'

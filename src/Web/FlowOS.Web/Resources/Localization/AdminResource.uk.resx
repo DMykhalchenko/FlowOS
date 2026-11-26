@@ -4852,6 +4852,42 @@
   <data name="SubscriptionDetail.Signing.Cancelled" xml:space="preserve">
     <value>Скасовано</value>
   </data>
+  <data name="SubscriptionDetail.GrantGrace" xml:space="preserve">
+    <value>Відстрочка до 7 днів</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Title.GrantGrace" xml:space="preserve">
+    <value>Надати відстрочку: {0}?</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Body.GrantGrace" xml:space="preserve">
+    <value>Одна відстрочка на випадок несплати, до 7 днів. Поки вона триває, підписка після збою оплати зберігає Pro, а наступна спроба списання чекає. Повернення коштів тут немає.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.Primary.GrantGrace" xml:space="preserve">
+    <value>Надати</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.DaysLabelGrace" xml:space="preserve">
+    <value>Днів (максимум 7)</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.DaysInvalidGrace" xml:space="preserve">
+    <value>Введіть кількість днів від 1 до 7.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrGraceAlreadyGranted" xml:space="preserve">
+    <value>У цьому випадку несплати відстрочку вже надано.</value>
+  </data>
+  <data name="SubscriptionDetail.Sheet.ErrGraceDaysInvalid" xml:space="preserve">
+    <value>Введіть кількість днів від 1 до 7.</value>
+  </data>
+  <data name="SubscriptionDetail.GraceNone" xml:space="preserve">
+    <value>відстрочки не було</value>
+  </data>
+  <data name="SubscriptionDetail.GraceUntil" xml:space="preserve">
+    <value>відстрочка до {0}</value>
+  </data>
+  <data name="SubscriptionDetail.GraceWas" xml:space="preserve">
+    <value>відстрочка була до {0}</value>
+  </data>
+  <data name="SubscriptionDetail.GraceNote" xml:space="preserve">
+    <value>одна на випадок несплати · до 7 днів</value>
+  </data>
   <data name="SubscriptionDetail.ExtendTrial" xml:space="preserve">
     <value>Продовжити пробний період</value>
   </data>

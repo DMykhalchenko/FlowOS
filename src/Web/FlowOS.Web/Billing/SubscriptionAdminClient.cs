@@ -86,6 +86,11 @@ public interface ISubscriptionAdminClient
         SubscriptionSubjectKind subjectKind, Guid subjectId, int days, string reason,
         OperatorContext @operator, CancellationToken cancellationToken);
 
+    /// <summary>DEC-320 — the one «відстрочка» of a case of non-payment, 1–7 days, with a reason and an audit entry.</summary>
+    Task<SubscriptionActionResult> GrantGraceAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, int days, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken);
+
     Task<SubscriptionActionResult> RetryChargeAsync(
         SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
         OperatorContext @operator, CancellationToken cancellationToken);
@@ -158,7 +163,12 @@ public sealed record SubscriptionDetailView(
     // #5985/DEC-140 — the two facts that decide which operator action keys the page can even offer:
     // ExtendTrial refuses a second call, and Stop/RestartDunning are mutually exclusive on this flag.
     bool TrialExtended,
-    bool DunningHeld)
+    bool DunningHeld,
+    // DEC-320 — the «відстрочка»: the day it ends (kept after it lapses, so the page can say it was given), whether this case of non-payment has used its one,
+    // and whether the operator took Pro back by hand (a grace does not answer that).
+    DateTimeOffset? GraceUntil = null,
+    bool GraceGrantedInCase = false,
+    bool SuspendedByOperator = false)
 {
     public bool HasPaymentMethod => PaymentMethod is not null;
 }
@@ -446,6 +456,29 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
         }
     }
 
+    public async Task<SubscriptionActionResult> GrantGraceAsync(
+        SubscriptionSubjectKind subjectKind, Guid subjectId, int days, string reason,
+        OperatorContext @operator, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SubscriptionOperatorActionHandler>();
+        try
+        {
+            await handler
+                .GrantGraceAsync(
+                    new GrantSubscriptionGraceCommand(@operator, new SubscriptionSubject(subjectKind, subjectId), days, reason),
+                    scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow(), cancellationToken)
+                .ConfigureAwait(false);
+            return SubscriptionActionResult.Ok();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // platform.subscription.{not_found,invalid_transition,grace_already_granted,grace_days_invalid,
+            // reason_required} reach the page as codes it localizes.
+            return SubscriptionActionResult.Fail(ex.Message);
+        }
+    }
+
     public async Task<SubscriptionActionResult> RetryChargeAsync(
         SubscriptionSubjectKind subjectKind, Guid subjectId, string reason,
         OperatorContext @operator, CancellationToken cancellationToken)
@@ -638,7 +671,10 @@ public sealed class SubscriptionAdminClient : ISubscriptionAdminClient
                 signing,
                 detail.SigningRequestsTruncated,
                 subscription.TrialExtended,
-                subscription.DunningHeldAt is not null);
+                subscription.DunningHeldAt is not null,
+                subscription.GraceUntil,
+                subscription.GraceGrantedInCase,
+                subscription.SuspendedByOperator);
 
             return SubscriptionReadResult<SubscriptionDetailView>.Success(view);
         }
