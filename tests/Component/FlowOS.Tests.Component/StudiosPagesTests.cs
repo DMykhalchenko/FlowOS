@@ -393,7 +393,7 @@ public sealed class StudiosPagesTests : FlowOSTestContext
         _client.Detail = StudiosResult<StudioDetail?>.Success(DetailWithOwners(id, out _));
 
         var none = RenderDetail(id);
-        none.WaitForAssertion(() => Assert.Equal(1, _client.OwnerNameAsked.Count));
+        none.WaitForAssertion(() => Assert.Single(_client.OwnerNameAsked));
         none.WaitForAssertion(() => Assert.Contains("o•••@example.com", OwnerRow(none), StringComparison.Ordinal));
 
         _client.OwnerName = StudiosResult<string?>.Fail(StudiosAdminClient.ErrorReadFailed);
