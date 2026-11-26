@@ -189,7 +189,8 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
             seen.TryAdd(name, name);
         }
 
-        return seen.Values.OrderBy(v => v, StringComparer.OrdinalIgnoreCase).ToList();
+        // #11449 (L1) — the alphabet of the reader (Ukrainian: …Е Є Ж…, І Ї Й), not the order of the code points.
+        return seen.Values.OrderBy(v => v, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     // #3888 — the practitioner-side join target: which listable tenants sit in this locality. Reuses the

@@ -241,6 +241,20 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         new(id, $"Class {id.ToString()[..4]}", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             capacity, booked, status, priceKopecks, InstructorName: null, ImageUrl: imageUrl, Description: description);
 
+    // #11449 — classes of one start (the source answers a tie in any order) keep one order in a day's list: the id last.
+    [Fact]
+    public void ClassesOfOneStart_AreListedByTheirId_WhateverOrderTheSourceGaveThem()
+    {
+        var template = Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open);
+        var ids = Enumerable.Range(0, 4).Select(_ => Guid.NewGuid()).Order().ToArray();
+        var slots = ids.Select((id, rank) => template with { Id = id, Title = $"T{rank}" }).Reverse().ToArray();
+
+        var cut = RenderPage(slots);
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".pcr").Count));
+        Assert.Equal(["T0", "T1", "T2", "T3"], cut.FindAll(".pcr").Select(r => r.QuerySelector(".pcr-class")!.TextContent.Trim()));
+    }
+
     // DEC-331 (K2, #7607): /s/{slug}/classes carries no GTM event marker — the storefront view is not a tag event any more.
     [Fact]
     public void TheShell_CarriesNoGtmEventMarker()
@@ -1333,11 +1347,12 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     [Fact]
     public void TwoHalls_SharingADisplayName_RenderAsDistinctRows_AndDoNotMergeWhenFiltered()
     {
-        var studioAId = Guid.NewGuid();
-        var studioBId = Guid.NewGuid();
+        // #11449 — halls of one name are listed by their id, so «the first named Studio row» is the one with the smaller id, not the one the source happened to list first.
+        var studioAId = new Guid("11111111-1111-1111-1111-111111111111");
+        var studioBId = new Guid("22222222-2222-2222-2222-222222222222");
         var cut = RenderPage(
-            SlotWith(Guid.NewGuid(), hallName: "Studio", hallId: studioAId) with { Title = "Room 1 class" },
-            SlotWith(Guid.NewGuid(), hallName: "Studio", hallId: studioBId) with { Title = "Room 2 class" });
+            SlotWith(Guid.NewGuid(), hallName: "Studio", hallId: studioBId) with { Title = "Room 2 class" },
+            SlotWith(Guid.NewGuid(), hallName: "Studio", hallId: studioAId) with { Title = "Room 1 class" });
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pcr").Count));
         Assert.Single(cut.FindAll(".cls-filter")); // hall is the only dimension with >1 distinct value
@@ -1351,6 +1366,31 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pcr")));
         Assert.Contains("Room 1 class", cut.Markup);
         Assert.DoesNotContain("Room 2 class", cut.Markup);
+    }
+
+    // #11449 (L1) — the teacher filter reads in the Ukrainian alphabet: «Іван» after «Алла», not before it as the code point of І (U+0406) would put it.
+    [Fact]
+    public void TheTeacherFilter_IsOrderedByTheUkrainianAlphabet_NotByCodePoint()
+    {
+        var before = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("uk");
+        try
+        {
+            var cut = RenderPage(
+                SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Іван"),
+                SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Алла"),
+                SlotWith(Guid.NewGuid(), Guid.NewGuid(), "Єва"));
+
+            cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-filter-trigger")));
+            cut.Find(".cls-filter-trigger").Click();
+
+            cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".cls-filter-row").Count));
+            Assert.Equal(["Алла", "Єва", "Іван"], cut.FindAll(".cls-filter-row").Skip(1).Select(r => r.TextContent.Trim()));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
     }
 
     [Fact]
