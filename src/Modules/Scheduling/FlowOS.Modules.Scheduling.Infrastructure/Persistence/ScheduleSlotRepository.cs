@@ -109,6 +109,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
                 && s.TimeRange!.Value.StartUtc >= from
                 && s.TimeRange!.Value.StartUtc <= to)
             .OrderBy(s => s.TimeRange!.Value.StartUtc)
+            .ThenBy(s => s.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -124,6 +125,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
                         s.TimeRange!.Value.StartUtc >= from &&
                         s.TimeRange!.Value.StartUtc < to)
                     .OrderBy(s => s.TimeRange!.Value.StartUtc)
+                    .ThenBy(s => s.Id)
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
 
@@ -151,6 +153,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
         return candidates
             .Where(s => s.TenantId is { } tid && tenantIdSet.Contains(tid))
             .OrderBy(s => s.TimeRange!.Value.StartUtc)
+            .ThenBy(s => s.Id.Value)
             .ToList();
     }
 
@@ -169,6 +172,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
         return candidates
             .Where(s => s.TenantId is { } tid && tenantIdSet.Contains(tid))
             .OrderBy(s => s.TimeRange!.Value.StartUtc)
+            .ThenBy(s => s.Id.Value)
             .ToList();
     }
 
@@ -211,6 +215,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
         return candidates
             .Where(s => rawIds.Contains(s.InstructorId!.Value.Value))
             .OrderBy(s => s.TimeRange!.Value.StartUtc)
+            .ThenBy(s => s.Id.Value)
             .ToList();
     }
 
@@ -236,6 +241,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
         return candidates
             .Where(s => rawIds.Contains(s.InstructorId!.Value.Value))
             .OrderBy(s => s.TimeRange!.Value.StartUtc)
+            .ThenBy(s => s.Id.Value)
             .ToList();
     }
 
@@ -266,6 +272,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
         return slots
             .DistinctBy(s => s.Id)
             .OrderBy(s => s.TimeRange!.Value.StartUtc)
+            .ThenBy(s => s.Id.Value)
             .ToList();
     }
 
@@ -277,6 +284,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
                         s.TimeRange!.Value.StartUtc >= from &&
                         s.TimeRange!.Value.StartUtc < to)
                     .OrderBy(s => s.TimeRange!.Value.StartUtc)
+                    .ThenBy(s => s.Id)
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
 
@@ -289,6 +297,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
                         s.TimeRange!.Value.StartUtc >= from &&
                         s.TimeRange!.Value.StartUtc < to)
                     .OrderBy(s => s.TimeRange!.Value.StartUtc)
+                    .ThenBy(s => s.Id)
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
 
@@ -314,6 +323,7 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository, IAlarmedSl
         return candidates
             .Where(s => s.TenantId is { } tenant && spaces.Contains(tenant))
             .OrderBy(s => s.TimeRange!.Value.StartUtc)
+            .ThenBy(s => s.Id.Value)
             .ToList();
     }
 

@@ -36,6 +36,7 @@ public sealed class EfSessionInterestRequestRepository : ISessionInterestRequest
         => await _db.SessionInterestRequests.AsNoTracking()
             .Where(r => r.PractitionerId == practitioner && r.Status == RequestStatus.Open)
             .OrderBy(r => r.Window)
+            .ThenBy(r => r.Id) // #11449
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -43,6 +44,7 @@ public sealed class EfSessionInterestRequestRepository : ISessionInterestRequest
         => await _db.SessionInterestRequests.AsNoTracking()
             .Where(r => r.StudentId == student)
             .OrderByDescending(r => r.RequestedAtUtc)
+            .ThenBy(r => r.Id) // #11449
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

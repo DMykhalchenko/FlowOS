@@ -19,6 +19,7 @@ using FlowOS.Modules.Scheduling.Application.Hiding;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Profile;
 using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Web.People;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -356,7 +357,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
 
         // #9278 — no row cap: the seven-day strip and the «Розклад» count read their days from this list, so a cap at five
         // left every day after the fifth class empty. The full list stays on /s/{Slug}/classes; here the window bounds it.
-        var shownSlots = slots.OrderBy(s => s.StartUtc).ToList();
+        var shownSlots = slots.OrderBy(s => s.StartUtc).ThenBy(s => s.Id).ToList(); // #11449 — the id keeps classes of one start in one order
 
         var practitionerOwnerIds = shownSlots
             .Where(s => s.InstructorName is null && s.PractitionerOwnerId is not null)
@@ -384,7 +385,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
 
         var rentingTeachers = renterActorIds
             .Select(id => profilesByActor[id])
-            .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .ByName(p => p.DisplayName, p => p.ActorId.Value) // #11449 — a teacher with no name last; two of one name keep one order
             .Select(p => new StudioPublicTeacher(
                 p.ActorId.Value, p.DisplayName, p.ActorId.Value,
                 renterAvatars.TryGetValue(p.ActorId.Value, out var avatarRef) ? $"/media/{avatarRef}" : null,

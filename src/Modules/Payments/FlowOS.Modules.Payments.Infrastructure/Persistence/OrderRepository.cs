@@ -39,6 +39,7 @@ public sealed class OrderRepository : IOrderRepository
             .Where(o => o.TenantId == tenantId && o.CreatedAt >= from && o.CreatedAt <= to
                         && o.Payee.Kind == ConnectionOwnerKind.Studio && o.Payee.Id == tenantId.Value)
             .OrderByDescending(o => o.CreatedAt)
+            .ThenBy(o => o.Id) // #11449
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -46,6 +47,7 @@ public sealed class OrderRepository : IOrderRepository
         => await _db.Orders
             .Where(o => o.TenantId == tenantId)
             .OrderByDescending(o => o.CreatedAt)
+            .ThenBy(o => o.Id) // #11449
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -100,6 +102,7 @@ public sealed class OrderRepository : IOrderRepository
             .Where(o => o.Payee.Kind == payee.Kind && o.Payee.Id == payee.Id
                      && o.CreatedAt >= from && o.CreatedAt <= to)
             .OrderByDescending(o => o.CreatedAt)
+            .ThenBy(o => o.Id) // #11449
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -107,6 +110,7 @@ public sealed class OrderRepository : IOrderRepository
         => await _db.Orders
             .Where(o => o.Payee.Kind == payee.Kind && o.Payee.Id == payee.Id)
             .OrderByDescending(o => o.CreatedAt)
+            .ThenBy(o => o.Id) // #11449
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

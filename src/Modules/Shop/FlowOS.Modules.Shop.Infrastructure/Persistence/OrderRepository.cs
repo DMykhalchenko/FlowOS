@@ -23,6 +23,7 @@ public sealed class OrderRepository : IOrderRepository
             .Include(o => o.LineItems)
             .Where(o => o.TenantId == tenantId && o.PlacedAt >= from && o.PlacedAt <= to)
             .OrderByDescending(o => o.PlacedAt)
+            .ThenBy(o => o.Id) // #11449
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<Order>> GetByClientAsync(TenantId tenantId, ShopClientId clientId, CancellationToken ct)

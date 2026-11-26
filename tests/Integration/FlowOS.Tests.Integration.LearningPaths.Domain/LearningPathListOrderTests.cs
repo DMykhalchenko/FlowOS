@@ -76,4 +76,39 @@ public sealed class LearningPathListOrderTests(SharedPostgresContainer postgres)
         Assert.Equal(tiedByTheDatabase, all.Skip(2).Select(p => p.Id));
         Assert.Equal(all.Select(p => p.Id), [.. first.Select(p => p.Id), .. second.Select(p => p.Id)]);
     }
+    // Pinned, not proven: the reads Include the progress, so EF appends the key to the ORDER BY itself and removing the explicit tie-break leaves this green.
+    [Fact]
+    public async Task EnrolmentsOfOneInstant_ReadTheIdAfterTheEnrolment_ForTheHolder()
+    {
+        var owner = PlanOwner.Practitioner(PlatformActorId.New());
+        var student = PlatformActorId.New();
+        var plans = Enumerable.Range(0, 4).Select(n =>
+        {
+            var path = LearningPath.Create(owner, $"enrol-{n}", "План", T0);
+            path.AddStep("Урок", null, null, isRequired: true, T0);
+            path.Publish(T0);
+            return path;
+        }).ToList();
+        foreach (var plan in plans)
+        {
+            await using var write = NewContext();
+            write.Add(plan);
+            await write.SaveChangesAsync();
+        }
+
+        var enrolments = plans.Select(plan => Enrollment.Enrol(plan, EnrollmentSubject.OfActor(student), T0.AddDays(1)))
+            .OrderByDescending(e => e.Id.Value.ToString(), StringComparer.Ordinal).ToList();
+        foreach (var enrolment in enrolments)
+        {
+            await using var write = NewContext();
+            write.Add(enrolment);
+            await write.SaveChangesAsync();
+        }
+
+        await using var ctx = NewContext();
+        var byTheDatabase = await ctx.Enrollments.Where(e => e.SubjectId == student.Value).OrderBy(e => e.Id).Select(e => e.Id).ToListAsync();
+        var found = await new EnrollmentRepository(ctx).GetHeldByActorAsync(student, CancellationToken.None);
+
+        Assert.Equal(byTheDatabase, found.Select(e => e.Id));
+    }
 }

@@ -50,7 +50,7 @@ public sealed class PaymentRepository : IPaymentRepository
                   where payment.TenantId == tenantId && payment.CreatedAt >= @from && payment.CreatedAt <= to
                      && order.Payee.Kind == ConnectionOwnerKind.Studio
                      && order.Payee.Id == tenantId.Value
-                  orderby payment.CreatedAt descending
+                  orderby payment.CreatedAt descending, payment.Id // #11449 — the id keeps two payments of one instant in one order
                   select payment)
             .ToListAsync(cancellationToken);
 

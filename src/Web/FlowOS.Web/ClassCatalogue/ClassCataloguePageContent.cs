@@ -41,6 +41,7 @@ public sealed record ClassCataloguePageContent(
             .Where(p => Belongs(target, p))
             .OrderBy(p => p.Slot.StartUtc)
             .ThenBy(p => p.Slot.Title, StringComparer.Ordinal)
+            .ThenBy(p => p.Slot.SlotId) // #11449 — two classes of one title at one start keep one order
             .Select(p => new ClassCatalogueRow(
                 p.Slot.SlotId, p.Slot.StartUtc, p.Slot.EndUtc, p.Slot.Title, p.Group,
                 string.IsNullOrWhiteSpace(p.Slot.InstructorDisplayName) ? null : p.Slot.InstructorDisplayName.Trim(),

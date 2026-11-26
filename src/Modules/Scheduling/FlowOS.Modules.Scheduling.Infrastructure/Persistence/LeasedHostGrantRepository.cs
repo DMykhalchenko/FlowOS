@@ -32,6 +32,7 @@ public sealed class LeasedHostGrantRepository : ILeasedHostGrantRepository
                      && g.EndedAtUtc == null
                      && g.EffectiveFromUtc <= asOfUtc
                      && asOfUtc < g.EffectiveToUtc)
+            .OrderBy(g => g.EffectiveFromUtc).ThenBy(g => g.HostLeaseId) // #11449
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<LeasedHostGrant>> ListForHallAsync(
@@ -42,6 +43,7 @@ public sealed class LeasedHostGrantRepository : ILeasedHostGrantRepository
                      && g.EndedAtUtc == null
                      && g.EffectiveFromUtc < toUtc
                      && fromUtc < g.EffectiveToUtc)
+            .OrderBy(g => g.EffectiveFromUtc).ThenBy(g => g.HostLeaseId) // #11449
             .ToListAsync(cancellationToken);
 
     // #4652 — DbSet.FindAsync, not FirstOrDefaultAsync: it consults the CHANGE TRACKER before the

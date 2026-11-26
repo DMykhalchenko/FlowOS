@@ -24,6 +24,7 @@ public sealed class MembershipRepository : IMembershipRepository
             .Include(m => m.ConsumedVisits)
             .Where(m => m.TenantId == tenantId && m.ValidUntil >= from && m.ValidUntil <= to)
             .OrderBy(m => m.ValidUntil)
+            .ThenBy(m => m.Id) // #11449 — many memberships share one expiry day
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyDictionary<Guid, int>> CountActiveBySourcePlanAsync(
@@ -42,6 +43,7 @@ public sealed class MembershipRepository : IMembershipRepository
                 && m.ValidUntil >= notBefore
                 && (m.ValidUntil <= endsOnOrBefore || (!m.IsUnlimited && m.RemainingVisits <= maxRemainingVisits)))
             .OrderBy(m => m.ValidUntil)
+            .ThenBy(m => m.Id) // #11449 — many memberships share one expiry day
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Membership>> GetByClientsAsync(TenantId tenantId, IReadOnlyCollection<MembershipClientId> clientIds, CancellationToken cancellationToken)

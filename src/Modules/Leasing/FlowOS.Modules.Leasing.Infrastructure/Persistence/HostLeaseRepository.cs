@@ -21,12 +21,14 @@ public sealed class HostLeaseRepository : IHostLeaseRepository
         => await _db.HostLeases
             .Where(l => l.GranteeActorId == granteeActorId)
             .OrderByDescending(l => l.ProposedAt)
+            .ThenBy(l => l.Id) // #11449 — the feed leans on this order between its own band keys
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<HostLease>> ListForStudioAsync(TenantId tenantId, CancellationToken cancellationToken)
         => await _db.HostLeases
             .Where(l => l.TenantId == tenantId)
             .OrderByDescending(l => l.ProposedAt)
+            .ThenBy(l => l.Id) // #11449 — the feed leans on this order between its own band keys
             .ToListAsync(cancellationToken);
 
     public Task AddAsync(HostLease lease, CancellationToken cancellationToken)
