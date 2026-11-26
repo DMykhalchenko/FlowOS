@@ -67,6 +67,8 @@
 .ib-avatar--tone-3 { background: var(--avatar-tone-3); color: var(--avatar-ink); }
 .ib-avatar--tone-4 { background: var(--avatar-tone-4); color: var(--avatar-ink); }
 .ib-avatar--space .ib-photo { border-radius: 0; }
+/* Boards InboxChatsSupport / DeskChatSupport (D52-X28): «Підтримка FlowOS» wears the platform's mark — a green rounded square with the display «f». */
+.ib-avatar--platform { border-radius: 14px; background: var(--take); color: var(--cta-ink); border-color: transparent; font: 600 24px var(--display); }
 
 /* The hairline under a row starts at the text, not at the avatar, and runs to the row's right padding (board InboxChats): the main column carries it and pulls the row's bottom padding in under it. */
 .ib-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; border-bottom: 1px solid var(--line); padding-bottom: 9px; margin-bottom: -9px; }
