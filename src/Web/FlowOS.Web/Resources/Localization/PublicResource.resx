@@ -6345,6 +6345,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.NotesHintLeaderOnly" xml:space="preserve">
     <value>notes — the leader only</value>
   </data>
+  <data name="EventOwner.NotesHintOwn" xml:space="preserve">
+    <value>notes are yours alone</value>
+  </data>
+  <data name="EventOwner.NotesHintLeader" xml:space="preserve">
+    <value>notes are yours as the leader · the space changes bookings</value>
+  </data>
   <data name="SecuritySettings.MethodsTitle" xml:space="preserve">
     <value>Ways to sign in</value>
   </data>

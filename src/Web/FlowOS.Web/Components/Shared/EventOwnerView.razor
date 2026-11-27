@@ -58,7 +58,7 @@
     }
     else
     {
-    <div class="eov-strip @(Roster.Concealed ? "eov-strip--one" : YouLead && !LeaderOnly ? "" : "eov-strip--three")" role="group" aria-label="@Localizer["EventOwner.StripAria"]">
+    <div class="eov-strip @(Roster.Concealed ? "eov-strip--one" : YouLead && !LeaderOnly && ShowSum ? "" : "eov-strip--three")" role="group" aria-label="@Localizer["EventOwner.StripAria"]">
         <div class="eov-cell"><div class="eov-num" data-testid="eov-booked-num">@(Roster.FewerThanMinimum ? Localizer["EventOwner.FewerThanMinimum"].Value : $"{Roster.Registered} / {Roster.Capacity}")</div><div class="eov-cap">@Localizer["EventOwner.Booked"]</div></div>
         @if (Roster.Concealed)
         {
@@ -69,7 +69,7 @@
             <div class="eov-cell"><div class="eov-num">@Roster.Paid</div><div class="eov-cap">@Localizer["EventOwner.Paid"]</div></div>
             <div class="eov-cell"><div class="eov-num">@Roster.Queued</div><div class="eov-cap">@Localizer["EventOwner.Queued"]</div></div>
             @* #10655 (board EventTeacher): the leader of a class in a space she does not host has no sum — the money is the space's. *@
-            @if (!LeaderOnly)
+            @if (!LeaderOnly && ShowSum)
             {
                 <div class="eov-cell"><div class="eov-num">@Money(Roster.PaidKopecks ?? 0)</div><div class="eov-cap">@Localizer["EventOwner.Sum"]</div></div>
             }
@@ -96,7 +96,7 @@
     }
 
     @* The leader who does not host the class is not shown her own name as a row: the board EventTeacher draws none (#10828 layer 3f). *@
-    @if (!string.IsNullOrWhiteSpace(LeaderName) && !LeaderOnly)
+    @if (!string.IsNullOrWhiteSpace(LeaderName) && !LeaderOnly && !OwnClass)
     {
         <h3 class="eov-label"><span>@Localizer["EventFollower.Leads"]</span></h3>
         <div class="eov-row">
@@ -131,7 +131,7 @@
             <button type="button" class="eov-more" aria-expanded="@(_expanded ? "true" : "false")" @onclick="Toggle">@(_expanded ? Localizer["EventOwner.Less"].Value : string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["EventOwner.MorePresent"].Value, HiddenAttendees))</button>
         }
     }
-    else if (Roster.Rows.Count > 0 || CanAdd)
+    else if (Roster.Rows.Count > 0 || CanAdd || OwnClass)
     {
         @* #11447 (board EventOwnerEmpty): a class nobody is registered on keeps the «Записані» header with «+ Додати» and one quiet line where the rows would be — the header used to render only with a row in it, so the owner had no way to add the FIRST student. *@
         <h3 class="eov-label">
@@ -143,7 +143,7 @@
             }
             else
             {
-                <span class="eov-hint">@Localizer[YouLead ? "EventOwner.NotesHint" : "EventOwner.NotesHintLeaderOnly"]</span>
+                <span class="eov-hint">@Localizer[OwnClass ? "EventOwner.NotesHintOwn" : LeaderOnly ? "EventOwner.NotesHintLeader" : YouLead ? "EventOwner.NotesHint" : "EventOwner.NotesHintLeaderOnly"]</span>
             }
         </h3>
         @if (Roster.Rows.Count == 0)
@@ -262,6 +262,10 @@
     [Parameter] public string? EyebrowOverride { get; set; }
     [Parameter] public RenderFragment? Banner { get; set; }
 
+    // #10828 layer 3g (D52-X43, boards EventOwnerSolo / DeskEventOwnerSolo): the teacher's OWN class that has no studio — no space name (the eyebrow is «Ваше заняття · …»), no row of herself (she leads it), the notes are hers alone,
+    // and the sum cell only for a class that has a price (the roster says so: a null sum is no cell).
+    [Parameter] public bool OwnClass { get; set; }
+
     // #10828 layer 3f (boards EventTeacher, DeskEventTeacher): what the page draws between the numbers and the list — the leader's «Не зможете прийти?».
     [Parameter] public RenderFragment? AfterCounts { get; set; }
 
@@ -272,6 +276,9 @@
     private FlowOS.Web.Profile.PastClassDto? PastShown => Roster.Concealed ? null : Past;
 
     private bool _expanded;
+
+    // The sum is the space's (or the owner's own) number; the teacher's own class with no price has no such cell.
+    private bool ShowSum => !(OwnClass && Roster.PaidKopecks is null);
 
     private ClassRosterRow? OwnRow => !YouLead && OwnBookingId is { } own ? Roster.Rows.FirstOrDefault(r => r.BookingId == own) : null;
 
@@ -346,10 +353,10 @@
                 _ => FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "EventFollower.InDays", days),
             };
             if (PastShown is not null)
-                return LeaderOnly ? $"{Localizer["EventOwner.YourClass"]} · {Localizer["EventOwner.Finished"]}"
+                return LeaderOnly || OwnClass ? $"{Localizer["EventOwner.YourClass"]} · {Localizer["EventOwner.Finished"]}"
                     : string.IsNullOrWhiteSpace(SpaceName) ? Localizer["EventOwner.Finished"].Value : $"{SpaceName} · {Localizer["EventOwner.Finished"]}";
 
-            if (LeaderOnly)
+            if (LeaderOnly || OwnClass)
                 return $"{Localizer["EventOwner.YourClass"]} · {away}";
 
             var why = YouLead ? $"{Localizer["EventOwner.Leading"]} · " : string.Empty;
