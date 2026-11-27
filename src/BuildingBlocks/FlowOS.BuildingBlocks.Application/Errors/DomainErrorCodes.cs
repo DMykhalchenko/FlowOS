@@ -547,6 +547,10 @@ public static class DomainErrorCodes
         // #3733 — MembershipPurchase's own guards (MembershipPurchase.Request / Complete / Cancel), thrown
         // as literals for the reason above.
         public const string PlanNotAvailable = "membership.plan_not_available";
+        // D52-X39 (#11551) — the gift purchase.
+        public const string PlanNotGiftable = "membership.plan_not_giftable";
+        public const string PurchaseIsGift = "membership.purchase_is_gift";
+        public const string PurchaseNotAGift = "membership.purchase_not_a_gift";
         public const string PurchaseAlreadyCompleted = "membership.purchase_already_completed";
         public const string PurchaseCancelled = "membership.purchase_cancelled";
     }

@@ -308,6 +308,9 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Membership.PauseNotAllowed] = "План не дозволяє більше днів паузи.",
         [DomainErrorCodes.Membership.PlanPriceInvalid] = "Ціна абонемента має бути більшою за нуль.",
         [DomainErrorCodes.Membership.PlanNotAvailable] = "Цей абонемент зараз не продається.",
+        [DomainErrorCodes.Membership.PlanNotGiftable] = "Цей абонемент не продається в подарунок.",
+        [DomainErrorCodes.Membership.PurchaseIsGift] = "Це купівля подарунка — абонемент отримує інша людина.",
+        [DomainErrorCodes.Membership.PurchaseNotAGift] = "Ця купівля не є подарунком.",
         [DomainErrorCodes.Membership.PurchaseAlreadyCompleted] = "Цю покупку вже завершено.",
         [DomainErrorCodes.Membership.PurchaseCancelled] = "Цю покупку скасовано.",
 
@@ -817,6 +820,9 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Membership.PauseNotAllowed] = "The plan does not allow any more days of pause.",
         [DomainErrorCodes.Membership.PlanPriceInvalid] = "Plan price must be greater than zero.",
         [DomainErrorCodes.Membership.PlanNotAvailable] = "This membership plan is not on sale right now.",
+        [DomainErrorCodes.Membership.PlanNotGiftable] = "This membership plan is not sold as a gift.",
+        [DomainErrorCodes.Membership.PurchaseIsGift] = "This purchase is a gift — the membership goes to another person.",
+        [DomainErrorCodes.Membership.PurchaseNotAGift] = "This purchase is not a gift.",
         [DomainErrorCodes.Membership.PurchaseAlreadyCompleted] = "This purchase is already completed.",
         [DomainErrorCodes.Membership.PurchaseCancelled] = "This purchase was cancelled.",
 

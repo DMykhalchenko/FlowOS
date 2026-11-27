@@ -50,7 +50,7 @@ public sealed class MembershipGrantOnSettlementOfCancelledPurchaseTests
         purchases.FindAsync(purchase.Id, _tenant, Arg.Any<CancellationToken>()).Returns(purchase);
         var logger = new CapturingLogger<MembershipOnPaymentCompletedHandler>();
         var handler = new MembershipOnPaymentCompletedHandler(
-            purchases, memberships, new StudioTime(new ConfigurationBuilder().Build()), logger);
+            purchases, memberships, Substitute.For<IMembershipGiftRepository>(), new StudioTime(new ConfigurationBuilder().Build()), logger);
 
         var message = OutboxMessage.For(
             _tenant,

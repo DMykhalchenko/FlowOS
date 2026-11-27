@@ -445,6 +445,9 @@ public static class DomainErrorFields
         [DomainErrorCodes.Membership.PlanGiftMonthsInvalid] = Names.GiftMonths,
         [DomainErrorCodes.Membership.PauseNotAllowed] = Names.General,
         [DomainErrorCodes.Membership.PlanNotAvailable] = Names.General,
+        [DomainErrorCodes.Membership.PlanNotGiftable] = Names.General,
+        [DomainErrorCodes.Membership.PurchaseIsGift] = Names.General,
+        [DomainErrorCodes.Membership.PurchaseNotAGift] = Names.General,
         [DomainErrorCodes.Membership.PurchaseAlreadyCompleted] = Names.General,
         [DomainErrorCodes.Membership.PurchaseCancelled] = Names.General,
 

@@ -14,9 +14,10 @@ public sealed class MembershipOnMonobankPaymentCompletedHandler : MembershipGran
     public MembershipOnMonobankPaymentCompletedHandler(
         IMembershipPurchaseRepository purchases,
         IMembershipRepository memberships,
+        IMembershipGiftRepository gifts,
         StudioTime studioTime,
         ILogger<MembershipOnMonobankPaymentCompletedHandler> logger)
-        : base(purchases, memberships, studioTime, logger)
+        : base(purchases, memberships, gifts, studioTime, logger)
     {
     }
 

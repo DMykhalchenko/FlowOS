@@ -1076,6 +1076,25 @@ public sealed class MembershipApplicationTests
         Assert.Null((await Update(new PlanGiftOfferEdit(null))).GiftValidMonths);
     }
 
+    // D52-X39 (#11551) — the same command opens a gift purchase when it carries the gift's words.
+    [Fact]
+    public async Task RequestMembershipPurchase_WithAGiftIntent_OpensAGiftPurchase()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var plan = await StoredPlanAsync(plans, Tenant);
+        plan.SetGiftOffer(6, Now);
+        var purchases = new FakeMembershipPurchaseRepository();
+        var buyer = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+
+        var dto = await new RequestMembershipPurchaseHandler(plans, purchases).HandleAsync(
+            new RequestMembershipPurchaseCommand(Tenant, Client, plan.Id, new MembershipGiftIntent(buyer, "Марія", "Вітаю")), CancellationToken.None);
+
+        var stored = await purchases.FindAsync(new MembershipPurchaseId(dto.Id), Tenant, CancellationToken.None);
+        Assert.True(stored!.IsGift);
+        Assert.Equal(buyer, stored.GiftBuyer);
+        Assert.Equal("Вітаю", stored.GiftWish);
+    }
+
     [Fact]
     public async Task UpdateMembershipPlan_UnknownPlan_NotFound()
     {
