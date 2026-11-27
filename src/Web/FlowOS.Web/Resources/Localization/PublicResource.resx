@@ -9224,4 +9224,136 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventStudent.BookingOpensOn" xml:space="preserve">
     <value>Booking opens {0}</value>
   </data>
+  <data name="Purchase.Gift.Tabs" xml:space="preserve">
+    <value>Who the membership is for</value>
+  </data>
+  <data name="Purchase.Gift.TabSelf" xml:space="preserve">
+    <value>For me</value>
+  </data>
+  <data name="Purchase.Gift.TabGift" xml:space="preserve">
+    <value>As a gift</value>
+  </data>
+  <data name="Purchase.Gift.Title" xml:space="preserve">
+    <value>{0} as a gift</value>
+  </data>
+  <data name="Purchase.Gift.AllClasses" xml:space="preserve">
+    <value>all classes</value>
+  </data>
+  <data name="Purchase.Gift.Recipient" xml:space="preserve">
+    <value>To · the name on the gift</value>
+  </data>
+  <data name="Purchase.Gift.RecipientPlaceholder" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Purchase.Gift.Wish" xml:space="preserve">
+    <value>A wish · optional</value>
+  </data>
+  <data name="Purchase.Gift.ValidUntil" xml:space="preserve">
+    <value>The gift is valid until {0}. The membership starts when {1} activates it.</value>
+  </data>
+  <data name="Purchase.Gift.RecipientFallback" xml:space="preserve">
+    <value>the recipient</value>
+  </data>
+  <data name="Purchase.Gift.RecipientRequired" xml:space="preserve">
+    <value>Say who the gift is for</value>
+  </data>
+  <data name="Purchase.Gift.WishTooLong" xml:space="preserve">
+    <value>Up to {0} characters · now {1}</value>
+  </data>
+  <data name="Purchase.Gift.ResumeTitle" xml:space="preserve">
+    <value>Payment not finished</value>
+  </data>
+  <data name="Purchase.Gift.ResumeBody" xml:space="preserve">
+    <value>{0}. Your details are kept — carry on from where you stopped.</value>
+  </data>
+  <data name="Purchase.Gift.MinutesAgo" xml:space="preserve">
+    <value>{0} min ago</value>
+  </data>
+  <data name="Purchase.Gift.HoursAgo" xml:space="preserve">
+    <value>{0} h ago</value>
+  </data>
+  <data name="Purchase.Gift.Continue" xml:space="preserve">
+    <value>Continue paying {0}</value>
+  </data>
+  <data name="Purchase.Gift.ClosedTitle" xml:space="preserve">
+    <value>Booking is closed now</value>
+  </data>
+  <data name="Purchase.Gift.ClosedBody" xml:space="preserve">
+    <value>— {0} is not taking new memberships. You can buy the gift when booking opens.</value>
+  </data>
+  <data name="Purchase.Gift.RestoredTitle" xml:space="preserve">
+    <value>You are signed in</value>
+  </data>
+  <data name="Purchase.Gift.RestoredBody" xml:space="preserve">
+    <value>— the name and the wish are kept</value>
+  </data>
+  <data name="Purchase.Gift.PayingEyebrow" xml:space="preserve">
+    <value>Payment · {0}</value>
+  </data>
+  <data name="Purchase.Gift.PayingTitle" xml:space="preserve">
+    <value>Payment is processing</value>
+  </data>
+  <data name="Purchase.Gift.PayingBody" xml:space="preserve">
+    <value>It usually takes under a minute. You can close the page: when the bank confirms the payment, the gift appears in “My payments” and you get a notification.</value>
+  </data>
+  <data name="Purchase.Gift.ToPayments" xml:space="preserve">
+    <value>To “My payments”</value>
+  </data>
+  <data name="Purchase.Gift.CancelledEyebrow" xml:space="preserve">
+    <value>The payment did not go through</value>
+  </data>
+  <data name="Purchase.Gift.CancelledTitle" xml:space="preserve">
+    <value>Payment cancelled</value>
+  </data>
+  <data name="Purchase.Gift.CancelledBody" xml:space="preserve">
+    <value>No money was taken and no gift was created. The name and the wish are kept — you can try again.</value>
+  </data>
+  <data name="Purchase.Gift.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Purchase.Gift.CardEyebrow" xml:space="preserve">
+    <value>Gift · {0}</value>
+  </data>
+  <data name="Purchase.Gift.CardFor" xml:space="preserve">
+    <value>To: {0} · valid until {1}</value>
+  </data>
+  <data name="Purchase.Gift.BoughtEyebrow" xml:space="preserve">
+    <value>Paid · {0}</value>
+  </data>
+  <data name="Purchase.Gift.BoughtTitle" xml:space="preserve">
+    <value>The gift is ready</value>
+  </data>
+  <data name="Purchase.Gift.BoughtBody" xml:space="preserve">
+    <value>Send the link — with it {0} activates the membership in their own FlowOS.</value>
+  </data>
+  <data name="Purchase.Gift.LinkLabel" xml:space="preserve">
+    <value>Link to the gift</value>
+  </data>
+  <data name="Purchase.Gift.Copy" xml:space="preserve">
+    <value>Copy the link</value>
+  </data>
+  <data name="Purchase.Gift.Copied" xml:space="preserve">
+    <value>Link copied</value>
+  </data>
+  <data name="Purchase.Gift.QrCaption" xml:space="preserve">
+    <value>QR — show it on your phone or print it</value>
+  </data>
+  <data name="Purchase.Gift.QrAria" xml:space="preserve">
+    <value>QR code of the gift</value>
+  </data>
+  <data name="Purchase.Gift.BoughtNote" xml:space="preserve">
+    <value>Not activated by {0} — the money can be returned under the space’s rules. The gift is in “My payments”.</value>
+  </data>
+  <data name="Purchase.Gift.Share" xml:space="preserve">
+    <value>Share the link</value>
+  </data>
+  <data name="Purchase.Gift.ReceiptDescription" xml:space="preserve">
+    <value>Prepayment for services: membership {0} (gift)</value>
+  </data>
+  <data name="Purchase.Gift.Error.NotGiftable" xml:space="preserve">
+    <value>This membership is not sold as a gift now.</value>
+  </data>
+  <data name="Purchase.Gift.Validity" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
 </root>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
@@ -19,6 +20,9 @@ public sealed class MembershipGiftRepository : IMembershipGiftRepository
 
     public Task<MembershipGift?> FindByCodeAsync(GiftCode code, CancellationToken cancellationToken)
         => _db.MembershipGifts.FirstOrDefaultAsync(g => g.Code == code, cancellationToken);
+
+    public Task<MembershipGift?> FindByPurchaseAsync(TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken)
+        => _db.MembershipGifts.FirstOrDefaultAsync(g => g.TenantId == tenantId && g.PurchaseId == purchaseId, cancellationToken);
 
     public async Task<IReadOnlyList<MembershipGift>> GetIssuedPastDateAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
         => await _db.MembershipGifts

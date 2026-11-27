@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 
@@ -11,6 +12,9 @@ public interface IMembershipGiftRepository
 
     /// <summary>The gift a code opens, in ANY space (D52-X39a: the code is global and is the whole credential). Everything read after it is scoped by the gift's own tenant.</summary>
     Task<MembershipGift?> FindByCodeAsync(GiftCode code, CancellationToken cancellationToken);
+
+    /// <summary>The gift one purchase of this space paid for, or null while the money has not landed.</summary>
+    Task<MembershipGift?> FindByPurchaseAsync(TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken);
 
     /// <summary>Gifts of EVERY space still stored as Issued whose date has passed at <paramref name="now"/>, the longest overdue first — the expiry sweep's read.</summary>
     Task<IReadOnlyList<MembershipGift>> GetIssuedPastDateAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken);

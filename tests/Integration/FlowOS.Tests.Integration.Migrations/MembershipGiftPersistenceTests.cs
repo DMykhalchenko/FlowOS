@@ -163,6 +163,8 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
 
         public Task<bool> TrySaveConcurrentlyAsync(MembershipGift gift, CancellationToken cancellationToken) => inner.TrySaveConcurrentlyAsync(gift, cancellationToken);
 
+        public Task<MembershipGift?> FindByPurchaseAsync(TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken) => inner.FindByPurchaseAsync(tenantId, purchaseId, cancellationToken);
+
         public async Task<MembershipGift?> FindByCodeAsync(GiftCode code, CancellationToken cancellationToken)
         {
             var gift = await inner.FindByCodeAsync(code, cancellationToken);

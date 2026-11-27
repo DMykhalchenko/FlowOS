@@ -261,6 +261,14 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
     // Answers "no such plan for this studio" — the state that renders the least markup.
     private sealed class NoPlanPurchaseClient : FlowOS.Web.Memberships.IMembershipPurchaseClient
     {
+        public Task<FlowOS.Modules.Memberships.Application.Queries.MembershipPurchaseDto> RequestGiftPurchaseAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid clientId, Guid planId, FlowOS.Modules.Memberships.Application.Commands.MembershipGiftIntent gift, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Memberships.Application.Queries.BuyerGiftPurchase?> GetBuyerGiftPurchaseAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, Guid purchaseId, Guid planId, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId buyer, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<FlowOS.Web.Memberships.StorefrontPurchaseContext?> GetPurchaseContextAsync(
             string tenantSlug, Guid planId, CancellationToken cancellationToken)
             => Task.FromResult<FlowOS.Web.Memberships.StorefrontPurchaseContext?>(

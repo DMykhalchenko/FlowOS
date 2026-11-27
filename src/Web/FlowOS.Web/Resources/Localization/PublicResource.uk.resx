@@ -9227,4 +9227,136 @@
   <data name="EventStudent.BookingOpensOn" xml:space="preserve">
     <value>Запис відкриється {0}</value>
   </data>
+  <data name="Purchase.Gift.Tabs" xml:space="preserve">
+    <value>Для кого абонемент</value>
+  </data>
+  <data name="Purchase.Gift.TabSelf" xml:space="preserve">
+    <value>Собі</value>
+  </data>
+  <data name="Purchase.Gift.TabGift" xml:space="preserve">
+    <value>У подарунок</value>
+  </data>
+  <data name="Purchase.Gift.Title" xml:space="preserve">
+    <value>{0} у подарунок</value>
+  </data>
+  <data name="Purchase.Gift.AllClasses" xml:space="preserve">
+    <value>усі заняття</value>
+  </data>
+  <data name="Purchase.Gift.Recipient" xml:space="preserve">
+    <value>Кому · імʼя на подарунку</value>
+  </data>
+  <data name="Purchase.Gift.RecipientPlaceholder" xml:space="preserve">
+    <value>Імʼя</value>
+  </data>
+  <data name="Purchase.Gift.Wish" xml:space="preserve">
+    <value>Побажання · необовʼязково</value>
+  </data>
+  <data name="Purchase.Gift.ValidUntil" xml:space="preserve">
+    <value>Подарунок дійсний до {0}. Строк абонемента почнеться, коли {1} його активує.</value>
+  </data>
+  <data name="Purchase.Gift.RecipientFallback" xml:space="preserve">
+    <value>одержувач</value>
+  </data>
+  <data name="Purchase.Gift.RecipientRequired" xml:space="preserve">
+    <value>Вкажіть, кому подарунок</value>
+  </data>
+  <data name="Purchase.Gift.WishTooLong" xml:space="preserve">
+    <value>До {0} символів · зараз {1}</value>
+  </data>
+  <data name="Purchase.Gift.ResumeTitle" xml:space="preserve">
+    <value>Оплату не завершено</value>
+  </data>
+  <data name="Purchase.Gift.ResumeBody" xml:space="preserve">
+    <value>{0}. Дані збережено — продовжіть з того ж місця.</value>
+  </data>
+  <data name="Purchase.Gift.MinutesAgo" xml:space="preserve">
+    <value>{0} хв тому</value>
+  </data>
+  <data name="Purchase.Gift.HoursAgo" xml:space="preserve">
+    <value>{0} год тому</value>
+  </data>
+  <data name="Purchase.Gift.Continue" xml:space="preserve">
+    <value>Продовжити оплату {0}</value>
+  </data>
+  <data name="Purchase.Gift.ClosedTitle" xml:space="preserve">
+    <value>Запис зараз закрито</value>
+  </data>
+  <data name="Purchase.Gift.ClosedBody" xml:space="preserve">
+    <value>— {0} не приймає нових абонементів. Подарунок можна буде купити, коли запис відкриють.</value>
+  </data>
+  <data name="Purchase.Gift.RestoredTitle" xml:space="preserve">
+    <value>Ви увійшли</value>
+  </data>
+  <data name="Purchase.Gift.RestoredBody" xml:space="preserve">
+    <value>— імʼя й побажання збережено</value>
+  </data>
+  <data name="Purchase.Gift.PayingEyebrow" xml:space="preserve">
+    <value>Оплата · {0}</value>
+  </data>
+  <data name="Purchase.Gift.PayingTitle" xml:space="preserve">
+    <value>Оплата обробляється</value>
+  </data>
+  <data name="Purchase.Gift.PayingBody" xml:space="preserve">
+    <value>Зазвичай це до хвилини. Сторінку можна закрити: коли банк підтвердить оплату, подарунок зʼявиться в «Мої оплати» і прийде сповіщення.</value>
+  </data>
+  <data name="Purchase.Gift.ToPayments" xml:space="preserve">
+    <value>До «Мої оплати»</value>
+  </data>
+  <data name="Purchase.Gift.CancelledEyebrow" xml:space="preserve">
+    <value>Оплата не пройшла</value>
+  </data>
+  <data name="Purchase.Gift.CancelledTitle" xml:space="preserve">
+    <value>Оплату скасовано</value>
+  </data>
+  <data name="Purchase.Gift.CancelledBody" xml:space="preserve">
+    <value>Гроші не списано, подарунок не створено. Імʼя й побажання збережено — можна спробувати ще раз.</value>
+  </data>
+  <data name="Purchase.Gift.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="Purchase.Gift.CardEyebrow" xml:space="preserve">
+    <value>Подарунок · {0}</value>
+  </data>
+  <data name="Purchase.Gift.CardFor" xml:space="preserve">
+    <value>Кому: {0} · дійсний до {1}</value>
+  </data>
+  <data name="Purchase.Gift.BoughtEyebrow" xml:space="preserve">
+    <value>Оплачено · {0}</value>
+  </data>
+  <data name="Purchase.Gift.BoughtTitle" xml:space="preserve">
+    <value>Подарунок готовий</value>
+  </data>
+  <data name="Purchase.Gift.BoughtBody" xml:space="preserve">
+    <value>Надішліть посилання — за ним {0} активує абонемент у своєму FlowOS.</value>
+  </data>
+  <data name="Purchase.Gift.LinkLabel" xml:space="preserve">
+    <value>Посилання на подарунок</value>
+  </data>
+  <data name="Purchase.Gift.Copy" xml:space="preserve">
+    <value>Скопіювати посилання</value>
+  </data>
+  <data name="Purchase.Gift.Copied" xml:space="preserve">
+    <value>Посилання скопійовано</value>
+  </data>
+  <data name="Purchase.Gift.QrCaption" xml:space="preserve">
+    <value>QR — показати з телефону або роздрукувати</value>
+  </data>
+  <data name="Purchase.Gift.QrAria" xml:space="preserve">
+    <value>QR-код подарунка</value>
+  </data>
+  <data name="Purchase.Gift.BoughtNote" xml:space="preserve">
+    <value>Не активований до {0} — можна повернути гроші за правилами простору. Подарунок є в «Мої оплати».</value>
+  </data>
+  <data name="Purchase.Gift.Share" xml:space="preserve">
+    <value>Поділитися посиланням</value>
+  </data>
+  <data name="Purchase.Gift.ReceiptDescription" xml:space="preserve">
+    <value>Передплата за послуги: абонемент {0} (подарунок)</value>
+  </data>
+  <data name="Purchase.Gift.Error.NotGiftable" xml:space="preserve">
+    <value>Цей абонемент зараз не продається в подарунок.</value>
+  </data>
+  <data name="Purchase.Gift.Validity" xml:space="preserve">
+    <value>{0} днів</value>
+  </data>
 </root>

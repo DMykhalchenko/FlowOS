@@ -133,10 +133,13 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
         return gift;
     }
 
+    /// <summary>The date a gift issued on <paramref name="issuedDay"/> works to, inclusive — what the offer tells the buyer before they pay.</summary>
+    public static DateOnly LastDay(DateOnly issuedDay, int validMonths) => issuedDay.AddMonths(validMonths);
+
     // D52-X39d: the offer says «дійсний до дати X, після неї договір припиняється», so the date X — the issue's day in the seller's calendar plus the months — is a day the gift still works, to its last second.
     private static DateTimeOffset LastMoment(DateTimeOffset issuedAt, int validMonths, TimeZoneInfo sellerZone)
     {
-        var lastDay = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(issuedAt, sellerZone).DateTime).AddMonths(validMonths);
+        var lastDay = LastDay(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(issuedAt, sellerZone).DateTime), validMonths);
         var nextMidnight = lastDay.AddDays(1).ToDateTime(TimeOnly.MinValue);
         return new DateTimeOffset(nextMidnight, sellerZone.GetUtcOffset(nextMidnight)).ToUniversalTime().AddSeconds(-1);
     }
