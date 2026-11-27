@@ -63,7 +63,7 @@ public sealed class RecordCompHandler
         var payment = Payment.Create(
             command.TenantId,
             order.Id,
-            command.ClientId,
+            order.PayerFor(command.ClientId),
             command.OrderId,
             order.AmountDueKopecks,
             command.Description,
