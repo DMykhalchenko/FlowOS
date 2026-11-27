@@ -113,6 +113,8 @@ public static class NotificationTaxonomy
         // D49-D7a / #9546 — a platform operator took the teacher's OWN discipline off /p; the in-app notice carries the reason.
         // Operational/Normal: a notice to one person about their own page, with no legal deadline.
         ["practitioner.own_discipline_taken_down"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // D52-X39e (#11551) — the buyer of a gift is told it was activated: a quiet fact («Інфо»), in the app only, so Operational at Normal urgency.
+        ["memberships.gift_activated"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #5953 — a studio has offered you a hall. The mirror of collaboration.invited directly above and
         // classified the same way: addressed to you and asking for an answer, but a person may reasonably

@@ -77,6 +77,7 @@
                         @Row(Localizer["Gift.Redeem.Done.Membership"], gift.IsUnlimited ? PlanTitle(gift) : Localizer["Gift.Redeem.Done.NoneUsed", PlanTitle(gift)])
                         @Row(Localizer["Gift.Redeem.Done.Term"], Term(gift))
                     </div>
+                    <p class="gr-note">@GiftFrom(gift)</p>
                     <div class="gr-foot">@ChooseClassKey(gift)</div>
                     break;
                 case GiftView.Mine:
@@ -210,6 +211,11 @@
 
     // D52-X39f — a student has no screen of their memberships, so the way on from an activated gift is the space's classes, where the membership is drawn from by itself.
     private RenderFragment ChooseClassKey(GiftDetails gift) => @<a class="gr-key" href="/s/@gift.StudioSlug/classes">@Localizer["Gift.Redeem.ChooseClass"]</a>;
+
+    // The buyer is told of this activation (MembershipGiftActivatedNotificationHandler); a buyer with no name fit to show is not named here either (D52-X39e).
+    private string GiftFrom(GiftDetails gift) => gift.GiverName is { } giver
+        ? Localizer["Gift.Redeem.Done.GiftFrom", giver]
+        : Localizer["Gift.Redeem.Done.GiftFromUnnamed"];
 
     // An unlimited plan is named, and a name has no number or gender to agree with: its own sentence (board GiftRedeemDone, header note).
     private string DoneLead(GiftDetails gift) => gift.IsUnlimited || gift.VisitCount <= 0

@@ -4910,6 +4910,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Type.OwnDisciplineTakenDown.Templated" xml:space="preserve">
     <value>«{Discipline}» was taken down from your page: {Reason}</value>
   </data>
+  <data name="Notifications.Type.GiftActivated" xml:space="preserve">
+    <value>Gift activated</value>
+  </data>
+  <data name="Notifications.Type.GiftActivated.Templated" xml:space="preserve">
+    <value>Gift activated · For: {Name} · {Plan} · {Space}</value>
+  </data>
   <data name="Menu.D.Demand" xml:space="preserve">
     <value>Demand</value>
   </data>
@@ -5733,7 +5739,7 @@ Submitted: {SubmittedAt}</value>
     <value>Payment</value>
   </data>
   <data name="Notifications.Push.Row.learn.payment.Detail" xml:space="preserve">
-    <value>reminder and unfinished payment</value>
+    <value>reminders, unfinished payment, gifts</value>
   </data>
   <data name="Notifications.Push.Row.lead.reminder" xml:space="preserve">
     <value>Class start reminder</value>
