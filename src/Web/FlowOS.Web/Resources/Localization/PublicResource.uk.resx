@@ -1909,6 +1909,15 @@
   <data name="Feed.MembershipsGiftWaiting" xml:space="preserve">
     <value>не активовано</value>
   </data>
+  <data name="Feed.MembershipsGiftsReturned" xml:space="preserve">
+    <value>Подарунки · повернені</value>
+  </data>
+  <data name="Feed.MembershipsGiftReturned" xml:space="preserve">
+    <value>повернено</value>
+  </data>
+  <data name="Feed.MembershipsGiftPaidReturned" xml:space="preserve">
+    <value>{0} · оплачено {1} · повернено {2}</value>
+  </data>
   <data name="Feed.MembershipsPaused" xml:space="preserve">
     <value>На паузі</value>
   </data>

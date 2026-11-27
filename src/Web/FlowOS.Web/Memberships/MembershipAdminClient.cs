@@ -42,10 +42,16 @@ public sealed record TenantMembershipView(
 /// <summary>A gift of this space nobody has activated (D52-X39, #11551), with the buyer named from the space's own client record. No code: it opens the gift.</summary>
 public sealed record TenantGiftView(Guid GiftId, string RecipientName, string? BuyerName, string PlanName, int VisitCount, bool IsUnlimited, DateTimeOffset ValidUntil);
 
+/// <summary>A gift of this space whose money went back to the buyer (D52-X39d, #11551): the day it was paid and the day it was returned. No code, as above.</summary>
+public sealed record TenantReturnedGiftView(Guid GiftId, string RecipientName, string? BuyerName, string PlanName, int VisitCount, bool IsUnlimited, DateTimeOffset PaidAt, DateTimeOffset ReturnedAt);
+
 public interface IMembershipAdminClient
 {
     // «Подарунки · не активовані» of the «Абонементи» cell, the one that ends soonest first.
     Task<IReadOnlyList<TenantGiftView>> GetUnactivatedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken);
+
+    // «Подарунки · повернені» at the foot of the same cell: the last 90 days, the one returned last first.
+    Task<IReadOnlyList<TenantReturnedGiftView>> GetReturnedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken);
 
     Task<PagedResult<MembershipDto>> GetClientMembershipsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken);
     Task<MembershipEditDto?> GetMembershipForEditAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken);
@@ -189,15 +195,39 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
 
         if (gifts.Count == 0) return [];
 
-        var buyers = await scope.ServiceProvider
-            .GetRequiredService<GetClientsByIdsQueryHandler>()
-            .HandleAsync(new GetClientsByIdsQuery(tenantId, [.. gifts.Select(g => g.BuyerClientId).Distinct()]), cancellationToken)
-            .ConfigureAwait(false);
-        var namesById = buyers.ToDictionary(b => b.Id, b => $"{b.FirstName} {b.LastName}".Trim());
+        var namesById = await ReadBuyerNamesAsync(scope.ServiceProvider, tenantId, gifts.Select(g => g.BuyerClientId), cancellationToken).ConfigureAwait(false);
 
         return gifts
             .Select(g => new TenantGiftView(g.GiftId, g.RecipientName, namesById.GetValueOrDefault(g.BuyerClientId), g.PlanName, g.VisitCount, g.IsUnlimited, g.ValidUntil))
             .ToList();
+    }
+
+    public async Task<IReadOnlyList<TenantReturnedGiftView>> GetReturnedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        var gifts = await scope.ServiceProvider
+            .GetRequiredService<GetReturnedGiftsQueryHandler>()
+            .HandleAsync(new GetReturnedGiftsQuery(tenantId), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (gifts.Count == 0) return [];
+
+        var namesById = await ReadBuyerNamesAsync(scope.ServiceProvider, tenantId, gifts.Select(g => g.BuyerClientId), cancellationToken).ConfigureAwait(false);
+
+        return gifts
+            .Select(g => new TenantReturnedGiftView(g.GiftId, g.RecipientName, namesById.GetValueOrDefault(g.BuyerClientId), g.PlanName, g.VisitCount, g.IsUnlimited, g.PaidAt, g.ReturnedAt))
+            .ToList();
+    }
+
+    // The buyer of a gift is named from the space's own client record.
+    private static async Task<IReadOnlyDictionary<Guid, string>> ReadBuyerNamesAsync(IServiceProvider services, TenantId tenantId, IEnumerable<Guid> clientIds, CancellationToken cancellationToken)
+    {
+        var buyers = await services
+            .GetRequiredService<GetClientsByIdsQueryHandler>()
+            .HandleAsync(new GetClientsByIdsQuery(tenantId, [.. clientIds.Distinct()]), cancellationToken)
+            .ConfigureAwait(false);
+        return buyers.ToDictionary(b => b.Id, b => $"{b.FirstName} {b.LastName}".Trim());
     }
 
     public Task<IReadOnlyList<MembershipPlanDto>> GetPlansAsync(TenantId tenantId, bool activeOnly, CancellationToken cancellationToken)

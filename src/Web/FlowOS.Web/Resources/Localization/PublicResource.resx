@@ -1906,6 +1906,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.MembershipsGiftWaiting" xml:space="preserve">
     <value>not activated</value>
   </data>
+  <data name="Feed.MembershipsGiftsReturned" xml:space="preserve">
+    <value>Gifts · returned</value>
+  </data>
+  <data name="Feed.MembershipsGiftReturned" xml:space="preserve">
+    <value>returned</value>
+  </data>
+  <data name="Feed.MembershipsGiftPaidReturned" xml:space="preserve">
+    <value>{0} · paid {1} · returned {2}</value>
+  </data>
   <data name="Feed.MembershipsPaused" xml:space="preserve">
     <value>Paused</value>
   </data>

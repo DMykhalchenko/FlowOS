@@ -25,6 +25,9 @@ public interface IMembershipGiftRepository
     /// <summary>The gifts of this space still waiting to be activated at <paramref name="now"/> — stored Issued and not past their date —, the one that ends soonest first.</summary>
     Task<IReadOnlyList<MembershipGift>> GetUnactivatedAsync(TenantId tenantId, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>The gifts of this space whose money went back at <paramref name="since"/> or later — stored Refunded —, the one returned last first.</summary>
+    Task<IReadOnlyList<MembershipGift>> GetReturnedSinceAsync(TenantId tenantId, DateTimeOffset since, CancellationToken cancellationToken);
+
     /// <summary>Gifts of EVERY space still stored as Issued whose date has passed at <paramref name="now"/>, the longest overdue first — the expiry sweep's read.</summary>
     Task<IReadOnlyList<MembershipGift>> GetIssuedPastDateAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
 
