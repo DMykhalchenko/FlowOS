@@ -40,16 +40,28 @@ public sealed class PhoneKeyedAccountBookingTests
         Assert.Equal(Phone, command.Phone);
     }
 
-    // Control: an account WITH an email keeps the #5017 rule — only a confirmed phone reaches the CRM.
+    // Control: an account WITH a confirmed email keeps the #5017 rule — only a confirmed phone reaches the CRM.
     [Fact]
-    public async Task Lookup_AccountWithAnEmail_GivesTheEmail_AndNoUnconfirmedPhone()
+    public async Task Lookup_AccountWithAConfirmedEmail_GivesTheEmail_AndNoUnconfirmedPhone()
     {
         var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create(Phone), "olena@example.com");
+        user.EmailConfirmed = true;
 
         var command = await NewLookup(user).ForAsync(Tenant, Actor, ClientOrigin.Booking, CancellationToken.None);
 
         Assert.Equal("olena@example.com", command.Email);
         Assert.Null(command.Phone);
+    }
+
+    // #11606 — the same account, the address not yet confirmed: it names no one, so it must not find a space's record.
+    [Fact]
+    public async Task Lookup_AccountWithAnUnconfirmedEmail_GivesNoEmail()
+    {
+        var user = FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create(Phone), "olena@example.com");
+
+        var command = await NewLookup(user).ForAsync(Tenant, Actor, ClientOrigin.Booking, CancellationToken.None);
+
+        Assert.Null(command.Email);
     }
 
     [Fact]

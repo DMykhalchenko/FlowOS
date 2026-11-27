@@ -17,7 +17,8 @@ namespace FlowOS.Web.Booking;
 /// email) that handed the phone number to the CRM as an email, which refused it — every booking by such a
 /// person failed, on prod, as an unhandled circuit exception.
 ///
-/// <para>Email is the account's own, or null. Phone is the confirmed one (#5017, via
+/// <para>Email is the account's own CONFIRMED one, or null (#11606): the CRM links the space's record with that address to the account, so an
+/// address typed into a new account and never confirmed must not bind it to someone else's record — the rule DEC-133 already applies to an unconfirmed phone. Phone is the confirmed one (#5017, via
 /// <see cref="LinkedClientIdentityResolver"/>); when there is no email at all it falls back to the account's
 /// phone key, because that is then the only way the studio can reach the person — the account was opened
 /// with it.</para>
@@ -46,7 +47,7 @@ public sealed class LinkedClientCommandLookup : ILinkedClientCommandLookup
             sp.GetRequiredService<IStudentClient>(), sp.GetRequiredService<IPractitionerClient>(),
             user, actorId, cancellationToken).ConfigureAwait(false);
 
-        var email = string.IsNullOrWhiteSpace(user?.Email) ? null : user.Email;
+        var email = user is { EmailConfirmed: true } && !string.IsNullOrWhiteSpace(user.Email) ? user.Email : null;
         if (email is null)
             phone ??= user?.PhoneNumber;
 
