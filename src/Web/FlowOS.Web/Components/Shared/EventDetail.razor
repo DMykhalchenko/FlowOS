@@ -3417,7 +3417,7 @@ else if (payOptions.Length == 1)
                 // a class that has already begun, so a move on a started class would offer what the aggregate
                 // refuses — keys = the guards). #8251 (EventStudentUnpaid): it is no longer a dock key but a row of
                 // the body (CanRescheduleBooking), so the dock is Join · Сплатити · Скасувати запис — three at most.
-                var offerPay = _paymentState is { OwesPayment: true } && _model.StartUtc > CancelClockUtc;
+                var offerPay = _paymentState is { OwesPayment: true } && _model.StartUtc > DateTimeOffset.UtcNow;
                 var cancelPrecedesPay = offerPay && BookedFactsShown;
                 // #10175 (D52-E11, owner 12.11) — «Перенести» is a round neutral key of the dock (⇄), between the cancel and the main key; gone when the move is not available (a class that began).
                 // A host booked on a class of her own space has the dock of EventOwnerBooked (three keys, the board draws no fourth): for her the move stays a row of the body.
@@ -3671,7 +3671,7 @@ else if (payOptions.Length == 1)
         && (_model.TenantId is null ? _ownsVenuelessSlot : _canEdit)
         && _model.Status != "Cancelled"
         && !IsDraftClass
-        && _model.StartUtc > CancelClockUtc;
+        && _model.StartUtc > DateTimeOffset.UtcNow;
 
     // #8251 (EventOwnerDraft) — a draft is a class that is not published: only its owner sees it, nobody can book it and there is nobody to write to.
     private bool IsDraftClass => _model is { Status: "Draft" };
@@ -3725,11 +3725,11 @@ else if (payOptions.Length == 1)
     }
 
     // #6125 — a pre-class add-participant door, the ownership + not-yet-begun gates the dock key had; OpenAddParticipantFromDock re-checks both.
-    private bool CanAddParticipant => _model is { TenantId: not null } && _canEdit && !IsDraftClass && _model.Status != "Cancelled" && _model.StartUtc > CancelClockUtc;
+    private bool CanAddParticipant => _model is { TenantId: not null } && _canEdit && !IsDraftClass && _model.Status != "Cancelled" && _model.StartUtc > DateTimeOffset.UtcNow;
 
     // #2847 / #8251 — the move row of a booked student: a FUTURE booking only, and only while no step owns the body.
     private bool CanRescheduleBooking =>
-        _model is { TenantId: not null } && _myBookingId is not null && _step == Step.None && _model.StartUtc > CancelClockUtc;
+        _model is { TenantId: not null } && _myBookingId is not null && _step == Step.None && _model.StartUtc > DateTimeOffset.UtcNow;
 
     private string _hostCancelReason = string.Empty;
 
