@@ -189,6 +189,7 @@ public abstract class FlowOSTestContext : BunitContext
 
         // #7317 — a page behind a release flag reads the gate; the default in every test is the production default: OFF. A test of the dark path registers its own after this.
         Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OffReleaseFlagGate());
+        Services.TryAddScoped<FlowOS.Web.Drafts.IDraftStore, FlowOS.Web.Drafts.DraftStore>();
         // #10379 — the premises wizard reads the outage queues of the typed city's region: by default no city resolves and no schedule is held, so the row is never drawn.
         Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>(new NoCities());
         // #10476 — the catalogue pages and the space's line look for the guide of a district: by default there is none.

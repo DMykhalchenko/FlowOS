@@ -12,6 +12,16 @@
 @using FlowOS.Web.Profile
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Errors
+@using System.Globalization
+@using System.Text.Json
+@using FlowOS.BuildingBlocks.Application.Releases
+@using FlowOS.Modules.Memberships.Application.Commands
+@using FlowOS.Web.Drafts
+@using Microsoft.AspNetCore.Components.Forms
+@implements IDisposable
+@inject IReleaseFlagGate ReleaseGate
+@inject IDraftStore Drafts
+@inject TimeProvider Clock
 @inject IMembershipPurchaseClient Purchases
 @inject IErrorPageIdentityClient Identity
 @inject NavigationManager Nav
@@ -26,7 +36,7 @@
    already carried by the front door's Абонементи region) and RobotsTxtEndpoints disallows /s/*/buy/.
    Emitting structured data for a plan here would be publishing the very thing that table declines. *@
 
-<div class="mp-shell">
+<div class="mp-shell @(IsGiftView ? "mp-shell--gift" : "")">
     @* The board's own top row (BuyPlan, D52-S8a — owner 11.11, #10084): «‹ Назад» on the left, the wordmark on the right,
        no public header, no breadcrumb, no footer — ReadingLayout draws none of them. «‹» is always here (the step is
        reached from the space page or from a plan link), so D52-S8's show-only-when-there-is-somewhere-to-go does not
@@ -59,27 +69,94 @@
         else if (_state == PurchaseState.GateClosed && _plan is not null)
         {
             @OfferCard(_plan)
+            @if (Giftable)
+            {
+                @GiftTabs()
+            }
             <p class="mp-refusal">@Localizer["Purchase.GateClosed", GateOpensDisplay]</p>
         }
-        else if (_state == PurchaseState.PayRedirect && _checkout is not null && _plan is not null)
+        else if (_state == PurchaseState.PayRedirect && !_asGift && _checkout is not null && _plan is not null)
         {
             @PlanHeader(_plan)
-            @* Scriptless affordance to the provider's hosted checkout — CSP stays at script-src 'self' and
-               no third-party origin is admitted (#2950/#2951's mechanism, not a second one). On a resumed
-               attempt this posts/links the SAME order reference, never a fresh one. Which provider is
-               decided server-side (#5047 — never assumed to be LiqPay). *@
-            @if (_checkout.Provider == FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)
+            @CheckoutKey(_checkout, Localizer["Purchase.PayNow", PlanPriceDisplay])
+        }
+        else if (_state == PurchaseState.GiftPaying && _giftView is { Purchase: { Gift: { } paying } pending })
+        {
+            @GiftStateHead(Localizer["Purchase.Gift.PayingEyebrow", Money(pending.PriceKopecks)], Localizer["Purchase.Gift.PayingTitle"])
+            <p class="mp-lead" data-testid="gift-paying">@Localizer["Purchase.Gift.PayingBody"]</p>
+            <GiftCard Studio="@(_context?.StudioName ?? string.Empty)" Title="@GiftTitle(pending)" Recipient="@paying.RecipientName" Wish="@paying.Wish"
+                      ValidUntil="@ProspectiveValidUntil(pending.RequestedAt, paying.ValidMonths)" Quiet="true" />
+            <div class="mp-foot">
+                <a class="mp-buy mp-buy-quiet" href="/me/payments">@Localizer["Purchase.Gift.ToPayments"]</a>
+            </div>
+        }
+        else if (_state == PurchaseState.GiftCancelled && _giftView is { Purchase: { Gift: { } dropped } cancelled })
+        {
+            @GiftStateHead(Localizer["Purchase.Gift.CancelledEyebrow"], Localizer["Purchase.Gift.CancelledTitle"])
+            <p class="mp-lead" data-testid="gift-cancelled">@Localizer["Purchase.Gift.CancelledBody"]</p>
+            <GiftCard Studio="@(_context?.StudioName ?? string.Empty)" Title="@GiftTitle(cancelled)" Recipient="@dropped.RecipientName" Wish="@dropped.Wish"
+                      ValidUntil="@ProspectiveValidUntil(cancelled.RequestedAt, dropped.ValidMonths)" Quiet="true" />
+            @ErrorBox()
+            @if (Giftable)
             {
-                <a class="mp-buy mp-buy-link" href="@_checkout.MonobankRedirectUrl">@Localizer["Purchase.PayNow", PlanPriceDisplay]</a>
+                <div class="mp-foot">
+                    <button class="mp-buy" disabled="@(_isSubmitting || _context is { IsBookingOpen: false })" @onclick="RetryGiftAsync">
+                        @(_isSubmitting ? Localizer["Purchase.Submitting"] : Localizer["Purchase.Gift.Retry"])
+                    </button>
+                </div>
             }
-            else
+        }
+        else if (_state == PurchaseState.GiftBought && _giftView is { Purchase: { Gift: { } given } bought, Gift: { } gift })
+        {
+            @GiftStateHead(Localizer["Purchase.Gift.BoughtEyebrow", Money(bought.PriceKopecks)], Localizer["Purchase.Gift.BoughtTitle"])
+            <p class="mp-lead" data-testid="gift-bought">@Localizer["Purchase.Gift.BoughtBody", given.RecipientName]</p>
+            <GiftCard Studio="@(_context?.StudioName ?? string.Empty)" Title="@GiftTitle(bought)" Recipient="@given.RecipientName" Wish="@given.Wish" ValidUntil="@Date(gift.ValidUntil)" />
+            <GiftLinkPanel @ref="_giftLink" Link="@GiftLink(gift.Code)" ShareTitle="@Localizer["Purchase.Gift.CardEyebrow", _context?.StudioName ?? string.Empty].Value" />
+            <p class="mp-lead">@Localizer["Purchase.Gift.BoughtNote", Date(gift.ValidUntil)]</p>
+            <div class="mp-foot">
+                <button type="button" class="mp-buy" @onclick="ShareGiftAsync">@Localizer["Purchase.Gift.Share"]</button>
+            </div>
+        }
+        else if (_asGift && _plan is not null && _state is PurchaseState.Ready or PurchaseState.PayRedirect)
+        {
+            @GiftHeader(_resume is { } open ? open.Purchase : null, _plan)
+            @if (_context is { IsBookingOpen: false })
             {
-                <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
-                    <input type="hidden" name="data" value="@_checkout.LiqPayData" />
-                    <input type="hidden" name="signature" value="@_checkout.LiqPaySignature" />
-                    <button type="submit" class="mp-buy">@Localizer["Purchase.PayNow", PlanPriceDisplay]</button>
-                </form>
+                <div class="mp-banner" data-testid="gift-closed"><b>@Localizer["Purchase.Gift.ClosedTitle"]</b> @Localizer["Purchase.Gift.ClosedBody", _context.StudioName]</div>
             }
+            else if (_resume is { } unfinished && _state == PurchaseState.Ready)
+            {
+                <div class="mp-banner is-warn" data-testid="gift-resume"><b>@Localizer["Purchase.Gift.ResumeTitle"]</b> · @Localizer["Purchase.Gift.ResumeBody", Ago(unfinished.Purchase.RequestedAt)]</div>
+            }
+            @GiftTabs()
+            <GiftFields @key="_giftForm" Context="_giftForm" ReadOnly="@(_state == PurchaseState.PayRedirect || _resume is not null)"
+                        ValidUntil="@ProspectiveValidUntil(Clock.GetUtcNow(), GiftMonths)" />
+            <div class="mp-section">@Localizer["Purchase.HowToPay"]</div>
+            <div role="radiogroup" aria-label="@Localizer["Purchase.HowToPay"]" class="mp-ways">
+                @CardOnlyWay()
+            </div>
+            @ErrorBox()
+            <div class="mp-foot">
+                @if (_restored)
+                {
+                    <div class="mp-toast" role="status" data-testid="gift-restored"><span><b>@Localizer["Purchase.Gift.RestoredTitle"]</b> @Localizer["Purchase.Gift.RestoredBody"]</span></div>
+                }
+                @Consent()
+                @if (_state == PurchaseState.PayRedirect && _checkout is not null)
+                {
+                    @CheckoutKey(_checkout, Localizer["Purchase.PayNow", Money(_purchase?.PriceKopecks ?? _plan.PriceKopecks)])
+                }
+                else if (_resume is { } owed && _context is { IsBookingOpen: true })
+                {
+                    @CheckoutKey(owed.Checkout, Localizer["Purchase.Gift.Continue", Money(owed.Purchase.PriceKopecks)])
+                }
+                else
+                {
+                    <button class="mp-buy" disabled="@(_isSubmitting || _context is { IsBookingOpen: false })" @onclick="BuyGiftAsync">
+                        @(_isSubmitting ? Localizer["Purchase.Submitting"] : Localizer["Purchase.PayNow", PlanPriceDisplay])
+                    </button>
+                }
+            </div>
         }
         else if (_state == PurchaseState.Returned && _purchase is not null)
         {
@@ -128,6 +205,10 @@
         else if (_plan is not null)
         {
             @PlanHeader(_plan)
+            @if (Giftable)
+            {
+                @GiftTabs()
+            }
             @WhomRow()
 
             @* The board (BuyPlan) offers two ways to pay. «На місці» is drawn only for a space that accepts it
@@ -154,13 +235,7 @@
                 }
                 else
                 {
-                    <div role="radio" aria-checked="true" class="mp-way">
-                        <span class="flow-radio-mark" aria-hidden="true"></span>
-                        <span class="mp-way-text">
-                            <span class="mp-way-title">@Localizer["Purchase.Way.Card"]</span>
-                            <span class="mp-way-hint">@Localizer["Purchase.Way.CardHint"]</span>
-                        </span>
-                    </div>
+                    @CardOnlyWay()
                 }
             </div>
 
@@ -172,15 +247,10 @@
                 <p class="mp-note">@Localizer["Purchase.AlreadyActive", StudioTime.ToDisplay(activeUntil).ToString("d MMMM")]</p>
             }
 
-            @if (_errorKey is not null)
-            {
-                <div class="mp-error-box" role="alert">
-                    <p>@ErrorMessage</p>
-                </div>
-            }
+            @ErrorBox()
 
             <div class="mp-foot">
-                <p class="mp-consent">@Localizer["Purchase.Consent.Before"]<a href="/terms">@Localizer["Purchase.Consent.Terms"]</a>@Localizer["Purchase.Consent.Between"]<a href="/refund-policy">@Localizer["Purchase.Consent.Refund"]</a>@Localizer["Purchase.Consent.After"]</p>
+                @Consent()
                 <button class="mp-buy" disabled="@_isSubmitting" @onclick="BuyAsync">
                     @(_isSubmitting ? Localizer["Purchase.Submitting"] : Localizer["Purchase.PayNow", PlanPriceDisplay])
                 </button>
@@ -199,8 +269,194 @@
     [SupplyParameterFromQuery(Name = "purchase")]
     public Guid? ReturnedPurchaseId { get; set; }
 
+    // D52-X39c — `?gift=1` opens the page on «У подарунок»; it is also where sign-in returns a buyer who started there.
+    [SupplyParameterFromQuery(Name = "gift")]
+    public string? GiftQuery { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // The anonymous visitor's draft: nobody is signed in yet, so it is kept under no actor, in the tab only.
+    private const string GiftDraftScreen = "gift-buy";
+
+    private bool _asGift;
+    private EditContext _giftForm = default!;
+    private ValidationMessageStore _giftErrors = default!;
+    private GiftPurchaseFields _giftFields = new();
+    private (MembershipPurchaseDto Purchase, OnlineCheckoutResult Checkout)? _resume;
+    private BuyerGiftPurchase? _giftView;
+    private GiftLinkPanel? _giftLink;
+    private bool _restoreDraft;
+    private bool _restored;
+
+    // The sale only: a plan sold as a gift, while the flag is on. What was already paid for is read whatever this says (D52-X39c).
+    private bool Giftable => ReleaseGate.IsEnabled(ReleaseFlags.MembershipsGift) && _context?.Plan is { IsActive: true, GiftValidMonths: not null };
+
+    private bool IsGiftView => _asGift || _state is PurchaseState.GiftPaying or PurchaseState.GiftCancelled or PurchaseState.GiftBought;
+
+    private int GiftMonths => _resume?.Purchase.Gift?.ValidMonths ?? _plan?.GiftValidMonths ?? 0;
+
+    protected override void OnInitialized() => ResetGiftForm(null);
+
+    private void ResetGiftForm(MembershipPurchaseGiftDto? from)
+    {
+        UnbindGiftForm();
+        _giftFields = new GiftPurchaseFields { RecipientName = from?.RecipientName, Wish = from?.Wish };
+        _giftForm = new EditContext(_giftFields);
+        _giftErrors = new ValidationMessageStore(_giftForm);
+        _giftForm.OnFieldChanged += ClearFieldError;
+        _giftForm.OnValidationRequested += JudgeGiftFields;
+    }
+
+    private void UnbindGiftForm()
+    {
+        if (_giftForm is null)
+            return;
+
+        _giftForm.OnFieldChanged -= ClearFieldError;
+        _giftForm.OnValidationRequested -= JudgeGiftFields;
+    }
+
+    // The pay key asks the form to validate, so FlowFormSummary moves the focus to the first field that cannot be sold (D45-V3).
+    private void JudgeGiftFields(object? sender, ValidationRequestedEventArgs e)
+    {
+        _giftErrors.Clear();
+        if (string.IsNullOrWhiteSpace(_giftFields.RecipientName))
+            AddRecipientError();
+
+        if (_giftFields.Wish?.Trim() is { Length: > MembershipGift.WishMaxLength } wish)
+            _giftErrors.Add(_giftForm.Field(nameof(GiftPurchaseFields.Wish)), Localizer["Purchase.Gift.WishTooLong", MembershipGift.WishMaxLength, wish.Length].Value);
+
+        _giftForm.NotifyValidationStateChanged();
+    }
+
+    private void ClearFieldError(object? sender, FieldChangedEventArgs e)
+    {
+        _giftErrors.Clear(e.FieldIdentifier);
+        _giftForm.NotifyValidationStateChanged();
+    }
+
+    public void Dispose() => UnbindGiftForm();
+
+    private RenderFragment GiftTabs() => @<div class="mp-tabs">
+        <FlowSegmented Filled="true" AriaLabel="@Localizer["Purchase.Gift.Tabs"].Value"
+                       Items="@(new[] { Localizer["Purchase.Gift.TabSelf"].Value, Localizer["Purchase.Gift.TabGift"].Value })"
+                       ActiveIndex="@(_asGift ? 1 : 0)" ActiveIndexChanged="SwitchTabAsync" />
+    </div>;
+
+    private async Task SwitchTabAsync(int index)
+    {
+        var gift = index == 1;
+        if (gift == _asGift)
+            return;
+
+        // «Собі» needs an account from the first line («Для кого»), so an anonymous visitor goes to sign in, as the plain address does —
+        // unless the space is closed, which is told without an account.
+        if (!gift && _context is { IsBookingOpen: true } && !await IsSignedInAsync())
+        {
+            RedirectToSignIn(asGift: false);
+            return;
+        }
+
+        _asGift = gift;
+        _errorKey = null;
+        _checkout = null;
+        _restored = false;
+        _state = !gift && _context is { IsBookingOpen: false } ? PurchaseState.GateClosed : PurchaseState.Ready;
+    }
+
+    private async Task<bool> IsSignedInAsync()
+        => AuthenticationStateTask is not null && (await AuthenticationStateTask).User.Identity?.IsAuthenticated == true;
+
+    private void RedirectToSignIn(bool asGift)
+    {
+        _redirectingToSignIn = true;
+        var returnUrl = asGift ? $"/s/{Slug}/buy/{PlanId}?gift=1" : $"/s/{Slug}/buy/{PlanId}";
+        Nav.NavigateTo($"/account/sign-in?returnUrl={Uri.EscapeDataString(returnUrl)}");
+    }
+
+    private RenderFragment CardOnlyWay() => @<div role="radio" aria-checked="true" class="mp-way">
+        <span class="flow-radio-mark" aria-hidden="true"></span>
+        <span class="mp-way-text">
+            <span class="mp-way-title">@Localizer["Purchase.Way.Card"]</span>
+            <span class="mp-way-hint">@Localizer["Purchase.Way.CardHint"]</span>
+        </span>
+    </div>;
+
+    private RenderFragment Consent() => @<p class="mp-consent">@Localizer["Purchase.Consent.Before"]<a href="/terms">@Localizer["Purchase.Consent.Terms"]</a>@Localizer["Purchase.Consent.Between"]<a href="/refund-policy">@Localizer["Purchase.Consent.Refund"]</a>@Localizer["Purchase.Consent.After"]</p>;
+
+    private RenderFragment ErrorBox() => @<text>
+        @if (_errorKey is not null)
+        {
+            <div class="mp-error-box" role="alert">
+                <p>@ErrorMessage</p>
+            </div>
+        }
+    </text>;
+
+    // Scriptless affordance to the provider's hosted checkout — CSP stays at script-src 'self' and no third-party origin is admitted
+    // (#2950/#2951's mechanism, not a second one). On a resumed attempt this posts/links the SAME order reference, never a fresh one.
+    // Which provider is decided server-side (#5047 — never assumed to be LiqPay).
+    private RenderFragment CheckoutKey(OnlineCheckoutResult checkout, string label) => @<text>
+        @if (checkout.Provider == FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.Monobank)
+        {
+            <a class="mp-buy mp-buy-link" href="@checkout.MonobankRedirectUrl">@label</a>
+        }
+        else
+        {
+            <form class="mp-pay-form" method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
+                <input type="hidden" name="data" value="@checkout.LiqPayData" />
+                <input type="hidden" name="signature" value="@checkout.LiqPaySignature" />
+                <button type="submit" class="mp-buy">@label</button>
+            </form>
+        }
+    </text>;
+
+    private RenderFragment GiftStateHead(string eyebrow, string title) => @<div class="mp-head">
+        <div class="mp-eyebrow">@eyebrow</div>
+        <h1 class="mp-title">@title</h1>
+    </div>;
+
+    // The header of «У подарунок»: the live plan before the money moves, the SNAPSHOT of an unfinished payment.
+    private RenderFragment GiftHeader(MembershipPurchaseDto? snapshot, MembershipPlanDto plan) => @<div class="mp-head">
+        <div class="mp-eyebrow">@(_context?.StudioName) · @Localizer["Purchase.Eyebrow"]</div>
+        <h1 class="mp-title">@Localizer["Purchase.Gift.Title", snapshot is null ? PlanTitle(plan) : GiftTitle(snapshot)]</h1>
+        <div class="mp-priceline">@(snapshot is null
+            ? PriceLine(plan.PriceKopecks, plan.VisitCount, plan.IsUnlimited, plan.ValidityDays, plan.FirstVisitStartWithinDays, asGift: true)
+            : PriceLine(snapshot.PriceKopecks, snapshot.VisitCount, snapshot.IsUnlimited, snapshot.ValidityDays, snapshot.FirstVisitStartWithinDays, asGift: true))</div>
+        @if (StudioPlanTerms.ScopeLine(plan, Localizer) is { Length: > 0 } scope)
+        {
+            <div class="mp-priceline mp-scope" data-testid="plan-scope">@Localizer["Purchase.Scope", scope]</div>
+        }
+    </div>;
+
+    private string GiftTitle(MembershipPurchaseDto purchase) => purchase.IsUnlimited || purchase.VisitCount <= 0
+        ? purchase.PlanName
+        : ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanVisits", purchase.VisitCount);
+
+    private static string Money(long kopecks) => PublicPriceDisplay.Format(kopecks);
+
+    private string Date(DateTimeOffset instant) => StudioTime.ToDisplay(instant).ToString("d MMMM yyyy");
+
+    // What the offer promises before the gift exists: the day of payment in the space's calendar plus the plan's months (D52-X39d).
+    private string ProspectiveValidUntil(DateTimeOffset paidAt, int months)
+        => MembershipGift.LastDay(DateOnly.FromDateTime(StudioTime.ToDisplay(paidAt).Date), months).ToString("d MMMM yyyy");
+
+    private string Ago(DateTimeOffset since)
+    {
+        var elapsed = Clock.GetUtcNow() - since;
+        return elapsed.TotalHours >= 1
+            ? Localizer["Purchase.Gift.HoursAgo", (int)elapsed.TotalHours]
+            : Localizer["Purchase.Gift.MinutesAgo", Math.Max(1, (int)elapsed.TotalMinutes)];
+    }
+
+    private string GiftLink(string code) => $"{PublicSite.Origin(Nav.BaseUri)}/gift/{code}";
+
+    private async Task ShareGiftAsync()
+    {
+        if (_giftLink is not null)
+            await _giftLink.ShareAsync();
+    }
 
     private PurchaseState _state = PurchaseState.Loading;
     private StorefrontPurchaseContext? _context;
@@ -257,13 +513,19 @@
         : Localizer["Purchase.Terms.Validity", validityDays];
 
     private string PriceLine(MembershipPlanDto plan)
+        => PriceLine(plan.PriceKopecks, plan.VisitCount, plan.IsUnlimited, plan.ValidityDays, plan.FirstVisitStartWithinDays, asGift: false);
+
+    private string PriceLine(long priceKopecks, int visitCount, bool isUnlimited, int validityDays, int? firstVisitWithinDays, bool asGift)
     {
-        var parts = new List<string> { PublicPriceDisplay.Format(plan.PriceKopecks) };
-        if (!plan.IsUnlimited && plan.VisitCount > 0 && plan.PriceKopecks % plan.VisitCount == 0)
-            parts.Add(Localizer["Purchase.PerVisit", PublicPriceDisplay.Format(plan.PriceKopecks / plan.VisitCount)]);
-        parts.Add(plan.FirstVisitStartWithinDays is null
-            ? Localizer["Purchase.Validity", plan.ValidityDays]
-            : Localizer["Purchase.ValidityFirstVisit", plan.ValidityDays]);
+        var parts = new List<string> { PublicPriceDisplay.Format(priceKopecks) };
+        if (!isUnlimited && visitCount > 0 && priceKopecks % visitCount == 0)
+            parts.Add(Localizer["Purchase.PerVisit", PublicPriceDisplay.Format(priceKopecks / visitCount)]);
+        if (isUnlimited && asGift)
+            parts.Add(Localizer["Purchase.Gift.AllClasses"]);
+        // A gift's term never runs from the payment: it starts at activation (D52-X39c), so «від дня оплати» would be false there.
+        parts.Add(firstVisitWithinDays is null
+            ? Localizer[asGift ? "Purchase.Gift.Validity" : "Purchase.Validity", validityDays]
+            : Localizer["Purchase.ValidityFirstVisit", validityDays]);
         return string.Join(" · ", parts);
     }
 
@@ -371,6 +633,7 @@
         // Its own copy: a seeded demo tenant is publicly listable like any real studio, and "try later"
         // would invite a wait for something that will never happen.
         DomainErrorCodes.Payment.LiqPayDemoCredential => Localizer["Purchase.Error.PaymentDemoTenant"],
+        DomainErrorCodes.Membership.PlanNotGiftable => Localizer["Purchase.Gift.Error.NotGiftable"],
         _ => Localizer["Purchase.Error.Generic"],
     };
 
@@ -386,6 +649,11 @@
         _activeUntil = null;
         _acquired = null;
         _whom = null;
+        _resume = null;
+        _giftView = null;
+        _asGift = false;
+        _restored = false;
+        _restoreDraft = false;
 
         // An unresolvable slug arrives HERE — PublicSurfaceExistenceMiddleware's 404 matches only /s/{slug}
         // and /s/{slug}/classes, and its own comment records that the conversion routes are answered by
@@ -394,6 +662,17 @@
         if (_context is null || _context.Plan is null)
         {
             _state = PurchaseState.NotFound;
+            return;
+        }
+
+        var auth = AuthenticationStateTask is not null ? await AuthenticationStateTask : null;
+        var signedIn = auth?.User.Identity?.IsAuthenticated == true;
+
+        // A gift the visitor paid for is read BEFORE every refusal of the sale: a plan withdrawn or a gate closed after the money moved
+        // takes nothing back from the buyer (D52-X39c).
+        if (signedIn && ReturnedPurchaseId is { } giftId && ReadIdentity(auth!) is { } payer
+            && await TryReadGiftAsync(giftId, payer.Actor))
+        {
             return;
         }
 
@@ -408,10 +687,13 @@
             return;
         }
 
+        _asGift = GiftQuery == "1" && Giftable;
+
         if (!_context.IsBookingOpen)
         {
             _plan = _context.Plan;
-            _state = PurchaseState.GateClosed;
+            // A closed space still shows the gift form, with the key off and the reason above it (board BuyPlanGiftClosed).
+            _state = _asGift ? PurchaseState.Ready : PurchaseState.GateClosed;
             return;
         }
 
@@ -419,18 +701,23 @@
         // going to buy anything is never sent to sign in to be told the plan is withdrawn (#3794, and the
         // whole reason this route is [AllowAnonymous] rather than [Authorize]: the app's default policy
         // would redirect an anonymous visitor before this component's code ran at all).
-        var auth = AuthenticationStateTask is not null ? await AuthenticationStateTask : null;
-        if (auth?.User.Identity?.IsAuthenticated != true)
+        // The one exception is the gift form: an anonymous buyer fills it in and signs in at the pay key (D52-X39c).
+        if (!signedIn)
         {
-            _redirectingToSignIn = true;
-            var returnUrl = $"/s/{Slug}/buy/{PlanId}";
-            Nav.NavigateTo($"/account/sign-in?returnUrl={Uri.EscapeDataString(returnUrl)}");
+            _plan = _context.Plan;
+            if (_asGift)
+            {
+                _state = PurchaseState.Ready;
+                return;
+            }
+
+            RedirectToSignIn(asGift: false);
             return;
         }
 
         _plan = _context.Plan;
 
-        var identity = ReadIdentity(auth);
+        var identity = ReadIdentity(auth!);
         if (identity is null)
         {
             // Authenticated but carrying neither a usable actor id nor an email: nothing can be placed
@@ -471,7 +758,55 @@
             _activeUntil = null;
         }
 
+        _restoreDraft = _asGift && _resume is null;
         _state = PurchaseState.Ready;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_restoreDraft)
+            return;
+
+        _restoreDraft = false;
+        if (await Drafts.LoadAsync(Guid.Empty, GiftDraftScreen, PlanId.ToString()) is not { } saved)
+            return;
+
+        await Drafts.ClearAsync(Guid.Empty, GiftDraftScreen, PlanId.ToString());
+        if (JsonSerializer.Deserialize<GiftPurchaseFields>(saved) is not { } fields)
+            return;
+
+        ResetGiftForm(null);
+        _giftFields.RecipientName = fields.RecipientName;
+        _giftFields.Wish = fields.Wish;
+        _restored = true;
+        StateHasChanged();
+    }
+
+    // The buyer's own gift purchase named by the address: «Подарунок готовий» once issued, otherwise where its payment stands. A gift already
+    // activated, returned or past its date has no board for its buyer, so it makes no claim and the page reads as the plan.
+    private async Task<bool> TryReadGiftAsync(Guid purchaseId, PlatformActorId buyer)
+    {
+        if (_context is null)
+            return false;
+
+        var view = await Purchases.GetBuyerGiftPurchaseAsync(_context.TenantId, purchaseId, PlanId, buyer, CancellationToken.None);
+        if (view is null)
+            return false;
+
+        PurchaseState? read = view.Purchase.Status switch
+        {
+            nameof(MembershipPurchaseStatus.Requested) => PurchaseState.GiftPaying,
+            nameof(MembershipPurchaseStatus.Cancelled) => PurchaseState.GiftCancelled,
+            _ when view.Gift is { CanBeActivated: true } => PurchaseState.GiftBought,
+            _ => null,
+        };
+        if (read is not { } state)
+            return false;
+
+        _giftView = view;
+        _plan = _context.Plan;
+        _state = state;
+        return true;
     }
 
     // The purchase id in the return URL is an INPUT, not a credential — it arrives in a URL the client's
@@ -488,7 +823,8 @@
             return false;
 
         var purchase = await Purchases.GetPurchaseStateAsync(_context.TenantId, returnedId, CancellationToken.None);
-        if (purchase is null)
+        // A gift is read by its buyer above (TryReadGiftAsync); it is never this client's membership.
+        if (purchase is null || purchase.Gift is not null)
             return false;
 
         var owned = await Purchases.GetLatestPurchaseForPlanAsync(
@@ -538,6 +874,11 @@
         if (latest is null || latest.Status != nameof(MembershipPurchaseStatus.Requested))
             return false;
 
+        // An unfinished GIFT payment is resumed on «У подарунок» with its own words — never as a membership for the buyer. With the sale
+        // hidden there is nowhere to resume it into.
+        if (latest.Gift is not null && !Giftable)
+            return false;
+
         var baseUrl = PublicSite.Origin(Nav.BaseUri);
         try
         {
@@ -564,6 +905,12 @@
             // the resume exists for. Report it on Ready and let them read why.
             LogRefusal(ex.Message, "resume");
             _errorKey = ex.Message;
+            if (latest.Gift is not null)
+            {
+                _asGift = true;
+                ResetGiftForm(latest.Gift);
+            }
+
             _plan = _context.Plan;
             _state = PurchaseState.Ready;
             return true;
@@ -574,6 +921,16 @@
         // render a pay state with no form in it.
         if (_checkout is null)
             return false;
+
+        if (latest.Gift is not null)
+        {
+            // Not PayRedirect: the person may switch to «Собі», and the rest of the load (the stacking line) still applies there.
+            _resume = (latest, _checkout);
+            _checkout = null;
+            _asGift = true;
+            ResetGiftForm(latest.Gift);
+            return false;
+        }
 
         _plan = _context.Plan;
         _state = PurchaseState.PayRedirect;
@@ -651,6 +1008,111 @@
         }
     }
 
+    private async Task BuyGiftAsync()
+    {
+        if (_context is null || _plan is null || _isSubmitting || AuthenticationStateTask is null || !Giftable || !_context.IsBookingOpen)
+            return;
+
+        if (!_giftForm.Validate())
+            return;
+
+        var auth = await AuthenticationStateTask;
+        if (auth.User.Identity?.IsAuthenticated != true)
+        {
+            // The words wait in this tab while the buyer signs in; they never travel in the address.
+            await Drafts.SaveAsync(Guid.Empty, GiftDraftScreen, PlanId.ToString(), JsonSerializer.Serialize(_giftFields), default);
+            RedirectToSignIn(asGift: true);
+            return;
+        }
+
+        if (ReadIdentity(auth) is not { } identity)
+            return;
+
+        await PayForGiftAsync(identity.Actor, identity.Email, new MembershipGiftIntent(identity.Actor, _giftFields.RecipientName!.Trim(), _giftFields.Wish));
+    }
+
+    // «Спробувати ще раз» — a new purchase with the words of the cancelled one.
+    private async Task RetryGiftAsync()
+    {
+        if (_context is null || _isSubmitting || AuthenticationStateTask is null || !Giftable || !_context.IsBookingOpen
+            || _giftView?.Purchase.Gift is not { } words)
+        {
+            return;
+        }
+
+        if (ReadIdentity(await AuthenticationStateTask) is not { } identity)
+            return;
+
+        await PayForGiftAsync(identity.Actor, identity.Email, new MembershipGiftIntent(identity.Actor, words.RecipientName, words.Wish));
+        if (_state == PurchaseState.PayRedirect)
+            ResetGiftForm(words);
+    }
+
+    private void AddRecipientError()
+        => _giftErrors.Add(_giftForm.Field(nameof(GiftPurchaseFields.RecipientName)), Localizer["Purchase.Gift.RecipientRequired"].Value);
+
+    private async Task PayForGiftAsync(PlatformActorId actor, string email, MembershipGiftIntent gift)
+    {
+        if (_context is null)
+            return;
+
+        _isSubmitting = true;
+        _errorKey = null;
+        _restored = false;
+
+        try
+        {
+            var clientId = await Purchases.ResolveClientIdAsync(_context.TenantId, actor, email, CancellationToken.None);
+            var purchase = await Purchases.RequestGiftPurchaseAsync(_context.TenantId, clientId, PlanId, gift, CancellationToken.None);
+
+            var baseUrl = PublicSite.Origin(Nav.BaseUri);
+            _checkout = await Purchases.StartCheckoutAsync(
+                _context.TenantId, actor,
+                MembershipPurchaseOrderId.For(purchase.Id),
+                purchase.PriceKopecks,
+                ReceiptDescription(purchase.PlanName),
+                callbackUrl: $"{baseUrl}/payments/callback?tenantId={_context.TenantId.Value}",
+                monobankWebHookUrl: $"{baseUrl}/payments/mono/callback",
+                returnUrl: $"{baseUrl}/s/{Slug}/buy/{PlanId}?purchase={purchase.Id}",
+                CancellationToken.None);
+
+            _purchase = purchase;
+            _resume = null;
+            _asGift = true;
+            _state = PurchaseState.PayRedirect;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Gift.RecipientNameInvalid)
+        {
+            LogRefusal(ex.Message, "gift");
+            AddRecipientError();
+            _giftForm.NotifyValidationStateChanged();
+        }
+        catch (InvalidOperationException ex)
+        {
+            LogRefusal(ex.Message, "gift");
+            _errorKey = ex.Message;
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    // D52-X39d — the one fiscal receipt of a gift says what was prepaid. Its wording is the Ukrainian receipt's, whatever language the buyer reads.
+    private string ReceiptDescription(string planName)
+    {
+        var reader = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("uk");
+        try
+        {
+            return Localizer["Purchase.Gift.ReceiptDescription", planName].Value;
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = reader;
+        }
+    }
+
     // Same shape as BookingPage.razor's LogRefusal (#5570/#6229): a Warning line for every refusal shown to
     // the visitor, so Loki/Grafana can see it — this page's own error/empty states previously left prod
     // silent on a domain refusal (#6252).
@@ -672,5 +1134,5 @@
         return (new PlatformActorId(actorGuid), email);
     }
 
-    private enum PurchaseState { Loading, NotFound, Withdrawn, GateClosed, Ready, PayRedirect, Returned }
+    private enum PurchaseState { Loading, NotFound, Withdrawn, GateClosed, Ready, PayRedirect, Returned, GiftPaying, GiftCancelled, GiftBought }
 }

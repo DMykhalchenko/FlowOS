@@ -1,0 +1,38 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-X39b (#11551, boards BuyPlanGift / BuyPlanGiftErrors / BuyPlanGiftResume) — «Кому» and «Побажання», then until when the gift works and when the membership starts.
+   The page owns the EditContext, so it reports the field errors; ReadOnly = a payment is already open for exactly these words. *@
+@using Microsoft.AspNetCore.Components.Forms
+@using FlowOS.Modules.Memberships.Domain.Aggregates
+@using FlowOS.Web.Memberships
+@inject IStringLocalizer<PublicResource> Localizer
+@implements IDisposable
+
+<div class="gift-fields">
+<EditForm EditContext="Context">
+    <FlowFormSummary />
+    <FlowLineField Label="@Localizer["Purchase.Gift.Recipient"]" LabelUp="true" Name="gift-recipient" MaxLength="MembershipGift.RecipientNameMaxLength"
+                   @bind-Value="Fields.RecipientName" readonly="@ReadOnly" placeholder="@Localizer["Purchase.Gift.RecipientPlaceholder"].Value" autocomplete="off" />
+    <FlowTextarea Label="@Localizer["Purchase.Gift.Wish"]" Name="gift-wish" Rows="2" @bind-Value="Fields.Wish" readonly="@ReadOnly" />
+    <p class="gift-fields__terms" data-testid="gift-terms">@Localizer["Purchase.Gift.ValidUntil", ValidUntil, Recipient]</p>
+</EditForm>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EditContext Context { get; set; } = default!;
+
+    /// <summary>The last day the gift would work if it were paid for today, already written in the reader's language.</summary>
+    [Parameter, EditorRequired] public string ValidUntil { get; set; } = string.Empty;
+
+    [Parameter] public bool ReadOnly { get; set; }
+
+    private GiftPurchaseFields Fields => (GiftPurchaseFields)Context.Model;
+
+    private string Recipient => string.IsNullOrWhiteSpace(Fields.RecipientName) ? Localizer["Purchase.Gift.RecipientFallback"] : Fields.RecipientName.Trim();
+
+    protected override void OnInitialized() => Context.OnFieldChanged += Redraw;
+
+    // The date line names the recipient, so it follows the name field.
+    private void Redraw(object? sender, FieldChangedEventArgs e) => StateHasChanged();
+
+    public void Dispose() => Context.OnFieldChanged -= Redraw;
+}
