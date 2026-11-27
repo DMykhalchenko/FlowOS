@@ -143,6 +143,8 @@ public static class DomainErrorFields
         [DomainErrorCodes.Conversations.NoBasis] = Names.General,
         [DomainErrorCodes.Conversations.ParticipantDeleted] = Names.General,
         [DomainErrorCodes.Conversations.InvalidParties] = Names.General,
+        [DomainErrorCodes.Conversations.NotASupportThread] = Names.General,
+        [DomainErrorCodes.Conversations.InvalidTaskNumber] = Names.General,
         [DomainErrorCodes.Conversations.BasisMismatch] = Names.General,
         [DomainErrorCodes.Conversations.NotAParticipant] = Names.General,
         [DomainErrorCodes.Conversations.TeamTooManyMentions] = Names.General,
