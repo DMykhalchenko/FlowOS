@@ -12460,3 +12460,20 @@ broken one (#4788).
   - Every read that lists a party's conversations or names a counterpart must be taught the platform side BEFORE a support thread exists: today a counterpart that is not a space is read as a person (`ConversationsClient`, the push and live-signal handlers). Layer 2 of #11550 does it; layer 1 creates no thread.
 - Not checked: the operator-side reads (layer 4); the reason on the operator's first versus later messages is the same rule here (item 4), enforced in the handler of layers 4–5 — the domain cannot see an audit.
 - Next Action: layer 2 of #11550 (the counterpart's side: the pinned row, `SendToSupport`; board `ChatSupportSpace`).
+
+## DEC-426
+- Title: A gift membership is a prepayment for a defined KIND of membership — never a sum, never a certificate (D52-X39, D52-X39a, #11551)
+- Status: **ACCEPTED** — owner rulings of 2026-11-26 (chat, D52-X39 and D52-X39a)
+- Owner: Danylo
+- Related: #11551, D52-X39, D52-X39a, #9266, `docs/domain/gift-memberships-legal-basis.md`; revisits DEC-004
+- Decision:
+  1. A gift is a **plan**, not an amount. It is bought through the purchase of a membership of a space (or, later, of a teacher), paid by card, and the money goes straight to the seller through their provider like any membership's — nothing through the Shop. **DEC-004 (a certificate with a remainder, partial redemption) is not built**: there is no amount-bearing gift and no payment by certificate, because a certificate that pays for something is a non-money form of settlement for a single-tax payer.
+  2. **Redemption is activation.** The recipient opens `/gift/{Code}`, signs in if needed and presses «Активувати»; the gift becomes an ordinary `Membership` in their name and its term is counted from activation by the plan's rules. One activation per gift, also under concurrent presses.
+  3. **Two aggregates, one shared vocabulary (D52-X39a).** A space's gift is `MembershipGift`, `ITenantOwned`, activated into `Membership`; a teacher's gift is a second aggregate, `IPlatformOwned`, activated into `TeacherMembership`, and comes after #9266. Both share `GiftCode` and `GiftState`. The code is global — `/gift/{Code}` looks in both — and unguessable (128 random bits, URL-safe, 22 characters). No marker-less row is needed in the `AGENTS.md` register: each aggregate carries the marker of its membership family.
+  4. **States**: `Issued → Activated`, `Issued → Expired` (a stored STATE, by a sweep, no membership is created), `Issued | Expired → Refunded`; an `Activated` gift is never expired or refunded; an expired or refunded gift cannot be activated and says why. A gift past its date but not yet swept already cannot be activated. The state is persisted as a string.
+  5. **The buyer is a private person** (пп. 2 п. 291.4 for group 2); no purchase for a company in the first version. A gift has an expiry of the plan's «Подарунок дійсний, місяців» (default 6, at most 36) counted from the day it is issued; an unactivated gift goes back to the buyer as an ordinary prepayment (пп. 5 п. 292.11).
+  6. The events (`MembershipGiftIssued`, `MembershipGiftActivated`, `MembershipGiftExpired`, `MembershipGiftRefunded`) carry no code and no recipient name: an event is read by handlers and logs, and the code opens the gift.
+- Consequences:
+  - Layer 1 of #11551 is the aggregate, its value objects, events and typed errors (`gift.*`); the plan switch, the sale, the redemption, the expiry sweep and the seller's view are layers 2 to 6 of the same issue, each its own PR.
+  - Nothing stores a gift before layer 3, so the emptiness probe of the Memberships module for the buyer and the recipient arrives with the persistence (the registry names the gap with this issue).
+  - What the accountant still decides — a second fiscal receipt at activation, the document for an unused expired gift — changes the help texts, not this model.

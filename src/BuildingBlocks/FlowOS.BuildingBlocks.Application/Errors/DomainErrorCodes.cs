@@ -941,4 +941,20 @@ public static class DomainErrorCodes
         public const string QuotaExceededRentableHalls = "platform.quota_exceeded.rentable_halls";
         public const string QuotaExceededOnlineClasses = "platform.quota_exceeded.online_classes";
     }
+
+    // D52-X39 (DEC-426) — the error keys of a gift membership.
+    public static class Gift
+    {
+        public const string Invalid = "gift.invalid";
+        public const string CodeInvalid = "gift.code_invalid";
+        public const string PlanNameInvalid = "gift.plan_name_invalid";
+        public const string RecipientNameInvalid = "gift.recipient_name_invalid";
+        public const string WishTooLong = "gift.wish_too_long";
+        public const string ValidMonthsInvalid = "gift.valid_months_invalid";
+        public const string AlreadyActivated = "gift.already_activated";
+        public const string Expired = "gift.expired";
+        public const string Refunded = "gift.refunded";
+        public const string NotIssued = "gift.not_issued";
+        public const string NotDue = "gift.not_due";
+    }
 }
