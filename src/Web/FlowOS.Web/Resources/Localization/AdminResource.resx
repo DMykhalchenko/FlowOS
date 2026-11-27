@@ -2971,6 +2971,9 @@
   <data name="Payments.RefundReason.MergeDuplicate" xml:space="preserve">
     <value>Duplicate payment after a client merge</value>
   </data>
+  <data name="Payments.RefundReason.GiftNotActivated" xml:space="preserve">
+    <value>Gift not activated</value>
+  </data>
   <data name="Payments.RefundReason.LateSettlement" xml:space="preserve">
     <value>payment arrived after it had failed</value>
   </data>
@@ -10614,6 +10617,9 @@
   </data>
   <data name="MyPayments.Reason.ShopOrderCancelled" xml:space="preserve">
     <value>order cancelled</value>
+  </data>
+  <data name="MyPayments.Reason.GiftNotActivated" xml:space="preserve">
+    <value>Gift not activated</value>
   </data>
   <data name="MyPayments.Reason.HostSettled" xml:space="preserve">
     <value>the space returned the money</value>

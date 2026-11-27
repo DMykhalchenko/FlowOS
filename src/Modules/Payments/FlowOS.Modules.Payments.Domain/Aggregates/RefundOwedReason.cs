@@ -54,6 +54,9 @@ public static class RefundOwedReason
     // MarkMergeDuplicateRefundOwedHandler; the row of «Потребує дії» it opens says «з дубля · після об'єднання».
     public const string MergeDuplicate = "payment.merge_duplicate";
 
+    // D52-X39d (#11551) — a gift membership nobody activated passed its date: the prepayment goes back to the buyer. Written only by PaymentRefundOwedOnMembershipGiftExpiredHandler.
+    public const string GiftNotActivated = "payment.gift_not_activated";
+
     public static readonly IReadOnlyCollection<string> All =
-        [BookingCancelled, ShopOrderCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure, AmountMismatch, SettledAfterPurchaseCancelled, MergeDuplicate];
+        [BookingCancelled, ShopOrderCancelled, SettledAfterOrderVoided, LateSettlementAfterFailure, AmountMismatch, SettledAfterPurchaseCancelled, MergeDuplicate, GiftNotActivated];
 }
