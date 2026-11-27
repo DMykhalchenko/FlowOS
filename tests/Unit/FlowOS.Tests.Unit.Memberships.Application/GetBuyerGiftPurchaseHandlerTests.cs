@@ -83,6 +83,26 @@ public sealed class GetBuyerGiftPurchaseHandlerTests
     }
 
     [Fact]
+    public async Task TheBuyersList_SaysWhatEachGiftGives_AndOnlyAnUnactivatedOneCanBeOpened()
+    {
+        var paid = Asked();
+        var pending = Asked();
+        var gift = Issued(paid);
+        PlatformActorId buyer = _buyer;
+        _purchases.GetGiftsOfBuyerAsync(buyer, Arg.Any<IReadOnlyCollection<MembershipPurchaseId>>(), Arg.Any<CancellationToken>()).Returns([paid, pending]);
+        _gifts.GetByPurchasesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([gift]);
+        var handler = new GetBuyerGiftsQueryHandler(_purchases, _gifts, new Clock(() => _now));
+        var query = new GetBuyerGiftsQuery(buyer, [paid.Id, pending.Id]);
+
+        var open = await handler.HandleAsync(query, CancellationToken.None);
+        _now = gift.ValidUntil.AddSeconds(1);
+        var past = await handler.HandleAsync(query, CancellationToken.None);
+
+        Assert.Equal([(paid.Id.Value, "Марія", 8, true), (pending.Id.Value, "Марія", 8, false)], open.Select(g => (g.PurchaseId, g.RecipientName, g.VisitCount, g.CanBeActivated)));
+        Assert.All(past, g => Assert.False(g.CanBeActivated));
+    }
+
+    [Fact]
     public async Task AnyoneElse_AnotherPlan_OrAnOrdinaryPurchase_ReadsNothing()
     {
         var purchase = Asked();

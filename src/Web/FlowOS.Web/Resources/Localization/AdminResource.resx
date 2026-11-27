@@ -10903,4 +10903,13 @@
   <data name="SupportInbox.HandOverKey" xml:space="preserve">
     <value>Pass on to the space</value>
   </data>
+  <data name="MyPayments.Gift" xml:space="preserve">
+    <value>Gift · {0}</value>
+  </data>
+  <data name="MyPayments.Gift.For" xml:space="preserve">
+    <value>To: {0}</value>
+  </data>
+  <data name="MyPayments.Gift.NotActivated" xml:space="preserve">
+    <value>not activated</value>
+  </data>
 </root>

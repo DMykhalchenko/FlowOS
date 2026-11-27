@@ -105,6 +105,29 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         Assert.Contains("ux_membership_gifts_code", refused.InnerException!.Message, StringComparison.Ordinal);
     }
 
+    // D52-X39c — «Мої оплати» asks across spaces for the gifts among a person's purchases: the buyer's own come back with their gifts, another buyer's id adds nothing.
+    [Fact]
+    public async Task TheBuyersGifts_AreFoundAcrossSpaces_AndNobodyElses()
+    {
+        var buyer = PlatformActorId.New();
+        var here = await SeedGiftPurchaseAsync(buyer);
+        var there = await SeedGiftPurchaseAsync(buyer);
+        var strangers = await SeedGiftPurchaseAsync(PlatformActorId.New());
+        await using (var ctx = new MembershipsDbContext(Options()))
+        {
+            var purchase = await ctx.MembershipPurchases.SingleAsync(p => p.Id == there.Id);
+            ctx.Add(purchase.IssueGift(GiftCode.New(), Now, TimeZoneInfo.Utc, Now));
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var read = new MembershipsDbContext(Options());
+        var purchases = await new MembershipPurchaseRepository(read).GetGiftsOfBuyerAsync(buyer, [here.Id, there.Id, strangers.Id], CancellationToken.None);
+        var gifts = await new MembershipGiftRepository(read).GetByPurchasesAsync([here.Id.Value, there.Id.Value], CancellationToken.None);
+
+        Assert.Equal(new[] { here.Id.Value, there.Id.Value }.Order(), purchases.Select(p => p.Id.Value).Order());
+        Assert.Equal(there.Id.Value, Assert.Single(gifts).PurchaseId);
+    }
+
     // Two presses of «Активувати» at once, each in its own scope: the gift's row version lets one through, the other retries, reads the winner and is answered by it.
     [Theory]
     [InlineData(true)]
@@ -164,6 +187,8 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         public Task<bool> TrySaveConcurrentlyAsync(MembershipGift gift, CancellationToken cancellationToken) => inner.TrySaveConcurrentlyAsync(gift, cancellationToken);
 
         public Task<MembershipGift?> FindByPurchaseAsync(TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken) => inner.FindByPurchaseAsync(tenantId, purchaseId, cancellationToken);
+
+        public Task<IReadOnlyList<MembershipGift>> GetByPurchasesAsync(IReadOnlyCollection<Guid> purchaseIds, CancellationToken cancellationToken) => inner.GetByPurchasesAsync(purchaseIds, cancellationToken);
 
         public async Task<MembershipGift?> FindByCodeAsync(GiftCode code, CancellationToken cancellationToken)
         {
