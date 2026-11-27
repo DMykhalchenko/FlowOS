@@ -34,6 +34,9 @@ public interface IMembershipPurchaseRepository
     /// <summary>D52-X39c — of these purchases, the gifts this person paid for, in ANY space; every other id answers nothing.</summary>
     Task<IReadOnlyList<MembershipPurchase>> GetGiftsOfBuyerAsync(PlatformActorId buyer, IReadOnlyCollection<MembershipPurchaseId> purchaseIds, CancellationToken cancellationToken);
 
+    /// <summary>These purchases of this space; one of another space is not returned.</summary>
+    Task<IReadOnlyList<MembershipPurchase>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<MembershipPurchaseId> ids, CancellationToken cancellationToken);
+
     Task AddAsync(MembershipPurchase purchase, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

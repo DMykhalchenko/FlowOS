@@ -351,6 +351,7 @@ public sealed class MembershipsDbContext : DbContext
 
             b.HasIndex(g => g.Code).IsUnique().HasDatabaseName("ux_membership_gifts_code");
             b.HasIndex(g => g.PurchaseId).IsUnique().HasDatabaseName("ux_membership_gifts_purchase");
+            b.HasIndex(nameof(MembershipGift.TenantId), nameof(MembershipGift.State)).HasDatabaseName("ix_membership_gifts_tenant_state");
         });
 
         // #9826 — one row per paid extension, keyed by the extension id: the primary key is what makes a second confirmation of the same payment a no-op.
