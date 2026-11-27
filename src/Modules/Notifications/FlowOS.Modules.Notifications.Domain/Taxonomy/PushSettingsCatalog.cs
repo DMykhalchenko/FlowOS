@@ -16,6 +16,9 @@ public sealed record PushSettingsRow(string Id, PushSettingsGroup Group, IReadOn
 
 public static class PushSettingsCatalog
 {
+    // D52-X39e (#11551) — «Оплата» of «Я вчуся» also covers gifts, so it is seen by everyone who has paid, whether or not they learn anywhere.
+    private const string PaymentRowId = "learn.payment";
+
     public static IReadOnlyList<PushSettingsRow> Rows { get; } =
     [
         new("learn.reminder", PushSettingsGroup.Learn, ["booking.reminder.upcoming"]),
@@ -25,7 +28,7 @@ public static class PushSettingsCatalog
             "attendance.participant_added_after_close", "attendance.participant_removed_after_close",
         ]),
         new("learn.cancellation", PushSettingsGroup.Learn, ["booking.participant_cancelled"]),
-        new("learn.payment", PushSettingsGroup.Learn, ["payment.client_payment_reminder", "payment.client_checkout_abandoned_final"]),
+        new(PaymentRowId, PushSettingsGroup.Learn, ["payment.client_payment_reminder", "payment.client_checkout_abandoned_final"]),
 
         new("lead.reminder", PushSettingsGroup.Lead, ["booking.reminder.leader"]),
         new("lead.bookings", PushSettingsGroup.Lead, ["booking.host_notified"]),
@@ -41,5 +44,7 @@ public static class PushSettingsCatalog
     ];
 
     // A cancellation of the person's own class and a payment debt still reach them by the fallback chain (Telegram or e-mail) when their push is off (D22-R4): the page says so.
-    public static bool HasFallback(PushSettingsRow row) => row.Id is "learn.cancellation" or "learn.payment";
+    public static bool HasFallback(PushSettingsRow row) => row.Id is "learn.cancellation" or PaymentRowId;
+
+    public static bool IsSeenByAnyPayer(PushSettingsRow row) => row.Id == PaymentRowId;
 }

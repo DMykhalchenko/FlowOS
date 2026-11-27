@@ -9443,6 +9443,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Gift.Redeem.Done.Term" xml:space="preserve">
     <value>Term</value>
   </data>
+  <data name="Gift.Redeem.Done.GiftFrom" xml:space="preserve">
+    <value>A gift from: {0}. We told them you activated it.</value>
+  </data>
+  <data name="Gift.Redeem.Done.GiftFromUnnamed" xml:space="preserve">
+    <value>We told the person who gave it that you activated it.</value>
+  </data>
   <data name="Gift.Redeem.ChooseClass" xml:space="preserve">
     <value>Choose a class</value>
   </data>

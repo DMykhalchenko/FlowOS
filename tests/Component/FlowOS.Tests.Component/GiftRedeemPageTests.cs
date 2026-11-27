@@ -109,6 +109,19 @@ public sealed class GiftRedeemPageTests : FlowOSTestContext
         Assert.Equal("8 classes at Breath Space are now yours. Book classes — the membership is used by itself.", cut.Find(".gr-lead").TextContent);
         Assert.Equal([("Choose a class", "/s/breath/classes")], Keys(cut));
         Assert.Empty(cut.FindAll(".gr-card.is-spent"));
+        // D52-X39e — who it is from, and that they were told.
+        Assert.Equal("A gift from: Olena. We told them you activated it.", cut.Find(".gr-note").TextContent);
+    }
+
+    [Fact]
+    public void AnActivationFromABuyerWithNoName_SaysTheyWereTold_WithoutNamingThem()
+    {
+        var gifts = new FakeGifts { AfterPress = new(GiftView.Activated, Details(giver: null)) };
+        var cut = RenderGift(gifts, SignedIn());
+
+        cut.Find("button.gr-key").Click();
+
+        Assert.Equal("We told the person who gave it that you activated it.", cut.Find(".gr-note").TextContent);
     }
 
     [Fact]
@@ -121,6 +134,7 @@ public sealed class GiftRedeemPageTests : FlowOSTestContext
 
         Assert.Equal("The membership at Breath Space is now yours. Book classes — it is used by itself.", cut.Find(".gr-lead").TextContent);
         Assert.Equal("Unlimited month", cut.FindAll(".gr-row-value")[0].TextContent);
+        Assert.Equal("A gift from: Olena. We told them you activated it.", cut.Find(".gr-note").TextContent);
     }
 
     [Fact]
@@ -159,6 +173,8 @@ public sealed class GiftRedeemPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".gr-card.is-spent"));
         Assert.Equal(warns, cut.FindAll(".gr-eyebrow--warn").Count == 1);
         Assert.Empty(cut.FindAll(".gr-consent"));
+        // Only the activation itself says the buyer was told: a gift opened again later does not.
+        Assert.DoesNotContain("We told", cut.Markup, StringComparison.Ordinal);
     }
 
     [Fact]

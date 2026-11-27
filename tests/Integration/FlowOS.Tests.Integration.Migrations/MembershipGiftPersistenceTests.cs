@@ -86,6 +86,20 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         Assert.Equal(ProbeAnswer.Zero, await ProbeAsync(PlatformActorId.New()));
     }
 
+    // The buyer's notice reads the gift its event names, within the event's space only.
+    [Fact]
+    public async Task AGift_IsFoundById_InItsOwnSpaceOnly()
+    {
+        var code = await SeedIssuedGiftAsync();
+        await using var ctx = new MembershipsDbContext(Options());
+        var stored = await ctx.MembershipGifts.AsNoTracking().SingleAsync(g => g.Code == code);
+        var repository = new MembershipGiftRepository(ctx);
+
+        Assert.Equal(stored.Id, (await repository.FindAsync(stored.TenantId, stored.Id, CancellationToken.None))?.Id);
+        Assert.Null(await repository.FindAsync(TenantId.New(), stored.Id, CancellationToken.None));
+        Assert.Null(await repository.FindAsync(stored.TenantId, MembershipGiftId.New(), CancellationToken.None));
+    }
+
     [Fact]
     public async Task OneCode_OpensOneGift_AcrossSpaces()
     {
@@ -181,6 +195,8 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         private bool _held;
 
         public Task AddAsync(MembershipGift gift, CancellationToken cancellationToken) => inner.AddAsync(gift, cancellationToken);
+
+        public Task<MembershipGift?> FindAsync(TenantId tenantId, MembershipGiftId giftId, CancellationToken cancellationToken) => inner.FindAsync(tenantId, giftId, cancellationToken);
 
         public Task<IReadOnlyList<MembershipGift>> GetIssuedPastDateAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken) => inner.GetIssuedPastDateAsync(now, batchSize, cancellationToken);
 
