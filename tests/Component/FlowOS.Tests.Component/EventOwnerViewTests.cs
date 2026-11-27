@@ -318,6 +318,40 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
         Assert.Empty(leader.QuerySelectorAll("button, a"));   // «Замінити ведучу» opens a flow that is not built — a task under #8294
     }
 
+    // #10828 layer 3f (boards EventTeacher, DeskEventTeacher): the leader who does not host the class is shown no row of herself; the host's view keeps its «Веде» row.
+    [Fact]
+    public void ALeaderWhoDoesNotHostTheClass_HasNoLeaderRow_WhileTheHostKeepsHers()
+    {
+        var roster = Roster([Row("Анна Мороз", BookingPaymentMark.Membership)]);
+
+        var leader = Render<EventOwnerView>(p => p
+            .Add(c => c.Title, "Вечірня віньяса").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+            .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.LeaderName, "Олена Коваль")
+            .Add(c => c.LeaderOnly, true).Add(c => c.Roster, roster).Add(c => c.OnAdd, EventCallback.Empty));
+        var host = Draw(roster);
+
+        Assert.Empty(leader.FindAll(".eov-face--leader"));
+        Assert.DoesNotContain("Олена Коваль", string.Join(" ", leader.FindAll(".eov-name").Select(e => e.TextContent)));
+        Assert.Single(host.FindAll(".eov-face--leader"));
+    }
+
+    // What the page hands in as AfterCounts is drawn right under the numbers and above the list.
+    [Fact]
+    public void AfterCounts_IsDrawnRightUnderTheNumbers_AboveTheList()
+    {
+        var cut = Render<EventOwnerView>(p => p
+            .Add(c => c.Title, "Вечірня віньяса").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+            .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.LeaderName, "Олена Коваль")
+            .Add(c => c.LeaderOnly, true).Add(c => c.YouLead, true)
+            .Add(c => c.Roster, Roster([Row("Анна Мороз", BookingPaymentMark.Membership)]))
+            .Add(c => c.OnAdd, EventCallback.Empty)
+            .Add(c => c.AfterCounts, (RenderFragment)(b => b.AddMarkupContent(0, "<div data-testid=\"after-counts\">x</div>"))));
+
+        var row = cut.Find("[data-testid=after-counts]");
+        Assert.Contains("eov-strip", row.PreviousElementSibling!.ClassList);
+        Assert.Contains("eov-label", row.NextElementSibling!.ClassList);
+    }
+
     [Fact]
     public void EveryVisibleLabel_IsUkrainian_WithNoLatinWord()
     {

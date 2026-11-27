@@ -150,11 +150,8 @@
                              Notice="@_notice"
                              OnAdd="@OpenAddParticipantFromDock"
                              EyebrowOverride="@OwnerStateEyebrow"
-                             Banner="@OwnerStateBanner" />
-        @if (LeaderCannotComeRowShown)
-        {
-            @LeaderCannotComeRow
-        }
+                             Banner="@OwnerStateBanner"
+                             AfterCounts="@(LeaderCannotComeRowShown ? LeaderCannotComeRow : null)" />
         @if (_substitutionOpen && !_substitutionStep && _canReplaceLeader && _actor is { } substitutionActor)
         {
             @* DEC-255 D21-S1/S2 (#7432, boards EventOwner, Subst, DeskSubst) — the host's «Замінити» in the leader row opens the same sheet «Заміна викладача» the action «Марія не зможе → Замінити» opens. *@

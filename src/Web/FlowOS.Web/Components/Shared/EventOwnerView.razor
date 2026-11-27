@@ -83,20 +83,27 @@
     </div>
     }
 
+    @* Board EventTeacher / DeskEventTeacher: the leader's «Не зможете прийти?» is the row right under the numbers, before the list. *@
+    @if (AfterCounts is not null)
+    {
+        @AfterCounts
+    }
+
     @if (Roster.Concealed)
     {
         <h3 class="eov-label"><span>@Localizer["EventOwner.ConcealedLabel"]</span></h3>
         <p class="eov-concealed" data-testid="eov-concealed">@(Roster.FewerThanMinimum ? Localizer["EventOwner.ConcealedFew"].Value : string.Format(System.Globalization.CultureInfo.CurrentCulture, Localizer["EventOwner.ConcealedCount"].Value, Roster.Registered))</p>
     }
 
-    @if (!string.IsNullOrWhiteSpace(LeaderName))
+    @* The leader who does not host the class is not shown her own name as a row: the board EventTeacher draws none (#10828 layer 3f). *@
+    @if (!string.IsNullOrWhiteSpace(LeaderName) && !LeaderOnly)
     {
         <h3 class="eov-label"><span>@Localizer["EventFollower.Leads"]</span></h3>
         <div class="eov-row">
             <span class="eov-face eov-face--leader" aria-hidden="true">@Face(LeaderAvatarRef, NameInitials.Of(LeaderName))</span>
             <span class="eov-row-tx">
                 <span class="eov-name">@LeaderName</span>
-                <span class="eov-sub">@Localizer[LeaderOnly ? "EventOwner.YouLeader" : YouLead ? "EventOwner.YouOwner" : "EventOwner.Leader"]</span>
+                <span class="eov-sub">@Localizer[YouLead ? "EventOwner.YouOwner" : "EventOwner.Leader"]</span>
             </span>
             @* DEC-255 D21-S1 (#7432, board EventOwner, #10377): «Замінити» opens the sheet «Заміна викладача»; drawn only where ScheduleSlot.ReplaceLeader would accept it. *@
             @if (CanReplaceLeader && PastShown is null)
@@ -254,6 +261,9 @@
     // («Простір · іде зараз · пауза»), which replaces the «why · when» one, and in one band under the time.
     [Parameter] public string? EyebrowOverride { get; set; }
     [Parameter] public RenderFragment? Banner { get; set; }
+
+    // #10828 layer 3f (boards EventTeacher, DeskEventTeacher): what the page draws between the numbers and the list — the leader's «Не зможете прийти?».
+    [Parameter] public RenderFragment? AfterCounts { get; set; }
 
     // #10770 (board EventOwnerPast): the attendance of a class that is over; non-null turns the view into the finished one. Null for a class that has not ended, or one whose attendance the read did not give.
     [Parameter] public FlowOS.Web.Profile.PastClassDto? Past { get; set; }
