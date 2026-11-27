@@ -146,10 +146,10 @@
                              OnReplaceLeader="@OpenSubstitution"
                              Roster="@_ownerRoster"
                              Past="@_past"
-                             CanAdd="@CanAddParticipant"
+                             CanAdd="@(CanAddParticipant || OwnClassCanAdd)"
                              Busy="@_busy"
                              Notice="@_notice"
-                             OnAdd="@OpenAddParticipantFromDock"
+                             OnAdd="@(_ownClass ? OpenOwnClassAdd : OpenAddParticipantFromDock)"
                              OwnClass="@_ownClass"
                              EyebrowOverride="@OwnerStateEyebrow"
                              Banner="@OwnerStateBanner"
@@ -2985,6 +2985,14 @@ else if (payOptions.Length == 1)
                 }
             }
 
+            // #11577 layer 1 (board EventOwnerSolo) — «+ Додати» of her own class: the same sheet as the leader's, her own students only. A reason or null, as for the leader: a key that cannot act says why.
+            if (_ownClass)
+            {
+                _leaderAddEligible = true;
+                _leaderAddRefusal = await LeaderAdd.GetRefusalAsync(SlotId, _actor!.Value, CancellationToken.None);
+                if (gen != _gen) return; // a newer load superseded this one
+            }
+
             // Owner review 2026-09-30 — the pay-timing choice is on screen from the start, so what this studio
             // can honour is resolved here, before the first render of it, rather than at the «Записатися» tap.
             // After RecomputeIdentityDerived: it reads _ownsThisClass.
@@ -4059,7 +4067,21 @@ else if (payOptions.Length == 1)
     private string? _leaderAddRefusal;
     private bool _leaderAddEligible;
 
-    private bool LeaderAddShown => _leaderAddEligible && _step == Step.None && !IsDraftClass;
+    private bool LeaderAddShown => _leaderAddEligible && !_ownClass && _step == Step.None && !IsDraftClass;
+
+    // #11577 — the owner view of her own class draws «+ Додати» until the class begins; a refusal (full, started) is told when she presses it, never a vanished key.
+    private bool OwnClassCanAdd => _ownClass && _model is not null && _model.StartUtc > CancelClockUtc;
+
+    private Task OpenOwnClassAdd()
+    {
+        if (_leaderAddRefusal is { } reason)
+        {
+            _notice = DomainErrorLocalizer.Localize(reason);
+            return Task.CompletedTask;
+        }
+
+        return OpenLeaderAdd();
+    }
 
     // DEC-255 D21-S1 (#10431, boards EventTeacher / EventTeacherFind) — the leader who is NOT the host tells the space she cannot come. Offered only where ScheduleSlot.ReportLeaderCannotCome
     // would accept it: EventAccess gave her the action, the class is in a status it can change leader in (BookingOpen, Paused, Alarm), has not begun and is not a draft. `_cannotComeAt` is when she

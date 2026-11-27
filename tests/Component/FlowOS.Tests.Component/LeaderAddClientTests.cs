@@ -332,7 +332,7 @@ public sealed class LeaderAddClientTests
             }).Build());
 
             Client = new LeaderAddClient(
-                services.GetRequiredService<IServiceScopeFactory>(), Bookings, limiter, clock, NullLogger<LeaderAddClient>.Instance);
+                services.GetRequiredService<IServiceScopeFactory>(), Substitute.For<IOwnClassAddClient>(), Bookings, limiter, clock, NullLogger<LeaderAddClient>.Instance);
         }
 
         public async Task AssertNothingBookedAsync()

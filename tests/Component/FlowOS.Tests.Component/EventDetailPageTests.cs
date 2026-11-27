@@ -1253,6 +1253,53 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains(dock.AllKeys(), k => k.Label == "Edit");
     }
 
+    // #11577 layer 1 (board EventOwnerSolo) — «+ Додати» in the heading of «Записані» of her own class: it opens the sheet of HER students, with no phone door and no space in the footnote, and books the ticked one.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderOwnClass(FakeLeaderAddClient fake)
+    {
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Йога в парку", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: "Олена Коваль", InstructorActorId: null,
+            Capacity: 8, Booked: 1, Status: "BookingOpen", HallName: null, PriceKopecks: null,
+            OwnerActorId: ownerActorId, Location: "Парк Шевченка"));
+        var roster = new FlowOS.Web.Booking.ClassRosterView(
+            FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 8, 1, 0, 0, 0, 0, null,
+            [new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Анна Мороз", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.None, null)], []);
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => new FakeOwnClassRosterClient(roster));
+        Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient>(_ => fake);
+        JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+    }
+
+    [Fact]
+    public void TheOwnerOfAClassWithNoStudio_AddsFromHerOwnStudents_WithNoPhoneTab()
+    {
+        var fake = new FakeLeaderAddClient(students: [Own("Олена Коваль")], spaceName: string.Empty, phoneAllowed: false);
+        var cut = RenderOwnClass(fake);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.eov-add")));
+        Assert.True(fake.RefusalCalls >= 1);
+        cut.Find("button.eov-add").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Олена Коваль", cut.Find(".la").TextContent));
+        Assert.Empty(cut.FindAll(".la .flow-segmented, .la-phone, .la-foot"));
+    }
+
+    [Fact]
+    public void WhenHerOwnClassCannotTakeMore_PressingAddSaysWhy_AndOpensNoSheet()
+    {
+        var cut = RenderOwnClass(new FakeLeaderAddClient(refusal: "booking.class_is_full"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.eov-add")));
+        cut.Find("button.eov-add").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("The class is full.", cut.Find(".eov").TextContent));
+        Assert.Empty(cut.FindAll(".la"));
+    }
+
     // #10828 layer 3h (the reviewer's findings on #11578): the own-class view is for a LIVE class only. A draft, a cancelled and a finished class keep the old body, which carries their marks; the roster is not even asked.
     [Theory]
     [InlineData("Draft", false)]
