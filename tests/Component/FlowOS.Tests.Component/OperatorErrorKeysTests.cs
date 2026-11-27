@@ -26,7 +26,7 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
         ["PrivacyRequest"] = 9,
         ["SubscriptionAction"] = 17,
         ["FeedbackQueue"] = 12,
-        ["SupportInbox"] = 7,
+        ["SupportInbox"] = 12,
         ["PaymentsSettings"] = 12,
     };
 
@@ -77,6 +77,11 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
         { "SupportInbox", "conversations.participant_deleted", "SupportInbox.ErrParticipantDeleted" },
         { "SupportInbox", "conversations.invalid_task_number", "SupportInbox.ErrTaskNumber" },
         { "SupportInbox", "operator.audit_failed", "SupportInbox.ErrAuditFailed" },
+        { "SupportInbox", "platform.audit_reason_required", "SupportInbox.ErrReasonRequired" },
+        { "SupportInbox", "feedback.not_found", "SupportInbox.ErrNotFound" },
+        { "SupportInbox", "feedback.hand_over_not_allowed", "SupportInbox.ErrHandOverNotAllowed" },
+        { "SupportInbox", "feedback.already_handed_over", "SupportInbox.ErrAlreadyHandedOver" },
+        { "SupportInbox", "feedback.hand_over_no_recipient", "SupportInbox.ErrHandOverNoRecipient" },
         { "PaymentsSettings", "platform.pro_required", "PaymentsSettings.ErrProRequired" },
         { "PaymentsSettings", "payment.provider_already_connected", "PaymentsSettings.ErrAlreadyConnected" },
         { "PaymentsSettings", "payment.provider_not_connected", "PaymentsSettings.ErrNotConnected" },

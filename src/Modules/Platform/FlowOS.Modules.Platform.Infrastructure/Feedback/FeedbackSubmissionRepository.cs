@@ -41,6 +41,15 @@ public sealed class FeedbackSubmissionRepository : IFeedbackSubmissionRepository
     }
 
     // Oldest first — a visitor waiting for someone to read their message is who this queue is worked for.
+    public Task<FeedbackSubmission?> FindByNumberAsync(int number, CancellationToken cancellationToken)
+        => _db.FeedbackSubmissions.FirstOrDefaultAsync(f => f.Number == number, cancellationToken);
+
+    public Task<FeedbackSubmission?> FindLatestBySupportThreadAsync(Guid threadId, CancellationToken cancellationToken)
+        => _db.FeedbackSubmissions
+            .Where(f => f.SupportThreadId == threadId)
+            .OrderByDescending(f => f.Number)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<FeedbackSubmission>> GetOpenAsync(int limit, CancellationToken cancellationToken)
         => await _db.FeedbackSubmissions
             .Where(f => f.Status != FeedbackSubmissionStatus.Resolved && f.ReplyChannel != FeedbackReplyChannel.Conversation)

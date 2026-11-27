@@ -549,6 +549,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("submitted_by");
 
+                    b.Property<Guid?>("SupportThreadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("support_thread_id");
+
                     b.Property<string>("TraceId")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
@@ -564,6 +568,9 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Number")
                         .IsUnique();
+
+                    b.HasIndex("SupportThreadId")
+                        .HasDatabaseName("ix_feedback_submissions_support_thread");
 
                     b.ToTable("feedback_submissions", "platform");
                 });

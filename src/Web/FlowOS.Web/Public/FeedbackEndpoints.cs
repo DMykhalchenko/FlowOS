@@ -46,6 +46,7 @@ public static class FeedbackEndpoints
     private static async Task<IResult> HandleFeedback(
         HttpContext ctx,
         SubmitFeedbackHandler handler,
+        AttachFeedbackSupportThreadHandler attachThread,
         IPlatformTelegramBindingRepository telegramBindings,
         [Microsoft.AspNetCore.Mvc.FromForm] FeedbackSubmissionRequest request,
         // A separate scalar parameter, NOT a member of FeedbackSubmissionRequest: minimal API's
@@ -179,6 +180,9 @@ public static class FeedbackEndpoints
                     .SendToSupportAsync(threadActor, null, ThreadText(localizer, parsedKind!.Value, message, screen), ct);
                 if (sentToThread.Kind != ConversationsResultKind.Success)
                     logger.LogWarning("Feedback F-{Number} was captured but its text did not reach the support thread: {Kind} {Message}", number, sentToThread.Kind, sentToThread.Message);
+                else
+                    // The operator's thread reads the report's type, screen and TraceId, and passes it to a space, by this link (#11550, D52-X41).
+                    await attachThread.HandleAsync(new AttachFeedbackSupportThreadCommand(number, sentToThread.Value), ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

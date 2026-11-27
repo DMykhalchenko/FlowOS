@@ -207,6 +207,53 @@ public sealed class SupportInboxPageTests : FlowOSTestContext
         Assert.Equal(Reason, cut.Find(".si-reason-in").GetAttribute("value"));
     }
 
+    // Board PlatformInboxPerson: a thread that began as a report shows the report's type and screen with the build and TraceId, and where the hand-over to a space stands.
+    [Fact]
+    public void AThreadThatBeganAsAReport_ShowsTheReport_AndOffersTheHandOverOnlyByTheSendersTickAndOnce()
+    {
+        var row = Row("Ірина С.", SupportThreadState.New);
+        var detail = Detail(row, Line("Помилка · гроші списались", false, "Ірина С."));
+        var report = new SupportThreadFeedback(FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind.Bug, "Оплата заняття", "2026.10.12+abc", "7f3a-91c2", HasSpace: true, HandOverAllowed: true, HandedOver: false);
+        _client.Items.Add(row);
+        _client.Threads[row.Id] = detail with { Feedback = report };
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".plc .si-act")));
+
+        Assert.Contains("Bug · Оплата заняття", cut.Markup.Replace("Помилка", "Bug"));
+        Assert.Contains("2026.10.12", cut.Markup);
+        Assert.Contains("7f3a-91c2", cut.Markup);
+        Assert.DoesNotContain("+abc", cut.Markup);
+        Assert.Contains("allowed by the tick", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        var key = cut.FindAll(".plc .si-act").First(b => b.TextContent.Trim() == "Pass on to the space");
+        Assert.True(key.HasAttribute("disabled"));
+
+        cut.Find(".si-reason-in").Input(Reason);
+        cut.FindAll(".plc .si-act").First(b => b.TextContent.Trim() == "Pass on to the space").Click();
+
+        var call = Assert.Single(_client.Acts);
+        Assert.Equal(("handover", row.Id, Reason), (call.Kind, call.Id, call.Reason));
+        Assert.Equal(_actorId, call.Operator.Actor.Value);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    public void TheHandOverKey_IsAbsent_WithoutASpaceWithoutTheTickOrOnceItWasPassedOn(bool hasSpace, bool allowed, bool handedOver)
+    {
+        var row = Row("Ірина С.", SupportThreadState.New);
+        _client.Items.Add(row);
+        _client.Threads[row.Id] = Detail(row, Line("Питання", false, "Ірина С."))
+            with
+        { Feedback = new SupportThreadFeedback(FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind.Bug, "Оплата", null, null, hasSpace, allowed, handedOver) };
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".plc .si-act")));
+
+        Assert.DoesNotContain(cut.FindAll(".plc .si-act"), b => b.TextContent.Trim() == "Pass on to the space");
+    }
+
     [Fact]
     public void TheEarlierFeedbackRow_IsThere_OnlyWhileAnOldFeedbackIsOpen()
     {
@@ -283,6 +330,8 @@ public sealed class SupportInboxPageTests : FlowOSTestContext
         public Task<FeedbackResult> CloseAsync(Guid id, OperatorContext op, string reason, CancellationToken ct) => Record("close", id, null, reason, null, op);
 
         public Task<FeedbackResult> LinkTaskAsync(Guid id, int? number, OperatorContext op, string reason, CancellationToken ct) => Record("link", id, null, reason, number, op);
+
+        public Task<FeedbackResult> HandOverAsync(Guid id, OperatorContext op, string reason, CancellationToken ct) => Record("handover", id, null, reason, null, op);
 
         private Task<FeedbackResult> Record(string kind, Guid id, string? text, string reason, int? number, OperatorContext op)
         {

@@ -794,6 +794,9 @@ public sealed class PlatformDbContext : IdentityDbContext<
              .HasDefaultValue(FeedbackReplyChannel.Unspecified);
             b.Property(f => f.RepliedAtUtc).HasColumnName("replied_at_utc");
             b.Property(f => f.ContextSpaceId).HasColumnName("context_space_id");
+            // #11550: the support thread the report's text went into — a bare id, no foreign key into another module; the operator's thread reads the report by it.
+            b.Property(f => f.SupportThreadId).HasColumnName("support_thread_id");
+            b.HasIndex(f => f.SupportThreadId).HasDatabaseName("ix_feedback_submissions_support_thread");
             b.Property(f => f.HandOverAllowed).HasColumnName("hand_over_allowed").HasDefaultValue(false);
             b.Property(f => f.HandedOverAtUtc).HasColumnName("handed_over_at_utc");
             b.Ignore(f => f.EffectiveReplyChannel);

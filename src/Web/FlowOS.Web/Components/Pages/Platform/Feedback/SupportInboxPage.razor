@@ -135,6 +135,23 @@
                                             }
                                         </dd>
                                     </div>
+                                    @if (thread.Feedback is { } report)
+                                    {
+                                        <div class="si-fact">
+                                            <dt>@Localizer["SupportInbox.FactFeedback"]</dt>
+                                            <dd>@ReportLine(report)<small>@ReportMeta(report)</small></dd>
+                                        </div>
+                                        @if (report.HasSpace)
+                                        {
+                                            <div class="si-fact">
+                                                <dt>@Localizer["FeedbackQueue.FactHandOver"]</dt>
+                                                <dd>
+                                                    @Localizer[report.HandedOver ? "FeedbackQueue.HandedOver" : report.HandOverAllowed ? "FeedbackQueue.HandOverAllowed" : "FeedbackQueue.HandOverNotAllowed"]
+                                                    <small>@Localizer["FeedbackQueue.HandOverHint"]</small>
+                                                </dd>
+                                            </div>
+                                        }
+                                    }
                                     @if (thread.TaskNumber is { } task && !_editingTask)
                                     {
                                         <div class="si-fact">
@@ -197,6 +214,12 @@
                                 <button type="button" class="si-act si-act-primary" disabled="@(_busy || NoReason || string.IsNullOrWhiteSpace(_replyDraft))" @onclick="ReplyAsync">
                                     @Localizer["SupportInbox.Reply"]
                                 </button>
+                                @if (thread.Feedback is { HasSpace: true, HandOverAllowed: true, HandedOver: false })
+                                {
+                                    <button type="button" class="si-act" disabled="@(_busy || NoReason)" @onclick="HandOverAsync">
+                                        @Localizer["SupportInbox.HandOverKey"]
+                                    </button>
+                                }
                                 @if (thread.TaskNumber is null && !_editingTask)
                                 {
                                     <button type="button" class="si-act" disabled="@_busy" @onclick="BeginTask">
@@ -330,6 +353,8 @@
 
     private Task CloseAsync() => ActAsync(id => Inbox.CloseAsync(id, _operatorContext, _reason!, CancellationToken.None), clearReply: false);
 
+    private Task HandOverAsync() => ActAsync(id => Inbox.HandOverAsync(id, _operatorContext, _reason!, CancellationToken.None), clearReply: false);
+
     private async Task SaveTaskAsync()
     {
         var text = _taskDraft?.Trim().TrimStart('#');
@@ -454,6 +479,30 @@
             : span.TotalHours < 1 ? string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.AgoMinutes"], (int)span.TotalMinutes)
             : span.TotalDays < 1 ? string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.AgoHours"], (int)span.TotalHours)
             : string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.AgoDays"], (int)span.TotalDays);
+    }
+
+    // Board PlatformInboxPerson, «Відгук»: «Помилка · Оплата заняття», and under it «версія 2026.10.12 · TraceId 7f3a-91c2».
+    private string ReportLine(SupportThreadFeedback report)
+    {
+        var kind = report.Kind switch
+        {
+            FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind.Bug => Localizer["FeedbackQueue.KindBug"].Value,
+            FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind.Complaint => Localizer["FeedbackQueue.KindComplaint"].Value,
+            FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind.Idea => Localizer["FeedbackQueue.KindIdea"].Value,
+            FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind.Duplicate => Localizer["FeedbackQueue.KindDuplicate"].Value,
+            _ => null,
+        };
+        return string.Join(" · ", new[] { kind, report.Screen }.Where(p => !string.IsNullOrWhiteSpace(p)));
+    }
+
+    private string ReportMeta(SupportThreadFeedback report)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(report.AppVersion))
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["FeedbackQueue.FactVersion"], report.AppVersion.Split('+')[0]));
+        if (!string.IsNullOrWhiteSpace(report.TraceId))
+            parts.Add(Localizer["FeedbackQueue.FactTraceId"] + " " + report.TraceId);
+        return string.Join(" · ", parts);
     }
 
     private sealed record Chip(SupportInboxFilter Filter, string LabelKey, int? Count);

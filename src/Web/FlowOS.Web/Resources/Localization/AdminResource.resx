@@ -10873,4 +10873,19 @@
   <data name="SupportInbox.ErrAuditFailed" xml:space="preserve">
     <value>The Audit entry could not be written — nothing was done.</value>
   </data>
+  <data name="SupportInbox.ErrHandOverNotAllowed" xml:space="preserve">
+    <value>The sender did not allow passing this on to the space.</value>
+  </data>
+  <data name="SupportInbox.ErrAlreadyHandedOver" xml:space="preserve">
+    <value>This was already passed on to the space.</value>
+  </data>
+  <data name="SupportInbox.ErrHandOverNoRecipient" xml:space="preserve">
+    <value>The space has no host account — there is nobody to pass it to.</value>
+  </data>
+  <data name="SupportInbox.FactFeedback" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="SupportInbox.HandOverKey" xml:space="preserve">
+    <value>Pass on to the space</value>
+  </data>
 </root>

@@ -83,6 +83,11 @@ internal static class OperatorErrorKeys
         ["conversations.participant_deleted"] = "SupportInbox.ErrParticipantDeleted",
         ["conversations.invalid_task_number"] = "SupportInbox.ErrTaskNumber",
         ["operator.audit_failed"] = "SupportInbox.ErrAuditFailed",
+        ["platform.audit_reason_required"] = "SupportInbox.ErrReasonRequired",
+        ["feedback.not_found"] = "SupportInbox.ErrNotFound",
+        ["feedback.hand_over_not_allowed"] = "SupportInbox.ErrHandOverNotAllowed",
+        ["feedback.already_handed_over"] = "SupportInbox.ErrAlreadyHandedOver",
+        ["feedback.hand_over_no_recipient"] = "SupportInbox.ErrHandOverNoRecipient",
     };
 
     // SharedResource
