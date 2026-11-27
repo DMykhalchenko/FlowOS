@@ -46,7 +46,7 @@ public sealed class MembershipGiftPurchaseTests
         var purchase = MembershipPurchase.Request(Plan(), MembershipClientId.New(), Asked);
 
         Assert.False(purchase.IsGift);
-        Assert.Equal("membership.purchase_not_a_gift", Refusal(() => purchase.IssueGift(GiftCode.New(), Paid, Paid)));
+        Assert.Equal("membership.purchase_not_a_gift", Refusal(() => purchase.IssueGift(GiftCode.New(), Paid, TimeZoneInfo.Utc, Paid)));
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class MembershipGiftPurchaseTests
         var code = GiftCode.New();
         purchase.ClearDomainEvents();
 
-        var gift = purchase.IssueGift(code, Paid, Paid.AddSeconds(30));
+        var gift = purchase.IssueGift(code, Paid, TimeZoneInfo.Utc, Paid.AddSeconds(30));
 
         Assert.Equal(MembershipPurchaseStatus.Completed, purchase.Status);
         Assert.Equal(gift.Id, purchase.GiftId);
@@ -85,7 +85,7 @@ public sealed class MembershipGiftPurchaseTests
         Assert.Equal(Buyer, gift.Buyer);
         Assert.Equal("З днем народження", gift.Wish);
         Assert.Equal(Paid, gift.IssuedAt);
-        Assert.Equal(Paid.AddMonths(6), gift.ValidUntil);
+        Assert.Equal(new DateTimeOffset(Paid.UtcDateTime.Date.AddMonths(6).AddDays(1).AddSeconds(-1), TimeSpan.Zero), gift.ValidUntil);
         Assert.Empty(purchase.DomainEvents);
         Assert.Single(gift.DomainEvents.OfType<MembershipGiftIssued>());
     }
@@ -94,17 +94,17 @@ public sealed class MembershipGiftPurchaseTests
     public void OneGiftPerPurchase_AndNoneForACancelledOne()
     {
         var purchase = Gift();
-        purchase.IssueGift(GiftCode.New(), Paid, Paid);
-        Assert.Equal("membership.purchase_already_completed", Refusal(() => purchase.IssueGift(GiftCode.New(), Paid, Paid)));
+        purchase.IssueGift(GiftCode.New(), Paid, TimeZoneInfo.Utc, Paid);
+        Assert.Equal("membership.purchase_already_completed", Refusal(() => purchase.IssueGift(GiftCode.New(), Paid, TimeZoneInfo.Utc, Paid)));
         Assert.Equal("membership.purchase_already_completed", Refusal(() => purchase.Cancel("membership_purchase.payment_expired", Paid)));
 
         var cancelled = Gift();
         cancelled.Cancel("membership_purchase.payment_failed", Paid);
-        Assert.Equal("membership.purchase_cancelled", Refusal(() => cancelled.IssueGift(GiftCode.New(), Paid, Paid)));
+        Assert.Equal("membership.purchase_cancelled", Refusal(() => cancelled.IssueGift(GiftCode.New(), Paid, TimeZoneInfo.Utc, Paid)));
 
         // «Зарахувати» of the late money reopens it, and then the gift is issued as for any settlement.
         cancelled.ReinstateAfterLateSettlement();
-        Assert.Equal(GiftState.Issued, cancelled.IssueGift(GiftCode.New(), Paid, Paid).State);
+        Assert.Equal(GiftState.Issued, cancelled.IssueGift(GiftCode.New(), Paid, TimeZoneInfo.Utc, Paid).State);
     }
 
     [Fact]

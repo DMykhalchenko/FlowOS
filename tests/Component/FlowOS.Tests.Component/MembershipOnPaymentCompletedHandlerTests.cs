@@ -312,7 +312,9 @@ public sealed class MembershipOnPaymentCompletedHandlerTests
         Assert.Equal(_tenant, gift.TenantId);
         Assert.Equal(purchase.Id.Value, gift.PurchaseId);
         Assert.Equal("Марія", gift.RecipientName);
-        Assert.Equal(gift.IssuedAt.AddMonths(6), gift.ValidUntil);
+        // The studio's calendar day of the payment, six months on, to its last second.
+        var studio = new StudioTime(new ConfigurationBuilder().Build());
+        Assert.Equal(studio.EndOfDayExclusive(studio.ToDisplay(gift.IssuedAt).Date.AddMonths(6)).AddSeconds(-1), gift.ValidUntil);
         Assert.Equal(JsonSerializer.Deserialize<PaymentCompleted>(message.Payload)!.OccurredAt, gift.IssuedAt);
         Assert.Equal(MembershipPurchaseStatus.Completed, purchase.Status);
         Assert.Equal(gift.Id, purchase.GiftId);

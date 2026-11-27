@@ -140,7 +140,7 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
         // membership is below. Never gated by the release flag: money that landed is honoured whatever the flag says now.
         if (purchase.IsGift)
         {
-            var gift = purchase.IssueGift(GiftCode.New(), payload.OccurredAt, completedAt,
+            var gift = purchase.IssueGift(GiftCode.New(), payload.OccurredAt, _studioTime.Zone, completedAt,
                 payload.ConfirmedBy is { } by ? new PlatformActorId(by.Value) : null);
             await _gifts.AddAsync(gift, cancellationToken).ConfigureAwait(false);
             await _purchases.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

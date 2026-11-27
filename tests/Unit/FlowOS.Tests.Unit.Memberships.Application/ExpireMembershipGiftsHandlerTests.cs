@@ -15,10 +15,10 @@ namespace FlowOS.Tests.Unit.Memberships.Application;
 public sealed class ExpireMembershipGiftsHandlerTests
 {
     private static readonly DateTimeOffset Sold = new(2026, 11, 27, 10, 0, 0, TimeSpan.Zero);
-    private static readonly DateTimeOffset Swept = Sold.AddMonths(6).AddHours(1);
+    private static readonly DateTimeOffset Swept = Sold.AddMonths(6).AddDays(1);
 
     private static MembershipGift Gift() => MembershipGift.Issue(
-        TenantId.New(), Guid.NewGuid(), "8 занять", Guid.NewGuid(), PlatformActorId.New(), "Марія", null, 6, GiftCode.New(), Sold);
+        TenantId.New(), Guid.NewGuid(), "8 занять", Guid.NewGuid(), PlatformActorId.New(), "Марія", null, 6, GiftCode.New(), Sold, TimeZoneInfo.Utc);
 
     [Fact]
     public async Task EachDueGiftIsExpiredAndSavedByItself_AndALostRaceIsNotCounted()

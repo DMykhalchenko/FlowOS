@@ -32,7 +32,7 @@ public sealed class ActivateMembershipGiftHandlerTests
         var buyer = PlatformActorId.New();
         var plan = MembershipPlan.Create(_space, "8 занять", 8, false, 60, 160_000, pauseDaysAllowed: 7, firstVisitStartWithinDays: firstVisitWithin, giftValidMonths: 6);
         var purchase = MembershipPurchase.RequestGift(plan, MembershipClientId.New(), buyer, "Марія", null, Paid);
-        var gift = purchase.IssueGift(GiftCode.New(), Paid, Paid);
+        var gift = purchase.IssueGift(GiftCode.New(), Paid, TimeZoneInfo.Utc, Paid);
         _gifts.FindByCodeAsync(gift.Code, Arg.Any<CancellationToken>()).Returns(gift);
         _purchases.FindAsync(purchase.Id, _space, Arg.Any<CancellationToken>()).Returns(purchase);
         return (gift, plan, buyer);

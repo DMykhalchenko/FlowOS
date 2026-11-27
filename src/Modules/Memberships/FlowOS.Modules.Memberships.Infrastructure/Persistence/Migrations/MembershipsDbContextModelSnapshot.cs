@@ -426,8 +426,8 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnName("xmin");
 
                     b.Property<string>("Wish")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("wish");
 
                     b.HasKey("Id");
@@ -550,8 +550,8 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnName("gift_valid_months");
 
                     b.Property<string>("GiftWish")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("gift_wish");
 
                     b.Property<bool>("IsUnlimited")
