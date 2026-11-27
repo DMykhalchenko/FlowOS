@@ -1454,10 +1454,10 @@
         @* #7451 (D24-C4) — «Написати записаним»: the host's one message to everyone booked, into each person's own conversation. A step like
            the others (§6b): the body is the text, the dock is «Надіслати M людям». The step reads and writes through ISendToBookedClient, which
            is NotFound to anyone but the owner, the administrators of the space and the leader of THIS class (DEC-416), so it needs no gate of its own beyond the dock key's. *@
-        @if (_step == Step.WriteToBooked && _model?.TenantId is { } writeTenant)
+        @if (_step == Step.WriteToBooked && _model is not null && (_model.TenantId is not null || _ownClass))
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.WriteToBooked.Aria"]" @ref="_stepRef">
-                <WriteToBookedStep @ref="_writeToBooked" TenantId="writeTenant" SlotId="SlotId" OnReadyChanged="OnWriteToBookedReady"
+                <WriteToBookedStep @ref="_writeToBooked" TenantId="_model.TenantId" SlotId="SlotId" OnReadyChanged="OnWriteToBookedReady"
                                    About="@(new FlowOS.Web.Conversations.ClassCard(SlotId, _model.Title, _model.StartUtc, _model.EndUtc, null, false))"
                                    SpaceName="@_model.StudioName"
                                    WhenOf="@(start => StudioTime.ToDisplay(start).ToString("ddd, d MMM · HH:mm"))" />
@@ -3251,6 +3251,12 @@ else if (payOptions.Length == 1)
                 if (JoinLinkRevealed)
                     keys.Add(JoinEntryKey(isHostStaff: _ownsVenuelessSlot));
 
+                // #11577 (board EventOwnerSolo) — «Розсилка · Змінити · Скасувати»: the first key of her own class, as the board draws it; only where her own view is shown (a live class).
+                if (_ownClass && _model.Status != "Cancelled" && !IsDraftClass)
+                {
+                    keys.Add(new DockKey(Localizer["Detail.Broadcast"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
+                }
+
                 if (_ownsVenuelessSlot && _model.StartUtc > DateTimeOffset.UtcNow)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenVenuelessEditAsync), Enabled: !_busy));
@@ -4042,7 +4048,8 @@ else if (payOptions.Length == 1)
     // already began (or finished) is a legitimate message.
     private Task OpenWriteToBooked()
     {
-        if (_busy || _model is null || !(_canEdit || _ownerLeaderOnly) || _model.TenantId is null)
+        // #11577 — the teacher's own class has no studio and no tenant: her view (_ownClass) is what says the class is hers, and the server asks again.
+        if (_busy || _model is null || !(_canEdit || _ownerLeaderOnly || _ownClass) || (_model.TenantId is null && !_ownClass))
             return Task.CompletedTask;
         _writeToBookedReady = 0;
         EnterStep(Step.WriteToBooked);

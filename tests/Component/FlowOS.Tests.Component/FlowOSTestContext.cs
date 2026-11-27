@@ -702,6 +702,9 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient>(_ => new FakeClassRosterClient());
         Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => new FakeOwnClassRosterClient());
 
+        // «Розсилка» of a class that has no studio (#11577): the default is «not the owner»: NotFound.
+        Services.AddScoped<FlowOS.Web.Conversations.IOwnClassBroadcastClient>(_ => new FakeOwnClassBroadcastClient());
+
         // EventDetail asks, of a leader who is not the host of the space, why they could not add a booking (D52-E10, #9904); the default is «nothing in the way, nobody to add».
         Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient>(_ => new FakeLeaderAddClient());
 
