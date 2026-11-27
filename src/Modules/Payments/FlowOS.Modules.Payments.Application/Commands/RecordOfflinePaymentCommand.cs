@@ -54,7 +54,7 @@ public sealed class RecordOfflinePaymentHandler
         var payment = Payment.Create(
             command.TenantId,
             order.Id,
-            command.ClientId,
+            order.PayerFor(command.ClientId),
             providerOrderRef,
             command.AmountKopecks,
             command.Description,

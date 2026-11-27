@@ -240,7 +240,9 @@ public sealed class PaymentRepository : IPaymentRepository
         var rows = await _db.Payments
             .Join(_db.Orders, payment => payment.OrderId, order => order.Id, (payment, order) => new { payment, order })
             .Where(x => (x.payment.ClientId.Kind == PaymentClientKind.CrmClient && crmIds.Contains(x.payment.ClientId.Value))
-                     || (x.payment.ClientId.Kind == PaymentClientKind.PlatformActor && x.payment.ClientId.Value == personActorId))
+                     || (x.payment.ClientId.Kind == PaymentClientKind.PlatformActor && x.payment.ClientId.Value == personActorId)
+                     // #11596 — money recorded by hand before the fix carries the person's id under the CRM kind; the debt it settles is theirs, and that is what proves whose id it is.
+                     || (x.order.ClientId.Kind == PaymentClientKind.PlatformActor && x.order.ClientId.Value == personActorId && x.payment.ClientId.Value == personActorId))
             .Select(x => new { x.payment, PayeeKind = x.order.Payee.Kind, PayeeId = x.order.Payee.Id })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
