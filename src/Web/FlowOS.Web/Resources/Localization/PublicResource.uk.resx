@@ -6348,6 +6348,12 @@
   <data name="EventOwner.NotesHintLeaderOnly" xml:space="preserve">
     <value>нотатки — лише ведучому</value>
   </data>
+  <data name="EventOwner.NotesHintOwn" xml:space="preserve">
+    <value>нотатки бачите лише ви</value>
+  </data>
+  <data name="EventOwner.NotesHintLeader" xml:space="preserve">
+    <value>ви бачите нотатки · записи змінює простір</value>
+  </data>
   <data name="SecuritySettings.MethodsTitle" xml:space="preserve">
     <value>Способи входу</value>
   </data>

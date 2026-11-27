@@ -949,6 +949,21 @@
   <data name="CreateMembershipPlan.PriceUah" xml:space="preserve">
     <value>Price (UAH)</value>
   </data>
+  <data name="CreateMembershipPlan.Gift" xml:space="preserve">
+    <value>Gift</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftHint" xml:space="preserve">
+    <value>bought for another person</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftOffer" xml:space="preserve">
+    <value>Can be bought as a gift</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftMonths" xml:space="preserve">
+    <value>Gift valid, months</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftNote" xml:space="preserve">
+    <value>The membership term starts when the gift is activated. An unactivated gift can be returned to the buyer under your refund rules.</value>
+  </data>
   <data name="CreateMembershipPlan.PauseDays" xml:space="preserve">
     <value>Pause, days</value>
   </data>

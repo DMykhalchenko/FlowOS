@@ -33,6 +33,9 @@ public sealed class TeacherMembershipPlan : IPlatformOwned, IHasDomainEvents
 
     public PlanScope Scope { get; private set; }
 
+    /// <inheritdoc cref="MembershipPlan.GiftValidMonths"/>
+    public int? GiftValidMonths { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
     public void ClearDomainEvents() => _events.Clear();
@@ -48,9 +51,11 @@ public sealed class TeacherMembershipPlan : IPlatformOwned, IHasDomainEvents
         int validityDays,
         long priceKopecks,
         DateTimeOffset now,
-        PlanScope scope = PlanScopes.Default)
+        PlanScope scope = PlanScopes.Default,
+        int? giftValidMonths = null)
     {
         MembershipPlan.EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
+        MembershipPlan.EnsureGiftValidMonths(giftValidMonths);
 
         var plan = new TeacherMembershipPlan
         {
@@ -63,10 +68,11 @@ public sealed class TeacherMembershipPlan : IPlatformOwned, IHasDomainEvents
             PriceKopecks = priceKopecks,
             Scope = PlanScopes.Ensure(scope),
             IsActive = true,
+            GiftValidMonths = giftValidMonths,
         };
         plan._events.Add(new TeacherMembershipPlanCreated(
             teacherId, plan.Id, plan.Name, plan.VisitCount, plan.IsUnlimited, plan.ValidityDays,
-            plan.PriceKopecks, plan.Scope, now));
+            plan.PriceKopecks, plan.Scope, now, plan.GiftValidMonths));
         return plan;
     }
 

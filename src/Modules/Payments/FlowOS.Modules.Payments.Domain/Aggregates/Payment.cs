@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -322,7 +323,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // rather than assumed, because the sibling of this bug was an enumeration claimed exhaustive after
     // one alternative was examined.
     [SettlesMoneyIn(typeof(PaymentAccepted))]
-    public void Accept(string method, DateTimeOffset now)
+    public void Accept(string method, DateTimeOffset now, PlatformActorId? confirmedBy = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(method);
 
@@ -335,7 +336,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Status = PaymentStatus.Accepted;
         AcceptedAt = now;
         AcceptedMethod = method;
-        _events.Add(new PaymentAccepted(TenantId, Id, ProviderOrderRef, method, now, Provider));
+        _events.Add(new PaymentAccepted(TenantId, Id, ProviderOrderRef, method, now, Provider, confirmedBy));
     }
 
     // #8692 (AUD-PAYM-001) — Accept refuses a Refund-kind row (#5084); every other transition that records
@@ -647,7 +648,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // widening of MarkCompleted* (which require IsSettleable and would raise a first-time settlement again). A replay on an already credited row is silent.
     [ExemptFromMoneyTransitionCoverage(
         "the host attests that a late settlement is kept: RefundOwed to Completed on a row that already held the money — not a first-time settlement, so no consumer of one may run")]
-    public void CreditLateSettlement(DateTimeOffset now)
+    public void CreditLateSettlement(DateTimeOffset now, PlatformActorId? confirmedBy = null)
     {
         if (Status == PaymentStatus.Completed && CreditedAt is not null)
             return;
@@ -659,7 +660,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         RefundReason = null;
         RefundOwedAt = null;
         CreditedAt = now;
-        _events.Add(new LateSettlementCredited(TenantId, Id, ProviderOrderRef, now));
+        _events.Add(new LateSettlementCredited(TenantId, Id, ProviderOrderRef, now, confirmedBy));
     }
 
     // #3444 — the host's settle action reaches a row AFTER MarkRefundOwed has already moved it to

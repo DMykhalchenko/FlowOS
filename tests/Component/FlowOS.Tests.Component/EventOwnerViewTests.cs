@@ -352,6 +352,58 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
         Assert.Contains("eov-label", row.NextElementSibling!.ClassList);
     }
 
+    // #10828 layer 3g (D52-X43, boards EventOwnerSolo / EventOwnerSoloEmpty): the teacher's own class that has no studio — «Ваше заняття» in the eyebrow, no row of herself, the notes are hers alone,
+    // and the sum cell only when the roster carries a sum (a class with no price has none).
+    private IRenderedComponent<EventOwnerView> DrawOwn(ClassRosterView roster)
+        => Render<EventOwnerView>(p => p
+            .Add(c => c.Title, "Йога в парку").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+            .Add(c => c.LeaderName, "Олена Коваль").Add(c => c.OwnClass, true).Add(c => c.YouLead, true)
+            .Add(c => c.HallName, "Парк Шевченка").Add(c => c.Roster, roster).Add(c => c.OnAdd, EventCallback.Empty));
+
+    [Fact]
+    public void TheOwnClass_HasYourClassEyebrow_NoLeaderRow_AndTheNotesAreYoursAlone()
+    {
+        var cut = DrawOwn(Roster([Row("Анна Мороз", BookingPaymentMark.None)], sum: 0));
+
+        Assert.StartsWith("Your class", cut.Find(".eov-eyebrow").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".eov-face--leader"));
+        Assert.Contains("Парк Шевченка", cut.Find(".eov-when").TextContent);
+        Assert.Equal("notes are yours alone", cut.Find(".eov-hint").TextContent.Trim());
+    }
+
+    // Board EventOwnerSoloEmpty (D52-X38): a class nobody booked keeps the heading «Записані» and one quiet line where the rows would be.
+    [Fact]
+    public void TheOwnClass_WithNobodyBooked_KeepsTheHeadingAndTheQuietLine()
+    {
+        var cut = DrawOwn(Roster([], sum: 0));
+
+        Assert.NotEmpty(cut.FindAll("[data-testid=eov-roster-empty]"));
+        Assert.Contains("notes are yours alone", cut.Find(".eov").TextContent);
+    }
+
+    [Fact]
+    public void TheOwnClass_HasTheSumCellOnlyWhenTheRosterCarriesASum()
+    {
+        var priced = DrawOwn(Roster([Row("Анна Мороз", BookingPaymentMark.None)], sum: 0));
+        var free = DrawOwn(Roster([Row("Анна Мороз", BookingPaymentMark.None)], sum: null));
+
+        Assert.Equal(4, priced.FindAll(".eov-strip .eov-cell").Count);
+        Assert.Equal(3, free.FindAll(".eov-strip .eov-cell").Count);
+        Assert.Contains("0 ₴", priced.Find(".eov-strip").TextContent);
+    }
+
+    // The leader in someone else's space reads the owner's text of her hint (D52-X43): her act on the booked is «Розсилка» only; the space changes bookings.
+    [Fact]
+    public void ALeaderWhoDoesNotHostTheClass_ReadsThatTheSpaceChangesBookings()
+    {
+        var cut = Render<EventOwnerView>(p => p
+            .Add(c => c.Title, "Вечірня віньяса").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+            .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.LeaderName, "Олена Коваль")
+            .Add(c => c.LeaderOnly, true).Add(c => c.Roster, Roster([Row("Анна Мороз", BookingPaymentMark.Membership)])).Add(c => c.OnAdd, EventCallback.Empty));
+
+        Assert.Equal("you see the notes · the space changes bookings", cut.Find(".eov-hint").TextContent.Trim());
+    }
+
     [Fact]
     public void EveryVisibleLabel_IsUkrainian_WithNoLatinWord()
     {

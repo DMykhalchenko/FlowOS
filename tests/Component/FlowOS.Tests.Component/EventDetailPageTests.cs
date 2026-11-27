@@ -1219,6 +1219,70 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label is "Book" or "Join waitlist" or "Reschedule" or "Conduct" or "Duplicate" or "Back");
     }
 
+    // #10828 layer 3g (D52-X43, boards EventOwnerSolo / DeskEventOwnerSolo) — the owner of a class that has NO studio is shown the owner view in the form of her own class, not the old body: no space name, no row of
+    // herself, the typed place on the date line, and the dock keeps what is wired for such a class.
+    [Fact]
+    public void TheOwnerOfAClassWithNoStudio_SeesHerOwnClassView_NotTheOldBody()
+    {
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Йога в парку", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: "Олена Коваль", InstructorActorId: null,
+            Capacity: 8, Booked: 1, Status: "BookingOpen", HallName: null, PriceKopecks: null,
+            OwnerActorId: ownerActorId, Location: "Парк Шевченка"));
+        var roster = new FlowOS.Web.Booking.ClassRosterView(
+            FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 8, 1, 0, 0, 0, 0, null,
+            [new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Анна Мороз", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.None, null)], []);
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => new FakeOwnClassRosterClient(roster));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".ev-hero, .ev-where"));
+        Assert.Empty(cut.FindAll(".eov-face--leader"));
+        Assert.Contains("Your class", cut.Find(".eov-eyebrow").TextContent);
+        Assert.Contains("Парк Шевченка", cut.Find(".eov-when").TextContent);
+        Assert.Contains("Анна Мороз", cut.Find(".eov").TextContent);
+        // A class with no price has no sum cell: three numbers, not four.
+        Assert.Equal(3, cut.FindAll(".eov-strip .eov-cell").Count);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Contains(dock.AllKeys(), k => k.Label == "Edit");
+    }
+
+    // #10828 layer 3h (the reviewer's findings on #11578): the own-class view is for a LIVE class only. A draft, a cancelled and a finished class keep the old body, which carries their marks; the roster is not even asked.
+    [Theory]
+    [InlineData("Draft", false)]
+    [InlineData("Cancelled", false)]
+    [InlineData("BookingOpen", true)]
+    public void ADraftACancelledAndAFinishedClassWithNoStudio_KeepTheOldBody_AndTheRosterIsNotAsked(string status, bool finished)
+    {
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        var start = finished ? StartedClass : Upcoming;
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Йога в парку", StartUtc: start, EndUtc: start.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: "Олена Коваль", InstructorActorId: null,
+            Capacity: 8, Booked: 0, Status: status, HallName: null, PriceKopecks: null,
+            OwnerActorId: ownerActorId, Location: "Парк Шевченка"));
+        var rosterClient = new FakeOwnClassRosterClient(new FlowOS.Web.Booking.ClassRosterView(
+            FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 8, 0, 0, 0, 0, 0, null, [], []));
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => rosterClient);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Empty(cut.FindAll(".eov"));
+        Assert.NotEmpty(cut.FindAll(".ev-hero"));
+        Assert.Equal(0, rosterClient.Calls);
+    }
+
     // The same slot, viewed by someone who is NOT its owning practitioner: a coherent read (never the
     // error state), but no «Редагувати» and no booking key either — none of that is wired for venue-less
     // yet (Part 3 of #6523 books through its own door, not this dock).

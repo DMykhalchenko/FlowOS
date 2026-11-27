@@ -61,6 +61,9 @@ public sealed class EmptinessProbeRegistryCoverageTests
         // #9266 (DEC-417) — a teacher's package plan, and the package a student holds from it.
         ["FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembershipPlan"] = "Memberships.TeacherMembership",
         ["FlowOS.Modules.Memberships.Domain.Aggregates.TeacherMembership"] = "Memberships.TeacherMembership",
+        // #11551 (D52-X39) — a gift by its buyer and by whoever activated it, and the gift purchase that has not settled yet.
+        ["FlowOS.Modules.Memberships.Domain.Aggregates.MembershipGift"] = "Memberships.MembershipGift",
+        ["FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPurchase"] = "Memberships.MembershipGift",
         // Zoom Z1 (#10373) — a person own Zoom connection and the meeting requests made in their name.
         ["FlowOS.Modules.Integrations.Domain.Zoom.ZoomConnection"] = "Integrations.ZoomConnection",
         ["FlowOS.Modules.Integrations.Domain.Zoom.ZoomMeetingRequest"] = "Integrations.ZoomMeetingRequest",
@@ -129,10 +132,6 @@ public sealed class EmptinessProbeRegistryCoverageTests
     // there is no more "not yet probed; follow-up" work outstanding as of #6078.
     private static readonly Dictionary<string, string> Excluded = new(StringComparer.Ordinal)
     {
-        // #11551 layer 1 (D52-X39, DEC-426) — the gift of a space's plan carries the buyer and the recipient, but layer 1 is the aggregate only: nothing stores one until the sale (layer 3), so no row can
-        // exist for a person to hold. The probe of the Memberships module reads gifts by buyer and by recipient and replaces this line in layer 3, in the change that persists them.
-        ["FlowOS.Modules.Memberships.Domain.Aggregates.MembershipGift"] =
-            "not persisted until #11551 layer 3, so no row exists; its probe (buyer and recipient) arrives with the persistence and replaces this line",
         // #9975, DEC-139 — a module-local copy of Platform.SubjectHiding's effective level, built from its outbox event. The person's data is the source row, covered by the Platform.SubjectHiding
         // probe above; this projection holds nothing of their own and is rebuilt by replay.
         ["FlowOS.Modules.Practitioner.Domain.Hiding.HiddenActor"] =

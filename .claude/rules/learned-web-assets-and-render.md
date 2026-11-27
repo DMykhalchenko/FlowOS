@@ -5,6 +5,8 @@ paths:
   - "scripts/tooling/**"
   - "Containerfile"
   - ".containerignore"
+  - "src/Web/**/Components/Shared/Event*.razor"
+  - "src/Modules/**/Migrations/**"
 ---
 
 # Learned gotchas — static assets, server-drawn images and the image build
@@ -14,6 +16,16 @@ Trace ID: TRC-PROC-LEARNED-RULES-001
 Scoped to the files above on purpose: loaded when one of them is opened, not in every session. Same entry contract as `learned-gotchas.md` (symptom, cause with the check that proves it, date · who; no host, address or token). Budget: the scoped class of `docs/process/memory-hygiene.md` (100 lines / 10 KB).
 
 ## Entries
+
+### A new view branch that replaces an old body is opened with Cancelled, Draft and an ended class
+- **Symptom:** #11578 put a studio-less owner on `EventOwnerView`: cancelled, draft and finished classes read as live («через 2 дні», «сьогодні»); every old test stayed green because the new client's fake answers null.
+- **Cause / check:** the state marks live in the body the branch replaces. Render the branch with `Status` `Cancelled`, `Draft` and a past end, and find each mark of the old body in the new one.
+- 2026-11-27 · Brushka (review)
+
+### A column added to an entity reds a test that stops at an older migration and saves through the current model
+- **Symptom:** #11576: `BackfillSourcePlanIdTests` failed only in CI's container suites after `gift_valid_months` was added to the plan.
+- **Cause / check:** `grep -rln "IMigrator" tests/Integration` and run those classes. Seed on the newest schema, then `MigrateAsync(<older>)` and up again: it holds for the next column too (dropping one row held only until #11551's next layer).
+- 2026-11-27 · Brushka (twice)
 
 ### A static page in `wwwroot` runs no inline script, and the service worker serves it for ANY failed URL
 - **Symptom:** `offline.html`'s English switch and «Повторити» (an inline `<script>` and `onclick`) never ran; once moved out, `js/offline.js` still resolved to `/me/js/offline.js` after a failed `/me/feed` (#7543, review).

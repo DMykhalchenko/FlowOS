@@ -23,6 +23,9 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
     public const int PlanNameMaxLength = Membership.PlanNameMaxLength;
     public const int MaxValidMonths = 36;
 
+    /// <summary>D52-X39 — what «Подарунок дійсний, місяців» offers when a seller turns gift sale on.</summary>
+    public const int DefaultValidMonths = 6;
+
     private readonly List<object> _events = [];
 
     private MembershipGift() { }
@@ -59,6 +62,9 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
     /// <summary>The last moment the gift can be activated: issued plus the plan's «Подарунок дійсний, місяців».</summary>
     public DateTimeOffset ValidUntil { get; private set; }
 
+    /// <summary>Who confirmed the payment by hand (D52-X39b); null for money a provider confirmed.</summary>
+    public PlatformActorId? ConfirmedBy { get; private set; }
+
     public PlatformActorId? ActivatedBy { get; private set; }
 
     public MembershipId? ActivatedMembershipId { get; private set; }
@@ -90,7 +96,8 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
         string? wish,
         int validMonths,
         GiftCode code,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        PlatformActorId? confirmedBy = null)
     {
         if (planId == Guid.Empty || purchaseId == Guid.Empty || code.Value is null)
             throw new InvalidOperationException("gift.invalid");
@@ -99,13 +106,7 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
         if (plan.Length is 0 or > PlanNameMaxLength)
             throw new InvalidOperationException("gift.plan_name_invalid");
 
-        var recipient = (recipientName ?? string.Empty).Trim();
-        if (recipient.Length is 0 or > RecipientNameMaxLength)
-            throw new InvalidOperationException("gift.recipient_name_invalid");
-
-        var wishText = string.IsNullOrWhiteSpace(wish) ? null : wish.Trim();
-        if (wishText is { Length: > WishMaxLength })
-            throw new InvalidOperationException("gift.wish_too_long");
+        var (recipient, wishText) = EnsureWords(recipientName, wish);
 
         if (validMonths is < 1 or > MaxValidMonths)
             throw new InvalidOperationException("gift.valid_months_invalid");
@@ -123,10 +124,25 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
             Wish = wishText,
             State = GiftState.Issued,
             IssuedAt = now,
+            ConfirmedBy = confirmedBy,
             ValidUntil = now.AddMonths(validMonths),
         };
         gift._events.Add(new MembershipGiftIssued(tenantId, gift.Id, planId, buyer, gift.ValidUntil, now));
         return gift;
+    }
+
+    /// <summary>The buyer's two texts as they are stored: the name trimmed and required, the wish trimmed or null. Judged when the gift is asked for (<see cref="MembershipPurchase.RequestGift"/>), so that issuing it after the payment cannot be refused for them.</summary>
+    internal static (string RecipientName, string? Wish) EnsureWords(string? recipientName, string? wish)
+    {
+        var recipient = (recipientName ?? string.Empty).Trim();
+        if (recipient.Length is 0 or > RecipientNameMaxLength)
+            throw new InvalidOperationException("gift.recipient_name_invalid");
+
+        var wishText = string.IsNullOrWhiteSpace(wish) ? null : wish.Trim();
+        if (wishText is { Length: > WishMaxLength })
+            throw new InvalidOperationException("gift.wish_too_long");
+
+        return (recipient, wishText);
     }
 
     /// <summary>

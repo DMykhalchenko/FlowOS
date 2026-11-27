@@ -341,6 +341,108 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.ToTable("membership_extension_payments", "memberships");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Memberships.Domain.Aggregates.MembershipGift", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ActivatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("activated_at");
+
+                    b.Property<Guid?>("ActivatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activated_by_actor_id");
+
+                    b.Property<Guid?>("ActivatedMembershipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activated_membership_id");
+
+                    b.Property<Guid>("Buyer")
+                        .HasColumnType("uuid")
+                        .HasColumnName("buyer_actor_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(22)
+                        .HasColumnType("character varying(22)")
+                        .HasColumnName("code");
+
+                    b.Property<Guid?>("ConfirmedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("confirmed_by_actor_id");
+
+                    b.Property<DateTimeOffset?>("ExpiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expired_at");
+
+                    b.Property<DateTimeOffset>("IssuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_id");
+
+                    b.Property<string>("PlanName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("plan_name");
+
+                    b.Property<Guid>("PurchaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_id");
+
+                    b.Property<string>("RecipientName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("recipient_name");
+
+                    b.Property<DateTimeOffset?>("RefundedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("refunded_at");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("state");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("ValidUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_until");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Wish")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("wish");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_membership_gifts_code");
+
+                    b.HasIndex("PurchaseId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_membership_gifts_purchase");
+
+                    b.ToTable("membership_gifts", "memberships");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Memberships.Domain.Aggregates.MembershipPlan", b =>
                 {
                     b.Property<Guid>("Id")
@@ -350,6 +452,10 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.Property<int?>("FirstVisitStartWithinDays")
                         .HasColumnType("integer")
                         .HasColumnName("first_visit_start_within_days");
+
+                    b.Property<int?>("GiftValidMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("gift_valid_months");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
@@ -425,6 +531,28 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.Property<int?>("FirstVisitStartWithinDays")
                         .HasColumnType("integer")
                         .HasColumnName("first_visit_start_within_days");
+
+                    b.Property<Guid?>("GiftBuyer")
+                        .HasColumnType("uuid")
+                        .HasColumnName("gift_buyer_actor_id");
+
+                    b.Property<Guid?>("GiftId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("gift_id");
+
+                    b.Property<string>("GiftRecipientName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("gift_recipient_name");
+
+                    b.Property<int?>("GiftValidMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("gift_valid_months");
+
+                    b.Property<string>("GiftWish")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("gift_wish");
 
                     b.Property<bool>("IsUnlimited")
                         .HasColumnType("boolean")
@@ -569,6 +697,10 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ActorId")
                         .HasColumnType("uuid")
                         .HasColumnName("actor_id");
+
+                    b.Property<int?>("GiftValidMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("gift_valid_months");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")

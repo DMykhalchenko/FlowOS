@@ -50,6 +50,7 @@ public static class DomainErrorFields
         public const string Quantity = "quantity";
         public const string Pause = "pause";
         public const string FirstVisitStart = "first_visit_start";
+        public const string GiftMonths = "gift_months";
         public const string Reason = "reason";
         public const string Recurrence = "recurrence";
         public const string Slug = "slug";
@@ -146,6 +147,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Conversations.NotASupportThread] = Names.General,
         [DomainErrorCodes.Gift.Invalid] = Names.General,
         [DomainErrorCodes.Gift.CodeInvalid] = Names.General,
+        [DomainErrorCodes.Gift.NotFound] = Names.General,
         [DomainErrorCodes.Gift.PlanNameInvalid] = Names.General,
         [DomainErrorCodes.Gift.RecipientNameInvalid] = Names.General,
         [DomainErrorCodes.Gift.WishTooLong] = Names.General,
@@ -441,8 +443,12 @@ public static class DomainErrorFields
         [DomainErrorCodes.Membership.PlanPriceInvalid] = Names.Price,
         [DomainErrorCodes.Membership.PlanPauseInvalid] = Names.Pause,
         [DomainErrorCodes.Membership.PlanFirstVisitStartInvalid] = Names.FirstVisitStart,
+        [DomainErrorCodes.Membership.PlanGiftMonthsInvalid] = Names.GiftMonths,
         [DomainErrorCodes.Membership.PauseNotAllowed] = Names.General,
         [DomainErrorCodes.Membership.PlanNotAvailable] = Names.General,
+        [DomainErrorCodes.Membership.PlanNotGiftable] = Names.General,
+        [DomainErrorCodes.Membership.PurchaseIsGift] = Names.General,
+        [DomainErrorCodes.Membership.PurchaseNotAGift] = Names.General,
         [DomainErrorCodes.Membership.PurchaseAlreadyCompleted] = Names.General,
         [DomainErrorCodes.Membership.PurchaseCancelled] = Names.General,
 
