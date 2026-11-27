@@ -6342,9 +6342,6 @@
   <data name="EventOwner.Leader" xml:space="preserve">
     <value>ведучий</value>
   </data>
-  <data name="EventOwner.YouLeader" xml:space="preserve">
-    <value>ви</value>
-  </data>
   <data name="EventOwner.YourClass" xml:space="preserve">
     <value>Ваше заняття</value>
   </data>
