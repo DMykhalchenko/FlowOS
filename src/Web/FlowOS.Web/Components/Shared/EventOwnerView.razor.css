@@ -31,6 +31,43 @@
     background: var(--take-ink);
 }
 
+.eov-dot--cancelled {
+    background: var(--rose);
+}
+
+/* #11584 (board EventOwnerSoloDraft): the facts «Де · Ціна» and the dashed note of a class that is not published. */
+.eov-facts {
+    margin: 12px 0 0;
+}
+
+.eov-fact {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.eov-fact-k {
+    font: var(--text-sm)/1.4 var(--sans);
+    color: var(--sumi-2);
+}
+
+.eov-fact-v {
+    font: 15px/1.4 var(--sans);
+    color: var(--sumi);
+    text-align: right;
+}
+
+.eov-plate {
+    margin: 14px 0 0;
+    padding: 12px;
+    border: 1px dashed var(--line-1);
+    border-radius: 12px;
+    font: var(--text-sm)/1.45 var(--sans);
+    color: var(--sumi-2);
+}
+
 .eov-when {
     margin: 4px 0 0;
     font: var(--text-sm)/1.4 var(--sans);

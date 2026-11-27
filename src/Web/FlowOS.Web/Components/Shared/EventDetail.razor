@@ -152,6 +152,8 @@
                              OnAdd="@(_ownClass ? OpenOwnClassAdd : OpenAddParticipantFromDock)"
                              OnMarkPaid="@OpenOwnClassPay"
                              OwnClass="@_ownClass"
+                             Phase="@OwnPhase"
+                             PriceKopecks="@_model.PriceKopecks"
                              EyebrowOverride="@OwnerStateEyebrow"
                              Banner="@OwnerStateBanner"
                              AfterCounts="@(LeaderCannotComeRowShown ? LeaderCannotComeRow : null)" />
@@ -2983,8 +2985,8 @@ else if (payOptions.Length == 1)
             // #10828 layer 3g (D52-X43, boards EventOwnerSolo / DeskEventOwnerSolo) — the teacher who owns a class that has NO studio gets the owner view too, in the form of her own class: no space,
             // no «Веде» row, the booked people from the actor-keyed read. The client answers null for anyone else, so a refusal leaves the old body.
             _ownClass = false;
-            // Only a class that is live: a draft, a cancelled and a finished one have their marks in the old body («Чернетка», «Скасовано», «Заняття завершилось»), and no board draws them for this role yet.
-            if (_ownerRoster is null && model is { TenantId: null, Status: not ("Draft" or "Cancelled") } soloModel && soloModel.EndUtc > CancelClockUtc
+            // #11584 (boards EventOwnerSoloDraft / Cancelled / Past): a draft, a cancelled and a finished class of hers are drawn by the same view, in their own state.
+            if (_ownerRoster is null && model is { TenantId: null } soloModel
                 && _actor is { } soloViewer && soloModel.OwnerActorId == soloViewer.Value)
             {
                 var soloRoster = await OwnRosterClient.GetAsync(SlotId, soloViewer, CancellationToken.None);
@@ -3274,7 +3276,7 @@ else if (payOptions.Length == 1)
                     keys.Add(new DockKey(Localizer["Detail.Broadcast"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
                 }
 
-                if (_ownsVenuelessSlot && _model.StartUtc > DateTimeOffset.UtcNow)
+                if (_ownsVenuelessSlot && _model.StartUtc > DateTimeOffset.UtcNow && !IsCancelledClass)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenVenuelessEditAsync), Enabled: !_busy));
                 }
@@ -3297,7 +3299,7 @@ else if (payOptions.Length == 1)
                 }
 
                 // #6608 — the same stopgap as the tenant dock below: a venue-less class that has begun has no «Змінити» to hold «Дублювати», so it stays a key there (нет доски, #8251).
-                if (_ownsVenuelessSlot && _model.StartUtc <= DateTimeOffset.UtcNow && keys.Count - 1 < DetailKeyBudget)
+                if (_ownsVenuelessSlot && (_model.StartUtc <= DateTimeOffset.UtcNow || IsCancelledClass) && !IsDraftClass && keys.Count - 1 < DetailKeyBudget)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenVenuelessCloneAsync), Enabled: !_busy));
                 }
@@ -4094,7 +4096,16 @@ else if (payOptions.Length == 1)
     private bool LeaderAddShown => _leaderAddEligible && !_ownClass && _step == Step.None && !IsDraftClass;
 
     // #11577 — the owner view of her own class draws «+ Додати» until the class begins; a refusal (full, started) is told when she presses it, never a vanished key.
-    private bool OwnClassCanAdd => _ownClass && _model is not null && _model.StartUtc > CancelClockUtc;
+    private bool OwnClassCanAdd => _ownClass && _model is not null && OwnPhase == OwnClassPhase.Live && _model.StartUtc > CancelClockUtc;
+
+    // #11584 — where her own class stands: the owner view draws a draft, a cancelled and a finished one apart from a live one.
+    private OwnClassPhase OwnPhase => !_ownClass ? OwnClassPhase.Live : _model switch
+    {
+        { Status: "Draft" } => OwnClassPhase.Draft,
+        { Status: "Cancelled" } => OwnClassPhase.Cancelled,
+        { } m when m.EndUtc <= CancelClockUtc => OwnClassPhase.Finished,
+        _ => OwnClassPhase.Live,
+    };
 
     private Task OpenOwnClassAdd()
     {

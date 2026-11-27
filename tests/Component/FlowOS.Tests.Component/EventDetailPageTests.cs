@@ -1432,12 +1432,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".la"));
     }
 
-    // #10828 layer 3h (the reviewer's findings on #11578): the own-class view is for a LIVE class only. A draft, a cancelled and a finished class keep the old body, which carries their marks; the roster is not even asked.
-    [Theory]
-    [InlineData("Draft", false)]
-    [InlineData("Cancelled", false)]
-    [InlineData("BookingOpen", true)]
-    public void ADraftACancelledAndAFinishedClassWithNoStudio_KeepTheOldBody_AndTheRosterIsNotAsked(string status, bool finished)
+    // #11584 (boards EventOwnerSoloDraft / Cancelled / Past, D52-X43) — a draft, a cancelled and a finished class of hers have their own state in the owner view, not the old body: the eyebrow, what the board draws
+    // under the date line, and the keys the domain still accepts.
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, ShellDockState Dock) RenderOwnClassState(string status, bool finished, long? price = null, bool seatPaid = true)
     {
         var id = Guid.NewGuid();
         var ownerActorId = Guid.NewGuid();
@@ -1445,21 +1442,66 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         UseClient(new EventDetailViewModel(
             SlotId: id, Title: "Йога в парку", StartUtc: start, EndUtc: start.AddHours(1),
             StudioName: string.Empty, TenantId: null, InstructorDisplayName: "Олена Коваль", InstructorActorId: null,
-            Capacity: 8, Booked: 0, Status: status, HallName: null, PriceKopecks: null,
+            Capacity: 8, Booked: 0, Status: status, HallName: null, PriceKopecks: price,
             OwnerActorId: ownerActorId, Location: "Парк Шевченка"));
-        var rosterClient = new FakeOwnClassRosterClient(new FlowOS.Web.Booking.ClassRosterView(
-            FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 8, 0, 0, 0, 0, 0, null, [], []));
-        Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => rosterClient);
+        var marked = price is not null && seatPaid ? FlowOS.Web.Components.Shared.BookingPaymentMark.Paid : FlowOS.Web.Components.Shared.BookingPaymentMark.None;
+        var rows = status == "Cancelled"
+            ? new List<FlowOS.Web.Booking.ClassRosterRow>()
+            : [new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Анна Мороз", false, "Confirmed", null, marked, null, PaidKopecks: price ?? 0)];
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => new FakeOwnClassRosterClient(new FlowOS.Web.Booking.ClassRosterView(
+            FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 8, rows.Count, 0, price is not null && seatPaid ? rows.Count : 0, 0, 0, price is not null ? (seatPaid ? price * rows.Count : 0) : null, rows, [])));
+        JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
             .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
-
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Empty(cut.FindAll(".eov"));
-        Assert.NotEmpty(cut.FindAll(".ev-hero"));
-        Assert.Equal(0, rosterClient.Calls);
+        return (cut, dock);
+    }
+
+    [Fact]
+    public void TheDraftOfHerClassWithNoStudio_ShowsTheFactsAndTheNote_NoNumbersNoList_AndTheKeysChangeAndOpen()
+    {
+        var (cut, dock) = RenderOwnClassState("Draft", finished: false, price: 30_000);
+
+        Assert.Single(cut.FindAll(".eov"));
+        Assert.Equal("Draft · only you see it", cut.Find(".eov-eyebrow").TextContent);
+        var facts = cut.Find(".eov-facts").TextContent;
+        Assert.Contains("Парк Шевченка", facts);
+        Assert.Contains("300", facts);
+        Assert.DoesNotContain("Leads", facts);
+        Assert.Contains("not published", cut.Find(".eov-plate").TextContent);
+        Assert.Empty(cut.FindAll(".eov-strip, .eov-row"));
+        Assert.Equal(["Edit", "Open booking"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    [Fact]
+    public void TheCancelledClassOfHerWithNoStudio_ShowsNoNumbersNoList_AndOnlyDuplicate()
+    {
+        var (cut, dock) = RenderOwnClassState("Cancelled", finished: false);
+
+        Assert.Equal("Your class · cancelled", cut.Find(".eov-eyebrow").TextContent);
+        Assert.Single(cut.FindAll(".eov-dot--cancelled"));
+        Assert.Empty(cut.FindAll(".eov-strip, .eov-row, .eov-facts, .eov-plate"));
+        Assert.Equal(["Duplicate"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    [Fact]
+    public void TheFinishedClassOfHerWithNoStudio_ShowsBookedPaidAndSum_NoQueueNoAddNoTap_AndBroadcastAndDuplicate()
+    {
+        var (cut, dock) = RenderOwnClassState("BookingOpen", finished: true, price: 30_000, seatPaid: false);
+
+        Assert.Equal("Your class · finished", cut.Find(".eov-eyebrow").TextContent);
+        var strip = cut.Find("[data-testid=eov-own-past-strip]");
+        Assert.Equal(3, strip.QuerySelectorAll(".eov-cell").Length);
+        Assert.DoesNotContain("queue", strip.TextContent);
+        Assert.Contains("booked", strip.TextContent);
+        Assert.Contains("paid", strip.TextContent);
+        Assert.Contains("Анна Мороз", cut.Find(".eov").TextContent);
+        Assert.Contains("unpaid", cut.Find(".eov").TextContent);
+        Assert.Empty(cut.FindAll(".eov-add, .eov-pay--tap"));
+        Assert.Equal(["Broadcast", "Duplicate"], dock.AllKeys().Select(k => k.Label).ToArray());
     }
 
     // The same slot, viewed by someone who is NOT its owning practitioner: a coherent read (never the
