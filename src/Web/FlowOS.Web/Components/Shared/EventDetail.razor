@@ -146,10 +146,10 @@
                              OnReplaceLeader="@OpenSubstitution"
                              Roster="@_ownerRoster"
                              Past="@_past"
-                             CanAdd="@CanAddParticipant"
+                             CanAdd="@(CanAddParticipant || OwnClassCanAdd)"
                              Busy="@_busy"
                              Notice="@_notice"
-                             OnAdd="@OpenAddParticipantFromDock"
+                             OnAdd="@(_ownClass ? OpenOwnClassAdd : OpenAddParticipantFromDock)"
                              OwnClass="@_ownClass"
                              EyebrowOverride="@OwnerStateEyebrow"
                              Banner="@OwnerStateBanner"
@@ -2985,6 +2985,14 @@ else if (payOptions.Length == 1)
                 }
             }
 
+            // #11577 layer 1 (board EventOwnerSolo) — «+ Додати» of her own class: the same sheet as the leader's, her own students only. A reason or null, as for the leader: a key that cannot act says why.
+            if (_ownClass)
+            {
+                _leaderAddEligible = true;
+                _leaderAddRefusal = await LeaderAdd.GetRefusalAsync(SlotId, _actor!.Value, CancellationToken.None);
+                if (gen != _gen) return; // a newer load superseded this one
+            }
+
             // Owner review 2026-09-30 — the pay-timing choice is on screen from the start, so what this studio
             // can honour is resolved here, before the first render of it, rather than at the «Записатися» tap.
             // After RecomputeIdentityDerived: it reads _ownsThisClass.
@@ -3409,7 +3417,7 @@ else if (payOptions.Length == 1)
                 // a class that has already begun, so a move on a started class would offer what the aggregate
                 // refuses — keys = the guards). #8251 (EventStudentUnpaid): it is no longer a dock key but a row of
                 // the body (CanRescheduleBooking), so the dock is Join · Сплатити · Скасувати запис — three at most.
-                var offerPay = _paymentState is { OwesPayment: true } && _model.StartUtc > DateTimeOffset.UtcNow;
+                var offerPay = _paymentState is { OwesPayment: true } && _model.StartUtc > CancelClockUtc;
                 var cancelPrecedesPay = offerPay && BookedFactsShown;
                 // #10175 (D52-E11, owner 12.11) — «Перенести» is a round neutral key of the dock (⇄), between the cancel and the main key; gone when the move is not available (a class that began).
                 // A host booked on a class of her own space has the dock of EventOwnerBooked (three keys, the board draws no fourth): for her the move stays a row of the body.
@@ -3663,7 +3671,7 @@ else if (payOptions.Length == 1)
         && (_model.TenantId is null ? _ownsVenuelessSlot : _canEdit)
         && _model.Status != "Cancelled"
         && !IsDraftClass
-        && _model.StartUtc > DateTimeOffset.UtcNow;
+        && _model.StartUtc > CancelClockUtc;
 
     // #8251 (EventOwnerDraft) — a draft is a class that is not published: only its owner sees it, nobody can book it and there is nobody to write to.
     private bool IsDraftClass => _model is { Status: "Draft" };
@@ -3717,11 +3725,11 @@ else if (payOptions.Length == 1)
     }
 
     // #6125 — a pre-class add-participant door, the ownership + not-yet-begun gates the dock key had; OpenAddParticipantFromDock re-checks both.
-    private bool CanAddParticipant => _model is { TenantId: not null } && _canEdit && !IsDraftClass && _model.Status != "Cancelled" && _model.StartUtc > DateTimeOffset.UtcNow;
+    private bool CanAddParticipant => _model is { TenantId: not null } && _canEdit && !IsDraftClass && _model.Status != "Cancelled" && _model.StartUtc > CancelClockUtc;
 
     // #2847 / #8251 — the move row of a booked student: a FUTURE booking only, and only while no step owns the body.
     private bool CanRescheduleBooking =>
-        _model is { TenantId: not null } && _myBookingId is not null && _step == Step.None && _model.StartUtc > DateTimeOffset.UtcNow;
+        _model is { TenantId: not null } && _myBookingId is not null && _step == Step.None && _model.StartUtc > CancelClockUtc;
 
     private string _hostCancelReason = string.Empty;
 
@@ -4059,7 +4067,21 @@ else if (payOptions.Length == 1)
     private string? _leaderAddRefusal;
     private bool _leaderAddEligible;
 
-    private bool LeaderAddShown => _leaderAddEligible && _step == Step.None && !IsDraftClass;
+    private bool LeaderAddShown => _leaderAddEligible && !_ownClass && _step == Step.None && !IsDraftClass;
+
+    // #11577 — the owner view of her own class draws «+ Додати» until the class begins; a refusal (full, started) is told when she presses it, never a vanished key.
+    private bool OwnClassCanAdd => _ownClass && _model is not null && _model.StartUtc > CancelClockUtc;
+
+    private Task OpenOwnClassAdd()
+    {
+        if (_leaderAddRefusal is { } reason)
+        {
+            _notice = DomainErrorLocalizer.Localize(reason);
+            return Task.CompletedTask;
+        }
+
+        return OpenLeaderAdd();
+    }
 
     // DEC-255 D21-S1 (#10431, boards EventTeacher / EventTeacherFind) — the leader who is NOT the host tells the space she cannot come. Offered only where ScheduleSlot.ReportLeaderCannotCome
     // would accept it: EventAccess gave her the action, the class is in a status it can change leader in (BookingOpen, Paused, Alarm), has not begun and is not a draft. `_cannotComeAt` is when she
