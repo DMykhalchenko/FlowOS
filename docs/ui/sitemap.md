@@ -295,7 +295,8 @@ visibility section, still not written for the general case).
 | `/platform/practitioners` | `Platform/Practitioners/PractitionersPage.razor` | `admin-op` | as below — practitioner directory and catalogue hide (#5980); reached from «Розділи» |
 | `/platform/roles` | `Platform/Roles/PlatformRolesPage.razor` | `admin-op` | as below — who holds which platform role, grant and revoke; reached from «Розділи» |
 | `/platform/metrics` | `Platform/Metrics/MetricsPage.razor` | `admin-op` | as below — four independent metric sections; reached from «Розділи» |
-| `/platform/feedback` | `Platform/Feedback/FeedbackQueuePage.razor` | `admin-op` | as below — the operator end of the feedback form; reached from a queue row of `/platform` |
+| `/platform/feedback` | `Platform/Feedback/SupportInboxPage.razor` | `admin-op` | «Звернення» — the operator queue of support conversations (D52-X41); reached from a queue row of `/platform` |
+| `/platform/feedback/legacy` | `Platform/Feedback/FeedbackQueuePage.razor` | `admin-op` | as below — the earlier feedback queue; reached from the last row of «Звернення» while an old feedback is open |
 | `/platform/integrations` | `Platform/Integrations/IntegrationsOperabilityPage.razor` | `admin-op` | as below — cross-tenant integration failures and worker heartbeats (#5989). reached from «Розділи» (#6930; it had no inbound link before) |
 | `/platform/notifications` | `Platform/Notifications/NotificationsOperabilityPage.razor` | `admin-op` | as below — notification delivery operability; reached from «Розділи» (#6930; it had no inbound link before) |
 | `/platform/subscriptions/{Kind}/{SubjectId:guid}` | `Platform/Billing/SubscriptionDetailPage.razor` | `drill-in` | as below — one subscription's invoice detail (#5983); reached from `/platform/subscriptions` |

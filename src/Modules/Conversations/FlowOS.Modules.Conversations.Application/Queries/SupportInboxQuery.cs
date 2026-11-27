@@ -42,7 +42,7 @@ public sealed record SupportInboxRow(
     int? TaskNumber);
 
 /// <summary>The rows of the chosen chip, newest first, and the counters of the two chips that carry one.</summary>
-public sealed record SupportInboxPage(IReadOnlyList<SupportInboxRow> Rows, int NewCount, int WaitingCount);
+public sealed record SupportInboxResult(IReadOnlyList<SupportInboxRow> Rows, int NewCount, int WaitingCount);
 
 public sealed record SupportInboxQuery(SupportInboxFilter Filter = SupportInboxFilter.Open);
 
@@ -60,7 +60,7 @@ public sealed class SupportInboxHandler
 
     public SupportInboxHandler(IConversationRepository conversations) => _conversations = conversations;
 
-    public async Task<SupportInboxPage> HandleAsync(SupportInboxQuery query, CancellationToken cancellationToken)
+    public async Task<SupportInboxResult> HandleAsync(SupportInboxQuery query, CancellationToken cancellationToken)
     {
         var threads = await _conversations.ListSupportAsync(Window, cancellationToken).ConfigureAwait(false);
         var ids = threads.Select(t => t.Id).ToList();
@@ -98,7 +98,7 @@ public sealed class SupportInboxHandler
             _ => open,
         };
 
-        return new SupportInboxPage(
+        return new SupportInboxResult(
             [.. filtered.OrderByDescending(r => r.LastAt).ThenByDescending(r => r.Id.Value)],
             open.Count(r => r.State == SupportThreadState.New),
             open.Count(r => r.State == SupportThreadState.Waiting));
