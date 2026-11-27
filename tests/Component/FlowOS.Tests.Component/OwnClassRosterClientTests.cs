@@ -43,7 +43,7 @@ public sealed class OwnClassRosterClientTests
         return booking;
     }
 
-    private static Fixture Setup(long? price = null, bool olhaCancelled = false, bool slotHasStudio = false, bool addAStudiosBooking = false)
+    private static Fixture Setup(long? price = null, bool olhaCancelled = false, bool slotHasStudio = false, bool addAStudiosBooking = false, bool markAnnaPaid = false)
     {
         var teacher = PlatformActorId.New();
         var slot = ScheduleSlot.Create(
@@ -55,6 +55,8 @@ public sealed class OwnClassRosterClientTests
         var olha = PlatformActorId.New();
         var annaBooking = Booked(anna, slotId);
         var olhaBooking = Booked(olha, slotId);
+        if (markAnnaPaid)
+            annaBooking.MarkPaidOnSite(Now);
         if (olhaCancelled)
             olhaBooking.Cancel(Now, Start, TimeSpan.FromHours(2), "client_request");
 
@@ -109,6 +111,46 @@ public sealed class OwnClassRosterClientTests
         Assert.Contains(view.Rows, r => r.Name == "Анна Мороз");
         // A person with no profile name is drawn «учасник» by the view, never named by a guess here.
         Assert.Contains(view.Rows, r => r.Name.Length == 0);
+    }
+
+    // D52-X43a (#11577 layer 3) — «оплатили» and the sum count the payments the teacher marks: a marked seat of a priced class is a paid row worth the class's price.
+    [Fact]
+    public async Task AMarkedSeat_IsPaid_AndTheSumIsTheClassesPriceOnce()
+    {
+        var f = Setup(price: 35_000, markAnnaPaid: true);
+
+        var view = (await f.Client.GetAsync(f.Slot.Id.Value, f.Teacher, CancellationToken.None))!;
+
+        Assert.Equal(1, view.Paid);
+        Assert.Equal(35_000, view.PaidKopecks);
+        var anna = view.Rows.Single(r => r.Name == "Анна Мороз");
+        Assert.Equal(FlowOS.Web.Components.Shared.BookingPaymentMark.Paid, anna.Payment);
+        Assert.Equal(35_000, anna.PaidKopecks);
+        Assert.Equal(FlowOS.Web.Components.Shared.BookingPaymentMark.None, view.Rows.Single(r => r.Name.Length == 0).Payment);
+    }
+
+    [Fact]
+    public async Task APricedClassWithNothingMarked_CountsNobodyAndAZeroSum()
+    {
+        var f = Setup(price: 35_000);
+
+        var view = (await f.Client.GetAsync(f.Slot.Id.Value, f.Teacher, CancellationToken.None))!;
+
+        Assert.Equal(0, view.Paid);
+        Assert.Equal(0, view.PaidKopecks);
+    }
+
+    // A free class carries no mark and no sum cell (#5622): a mark stored on its seat is not drawn.
+    [Fact]
+    public async Task AMarkOnAFreeClass_IsNotDrawn_AndThereIsNoSum()
+    {
+        var f = Setup(price: null, markAnnaPaid: true);
+
+        var view = (await f.Client.GetAsync(f.Slot.Id.Value, f.Teacher, CancellationToken.None))!;
+
+        Assert.Equal(0, view.Paid);
+        Assert.Null(view.PaidKopecks);
+        Assert.All(view.Rows, r => Assert.Equal(FlowOS.Web.Components.Shared.BookingPaymentMark.None, r.Payment));
     }
 
     [Fact]

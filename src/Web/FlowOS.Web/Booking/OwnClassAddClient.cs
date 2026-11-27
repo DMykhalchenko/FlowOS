@@ -155,9 +155,19 @@ public sealed class OwnClassAddClient : IOwnClassAddClient
             : new Check(null, slot, seatsLeft, booked);
     }
 
+    // Her own people are the two relations the teacher lens keeps: clients she added, and students — the people who booked one of her classes and so hold a teacher–student edge with her (found live as
+    // vstand.solo: a person who had booked her class was a «student», not a «client», and the list that read only clients said «nobody»). One person may be both, so the two reads are merged by actor.
     private static async Task<Dictionary<Guid, PersonRowDto>> OwnStudentsAsync(IServiceProvider sp, PlatformActorId caller, CancellationToken cancellationToken)
-        => (await sp.GetRequiredService<IPeopleClient>()
-                .GetTeacherPeopleAsync(caller, new PeopleQuery(PeopleRelationFilter.Clients, PeopleStateFilter.All, 0, StudentWindow), cancellationToken).ConfigureAwait(false))
-            .Rows.Where(r => !r.IsHidden && !r.IsBlocked && r.ActorId != caller)
-            .ToDictionary(r => r.ActorId.Value);
+    {
+        var people = sp.GetRequiredService<IPeopleClient>();
+        var own = new Dictionary<Guid, PersonRowDto>();
+        foreach (var relation in new[] { PeopleRelationFilter.Clients, PeopleRelationFilter.Students })
+        {
+            var page = await people.GetTeacherPeopleAsync(caller, new PeopleQuery(relation, PeopleStateFilter.All, 0, StudentWindow), cancellationToken).ConfigureAwait(false);
+            foreach (var row in page.Rows.Where(r => !r.IsHidden && !r.IsBlocked && r.ActorId != caller))
+                own.TryAdd(row.ActorId.Value, row);
+        }
+
+        return own;
+    }
 }

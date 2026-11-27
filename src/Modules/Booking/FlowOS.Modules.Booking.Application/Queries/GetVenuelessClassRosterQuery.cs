@@ -12,7 +12,8 @@ namespace FlowOS.Modules.Booking.Application.Queries;
 public sealed record GetVenuelessClassRosterQuery(SlotId SlotId);
 
 /// <param name="ParticipantActorId">The person who booked: the platform actor, the only key a no-studio booking has.</param>
-public sealed record VenuelessRosterEntryDto(BookingId BookingId, Guid ParticipantActorId, string Status, DateTimeOffset RequestedAtUtc);
+// PaidOnSiteAtUtc (#11577, D52-X43a): when the teacher marked the seat «оплачено» on the spot; null — not marked.
+public sealed record VenuelessRosterEntryDto(BookingId BookingId, Guid ParticipantActorId, string Status, DateTimeOffset RequestedAtUtc, DateTimeOffset? PaidOnSiteAtUtc = null);
 
 public sealed class GetVenuelessClassRosterHandler
 {
@@ -29,6 +30,6 @@ public sealed class GetVenuelessClassRosterHandler
             .Where(b => b.TenantIdOrNull is null && b.SubjectKind == BookingSubjectKind.PlatformActor && b.Status != BookingStatus.Cancelled)
             .OrderBy(b => b.RequestedAtUtc)
             .ThenBy(b => b.Id.Value)
-            .Select(b => new VenuelessRosterEntryDto(b.Id, b.SubjectId, b.Status.ToString(), b.RequestedAtUtc))];
+            .Select(b => new VenuelessRosterEntryDto(b.Id, b.SubjectId, b.Status.ToString(), b.RequestedAtUtc, b.PaidOnSiteAtUtc))];
     }
 }
