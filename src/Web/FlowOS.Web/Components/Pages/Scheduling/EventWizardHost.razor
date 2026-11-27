@@ -52,7 +52,7 @@
     }
     else if (_step == 2)
     {
-        <EventWizardWhenStep Model="_model" Today="Today" Errors="_whenErrors" OnChanged="WhenChanged" Busy="_busy" />
+        <EventWizardWhenStep Model="_model" Today="Today" Errors="_whenErrors" OnChanged="WhenChanged" Busy="_busy" EveningFromMinutes="_eveningFromMinutes" />
     }
     else if (_step == 3)
     {
@@ -195,7 +195,9 @@
     private bool _isEdit;
     private int _step = 1;
 
-    private IReadOnlyList<TimeBusySpan>? _busy;
+    private IReadOnlyList<TimeBusyDay>? _busy;
+    private int _eveningFromMinutes = FlowTimeEntry.DefaultEveningFromMinutes;
+    private readonly Dictionary<Guid, int?> _eveningFromByHall = [];
     private readonly Dictionary<(Guid Hall, DateOnly Day), IReadOnlyList<FlowOS.Web.Leasing.HallBusySpan>> _busyByDay = [];
     private OnlineWeekQuota? _quota;
     private int _quotaRead;
@@ -407,8 +409,33 @@
             return;
         }
 
-        // A stretch's reason is the class that holds it; over several days the reasons would belong to different days, so a series names none.
-        _busy = [.. days.SelectMany(day => _busyByDay[(hall, day)].Select(s => new TimeBusySpan(MinutesOf(s.StartLocal, day), MinutesOf(s.EndLocal, day), days.Count == 1 ? s.Title : null)))];
+        // D52-X42: one entry per chosen day, each with its own stretches and reasons, so the field can say on WHICH days a time is taken. A single day needs no label.
+        _busy = [.. days.Select(day => new TimeBusyDay(
+            days.Count == 1 ? null : day.ToString("ddd d.MM", System.Globalization.CultureInfo.CurrentUICulture),
+            [.. _busyByDay[(hall, day)].Select(s => new TimeBusySpan(MinutesOf(s.StartLocal, day), MinutesOf(s.EndLocal, day), s.Title))]))];
+
+        await RefreshEveningFromAsync(tenant, hall);
+    }
+
+    // D52-X42: «Вечір» begins at the host's «Вечір з» (D18-EV), read once per hall; a studio without terms, or a failed read, leaves the picker's 17:00.
+    private async Task RefreshEveningFromAsync(TenantId tenant, Guid hall)
+    {
+        if (!_eveningFromByHall.TryGetValue(hall, out var from))
+        {
+            try
+            {
+                from = await HallBusy.EveningFromMinutesAsync(tenant, hall, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "The host's evening start could not be read for the time picker");
+                return;
+            }
+
+            _eveningFromByHall[hall] = from;
+        }
+
+        _eveningFromMinutes = from ?? FlowTimeEntry.DefaultEveningFromMinutes;
     }
 
     private static int MinutesOf(DateTime local, DateOnly day) => (int)Math.Clamp((local - day.ToDateTime(TimeOnly.MinValue)).TotalMinutes, 0, 24 * 60);

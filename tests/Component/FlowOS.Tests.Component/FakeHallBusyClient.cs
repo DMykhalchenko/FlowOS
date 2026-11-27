@@ -20,6 +20,20 @@ internal sealed class FakeHallBusyClient : IHallBusyClient
 
     public void TakeEveryDay(TimeOnly from, TimeOnly to, string? title = null) => _everyDay = [(from, to, title)];
 
+    // The host's «Вечір з» in minutes; null is a studio with no terms (the picker then says 17:00).
+    public int? EveningFrom { get; set; }
+
+    public List<Guid> EveningAsked { get; } = [];
+
+    public Task<int?> EveningFromMinutesAsync(TenantId tenant, Guid hallId, CancellationToken cancellationToken)
+    {
+        EveningAsked.Add(hallId);
+        if (Throws)
+            throw new InvalidOperationException("schedule.hall_not_found");
+
+        return Task.FromResult(EveningFrom);
+    }
+
     public Task<IReadOnlyList<HallBusySpan>> ForDayAsync(TenantId tenant, Guid hallId, DateOnly date, Guid? excludeSlotId, CancellationToken cancellationToken)
     {
         Asked.Add((hallId, date, excludeSlotId));
