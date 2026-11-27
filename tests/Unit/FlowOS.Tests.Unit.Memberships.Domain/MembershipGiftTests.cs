@@ -20,7 +20,24 @@ public sealed class MembershipGiftTests
     private static string KeyOf(Action act) => Assert.Throws<InvalidOperationException>(act).Message;
 
     private MembershipGift Issued(int months = 6, string? wish = "З днем народження!") =>
-        MembershipGift.Issue(_space, Guid.NewGuid(), "  10 занять  ", Guid.NewGuid(), _buyer, "  Марія  ", wish, months, GiftCode.New(), Now);
+        MembershipGift.Issue(_space, Guid.NewGuid(), "  10 занять  ", Guid.NewGuid(), _buyer, "  Марія  ", wish, months, GiftCode.New(), Now, TimeZoneInfo.Utc);
+
+    // D52-X39d — the gift works through the whole of the date it names, in the seller's calendar: bought late in the evening of the 26th in Kyiv, it names the 26th six months on, and summer time moves its last second.
+    [Theory]
+    [InlineData("2026-11-26T21:30:00Z", "2027-05-26T20:59:59Z")]
+    [InlineData("2026-11-26T22:30:00Z", "2027-05-27T20:59:59Z")]
+    public void AGiftIsValidToTheEndOfItsLastDay_InTheSellersCalendar(string paid, string lastMoment)
+    {
+        var kyiv = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
+
+        var gift = MembershipGift.Issue(_space, Guid.NewGuid(), "План", Guid.NewGuid(), _buyer, "Марія", null, 6, GiftCode.New(),
+            DateTimeOffset.Parse(paid, System.Globalization.CultureInfo.InvariantCulture), kyiv);
+
+        var expected = DateTimeOffset.Parse(lastMoment, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(expected, gift.ValidUntil);
+        Assert.False(gift.IsPastDate(expected));
+        Assert.True(gift.IsPastDate(expected.AddSeconds(1)));
+    }
 
     [Fact]
     public void Issue_StoresWhatWasPaidFor_ForTheSpace_AndRaisesIssuedWithoutTheCodeOrTheName()
@@ -33,7 +50,7 @@ public sealed class MembershipGiftTests
         Assert.Equal("Марія", gift.RecipientName);
         Assert.Equal(_buyer, gift.Buyer);
         Assert.Equal(Now, gift.IssuedAt);
-        Assert.Equal(Now.AddMonths(6), gift.ValidUntil);
+        Assert.Equal(new DateTimeOffset(Now.UtcDateTime.Date.AddMonths(6).AddDays(1).AddSeconds(-1), TimeSpan.Zero), gift.ValidUntil);
         var issued = Assert.IsType<MembershipGiftIssued>(Assert.Single(gift.DomainEvents));
         Assert.Equal((_space, gift.Id, gift.PlanId, _buyer, gift.ValidUntil), (issued.TenantId, issued.GiftId, issued.PlanId, issued.Buyer, issued.ValidUntil));
         Assert.DoesNotContain(typeof(MembershipGiftIssued).GetProperties(), p => p.Name is "Code" or "RecipientName" or "Wish");
@@ -54,7 +71,7 @@ public sealed class MembershipGiftTests
     public void Issue_WithNoRecipientName_IsRefused(string? name)
     {
         Assert.Equal("gift.recipient_name_invalid", KeyOf(() =>
-            MembershipGift.Issue(_space, Guid.NewGuid(), "План", Guid.NewGuid(), _buyer, name, null, 6, GiftCode.New(), Now)));
+            MembershipGift.Issue(_space, Guid.NewGuid(), "План", Guid.NewGuid(), _buyer, name, null, 6, GiftCode.New(), Now, TimeZoneInfo.Utc)));
     }
 
     [Fact]
@@ -62,9 +79,9 @@ public sealed class MembershipGiftTests
     {
         Assert.Equal("gift.wish_too_long", KeyOf(() => Issued(wish: new string('x', MembershipGift.WishMaxLength + 1))));
         Assert.Equal("gift.recipient_name_invalid", KeyOf(() =>
-            MembershipGift.Issue(_space, Guid.NewGuid(), "План", Guid.NewGuid(), _buyer, new string('x', MembershipGift.RecipientNameMaxLength + 1), null, 6, GiftCode.New(), Now)));
+            MembershipGift.Issue(_space, Guid.NewGuid(), "План", Guid.NewGuid(), _buyer, new string('x', MembershipGift.RecipientNameMaxLength + 1), null, 6, GiftCode.New(), Now, TimeZoneInfo.Utc)));
         Assert.Equal("gift.plan_name_invalid", KeyOf(() =>
-            MembershipGift.Issue(_space, Guid.NewGuid(), " ", Guid.NewGuid(), _buyer, "Марія", null, 6, GiftCode.New(), Now)));
+            MembershipGift.Issue(_space, Guid.NewGuid(), " ", Guid.NewGuid(), _buyer, "Марія", null, 6, GiftCode.New(), Now, TimeZoneInfo.Utc)));
     }
 
     [Theory]
@@ -79,9 +96,9 @@ public sealed class MembershipGiftTests
     [Fact]
     public void Issue_RefusesAnEmptyPlanOrPurchaseOrCode()
     {
-        Assert.Equal("gift.invalid", KeyOf(() => MembershipGift.Issue(_space, Guid.Empty, "План", Guid.NewGuid(), _buyer, "Марія", null, 6, GiftCode.New(), Now)));
-        Assert.Equal("gift.invalid", KeyOf(() => MembershipGift.Issue(_space, Guid.NewGuid(), "План", Guid.Empty, _buyer, "Марія", null, 6, GiftCode.New(), Now)));
-        Assert.Equal("gift.invalid", KeyOf(() => MembershipGift.Issue(_space, Guid.NewGuid(), "План", Guid.NewGuid(), _buyer, "Марія", null, 6, default, Now)));
+        Assert.Equal("gift.invalid", KeyOf(() => MembershipGift.Issue(_space, Guid.Empty, "План", Guid.NewGuid(), _buyer, "Марія", null, 6, GiftCode.New(), Now, TimeZoneInfo.Utc)));
+        Assert.Equal("gift.invalid", KeyOf(() => MembershipGift.Issue(_space, Guid.NewGuid(), "План", Guid.Empty, _buyer, "Марія", null, 6, GiftCode.New(), Now, TimeZoneInfo.Utc)));
+        Assert.Equal("gift.invalid", KeyOf(() => MembershipGift.Issue(_space, Guid.NewGuid(), "План", Guid.NewGuid(), _buyer, "Марія", null, 6, default, Now, TimeZoneInfo.Utc)));
     }
 
     [Fact]

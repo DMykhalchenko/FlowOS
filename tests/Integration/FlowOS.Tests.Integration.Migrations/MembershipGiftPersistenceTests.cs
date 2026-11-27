@@ -65,7 +65,7 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         {
             var purchase = await ctx.MembershipPurchases.SingleAsync(p => p.Id == seeded.Id);
             Assert.True(purchase.IsGift);
-            await new MembershipGiftRepository(ctx).AddAsync(purchase.IssueGift(code, Now, Now, buyer), CancellationToken.None);
+            await new MembershipGiftRepository(ctx).AddAsync(purchase.IssueGift(code, Now, TimeZoneInfo.Utc, Now, buyer), CancellationToken.None);
             await ctx.SaveChangesAsync();
         }
 
@@ -77,7 +77,7 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         Assert.Equal(GiftState.Issued, gift.State);
         Assert.Equal(buyer, gift.Buyer);
         Assert.Equal(buyer, gift.ConfirmedBy);
-        Assert.Equal(Now.AddMonths(6), gift.ValidUntil);
+        Assert.Equal(new DateTimeOffset(Now.UtcDateTime.Date.AddMonths(6).AddDays(1).AddSeconds(-1), TimeSpan.Zero), gift.ValidUntil);
         Assert.Null(gift.ActivatedBy);
         Assert.Null(gift.ActivatedMembershipId);
         Assert.Equal(ProbeAnswer.Zero, nobody);
@@ -95,10 +95,10 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
 
         await using var ctx = new MembershipsDbContext(Options());
         var one = await ctx.MembershipPurchases.SingleAsync(p => p.Id == first.Id);
-        ctx.Add(one.IssueGift(code, Now, Now));
+        ctx.Add(one.IssueGift(code, Now, TimeZoneInfo.Utc, Now));
         await ctx.SaveChangesAsync();
         var two = await ctx.MembershipPurchases.SingleAsync(p => p.Id == second.Id);
-        ctx.Add(two.IssueGift(code, Now, Now));
+        ctx.Add(two.IssueGift(code, Now, TimeZoneInfo.Utc, Now));
 
         var refused = await Assert.ThrowsAsync<DbUpdateException>(() => ctx.SaveChangesAsync());
 
@@ -116,7 +116,7 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         await using (var ctx = new MembershipsDbContext(Options()))
         {
             var purchase = await ctx.MembershipPurchases.SingleAsync(p => p.Id == seeded.Id);
-            ctx.Add(purchase.IssueGift(code, Now, Now));
+            ctx.Add(purchase.IssueGift(code, Now, TimeZoneInfo.Utc, Now));
             await ctx.SaveChangesAsync();
         }
 
@@ -182,7 +182,7 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         var code = GiftCode.New();
         await using var ctx = new MembershipsDbContext(Options());
         var purchase = await ctx.MembershipPurchases.SingleAsync(p => p.Id == seeded.Id);
-        ctx.Add(purchase.IssueGift(code, Now, Now));
+        ctx.Add(purchase.IssueGift(code, Now, TimeZoneInfo.Utc, Now));
         await ctx.SaveChangesAsync();
         return code;
     }
@@ -237,9 +237,9 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         await using var secondCtx = new MembershipsDbContext(Options());
         var first = await firstCtx.MembershipPurchases.SingleAsync(p => p.Id == seeded.Id);
         var second = await secondCtx.MembershipPurchases.SingleAsync(p => p.Id == seeded.Id);
-        var winner = first.IssueGift(GiftCode.New(), Now, Now);
+        var winner = first.IssueGift(GiftCode.New(), Now, TimeZoneInfo.Utc, Now);
         firstCtx.Add(winner);
-        secondCtx.Add(second.IssueGift(GiftCode.New(), Now, Now));
+        secondCtx.Add(second.IssueGift(GiftCode.New(), Now, TimeZoneInfo.Utc, Now));
 
         await new MembershipPurchaseRepository(firstCtx).SaveChangesAsync(CancellationToken.None);
         await Assert.ThrowsAnyAsync<Exception>(() => new MembershipPurchaseRepository(secondCtx).SaveChangesAsync(CancellationToken.None));

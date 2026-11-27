@@ -19,7 +19,8 @@ namespace FlowOS.Modules.Memberships.Domain.Aggregates;
 public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
 {
     public const int RecipientNameMaxLength = 100;
-    public const int WishMaxLength = 500;
+    /// <summary>The board <c>BuyPlanGiftErrors</c>: «До 200 символів».</summary>
+    public const int WishMaxLength = 200;
     public const int PlanNameMaxLength = Membership.PlanNameMaxLength;
     public const int MaxValidMonths = 36;
 
@@ -59,7 +60,7 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
 
     public DateTimeOffset IssuedAt { get; private set; }
 
-    /// <summary>The last moment the gift can be activated: issued plus the plan's «Подарунок дійсний, місяців».</summary>
+    /// <summary>The last moment the gift can be activated: the end of the day, in the seller's calendar, that lies the plan's «Подарунок дійсний, місяців» after the day it was issued.</summary>
     public DateTimeOffset ValidUntil { get; private set; }
 
     /// <summary>Who confirmed the payment by hand (D52-X39b); null for money a provider confirmed.</summary>
@@ -97,6 +98,7 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
         int validMonths,
         GiftCode code,
         DateTimeOffset now,
+        TimeZoneInfo sellerZone,
         PlatformActorId? confirmedBy = null)
     {
         if (planId == Guid.Empty || purchaseId == Guid.Empty || code.Value is null)
@@ -125,10 +127,18 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
             State = GiftState.Issued,
             IssuedAt = now,
             ConfirmedBy = confirmedBy,
-            ValidUntil = now.AddMonths(validMonths),
+            ValidUntil = LastMoment(now, validMonths, sellerZone),
         };
         gift._events.Add(new MembershipGiftIssued(tenantId, gift.Id, planId, buyer, gift.ValidUntil, now));
         return gift;
+    }
+
+    // D52-X39d: the offer says «дійсний до дати X, після неї договір припиняється», so the date X — the issue's day in the seller's calendar plus the months — is a day the gift still works, to its last second.
+    private static DateTimeOffset LastMoment(DateTimeOffset issuedAt, int validMonths, TimeZoneInfo sellerZone)
+    {
+        var lastDay = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(issuedAt, sellerZone).DateTime).AddMonths(validMonths);
+        var nextMidnight = lastDay.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        return new DateTimeOffset(nextMidnight, sellerZone.GetUtcOffset(nextMidnight)).ToUniversalTime().AddSeconds(-1);
     }
 
     /// <summary>The buyer's two texts as they are stored: the name trimmed and required, the wish trimmed or null. Judged when the gift is asked for (<see cref="MembershipPurchase.RequestGift"/>), so that issuing it after the payment cannot be refused for them.</summary>
