@@ -16,6 +16,9 @@ public interface IMembershipGiftRepository
     /// <summary>The gift one purchase of this space paid for, or null while the money has not landed.</summary>
     Task<MembershipGift?> FindByPurchaseAsync(TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken);
 
+    /// <summary>The gifts these purchases paid for, in whatever space. The caller has already proved the purchases are the reader's.</summary>
+    Task<IReadOnlyList<MembershipGift>> GetByPurchasesAsync(IReadOnlyCollection<Guid> purchaseIds, CancellationToken cancellationToken);
+
     /// <summary>Gifts of EVERY space still stored as Issued whose date has passed at <paramref name="now"/>, the longest overdue first — the expiry sweep's read.</summary>
     Task<IReadOnlyList<MembershipGift>> GetIssuedPastDateAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
 

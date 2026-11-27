@@ -24,6 +24,12 @@ public sealed class MembershipGiftRepository : IMembershipGiftRepository
     public Task<MembershipGift?> FindByPurchaseAsync(TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken)
         => _db.MembershipGifts.FirstOrDefaultAsync(g => g.TenantId == tenantId && g.PurchaseId == purchaseId, cancellationToken);
 
+    public async Task<IReadOnlyList<MembershipGift>> GetByPurchasesAsync(IReadOnlyCollection<Guid> purchaseIds, CancellationToken cancellationToken)
+        => await _db.MembershipGifts
+            .Where(g => purchaseIds.Contains(g.PurchaseId)) // order-free: matched to payment rows by purchase id
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<MembershipGift>> GetIssuedPastDateAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
         => await _db.MembershipGifts
             .Where(g => g.State == GiftState.Issued && g.ValidUntil < now)

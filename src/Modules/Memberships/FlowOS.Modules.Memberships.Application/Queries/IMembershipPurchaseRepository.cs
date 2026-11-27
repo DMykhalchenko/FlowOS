@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
@@ -29,6 +30,9 @@ public interface IMembershipPurchaseRepository
 
     /// <summary>#7486 — every purchase of one client of the space, whatever its status: the merge of two clients moves them all.</summary>
     Task<IReadOnlyList<MembershipPurchase>> FindAllByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken cancellationToken);
+
+    /// <summary>D52-X39c — of these purchases, the gifts this person paid for, in ANY space; every other id answers nothing.</summary>
+    Task<IReadOnlyList<MembershipPurchase>> GetGiftsOfBuyerAsync(PlatformActorId buyer, IReadOnlyCollection<MembershipPurchaseId> purchaseIds, CancellationToken cancellationToken);
 
     Task AddAsync(MembershipPurchase purchase, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);

@@ -98,6 +98,34 @@ public sealed class MyPaymentsBodyTests : FlowOSTestContext
         });
     }
 
+    // D52-X39c (board MyPaymentsGift) — an unactivated gift is a link to «Подарунок готовий»; once there is nothing to open, the row is an ordinary payment named as the gift.
+    [Fact]
+    public void AGift_IsNamedByWhatItGives_AndAnUnactivatedOneOpensIt()
+    {
+        var open = Paid("Передплата", new(2026, 11, 18, 15, 0, 0, TimeSpan.Zero), kopecks: 240_000)
+            with
+        { Gift = new StudentPaymentGift("Марія", "Абонемент 8", 8, false, "/s/prostir/buy/p?purchase=x") };
+        var spent = Paid("Передплата", new(2026, 11, 9, 15, 0, 0, TimeSpan.Zero))
+            with
+        { Gift = new StudentPaymentGift("Олег", "Безліміт на місяць", 0, true, null) };
+        _client.First = PageOf(null, open, spent);
+
+        var cut = RenderBody();
+
+        cut.WaitForAssertion(() =>
+        {
+            var link = cut.Find("a.mp-row[data-gift]");
+            Assert.Equal("/s/prostir/buy/p?purchase=x", link.GetAttribute("href"));
+            Assert.Contains("Gift · 8 classes", link.TextContent);
+            Assert.Contains("To: Марія · Простір Дихання · card", link.TextContent);
+            Assert.Contains("not activated", link.TextContent);
+            var row = Assert.Single(cut.FindAll("button.mp-row")).TextContent;
+            Assert.Contains("Gift · Безліміт на місяць", row);
+            Assert.Contains("To: Олег", row);
+            Assert.Contains("paid", row);
+        });
+    }
+
     [Fact]
     public void AClassDrawnFromAMembership_SaysOneClassAndMembership_WithNoAmount()
     {
