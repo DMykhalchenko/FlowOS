@@ -136,6 +136,38 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         Assert.Equal(new[] { sooner.Purchase.Id.Value, later.Purchase.Id.Value }.Order(), purchases.Select(p => p.Id.Value).Order());
     }
 
+    // The seller's returned list: this space's gifts whose money went back at the given moment or later, the one returned last first; an open one, one returned earlier and another space's are not in it.
+    [Fact]
+    public async Task TheReturnedList_HoldsOnlyThisSpacesGiftsReturnedSince_TheLastFirst()
+    {
+        var space = TenantId.New();
+        async Task<MembershipGift> SellAsync(TenantId tenant, DateTimeOffset? returnedAt)
+        {
+            var plan = MembershipPlan.Create(tenant, "8 visits", 8, false, 60, 160_000, giftValidMonths: 6);
+            var purchase = MembershipPurchase.RequestGift(plan, MembershipClientId.New(), PlatformActorId.New(), "Марія", null, Now);
+            var gift = purchase.IssueGift(GiftCode.New(), Now, TimeZoneInfo.Utc, Now);
+            if (returnedAt is { } when)
+                gift.Refund(when);
+            await using var ctx = new MembershipsDbContext(Options());
+            ctx.AddRange(plan, purchase, gift);
+            await ctx.SaveChangesAsync();
+            return gift;
+        }
+
+        var since = Now.AddDays(10);
+        var onTheEdge = await SellAsync(space, since);
+        var last = await SellAsync(space, since.AddDays(5));
+        var tooOld = await SellAsync(space, since.AddSeconds(-1));
+        var open = await SellAsync(space, null);
+        await SellAsync(TenantId.New(), since.AddDays(1));
+
+        await using var read = new MembershipsDbContext(Options());
+        var returned = await new MembershipGiftRepository(read).GetReturnedSinceAsync(space, since, CancellationToken.None);
+
+        Assert.Equal([last.Id, onTheEdge.Id], returned.Select(g => g.Id));
+        Assert.DoesNotContain(returned, g => g.Id == tooOld.Id || g.Id == open.Id);
+    }
+
     [Fact]
     public async Task OneCode_OpensOneGift_AcrossSpaces()
     {
@@ -235,6 +267,8 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         public Task<MembershipGift?> FindAsync(TenantId tenantId, MembershipGiftId giftId, CancellationToken cancellationToken) => inner.FindAsync(tenantId, giftId, cancellationToken);
 
         public Task<IReadOnlyList<MembershipGift>> GetUnactivatedAsync(TenantId tenantId, DateTimeOffset now, CancellationToken cancellationToken) => inner.GetUnactivatedAsync(tenantId, now, cancellationToken);
+
+        public Task<IReadOnlyList<MembershipGift>> GetReturnedSinceAsync(TenantId tenantId, DateTimeOffset since, CancellationToken cancellationToken) => inner.GetReturnedSinceAsync(tenantId, since, cancellationToken);
 
         public Task<IReadOnlyList<MembershipGift>> GetIssuedPastDateAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken) => inner.GetIssuedPastDateAsync(now, batchSize, cancellationToken);
 

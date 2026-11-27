@@ -215,6 +215,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
     private sealed class FakeMembershipAdminClient : IMembershipAdminClient
     {
         public Task<IReadOnlyList<TenantGiftView>> GetUnactivatedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<TenantGiftView>>([]);
+        public Task<IReadOnlyList<TenantReturnedGiftView>> GetReturnedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<TenantReturnedGiftView>>([]);
 
         public Dictionary<(Guid TenantId, Guid ClientId), IReadOnlyList<MembershipDto>> MembershipsByTenantAndClient { get; } = [];
 

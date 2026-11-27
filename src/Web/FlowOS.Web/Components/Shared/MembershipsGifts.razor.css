@@ -75,3 +75,13 @@
     color: var(--take-ink);
     white-space: nowrap;
 }
+
+/* Board FeedMembershipsGiftReturned: the returned group stands 18px under what is above it, and «повернено» is in the second ink. It is a closing group of the list's scroller, which does not squeeze it. */
+.mgift--returned {
+    flex: 0 0 auto;
+    margin-top: 18px;
+}
+
+.mgift--returned .mgift-state {
+    color: var(--sumi-2);
+}

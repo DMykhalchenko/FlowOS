@@ -41,6 +41,14 @@ public sealed class MembershipGiftRepository : IMembershipGiftRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<MembershipGift>> GetReturnedSinceAsync(TenantId tenantId, DateTimeOffset since, CancellationToken cancellationToken)
+        => await _db.MembershipGifts
+            .Where(g => g.TenantId == tenantId && g.State == GiftState.Refunded && g.RefundedAt >= since)
+            .OrderByDescending(g => g.RefundedAt)
+            .ThenBy(g => g.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<MembershipGift>> GetIssuedPastDateAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
         => await _db.MembershipGifts
             .Where(g => g.State == GiftState.Issued && g.ValidUntil < now)
