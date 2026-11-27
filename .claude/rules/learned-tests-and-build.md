@@ -14,6 +14,11 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 
 ## Entries
 
+### A `sed` that rewrites a clock read touches every line it matches, and TIME-004 reds CI when a file LOSES reads
+- **Symptom:** `ci` red on `WallClockReadGuardTests.TheBaselineIsLoweredWhenAFileLosesReads` («EventDetail.razor: baseline 25, now 21») on a PR that only meant to add one key (#11593, 2026-11-27).
+- **Cause / check:** to avoid a new `DateTimeOffset.UtcNow` I ran `sed 's/_model.StartUtc > DateTimeOffset.UtcNow;$/… CancelClockUtc;/'`; the `$`-anchored pattern also matched four older lines. Before committing a mechanical replace in a counted file, `git diff origin/main -- <file> | grep -E "^[-+].*(UtcNow|CancelClockUtc)"` must show only your own line; run `dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter WallClockRead`.
+- 2026-11-27 · Tesseract
+
 ### A new `OperatorAuditActions` constant or a new migration file reds CI on guards the build and the unit projects never run
 - **Symptom:** #11531 (a `platform.subscriptions.grace_grant` action, a migration) was green locally and red on CI: `AuditLogPageTests.EveryActionAndSubjectKind_HasAPhrase_InBothLanguages` («no phrase for Audit.Action…»), and locally `LicenseHeaderBoundaryGuardTests` on the generated migration files; the PR was merged with the first still red and `main` went red.
 - **Cause / check:** every action needs `Audit.Action.<key>` in `AdminResource.resx` AND `AdminResource.uk.resx` (Component project); `dotnet ef migrations add` writes no SPDX line (`pwsh ./scripts/tooling/license-headers.ps1`, Architecture project). After adding an action or a migration run the Component project's `AuditLogPageTests` and the whole Architecture project before pushing.
