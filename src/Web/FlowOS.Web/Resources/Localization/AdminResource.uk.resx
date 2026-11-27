@@ -10873,4 +10873,19 @@
   <data name="SupportInbox.ErrAuditFailed" xml:space="preserve">
     <value>Запис у Аудит не вдався — нічого не зроблено.</value>
   </data>
+  <data name="SupportInbox.ErrHandOverNotAllowed" xml:space="preserve">
+    <value>Відправник не дозволив передати звернення простору.</value>
+  </data>
+  <data name="SupportInbox.ErrAlreadyHandedOver" xml:space="preserve">
+    <value>Звернення вже передано простору.</value>
+  </data>
+  <data name="SupportInbox.ErrHandOverNoRecipient" xml:space="preserve">
+    <value>У простору немає облікового запису власника — передати нікому.</value>
+  </data>
+  <data name="SupportInbox.FactFeedback" xml:space="preserve">
+    <value>Відгук</value>
+  </data>
+  <data name="SupportInbox.HandOverKey" xml:space="preserve">
+    <value>Передати простору</value>
+  </data>
 </root>

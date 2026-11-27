@@ -24,8 +24,12 @@ public sealed record SupportInbox(IReadOnlyList<SupportInboxItem> Items, int New
 /// <summary><paramref name="Author"/> is the first name of the operator for a message of the platform and the counterpart's short name for the other side.</summary>
 public sealed record SupportThreadLine(DateTimeOffset At, bool FromPlatform, string? Author, string Text);
 
+/// <summary>The newest report written into the thread (board PlatformInboxPerson): its type, the screen and build, the TraceId, and where it stands on the hand-over to a space. Never the sender's contact.</summary>
+public sealed record SupportThreadFeedback(
+    FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind Kind, string? Screen, string? AppVersion, string? TraceId, bool HasSpace, bool HandOverAllowed, bool HandedOver);
+
 public sealed record SupportThreadDetail(
-    Guid Id, SupportCounterpart Who, SupportThreadState State, int? TaskNumber, IReadOnlyList<SupportThreadLine> Lines);
+    Guid Id, SupportCounterpart Who, SupportThreadState State, int? TaskNumber, IReadOnlyList<SupportThreadLine> Lines, SupportThreadFeedback? Feedback = null);
 
 /// <summary>The operator's end of the support threads (D52-X41, DEC-425): the queue, one thread, and the three audited acts — each with a reason.</summary>
 public interface ISupportInboxAdminClient
@@ -42,6 +46,9 @@ public interface ISupportInboxAdminClient
     Task<FeedbackResult> CloseAsync(Guid conversationId, OperatorContext @operator, string reason, CancellationToken cancellationToken);
 
     Task<FeedbackResult> LinkTaskAsync(Guid conversationId, int? number, OperatorContext @operator, string reason, CancellationToken cancellationToken);
+
+    /// <summary>Passes the newest report of the thread on to the space it is about — only by the sender's tick, once, audited against the space (the existing feedback hand-over).</summary>
+    Task<FeedbackResult> HandOverAsync(Guid conversationId, OperatorContext @operator, string reason, CancellationToken cancellationToken);
 }
 
 // Each operation resolves its handlers from a fresh DI child scope rather than constructor-injecting them, so an overlapping read never shares (and races on) the one
@@ -106,8 +113,14 @@ public sealed class SupportInboxAdminClient : ISupportInboxAdminClient
             lines.Add(new SupportThreadLine(message.SentAt, fromPlatform, author, message.IsRedacted ? string.Empty : message.Text));
         }
 
+        var report = await sp.GetRequiredService<GetFeedbackForSupportThreadHandler>()
+            .HandleAsync(new GetFeedbackForSupportThreadQuery(conversationId), cancellationToken).ConfigureAwait(false);
+        var feedback = report is null
+            ? null
+            : new SupportThreadFeedback(report.Kind, report.Screen, report.AppVersion, report.TraceId, report.HasSpace, report.HandOverAllowed, report.HandedOver);
+
         return new SupportThreadDetail(
-            view.Id.Value, await names.CounterpartAsync(view.CounterpartKind, view.CounterpartId).ConfigureAwait(false), view.State, view.TaskNumber, lines);
+            view.Id.Value, await names.CounterpartAsync(view.CounterpartKind, view.CounterpartId).ConfigureAwait(false), view.State, view.TaskNumber, lines, feedback);
     }
 
     public async Task<string?> GetOperatorFirstNameAsync(PlatformActorId @operator, CancellationToken cancellationToken)
@@ -132,6 +145,19 @@ public sealed class SupportInboxAdminClient : ISupportInboxAdminClient
         ActAsync(
             (sp, ct) => sp.GetRequiredService<OperatorLinkSupportTaskHandler>()
                 .HandleAsync(new OperatorLinkSupportTaskCommand(@operator, conversationId, number, reason), ct),
+            cancellationToken);
+
+    public Task<FeedbackResult> HandOverAsync(Guid conversationId, OperatorContext @operator, string reason, CancellationToken cancellationToken) =>
+        ActAsync(
+            async (sp, ct) =>
+            {
+                var report = await sp.GetRequiredService<GetFeedbackForSupportThreadHandler>()
+                    .HandleAsync(new GetFeedbackForSupportThreadQuery(conversationId), ct).ConfigureAwait(false)
+                    ?? throw new InvalidOperationException("feedback.not_found");
+                await sp.GetRequiredService<HandOverFeedbackSubmissionHandler>()
+                    .HandleAsync(new HandOverFeedbackSubmissionCommand(new FlowOS.Modules.Platform.Domain.Feedback.FeedbackSubmissionId(report.SubmissionId), @operator, reason), ct)
+                    .ConfigureAwait(false);
+            },
             cancellationToken);
 
     private async Task<FeedbackResult> ActAsync(Func<IServiceProvider, CancellationToken, Task> act, CancellationToken cancellationToken)
