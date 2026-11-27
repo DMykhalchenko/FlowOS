@@ -159,6 +159,10 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
 
         public Task AddAsync(MembershipGift gift, CancellationToken cancellationToken) => inner.AddAsync(gift, cancellationToken);
 
+        public Task<IReadOnlyList<MembershipGift>> GetIssuedPastDateAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken) => inner.GetIssuedPastDateAsync(now, batchSize, cancellationToken);
+
+        public Task<bool> TrySaveConcurrentlyAsync(MembershipGift gift, CancellationToken cancellationToken) => inner.TrySaveConcurrentlyAsync(gift, cancellationToken);
+
         public async Task<MembershipGift?> FindByCodeAsync(GiftCode code, CancellationToken cancellationToken)
         {
             var gift = await inner.FindByCodeAsync(code, cancellationToken);
@@ -170,6 +174,59 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
 
             return gift;
         }
+    }
+
+    private async Task<GiftCode> SeedIssuedGiftAsync()
+    {
+        var seeded = await SeedGiftPurchaseAsync(PlatformActorId.New());
+        var code = GiftCode.New();
+        await using var ctx = new MembershipsDbContext(Options());
+        var purchase = await ctx.MembershipPurchases.SingleAsync(p => p.Id == seeded.Id);
+        ctx.Add(purchase.IssueGift(code, Now, Now));
+        await ctx.SaveChangesAsync();
+        return code;
+    }
+
+    // The sweep's read crosses spaces and takes only what is still Issued and past its date; a gift activated while the sweep holds it is left activated, and the next row is still saved.
+    [Fact]
+    public async Task TheSweep_TakesOnlyOverdueIssuedGifts_AndLosingARaceLeavesTheOthersSaved()
+    {
+        var raced = await SeedIssuedGiftAsync();
+        var plain = await SeedIssuedGiftAsync();
+        var spent = await SeedIssuedGiftAsync();
+        await using (var ctx = new MembershipsDbContext(Options()))
+        {
+            var gift = await ctx.MembershipGifts.SingleAsync(g => g.Code == spent);
+            gift.Activate(PlatformActorId.New(), MembershipId.New(), Now.AddDays(1));
+            await ctx.SaveChangesAsync();
+        }
+
+        var after = Now.AddMonths(6).AddDays(1);
+        await using var sweep = new MembershipsDbContext(Options());
+        var repository = new MembershipGiftRepository(sweep);
+        Assert.Empty(await repository.GetIssuedPastDateAsync(Now.AddMonths(6), 10, CancellationToken.None));
+        var due = await repository.GetIssuedPastDateAsync(after, 10, CancellationToken.None);
+        Assert.Equal(new[] { raced.Value, plain.Value }.Order(StringComparer.Ordinal), due.Select(g => g.Code.Value).Order(StringComparer.Ordinal));
+
+        await using (var other = new MembershipsDbContext(Options()))
+        {
+            var gift = await other.MembershipGifts.SingleAsync(g => g.Code == raced);
+            gift.Activate(PlatformActorId.New(), MembershipId.New(), Now.AddMonths(5));
+            await other.SaveChangesAsync();
+        }
+
+        var results = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (var gift in due.OrderBy(g => g.Code == raced ? 0 : 1))
+        {
+            gift.Expire(after);
+            results[gift.Code.Value] = await repository.TrySaveConcurrentlyAsync(gift, CancellationToken.None);
+        }
+
+        Assert.False(results[raced.Value]);
+        Assert.True(results[plain.Value]);
+        await using var check = new MembershipsDbContext(Options());
+        Assert.Equal(GiftState.Activated, (await check.MembershipGifts.AsNoTracking().SingleAsync(g => g.Code == raced)).State);
+        Assert.Equal(GiftState.Expired, (await check.MembershipGifts.AsNoTracking().SingleAsync(g => g.Code == plain)).State);
     }
 
     [Fact]
