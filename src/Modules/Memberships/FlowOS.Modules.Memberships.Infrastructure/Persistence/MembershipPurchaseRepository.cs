@@ -45,6 +45,15 @@ public sealed class MembershipPurchaseRepository : IMembershipPurchaseRepository
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<MembershipPurchase>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<MembershipPurchaseId> ids, CancellationToken cancellationToken)
+    {
+        var wanted = ids.Distinct().ToList();
+        return await _db.MembershipPurchases
+            .Where(p => p.TenantId == tenantId && wanted.Contains(p.Id)) // order-free: matched to gift rows by id
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public Task AddAsync(MembershipPurchase purchase, CancellationToken cancellationToken)
     {
         _db.MembershipPurchases.Add(purchase);

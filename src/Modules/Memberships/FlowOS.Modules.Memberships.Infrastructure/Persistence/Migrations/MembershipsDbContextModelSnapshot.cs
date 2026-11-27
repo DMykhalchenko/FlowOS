@@ -440,6 +440,9 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_membership_gifts_purchase");
 
+                    b.HasIndex("TenantId", "State")
+                        .HasDatabaseName("ix_membership_gifts_tenant_state");
+
                     b.ToTable("membership_gifts", "memberships");
                 });
 

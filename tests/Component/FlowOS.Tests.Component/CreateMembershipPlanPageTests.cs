@@ -700,6 +700,8 @@ public sealed class CreateMembershipPlanPageTests : FlowOSTestContext
 
     private sealed class FakeMembershipAdminClient : IMembershipAdminClient
     {
+        public Task<IReadOnlyList<TenantGiftView>> GetUnactivatedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<TenantGiftView>>([]);
+
         public IReadOnlyList<MembershipPlanDto> Plans { get; set; } = [];
 
         public bool CreateCalled { get; private set; }

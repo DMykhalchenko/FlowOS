@@ -100,6 +100,42 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         Assert.Null(await repository.FindAsync(stored.TenantId, MembershipGiftId.New(), CancellationToken.None));
     }
 
+    // The seller's list: this space's gifts still open, the one that ends soonest first; a spent one, one past its date and another space's are not in it. Their purchases are read within the space only.
+    [Fact]
+    public async Task TheSellersList_HoldsOnlyThisSpacesOpenGifts_AndTheirPurchases()
+    {
+        var space = TenantId.New();
+        async Task<(MembershipPurchase Purchase, MembershipGift Gift)> SellAsync(TenantId tenant, int months)
+        {
+            var plan = MembershipPlan.Create(tenant, "8 visits", 8, false, 60, 160_000, giftValidMonths: months);
+            var purchase = MembershipPurchase.RequestGift(plan, MembershipClientId.New(), PlatformActorId.New(), "Марія", null, Now);
+            var gift = purchase.IssueGift(GiftCode.New(), Now, TimeZoneInfo.Utc, Now);
+            await using var ctx = new MembershipsDbContext(Options());
+            ctx.AddRange(plan, purchase, gift);
+            await ctx.SaveChangesAsync();
+            return (purchase, gift);
+        }
+
+        var later = await SellAsync(space, 12);
+        var sooner = await SellAsync(space, 6);
+        var lapsed = await SellAsync(space, 1);
+        var spent = await SellAsync(space, 6);
+        var other = await SellAsync(TenantId.New(), 6);
+        await using (var ctx = new MembershipsDbContext(Options()))
+        {
+            (await ctx.MembershipGifts.SingleAsync(g => g.Id == spent.Gift.Id)).Activate(PlatformActorId.New(), MembershipId.New(), Now.AddDays(1));
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var read = new MembershipsDbContext(Options());
+        var open = await new MembershipGiftRepository(read).GetUnactivatedAsync(space, Now.AddMonths(2), CancellationToken.None);
+        var purchases = await new MembershipPurchaseRepository(read).GetByIdsAsync(space, [sooner.Purchase.Id, later.Purchase.Id, other.Purchase.Id], CancellationToken.None);
+
+        Assert.Equal([sooner.Gift.Id, later.Gift.Id], open.Select(g => g.Id));
+        Assert.DoesNotContain(open, g => g.Id == lapsed.Gift.Id);
+        Assert.Equal(new[] { sooner.Purchase.Id.Value, later.Purchase.Id.Value }.Order(), purchases.Select(p => p.Id.Value).Order());
+    }
+
     [Fact]
     public async Task OneCode_OpensOneGift_AcrossSpaces()
     {
@@ -197,6 +233,8 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         public Task AddAsync(MembershipGift gift, CancellationToken cancellationToken) => inner.AddAsync(gift, cancellationToken);
 
         public Task<MembershipGift?> FindAsync(TenantId tenantId, MembershipGiftId giftId, CancellationToken cancellationToken) => inner.FindAsync(tenantId, giftId, cancellationToken);
+
+        public Task<IReadOnlyList<MembershipGift>> GetUnactivatedAsync(TenantId tenantId, DateTimeOffset now, CancellationToken cancellationToken) => inner.GetUnactivatedAsync(tenantId, now, cancellationToken);
 
         public Task<IReadOnlyList<MembershipGift>> GetIssuedPastDateAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken) => inner.GetIssuedPastDateAsync(now, batchSize, cancellationToken);
 

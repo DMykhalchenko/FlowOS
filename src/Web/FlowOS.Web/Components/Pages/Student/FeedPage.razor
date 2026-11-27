@@ -828,13 +828,18 @@
                                       && !(rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
                                       && _items.Count != 0;
                     }
+                    @* Boards FeedMembershipsGift / DeskFeedMembershipsGift (D52-X39): the gifts waiting to be activated stand above the memberships, whatever period the list is narrowed to — they are not on its axis. *@
+                    @if (_membershipGifts.Count > 0)
+                    {
+                        <MembershipsGifts Gifts="_membershipGifts" />
+                    }
                     @if (expiring.Count > 0)
                     {
                         <MembershipsExpiring Rows="expiring" OnOpen="OpenMembership" OnExtend="ExtendMembership" />
                     }
-                    @if (rows.Count == 0 && expiring.Count > 0)
+                    @if (rows.Count == 0 && (expiring.Count > 0 || (_items.Count == 0 && _membershipGifts.Count > 0)))
                     {
-                        @* Everything the window holds is in the group above: no second list, no «нічого немає». *@
+                        @* Everything the cell holds is in the groups above: no second list, no «нічого немає». *@
                     }
                     else if (rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
                     {
@@ -3237,6 +3242,25 @@
         }
     }
 
+    private IReadOnlyList<FlowOS.Web.Memberships.TenantGiftView> _membershipGifts = [];
+
+    // A failed read leaves the cell without the group, as the strip's does.
+    private async Task<IReadOnlyList<FlowOS.Web.Memberships.TenantGiftView>> ReadMembershipGiftsAsync()
+    {
+        if (_tenantId is not { } tenant)
+            return [];
+
+        try
+        {
+            return await MembershipsAdmin.GetUnactivatedGiftsAsync(tenant, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The unactivated gifts of the memberships cell could not be read");
+            return [];
+        }
+    }
+
     private async Task LoadActiveAsync()
     {
         var generation = ++_loadGeneration;
@@ -3274,6 +3298,7 @@
             if (_active.Role == FeedRole.Memberships)
             {
                 _membershipCounts = await ReadMembershipCountsAsync();
+                _membershipGifts = await ReadMembershipGiftsAsync();
             }
             if (generation != _loadGeneration)
                 return;
