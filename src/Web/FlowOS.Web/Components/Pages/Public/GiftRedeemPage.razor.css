@@ -1,0 +1,164 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* #11551 — /gift/{Code}, boards GiftRedeem* (390) and DeskGiftRedeem (1440): the step's own frame, as the purchase of a membership draws it — gutter 24, a 48 px top row with the wordmark, the keys
+   anchored to the foot of the screen. */
+
+.gr-shell {
+    min-height: 100dvh;
+    max-width: 420px;
+    margin: 0 auto;
+    box-sizing: border-box;
+    padding: 14px 24px max(30px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+}
+
+.gr-top {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 48px;
+    flex-shrink: 0;
+}
+
+.gr-brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--sumi);
+}
+
+.gr-brand:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.gr-head { margin-top: 8px; }
+
+.gr-eyebrow {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.gr-eyebrow--warn { color: var(--rose-ink); }
+
+.gr-title {
+    margin: 4px 0 0;
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.08;
+    color: var(--sumi);
+    overflow-wrap: anywhere;
+}
+
+.gr-lead,
+.gr-note {
+    margin: 10px 0 0;
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+    overflow-wrap: anywhere;
+}
+
+.gr-note { margin-top: 12px; }
+
+.gr-card { margin-top: 18px; }
+
+/* A gift that can no longer (or not now) be activated stands faded. */
+.gr-card.is-spent { opacity: .45; }
+
+.gr-rows { margin-top: 14px; }
+
+.gr-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line-1);
+    font-family: var(--sans);
+}
+
+.gr-row-label {
+    flex: 1;
+    font-size: 14px;
+    color: var(--sumi-2);
+}
+
+.gr-row-value {
+    font-size: 15px;
+    color: var(--sumi);
+    text-align: right;
+}
+
+.gr-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 16px;
+}
+
+.gr-consent {
+    margin: 0 0 4px;
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}
+
+.gr-consent a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.gr-key {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 56px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: 28px;
+    background: var(--cta-fill);
+    color: var(--cta-ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 5px 6px 16px var(--take-glow);
+    cursor: pointer;
+}
+
+.gr-key:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+}
+
+.gr-key:disabled {
+    background: var(--sumi-4);
+    box-shadow: none;
+    cursor: default;
+}
+
+.gr-key--quiet {
+    background: transparent;
+    color: var(--sumi);
+    border-color: color-mix(in srgb, var(--sumi) 25%, transparent);
+    box-shadow: none;
+}
+
+/* DeskGiftRedeem: the same page in a 560 px column, 32 px further from the top and the bottom. */
+@media (min-width: 768px) {
+    .gr-shell {
+        max-width: 560px;
+        padding-top: 46px;
+        padding-bottom: 62px;
+    }
+}

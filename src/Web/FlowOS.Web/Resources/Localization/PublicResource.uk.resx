@@ -9362,4 +9362,163 @@
   <data name="Purchase.Gift.Validity" xml:space="preserve">
     <value>{0} днів</value>
   </data>
+  <data name="Gift.Redeem.PageTitle" xml:space="preserve">
+    <value>Подарунок</value>
+  </data>
+  <data name="Gift.Redeem.Eyebrow" xml:space="preserve">
+    <value>Вам подарунок</value>
+  </data>
+  <data name="Gift.Redeem.Eyebrow.Gift" xml:space="preserve">
+    <value>Подарунок</value>
+  </data>
+  <data name="Gift.Redeem.TitleFrom" xml:space="preserve">
+    <value>{0} дарує вам {1}</value>
+  </data>
+  <data name="Gift.Redeem.TitleNoName" xml:space="preserve">
+    <value>Вам подарунок — {0}</value>
+  </data>
+  <data name="Gift.Redeem.Where" xml:space="preserve">
+    <value>У {0} · {1}.</value>
+  </data>
+  <data name="Gift.Redeem.AllClasses" xml:space="preserve">
+    <value>усі заняття</value>
+  </data>
+  <data name="Gift.Redeem.ValidUntil" xml:space="preserve">
+    <value>Дійсний до</value>
+  </data>
+  <data name="Gift.Redeem.Term" xml:space="preserve">
+    <value>Строк абонемента</value>
+  </data>
+  <data name="Gift.Redeem.TermFromActivation" xml:space="preserve">
+    <value>{0} від активації</value>
+  </data>
+  <data name="Gift.Redeem.TermFromFirstVisit" xml:space="preserve">
+    <value>{0} від першого заняття</value>
+  </data>
+  <data name="Gift.Redeem.SignInNote" xml:space="preserve">
+    <value>Подарунок стане абонементом на ваше імʼя — увійдіть або створіть акаунт за номером телефону.</value>
+  </data>
+  <data name="Gift.Redeem.SignedInNote" xml:space="preserve">
+    <value>Після активації абонемент буде на ваше імʼя. Розклад і запис — як зазвичай.</value>
+  </data>
+  <data name="Gift.Redeem.Consent.Before" xml:space="preserve">
+    <value>Активуючи, ви погоджуєтесь з </value>
+  </data>
+  <data name="Gift.Redeem.Consent.Terms" xml:space="preserve">
+    <value>умовами FlowOS</value>
+  </data>
+  <data name="Gift.Redeem.Consent.Between" xml:space="preserve">
+    <value> і </value>
+  </data>
+  <data name="Gift.Redeem.Consent.Rules" xml:space="preserve">
+    <value>правилами простору</value>
+  </data>
+  <data name="Gift.Redeem.Consent.After" xml:space="preserve">
+    <value>.</value>
+  </data>
+  <data name="Gift.Redeem.Activate" xml:space="preserve">
+    <value>Активувати</value>
+  </data>
+  <data name="Gift.Redeem.SignInAndActivate" xml:space="preserve">
+    <value>Увійти й активувати</value>
+  </data>
+  <data name="Gift.Redeem.Home" xml:space="preserve">
+    <value>На головну</value>
+  </data>
+  <data name="Gift.Redeem.Done.Eyebrow" xml:space="preserve">
+    <value>Подарунок активовано</value>
+  </data>
+  <data name="Gift.Redeem.Done.Title" xml:space="preserve">
+    <value>Абонемент ваш</value>
+  </data>
+  <data name="Gift.Redeem.Done.Lead" xml:space="preserve">
+    <value>{0} у {1} — тепер ваші. Записуйтесь — абонемент спишеться сам.</value>
+  </data>
+  <data name="Gift.Redeem.Done.LeadUnlimited" xml:space="preserve">
+    <value>Абонемент у {0} — тепер ваш. Записуйтесь — абонемент спишеться сам.</value>
+  </data>
+  <data name="Gift.Redeem.Done.Membership" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="Gift.Redeem.Done.NoneUsed" xml:space="preserve">
+    <value>{0} · 0 використано</value>
+  </data>
+  <data name="Gift.Redeem.Done.Term" xml:space="preserve">
+    <value>Строк</value>
+  </data>
+  <data name="Gift.Redeem.ChooseClass" xml:space="preserve">
+    <value>Обрати заняття</value>
+  </data>
+  <data name="Gift.Redeem.Spent.Eyebrow" xml:space="preserve">
+    <value>Уже активовано</value>
+  </data>
+  <data name="Gift.Redeem.Mine.Title" xml:space="preserve">
+    <value>Цей подарунок уже ваш</value>
+  </data>
+  <data name="Gift.Redeem.Mine.Lead" xml:space="preserve">
+    <value>Ви активували його {0}. Записуйтесь на заняття — абонемент спишеться сам.</value>
+  </data>
+  <data name="Gift.Redeem.Mine.LeadSuspended" xml:space="preserve">
+    <value>Ви активували його {0}.</value>
+  </data>
+  <data name="Gift.Redeem.Taken.Title" xml:space="preserve">
+    <value>Подарунок уже активовано</value>
+  </data>
+  <data name="Gift.Redeem.Taken.Lead" xml:space="preserve">
+    <value>Його активували з іншого акаунта. Якщо це не ви — напишіть тому, хто подарував.</value>
+  </data>
+  <data name="Gift.Redeem.Expired.Eyebrow" xml:space="preserve">
+    <value>Строк минув</value>
+  </data>
+  <data name="Gift.Redeem.Expired.Title" xml:space="preserve">
+    <value>Подарунок уже не діє</value>
+  </data>
+  <data name="Gift.Redeem.Expired.Lead" xml:space="preserve">
+    <value>Він був дійсний до {0}. Гроші повертаються тому, хто подарував, за правилами простору.</value>
+  </data>
+  <data name="Gift.Redeem.Refunded.Eyebrow" xml:space="preserve">
+    <value>Повернено</value>
+  </data>
+  <data name="Gift.Redeem.Refunded.Title" xml:space="preserve">
+    <value>Подарунок скасовано</value>
+  </data>
+  <data name="Gift.Redeem.Refunded.Lead" xml:space="preserve">
+    <value>Гроші за нього повернули тому, хто подарував. Якщо це помилка — напишіть йому.</value>
+  </data>
+  <data name="Gift.Redeem.Unknown.Title" xml:space="preserve">
+    <value>Такого подарунка немає</value>
+  </data>
+  <data name="Gift.Redeem.Unknown.Lead" xml:space="preserve">
+    <value>Перевірте, що посилання відкрилось повністю, — його легко обрізати при копіюванні.</value>
+  </data>
+  <data name="Gift.Redeem.TooMany.Title" xml:space="preserve">
+    <value>Забагато спроб</value>
+  </data>
+  <data name="Gift.Redeem.TooMany.Lead" xml:space="preserve">
+    <value>Спробуйте ще раз за 15 хвилин.</value>
+  </data>
+  <data name="Gift.Redeem.Refused.Eyebrow" xml:space="preserve">
+    <value>Не вдалося активувати</value>
+  </data>
+  <data name="Gift.Redeem.Blocked.Title" xml:space="preserve">
+    <value>Зверніться до простору</value>
+  </data>
+  <data name="Gift.Redeem.Blocked.Lead" xml:space="preserve">
+    <value>{0} зараз не може прийняти цей абонемент — контакти є на сторінці простору. Подарунок не згорає: він дійсний до {1}.</value>
+  </data>
+  <data name="Gift.Redeem.Blocked.LeadSuspended" xml:space="preserve">
+    <value>{0} зараз не може прийняти цей абонемент. Подарунок не згорає: він дійсний до {1}.</value>
+  </data>
+  <data name="Gift.Redeem.Blocked.SpacePage" xml:space="preserve">
+    <value>Сторінка простору</value>
+  </data>
+  <data name="Gift.Redeem.Error.Title" xml:space="preserve">
+    <value>Щось пішло не так</value>
+  </data>
+  <data name="Gift.Redeem.Error.Lead" xml:space="preserve">
+    <value>Подарунок не активовано й не змінено. Спробуйте ще раз за хвилину.</value>
+  </data>
+  <data name="Gift.Redeem.Error.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
 </root>
