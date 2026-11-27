@@ -115,6 +115,8 @@ public static class NotificationTaxonomy
         ["practitioner.own_discipline_taken_down"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
         // D52-X39e (#11551) — the buyer of a gift is told it was activated: a quiet fact («Інфо»), in the app only, so Operational at Normal urgency.
         ["memberships.gift_activated"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // D52-X39g (#11551) — and that the gift they paid for is ready: the same quiet in-app fact.
+        ["memberships.gift_ready"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #5953 — a studio has offered you a hall. The mirror of collaboration.invited directly above and
         // classified the same way: addressed to you and asking for an answer, but a person may reasonably
