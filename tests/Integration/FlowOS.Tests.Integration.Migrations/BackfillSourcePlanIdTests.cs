@@ -57,7 +57,8 @@ public sealed class BackfillSourcePlanIdTests(SharedPostgresContainer postgres) 
 
         await using (var ctx = new MembershipsDbContext(Options()))
         {
-            ctx.AddRange(plan, bought, byHand, alreadyLabelled, purchase, purchaseOfLabelled);
+            // The plan itself is not stored: the backfill reads the purchase's plan_id, nothing references a plan row, and the current model of a plan has columns this older schema does not.
+            ctx.AddRange(bought, byHand, alreadyLabelled, purchase, purchaseOfLabelled);
             await ctx.SaveChangesAsync();
         }
 

@@ -15,7 +15,8 @@ public sealed record UpdateMembershipPlanCommand(
     long PriceKopecks,
     PlanScope Scope,
     PlanPauseAllowanceEdit? PauseAllowance = null,
-    PlanFirstVisitStartEdit? FirstVisitStart = null);
+    PlanFirstVisitStartEdit? FirstVisitStart = null,
+    PlanGiftOfferEdit? GiftOffer = null);
 
 /// <summary>DEC-418 (#10847) — the edit form's say on the pause allowance. Absent (<c>null</c> on the command) means the form does not know the field and the stored allowance stays;
 /// present with <c>Days = null</c> clears it («no rule»), with a number sets it (0 = the plan sells no pause).</summary>
@@ -24,6 +25,10 @@ public sealed record PlanPauseAllowanceEdit(int? Days);
 /// <summary>DEC-419 (#10848) — the edit form's say on the term start. Absent means the form does not know the field and the stored mode stays; present with <c>WithinDays = null</c> counts the term from the purchase,
 /// with a number starts it at the first visit, no later than that many days after purchase.</summary>
 public sealed record PlanFirstVisitStartEdit(int? WithinDays);
+
+/// <summary>D52-X39 (#11551) — the edit form's say on gift sale. Absent means the form does not draw the group and the stored offer stays; present with <c>ValidMonths = null</c> takes the plan off gift sale,
+/// with a number sells it as a gift that can be activated for that many months.</summary>
+public sealed record PlanGiftOfferEdit(int? ValidMonths);
 
 public sealed class UpdateMembershipPlanHandler
 {
@@ -47,6 +52,8 @@ public sealed class UpdateMembershipPlanHandler
             plan.SetPauseAllowance(pause.Days, _clock.GetUtcNow());
         if (command.FirstVisitStart is { } start)
             plan.SetFirstVisitStart(start.WithinDays, _clock.GetUtcNow());
+        if (command.GiftOffer is { } gift)
+            plan.SetGiftOffer(gift.ValidMonths, _clock.GetUtcNow());
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return MembershipPlanDto.From(plan);
     }

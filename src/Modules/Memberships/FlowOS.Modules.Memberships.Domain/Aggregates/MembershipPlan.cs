@@ -110,6 +110,12 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
     /// </summary>
     public int? FirstVisitStartWithinDays { get; private set; }
 
+    /// <summary>
+    /// D52-X39 / DEC-426 (#11551) — «Можна купити в подарунок»: null = the plan is not sold as a gift (every plan stored before this), N = it is, and a gift of it can be activated for N months.
+    /// Not a term of the membership: nothing of it is copied onto what a gift is activated into.
+    /// </summary>
+    public int? GiftValidMonths { get; private set; }
+
     /// <summary>The Individual bit of <see cref="Scope"/> — what the flag this replaced (#7409) meant.</summary>
     public bool CoversIndividualSessions => Scope.HasFlag(PlanScope.Individual);
 
@@ -150,21 +156,24 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         long priceKopecks,
         PlanScope scope = PlanScopes.Default,
         int? pauseDaysAllowed = null,
-        int? firstVisitStartWithinDays = null)
+        int? firstVisitStartWithinDays = null,
+        int? giftValidMonths = null)
     {
         EnsureSellable(name, visitCount, isUnlimited, validityDays, priceKopecks);
         EnsurePause(pauseDaysAllowed);
         EnsureFirstVisitStart(firstVisitStartWithinDays);
+        EnsureGiftValidMonths(giftValidMonths);
 
         var plan = new MembershipPlan(
             MembershipPlanId.New(), tenantId, name.Trim(), isUnlimited ? 0 : visitCount,
             isUnlimited, validityDays, priceKopecks, PlanScopes.Ensure(scope));
         plan.PauseDaysAllowed = pauseDaysAllowed;
         plan.FirstVisitStartWithinDays = firstVisitStartWithinDays;
+        plan.GiftValidMonths = giftValidMonths;
         plan._events.Add(new MembershipPlanCreated(
             tenantId, plan.Id, plan.Name, plan.VisitCount, plan.IsUnlimited,
             plan.ValidityDays, plan.PriceKopecks, DateTimeOffset.UtcNow, plan.CoversIndividualSessions, plan.Scope,
-            plan.PauseDaysAllowed, plan.FirstVisitStartWithinDays));
+            plan.PauseDaysAllowed, plan.FirstVisitStartWithinDays, plan.GiftValidMonths));
         return plan;
     }
 
@@ -201,7 +210,7 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
 
         _events.Add(new MembershipPlanUpdated(
             TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, DateTimeOffset.UtcNow,
-            CoversIndividualSessions, Scope, PauseDaysAllowed, FirstVisitStartWithinDays));
+            CoversIndividualSessions, Scope, PauseDaysAllowed, FirstVisitStartWithinDays, GiftValidMonths));
     }
 
     /// <summary>
@@ -218,7 +227,7 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         PauseDaysAllowed = days;
         _events.Add(new MembershipPlanUpdated(
             TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, now,
-            CoversIndividualSessions, Scope, PauseDaysAllowed, FirstVisitStartWithinDays));
+            CoversIndividualSessions, Scope, PauseDaysAllowed, FirstVisitStartWithinDays, GiftValidMonths));
     }
 
     /// <summary>DEC-419 (#10848) — sets or clears the first-visit start. Its own method for the reason <see cref="SetPauseAllowance"/> is.</summary>
@@ -231,7 +240,26 @@ public sealed class MembershipPlan : ITenantOwned, IHasDomainEvents
         FirstVisitStartWithinDays = withinDays;
         _events.Add(new MembershipPlanUpdated(
             TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, now,
-            CoversIndividualSessions, Scope, PauseDaysAllowed, FirstVisitStartWithinDays));
+            CoversIndividualSessions, Scope, PauseDaysAllowed, FirstVisitStartWithinDays, GiftValidMonths));
+    }
+
+    /// <summary>D52-X39 (#11551) — puts the plan on or off gift sale. Its own method for the reason <see cref="SetPauseAllowance"/> is. It changes what the NEXT buyer can do; a gift already bought keeps its own date.</summary>
+    public void SetGiftOffer(int? validMonths, DateTimeOffset now)
+    {
+        EnsureGiftValidMonths(validMonths);
+        if (validMonths == GiftValidMonths)
+            return;
+
+        GiftValidMonths = validMonths;
+        _events.Add(new MembershipPlanUpdated(
+            TenantId, Id, Name, VisitCount, IsUnlimited, ValidityDays, PriceKopecks, now,
+            CoversIndividualSessions, Scope, PauseDaysAllowed, FirstVisitStartWithinDays, GiftValidMonths));
+    }
+
+    internal static void EnsureGiftValidMonths(int? validMonths)
+    {
+        if (validMonths is < 1 or > MembershipGift.MaxValidMonths)
+            throw new InvalidOperationException("membership.plan_gift_months_invalid");
     }
 
     private static void EnsureFirstVisitStart(int? withinDays)

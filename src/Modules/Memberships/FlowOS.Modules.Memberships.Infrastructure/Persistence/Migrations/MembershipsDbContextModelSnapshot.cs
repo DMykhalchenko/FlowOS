@@ -351,6 +351,10 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("first_visit_start_within_days");
 
+                    b.Property<int?>("GiftValidMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("gift_valid_months");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -569,6 +573,10 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ActorId")
                         .HasColumnType("uuid")
                         .HasColumnName("actor_id");
+
+                    b.Property<int?>("GiftValidMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("gift_valid_months");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")

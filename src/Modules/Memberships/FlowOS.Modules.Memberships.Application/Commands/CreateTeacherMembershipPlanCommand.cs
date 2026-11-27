@@ -14,7 +14,8 @@ public sealed record CreateTeacherMembershipPlanCommand(
     bool IsUnlimited,
     int ValidityDays,
     long PriceKopecks,
-    PlanScope Scope = PlanScopes.Default);
+    PlanScope Scope = PlanScopes.Default,
+    int? GiftValidMonths = null);
 
 public sealed class CreateTeacherMembershipPlanHandler
 {
@@ -31,7 +32,7 @@ public sealed class CreateTeacherMembershipPlanHandler
     {
         var plan = TeacherMembershipPlan.Create(
             command.TeacherId, command.Name, command.VisitCount, command.IsUnlimited, command.ValidityDays,
-            command.PriceKopecks, _time.GetUtcNow(), command.Scope);
+            command.PriceKopecks, _time.GetUtcNow(), command.Scope, command.GiftValidMonths);
         await _repository.AddPlanAsync(plan, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return TeacherMembershipPlanDto.From(plan);
