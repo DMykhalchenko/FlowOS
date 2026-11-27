@@ -63,7 +63,7 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         {
             var purchase = await ctx.MembershipPurchases.SingleAsync(p => p.Id == seeded.Id);
             Assert.True(purchase.IsGift);
-            await new MembershipGiftRepository(ctx).AddAsync(purchase.IssueGift(code, Now, Now), CancellationToken.None);
+            await new MembershipGiftRepository(ctx).AddAsync(purchase.IssueGift(code, Now, Now, buyer), CancellationToken.None);
             await ctx.SaveChangesAsync();
         }
 
@@ -74,6 +74,7 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         Assert.Equal("Вітаю", stored.GiftWish);
         Assert.Equal(GiftState.Issued, gift.State);
         Assert.Equal(buyer, gift.Buyer);
+        Assert.Equal(buyer, gift.ConfirmedBy);
         Assert.Equal(Now.AddMonths(6), gift.ValidUntil);
         Assert.Null(gift.ActivatedBy);
         Assert.Null(gift.ActivatedMembershipId);

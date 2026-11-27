@@ -246,9 +246,25 @@ public sealed class HostPaymentClient : IHostPaymentClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
 
-    public HostPaymentClient(IServiceScopeFactory scopeFactory)
+    private readonly IServiceProvider? _circuit;
+
+    // `circuit` IS the circuit's scope: who is signed in is asked of it at the moment of a key press, not held (the scope-isolation guard refuses a held Scoped dependency, ADR-0014).
+    public HostPaymentClient(IServiceScopeFactory scopeFactory, IServiceProvider? circuit = null)
     {
         _scopeFactory = scopeFactory;
+        _circuit = circuit;
+    }
+
+    // D52-X39b (#11551) — who pressed the key of a manual confirmation, read from the circuit that holds this client; null when there is none to ask.
+    private async Task<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId?> ConfirmingActorAsync()
+    {
+        if (_circuit?.GetService<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>() is not { } signedIn)
+            return null;
+
+        var user = (await signedIn.GetAuthenticationStateAsync().ConfigureAwait(false)).User;
+        return Guid.TryParse(user.FindFirst(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId)?.Value, out var id)
+            ? new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(id)
+            : null;
     }
 
     public async Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
@@ -431,7 +447,8 @@ public sealed class HostPaymentClient : IHostPaymentClient
                 amountKopecks,
                 description,
                 method,
-                clientDisplayName),
+                clientDisplayName,
+                await ConfirmingActorAsync().ConfigureAwait(false)),
             cancellationToken).ConfigureAwait(false);
         return id.Value;
     }
@@ -509,7 +526,8 @@ public sealed class HostPaymentClient : IHostPaymentClient
                 orderId,
                 amountKopecks,
                 description,
-                clientDisplayName),
+                clientDisplayName,
+                await ConfirmingActorAsync().ConfigureAwait(false)),
             cancellationToken).ConfigureAwait(false);
         return id.Value;
     }
@@ -518,7 +536,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<AcceptPaymentHandler>();
-        await handler.HandleAsync(new AcceptPaymentCommand(new TenantId(tenantId), ConnectionOwner.Studio(new TenantId(tenantId)), new PaymentId(paymentId), method), cancellationToken).ConfigureAwait(false);
+        await handler.HandleAsync(new AcceptPaymentCommand(new TenantId(tenantId), ConnectionOwner.Studio(new TenantId(tenantId)), new PaymentId(paymentId), method, await ConfirmingActorAsync().ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
     }
 
     // Layer 1 of #11261 credits a payment whose booking is still on the roster (a class that has begun is never cancelled by the lapse, #5566, so the booking of the 19.11 incident is). A booking the lapse already cancelled
@@ -541,7 +559,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
             {
                 await ReopenMembershipPurchaseAsync(sp, order, purchaseId, tenant, cancellationToken).ConfigureAwait(false);
                 await sp.GetRequiredService<CreditLateSettlementHandler>()
-                    .HandleAsync(new CreditLateSettlementCommand(tenant, ConnectionOwner.Studio(tenant), new PaymentId(paymentId)), cancellationToken).ConfigureAwait(false);
+                    .HandleAsync(new CreditLateSettlementCommand(tenant, ConnectionOwner.Studio(tenant), new PaymentId(paymentId), await ConfirmingActorAsync().ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
                 return;
             }
 
@@ -572,7 +590,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         }
 
         await sp.GetRequiredService<CreditLateSettlementHandler>()
-            .HandleAsync(new CreditLateSettlementCommand(tenant, ConnectionOwner.Studio(tenant), new PaymentId(paymentId)), cancellationToken).ConfigureAwait(false);
+            .HandleAsync(new CreditLateSettlementCommand(tenant, ConnectionOwner.Studio(tenant), new PaymentId(paymentId), await ConfirmingActorAsync().ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
     }
 
     // Layer 3 (D52-X17a): a membership purchase the failed payment's lapse cancelled is reopened and its voided order with it; the credit event then grants the membership (MembershipOnLateSettlementCreditedHandler),

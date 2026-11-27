@@ -329,6 +329,11 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(g => g.State).HasColumnName("state").HasConversion<string>().HasMaxLength(16);
             b.Property(g => g.IssuedAt).HasColumnName("issued_at");
             b.Property(g => g.ValidUntil).HasColumnName("valid_until");
+            b.Property(g => g.ConfirmedBy)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new PlatformActorId(raw.Value) : null)
+             .HasColumnName("confirmed_by_actor_id");
             b.Property(g => g.ActivatedBy)
              .HasConversion(
                  id => id.HasValue ? id.Value.Value : (Guid?)null,

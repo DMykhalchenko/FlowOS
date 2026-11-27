@@ -62,6 +62,9 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
     /// <summary>The last moment the gift can be activated: issued plus the plan's «Подарунок дійсний, місяців».</summary>
     public DateTimeOffset ValidUntil { get; private set; }
 
+    /// <summary>Who confirmed the payment by hand (D52-X39b); null for money a provider confirmed.</summary>
+    public PlatformActorId? ConfirmedBy { get; private set; }
+
     public PlatformActorId? ActivatedBy { get; private set; }
 
     public MembershipId? ActivatedMembershipId { get; private set; }
@@ -93,7 +96,8 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
         string? wish,
         int validMonths,
         GiftCode code,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        PlatformActorId? confirmedBy = null)
     {
         if (planId == Guid.Empty || purchaseId == Guid.Empty || code.Value is null)
             throw new InvalidOperationException("gift.invalid");
@@ -120,6 +124,7 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
             Wish = wishText,
             State = GiftState.Issued,
             IssuedAt = now,
+            ConfirmedBy = confirmedBy,
             ValidUntil = now.AddMonths(validMonths),
         };
         gift._events.Add(new MembershipGiftIssued(tenantId, gift.Id, planId, buyer, gift.ValidUntil, now));

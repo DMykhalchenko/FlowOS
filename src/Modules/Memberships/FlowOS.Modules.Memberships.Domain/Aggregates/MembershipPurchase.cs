@@ -154,7 +154,7 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
     /// The money for a gift purchase landed: the gift is issued from the snapshot, valid from <paramref name="paidAt"/>, and the purchase is complete. No membership and no purchase event — the gift announces
     /// itself (<c>MembershipGiftIssued</c>). The caller stores the returned gift and this purchase in one unit of work.
     /// </summary>
-    public MembershipGift IssueGift(GiftCode code, DateTimeOffset paidAt, DateTimeOffset now)
+    public MembershipGift IssueGift(GiftCode code, DateTimeOffset paidAt, DateTimeOffset now, PlatformActorId? confirmedBy = null)
     {
         if (GiftBuyer is not { } buyer || GiftValidMonths is not { } validMonths)
             throw new InvalidOperationException("membership.purchase_not_a_gift");
@@ -165,7 +165,7 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
         if (Status == MembershipPurchaseStatus.Cancelled)
             throw new InvalidOperationException("membership.purchase_cancelled");
 
-        var gift = MembershipGift.Issue(TenantId, PlanId.Value, PlanName, Id.Value, buyer, GiftRecipientName, GiftWish, validMonths, code, paidAt);
+        var gift = MembershipGift.Issue(TenantId, PlanId.Value, PlanName, Id.Value, buyer, GiftRecipientName, GiftWish, validMonths, code, paidAt, confirmedBy);
         Status = MembershipPurchaseStatus.Completed;
         GiftId = gift.Id;
         CompletedAt = now;
