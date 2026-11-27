@@ -905,7 +905,7 @@ public abstract class FlowOSTestContext : BunitContext
                 new QuietHoursDto(isEnabled, start, end, timeZoneId)));
 
         public Task<FlowOS.Web.Notifications.PushRelations> GetPushRelationsAsync(Guid actorId, CancellationToken ct) =>
-            Task.FromResult(new FlowOS.Web.Notifications.PushRelations(false, false));
+            Task.FromResult(new FlowOS.Web.Notifications.PushRelations(false, false, false));
 
         public Task<FlowOS.Web.Notifications.NotificationsAdminResult<DigestPreferenceDto>> GetDigestCadenceAsync(
             Guid actorId, CancellationToken ct)

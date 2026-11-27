@@ -4883,6 +4883,12 @@ Email: {Email}
   <data name="Notifications.Type.OwnDisciplineTakenDown.Templated" xml:space="preserve">
     <value>«{Discipline}» знято з вашої сторінки: {Reason}</value>
   </data>
+  <data name="Notifications.Type.GiftActivated" xml:space="preserve">
+    <value>Подарунок активовано</value>
+  </data>
+  <data name="Notifications.Type.GiftActivated.Templated" xml:space="preserve">
+    <value>Подарунок активовано · Кому: {Name} · {Plan} · {Space}</value>
+  </data>
   <data name="Menu.D.Demand" xml:space="preserve">
     <value>Попит</value>
   </data>
@@ -5706,7 +5712,7 @@ Email: {Email}
     <value>Оплата</value>
   </data>
   <data name="Notifications.Push.Row.learn.payment.Detail" xml:space="preserve">
-    <value>нагадування й незавершена оплата</value>
+    <value>нагадування, незавершена оплата, подарунки</value>
   </data>
   <data name="Notifications.Push.Row.lead.reminder" xml:space="preserve">
     <value>Нагадування про початок</value>

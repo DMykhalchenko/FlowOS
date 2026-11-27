@@ -51,7 +51,9 @@ public sealed class EmailLetterComposerTests
                // #9400 — and the «усі» push of a team message.
                or TeamMessagePushHandler.Key
                // D49-D7a / #9546 — the teacher's notice that an operator took an own discipline down is in-app only: the reason is the operator's words about the page, and an e-mail is the owner's call.
-               or OwnDisciplineTakenDownNotificationHandler.TemplateKey;
+               or OwnDisciplineTakenDownNotificationHandler.TemplateKey
+               // D52-X39e (#11551) — the buyer's notice that their gift was activated is «Інфо»: in the app only.
+               or MembershipGiftActivatedNotificationHandler.TemplateKey;
 
     // The one that fails when someone adds a notification and not a mood. A letter with no mood does not
     // break — it silently falls back to plain text, which is exactly the shape of failure nobody notices.

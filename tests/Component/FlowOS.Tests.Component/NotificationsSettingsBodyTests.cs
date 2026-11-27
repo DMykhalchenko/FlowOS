@@ -494,7 +494,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void AStudentWhoOnlyBooksWithoutAStudio_SeesTheGroupIAttend()
     {
-        _client.Relations = new PushRelations(HasBookings: true, LeadsAClass: false);
+        _client.Relations = new PushRelations(HasBookings: true, LeadsAClass: false, HasPaid: false);
 
         var cut = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
 
@@ -505,12 +505,37 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void AnInstructorLinkedToTheAccount_WithNoTeacherRole_SeesTheLeadersGroup()
     {
-        _client.Relations = new PushRelations(HasBookings: false, LeadsAClass: true);
+        _client.Relations = new PushRelations(HasBookings: false, LeadsAClass: true, HasPaid: false);
 
         var cut = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
 
         Assert.NotEmpty(cut.FindAll("[data-push-group=Lead]"));
         Assert.Empty(cut.FindAll("[data-push-group=Learn]"));
+    }
+
+    // D52-X39e (#11551): «Оплата» also covers gifts, so a person who has paid sees it though they learn nowhere — that row alone, and no other of «Я вчуся».
+    [Fact]
+    public void APayerWhoLearnsNowhere_SeesThePaymentRowAlone()
+    {
+        _client.Relations = new PushRelations(HasBookings: false, LeadsAClass: false, HasPaid: true);
+
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+
+        Assert.NotEmpty(cut.FindAll("[data-push-group=Learn]"));
+        Assert.Equal(["learn.payment"], cut.FindAll("[data-push-row]").Select(r => r.GetAttribute("data-push-row")).Where(id => id!.StartsWith("learn.", StringComparison.Ordinal)));
+        Assert.Contains("reminders, unfinished payment, gifts", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AStudentWhoHasPaidToo_SeesEveryRowOfIAttend()
+    {
+        _client.Relations = new PushRelations(HasBookings: true, LeadsAClass: false, HasPaid: true);
+
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: false, scope: NotificationsScope.Account, openChannelMenu: false);
+
+        Assert.Equal(
+            ["learn.reminder", "learn.changes", "learn.cancellation", "learn.payment"],
+            cut.FindAll("[data-push-row]").Select(r => r.GetAttribute("data-push-row")).Where(id => id!.StartsWith("learn.", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -1907,7 +1932,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         public DigestCadence DigestCadence { get; set; } = DigestCadence.Off;
         public DigestCadence? LastSetCadence { get; private set; }
 
-        public PushRelations Relations { get; set; } = new(false, false);
+        public PushRelations Relations { get; set; } = new(false, false, false);
 
         public Task<PushRelations> GetPushRelationsAsync(Guid actorId, CancellationToken ct) => Task.FromResult(Relations);
 

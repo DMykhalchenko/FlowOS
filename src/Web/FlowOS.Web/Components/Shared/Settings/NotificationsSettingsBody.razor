@@ -55,13 +55,13 @@ else if (ShowsAccountExtras && _typesOpen)
         </div>
 
     @* #11364 layer 6 (boards NotifTypes / NotifTypesScrolled, D52-X25/X26/X27): the types of push by who the person is to the event — «Я вчуся · Я веду · Мій простір» — one switch each; a group shows
-       only to a person who has that relation. A switch writes the WebPush preference of every template key of its row; the cancellation of one's own class and a payment debt still arrive by Telegram
+       only to a person who has that relation, except «Оплата», which everyone who has paid sees (D52-X39e). A switch writes the WebPush preference of every template key of its row; the cancellation of one's own class and a payment debt still arrive by Telegram
        or e-mail when the push is off (the intro line says so, D22-R4). «Як пройшло?» is never pushed (D22-R5): a row without a switch. *@
     @foreach (var group in VisiblePushGroups)
     {
         <div class="ns-cat" data-push-group="@group">@Shared[$"Notifications.Push.Group.{group}"]</div>
         <div class="ns-list" data-push-list>
-            @foreach (var row in PushSettingsCatalog.Rows.Where(r => r.Group == group))
+            @foreach (var row in VisiblePushRows(group))
             {
                 var rowOn = IsPushOn(row);
                 <AssistRow Variant="Settings" Icon="bell" Title="@Shared[$"Notifications.Push.Row.{row.Id}"].Value" Detail="@PushDetail(row)">
@@ -461,6 +461,7 @@ else
     private bool _holdsTeacher;
     private bool _holdsHost;
     private bool _isLearner;
+    private bool _hasPaid;
     private bool _leadsAClass;
     private readonly HashSet<string> _pushOff = [];
     private readonly HashSet<string> _pushSaving = [];
@@ -807,6 +808,7 @@ else
         var relations = await NotificationsClient.GetPushRelationsAsync(_actorId, CancellationToken.None);
         _isLearner = _isLearner || relations.HasBookings;
         _leadsAClass = relations.LeadsAClass;
+        _hasPaid = relations.HasPaid;
         var isStaffTenant = _tenantId != Guid.Empty && !isClient;
         _isPractitioner = isStaffTenant || _holdsTeacher || _holdsHost;
 
@@ -1051,17 +1053,21 @@ else
         _enabled[(type.Key, channel)] = pref.IsEnabled;
     }
 
-    // A group shows only to a person who has that relation to events (D52-X27): a student of some space, a leader, a host; the conversations are everyone's.
+    // A group shows only to a person who has that relation to events (D52-X27): a student of some space, a leader, a host; the conversations are everyone's. A payer who learns nowhere sees «Я вчуся»
+    // with the payment row alone (D52-X39e).
     private IEnumerable<PushSettingsGroup> VisiblePushGroups
     {
         get
         {
-            if (_isLearner) yield return PushSettingsGroup.Learn;
+            if (_isLearner || _hasPaid) yield return PushSettingsGroup.Learn;
             if (_holdsTeacher || _leadsAClass) yield return PushSettingsGroup.Lead;
             if (_holdsHost) yield return PushSettingsGroup.Space;
             yield return PushSettingsGroup.Conversations;
         }
     }
+
+    private IEnumerable<PushSettingsRow> VisiblePushRows(PushSettingsGroup group) =>
+        PushSettingsCatalog.Rows.Where(r => r.Group == group && (group != PushSettingsGroup.Learn || _isLearner || PushSettingsCatalog.IsSeenByAnyPayer(r)));
 
     private string? PushDetail(PushSettingsRow row)
     {

@@ -21,6 +21,9 @@ public sealed class MembershipGiftRepository : IMembershipGiftRepository
     public Task<MembershipGift?> FindByCodeAsync(GiftCode code, CancellationToken cancellationToken)
         => _db.MembershipGifts.FirstOrDefaultAsync(g => g.Code == code, cancellationToken);
 
+    public Task<MembershipGift?> FindAsync(TenantId tenantId, MembershipGiftId giftId, CancellationToken cancellationToken)
+        => _db.MembershipGifts.FirstOrDefaultAsync(g => g.TenantId == tenantId && g.Id == giftId, cancellationToken);
+
     public Task<MembershipGift?> FindByPurchaseAsync(TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken)
         => _db.MembershipGifts.FirstOrDefaultAsync(g => g.TenantId == tenantId && g.PurchaseId == purchaseId, cancellationToken);
 

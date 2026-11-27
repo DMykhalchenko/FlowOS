@@ -546,7 +546,16 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
             .GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.IStudioInstructorRepository>()
             .GetByLinkedActorIdsAsync([actor], cancellationToken).ConfigureAwait(false);
 
-        return new PushRelations(HasBookings: bookings.Count > 0, LeadsAClass: instructors.Count > 0);
+        // The read of «Мої оплати»: the person's own payments, in every space they are a client of and under their person.
+        var clients = await scope.ServiceProvider
+            .GetRequiredService<FlowOS.Modules.CRM.Application.Queries.IClientRepository>()
+            .GetByLinkedActorAcrossTenantsAsync(actor, cancellationToken).ConfigureAwait(false);
+        var payments = await scope.ServiceProvider
+            .GetRequiredService<FlowOS.Modules.Payments.Application.Queries.GetPersonPaymentsQueryHandler>()
+            .HandleAsync(new FlowOS.Modules.Payments.Application.Queries.GetPersonPaymentsQuery(actor, clients.Select(c => c.Id.Value).ToList()), cancellationToken)
+            .ConfigureAwait(false);
+
+        return new PushRelations(HasBookings: bookings.Count > 0, LeadsAClass: instructors.Count > 0, HasPaid: payments.Count > 0);
     }
 
     // #2862 — read the person's digest cadence; a person who never set one reads back Off. Repository read.
@@ -757,4 +766,4 @@ public enum NotificationsAdminResultKind
 }
 
 // D52-X27 — see GetPushRelationsAsync.
-public sealed record PushRelations(bool HasBookings, bool LeadsAClass);
+public sealed record PushRelations(bool HasBookings, bool LeadsAClass, bool HasPaid);

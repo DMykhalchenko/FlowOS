@@ -9446,6 +9446,12 @@
   <data name="Gift.Redeem.Done.Term" xml:space="preserve">
     <value>Строк</value>
   </data>
+  <data name="Gift.Redeem.Done.GiftFrom" xml:space="preserve">
+    <value>Подарунок від: {0}. Ми повідомили, що ви його активували.</value>
+  </data>
+  <data name="Gift.Redeem.Done.GiftFromUnnamed" xml:space="preserve">
+    <value>Ми повідомили того, хто подарував, що ви його активували.</value>
+  </data>
   <data name="Gift.Redeem.ChooseClass" xml:space="preserve">
     <value>Обрати заняття</value>
   </data>

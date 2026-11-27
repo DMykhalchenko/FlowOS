@@ -13,6 +13,9 @@ public interface IMembershipGiftRepository
     /// <summary>The gift a code opens, in ANY space (D52-X39a: the code is global and is the whole credential). Everything read after it is scoped by the gift's own tenant.</summary>
     Task<MembershipGift?> FindByCodeAsync(GiftCode code, CancellationToken cancellationToken);
 
+    /// <summary>One gift of this space, or null.</summary>
+    Task<MembershipGift?> FindAsync(TenantId tenantId, MembershipGiftId giftId, CancellationToken cancellationToken);
+
     /// <summary>The gift one purchase of this space paid for, or null while the money has not landed.</summary>
     Task<MembershipGift?> FindByPurchaseAsync(TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken);
 
