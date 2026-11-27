@@ -5687,7 +5687,7 @@
     <value>Audit</value>
   </data>
   <data name="PlatformNav.Feedback" xml:space="preserve">
-    <value>Feedback</value>
+    <value>Requests</value>
   </data>
   <data name="PlatformNav.Leads" xml:space="preserve">
     <value>Leads</value>
@@ -10710,5 +10710,167 @@
   </data>
   <data name="PlatformAttention.Order" xml:space="preserve">
     <value>Ordered by term and harm: legal terms and delivery failures first, then the state of spaces, then feedback and leads.</value>
+  </data>
+  <data name="SupportInbox.Heading" xml:space="preserve">
+    <value>Requests</value>
+  </data>
+  <data name="SupportInbox.PanelEmpty" xml:space="preserve">
+    <value>Pick a conversation on the left</value>
+  </data>
+  <data name="SupportInbox.PanelBack" xml:space="preserve">
+    <value>Back to the queue</value>
+  </data>
+  <data name="SupportInbox.FilterLabel" xml:space="preserve">
+    <value>Queue filter</value>
+  </data>
+  <data name="SupportInbox.SearchPlaceholder" xml:space="preserve">
+    <value>Name, space, text</value>
+  </data>
+  <data name="SupportInbox.EmptyHeading" xml:space="preserve">
+    <value>No requests</value>
+  </data>
+  <data name="SupportInbox.EmptyBody" xml:space="preserve">
+    <value>Every conversation is answered and nothing is new.</value>
+  </data>
+  <data name="SupportInbox.ChipNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="SupportInbox.ChipWaiting" xml:space="preserve">
+    <value>Waiting for an answer</value>
+  </data>
+  <data name="SupportInbox.ChipPeople" xml:space="preserve">
+    <value>People</value>
+  </data>
+  <data name="SupportInbox.ChipSpaces" xml:space="preserve">
+    <value>Spaces</value>
+  </data>
+  <data name="SupportInbox.ChipClosed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="SupportInbox.KindPerson" xml:space="preserve">
+    <value>person</value>
+  </data>
+  <data name="SupportInbox.KindSpace" xml:space="preserve">
+    <value>space</value>
+  </data>
+  <data name="SupportInbox.StateNew" xml:space="preserve">
+    <value>new</value>
+  </data>
+  <data name="SupportInbox.StateWaiting" xml:space="preserve">
+    <value>waiting for an answer</value>
+  </data>
+  <data name="SupportInbox.StateAnswered" xml:space="preserve">
+    <value>answered</value>
+  </data>
+  <data name="SupportInbox.StateClosed" xml:space="preserve">
+    <value>closed</value>
+  </data>
+  <data name="SupportInbox.LastYou" xml:space="preserve">
+    <value>You: “{0}”</value>
+  </data>
+  <data name="SupportInbox.Legacy" xml:space="preserve">
+    <value>Feedback before 26.11 · {0} open</value>
+  </data>
+  <data name="SupportInbox.FactFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="SupportInbox.FactThread" xml:space="preserve">
+    <value>Conversation</value>
+  </data>
+  <data name="SupportInbox.FactTask" xml:space="preserve">
+    <value>Task</value>
+  </data>
+  <data name="SupportInbox.ThreadName" xml:space="preserve">
+    <value>“FlowOS Support”</value>
+  </data>
+  <data name="SupportInbox.ThreadSeenBy" xml:space="preserve">
+    <value>the space’s owner and administrators see it</value>
+  </data>
+  <data name="SupportInbox.TaskLinked" xml:space="preserve">
+    <value>FlowOS#{0} ›</value>
+  </data>
+  <data name="SupportInbox.TaskChange" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="SupportInbox.TaskField" xml:space="preserve">
+    <value>Task number</value>
+  </data>
+  <data name="SupportInbox.TaskPlaceholder" xml:space="preserve">
+    <value>FlowOS task number</value>
+  </data>
+  <data name="SupportInbox.TaskSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SupportInbox.TaskCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SupportInbox.ReplyLabel" xml:space="preserve">
+    <value>Reply</value>
+  </data>
+  <data name="SupportInbox.ReplyPlaceholder" xml:space="preserve">
+    <value>Write a reply into the conversation</value>
+  </data>
+  <data name="SupportInbox.ReplyFrom" xml:space="preserve">
+    <value>from “{0}”</value>
+  </data>
+  <data name="SupportInbox.OperatorLine" xml:space="preserve">
+    <value>{0} · FlowOS Support</value>
+  </data>
+  <data name="SupportInbox.PlatformName" xml:space="preserve">
+    <value>FlowOS Support</value>
+  </data>
+  <data name="SupportInbox.ReasonLabel" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="SupportInbox.ReasonPlaceholder" xml:space="preserve">
+    <value>State the reason</value>
+  </data>
+  <data name="SupportInbox.ReasonHint" xml:space="preserve">
+    <value>required · goes to the Audit</value>
+  </data>
+  <data name="SupportInbox.Note" xml:space="preserve">
+    <value>The operator does not open bookings or payments — only the conversation. Without a reason the keys are inactive.</value>
+  </data>
+  <data name="SupportInbox.Reply" xml:space="preserve">
+    <value>Reply</value>
+  </data>
+  <data name="SupportInbox.Task" xml:space="preserve">
+    <value>Make a task</value>
+  </data>
+  <data name="SupportInbox.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="SupportInbox.AgoNow" xml:space="preserve">
+    <value>just now</value>
+  </data>
+  <data name="SupportInbox.AgoMinutes" xml:space="preserve">
+    <value>{0} min ago</value>
+  </data>
+  <data name="SupportInbox.AgoHours" xml:space="preserve">
+    <value>{0} h ago</value>
+  </data>
+  <data name="SupportInbox.AgoDays" xml:space="preserve">
+    <value>{0} d ago</value>
+  </data>
+  <data name="SupportInbox.ErrReasonRequired" xml:space="preserve">
+    <value>State the reason — it goes to the Audit.</value>
+  </data>
+  <data name="SupportInbox.ErrMessageEmpty" xml:space="preserve">
+    <value>Write the text of the reply.</value>
+  </data>
+  <data name="SupportInbox.ErrMessageTooLong" xml:space="preserve">
+    <value>The reply is too long.</value>
+  </data>
+  <data name="SupportInbox.ErrNotFound" xml:space="preserve">
+    <value>There is no such conversation, or it is not with FlowOS Support.</value>
+  </data>
+  <data name="SupportInbox.ErrParticipantDeleted" xml:space="preserve">
+    <value>The other side deleted their account — the conversation is read-only.</value>
+  </data>
+  <data name="SupportInbox.ErrTaskNumber" xml:space="preserve">
+    <value>The task number is a positive whole number.</value>
+  </data>
+  <data name="SupportInbox.ErrAuditFailed" xml:space="preserve">
+    <value>The Audit entry could not be written — nothing was done.</value>
   </data>
 </root>

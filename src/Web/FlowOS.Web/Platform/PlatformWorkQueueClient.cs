@@ -105,12 +105,13 @@ public sealed class PlatformWorkQueueClient : IPlatformWorkQueueClient
         try
         {
             await using var scope = _scopeFactory.CreateAsyncScope();
-            var handler = scope.ServiceProvider.GetRequiredService<CountOpenFeedbackSubmissionsQueryHandler>();
-            var open = await handler
-                .HandleAsync(new CountOpenFeedbackSubmissionsQuery(), cancellationToken)
+            // The queue is «Звернення» (D52-X41): the threads nobody has answered (new) and the ones that wrote again (waiting). The feedbacks of the earlier queue
+            // that are still open are reached from its last row and do not count here.
+            var handler = scope.ServiceProvider.GetRequiredService<FlowOS.Modules.Conversations.Application.Queries.SupportInboxHandler>();
+            var page = await handler
+                .HandleAsync(new FlowOS.Modules.Conversations.Application.Queries.SupportInboxQuery(), cancellationToken)
                 .ConfigureAwait(false);
-            return new PlatformQueueCount(
-                open, Overdue: null, IsLowerBound: open >= GetOpenFeedbackSubmissionsQueryHandler.Limit);
+            return new PlatformQueueCount(page.NewCount + page.WaitingCount, Overdue: null);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -43,7 +43,7 @@ public sealed class FeedbackSubmissionRepository : IFeedbackSubmissionRepository
     // Oldest first — a visitor waiting for someone to read their message is who this queue is worked for.
     public async Task<IReadOnlyList<FeedbackSubmission>> GetOpenAsync(int limit, CancellationToken cancellationToken)
         => await _db.FeedbackSubmissions
-            .Where(f => f.Status != FeedbackSubmissionStatus.Resolved)
+            .Where(f => f.Status != FeedbackSubmissionStatus.Resolved && f.ReplyChannel != FeedbackReplyChannel.Conversation)
             .OrderBy(f => f.SubmittedAtUtc).ThenBy(f => f.Id) // #11449 — the cut at `limit` must not move between two messages of one instant
             .Take(limit)
             .ToListAsync(cancellationToken)
@@ -51,7 +51,7 @@ public sealed class FeedbackSubmissionRepository : IFeedbackSubmissionRepository
 
     public Task<int> CountOpenAsync(int limit, CancellationToken cancellationToken)
         => _db.FeedbackSubmissions
-            .Where(f => f.Status != FeedbackSubmissionStatus.Resolved)
+            .Where(f => f.Status != FeedbackSubmissionStatus.Resolved && f.ReplyChannel != FeedbackReplyChannel.Conversation)
             .OrderBy(f => f.SubmittedAtUtc)
             .Take(limit)
             .CountAsync(cancellationToken);

@@ -2,11 +2,15 @@
 
 Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (пункт 6). **Файл сгенерирован** `pwsh scripts/tooling/route-registry.ps1`; руками правится только `route-registry-verdicts.tsv` (вердикты маршрутов, которых нет в board-index).
 
-Маршрутов: **170**. Колонки: маршрут · доски телефона · десктопа · состояний (из [oard-index.md](board-index.md)) · release-флаги страницы (`ReleaseFlags.*` в .razor) · статья справки (oute: в docs/help/articles) · нужна ли доска · срок снятия редиректа (oute-registry-sunset.tsv) · соответствие живого экрана доске (oute-registry-conformance.tsv, #10655; «не проверено», пока нет строки) · файл страницы.
+Маршрутов: **170**. Колонки: маршрут · доски телефона · десктопа · состояний (из [oard-index.md](board-index.md)) · release-флаги страницы (`ReleaseFlags.*` в .razor) · статья справки (
+oute: в docs/help/articles) · нужна ли доска · срок снятия редиректа (
+oute-registry-sunset.tsv) · соответствие живого экрана доске (
+oute-registry-conformance.tsv, #10655; «не проверено», пока нет строки) · файл страницы.
 
 `ПОТРІБНА / вирішити` — у маршрута нет ни доски, ни исключения, ни вердикта: пустое место не заполняется догадкой.
 
-Флаги — только те, что названы в самом .razor страницы (ReleaseFlags.*); флаг внутри общего компонента страницы здесь не виден. Справка — по oute: статьи: сейчас статей **10** из **170** маршрутов (см. #10626).
+Флаги — только те, что названы в самом .razor страницы (ReleaseFlags.*); флаг внутри общего компонента страницы здесь не виден. Справка — по 
+oute: статьи: сейчас статей **10** из **170** маршрутов (см. #10626).
 
 | Маршрут | Телефон | Десктоп | Состояния | Флаги | Справка | Доска нужна? | Снятие | Соответствие | Страница |
 |---|---|---|---|---|---|---|---|---|---|
@@ -120,7 +124,8 @@ Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (п
 | `/platform` | `MeOwnerPlatform` | `PlatformOverview` | — | — | — | нет, доска есть | — | не проверено | `Platform/Home/PlatformHomePage.razor` |
 | `/platform/audit` | — | `PlatformAudit` | — | — | — | нет, доска есть | — | не проверено | `Platform/Audit/AuditLogPage.razor` |
 | `/platform/conversion-leads` | — | `PlatformLeads` | — | — | — | нет, доска есть | — | не проверено | `Platform/Conversion/ConversionLeadsPage.razor` |
-| `/platform/feedback` | — | `PlatformFeedback` | — | — | — | нет, доска есть | — | не проверено | `Platform/Feedback/FeedbackQueuePage.razor` |
+| `/platform/feedback` | — | `PlatformInbox` | — | — | — | нет, доска есть | — | не проверено | `Platform/Feedback/SupportInboxPage.razor` |
+| `/platform/feedback/legacy` | — | `PlatformFeedback` | — | — | — | нет, доска есть | — | не проверено | `Platform/Feedback/FeedbackQueuePage.razor` |
 | `/platform/integrations` | — | `PlatformIntegrations` | — | — | — | нет, доска есть | — | не проверено | `Platform/Integrations/IntegrationsOperabilityPage.razor` |
 | `/platform/legal` | — | `PlatformLegal` | — | — | — | нет, доска есть | — | не проверено | `Platform/Legal/LegalDocumentsPage.razor` |
 | `/platform/legal/{Id:guid}` | — | — | — | — | — | доска в карте экранов: W19-04 | — | не проверено | `Platform/Legal/LegalDocumentEditorPage.razor` |

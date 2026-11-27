@@ -5687,7 +5687,7 @@
     <value>Аудит</value>
   </data>
   <data name="PlatformNav.Feedback" xml:space="preserve">
-    <value>Відгуки</value>
+    <value>Звернення</value>
   </data>
   <data name="PlatformNav.Leads" xml:space="preserve">
     <value>Ліди</value>
@@ -10710,5 +10710,167 @@
   </data>
   <data name="PlatformAttention.Order" xml:space="preserve">
     <value>Порядок — за строком і шкодою: спершу юридичні строки й збої доставки, далі стан просторів, потім відгуки й ліди.</value>
+  </data>
+  <data name="SupportInbox.Heading" xml:space="preserve">
+    <value>Звернення</value>
+  </data>
+  <data name="SupportInbox.PanelEmpty" xml:space="preserve">
+    <value>Оберіть розмову зліва</value>
+  </data>
+  <data name="SupportInbox.PanelBack" xml:space="preserve">
+    <value>До черги</value>
+  </data>
+  <data name="SupportInbox.FilterLabel" xml:space="preserve">
+    <value>Фільтр черги</value>
+  </data>
+  <data name="SupportInbox.SearchPlaceholder" xml:space="preserve">
+    <value>Імʼя, простір, текст</value>
+  </data>
+  <data name="SupportInbox.EmptyHeading" xml:space="preserve">
+    <value>Немає звернень</value>
+  </data>
+  <data name="SupportInbox.EmptyBody" xml:space="preserve">
+    <value>Усі розмови відповідані, а нових немає.</value>
+  </data>
+  <data name="SupportInbox.ChipNew" xml:space="preserve">
+    <value>Нові</value>
+  </data>
+  <data name="SupportInbox.ChipWaiting" xml:space="preserve">
+    <value>Чекають відповіді</value>
+  </data>
+  <data name="SupportInbox.ChipPeople" xml:space="preserve">
+    <value>Люди</value>
+  </data>
+  <data name="SupportInbox.ChipSpaces" xml:space="preserve">
+    <value>Простори</value>
+  </data>
+  <data name="SupportInbox.ChipClosed" xml:space="preserve">
+    <value>Закриті</value>
+  </data>
+  <data name="SupportInbox.KindPerson" xml:space="preserve">
+    <value>людина</value>
+  </data>
+  <data name="SupportInbox.KindSpace" xml:space="preserve">
+    <value>простір</value>
+  </data>
+  <data name="SupportInbox.StateNew" xml:space="preserve">
+    <value>нове</value>
+  </data>
+  <data name="SupportInbox.StateWaiting" xml:space="preserve">
+    <value>чекає відповіді</value>
+  </data>
+  <data name="SupportInbox.StateAnswered" xml:space="preserve">
+    <value>відповіли</value>
+  </data>
+  <data name="SupportInbox.StateClosed" xml:space="preserve">
+    <value>закрито</value>
+  </data>
+  <data name="SupportInbox.LastYou" xml:space="preserve">
+    <value>Ви: «{0}»</value>
+  </data>
+  <data name="SupportInbox.Legacy" xml:space="preserve">
+    <value>Відгуки до 26.11 · {0} відкритих</value>
+  </data>
+  <data name="SupportInbox.FactFrom" xml:space="preserve">
+    <value>Від кого</value>
+  </data>
+  <data name="SupportInbox.FactThread" xml:space="preserve">
+    <value>Розмова</value>
+  </data>
+  <data name="SupportInbox.FactTask" xml:space="preserve">
+    <value>Задача</value>
+  </data>
+  <data name="SupportInbox.ThreadName" xml:space="preserve">
+    <value>«Підтримка FlowOS»</value>
+  </data>
+  <data name="SupportInbox.ThreadSeenBy" xml:space="preserve">
+    <value>бачать власник і адміністратори простору</value>
+  </data>
+  <data name="SupportInbox.TaskLinked" xml:space="preserve">
+    <value>FlowOS#{0} ›</value>
+  </data>
+  <data name="SupportInbox.TaskChange" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="SupportInbox.TaskField" xml:space="preserve">
+    <value>Номер задачі</value>
+  </data>
+  <data name="SupportInbox.TaskPlaceholder" xml:space="preserve">
+    <value>Номер задачі FlowOS</value>
+  </data>
+  <data name="SupportInbox.TaskSave" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="SupportInbox.TaskCancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="SupportInbox.ReplyLabel" xml:space="preserve">
+    <value>Відповідь</value>
+  </data>
+  <data name="SupportInbox.ReplyPlaceholder" xml:space="preserve">
+    <value>Напишіть відповідь у розмову</value>
+  </data>
+  <data name="SupportInbox.ReplyFrom" xml:space="preserve">
+    <value>від «{0}»</value>
+  </data>
+  <data name="SupportInbox.OperatorLine" xml:space="preserve">
+    <value>{0} · Підтримка FlowOS</value>
+  </data>
+  <data name="SupportInbox.PlatformName" xml:space="preserve">
+    <value>Підтримка FlowOS</value>
+  </data>
+  <data name="SupportInbox.ReasonLabel" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="SupportInbox.ReasonPlaceholder" xml:space="preserve">
+    <value>Вкажіть причину</value>
+  </data>
+  <data name="SupportInbox.ReasonHint" xml:space="preserve">
+    <value>обовʼязково · піде в Аудит</value>
+  </data>
+  <data name="SupportInbox.Note" xml:space="preserve">
+    <value>Записи й оплати оператор не відкриває — бачить лише розмову. Без причини кнопки неактивні.</value>
+  </data>
+  <data name="SupportInbox.Reply" xml:space="preserve">
+    <value>Відповісти</value>
+  </data>
+  <data name="SupportInbox.Task" xml:space="preserve">
+    <value>Завести задачу</value>
+  </data>
+  <data name="SupportInbox.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="SupportInbox.AgoNow" xml:space="preserve">
+    <value>щойно</value>
+  </data>
+  <data name="SupportInbox.AgoMinutes" xml:space="preserve">
+    <value>{0} хв тому</value>
+  </data>
+  <data name="SupportInbox.AgoHours" xml:space="preserve">
+    <value>{0} год тому</value>
+  </data>
+  <data name="SupportInbox.AgoDays" xml:space="preserve">
+    <value>{0} дн. тому</value>
+  </data>
+  <data name="SupportInbox.ErrReasonRequired" xml:space="preserve">
+    <value>Вкажіть причину — вона піде в Аудит.</value>
+  </data>
+  <data name="SupportInbox.ErrMessageEmpty" xml:space="preserve">
+    <value>Напишіть текст відповіді.</value>
+  </data>
+  <data name="SupportInbox.ErrMessageTooLong" xml:space="preserve">
+    <value>Відповідь задовга.</value>
+  </data>
+  <data name="SupportInbox.ErrNotFound" xml:space="preserve">
+    <value>Цієї розмови немає або вона не з «Підтримка FlowOS».</value>
+  </data>
+  <data name="SupportInbox.ErrParticipantDeleted" xml:space="preserve">
+    <value>Співрозмовник видалив акаунт — розмова лише для читання.</value>
+  </data>
+  <data name="SupportInbox.ErrTaskNumber" xml:space="preserve">
+    <value>Номер задачі — додатне ціле число.</value>
+  </data>
+  <data name="SupportInbox.ErrAuditFailed" xml:space="preserve">
+    <value>Запис у Аудит не вдався — нічого не зроблено.</value>
   </data>
 </root>

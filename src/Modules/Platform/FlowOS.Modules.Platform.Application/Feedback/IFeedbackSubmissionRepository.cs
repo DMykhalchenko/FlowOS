@@ -16,7 +16,8 @@ public interface IFeedbackSubmissionRepository
     Task<IReadOnlyList<FeedbackSubmissionId>> GetOptedInByLinkedIssueNumbersAsync(
         IReadOnlyCollection<int> issueNumbers, CancellationToken cancellationToken);
 
-    // #5981 — messages not yet Resolved (New and InProgress), oldest first: the queue an operator works down.
+    // #5981 — messages not yet Resolved (New and InProgress), oldest first: the queue an operator works down. A report whose answer is promised in the support thread
+    // (reply channel Conversation, #11550) is not here: it is a thread of the «Звернення» queue.
     Task<IReadOnlyList<FeedbackSubmission>> GetOpenAsync(int limit, CancellationToken cancellationToken);
 
     // #5981 — how many messages are open, capped at `limit`, for the platform home. A count, not the rows: the

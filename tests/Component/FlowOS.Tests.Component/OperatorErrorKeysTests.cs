@@ -17,6 +17,7 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
         ["PrivacyRequest"] = OperatorErrorKeys.PrivacyRequest,
         ["SubscriptionAction"] = OperatorErrorKeys.SubscriptionAction,
         ["FeedbackQueue"] = OperatorErrorKeys.FeedbackQueue,
+        ["SupportInbox"] = OperatorErrorKeys.SupportInbox,
         ["PaymentsSettings"] = OperatorErrorKeys.PaymentsSettings,
     };
 
@@ -25,6 +26,7 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
         ["PrivacyRequest"] = 9,
         ["SubscriptionAction"] = 17,
         ["FeedbackQueue"] = 12,
+        ["SupportInbox"] = 7,
         ["PaymentsSettings"] = 12,
     };
 
@@ -68,6 +70,13 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
         { "FeedbackQueue", "feedback.hand_over_not_allowed", "FeedbackQueue.ErrHandOverNotAllowed" },
         { "FeedbackQueue", "feedback.already_handed_over", "FeedbackQueue.ErrAlreadyHandedOver" },
         { "FeedbackQueue", "feedback.hand_over_no_recipient", "FeedbackQueue.ErrHandOverNoRecipient" },
+        { "SupportInbox", "tenant.reason_required", "SupportInbox.ErrReasonRequired" },
+        { "SupportInbox", "conversations.message_empty", "SupportInbox.ErrMessageEmpty" },
+        { "SupportInbox", "conversations.message_too_long", "SupportInbox.ErrMessageTooLong" },
+        { "SupportInbox", "conversations.not_a_participant", "SupportInbox.ErrNotFound" },
+        { "SupportInbox", "conversations.participant_deleted", "SupportInbox.ErrParticipantDeleted" },
+        { "SupportInbox", "conversations.invalid_task_number", "SupportInbox.ErrTaskNumber" },
+        { "SupportInbox", "operator.audit_failed", "SupportInbox.ErrAuditFailed" },
         { "PaymentsSettings", "platform.pro_required", "PaymentsSettings.ErrProRequired" },
         { "PaymentsSettings", "payment.provider_already_connected", "PaymentsSettings.ErrAlreadyConnected" },
         { "PaymentsSettings", "payment.provider_not_connected", "PaymentsSettings.ErrNotConnected" },
@@ -93,6 +102,7 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
     [InlineData("PrivacyRequest")]
     [InlineData("SubscriptionAction")]
     [InlineData("FeedbackQueue")]
+    [InlineData("SupportInbox")]
     [InlineData("PaymentsSettings")]
     public void ATable_HasNoRowThatWasNotRecorded(string table)
     {
@@ -103,6 +113,7 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
     [InlineData("PrivacyRequest")]
     [InlineData("SubscriptionAction")]
     [InlineData("FeedbackQueue")]
+    [InlineData("SupportInbox")]
     [InlineData("PaymentsSettings")]
     public void AnUnknownEmptyOrMissingCode_HasNoKey_SoThePageTakesItsGenericText(string table)
     {
@@ -116,7 +127,7 @@ public sealed class OperatorErrorKeysTests : FlowOSTestContext
     {
         var admin = Services.GetRequiredService<IStringLocalizer<AdminResource>>();
         var shared = Services.GetRequiredService<IStringLocalizer<SharedResource>>();
-        var adminKeys = new[] { "PrivacyRequest", "SubscriptionAction", "FeedbackQueue" }
+        var adminKeys = new[] { "PrivacyRequest", "SubscriptionAction", "FeedbackQueue", "SupportInbox" }
             .SelectMany(t => Tables[t].Values).Append(OperatorErrorKeys.SubscriptionActionGeneric).Distinct(StringComparer.Ordinal).ToList();
         var sharedKeys = Tables["PaymentsSettings"].Values.Append(OperatorErrorKeys.UnexpectedError).Append(OperatorErrorKeys.PaymentsGeneric)
             .Distinct(StringComparer.Ordinal).ToList();
