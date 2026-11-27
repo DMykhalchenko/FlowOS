@@ -48,11 +48,13 @@ public enum GiftView
     Refunded,
 }
 
-/// <summary>The words and terms of a gift, with the space they belong to. <see cref="GiverName"/> is null when the buyer has no name fit to show.</summary>
+/// <summary>The words and terms of a gift, with the space they belong to. <see cref="GiverName"/> is null when the buyer has no name fit to show; a <see cref="SpaceSuspended"/> space takes no booking and
+/// the page offers no way into it (D52-X39f).</summary>
 public sealed record GiftDetails(
     Guid TenantId,
     string StudioName,
     string StudioSlug,
+    bool SpaceSuspended,
     string? GiverName,
     string RecipientName,
     string? Wish,
@@ -121,7 +123,7 @@ public sealed class GiftRedemptionClient : IGiftRedemptionClient
         };
 
         return new GiftSheet(view, new GiftDetails(
-            gift.TenantId.Value, tenant.Name, tenant.Slug, GiftGiverName.Presentable(giver), gift.RecipientName, gift.Wish, gift.ValidUntil, gift.ActivatedAt,
+            gift.TenantId.Value, tenant.Name, tenant.Slug, tenant.Status != TenantStatus.Active, GiftGiverName.Presentable(giver), gift.RecipientName, gift.Wish, gift.ValidUntil, gift.ActivatedAt,
             gift.PlanName, gift.VisitCount, gift.IsUnlimited, gift.ValidityDays, gift.FirstVisitStartWithinDays, gift.Scope));
     }
 

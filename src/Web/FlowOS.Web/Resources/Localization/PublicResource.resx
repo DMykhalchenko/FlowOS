@@ -9419,9 +9419,6 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Gift.Redeem.Home" xml:space="preserve">
     <value>Home</value>
   </data>
-  <data name="Gift.Redeem.MyMemberships" xml:space="preserve">
-    <value>My memberships</value>
-  </data>
   <data name="Gift.Redeem.Done.Eyebrow" xml:space="preserve">
     <value>Gift activated</value>
   </data>
@@ -9429,7 +9426,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>The membership is yours</value>
   </data>
   <data name="Gift.Redeem.Done.Lead" xml:space="preserve">
-    <value>{0} at {1} — already in “My memberships”.</value>
+    <value>{0} at {1} are now yours. Book classes — the membership is used by itself.</value>
+  </data>
+  <data name="Gift.Redeem.Done.LeadUnlimited" xml:space="preserve">
+    <value>The membership at {0} is now yours. Book classes — it is used by itself.</value>
   </data>
   <data name="Gift.Redeem.Done.Membership" xml:space="preserve">
     <value>Membership</value>
@@ -9440,7 +9440,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Gift.Redeem.Done.Term" xml:space="preserve">
     <value>Term</value>
   </data>
-  <data name="Gift.Redeem.Done.ChooseClass" xml:space="preserve">
+  <data name="Gift.Redeem.ChooseClass" xml:space="preserve">
     <value>Choose a class</value>
   </data>
   <data name="Gift.Redeem.Spent.Eyebrow" xml:space="preserve">
@@ -9450,7 +9450,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>This gift is already yours</value>
   </data>
   <data name="Gift.Redeem.Mine.Lead" xml:space="preserve">
-    <value>You activated it on {0}. The membership is in “My memberships”.</value>
+    <value>You activated it on {0}. Book classes — the membership is used by itself.</value>
+  </data>
+  <data name="Gift.Redeem.Mine.LeadSuspended" xml:space="preserve">
+    <value>You activated it on {0}.</value>
   </data>
   <data name="Gift.Redeem.Taken.Title" xml:space="preserve">
     <value>The gift is already activated</value>
@@ -9495,10 +9498,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Contact the space</value>
   </data>
   <data name="Gift.Redeem.Blocked.Lead" xml:space="preserve">
+    <value>{0} cannot accept this membership right now — the contacts are on the space's page. The gift is not lost: it is valid until {1}.</value>
+  </data>
+  <data name="Gift.Redeem.Blocked.LeadSuspended" xml:space="preserve">
     <value>{0} cannot accept this membership right now. The gift is not lost: it is valid until {1}.</value>
   </data>
-  <data name="Gift.Redeem.Blocked.Write" xml:space="preserve">
-    <value>Write to the space</value>
+  <data name="Gift.Redeem.Blocked.SpacePage" xml:space="preserve">
+    <value>The space's page</value>
   </data>
   <data name="Gift.Redeem.Error.Title" xml:space="preserve">
     <value>Something went wrong</value>

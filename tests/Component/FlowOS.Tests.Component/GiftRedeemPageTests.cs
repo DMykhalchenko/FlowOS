@@ -22,8 +22,8 @@ public sealed class GiftRedeemPageTests : FlowOSTestContext
     private static readonly Guid Actor = Guid.NewGuid();
     private static readonly Guid Space = Guid.NewGuid();
 
-    private static GiftDetails Details(string? giver = "Olena", bool unlimited = false, string plan = "8 classes", int? firstVisit = 14, string? wish = "More movement") =>
-        new(Space, "Breath Space", "breath", giver, "Maria", wish, new DateTimeOffset(2027, 5, 26, 20, 0, 0, TimeSpan.Zero),
+    private static GiftDetails Details(string? giver = "Olena", bool unlimited = false, string plan = "8 classes", int? firstVisit = 14, string? wish = "More movement", bool suspended = false) =>
+        new(Space, "Breath Space", "breath", suspended, giver, "Maria", wish, new DateTimeOffset(2027, 5, 26, 20, 0, 0, TimeSpan.Zero),
             new DateTimeOffset(2026, 12, 2, 10, 0, 0, TimeSpan.Zero), plan, unlimited ? 0 : 8, unlimited, 30, firstVisit,
             PlanScope.Group | PlanScope.Individual | PlanScope.Online | PlanScope.EventsAndWorkshops);
 
@@ -105,8 +105,22 @@ public sealed class GiftRedeemPageTests : FlowOSTestContext
         Assert.Equal((Code, Actor), (Assert.Single(gifts.Presses).Code, gifts.Presses[0].Actor.Value));
         Assert.Equal("The membership is yours", cut.Find(".gr-title").TextContent);
         Assert.Equal("8 classes · 0 used", cut.FindAll(".gr-row-value")[0].TextContent);
-        Assert.Equal([("Choose a class", "/s/breath/classes"), ("My memberships", "/me/feed?group=memberships")], Keys(cut));
+        // D52-X39f — a student has no screen of their memberships: one key, to the space's classes.
+        Assert.Equal("8 classes at Breath Space are now yours. Book classes — the membership is used by itself.", cut.Find(".gr-lead").TextContent);
+        Assert.Equal([("Choose a class", "/s/breath/classes")], Keys(cut));
         Assert.Empty(cut.FindAll(".gr-card.is-spent"));
+    }
+
+    [Fact]
+    public void AnActivatedUnlimitedPlan_IsSaidWithoutAgreeingWithItsName()
+    {
+        var gifts = new FakeGifts { AfterPress = new(GiftView.Activated, Details(unlimited: true, plan: "Unlimited month", firstVisit: null)) };
+        var cut = RenderGift(gifts, SignedIn());
+
+        cut.Find("button.gr-key").Click();
+
+        Assert.Equal("The membership at Breath Space is now yours. Book classes — it is used by itself.", cut.Find(".gr-lead").TextContent);
+        Assert.Equal("Unlimited month", cut.FindAll(".gr-row-value")[0].TextContent);
     }
 
     [Fact]
@@ -132,7 +146,7 @@ public sealed class GiftRedeemPageTests : FlowOSTestContext
     }
 
     [Theory]
-    [InlineData(GiftView.Mine, "This gift is already yours", "My memberships", "/me/feed?group=memberships", false)]
+    [InlineData(GiftView.Mine, "This gift is already yours", "Choose a class", "/s/breath/classes", false)]
     [InlineData(GiftView.Taken, "The gift is already activated", "Home", "/", false)]
     [InlineData(GiftView.Expired, "The gift no longer works", "Home", "/", true)]
     [InlineData(GiftView.Refunded, "The gift is cancelled", "Home", "/", true)]
@@ -148,13 +162,34 @@ public sealed class GiftRedeemPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ARefusedPerson_IsSentToTheSpace_AndTheGiftIsNotLost()
+    public void ARefusedPerson_IsSentToTheSpacesPage_AndTheGiftIsNotLost()
     {
         var cut = RenderGift(new FakeGifts { Sheet = new(GiftView.Blocked, Details()) }, SignedIn());
 
         Assert.Equal("Contact the space", cut.Find(".gr-title").TextContent);
+        Assert.Contains("the contacts are on the space's page", cut.Find(".gr-lead").TextContent);
         Assert.Contains("not lost: it is valid until", cut.Find(".gr-lead").TextContent);
-        Assert.Equal([("Write to the space", $"/me/messages/c/new?space={Space}"), ("Home", "/")], Keys(cut));
+        Assert.Equal([("The space's page", "/s/breath"), ("Home", "/")], Keys(cut));
+    }
+
+    // D52-X39f — a suspended space: only «Home», and no promise of contacts.
+    [Fact]
+    public void ASuspendedSpace_OffersOnlyHome()
+    {
+        var cut = RenderGift(new FakeGifts { Sheet = new(GiftView.Blocked, Details(suspended: true)) }, SignedIn());
+
+        Assert.DoesNotContain("contacts", cut.Find(".gr-lead").TextContent);
+        Assert.Contains("not lost: it is valid until", cut.Find(".gr-lead").TextContent);
+        Assert.Equal([("Home", "/")], Keys(cut));
+    }
+
+    [Fact]
+    public void AMembershipOfASuspendedSpace_LeadsToNoClasses()
+    {
+        var cut = RenderGift(new FakeGifts { Sheet = new(GiftView.Mine, Details(suspended: true)) }, SignedIn());
+
+        Assert.DoesNotContain("Book classes", cut.Find(".gr-lead").TextContent);
+        Assert.Equal([("Home", "/")], Keys(cut));
     }
 
     [Fact]

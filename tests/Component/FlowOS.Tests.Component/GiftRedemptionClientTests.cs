@@ -201,6 +201,7 @@ public sealed class GiftRedemptionClientTests
         var sheet = await Client().ActivateAsync(gift.Code.Value, _recipient, CancellationToken.None);
 
         Assert.Equal(GiftView.Blocked, sheet.View);
+        Assert.True(sheet.Gift!.SpaceSuspended);
         Assert.Equal(GiftState.Issued, gift.State);
         await AssertNothingWasMade();
     }
@@ -213,7 +214,8 @@ public sealed class GiftRedemptionClientTests
         _clients.FindByLinkedActorAsync(_space, _recipient, Arg.Any<CancellationToken>()).Returns(blocked);
         var client = Client();
 
-        Assert.Equal(GiftView.Blocked, (await client.ReadAsync(gift.Code.Value, _recipient, CancellationToken.None)).View);
+        var read = await client.ReadAsync(gift.Code.Value, _recipient, CancellationToken.None);
+        Assert.Equal((GiftView.Blocked, false), (read.View, read.Gift!.SpaceSuspended));
         Assert.Equal(GiftView.Blocked, (await client.ActivateAsync(gift.Code.Value, _recipient, CancellationToken.None)).View);
         Assert.Equal(GiftState.Issued, gift.State);
         await AssertNothingWasMade();

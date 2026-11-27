@@ -71,22 +71,28 @@
                     </div>
                     break;
                 case GiftView.Activated:
-                    @Head(Localizer["Gift.Redeem.Done.Eyebrow"], Localizer["Gift.Redeem.Done.Title"], Localizer["Gift.Redeem.Done.Lead", PlanTitle(gift), gift.StudioName])
+                    @Head(Localizer["Gift.Redeem.Done.Eyebrow"], Localizer["Gift.Redeem.Done.Title"], DoneLead(gift))
                     @Card(gift)
                     <div class="gr-rows">
                         @Row(Localizer["Gift.Redeem.Done.Membership"], gift.IsUnlimited ? PlanTitle(gift) : Localizer["Gift.Redeem.Done.NoneUsed", PlanTitle(gift)])
                         @Row(Localizer["Gift.Redeem.Done.Term"], Term(gift))
                     </div>
-                    <div class="gr-foot">
-                        <a class="gr-key" href="/s/@gift.StudioSlug/classes">@Localizer["Gift.Redeem.Done.ChooseClass"]</a>
-                        <a class="gr-key gr-key--quiet" href="@MyMembershipsHref">@Localizer["Gift.Redeem.MyMemberships"]</a>
-                    </div>
+                    <div class="gr-foot">@ChooseClassKey(gift)</div>
                     break;
                 case GiftView.Mine:
                     @Head(Localizer["Gift.Redeem.Spent.Eyebrow"], Localizer["Gift.Redeem.Mine.Title"],
-                          Localizer["Gift.Redeem.Mine.Lead", Day(gift.ActivatedAt ?? gift.ValidUntil)])
+                          Localizer[gift.SpaceSuspended ? "Gift.Redeem.Mine.LeadSuspended" : "Gift.Redeem.Mine.Lead", Day(gift.ActivatedAt ?? gift.ValidUntil)])
                     @Card(gift, spent: true)
-                    <div class="gr-foot"><a class="gr-key" href="@MyMembershipsHref">@Localizer["Gift.Redeem.MyMemberships"]</a></div>
+                    <div class="gr-foot">
+                        @if (gift.SpaceSuspended)
+                        {
+                            @HomeKey()
+                        }
+                        else
+                        {
+                            @ChooseClassKey(gift)
+                        }
+                    </div>
                     break;
                 case GiftView.Taken:
                     @Head(Localizer["Gift.Redeem.Spent.Eyebrow"], Localizer["Gift.Redeem.Taken.Title"], Localizer["Gift.Redeem.Taken.Lead"])
@@ -105,10 +111,13 @@
                     break;
                 case GiftView.Blocked:
                     @Head(Localizer["Gift.Redeem.Refused.Eyebrow"], Localizer["Gift.Redeem.Blocked.Title"],
-                          Localizer["Gift.Redeem.Blocked.Lead", gift.StudioName, Date(gift.ValidUntil)], warn: true)
+                          Localizer[gift.SpaceSuspended ? "Gift.Redeem.Blocked.LeadSuspended" : "Gift.Redeem.Blocked.Lead", gift.StudioName, Date(gift.ValidUntil)], warn: true)
                     @Card(gift, spent: true)
                     <div class="gr-foot">
-                        <a class="gr-key" href="/me/messages/c/new?space=@gift.TenantId">@Localizer["Gift.Redeem.Blocked.Write"]</a>
+                        @if (!gift.SpaceSuspended)
+                        {
+                            <a class="gr-key" href="/s/@gift.StudioSlug">@Localizer["Gift.Redeem.Blocked.SpacePage"]</a>
+                        }
                         @HomeKey()
                     </div>
                     break;
@@ -118,8 +127,6 @@
 </div>
 
 @code {
-    private const string MyMembershipsHref = "/me/feed?group=memberships";
-
     [Parameter] public string Code { get; set; } = string.Empty;
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
@@ -200,6 +207,14 @@
     </div>;
 
     private RenderFragment HomeKey() => @<a class="gr-key gr-key--quiet" href="/">@Localizer["Gift.Redeem.Home"]</a>;
+
+    // D52-X39f — a student has no screen of their memberships, so the way on from an activated gift is the space's classes, where the membership is drawn from by itself.
+    private RenderFragment ChooseClassKey(GiftDetails gift) => @<a class="gr-key" href="/s/@gift.StudioSlug/classes">@Localizer["Gift.Redeem.ChooseClass"]</a>;
+
+    // An unlimited plan is named, and a name has no number or gender to agree with: its own sentence (board GiftRedeemDone, header note).
+    private string DoneLead(GiftDetails gift) => gift.IsUnlimited || gift.VisitCount <= 0
+        ? Localizer["Gift.Redeem.Done.LeadUnlimited", gift.StudioName]
+        : Localizer["Gift.Redeem.Done.Lead", PlanTitle(gift), gift.StudioName];
 
     // «8 занять»; an unlimited plan has no count to say, so its name stands (board GiftRedeemUnlim).
     private string PlanTitle(GiftDetails gift) => gift.IsUnlimited || gift.VisitCount <= 0

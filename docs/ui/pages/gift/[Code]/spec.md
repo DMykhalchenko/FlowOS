@@ -26,12 +26,12 @@ One frame; the state picks the head, the card and the keys.
 |---|---|---|---|---|
 | offer, signed in | `GiftRedeem`, `GiftRedeemNoName`, `GiftRedeemNoWish`, `GiftRedeemUnlim` | the gift can be activated | full | «Активувати», under the consent line |
 | offer, not signed in | `GiftRedeemSignIn` | the same, anonymous | full | «Увійти й активувати», under the consent line |
-| activated | `GiftRedeemDone` | this press made the membership | full | «Обрати заняття» (`/s/{slug}/classes`), «Мої абонементи» |
-| mine | `GiftRedeemMine` | the viewer activated it earlier | faded | «Мої абонементи» |
+| activated | `GiftRedeemDone` | this press made the membership | full | «Обрати заняття» (`/s/{slug}/classes`) |
+| mine | `GiftRedeemMine` | the viewer activated it earlier | faded | «Обрати заняття»; a space that is not active — «На головну», and the lead says only when it was activated |
 | taken | `GiftRedeemTaken` | activated from another account; an anonymous visitor reads this too | faded | «На головну» |
 | expired | `GiftRedeemExpired` | stored `Expired`, or past its date and not swept yet | faded | «На головну» |
 | refunded | `GiftRedeemRefunded` | stored `Refunded` | faded | «На головну» |
-| blocked | `GiftRedeemBlocked` | the gift is open, but the space is not active or the viewer is a blocked client of it | faded | «Написати простору», «На головну» |
+| blocked | `GiftRedeemBlocked` | the gift is open, but the space is not active or the viewer is a blocked client of it | faded | «Сторінка простору» (`/s/{slug}`), «На головну»; a space that is not active — only «На головну», and the lead names no contacts |
 | error | `GiftRedeemError` | a press failed unexpectedly; nothing changed | faded | «Спробувати ще раз» |
 | unknown | `GiftRedeemUnknown` | the text is not a code, or no gift has it | none | «На головну» |
 | too many | `GiftRedeemTooMany` | the address asked too often (60 lookups in 15 minutes) | none | «На головну» |
@@ -50,7 +50,9 @@ One frame; the state picks the head, the card and the keys.
 
 ## Discrepancies / backlog
 
-- `GiftRedeemDone` closes with «Подякуйте Олені — ми повідомили, що ви активували подарунок.». It is **not drawn yet**: it declines a typed name (D52-X39b keeps names as typed) and it promises the buyer's
-  notification, which the next part of layer 4 of #11551 builds once the owner gives both texts.
+- **D52-X39f** (owner 27.11): a student has no screen of their memberships, so activation offers no «Мої абонементи»; and there is no new writing rule, so a refusal points to the space's page. Open
+  separately, by that decision: a student sees their membership and its remainder nowhere.
+- `GiftRedeemDone` closes with «Подарунок від: <імʼя>. Ми повідомили, що ви його активували.» (D52-X39e). It is **not drawn yet**: it promises the buyer's «Інфо» notification, which the next part of
+  layer 4 of #11551 builds.
 - `DeskGiftRedeem` has no consent line; D52-X39c requires one before «Активувати», so 1440 shows it as the phone does.
 - «правилами простору» links to `/refund-policy`, as the purchase page's «правилами повернення простору» does: a space has no rules page of its own.
