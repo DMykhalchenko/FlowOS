@@ -116,6 +116,22 @@ public sealed class AssistRowTests : FlowOSTestContext
         Assert.Equal("18", cut.Find(".asr-av svg").GetAttribute("width"));
     }
 
+    // #11551, board NotifTypes — the row of «Окремі сповіщення» has no disc; its detail stays plain text (what lets it wrap is the variant's stylesheet).
+    [Fact]
+    public void TypesVariant_DrawsNoAvatar_AndKeepsTheDetail()
+    {
+        var cut = Render<AssistRow>(p => p
+            .Add(x => x.Icon, "bell")
+            .Add(x => x.Title, "Оплата")
+            .Add(x => x.Detail, "нагадування, незавершена оплата, подарунки")
+            .Add(x => x.Variant, "Types")
+            .Add(x => x.Trailing, "<span></span>"));
+
+        Assert.Contains("asr--types", cut.Find(".asr").ClassList);
+        Assert.Empty(cut.FindAll(".asr-av"));
+        Assert.Equal("нагадування, незавершена оплата, подарунки", cut.Find(".asr-detail").TextContent);
+    }
+
     [Fact]
     public void CreateVariant_HasNoChevron_ButARowWithoutAVariantStillDoes()
     {

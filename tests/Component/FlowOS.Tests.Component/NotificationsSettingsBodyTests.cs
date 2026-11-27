@@ -538,6 +538,30 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
             cut.FindAll("[data-push-row]").Select(r => r.GetAttribute("data-push-row")).Where(id => id!.StartsWith("learn.", StringComparison.Ordinal)));
     }
 
+    // #11551, board NotifTypes — every row of the second level is the board's row: no icon disc, whatever list it stands in.
+    [Fact]
+    public void EveryRowOfTheSecondLevel_IsTheBoardsRow_WithoutAnIconDisc()
+    {
+        var cut = RenderFor(openTypes: true, teacher: false, isClient: true);
+
+        var rows = cut.FindAll(".asr");
+        Assert.True(rows.Count >= 8, $"only {rows.Count} rows");
+        Assert.All(rows, r => Assert.Contains("asr--types", r.ClassList));
+        Assert.Empty(cut.FindAll(".asr-av"));
+        Assert.All(cut.FindAll(".ns-cat"), c => Assert.Contains("ns-cat-types", c.ClassList));
+    }
+
+    // The Teacher body has no board of this kind: it keeps its list.
+    [Fact]
+    public void TheTeacherBody_KeepsItsRows()
+    {
+        var cut = RenderFor(teacher: true, isClient: false, scope: NotificationsScope.Teacher, openChannelMenu: false);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".asr--settings .asr-av")));
+        Assert.Empty(cut.FindAll(".asr--types"));
+        Assert.Empty(cut.FindAll(".ns-cat-types"));
+    }
+
     [Fact]
     public void ANobody_SeesNeitherRelationGroup_OnlyTheConversations()
     {
