@@ -39,6 +39,9 @@ internal static class StudioPlanTerms
     ];
 
     /// <summary>«групові · онлайн» — the areas a plan covers (D19-M2, boards SpacePlans / BuyPlan); empty when it covers none. The first part of <see cref="For"/>, and the «Діє на» of the purchase page by itself.</summary>
-    public static string ScopeLine(MembershipPlanDto plan, IStringLocalizer<PublicResource> words) =>
-        string.Join(" · ", ScopeAreas.Where(a => plan.Scope.HasFlag(a.Area)).Select(a => words[a.Key].Value));
+    public static string ScopeLine(MembershipPlanDto plan, IStringLocalizer<PublicResource> words) => ScopeLine(plan.Scope, words);
+
+    /// <summary>The same line for terms that are no longer a plan: a purchase's snapshot (a gift, #11551).</summary>
+    public static string ScopeLine(PlanScope scope, IStringLocalizer<PublicResource> words) =>
+        string.Join(" · ", ScopeAreas.Where(a => scope.HasFlag(a.Area)).Select(a => words[a.Key].Value));
 }

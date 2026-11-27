@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Text.RegularExpressions;
+using Serilog.Core;
+using Serilog.Events;
+
+namespace FlowOS.Web.Observability;
+
+/// <summary>
+/// Masks the credential a PATH carries, in every logged property: <c>/gift/{Code}</c> (#11551) activates a gift for whoever holds it, and ASP.NET Core puts the path on its request lines
+/// (<c>Path</c>) and, through the request scope, on every line written while the request runs (<c>RequestPath</c>) — whatever the level. The same shape URL-encoded inside another address
+/// (<c>returnUrl=%2Fgift%2F…</c>) is masked too. <see cref="QueryStringRedactionEnricher"/> is its sibling for query values.
+/// </summary>
+internal sealed partial class SecretPathRedactionEnricher : ILogEventEnricher
+{
+    public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
+    {
+        List<LogEventProperty>? masked = null;
+        foreach (var (name, value) in logEvent.Properties)
+        {
+            if (value is ScalarValue { Value: { } raw } && raw.ToString() is { } text && Redact(text) is var redacted && !ReferenceEquals(redacted, text))
+                (masked ??= []).Add(new LogEventProperty(name, new ScalarValue(redacted)));
+        }
+
+        if (masked is null)
+            return;
+
+        foreach (var property in masked)
+            logEvent.AddOrUpdateProperty(property);
+    }
+
+    /// <summary>The same instance when there is nothing to mask.</summary>
+    internal static string Redact(string text)
+        => text.Contains("gift", StringComparison.OrdinalIgnoreCase) ? GiftCodeInAddress().Replace(text, "$1" + QueryStringRedactionEnricher.Mask) : text;
+
+    // The segment after «gift», the slashes written plainly or percent-encoded (once, or twice inside a nested address).
+    [GeneratedRegex(@"((?:/|%2F|%252F)gift(?:/|%2F|%252F))[A-Za-z0-9_\-]+", RegexOptions.IgnoreCase)]
+    private static partial Regex GiftCodeInAddress();
+}

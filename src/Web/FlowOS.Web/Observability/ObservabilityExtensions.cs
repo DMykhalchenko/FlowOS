@@ -49,7 +49,9 @@ internal static class ObservabilityExtensions
                     .AddSource("FlowOS.Telegram")
                     // #9384 — the «Меню» load: a root span and one child per awaited step, so the Npgsql spans of its reads have a parent.
                     .AddSource(MenuTelemetry.SourceName)
-                    .AddSource("Npgsql");
+                    .AddSource("Npgsql")
+                    // #11551 — before the exporter: a gift's link is its credential and must not reach a trace.
+                    .AddProcessor(new SecretPathActivityProcessor());
 
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))
                     tracing.AddOtlpExporter(ConfigureOtlp);

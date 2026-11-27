@@ -725,6 +725,9 @@ public static class AccountEndpoints
         if (pending.InviteToken is null)
             RegistrationIntentCookie.MarkNewAccount(ctx);
         await signInManager.SignInAsync(user, isPersistent: false);
+        // #11551 — a recipient who registered to activate a gift comes back to it after the name gate.
+        if (pending.InviteToken is null)
+            RegistrationReturnCookie.Remember(ctx, pending.ReturnUrl);
 
         var actorId = PlatformActorId.From(user.Id);
 
@@ -862,7 +865,8 @@ public static class AccountEndpoints
         var intentScreen = RegistrationIntentCookie.Take(ctx) is { } intent
             ? RegistrationIntentCookie.FirstScreen(intent)
             : null;
-        return Results.Redirect(intentScreen ?? "/me/settings/disciplines");
+        // #11551 — a page the person came to the door for (a gift's link) is the more specific errand and wins.
+        return Results.Redirect(RegistrationReturnCookie.Take(ctx) ?? intentScreen ?? "/me/settings/disciplines");
     }
 
     /// Abandon the attempt in flight and go back to the number step with the number still filled. The
