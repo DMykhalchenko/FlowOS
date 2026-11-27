@@ -11,7 +11,7 @@ public sealed record ExpireMembershipGiftsCommand(DateTimeOffset Now, int BatchS
 }
 
 /// <summary>
-/// D52-X39 / DEC-426 item 4 (#11551) — stores the state Expired for every gift past its date that nobody activated. No membership is made; the money's return is a later layer. Such a gift already cannot be
+/// D52-X39 / DEC-426 item 4 (#11551) — stores the state Expired for every gift past its date that nobody activated. No membership is made; the money owed back to the buyer follows from the event this raises (Web). Such a gift already cannot be
 /// activated before this runs (<c>MembershipGift.Activate</c> checks the date), so the sweep records what is already true.
 /// </summary>
 public sealed class ExpireMembershipGiftsHandler
