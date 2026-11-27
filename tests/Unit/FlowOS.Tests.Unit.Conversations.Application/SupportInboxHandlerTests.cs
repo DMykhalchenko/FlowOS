@@ -37,7 +37,7 @@ public sealed class SupportInboxHandlerTests
     private async Task AsOperatorAsync(ConversationParty counterpart, string text) =>
         await Operator().HandleAsync(new SendAsPlatformCommand(_operator, counterpart, text), default);
 
-    private async Task<SupportInboxPage> ReadAsync(SupportInboxFilter filter = SupportInboxFilter.Open) =>
+    private async Task<SupportInboxResult> ReadAsync(SupportInboxFilter filter = SupportInboxFilter.Open) =>
         await Inbox().HandleAsync(new SupportInboxQuery(filter), default);
 
     [Fact]

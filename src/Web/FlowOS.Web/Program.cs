@@ -795,6 +795,7 @@ builder.Services.AddScoped<FlowOS.Web.Platform.IPlatformRolesAdminClient, FlowOS
 // above: no self-service client exists on the other side because a lead has no account to view it from.
 builder.Services.AddScoped<FlowOS.Web.Platform.IConversionLeadAdminClient, FlowOS.Web.Platform.ConversionLeadAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Platform.IFeedbackAdminClient, FlowOS.Web.Platform.FeedbackAdminClient>();
+builder.Services.AddScoped<FlowOS.Web.Platform.ISupportInboxAdminClient, FlowOS.Web.Platform.SupportInboxAdminClient>();
 builder.Services.AddSingleton<FlowOS.Web.WhatsNew.IChangelogSource>(
     new FlowOS.Web.WhatsNew.EmbeddedChangelogSource(typeof(Program).Assembly));
 builder.Services.AddHostedService<FlowOS.Web.WhatsNew.ReleasePublicationWorker>();
