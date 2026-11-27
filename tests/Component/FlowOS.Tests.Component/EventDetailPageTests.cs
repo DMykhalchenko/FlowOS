@@ -1391,6 +1391,35 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".eov-badge--owed"));
     }
 
+    // #11577 layer 5 (board EventOwnerSolo, keys «Розсилка · Змінити · Скасувати») — «Скасувати» of her own class that has no studio is a step of the sheet, not the edit page: the question, the reason that the
+    // confirm waits for, and the cancel sent under NO tenant (the booked are told by the outbox, which a live pass as vstand.solo confirmed: every active booking cancelled, one notice each).
+    [Fact]
+    public async Task CancellingHerOwnClassWithNoStudio_IsAStepOfTheSheet_AndSendsTheReasonUnderNoTenant()
+    {
+        var cut = RenderOwnClass(new FakeLeaderAddClient());
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Cancel"));
+        Assert.Equal(["Broadcast", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).Where(l => l is "Broadcast" or "Edit" or "Cancel"));
+
+        await OpenTheCancelStepAsync(cut);
+
+        Assert.Contains("Cancel this class?", cut.Markup);
+        // The class has no order, so nothing is recorded as owed back and the line must not say so (found live as vstand.solo).
+        Assert.Contains("the people booked will be notified", cut.Markup);
+        Assert.DoesNotContain("owed back", cut.Markup);
+        Assert.False(DockKeys[1].Enabled);
+        await cut.InvokeAsync(() => cut.Find("input.ev-reason").Input("Teacher is ill"));
+        cut.WaitForAssertion(() => Assert.True(DockKeys[1].Enabled));
+        Assert.Empty(_fake!.CancelledClasses);
+
+        await cut.InvokeAsync(DockKeys[1].OnClick.InvokeAsync);
+
+        var call = Assert.Single(_fake!.CancelledClasses);
+        Assert.Null(call.Tenant);
+        Assert.Equal("Teacher is ill", call.Reason);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fcs")));
+    }
+
     [Fact]
     public void WhenHerOwnClassCannotTakeMore_PressingAddSaysWhy_AndOpensNoSheet()
     {
