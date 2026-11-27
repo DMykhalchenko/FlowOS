@@ -49,6 +49,8 @@ One frame; the state picks the head, the card and the keys.
   (`MembershipGiftActivatedNotificationHandler`); no push, no e-mail, nothing to the space, the activating account is not named, and the row opens nothing (no board draws a destination). The done state
   says it: «Подарунок від: {giver}. Ми повідомили, що ви його активували.», or, with no name fit to show, «Ми повідомили того, хто подарував, що ви його активували.»
 - **A new account comes back.** A first phone registration passes the name gate and returns to the gift (`RegistrationReturnCookie`).
+- **The way back** (owner 27.11, #11551): expiry records the buyer's money as owed back («Подарунок не активовано»), and the space pays it with «Повернути» in «Оплати». The page reads `GiftRedeemRefunded` only once the
+  money is back — also when it was returned before the gift's date (a provider reversal), so a returned gift cannot be activated.
 - **The link is secret.** Not in the sitemap, disallowed in `robots.txt`, `noindex`, no analytics container, and the code is masked in logs and traces (`SecretPathRedactionEnricher`, `SecretPathActivityProcessor`).
 
 ## Discrepancies / backlog

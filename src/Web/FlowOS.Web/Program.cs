@@ -1459,6 +1459,10 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOn
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnLateSettlementCreditedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnPaymentAcceptedHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipOnPosChargeCompletedHandler>();
+// D52-X39d (#11551) — the way back of an unactivated gift: its expiry records the money owed to the buyer, and money actually returned makes the gift Refunded.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefundOwedOnMembershipGiftExpiredHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipGiftOnPaymentRefundedHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipGiftOnPaymentRefundedManuallyHandler>();
 // #9826 (D52-M5) — the payment of a membership EXTENSION: four registrations for the same reason as the four above (a settlement transition without a line here is the bug again).
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipExtensionPaidOnLiqPayHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.MembershipExtensionPaidOnMonobankHandler>();
