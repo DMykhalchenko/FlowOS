@@ -26,7 +26,7 @@ public enum AnalyticsRouteKind
 /// </summary>
 public static class AnalyticsRoutes
 {
-    private static readonly string[] UntaggedPrefixes = ["/s", "/p", "/help", "/embed", "/gift"];
+    private static readonly string[] UntaggedPrefixes = ["/s", "/p", "/help", "/embed", "/gift", "/b"];
 
     // The public indexable SEO families (#11359): the class catalogue /classes[/city[/group[/district]]] and the guides /guides[/slug]. An organic landing on them is the reason they exist, so they carry
     // the container after consent, the notice and page_view like the landing does. The /en twin reaches here as the same root path (PublicLanguageMiddleware strips the prefix), and
