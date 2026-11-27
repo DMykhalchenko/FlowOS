@@ -7,7 +7,7 @@
 | **Layout** | AdminDisciplineGateLayout |
 | **Auth** | auth (gate) |
 | **Archetype** | Admin (create-form), §4a flat line-fields + action dock |
-| **Board** | `canvas/PlanNew.html`, `canvas/PlanNewUnlim.html`, `canvas/ValidationDesk.html` — via [`board-index.md`](../../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
+| **Board** | `canvas/PlanNew.html`, `canvas/PlanNewUnlim.html`, `canvas/PlanNewGift.html`, `canvas/ValidationDesk.html` — via [`board-index.md`](../../../../../redesign/board-index.md); the old `mockup.html` was removed (#8174) |
 | **Эталон** | page-canon §8 (Admin archetype); component-canon §4a (editing surface) |
 | **Status** | new (#3731) |
 
@@ -28,6 +28,8 @@ Give studio staff a surface to sell a membership: name, plan type (visit-count v
 **Price** is entered in UAH and converted to kopecks via `Money.FromUah` on submit, same as the product form; `<= 0` is rejected client-side before the domain ever sees it (`membership.plan_price_invalid`).
 
 **«Діє на» switches** (`PlanScope`, DEC-241, D19-M1 #10464; board `PlanNew`). Five `FlowSwitch` rows between Price and Status, under a head line «Діє на · видно учням як позначки». Create defaults to Групові only; edit loads the stored set and saves the whole set. At least one of the first four must be on — a plan with only «Виїзні заняття» (stored, not applied until #7346) is refused with `membership.plan_scope_invalid`. The scope is a *plan term copied onto the membership at issue time*, so an edit affects only memberships bought afterwards. The live card lists the chosen areas.
+
+**Group «Подарунок»** (board `PlanNewGift`, D52-X39, DEC-426, #11551; behind `Release.Memberships.Gift`). Follows «Пауза»: head «Подарунок · купують для іншої людини», the switch «Можна купити в подарунок» (off for a new plan: a plan is not put on gift sale unless the seller asks), and — only while it is on — `FlowLineField` «Подарунок дійсний, місяців» (`plan-gift-months`, 6 when switched on, 1–36, refused under the field with `membership.plan_gift_months_invalid`) with the board's note about the term and the return. An edit with the flag off sends no gift offer, so a stored one is kept.
 
 **Status segmented control** (`IsActive`) — shown on EDIT only (owner 2026-11-18, #8312: a new plan is always on sale, board `PlanNew` draws no «Статус»); a plan is withdrawn, and put back, by an edit. A create takes the domain default «У продажу» (`MembershipPlan.Create` defaults `IsActive: true`); on edit, prefilled from the loaded plan. Unlike the product form (where availability is one field of `UpdateProductAsync`), a status *change* here calls the domain's own **`SetPlanActiveAsync`** as a second step after `UpdatePlanAsync`/`CreatePlanAsync` succeeds — `MembershipPlan` exposes activation as its own command (`SetMembershipPlanActiveCommand`), not a parameter of `UpdateDetails`, so the UI issues two calls rather than inventing a combined one the domain doesn't have. A create only issues the second call when the studio picked «Знято з продажу» explicitly (skipping it when the default holds saves a needless round-trip).
 

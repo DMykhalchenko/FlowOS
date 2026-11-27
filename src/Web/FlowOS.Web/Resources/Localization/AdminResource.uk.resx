@@ -949,6 +949,21 @@
   <data name="CreateMembershipPlan.PriceUah" xml:space="preserve">
     <value>Ціна (грн)</value>
   </data>
+  <data name="CreateMembershipPlan.Gift" xml:space="preserve">
+    <value>Подарунок</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftHint" xml:space="preserve">
+    <value>купують для іншої людини</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftOffer" xml:space="preserve">
+    <value>Можна купити в подарунок</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftMonths" xml:space="preserve">
+    <value>Подарунок дійсний, місяців</value>
+  </data>
+  <data name="CreateMembershipPlan.GiftNote" xml:space="preserve">
+    <value>Строк абонемента почнеться з активації подарунка. Неактивований подарунок можна повернути покупцю за вашими правилами повернення.</value>
+  </data>
   <data name="CreateMembershipPlan.PauseDays" xml:space="preserve">
     <value>Пауза, днів</value>
   </data>

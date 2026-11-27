@@ -4,6 +4,7 @@
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Application.Releases
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Memberships.Application.Commands
@@ -13,6 +14,7 @@
 @using FlowOS.Web.Memberships
 @using FlowOS.Web.Settings
 @inject IMembershipAdminClient MembershipClient
+@inject IReleaseFlagGate ReleaseGate
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
@@ -151,6 +153,32 @@
                                @bind-Value="_model.PauseDaysText" />
                 <p class="cmp-pause-hint">@Localizer["CreateMembershipPlan.PauseHint"]</p>
 
+                @* Board PlanNewGift (D52-X39, DEC-426, #11551): «Подарунок» follows «Пауза»; the months are asked only for a plan sold as a gift. *@
+                @if (GiftSale)
+                {
+                    <div class="cmp-start" role="group" aria-labelledby="cmp-gift-title" data-testid="plan-gift-group">
+                        <div class="cmp-scope__head">
+                            <span id="cmp-gift-title" class="cmp-scope__title">@Localizer["CreateMembershipPlan.Gift"]</span>
+                            <span class="cmp-scope__hint">@Localizer["CreateMembershipPlan.GiftHint"]</span>
+                        </div>
+                        <div class="cmp-scope__row">
+                            <span class="cmp-scope__label">@Localizer["CreateMembershipPlan.GiftOffer"]</span>
+                            <FlowSwitch Checked="_sellsAsGift"
+                                        name="plan-gift"
+                                        aria-label="@Localizer["CreateMembershipPlan.GiftOffer"]"
+                                        OnToggle="ToggleGiftSale" />
+                        </div>
+                        @if (_sellsAsGift)
+                        {
+                            <FlowLineField Label="@Localizer["CreateMembershipPlan.GiftMonths"]"
+                                           Name="plan-gift-months"
+                                           Type="number"
+                                           @bind-Value="_model.GiftMonthsText" />
+                            <p class="cmp-pause-hint">@Localizer["CreateMembershipPlan.GiftNote"]</p>
+                        }
+                    </div>
+                }
+
                 @* Owner 2026-11-18 (#8312): a new plan is always on sale — the board PlanNew draws no «Статус». A plan is withdrawn, and put back, by an edit. *@
                 @if (IsEdit)
                 {
@@ -208,7 +236,10 @@
     private int? _loadedVisitCount;
     private int? _loadedValidityDays;
     private bool _startsAtFirstVisit;
+    private bool _sellsAsGift;
     private bool _loadedIsActive = true;
+
+    private bool GiftSale => ReleaseGate.IsEnabled(ReleaseFlags.MembershipsGift);
 
     private readonly CreateMembershipPlanModel _model = new();
     private EditContext _editContext = default!;
@@ -240,6 +271,13 @@
     private void ToggleScope(PlanScope area) => _scope ^= area;
     private string[] TermStartLabels => [Localizer["CreateMembershipPlan.TermStartPurchase"], Localizer["CreateMembershipPlan.TermStartFirstVisit"]];
     private void OnTermStartChanged(int index) => _startsAtFirstVisit = index == 1;
+
+    private void ToggleGiftSale()
+    {
+        _sellsAsGift = !_sellsAsGift;
+        if (_sellsAsGift && string.IsNullOrWhiteSpace(_model.GiftMonthsText))
+            _model.GiftMonthsText = MembershipGift.DefaultValidMonths.ToString(CultureInfo.InvariantCulture);
+    }
     private void OnStatusChanged(int index) => _isActive = index == 0;
 
     private string MessageClass => _isSuccess
@@ -266,6 +304,10 @@
             _serverErrors.Unmap(DomainErrorFields.Names.Visits);
         else
             _serverErrors.Map(DomainErrorFields.Names.Visits, _model, nameof(CreateMembershipPlanModel.VisitsText));
+        if (GiftSale && _sellsAsGift)
+            _serverErrors.Map(DomainErrorFields.Names.GiftMonths, _model, nameof(CreateMembershipPlanModel.GiftMonthsText));
+        else
+            _serverErrors.Unmap(DomainErrorFields.Names.GiftMonths);
 
         var message = text ?? DomainErrorLocalizer.Localize(code);
         _isSuccess = false;
@@ -326,6 +368,8 @@
         _model.PauseDaysText = plan.PauseDaysAllowed?.ToString(CultureInfo.InvariantCulture);
         _startsAtFirstVisit = plan.FirstVisitStartWithinDays is not null;
         _model.FirstVisitWithinText = plan.FirstVisitStartWithinDays?.ToString(CultureInfo.InvariantCulture);
+        _sellsAsGift = plan.GiftValidMonths is not null;
+        _model.GiftMonthsText = plan.GiftValidMonths?.ToString(CultureInfo.InvariantCulture);
         _scope = plan.Scope;
         _isActive = plan.IsActive;
         _loadedIsActive = plan.IsActive;
@@ -402,6 +446,18 @@
             firstVisitWithin = parsedWithin;
         }
 
+        int? giftMonths = null;
+        if (GiftSale && _sellsAsGift)
+        {
+            if (!int.TryParse(_model.GiftMonthsText, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedMonths) || parsedMonths < 1 || parsedMonths > MembershipGift.MaxValidMonths)
+            {
+                Reject(DomainErrorCodes.Membership.PlanGiftMonthsInvalid);
+                return;
+            }
+
+            giftMonths = parsedMonths;
+        }
+
         if ((_scope & PlanScopes.Applied) == 0)
         {
             Reject(DomainErrorCodes.Membership.PlanScopeInvalid);
@@ -419,13 +475,13 @@
             if (IsEdit)
             {
                 await MembershipClient.UpdatePlanAsync(
-                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, new PlanPauseAllowanceEdit(pauseDays), new PlanFirstVisitStartEdit(firstVisitWithin));
+                    _tenantId.Value, PlanId, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, new PlanPauseAllowanceEdit(pauseDays), new PlanFirstVisitStartEdit(firstVisitWithin), GiftSale ? new PlanGiftOfferEdit(giftMonths) : null);
                 planId = PlanId;
             }
             else
             {
                 var created = await MembershipClient.CreatePlanAsync(
-                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, pauseDays, firstVisitWithin);
+                    _tenantId.Value, _model.Name!, visitCount, _isUnlimited, validityDays, priceKopecks, CancellationToken.None, _scope, pauseDays, firstVisitWithin, giftMonths);
                 planId = created.Id;
             }
 
@@ -478,5 +534,7 @@
         public string? PauseDaysText { get; set; }
 
         public string? FirstVisitWithinText { get; set; }
+
+        public string? GiftMonthsText { get; set; }
     }
 }

@@ -1058,6 +1058,24 @@ public sealed class MembershipApplicationTests
         Assert.Equal("membership.plan_pause_invalid", ex.Message);
     }
 
+    // D52-X39 (#11551) — the gift offer travels with the create, and an edit that does not draw the group (the flag is off) must not wipe it.
+    [Fact]
+    public async Task MembershipPlan_GiftOffer_IsCreatedKeptSetAndCleared()
+    {
+        var plans = new FakeMembershipPlanRepository();
+        var created = await new CreateMembershipPlanHandler(plans).HandleAsync(
+            new CreateMembershipPlanCommand(Tenant, "8 занять", 8, false, 30, 120_000, GiftValidMonths: 6), CancellationToken.None);
+        Assert.Equal(6, created.GiftValidMonths);
+        var id = new MembershipPlanId(created.Id);
+
+        Task<MembershipPlanDto> Update(PlanGiftOfferEdit? offer) => new UpdateMembershipPlanHandler(plans).HandleAsync(
+            new UpdateMembershipPlanCommand(Tenant, id, "8 занять", 8, false, 30, 130_000, PlanScope.Group, GiftOffer: offer), CancellationToken.None);
+
+        Assert.Equal(6, (await Update(null)).GiftValidMonths);
+        Assert.Equal(12, (await Update(new PlanGiftOfferEdit(12))).GiftValidMonths);
+        Assert.Null((await Update(new PlanGiftOfferEdit(null))).GiftValidMonths);
+    }
+
     [Fact]
     public async Task UpdateMembershipPlan_UnknownPlan_NotFound()
     {

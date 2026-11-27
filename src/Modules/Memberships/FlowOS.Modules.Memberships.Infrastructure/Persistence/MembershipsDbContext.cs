@@ -145,6 +145,8 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(p => p.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default);
             b.Property(p => p.PauseDaysAllowed).HasColumnName("pause_days_allowed");
             b.Property(p => p.FirstVisitStartWithinDays).HasColumnName("first_visit_start_within_days");
+            // D52-X39 (#11551) — null = the plan is not sold as a gift.
+            b.Property(p => p.GiftValidMonths).HasColumnName("gift_valid_months");
             b.Ignore(p => p.CoversIndividualSessions);
             b.Property(p => p.IsActive).HasColumnName("is_active");
             b.Ignore(p => p.DomainEvents);
@@ -179,6 +181,7 @@ public sealed class MembershipsDbContext : DbContext
             b.Property(p => p.PriceKopecks).HasColumnName("price_kopecks");
             b.Property(p => p.Scope).HasColumnName("scope").HasConversion<int>().HasDefaultValue(PlanScopes.Default);
             b.Property(p => p.IsActive).HasColumnName("is_active");
+            b.Property(p => p.GiftValidMonths).HasColumnName("gift_valid_months");
             b.Ignore(p => p.DomainEvents);
             b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
             b.HasIndex(nameof(TeacherMembershipPlan.ActorId), nameof(TeacherMembershipPlan.IsActive))

@@ -32,3 +32,4 @@ Release.Integrations.AirAlarmSource
 Release.Platform.OperatorPro
 Release.Menu.OwnPages
 Release.Pwa.OfflineSnapshot
+Release.Memberships.Gift

@@ -23,6 +23,9 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
     public const int PlanNameMaxLength = Membership.PlanNameMaxLength;
     public const int MaxValidMonths = 36;
 
+    /// <summary>D52-X39 — what «Подарунок дійсний, місяців» offers when a seller turns gift sale on.</summary>
+    public const int DefaultValidMonths = 6;
+
     private readonly List<object> _events = [];
 
     private MembershipGift() { }
