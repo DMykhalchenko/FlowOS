@@ -1288,6 +1288,34 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".la .flow-segmented, .la-phone, .la-foot"));
     }
 
+    // #11577 layer 2 (board EventOwnerSolo) — «Розсилка · Змінити · Скасувати»: her own class has «Розсилка» FIRST, it opens the step through her own client (no space, no tenant), and the dock sends once there is text.
+    [Fact]
+    public async Task TheOwnerOfAClassWithNoStudio_HasBroadcastFirst_AndSendsToHerBookedPeopleAsHerself()
+    {
+        var broadcast = new FakeOwnClassBroadcastClient(recipients: 2);
+        Services.AddScoped<FlowOS.Web.Conversations.IOwnClassBroadcastClient>(_ => broadcast);
+        // The step injects both clients; this class has no studio, so the studio one must never be asked.
+        var studio = new FakeSendToBooked(withAccount: 9, withoutAccount: 9);
+        Services.AddScoped<FlowOS.Web.Conversations.ISendToBookedClient>(_ => studio);
+        var cut = RenderOwnClass(new FakeLeaderAddClient());
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Broadcast"));
+        Assert.Equal(["Broadcast", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).Where(l => l is "Broadcast" or "Edit" or "Cancel"));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Broadcast").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal("2 people", cut.Find(".wtb-to-count").TextContent));
+        Assert.Empty(cut.FindAll(".wtb-noaccount"));
+        cut.Find(".wtb-field").Input("Завтра беремо килимки");
+        cut.WaitForAssertion(() => Assert.True(dock.AllKeys().First(k => k.Label == "Send to 2 people").Enabled));
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Send to 2 people").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal("Sent to 2 people", cut.Find(".wtb-outcome").TextContent));
+        Assert.Equal(["Завтра беремо килимки"], broadcast.Sent);
+        Assert.Equal(0, studio.Sends);
+    }
+
     [Fact]
     public void WhenHerOwnClassCannotTakeMore_PressingAddSaysWhy_AndOpensNoSheet()
     {
