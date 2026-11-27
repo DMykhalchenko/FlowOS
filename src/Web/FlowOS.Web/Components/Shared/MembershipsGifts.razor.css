@@ -1,0 +1,77 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board FeedMembershipsGift: the head of every group of the cell (13/700 and a 12px count over a strong rule); rows of 60px with a hairline, a green-washed disc with the recipient's initial,
+   a 15/600 line over a 12px one, and «не активовано» 14/600 in the take ink at the row's end. */
+.mgift {
+    margin: 16px 16px 0;
+}
+
+.mgift-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--sumi-3);
+}
+
+.mgift-title {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.mgift-count {
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.mgift-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 6px 0;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--line-row);
+}
+
+.mgift-av {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--take-lo);
+    border: 1px solid color-mix(in srgb, var(--take) 45%, transparent);
+    color: var(--take-ink);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.mgift-who {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Two names and the words between them do not fit one line of a phone: they wrap, so neither is cut off. */
+.mgift-name {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.mgift-meta {
+    display: block;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.mgift-state {
+    flex: none;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--take-ink);
+    white-space: nowrap;
+}

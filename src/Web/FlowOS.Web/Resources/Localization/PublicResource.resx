@@ -1894,6 +1894,18 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Feed.MembershipsExpiring" xml:space="preserve">
     <value>Expiring</value>
   </data>
+  <data name="Feed.MembershipsGifts" xml:space="preserve">
+    <value>Gifts · not activated</value>
+  </data>
+  <data name="Feed.MembershipsGiftFrom" xml:space="preserve">
+    <value>{0} · a gift from: {1}</value>
+  </data>
+  <data name="Feed.MembershipsGiftUntil" xml:space="preserve">
+    <value>{0} · valid until {1}</value>
+  </data>
+  <data name="Feed.MembershipsGiftWaiting" xml:space="preserve">
+    <value>not activated</value>
+  </data>
   <data name="Feed.MembershipsPaused" xml:space="preserve">
     <value>Paused</value>
   </data>

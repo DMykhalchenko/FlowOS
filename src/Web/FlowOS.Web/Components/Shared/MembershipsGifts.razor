@@ -1,0 +1,41 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Scheduling
+@inject IStringLocalizer<PublicResource> Localizer
+@inject StudioTime StudioTime
+
+@* The group «Подарунки · не активовані · N» of the «Абонементи» cell (boards FeedMembershipsGift, DeskFeedMembershipsGift, D52-X39, #11551): the gifts the space sold that nobody has activated yet. A row says
+   whom it is for and from whom, what it is and until when; it opens nothing — the board draws no action on it, and the code is never the seller's to hold. *@
+<div class="mgift">
+    <div class="mgift-head">
+        <span class="mgift-title">@Localizer["Feed.MembershipsGifts"]</span>
+        <span class="mgift-count">@Gifts.Count</span>
+    </div>
+    <div role="list">
+        @foreach (var gift in Gifts)
+        {
+            <div class="mgift-row" role="listitem" @key="gift.GiftId">
+                <span class="mgift-av" aria-hidden="true">@Initial(gift.RecipientName)</span>
+                <span class="mgift-who">
+                    <span class="mgift-name">@Localizer["Feed.MembershipsGiftFrom", gift.RecipientName, Buyer(gift)]</span>
+                    <span class="mgift-meta">@Localizer["Feed.MembershipsGiftUntil", What(gift), StudioTime.ToDisplay(gift.ValidUntil).ToString("d MMMM yyyy")]</span>
+                </span>
+                <span class="mgift-state">@Localizer["Feed.MembershipsGiftWaiting"]</span>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<TenantGiftView> Gifts { get; set; } = [];
+
+    private string Buyer(TenantGiftView gift) => string.IsNullOrWhiteSpace(gift.BuyerName) ? Localizer["Achievement.UnknownClient"].Value : gift.BuyerName;
+
+    // «8 занять»; an unlimited plan has no count to say, so its name stands, as on /gift.
+    private string What(TenantGiftView gift) => gift.IsUnlimited || gift.VisitCount <= 0
+        ? gift.PlanName
+        : ProfileMetaFormatter.Plural(Localizer, "StudioHome.PlanVisits", gift.VisitCount);
+
+    private static string Initial(string name) => string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
+}

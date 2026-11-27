@@ -1897,6 +1897,18 @@
   <data name="Feed.MembershipsExpiring" xml:space="preserve">
     <value>Закінчуються</value>
   </data>
+  <data name="Feed.MembershipsGifts" xml:space="preserve">
+    <value>Подарунки · не активовані</value>
+  </data>
+  <data name="Feed.MembershipsGiftFrom" xml:space="preserve">
+    <value>{0} · подарунок від: {1}</value>
+  </data>
+  <data name="Feed.MembershipsGiftUntil" xml:space="preserve">
+    <value>{0} · дійсний до {1}</value>
+  </data>
+  <data name="Feed.MembershipsGiftWaiting" xml:space="preserve">
+    <value>не активовано</value>
+  </data>
   <data name="Feed.MembershipsPaused" xml:space="preserve">
     <value>На паузі</value>
   </data>

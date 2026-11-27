@@ -39,8 +39,14 @@ public sealed record TenantMembershipView(
     int? PauseDaysAllowed = null,
     int PauseDaysUsed = 0);
 
+/// <summary>A gift of this space nobody has activated (D52-X39, #11551), with the buyer named from the space's own client record. No code: it opens the gift.</summary>
+public sealed record TenantGiftView(Guid GiftId, string RecipientName, string? BuyerName, string PlanName, int VisitCount, bool IsUnlimited, DateTimeOffset ValidUntil);
+
 public interface IMembershipAdminClient
 {
+    // «Подарунки · не активовані» of the «Абонементи» cell, the one that ends soonest first.
+    Task<IReadOnlyList<TenantGiftView>> GetUnactivatedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken);
+
     Task<PagedResult<MembershipDto>> GetClientMembershipsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken);
     Task<MembershipEditDto?> GetMembershipForEditAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken);
     Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken cancellationToken, int? pauseDaysAllowed = null, int? firstVisitStartWithinDays = null, Guid? sourcePlanId = null);
@@ -169,6 +175,28 @@ public sealed class MembershipAdminClient : IMembershipAdminClient
                 m.Id, m.ClientId, namesById.GetValueOrDefault(m.ClientId),
                 m.PlanName, m.Status, m.RemainingVisits, m.ValidFrom, m.ValidUntil,
                 actorIdsById.GetValueOrDefault(m.ClientId), m.IsUnlimited, m.HasLapsed == true, m.IsExpiring == true, m.ConsumedVisits ?? 0, m.PauseDaysAllowed, m.PauseDaysUsed))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<TenantGiftView>> GetUnactivatedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        var gifts = await scope.ServiceProvider
+            .GetRequiredService<GetUnactivatedGiftsQueryHandler>()
+            .HandleAsync(new GetUnactivatedGiftsQuery(tenantId), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (gifts.Count == 0) return [];
+
+        var buyers = await scope.ServiceProvider
+            .GetRequiredService<GetClientsByIdsQueryHandler>()
+            .HandleAsync(new GetClientsByIdsQuery(tenantId, [.. gifts.Select(g => g.BuyerClientId).Distinct()]), cancellationToken)
+            .ConfigureAwait(false);
+        var namesById = buyers.ToDictionary(b => b.Id, b => $"{b.FirstName} {b.LastName}".Trim());
+
+        return gifts
+            .Select(g => new TenantGiftView(g.GiftId, g.RecipientName, namesById.GetValueOrDefault(g.BuyerClientId), g.PlanName, g.VisitCount, g.IsUnlimited, g.ValidUntil))
             .ToList();
     }
 
