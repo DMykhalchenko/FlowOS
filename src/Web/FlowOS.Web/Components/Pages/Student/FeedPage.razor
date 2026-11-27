@@ -1758,7 +1758,8 @@
                         i.BookingId!.Value, i.PayByUtc, now, i.StartUtc, FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemStatus.Open, null, ForSpace: false, TenantId: null),
                     i.Title, i.Id, $"{ClassMoneyText.Sum(i.PaymentDueKopecks!.Value, culture)} ₴"))
                 .ToList();
-            return own.Count == 0 ? _actionRows : [.. _actionRows, .. own];
+            // #11449 (F4) — merged by the query's own keys (deadline, class start), not appended after every stored row.
+            return FlowOS.Web.Notifications.ActionItems.ActionRowOrder.Merge(_actionRows, own);
         }
     }
     private bool _actionsLoaded;
@@ -3372,14 +3373,14 @@
                     // have no time to be placed at. So: whoever has a class coming soonest first, then the
                     // unscheduled, never omitted. Relevance, not the clock (page-canon §6c A).
                     : _active.Role is FeedRole.Practitioners
-                        ? [.. items.OrderByDescending(i => i is PractitionerFeedItemDto { HasUpcoming: true }).ThenBy(i => i.FeedTime)]
+                        ? [.. items.OrderByDescending(i => i is PractitionerFeedItemDto { HasUpcoming: true }).ThenBy(i => PersonClock(i)).ThenBy(i => PersonName(i), StringComparer.CurrentCultureIgnoreCase).ThenBy(i => i.Id)]
                     // Обране (#2820, person-first): the PEOPLE you follow first — a relationship, whoever
                     // teaches soonest leading, the unscheduled never omitted — then the CLASSES of the
                     // studios you follow. People before slots; within people, an upcoming class first.
                     : _active.Role == FeedRole.Favorites
                         ? [.. items.OrderByDescending(i => i is PractitionerFeedItemDto)
                                    .ThenByDescending(i => i is PractitionerFeedItemDto { HasUpcoming: true })
-                                   .ThenBy(i => i.FeedTime)]
+                                   .ThenBy(i => PersonClock(i)).ThenBy(i => PersonName(i), StringComparer.CurrentCultureIgnoreCase).ThenBy(i => i.Id)]
                         : [.. items.OrderBy(i => i.FeedTime)];
             // #8239 (board ActualPractitioners) — a person's card carries their nearest class as one line, read in the studio's frame; set once here, so every
             // cell that draws people (the teachers, the followed people of «Обране») says it the same way.
@@ -3843,6 +3844,12 @@
         var when = StudioTime.ToDisplay(start).ToString("ddd HH:mm", System.Globalization.CultureInfo.CurrentUICulture);
         return Localizer["Feed.Favorites.Next", when, title].Value;
     }
+
+    // #11449 (F5) — a person with no class coming has no clock: their FeedTime is the day their profile was made, which is not an order anyone reads. They stand after
+    // everyone who teaches soon, by the name the card shows (the id last); a class of «Обране» keeps its own time, ties by id.
+    private static DateTimeOffset PersonClock(IEventFeedItem i) => i is PractitionerFeedItemDto { HasUpcoming: false } ? DateTimeOffset.MaxValue : i.FeedTime;
+
+    private static string PersonName(IEventFeedItem i) => i is PractitionerFeedItemDto person ? person.DisplayName : string.Empty;
 
     private PractitionerFeedItemDto NextClassLineOf(PractitionerFeedItemDto item) =>
         item.HasUpcoming

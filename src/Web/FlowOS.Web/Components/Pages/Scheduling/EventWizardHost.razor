@@ -15,6 +15,7 @@
 @inject ILogger<EventWizardHost> Logger
 @inject IStringLocalizer<SharedResource> Shared
 @inject StudioTime StudioClock
+@inject FlowOS.Web.Leasing.IHallBusyClient HallBusy
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
 
 @* #7317 (DEC-204, D13-W1…W5) — the host of the five-step event wizard, behind `Release.Scheduling.EventWizard` (default-off; CreateSlotPage mounts it only
@@ -51,7 +52,7 @@
     }
     else if (_step == 2)
     {
-        <EventWizardWhenStep Model="_model" Today="Today" Errors="_whenErrors" OnChanged="WhenChanged" />
+        <EventWizardWhenStep Model="_model" Today="Today" Errors="_whenErrors" OnChanged="WhenChanged" Busy="_busy" EveningFromMinutes="_eveningFromMinutes" />
     }
     else if (_step == 3)
     {
@@ -182,6 +183,9 @@
     // #7373 — the studio whose weekly online limit a class counts against (a personal class counts against its teacher, the actor of the circuit).
     [Parameter] public TenantId? OwnerTenant { get; set; }
 
+    // The class being edited: its own stretch of the hall is not busy for itself (null for a new class).
+    [Parameter] public Guid? EditedSlotId { get; set; }
+
     // D52-B1 (#10300) — the space's «cancel if too few bookings» rule a NEW class opens with. Read after the page's first render, so it is
     // applied when it arrives — once, only while the switch is still off, never on a class being edited, resumed or held.
     [Parameter] public MinBookingsRule? MinBookingsDefault { get; set; }
@@ -190,6 +194,11 @@
 
     private bool _isEdit;
     private int _step = 1;
+
+    private IReadOnlyList<TimeBusyDay>? _busy;
+    private int _eveningFromMinutes = FlowTimeEntry.DefaultEveningFromMinutes;
+    private readonly Dictionary<Guid, int?> _eveningFromByHall = [];
+    private readonly Dictionary<(Guid Hall, DateOnly Day), IReadOnlyList<FlowOS.Web.Leasing.HallBusySpan>> _busyByDay = [];
     private OnlineWeekQuota? _quota;
     private int _quotaRead;
     private bool _hallDefaulted;
@@ -294,6 +303,7 @@
 
         _step = Math.Max(1, _step - 1);
         await RefreshQuotaAsync();
+        await RefreshBusyAsync();
     }
 
     private async Task NextAsync()
@@ -310,6 +320,7 @@
         {
             _step = Math.Min(StepCount, _step + 1);
             await RefreshQuotaAsync();
+            await RefreshBusyAsync();
         }
     }
 
@@ -325,6 +336,7 @@
             _step = target;
 
         await RefreshQuotaAsync();
+        await RefreshBusyAsync();
     }
 
     // A step is left forward only when the model has nothing to refuse (D45: per step); what it refuses is shown under the field, and the key stays where it is.
@@ -364,11 +376,69 @@
         _whatErrors = errors;
     }
 
-    private void WhenChanged()
+    private async Task WhenChanged()
     {
         if (_whenErrors.Count > 0)
             _whenErrors = _model.ValidateWhen(StudioNow);
+
+        await RefreshBusyAsync();
     }
+
+    // ── What is taken in the hall on the chosen day or days (D47-P3, #10828 layer 3d-3) ──
+
+    // Asked on step 2 only, and only for what the time is for: a class in a hall of this studio. A class that is being edited is left out of its own hall's busy stretches. A day the hall has
+    // already answered for is not asked again, and more days than the read takes are not asked at all (the save still refuses a busy hall). The marks are advice: a failed read draws none.
+    private async Task RefreshBusyAsync()
+    {
+        var days = _model.Days;
+        if (_step != 2 || OwnerTenant is not { } tenant || _model.IsSelf || _model.IsOnline || _model.HallId is not { } hall || days.Count is 0 or > GetHallOccupancyHandler.MaxDays)
+        {
+            _busy = null;
+            return;
+        }
+
+        try
+        {
+            foreach (var day in days.Where(d => !_busyByDay.ContainsKey((hall, d))))
+                _busyByDay[(hall, day)] = await HallBusy.ForDayAsync(tenant, hall, day, EditedSlotId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The busy stretches of a hall could not be read for the time picker");
+            _busy = null;
+            return;
+        }
+
+        // D52-X42: one entry per chosen day, each with its own stretches and reasons, so the field can say on WHICH days a time is taken. A single day needs no label.
+        _busy = [.. days.Select(day => new TimeBusyDay(
+            days.Count == 1 ? null : day.ToString("ddd d.MM", System.Globalization.CultureInfo.CurrentUICulture),
+            [.. _busyByDay[(hall, day)].Select(s => new TimeBusySpan(MinutesOf(s.StartLocal, day), MinutesOf(s.EndLocal, day), s.Title))]))];
+
+        await RefreshEveningFromAsync(tenant, hall);
+    }
+
+    // D52-X42: «Вечір» begins at the host's «Вечір з» (D18-EV), read once per hall; a studio without terms, or a failed read, leaves the picker's 17:00.
+    private async Task RefreshEveningFromAsync(TenantId tenant, Guid hall)
+    {
+        if (!_eveningFromByHall.TryGetValue(hall, out var from))
+        {
+            try
+            {
+                from = await HallBusy.EveningFromMinutesAsync(tenant, hall, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "The host's evening start could not be read for the time picker");
+                return;
+            }
+
+            _eveningFromByHall[hall] = from;
+        }
+
+        _eveningFromMinutes = from ?? FlowTimeEntry.DefaultEveningFromMinutes;
+    }
+
+    private static int MinutesOf(DateTime local, DateOnly day) => (int)Math.Clamp((local - day.ToDateTime(TimeOnly.MinValue)).TotalMinutes, 0, 24 * 60);
 
     private async Task WhereChanged()
     {

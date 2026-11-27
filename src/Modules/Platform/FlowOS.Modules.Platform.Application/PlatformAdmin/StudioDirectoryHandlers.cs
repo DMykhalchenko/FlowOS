@@ -93,7 +93,7 @@ public sealed record GetStudioForOperatorQuery(OperatorContext Operator, Guid St
 
 /// <summary>The subscription's state as the studio detail shows it — a summary, not the invoice detail (#5983).</summary>
 public sealed record StudioSubscriptionSummary(
-    SubscriptionPlan Plan, SubscriptionStatus Status, DateTimeOffset StartedAtUtc, bool CancelRequested);
+    SubscriptionPlan Plan, SubscriptionStatus Status, DateTimeOffset StartedAtUtc, bool CancelRequested, bool GraceOffered = false);
 
 public sealed record StudioDetail(
     StudioCore Studio,
@@ -147,6 +147,9 @@ public sealed class GetStudioForOperatorHandler
             owners,
             subscription is null
                 ? null
-                : new StudioSubscriptionSummary(subscription.Plan, subscription.Status, subscription.StartedAt, subscription.CancelRequested));
+                : new StudioSubscriptionSummary(
+                    subscription.Plan, subscription.Status, subscription.StartedAt, subscription.CancelRequested,
+                    GraceOffered: subscription.Status is SubscriptionStatus.PastDue or SubscriptionStatus.Suspended
+                        && !subscription.SuspendedByOperator && !subscription.GraceGrantedInCase));
     }
 }

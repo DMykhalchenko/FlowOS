@@ -298,6 +298,11 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminStudioRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminStudioRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.ListStudiosForOperatorHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioForOperatorHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.GetStudioOwnerNameForOperatorHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.WriteToStudioOwnersHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.ReplyToSupportThreadHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.OperatorCloseSupportThreadHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.OperatorLinkSupportTaskHandler>();
 
         // #5988 — SMS issuance count for the operator operability view.
         services.AddScoped<FlowOS.Modules.Platform.Application.PlatformAdmin.IPlatformAdminSmsRepository, FlowOS.Modules.Platform.Infrastructure.PlatformAdmin.PlatformAdminSmsRepository>();
@@ -346,6 +351,8 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.ResolveFeedbackSubmissionHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.ReplyToFeedbackSubmissionHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.HandOverFeedbackSubmissionHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.AttachFeedbackSupportThreadHandler>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Feedback.GetFeedbackForSupportThreadHandler>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Releases.IReleasePublicationRepository,
             FlowOS.Modules.Platform.Infrastructure.Releases.ReleasePublicationRepository>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Releases.PublishReleaseWindowsHandler>();

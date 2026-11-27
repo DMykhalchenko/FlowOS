@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Catalogue;
@@ -84,6 +85,41 @@ public sealed class TeacherDisciplinesBoardTests : FlowOSTestContext
         Assert.Equal(9, cut.FindAll(".tdb-fold").Count);
         Assert.Equal("true", cut.FindAll(".tdb-fold")[0].GetAttribute("aria-expanded"));
         Assert.Equal("false", cut.FindAll(".tdb-fold")[1].GetAttribute("aria-expanded"));
+    }
+
+    // #11449 L2: «Мої» reads in the order of the names the chips show, not of the catalogue keys (Vinyasa → «Віньяса» comes before Hatha → «Хатха», though its key is after).
+    [Fact]
+    public void Mine_ReadsInTheOrderOfTheLocalizedNames_NotTheCatalogueKeys()
+    {
+        _profile = Profile([new DisciplineDto("Hatha", "Earth", "Earth"), new DisciplineDto("Vinyasa", "Wood", "Wood"), new DisciplineDto("Ashtanga", "Fire", "Fire")]);
+
+        Assert.Equal(["Аштанга", "Віньяса", "Хатха"], MineChipNames());
+    }
+
+    [Fact]
+    public void Mine_KeepsTheMainOneFirst_ThenTheLocalizedNames()
+    {
+        _profile = Profile([new DisciplineDto("Ashtanga", "Fire", "Fire"), new DisciplineDto("Hatha", "Earth", "Earth"), new DisciplineDto("Vinyasa", "Wood", "Wood", IsMain: true)]);
+
+        Assert.Equal(["Віньяса", "Аштанга", "Хатха"], MineChipNames());
+    }
+
+    private string[] MineChipNames()
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        var previousUi = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("uk");
+            CultureInfo.CurrentUICulture = new CultureInfo("uk");
+            var cut = RenderBoard();
+            return [.. cut.Find(".tdb-block .tdb-chips").QuerySelectorAll(".tdb-chip").Select(c => new string(c.TextContent.Trim().TakeWhile(char.IsLetter).ToArray()))];
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+            CultureInfo.CurrentUICulture = previousUi;
+        }
     }
 
     // Board TeachDiscSettings (D52-N16, #10120): a page of the settings tree has a title and no foot of its own — every choice saves at once and the page says so.

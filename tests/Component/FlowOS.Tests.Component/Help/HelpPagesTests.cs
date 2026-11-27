@@ -3,6 +3,7 @@ using Bunit;
 using FlowOS.Web.Components.Pages.Help;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Help;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -192,6 +193,48 @@ public sealed class HelpPagesTests : FlowOSTestContext
 
         Assert.Empty(cut.FindAll("button.hv-vote-key"));
         Assert.Equal("Дякуємо за відповідь.", cut.Find(".hv-thanks").TextContent.Trim());
+    }
+
+    // Board HelpArticleNotHelped (D52-X28): after «Ні» the plate «Не знайшли відповіді? · Написати ›» — a visitor without sign-in gets the public form and no promise of a conversation,
+    // a signed-in reader the form that answers into «Підтримка FlowOS»; «Так» draws none.
+    [Fact]
+    public void Article_AfterNo_AVisitorWithoutSignIn_IsOfferedThePublicForm_AndNoConversationIsPromised()
+    {
+        var cut = Render<HelpArticlePage>(p => p.Add(x => x.Slug, "create-series"));
+
+        cut.FindAll("button.hv-vote-key")[1].Click();
+
+        var ask = cut.Find(".hv-ask");
+        Assert.Equal("Не знайшли відповіді? Напишіть нам.", cut.Find(".hv-ask-text").TextContent.Trim());
+        Assert.Equal("/feedback", cut.Find(".hv-ask-key").GetAttribute("href"));
+        Assert.DoesNotContain("Підтримка FlowOS", ask.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Article_AfterNo_ASignedInReader_IsOfferedTheFormThatAnswersIntoTheConversation_WithTheArticleAsTheScreen()
+    {
+        var user = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity([new System.Security.Claims.Claim("platform_actor_id", Guid.NewGuid().ToString())], "test"));
+        var cut = Render<CascadingValue<Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>>>(p => p
+            .Add(x => x.Value, Task.FromResult(new Microsoft.AspNetCore.Components.Authorization.AuthenticationState(user)))
+            .AddChildContent<HelpArticlePage>(c => c.Add(x => x.Slug, "create-series")));
+
+        cut.FindAll("button.hv-vote-key")[1].Click();
+
+        Assert.Contains("відповімо в розмові «Підтримка FlowOS»", cut.Find(".hv-ask-text").TextContent, StringComparison.Ordinal);
+        var href = cut.Find(".hv-ask-key").GetAttribute("href")!;
+        Assert.StartsWith("/me/feedback?screen=", href, StringComparison.Ordinal);
+        Assert.Contains(Uri.EscapeDataString("Довідка: "), href, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Article_AfterYes_NoAskPlateIsDrawn()
+    {
+        var cut = Render<HelpArticlePage>(p => p.Add(x => x.Slug, "create-series"));
+
+        cut.FindAll("button.hv-vote-key")[0].Click();
+
+        Assert.NotEmpty(cut.FindAll(".hv-thanks"));
+        Assert.Empty(cut.FindAll(".hv-ask"));
     }
 
     [Fact]

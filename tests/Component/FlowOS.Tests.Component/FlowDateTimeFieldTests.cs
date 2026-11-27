@@ -147,10 +147,9 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ftf select"));
     }
 
-    // #3943 — FlowTimeField's hour/minute halves carry aria-labels from HourLabel/MinuteLabel; FlowDateTimeField
-    // passes its own localized hours/minutes labels down so a screen-reader user never meets an unlabeled pair.
+    // #3943 — FlowTimeField's sheet is a labelled dialog and its three parts of the day and its chips are named buttons; a screen-reader user never meets an unlabeled control.
     [Fact]
-    public void TimeOnlyMode_SelectsCarryAccessibleHourAndMinuteLabels()
+    public void TimeOnlyMode_TheSheetIsNamed_AndItsPartsOfTheDayAreButtons()
     {
         var cut = Render<FlowDateTimeField>(p => p
             .Add(c => c.TimeOnlyMode, true)
@@ -159,10 +158,12 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
             .Add(c => c.ValueExpression, () => _value));
 
         cut.Find(".ftf-trigger").Click();
-        var halves = cut.FindAll(".ftf-half");
-        Assert.False(string.IsNullOrWhiteSpace(halves[0].GetAttribute("aria-label")));
-        Assert.False(string.IsNullOrWhiteSpace(halves[1].GetAttribute("aria-label")));
-        Assert.NotEqual(halves[0].GetAttribute("aria-label"), halves[1].GetAttribute("aria-label"));
+
+        var periods = cut.FindAll(".ftf-period");
+        Assert.Equal(3, periods.Count);
+        Assert.All(periods, b => Assert.False(string.IsNullOrWhiteSpace(b.TextContent)));
+        Assert.Equal(3, periods.Select(b => b.TextContent).Distinct().Count());
+        Assert.All(cut.FindAll(".ftf-chip"), b => Assert.False(string.IsNullOrWhiteSpace(b.TextContent)));
     }
 
     // #3943 — the shared .dtf-invalid rule targets .dtf-trigger, which
@@ -242,14 +243,15 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
 
         cut.Find(".dtf-trigger").Click();
         cut.Find(".dtf-pop .ftf-trigger").Click();
-        cut.FindAll(".ftf-cell").First(c => c.TextContent == "09").Click();
-        cut.FindAll(".ftf-cell").First(c => c.TextContent == "15").Click();
+        cut.FindAll(".ftf-period")[0].Click();
+        cut.FindAll(".ftf-chip").First(c => c.TextContent == "09:15").Click();
+        cut.Find(".ftf-done").Click();
 
         Assert.Equal("2026-07-10T09:15", captured);
     }
 
     [Fact]
-    public void TimeOnlyMode_PickingFromTheFlowTimeFieldGrids_KeepsTheDate_ChangesOnlyTheTime()
+    public void TimeOnlyMode_PickingFromTheFlowTimeFieldChips_KeepsTheDate_ChangesOnlyTheTime()
     {
         string? captured = null;
         var cut = Render<FlowDateTimeField>(p => p
@@ -259,8 +261,9 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
             .Add(c => c.ValueExpression, () => _value));
 
         cut.Find(".ftf-trigger").Click();
-        cut.FindAll(".ftf-cell").First(c => c.TextContent == "09").Click();
-        cut.FindAll(".ftf-cell").First(c => c.TextContent == "15").Click();
+        cut.FindAll(".ftf-period")[0].Click();
+        cut.FindAll(".ftf-chip").First(c => c.TextContent == "09:15").Click();
+        cut.Find(".ftf-done").Click();
 
         Assert.Equal("2026-07-10T09:15", captured);
     }

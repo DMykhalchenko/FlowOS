@@ -254,7 +254,7 @@ else
     [Parameter] public IntegrationsPart Part { get; set; } = IntegrationsPart.Calendar;
 
     private IEnumerable<TenantIntegrationAdminItem> OtherItems =>
-        (_items ?? []).Where(i => !IsGoogleCalendar(i) && !IsGoogleBusiness(i)).OrderBy(i => i.Provider, StringComparer.Ordinal).ThenBy(i => i.Capability, StringComparer.Ordinal);
+        (_items ?? []).Where(i => !IsGoogleCalendar(i) && !IsGoogleBusiness(i)).OrderBy(i => CapabilityLabel(i.Capability), StringComparer.CurrentCultureIgnoreCase).ThenBy(i => i.Provider, StringComparer.Ordinal).ThenBy(i => i.Capability, StringComparer.Ordinal); // #11449 L3: by the label the row reads
 
     // A row opens its sheet only when the sheet has something to do (the board shows «›» on every row, but a chevron that leads to nothing is a promise the row cannot keep).
     private bool IsActionable(TenantIntegrationAdminItem item) => item.CanRevoke || (item.CanConnect && ConnectUrl(item) is not null);

@@ -306,6 +306,122 @@ public sealed class InboxConversationTests : FlowOSTestContext
         Assert.Null(_client.LastSpaceStart);
     }
 
+    // DEC-425 (D52-X28; boards ChatSupport / ChatSupportSpace): the thread with the platform — the platform's name and mark in the head, when it answers (a person's thread) or who of the
+    // space sees it (a space's), and the operator's line opening with their first name only.
+    private static ConversationRow SupportHeader(Guid? forSpace = null, string? spaceName = null) =>
+        new(Conversation, ConversationCounterpartKind.Platform, Guid.NewGuid(), null, ConversationRelation.None, forSpace, spaceName, new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero), 0, false, null);
+
+    private static ConversationMessage FromPlatform(string text, string? operatorFirstName = "Данило") =>
+        new(Guid.NewGuid(), Guid.Parse("f10a05ff-0000-4000-8000-000000000001"), operatorFirstName, false, false, null, null, text, false, new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero), null);
+
+    [Fact]
+    public void APersonsSupportThread_HasThePlatformsNameAndMark_AndSaysWhenItAnswers()
+    {
+        Thread(SupportHeader(), FromPlatform("Дякуємо, бачимо платіж"));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("FlowOS Support", cut.Find(".ic-name").TextContent);
+            Assert.Equal("we reply on working days, 10:00–19:00", cut.Find(".ic-relation").TextContent);
+            Assert.Equal("f", cut.Find(".ic-avatar").TextContent.Trim());
+            Assert.Contains("ic-avatar--platform", cut.Find(".ic-avatar").ClassName, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void ASpacesSupportThread_SaysWhoOfTheSpaceSeesIt()
+    {
+        Thread(SupportHeader(Studio, "Простір Дихання"), FromPlatform("Оплата пройшла"));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання · seen by the owner and administrators", cut.Find(".ic-relation").TextContent));
+    }
+
+    [Fact]
+    public void TheOperatorsLine_OpensWithTheirFirstName_AndAMessageOfTheirOwnDoesNot()
+    {
+        Thread(SupportHeader(), FromPlatform("Дякуємо, бачимо платіж"), Msg("А якщо не зʼявиться?", mine: true));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() =>
+        {
+            var bubbles = cut.FindAll(".ic-bubble").Select(b => b.TextContent.Trim()).ToList();
+            Assert.Equal("Данило · Дякуємо, бачимо платіж", bubbles[0]);
+            Assert.Equal("А якщо не зʼявиться?", bubbles[1]);
+        });
+    }
+
+    [Fact]
+    public void AnOperatorWithNoFirstName_LeavesTheLineWithoutAPrefix()
+    {
+        Thread(SupportHeader(), FromPlatform("Дякуємо", operatorFirstName: null));
+
+        var cut = RenderPane();
+
+        cut.WaitForAssertion(() => Assert.Equal("Дякуємо", cut.Find(".ic-bubble").TextContent.Trim()));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderNewSupport(Guid? asSpace = null) =>
+        RenderPane(b => { b.Add(x => x.NewSupport, true); b.Add(x => x.NewAs, asSpace); }, Guid.Empty);
+
+    [Fact]
+    public void ANewSupportThread_OpensEmpty_WithThePlatformInTheHead_AndSaysWhatTheFirstMessageDoes()
+    {
+        _client.SupportPrepared = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, null, null));
+
+        var cut = RenderNewSupport();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("FlowOS Support", cut.Find(".ic-name").TextContent);
+            Assert.Equal("Write what happened — FlowOS Support will answer here.", cut.Find("[data-testid=chat-empty] .ic-empty-text").TextContent);
+            Assert.Empty(cut.FindAll(".ic-msg"));
+        });
+        Assert.Null(_client.LastSupportPreparedFor);
+    }
+
+    [Fact]
+    public void ANewSpacesSupportThread_IsPreparedForThatSpace_AndTheHeadNamesIt()
+    {
+        _client.SupportPrepared = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, null, "Простір Дихання"));
+
+        var cut = RenderNewSupport(Studio);
+
+        cut.WaitForAssertion(() => Assert.Equal("Простір Дихання · seen by the owner and administrators", cut.Find(".ic-relation").TextContent));
+        Assert.Equal(Studio, _client.LastSupportPreparedFor);
+    }
+
+    [Fact]
+    public void TheFirstMessage_GoesToSupport_AsThePerson_AndTheAddressBecomesTheThreads()
+    {
+        _client.SupportPrepared = ConversationsResult<NewConversationView>.Success(new NewConversationView(null, null, null));
+        var thread = Guid.NewGuid();
+        _client.StartResult = ConversationsResult<Guid>.Success(thread);
+        var cut = RenderNewSupport();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("textarea.ic-field")));
+
+        cut.Find("textarea.ic-field").Input("Оплатила, а запису немає");
+        cut.Find("form.ic-input").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal((null, "Оплатила, а запису немає"), _client.LastSupportSend));
+        Assert.EndsWith($"/me/messages/c/{thread}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASupportThreadThatAlreadyExists_IsOpenedInsteadOfASecondOne()
+    {
+        var existing = Guid.NewGuid();
+        _client.SupportPrepared = ConversationsResult<NewConversationView>.Success(new NewConversationView(existing, null, null));
+
+        RenderNewSupport();
+
+        Assert.EndsWith($"/me/messages/c/{existing}", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+    }
+
     // Board ChatNewEmpty (owner 03.11): an empty thread says what the first message does and who will see it — by the FIRST name of a person, the name of a space.
     [Fact]
     public void AnEmptyNewChat_SaysWhoWillSeeTheFirstMessage_ByTheFirstName()
@@ -967,6 +1083,24 @@ public sealed class InboxConversationTests : FlowOSTestContext
         {
             LastPreparedSpace = counterpartSpaceId;
             return Task.FromResult(PrepareResult ?? ConversationsResult<NewConversationView>.NotFound());
+        }
+
+        public ConversationsResult<NewConversationView>? SupportPrepared { get; set; }
+
+        public Guid? LastSupportPreparedFor { get; private set; }
+
+        public Task<ConversationsResult<NewConversationView>> PrepareNewSupportAsync(Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken)
+        {
+            LastSupportPreparedFor = actingForSpaceId;
+            return Task.FromResult(SupportPrepared ?? ConversationsResult<NewConversationView>.NotFound());
+        }
+
+        public (Guid? ActingForSpaceId, string? Text)? LastSupportSend { get; private set; }
+
+        public Task<ConversationsResult<Guid>> SendToSupportAsync(Guid actorId, Guid? actingForSpaceId, string? text, CancellationToken cancellationToken)
+        {
+            LastSupportSend = (actingForSpaceId, text);
+            return Task.FromResult(StartResult ?? ConversationsResult<Guid>.NotFound());
         }
 
         public Task<ConversationsResult<Guid>> StartWithSpaceAsync(Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken)

@@ -3401,12 +3401,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="DateTimeField.Time" xml:space="preserve">
     <value>Time</value>
   </data>
-  <data name="DateTimeField.Hours" xml:space="preserve">
-    <value>Hours</value>
-  </data>
-  <data name="DateTimeField.Minutes" xml:space="preserve">
-    <value>Minutes</value>
-  </data>
   <data name="DateTimeField.Done" xml:space="preserve">
     <value>Done</value>
   </data>
@@ -6345,9 +6339,6 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.Leader" xml:space="preserve">
     <value>leader</value>
   </data>
-  <data name="EventOwner.YouLeader" xml:space="preserve">
-    <value>you</value>
-  </data>
   <data name="EventOwner.YourClass" xml:space="preserve">
     <value>Your class</value>
   </data>
@@ -8261,6 +8252,18 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Help.No" xml:space="preserve">
     <value>No</value>
+  </data>
+  <data name="Help.AskSupport" xml:space="preserve">
+    <value>Didn't find the answer? Write to us — we will answer in the «FlowOS Support» conversation.</value>
+  </data>
+  <data name="Help.AskSupportPublic" xml:space="preserve">
+    <value>Didn't find the answer? Write to us.</value>
+  </data>
+  <data name="Help.AskWrite" xml:space="preserve">
+    <value>Write ›</value>
+  </data>
+  <data name="Help.AskScreen" xml:space="preserve">
+    <value>Help: {0}</value>
   </data>
   <data name="Help.Thanks" xml:space="preserve">
     <value>Thank you for your answer.</value>

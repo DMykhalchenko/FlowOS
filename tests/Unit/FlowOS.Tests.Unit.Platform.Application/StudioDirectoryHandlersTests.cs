@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Audit;
+using FlowOS.Modules.Platform.Application.Identity;
 using FlowOS.Modules.Platform.Application.PlatformAdmin;
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Audit;
@@ -145,6 +146,82 @@ public sealed class StudioDirectoryHandlersTests
         Assert.Equal(TenantStatus.Deactivated, detail.Studio.Status);
         Assert.Null(detail.Subscription);
     }
+
+    private static async Task<(string? Name, IStudioOwnerNameReader Reader)> OwnerNameOf(Guid asked, string? stored)
+    {
+        var studios = Substitute.For<IPlatformAdminStudioRepository>();
+        var owner = new StudioOwner(Guid.Parse("11111111-1111-1111-1111-111111111111"), "o•••@example.com", null, AccountKeyShape.Email);
+        studios.ListOwnersAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(new StudioOwners([owner], 1)));
+        var reader = Substitute.For<IStudioOwnerNameReader>();
+        reader.ReadAsync(Arg.Any<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(stored));
+
+        var name = await new GetStudioOwnerNameForOperatorHandler(studios, reader)
+            .HandleAsync(new GetStudioOwnerNameForOperatorQuery(Operator, Guid.NewGuid(), asked), CancellationToken.None);
+        return (name, reader);
+    }
+
+    [Fact]
+    public async Task OwnerName_OfAnOwnerOfTheStudio_IsTheNameTheReaderHolds_Trimmed()
+    {
+        var (name, _) = await OwnerNameOf(Guid.Parse("11111111-1111-1111-1111-111111111111"), "  Остап Гнатів ");
+
+        Assert.Equal("Остап Гнатів", name);
+    }
+
+    [Fact]
+    public async Task OwnerName_OfAnAccountThatIsNotAnOwnerOfTheStudio_IsNull_AndNeverReadsThatPerson()
+    {
+        var (name, reader) = await OwnerNameOf(Guid.NewGuid(), "Хтось Інший");
+
+        Assert.Null(name);
+        await reader.DidNotReceiveWithAnyArgs().ReadAsync(default, default);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public async Task OwnerName_OfAnOwnerWithNoProfileName_IsNull(string? stored)
+    {
+        var (name, _) = await OwnerNameOf(Guid.Parse("11111111-1111-1111-1111-111111111111"), stored);
+
+        Assert.Null(name);
+    }
+
+    private static async Task<bool?> GraceOfferedFor(Action<Subscription> shape)
+    {
+        var studio = new StudioCore(Guid.NewGuid(), "Потік", "potik", TenantStatus.Active);
+        var row = Subscription.StartTrial(
+            SubscriptionSubject.Studio(new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(studio.Id)), SubscriptionPlan.Pro, BillingPeriod.Month, Now.AddDays(-40), TimeSpan.FromDays(14));
+        row.Activate(Now.AddDays(-30), Now);
+        shape(row);
+        var repository = NoSubscription();
+        repository.FindBySubjectAsync(Arg.Any<SubscriptionSubject>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<Subscription?>(row));
+        var (trail, _) = Trail([]);
+
+        var detail = await new GetStudioForOperatorHandler(new FakeStudios([]) { Studio = studio }, repository, trail)
+            .HandleAsync(new GetStudioForOperatorQuery(Operator, studio.Id), CancellationToken.None);
+        return detail!.Subscription?.GraceOffered;
+    }
+
+    [Fact]
+    public async Task Get_APastDueSubscription_OffersTheGrace()
+        => Assert.True(await GraceOfferedFor(row => row.MarkPastDue(Now)));
+
+    [Fact]
+    public async Task Get_AnActiveSubscription_OffersNoGrace()
+        => Assert.False(await GraceOfferedFor(_ => { }));
+
+    [Fact]
+    public async Task Get_AfterTheGraceWasGiven_OffersNoSecondOne()
+        => Assert.False(await GraceOfferedFor(row =>
+        {
+            row.MarkPastDue(Now);
+            row.GrantGrace(3, Now);
+        }));
+
+    [Fact]
+    public async Task Get_ASubscriptionTheOperatorSuspended_OffersNoGrace()
+        => Assert.False(await GraceOfferedFor(row => row.SuspendByOperator(Now)));
 
     // #7555 (D34-S1) — the chips: a studio grants Pro by the aggregate's own rule, and the directory only narrows by ids.
     private static readonly DateTimeOffset Now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);

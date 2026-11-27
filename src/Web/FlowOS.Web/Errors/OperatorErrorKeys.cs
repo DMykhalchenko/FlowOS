@@ -73,6 +73,23 @@ internal static class OperatorErrorKeys
         ["feedback.hand_over_no_recipient"] = "FeedbackQueue.ErrHandOverNoRecipient",
     };
 
+    // AdminResource — the acts of the «Звернення» queue (D52-X41): a code this screen can provoke, one row each.
+    internal static readonly IReadOnlyDictionary<string, string> SupportInbox = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["tenant.reason_required"] = "SupportInbox.ErrReasonRequired",
+        ["conversations.message_empty"] = "SupportInbox.ErrMessageEmpty",
+        ["conversations.message_too_long"] = "SupportInbox.ErrMessageTooLong",
+        ["conversations.not_a_participant"] = "SupportInbox.ErrNotFound",
+        ["conversations.participant_deleted"] = "SupportInbox.ErrParticipantDeleted",
+        ["conversations.invalid_task_number"] = "SupportInbox.ErrTaskNumber",
+        ["operator.audit_failed"] = "SupportInbox.ErrAuditFailed",
+        ["platform.audit_reason_required"] = "SupportInbox.ErrReasonRequired",
+        ["feedback.not_found"] = "SupportInbox.ErrNotFound",
+        ["feedback.hand_over_not_allowed"] = "SupportInbox.ErrHandOverNotAllowed",
+        ["feedback.already_handed_over"] = "SupportInbox.ErrAlreadyHandedOver",
+        ["feedback.hand_over_no_recipient"] = "SupportInbox.ErrHandOverNoRecipient",
+    };
+
     // SharedResource
     internal static readonly IReadOnlyDictionary<string, string> PaymentsSettings = new Dictionary<string, string>(StringComparer.Ordinal)
     {

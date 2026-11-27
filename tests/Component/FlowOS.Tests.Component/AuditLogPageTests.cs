@@ -296,6 +296,33 @@ public sealed class AuditLogPageTests : FlowOSTestContext
         Assert.Equal(StudioClock.EndOfDayExclusive(new DateTime(2026, 9, 5)), filter.ToUtc);
     }
 
+    // #11449 L4: the action picker lists the phrases the operator reads in alphabetical order, not the order the constants happen to be declared in.
+    [Fact]
+    public void TheActionPicker_ListsThePhrasesInAlphabeticalOrder_NotInDeclarationOrder()
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        var previousUi = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("uk");
+            CultureInfo.CurrentUICulture = new CultureInfo("uk");
+            _client.Page = Page([Entry()]);
+            var cut = RenderPage();
+
+            cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("form.au-filters .op-field")));
+            cut.FindAll("form.au-filters .op-field")[0].QuerySelector(".op-sheet-trigger")!.Click();
+            var phrases = cut.FindAll(".op-pop-opt, .op-sheet-opt").Select(o => o.TextContent.Trim()).ToList();
+
+            Assert.True(phrases.Count > AuditActionCatalog.Keys.Count / 2, string.Join(" | ", phrases));
+            Assert.Equal(phrases.OrderBy(p => p, StringComparer.Create(new CultureInfo("uk"), ignoreCase: true)).ToList(), phrases);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+            CultureInfo.CurrentUICulture = previousUi;
+        }
+    }
+
     // The filters are pickers now (D47-L1 / D47-P1): a picker opens from its trigger and lists its options,
     // a date field opens a calendar whose view starts on the month the field already holds.
     private static void PickOption(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, int fieldIndex, string label)

@@ -44,6 +44,26 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
         Assert.EndsWith("· 350 ₴", line);
     }
 
+    // #11449 (F4) — «Потребує дії» is ordered by the deadline, the student's own unpaid booking included: a payment due tomorrow stands above a stored reminder due next week,
+    // not after it (spec NeedsActionBlock: «no special case for any type»).
+    [Fact]
+    public void AnOwnUnpaidBooking_DueSooner_StandsAboveAStoredRowDueLater()
+    {
+        var booking = Item(BookingPaymentMark.AwaitingPayment, dueKopecks: 35_000, payBy: null);
+        booking = booking with { PayBy = booking.StartUtc.AddHours(-2) };
+        var later = new ActionItemRow(
+            new FlowOS.Modules.Notifications.Application.Queries.ActionItemDto(
+                Guid.NewGuid(), FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemType.PaymentAwaiting, FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemSubjectKind.Booking,
+                Guid.NewGuid(), booking.StartUtc.AddDays(9), booking.StartUtc, booking.StartUtc.AddDays(10),
+                FlowOS.Modules.Notifications.Domain.ActionItems.ActionItemStatus.Open, null, ForSpace: false, TenantId: null),
+            "Later reminder", Guid.NewGuid());
+
+        var cut = RenderStudentFeed(booking, classRowOn: true, storedRows: [later]);
+
+        cut.WaitForAssertion(() => Assert.Contains("Later reminder", cut.Markup));
+        Assert.True(cut.Markup.IndexOf("Mat Pilates", StringComparison.Ordinal) < cut.Markup.IndexOf("Later reminder", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void WithNoDeadline_ItSaysOnlyTheSum()
     {
@@ -108,12 +128,13 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
         SlotId: Guid.NewGuid(), Title: "Mat Pilates", StartUtc: DateTimeOffset.UtcNow.AddDays(1), EndUtc: DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
         StudioName: "Studio", InstructorDisplayName: "Катерина Лис", BookingId: Guid.NewGuid(), PaymentMark: mark, DueKopecks: dueKopecks, PayBy: payBy);
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderStudentFeed(FeedEventItemDto item, bool classRowOn)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderStudentFeed(
+        FeedEventItemDto item, bool classRowOn, IReadOnlyList<ActionItemRow>? storedRows = null)
     {
         Services.AddScoped<IActiveFeedStore>(_ => new OneItemStore(item));
         Services.AddSingleton<IFeedAssistProvider>(new NullAssist());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
-        Services.AddSingleton<IActionItemsClient>(new NoActionItems());
+        Services.AddSingleton<IActionItemsClient>(new NoActionItems(storedRows ?? []));
         if (classRowOn)
             Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.FeedClassRow));
 
@@ -127,11 +148,11 @@ public sealed class FeedPageStudentPayLineTests : FlowOSTestContext
         return cut;
     }
 
-    private sealed class NoActionItems : IActionItemsClient
+    private sealed class NoActionItems(IReadOnlyList<ActionItemRow> open) : IActionItemsClient
     {
         public Task<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>> GetClosedAsync(Guid actorId, int take, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Notifications.ActionItems.ActionItemRow>>([]);
-        public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ActionItemRow>>([]);
+        public Task<IReadOnlyList<ActionItemRow>> GetOpenAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult(open);
         public Task<bool> DismissAsync(Guid actorId, Guid itemId, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 

@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The shell — scrim, panel, geometry, swipe — is FlowSheet's (component-canon §4d, #6831); only the content is styled here.
+   «Написати власнику · простір» (board PlatformSpacesWrite): read-only «Кому» and «Від кого», the reason, the message. Plain text keys, no fill, no dock —
+   the same shape as the status sheet beside it. */
+
+.sw-title { font-family: var(--display); font-weight: 600; font-size: 17px; margin: 0 0 4px; }
+.sw-space { font-size: 14px; color: var(--sumi-2); margin: 0 0 6px; }
+
+.sw-lbl { display: block; font-size: 12px; color: var(--sumi-2); margin: 14px 0 0; }
+.sw-line { font-size: 15px; line-height: 1.45; color: var(--sumi); margin: 2px 0 0; }
+.sw-fld { display: flex; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line-1); }
+.sw-fld:focus-within { border-bottom-color: var(--take-dark); }
+.sw-fld.sw-bad { border-bottom-color: var(--rose); }
+.sw-in { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--sumi); font: 400 16px var(--sans); padding: 6px 0; min-height: 44px; }
+.sw-in:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.sw-area { min-height: 120px; line-height: 1.5; resize: vertical; }
+.sw-hint { font-size: 12px; color: var(--sumi-2); margin: 4px 0 0; }
+.sw-err { font-size: 12px; color: var(--rose-ink); margin: 4px 0 0; }
+
+.sw-keys { display: flex; gap: 18px; align-items: center; margin-top: 14px; }
+.sw-key {
+    font: 400 15px var(--sans); background: none; border: 0; padding: 0 4px; min-height: 44px;
+    cursor: pointer; color: var(--sumi-2);
+}
+.sw-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+@media (hover: hover) { .sw-key:hover:not(:disabled) { color: var(--sumi); } }
+.sw-key:active:not(:disabled) { color: var(--sumi); }
+.sw-primary { color: var(--ouchre-ink); }
+.sw-key:disabled { cursor: default; color: var(--sumi-3); }

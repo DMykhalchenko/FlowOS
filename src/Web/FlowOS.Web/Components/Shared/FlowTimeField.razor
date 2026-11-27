@@ -1,26 +1,24 @@
 @* SPDX-License-Identifier: Apache-2.0 *@
+@implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Shared
 
-@* FlowTimeField — a TIME-ONLY field: a line + chevron trigger showing HH:MM that opens a sheet with an
-   hour grid (00–23) and then a minute grid (docs/ui/components/FlowTimeField/spec.md, component-canon
-   §2 / §1 / §9, #6827; it replaced the pair of native <select>s from #3421).
+@* FlowTimeField — a TIME-ONLY field: a line + chevron trigger showing HH:MM (docs/ui/components/FlowTimeField/spec.md, component-canon §2 / §1 / §9; D47-P3, #10828 layer 3d-1,
+   boards TimePhone, DateTimeDesk, PickerRules).
 
-   Why our own grids and not <input type="time">: a native time input takes its 12h/24h form from the
-   BROWSER's UI locale, which the application cannot set for a user — verified live in #3301 against
-   lang="uk-UA", uk, en-GB and de, none of which changed it. So the same field showed 22:00 to one
-   person and 10:00 PM to another in a product that is 24-hour everywhere else. Here every cell's TEXT
-   is ours, which is what guarantees 24h.
+   What opens is the same chips in two shells, chosen ONCE when it opens (like OptionPicker, #7658):
+   · below 1024 px a sheet — «Скасувати · Час · Готово», the parts of the day (ранок · день · вечір) and the 15-minute chips, «Ввести інший час» for the rest. A chip is a DRAFT: «Готово»
+     applies it, «Скасувати», a swipe and the scrim leave the value as it was.
+   · from 1024 px a popover under the field (D52-D1: a window never opens a window, and the field sits in a right-hand panel there). The popover is a combobox: the person types digits
+     (1900 → 19:00) and the list narrows, or picks a row; typing wins.
 
-   The sheet is a FlowSheet exactly like OptionPicker's (component-canon §4d, #6831): no ×, it closes by
-   swipe-down, Esc and a scrim tap, and one CSS breakpoint — never a C#
-   form-factor branch — makes it a bottom sheet on a phone and a centred dialog from 640px. *@
+   Why our own chips and not <input type="time">: a native time input takes its 12h/24h form from the BROWSER's UI locale, which the application cannot set for a user — verified live in #3301
+   against lang="uk-UA", uk, en-GB and de, none of which changed it. So the same field showed 22:00 to one person and 10:00 PM to another in a product that is 24-hour everywhere else. Here
+   every chip's TEXT is ours, which is what guarantees 24h. *@
 
-@* The label lives INSIDE the wrapper, as the mockup has it. A Blazor component renders no element of
-   its own, so a label emitted as a sibling of the row becomes an independent child of whatever the
-   caller lays out with — in a flex container that puts the label BESIDE the field instead of above it,
-   which §2 does not allow. Caught by looking at the 390px screenshot, not by any test. *@
-<div class="ftf @(Disabled ? "ftf-dis" : "") @(HasValue ? "" : "ftf-empty") @Class">
+@* The label lives INSIDE the wrapper, as the mockup has it. A Blazor component renders no element of its own, so a label emitted as a sibling of the row becomes an independent child of
+   whatever the caller lays out with — in a flex container that puts the label BESIDE the field instead of above it, which §2 does not allow. *@
+<div class="ftf @(Disabled ? "ftf-dis" : "") @(HasValue ? "" : "ftf-empty") @Class" @ref="_anchorRef">
     @if (!string.IsNullOrWhiteSpace(Label))
     {
         <span class="ftf-lbl" id="@_labelId">@Label</span>
@@ -28,84 +26,146 @@
     <button type="button"
             id="@Name"
             class="ftf-trigger"
+            @ref="_triggerRef"
             disabled="@Disabled"
-            aria-haspopup="dialog"
+            aria-haspopup="@(_popoverOpen || _wideHint ? "listbox" : "dialog")"
+            aria-expanded="@(_sheetOpen || _popoverOpen ? "true" : "false")"
+            aria-controls="@(_popoverOpen ? _listId : null)"
             aria-labelledby="@(string.IsNullOrWhiteSpace(Label) ? null : $"{_labelId} {_valueId}")"
-            @onclick="OpenAsync">
+            @onclick="OpenAsync"
+            @onkeydown="OnTriggerKeyDown">
         <span class="ftf-value" id="@_valueId">@Display</span>
         <FlowIcon Name="chevron-down" Size="16" />
     </button>
 
-    @if (_open)
+    @if (_popoverOpen)
     {
-    <FlowSheet Centered="true" CssClass="ftf-sheet" HidesDock="true" Label="@(Label ?? EffectiveHourLabel)" OnClose="CloseAsync">
-        <div class="ftf-sheet-head">
-            <div class="ftf-sheet-time" role="group">
-                <button type="button" class="ftf-half @(_step == Step.Hour ? "ftf-half--on" : "")"
-                        aria-label="@EffectiveHourLabel" aria-pressed="@(_step == Step.Hour ? "true" : "false")"
-                        @onclick="() => GoToStep(Step.Hour)">@(_hour ?? Dash)</button>
-                <span class="ftf-sheet-colon" aria-hidden="true">:</span>
-                <button type="button" class="ftf-half @(_step == Step.Minute ? "ftf-half--on" : "")"
-                        aria-label="@EffectiveMinuteLabel" aria-pressed="@(_step == Step.Minute ? "true" : "false")"
-                        @onclick="() => GoToStep(Step.Minute)">@(_minute ?? Dash)</button>
-            </div>
-        </div>
-
-        @if (_step == Step.Hour)
-        {
-            <div class="ftf-hint">@EffectiveHourLabel</div>
-            <div class="ftf-grid" role="group" aria-label="@EffectiveHourLabel">
-                @for (var i = 0; i < Hours.Length; i++)
-                {
-                    var index = i;
-                    var hour = Hours[i];
-                    var isSel = hour == _hour;
-                    <button type="button" id="@CellId(Step.Hour, index)"
-                            class="ftf-cell @(isSel ? "ftf-cell--sel" : "")"
-                            aria-pressed="@(isSel ? "true" : "false")"
-                            tabindex="@(index == HourTabStop ? 0 : -1)"
-                            @onclick="() => PickHourAsync(hour)"
-                            @onkeydown="e => OnCellKey(e, Step.Hour, index, Hours.Length)">@hour</button>
-                }
-            </div>
-        }
-        else
-        {
-            var cells = MinuteCells;
-            <div class="ftf-hint">@EffectiveMinuteLabel</div>
-            <div class="ftf-grid" role="group" aria-label="@EffectiveMinuteLabel">
-                @for (var i = 0; i < cells.Count; i++)
-                {
-                    var index = i;
-                    var minute = cells[i];
-                    var isSel = minute == _minute;
-                    <button type="button" id="@CellId(Step.Minute, index)"
-                            class="ftf-cell @(isSel ? "ftf-cell--sel" : "")"
-                            aria-pressed="@(isSel ? "true" : "false")"
-                            tabindex="@(index == MinuteTabStop(cells) ? 0 : -1)"
-                            @onclick="() => PickMinuteAsync(minute)"
-                            @onkeydown="e => OnCellKey(e, Step.Minute, index, cells.Count)">@minute</button>
-                }
-            </div>
-            @if (FineStep)
+        @* Focus stays in the typing field; the list is never tabbed into. The field is the combobox and the row under the keyboard cursor is its aria-activedescendant. The cursor is a ring, the
+           selection a check — two different things. stopPropagation: Escape here closes THIS popover, and the panel the field sits in must not hear it as its own. *@
+        var rows = Rows;
+        <div class="ftf-pop" @ref="_popRef" popover="manual" data-placement="below">
+            <input class="ftf-pop-input" @ref="_inputRef" type="text" inputmode="numeric" role="combobox"
+                   aria-expanded="true" aria-controls="@_listId" aria-autocomplete="list"
+                   aria-activedescendant="@ActiveRowId"
+                   aria-label="@(Label ?? Title)"
+                   aria-invalid="@(_problem == TimeEntryProblem.None ? null : "true")"
+                   placeholder="@Shared["TimeField.Placeholder"]"
+                   value="@_typed"
+                   @oninput="OnPopInput"
+                   @onkeydown="OnPopKeyDown"
+                   @onkeydown:stopPropagation="true" />
+            @if (_problem != TimeEntryProblem.None)
             {
-                <div class="ftf-fine">
-                    <button type="button" class="ftf-nudge" disabled="@(_minute is null)" aria-label="−1" @onclick="() => NudgeAsync(-1)">−1</button>
-                    <span class="ftf-fine-now" aria-live="polite">@(_minute ?? Dash)</span>
-                    <button type="button" class="ftf-nudge" disabled="@(_minute is null)" aria-label="+1" @onclick="() => NudgeAsync(1)">+1</button>
-                </div>
-                <button type="button" class="ftf-done" @onclick="CloseAsync">@Shared["TimeField.Done"]</button>
+                <p class="ftf-err" role="alert">@ProblemText</p>
             }
-        }
-    </FlowSheet>
+            <ul class="ftf-pop-list" id="@_listId" role="listbox" aria-label="@(Label ?? Title)">
+                @for (var i = 0; i < rows.Count; i++)
+                {
+                    var index = i;
+                    var time = rows[i];
+                    var isSel = time == Value;
+                    var state = StateOf(time);
+                    <li id="@RowId(index)" class="ftf-pop-opt @(isSel ? "ftf-pop-opt--sel" : "") @(_cursor == index ? "ftf-pop-opt--cur" : "") @StateClass("ftf-pop-opt", state)"
+                        role="option" aria-selected="@(isSel ? "true" : "false")" aria-disabled="@(state == TimeChipState.Busy ? "true" : null)"
+                        title="@TitleOf(time, state)"
+                        @onclick="() => PickInPopoverAsync(time)">
+                        <span>@time</span>
+                        @if (state != TimeChipState.Free)
+                        {
+                            <span class="ftf-pop-why">@WhyText(state)</span>
+                        }
+                        @if (isSel)
+                        {
+                            <FlowIcon Name="check" Size="16" />
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (_sheetOpen)
+    {
+        <FlowSheet CssClass="ftf-sheet" HidesDock="true" Label="@(Label ?? Title)" OnClose="CloseSheetAsync">
+            <div class="ftf-bar">
+                <button type="button" class="flow-btn-link" @onclick="CloseSheetAsync">@Shared["Common.Cancel"]</button>
+                <span class="ftf-title">@Title</span>
+                <button type="button" class="flow-btn-link ftf-done" @onclick="ApplySheetAsync">@Shared["Common.Done"]</button>
+            </div>
+
+            <div class="ftf-periods" role="group" aria-label="@Title">
+                @foreach (var part in Enum.GetValues<DayPeriod>())
+                {
+                    var p = part;
+                    <button type="button" class="ftf-period @(_period == p ? "ftf-period--on" : "")" aria-pressed="@(_period == p ? "true" : "false")"
+                            @onclick="() => SelectPeriod(p)">@PeriodLabel(p)</button>
+                }
+            </div>
+
+            @{
+                var chips = PeriodChips;
+            }
+            <div class="ftf-chips" role="group" aria-label="@PeriodLabel(_period)">
+                @for (var i = 0; i < chips.Count; i++)
+                {
+                    var index = i;
+                    var time = chips[i];
+                    var isSel = time == _draft;
+                    var state = StateOf(time);
+                    <button type="button" id="@ChipId(index)"
+                            class="ftf-chip @(isSel ? "ftf-chip--sel" : "") @StateClass("ftf-chip", state)"
+                            aria-pressed="@(isSel ? "true" : "false")"
+                            aria-disabled="@(state == TimeChipState.Busy ? "true" : null)"
+                            title="@TitleOf(time, state)"
+                            tabindex="@(index == ChipTabStop(chips) ? 0 : -1)"
+                            @onclick="() => PickChip(time)"
+                            @onkeydown="e => OnChipKey(e, index, chips.Count)">@time</button>
+                }
+            </div>
+
+            @* A taken chip cannot be chosen, but it can be pressed: the one line under the chips says on how many of the days it is taken and which (D52-X42). *@
+            @if (!_typing && _problem == TimeEntryProblem.Busy)
+            {
+                <p class="ftf-err" role="alert">@ProblemText</p>
+            }
+            @if (HasBusy)
+            {
+                <p class="ftf-legend">@Shared["TimeField.Legend"]</p>
+            }
+            @if (CrossNote is { } crossNote)
+            {
+                <p class="ftf-note" role="status">@crossNote</p>
+            }
+
+            <div class="ftf-other">
+                @if (!_typing)
+                {
+                    <button type="button" class="flow-btn-link ftf-other-open" @onclick="BeginTyping">@Shared["TimeField.TypeOther"]</button>
+                }
+                else
+                {
+                    <input class="ftf-sheet-input" @ref="_inputRef" type="text" inputmode="numeric"
+                           aria-label="@Shared["TimeField.TypedLabel"]"
+                           aria-invalid="@(_problem == TimeEntryProblem.None ? null : "true")"
+                           placeholder="@Shared["TimeField.Placeholder"]"
+                           value="@_typed"
+                           @oninput="OnSheetInput"
+                           @onkeydown="OnSheetInputKey" />
+                    @if (_problem != TimeEntryProblem.None)
+                    {
+                        <p class="ftf-err" role="alert">@ProblemText</p>
+                    }
+                }
+            </div>
+        </FlowSheet>
     }
 </div>
 
 @code {
     private const string Dash = "—";
-    private const int Columns = 6;
 
-    private enum Step { Hour, Minute }
+    // The chips are four to a row on a phone (TimePhone) — the arrows move across them by that many.
+    private const int Columns = 4;
 
     /// <summary>The time as "HH:mm", 24-hour, zero-padded. Supports @bind-Value.</summary>
     [Parameter] public string? Value { get; set; }
@@ -114,136 +174,306 @@
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Name { get; set; }
 
-    /// <summary>Minute granularity — 5 gives the grid 00,05,…,55. 1 shows the 5-minute grid plus a −1/+1
-    /// fine step, because a 60-cell grid does not fit a phone.</summary>
+    /// <summary>Minute granularity. The chips are the quarter hours this step can represent (15 → :00 :15 :30 :45, 30 → :00 :30, 60 → :00);
+    /// a time between them is typed, and typing refuses a minute the step cannot represent. 1 accepts any minute.</summary>
     [Parameter] public int MinuteStep { get; set; } = 1;
 
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public string? Class { get; set; }
 
-    /// <summary>Accessible name for the hours step. Callers localize; the visible label is <see cref="Label"/>.</summary>
-    [Parameter] public string? HourLabel { get; set; }
-    [Parameter] public string? MinuteLabel { get; set; }
+    /// <summary>What is taken on each of the days this time is for (D47-P3, #10828 layer 3d-3; D52-X42, layer 3e): a chip taken on ANY day is struck through and cannot be picked, a press on it says on how many
+    /// of the days and which, and a typed time inside a stretch is refused the same way. One entry per day (a single day has one, with no label). Only a caller that knows what the time is for passes it
+    /// (the class of a hall on its days); without it every chip is free and the field is what it was.</summary>
+    [Parameter] public IReadOnlyList<TimeBusyDay>? Busy { get; set; }
+
+    /// <summary>Where the evening begins, in minutes from midnight: the host's «Вечір з» (D18-EV, set in the rental terms), 17:00 when there is no host. «День» is what lies between 12:00 and it.</summary>
+    [Parameter] public int EveningFromMinutes { get; set; } = FlowTimeEntry.DefaultEveningFromMinutes;
+
+    /// <summary>How long the thing that starts at this time lasts. With <see cref="Busy"/> it tones a chip from which that length would run into the next taken stretch; 0 (the default) counts only the moment.</summary>
+    [Parameter] public int DurationMinutes { get; set; }
 
     private readonly string _uid = Guid.NewGuid().ToString("N");
-    private bool _open;
+    private readonly string _listId = $"ftf-ls-{Guid.NewGuid():N}";
     private string _labelId => $"ftf-lbl-{_uid}";
     private string _valueId => $"ftf-val-{_uid}";
 
-    private string? _hour;
-    private string? _minute;
-    private Step _step = Step.Hour;
+    private IReadOnlyList<string> _slots = [];
+    private bool _sheetOpen;
+    private bool _popoverOpen;
+    private bool _popoverFresh;
+    private bool _popoverWired;
+    private bool _revealCursor;
+    private bool _triggerGuarded;
+    private bool _hinted;
+    private bool _wideHint;
+    private bool _typing;
+    private int _cursor = -1;
+    private string? _draft;
+    private string _typed = string.Empty;
+    private DayPeriod _period;
+    private TimeEntryProblem _problem;
     private string? _focusId;
 
-    private bool HasValue => _hour is not null && _minute is not null;
-    private bool FineStep => MinuteStep <= 1;
+    private ElementReference _anchorRef;
+    private ElementReference _triggerRef;
+    private ElementReference _popRef;
+    private ElementReference _inputRef;
+    private IJSObjectReference? _popModule;
+    private DotNetObjectReference<FlowTimeField>? _self;
 
-    private string Display => $"{_hour ?? Dash}:{_minute ?? Dash}";
+    private bool HasValue => Value is not null && FlowTimeEntry.TryParse(Value, 1, out _, out _);
 
-    private string EffectiveHourLabel => HourLabel ?? Shared["TimeField.Hour"];
-    private string EffectiveMinuteLabel => MinuteLabel ?? Shared["TimeField.Minute"];
+    private string Display => HasValue ? Value! : $"{Dash}:{Dash}";
 
-    private static readonly string[] Hours =
-        Enumerable.Range(0, 24).Select(h => h.ToString("00")).ToArray();
+    private string Title => Shared["TimeField.Title"];
 
-    private string CellId(Step step, int index) => $"ftf-{_uid}-{(step == Step.Hour ? "h" : "m")}{index}";
+    private IReadOnlyList<string> PeriodChips => FlowTimeEntry.InPeriod(_slots, _period, EveningFromMinutes);
 
-    private int HourTabStop => _hour is not null && int.TryParse(_hour, out var h) ? h : 0;
+    private IReadOnlyList<string> Rows => FlowTimeEntry.Matching(_slots, _typed);
 
-    private int MinuteTabStop(IReadOnlyList<string> cells)
+    private string RowId(int index) => $"{_listId}-{index}";
+
+    private string? ActiveRowId => _cursor >= 0 ? RowId(_cursor) : null;
+
+    private string ChipId(int index) => $"ftf-{_uid}-c{index}";
+
+    private string PeriodLabel(DayPeriod p) => p switch
     {
-        var at = _minute is null ? -1 : cells.ToList().IndexOf(_minute);
-        return at < 0 ? 0 : at;
+        DayPeriod.Morning => Shared["TimeField.Morning"],
+        DayPeriod.Day => Shared["TimeField.Day"],
+        _ => Shared["TimeField.Evening"],
+    };
+
+    // The time a press or a typed entry was refused for, so the line under the field can say what holds it.
+    private string? _problemTime;
+
+    private string ProblemText => _problem switch
+    {
+        TimeEntryProblem.OffStep => string.Format(Shared["TimeField.Err.OffStep"], MinuteStep),
+        TimeEntryProblem.Busy when _problemTime is { } time => BusyText(time),
+        _ => Shared["TimeField.Err.NotATime"],
+    };
+
+    private bool HasBusy => Busy?.Any(d => d.Spans.Count > 0) == true;
+
+    // One day: «Зал зайнятий у цей час (18:00–18:45). · Pilates». Several (D52-X42): «Зайнято 2 з 6 днів: пт 16.10 — Вечірня віньяса; …» — the first three, then an ellipsis.
+    private string BusyText(string time)
+    {
+        var taken = FlowTimeEntry.TakenOn(time, Busy);
+        if (taken.Count == 0)
+            return string.Empty;
+
+        var days = Busy!.Count;
+        if (days <= 1)
+        {
+            var span = taken[0].Span;
+            return string.Format(Shared["TimeField.Err.Busy"], Clock(span.FromMinutes), Clock(span.ToMinutes)) + (span.Reason is { Length: > 0 } why ? $" · {why}" : string.Empty);
+        }
+
+        const int Shown = 3;
+        var parts = taken.Take(Shown).Select(t => t.Span.Reason is { Length: > 0 } why ? $"{t.Day.Label} — {why}" : t.Day.Label ?? string.Empty);
+        var list = string.Join("; ", parts) + (taken.Count > Shown ? "; …" : string.Empty);
+        return string.Format(Shared["TimeField.BusyDays"], taken.Count, days, list);
+    }
+
+    private TimeChipState StateOf(string time) => FlowTimeEntry.StateOverDays(time, DurationMinutes, Busy);
+
+    private static string StateClass(string prefix, TimeChipState state) => state switch
+    {
+        TimeChipState.Busy => $"{prefix}--busy",
+        TimeChipState.Crossing => $"{prefix}--cross",
+        _ => string.Empty,
+    };
+
+    private string WhyText(TimeChipState state) => state == TimeChipState.Busy ? Shared["TimeField.RowBusy"] : Shared["TimeField.RowCrosses"];
+
+    // The title of a chip: what holds a taken one (the same words as the line under the chips); a toned one names the stretch it would run into.
+    private string? TitleOf(string time, TimeChipState state) => state switch
+    {
+        TimeChipState.Busy => BusyText(time),
+        TimeChipState.Crossing => FlowTimeEntry.CrossedOn(time, DurationMinutes, Busy)?.Reason,
+        _ => null,
+    };
+
+    // «Перетнеться з …» under the chips when the chosen chip is a toned one: the person is told, and may still choose it.
+    private string? CrossNote
+    {
+        get
+        {
+            if (_draft is null || StateOf(_draft) != TimeChipState.Crossing || FlowTimeEntry.CrossedOn(_draft, DurationMinutes, Busy) is not { } span)
+                return null;
+
+            return string.Format(Shared["TimeField.Crosses"], Clock(span.FromMinutes)) + (span.Reason is { Length: > 0 } why ? $" · {why}" : string.Empty);
+        }
+    }
+
+    private static string Clock(int minutes) => minutes >= 24 * 60 ? "24:00" : FlowTimeEntry.Format(minutes / 60, minutes % 60);
+
+    // What is typed is accepted only if it is a time of this field's step and does not fall in a taken stretch; otherwise the reason is kept for the line under the field.
+    private bool TryAccept(string typed, out string time)
+    {
+        _problemTime = null;
+        if (!FlowTimeEntry.TryParse(typed, MinuteStep, out time, out var problem))
+        {
+            _problem = problem;
+            return false;
+        }
+
+        if (FlowTimeEntry.TakenOn(time, Busy).Count > 0)
+        {
+            _problem = TimeEntryProblem.Busy;
+            _problemTime = time;
+            return false;
+        }
+
+        return true;
     }
 
     protected override void OnParametersSet()
     {
-        // Only re-read the halves from Value when Value actually disagrees with what they already
-        // spell. Re-deriving unconditionally would discard a half-entered time on every re-render:
-        // picking an hour while the minute is still unset emits nothing (below), so Value stays null
-        // and would immediately wipe the hour the person just chose.
-        if (Compose(_hour, _minute) == Value) return;
-
-        var parts = Value?.Split(':');
-        _hour = parts is { Length: 2 } && Hours.Contains(parts[0]) ? parts[0] : null;
-        _minute = parts is { Length: 2 } && parts[1].Length == 2 && int.TryParse(parts[1], out var m) && m is >= 0 and <= 59
-            ? parts[1]
-            : null;
+        _slots = FlowTimeEntry.Slots(MinuteStep, HasValue ? Value : null);
     }
 
-    // Cells at the grid step, PLUS the stored minute when a coarser step cannot represent it (22:37
-    // under MinuteStep=5). Adding it beats rounding: rounding would edit someone's saved setting as a
-    // side effect of merely displaying it. Under MinuteStep=1 the fine step shows an off-grid minute
-    // instead, so no extra cell is needed there.
-    private IReadOnlyList<string> MinuteCells
+    // Phone or desktop is answered once, here, by the browser (the 1024 px line of D52-D1). Where it cannot be asked — no JS, a test host that did not set it up — the answer is «phone»
+    // and the sheet runs, unchanged.
+    private async Task<bool> IsWideAsync()
     {
-        get
+        try
         {
-            var step = FineStep ? 5 : MinuteStep;
-            var options = new SortedSet<int>(Enumerable.Range(0, 60).Where(m => m % step == 0));
-            if (!FineStep && _minute is not null && int.TryParse(_minute, out var stored))
-                options.Add(stored);
-            return options.Select(m => m.ToString("00")).ToList();
+            _popModule ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", $"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}");
+            return await _popModule.InvokeAsync<bool>("isWide");
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+            return false;
         }
     }
 
-    private Task OpenAsync()
-    {
-        if (Disabled) return Task.CompletedTask;
-        _step = Step.Hour;
-        _focusId = CellId(Step.Hour, HourTabStop);
-        _open = true;
-        return Task.CompletedTask;
-    }
+    private Task OpenAsync() => OpenAsync(seed: null);
 
-    // Every close path — swipe, Esc, scrim, a committed minute — lands here (§4d).
-    private Task CloseAsync()
+    private async Task OpenAsync(string? seed)
     {
-        _open = false;
-        return Task.CompletedTask;
-    }
+        if (Disabled || _sheetOpen || _popoverOpen) return;
 
-    private void GoToStep(Step step)
-    {
-        _step = step;
-        _focusId = step == Step.Hour
-            ? CellId(Step.Hour, HourTabStop)
-            : CellId(Step.Minute, MinuteTabStop(MinuteCells));
-    }
-
-    private async Task PickHourAsync(string hour)
-    {
-        _hour = hour;
-        await EmitAsync();
-        GoToStep(Step.Minute);
-    }
-
-    private async Task PickMinuteAsync(string minute)
-    {
-        _minute = minute;
-        // Close is dispatched BEFORE emitting: the parent's ValueChanged may save and take a while (or throw), and the
-        // sheet must not hang open on it. With no hour yet there is nothing to commit — send the person
-        // to the hour grid rather than closing on a half-entered time.
-        if (_hour is null)
+        _problem = TimeEntryProblem.None;
+        if (await IsWideAsync())
         {
-            GoToStep(Step.Hour);
+            _typed = seed ?? string.Empty;
+            _popoverOpen = true;
+            _popoverFresh = true;
+            _cursor = StartCursor();
+            _revealCursor = true;
             return;
         }
 
-        if (!FineStep) _open = false;
-        await EmitAsync();
+        _draft = HasValue ? Value : null;
+        _period = _draft is null ? DayPeriod.Morning : FlowTimeEntry.PeriodOf(_draft, EveningFromMinutes);
+        _typing = false;
+        _typed = string.Empty;
+        _focusId = ChipId(ChipTabStop(PeriodChips));
+        _sheetOpen = true;
     }
 
-    private async Task NudgeAsync(int delta)
+    // ↓ opens (Enter and Space already click); a digit opens and seeds the typing with it.
+    private async Task OnTriggerKeyDown(KeyboardEventArgs e)
     {
-        if (_minute is null || !int.TryParse(_minute, out var current)) return;
-        _minute = Math.Clamp(current + delta, 0, 59).ToString("00");
-        await EmitAsync();
+        if (Disabled || _popoverOpen || _sheetOpen) return;
+
+        if (e.Key == "ArrowDown")
+            await OpenAsync(seed: null);
+        else if (e.Key.Length == 1 && char.IsAsciiDigit(e.Key[0]) && !e.CtrlKey && !e.MetaKey && !e.AltKey)
+            await OpenAsync(seed: e.Key);
     }
 
-    // Roving tabindex: the selected (else first) cell is the single tab stop and the arrows move across
-    // the grid, so a 24-cell grid is one Tab away rather than twenty-four.
-    private void OnCellKey(KeyboardEventArgs e, Step step, int index, int count)
+    // ── the sheet ──
+
+    private void SelectPeriod(DayPeriod period)
+    {
+        _period = period;
+        _problem = TimeEntryProblem.None;
+        _focusId = ChipId(ChipTabStop(PeriodChips));
+    }
+
+    private void PickChip(string time)
+    {
+        // A taken chip is not an answer, but a press on it is a question: the line under the chips says on how many of the days it is taken and which, and the chosen chip stays chosen.
+        if (StateOf(time) == TimeChipState.Busy)
+        {
+            _problem = TimeEntryProblem.Busy;
+            _problemTime = time;
+            return;
+        }
+
+        _draft = time;
+        _typing = false;
+        _typed = string.Empty;
+        _problem = TimeEntryProblem.None;
+        _problemTime = null;
+    }
+
+    // The chosen chip, else the first one that can be pressed: a taken chip cannot hold the focus.
+    private int ChipTabStop(IReadOnlyList<string> chips)
+    {
+        var at = _draft is null ? -1 : chips.ToList().IndexOf(_draft);
+        if (at >= 0) return at;
+
+        var free = chips.ToList().FindIndex(c => StateOf(c) != TimeChipState.Busy);
+        return free < 0 ? 0 : free;
+    }
+
+    private void BeginTyping()
+    {
+        _typing = true;
+        _typed = _draft ?? string.Empty;
+        _problem = TimeEntryProblem.None;
+        _focusId = null;
+        _focusInput = true;
+    }
+
+    private bool _focusInput;
+
+    private void OnSheetInput(ChangeEventArgs e)
+    {
+        _typed = e.Value?.ToString() ?? string.Empty;
+        _problem = TimeEntryProblem.None;
+    }
+
+    private async Task OnSheetInputKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await ApplySheetAsync();
+    }
+
+    // «Готово»: what is typed wins over a chip (the person typed it last), and a typed time that is not one stays on screen with its reason; nothing is emitted and the sheet stays.
+    private async Task ApplySheetAsync()
+    {
+        var time = _draft;
+        if (_typing && _typed.Trim().Length > 0)
+        {
+            if (!TryAccept(_typed, out var parsed))
+                return;
+
+            time = parsed;
+        }
+
+        await CloseSheetAsync();
+        if (time is not null)
+            await EmitAsync(time);
+    }
+
+    // Every close path — swipe, Esc, scrim, «Скасувати», a pick — lands here (§4d).
+    private Task CloseSheetAsync()
+    {
+        _sheetOpen = false;
+        _typing = false;
+        _typed = string.Empty;
+        _problem = TimeEntryProblem.None;
+        return Task.CompletedTask;
+    }
+
+    // Roving tabindex: the selected (else first) chip is the single tab stop and the arrows move across the grid, so a 28-chip evening is one Tab away rather than twenty-eight.
+    private void OnChipKey(KeyboardEventArgs e, int index, int count)
     {
         var next = e.Key switch
         {
@@ -256,26 +486,203 @@
             _ => index,
         };
         if (next == index || next < 0 || next >= count) return;
-        _focusId = CellId(step, next);
+        _focusId = ChipId(next);
+    }
+
+    // ── the popover ──
+
+    // On the selected row when it is visible, else on the first row (or nowhere when nothing matches).
+    private int StartCursor()
+    {
+        var rows = Rows;
+        var selected = Value is null ? -1 : rows.ToList().IndexOf(Value);
+        return selected >= 0 ? selected : (rows.Count > 0 ? 0 : -1);
+    }
+
+    // Typing IS the filter: the list narrows and the cursor goes to the first match.
+    private void OnPopInput(ChangeEventArgs e)
+    {
+        _typed = e.Value?.ToString() ?? string.Empty;
+        _problem = TimeEntryProblem.None;
+        _cursor = Rows.Count > 0 ? 0 : -1;
+        _revealCursor = true;
+    }
+
+    private async Task OnPopKeyDown(KeyboardEventArgs e)
+    {
+        var last = Rows.Count - 1;
+        switch (e.Key)
+        {
+            case "ArrowDown":
+                if (last >= 0) { _cursor = Math.Min(_cursor + 1, last); _revealCursor = true; }
+                break;
+            case "ArrowUp":
+                if (last >= 0) { _cursor = Math.Max(_cursor - 1, 0); _revealCursor = true; }
+                break;
+            case "Home":
+                if (last >= 0) { _cursor = 0; _revealCursor = true; }
+                break;
+            case "End":
+                if (last >= 0) { _cursor = last; _revealCursor = true; }
+                break;
+            case "Enter":
+                await CommitPopoverAsync();
+                break;
+            case "Escape":
+                await ClosePopoverAsync(restoreFocus: true);
+                break;
+            case "Tab":
+                await ClosePopoverAsync(restoreFocus: false);
+                break;
+        }
+    }
+
+    // A row under the cursor is the answer; with no row left, what was typed is parsed — that is how a time between the chips (19:07 under a 1-minute step) gets in.
+    private async Task CommitPopoverAsync()
+    {
+        var rows = Rows;
+        if (_cursor >= 0 && _cursor < rows.Count)
+        {
+            await PickInPopoverAsync(rows[_cursor]);
+            return;
+        }
+
+        if (!TryAccept(_typed, out var parsed))
+            return;
+
+        await PickInPopoverAsync(parsed);
+    }
+
+    // A taken row is not an answer: the popover stays open and says which stretch holds it.
+    private async Task PickInPopoverAsync(string time)
+    {
+        if (FlowTimeEntry.TakenOn(time, Busy).Count > 0)
+        {
+            _problem = TimeEntryProblem.Busy;
+            _problemTime = time;
+            return;
+        }
+
+        await ClosePopoverAsync(restoreFocus: true);
+        await EmitAsync(time);
+    }
+
+    private async Task ClosePopoverAsync(bool restoreFocus)
+    {
+        if (!_popoverOpen) return;
+        _popoverOpen = false;
+        _cursor = -1;
+        _typed = string.Empty;
+        _problem = TimeEntryProblem.None;
+        await TearDownPopoverAsync();
+        if (restoreFocus)
+            await _triggerRef.FocusAsync();
+    }
+
+    [JSInvokable]
+    public Task CloseFromOutside() => InvokeAsync(async () =>
+    {
+        await ClosePopoverAsync(restoreFocus: false);
+        StateHasChanged();
+    });
+
+    private async Task TearDownPopoverAsync()
+    {
+        if (_popModule is null || !_popoverWired) return;
+        _popoverWired = false;
+        await JsInteropTeardown.DisposeQuietlyAsync(async () =>
+        {
+            // By token: the elements may already be off the page (a component torn down with its popover open).
+            await _popModule.InvokeVoidAsync("unwatchOutside", _listId);
+            await _popModule.InvokeVoidAsync("unplace", _listId);
+        });
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_focusId is null) return;
-        var id = _focusId;
-        _focusId = null;
-        await JS.InvokeVoidAsync("flowosDialog.focus", id);
+        try
+        {
+            _popModule ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", $"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}");
+
+            if (!_triggerGuarded)
+            {
+                // The trigger's own ArrowDown must not scroll the page: the browser decides before .NET hears the key.
+                await _popModule.InvokeVoidAsync("guardKeys", _triggerRef, new[] { "ArrowDown" });
+                _triggerGuarded = true;
+            }
+
+            // What the trigger promises BEFORE it is pressed: «listbox» on a desktop, «dialog» on a phone. Opening asks again.
+            if (!_hinted)
+            {
+                _hinted = true;
+                var wide = await _popModule.InvokeAsync<bool>("isWide");
+                if (wide != _wideHint)
+                {
+                    _wideHint = wide;
+                    StateHasChanged();
+                }
+            }
+
+            if (_popoverOpen && _popoverFresh)
+            {
+                _popoverFresh = false;
+                _self ??= DotNetObjectReference.Create(this);
+                await _popModule.InvokeVoidAsync("guardKeys", _inputRef, new[] { "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape" });
+                await _popModule.InvokeVoidAsync("place", _listId, _popRef, _triggerRef);
+                await _popModule.InvokeVoidAsync("watchOutside", _listId, _anchorRef, _self);
+                _popoverWired = true;
+                await _inputRef.FocusAsync();
+            }
+
+            if (_popoverOpen && _revealCursor && _cursor >= 0)
+            {
+                _revealCursor = false;
+                await _popModule.InvokeVoidAsync("reveal", RowId(_cursor));
+            }
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+            // No JS (a test host that did not set the module up, a dropped circuit): the field still works, it just is not placed, guarded or focused for us.
+        }
+
+        if (_sheetOpen && _focusInput)
+        {
+            _focusInput = false;
+            await FocusQuietlyAsync(() => _inputRef.FocusAsync().AsTask());
+        }
+        else if (_focusId is not null)
+        {
+            var id = _focusId;
+            _focusId = null;
+            await FocusQuietlyAsync(() => JS.InvokeVoidAsync("flowosDialog.focus", id).AsTask());
+        }
     }
 
-    // Emit only once BOTH halves hold a real value, so a half-entered time is never saved.
-    private async Task EmitAsync()
+    private static async Task FocusQuietlyAsync(Func<Task> focus)
     {
-        var composed = Compose(_hour, _minute);
-        if (composed == Value) return;
-        Value = composed;
-        await ValueChanged.InvokeAsync(composed);
+        try
+        {
+            await focus();
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+            // Nothing to focus where the browser is gone.
+        }
     }
 
-    private static string? Compose(string? hour, string? minute)
-        => hour is not null && minute is not null ? $"{hour}:{minute}" : null;
+    private async Task EmitAsync(string time)
+    {
+        if (time == Value) return;
+        Value = time;
+        await ValueChanged.InvokeAsync(time);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await TearDownPopoverAsync();
+        _self?.Dispose();
+        if (_popModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(async () => await _popModule.DisposeAsync());
+    }
 }

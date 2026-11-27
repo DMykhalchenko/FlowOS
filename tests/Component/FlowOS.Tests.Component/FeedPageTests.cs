@@ -1801,6 +1801,27 @@ public sealed class FeedPageTests : FlowOSTestContext
         }
     }
 
+    [Fact]
+    public void Practitioners_WithNoClassComing_StandByName_NotByTheDayTheirProfileWasMade()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new UnscheduledPractitionersFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", FeedGroupPolicy.PractitionersId));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Contains("Яна", cut.Markup));
+        Assert.True(cut.Markup.IndexOf("Анна", StringComparison.Ordinal) < cut.Markup.IndexOf("Яна", StringComparison.Ordinal));
+    }
+
     // #4374 — the Discover/Practitioners branch used to render straight off `_items`, bypassing the
     // `Visible` search filter every other Visible-based branch (Slots, Bookings, ...) already applies:
     // a query that matched one row, and one that matched none, both left the unfiltered list on screen.
@@ -2068,6 +2089,34 @@ public sealed class FeedPageTests : FlowOSTestContext
         private IReadOnlyList<IEventFeedItem> Students() =>
         [
             new NewStudentFeedItem(studentId, "Марта Дорошенко", "Hatha", null, null, DateTimeOffset.UtcNow.AddDays(-1), true),
+        ];
+    }
+
+    // #11449 (F5) — the teachers with no class coming have no clock (their FeedTime is the day the profile was made): they stand by the name the card shows.
+    private sealed class UnscheduledPractitionersFeedStore : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Practitioners());
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+                new FeedGroup(FeedGroupPolicy.PractitionersId, "Feed.GroupPractitioners", AllowsCreate: false, FeedRole.Practitioners,
+                    (_, _) => Task.FromResult(Practitioners())),
+            ]);
+
+        private static IReadOnlyList<IEventFeedItem> Practitioners() =>
+        [
+            new PractitionerFeedItemDto(
+                Guid.NewGuid(), "Яна", AvatarRef: null, Disciplines: ["Hatha"], Element: null, City: "Київ",
+                Classes: [], ProfileCreatedUtc: new DateTimeOffset(2026, 1, 1, 9, 0, 0, TimeSpan.Zero), SubLine: "Поки без занять"),
+            new PractitionerFeedItemDto(
+                Guid.NewGuid(), "Анна", AvatarRef: null, Disciplines: ["Vinyasa"], Element: null, City: "Львів",
+                Classes: [], ProfileCreatedUtc: new DateTimeOffset(2026, 6, 1, 9, 0, 0, TimeSpan.Zero), SubLine: "Поки без занять"),
         ];
     }
 

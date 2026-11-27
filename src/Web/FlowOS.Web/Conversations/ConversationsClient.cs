@@ -15,7 +15,8 @@ using FlowOS.Web.Student;
 
 namespace FlowOS.Web.Conversations;
 
-public enum ConversationCounterpartKind { Person, Space }
+// DEC-425: `Platform` is «Підтримка FlowOS» — a counterpart with no name and no face of its own here; the screen titles it.
+public enum ConversationCounterpartKind { Person, Space, Platform }
 
 // What the reader is to the space the counterpart belongs to, as far as a row's context line needs it. The word that names it is
 // the screen's — «учень», «учениця» and the rest are copy and gender, not data.
@@ -123,6 +124,17 @@ public interface IConversationsClient
     Task<ConversationsResult<Guid>> StartWithSpaceAsync(
         Guid actorId, Guid counterpartSpaceId, string? text, CancellationToken cancellationToken);
 
+    // DEC-425 (D52-X28) — a person, or the owner or administrator of a space, writes to «Підтримка FlowOS»: the first message makes the thread, later ones
+    // go into it. `actingForSpaceId` writes as the space and is checked through the authority every time — a space the reader is not in is NotFound
+    // (INV-PRIV-003). The platform side is never written here: only an operator writes as the platform (the operator side, #11550 layer 4).
+    Task<ConversationsResult<Guid>> SendToSupportAsync(
+        Guid actorId, Guid? actingForSpaceId, string? text, CancellationToken cancellationToken);
+
+    // DEC-425 — the pane before the first message to «Підтримка FlowOS»: the thread of this person (or of the space they act for) when it already exists, to be opened
+    // instead of a second one (D24-Q3), otherwise the space's name for the empty stream. A space the reader is not in is NotFound (INV-PRIV-003).
+    Task<ConversationsResult<NewConversationView>> PrepareNewSupportAsync(
+        Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken);
+
     // #9400 (board NewChat) — the people a reader acting for a space has a basis to write to: its teachers (an active collaboration, or they lead in it) and its
     // students (linked clients), each once, a person with no account never. `spaceIds` is only a HINT — each one is checked through ISpaceAuthority and one the
     // reader is not in is simply not asked, so a reader who is in none gets an empty list, not an error. The send asks the basis again.
@@ -216,8 +228,9 @@ public sealed class ConversationsClient : IConversationsClient
             var messages = new List<ConversationMessage>(shown.Count);
             foreach (var m in shown.AsEnumerable().Reverse())
             {
+                var (authorId, authorName) = await names.AuthorOfAsync(m.OnBehalfOf, m.Author).ConfigureAwait(false);
                 messages.Add(new ConversationMessage(
-                    m.Id.Value, m.Author.Value, await names.PersonAsync(m.Author).ConfigureAwait(false), m.Author == actor,
+                    m.Id.Value, authorId, authorName, !m.OnBehalfOf.IsPlatform && m.Author == actor,
                     m.OnBehalfOf == party,
                     m.OnBehalfOf.IsSpace ? m.OnBehalfOf.Id : null,
                     m.OnBehalfOf.IsSpace ? await names.SpaceAsync(new TenantId(m.OnBehalfOf.Id)).ConfigureAwait(false) : null,
@@ -469,6 +482,40 @@ public sealed class ConversationsClient : IConversationsClient
         return await SendFirstAsync(actor, ConversationParty.Person(actor), counterpart, text, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<ConversationsResult<NewConversationView>> PrepareNewSupportAsync(
+        Guid actorId, Guid? actingForSpaceId, CancellationToken cancellationToken)
+    {
+        var actor = new PlatformActorId(actorId);
+        var as_ = ActingAs(actor, actingForSpaceId);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        if (!await MayActAsync(sp, actor, as_, cancellationToken).ConfigureAwait(false))
+            return ConversationsResult<NewConversationView>.NotFound();
+
+        var existing = await sp.GetRequiredService<IConversationRepository>()
+            .FindByPairAsync(as_, ConversationParty.Platform, cancellationToken).ConfigureAwait(false);
+        if (existing is not null)
+            return ConversationsResult<NewConversationView>.Success(new NewConversationView(existing.Id.Value, null, null));
+
+        var names = new NameBook(sp, cancellationToken);
+        return ConversationsResult<NewConversationView>.Success(new NewConversationView(
+            null, null, as_.IsSpace ? await names.SpaceAsync(new TenantId(as_.Id)).ConfigureAwait(false) : null));
+    }
+
+    public async Task<ConversationsResult<Guid>> SendToSupportAsync(
+        Guid actorId, Guid? actingForSpaceId, string? text, CancellationToken cancellationToken)
+    {
+        var actor = new PlatformActorId(actorId);
+        var as_ = ActingAs(actor, actingForSpaceId);
+        await using (var scope = _scopeFactory.CreateAsyncScope())
+        {
+            if (!await MayActAsync(scope.ServiceProvider, actor, as_, cancellationToken).ConfigureAwait(false))
+                return ConversationsResult<Guid>.NotFound();
+        }
+
+        return await SendFirstAsync(actor, as_, ConversationParty.Platform, text, cancellationToken).ConfigureAwait(false);
+    }
+
     private async Task<ConversationsResult<Guid>> SendFirstAsync(
         PlatformActorId actor, ConversationParty as_, ConversationParty counterpart, string? text, CancellationToken cancellationToken)
     {
@@ -541,11 +588,14 @@ public sealed class ConversationsClient : IConversationsClient
         IServiceProvider sp, NameBook names, PlatformActorId actor, ConversationParty acting, ConversationSummary summary,
         CancellationToken cancellationToken)
     {
-        var last = summary.Last is { } l
-            ? new ConversationLastMessage(
-                l.Author.Value, await names.PersonAsync(l.Author).ConfigureAwait(false), l.Author == actor,
-                l.OnBehalfOf.IsSpace ? l.OnBehalfOf.Id : null, l.Text, l.IsRedacted, l.SentAt)
-            : null;
+        ConversationLastMessage? last = null;
+        if (summary.Last is { } l)
+        {
+            var (authorId, authorName) = await names.AuthorOfAsync(l.OnBehalfOf, l.Author).ConfigureAwait(false);
+            last = new ConversationLastMessage(
+                authorId, authorName, !l.OnBehalfOf.IsPlatform && l.Author == actor,
+                l.OnBehalfOf.IsSpace ? l.OnBehalfOf.Id : null, l.Text, l.IsRedacted, l.SentAt);
+        }
 
         return await BuildRowAsync(
             sp, names, acting, summary.Id, summary.Counterpart, summary.LastMessageAt, summary.UnreadCount, summary.IsReadOnly, last, cancellationToken)
@@ -566,10 +616,12 @@ public sealed class ConversationsClient : IConversationsClient
         IServiceProvider sp, NameBook names, ConversationParty acting, ConversationId id, ConversationParty counterpart,
         DateTimeOffset? lastAt, int unread, bool readOnly, ConversationLastMessage? last, CancellationToken cancellationToken)
     {
-        var kind = counterpart.IsSpace ? ConversationCounterpartKind.Space : ConversationCounterpartKind.Person;
-        var name = counterpart.IsSpace
-            ? await names.SpaceAsync(new TenantId(counterpart.Id)).ConfigureAwait(false)
-            : await names.PersonAsync(new PlatformActorId(counterpart.Id)).ConfigureAwait(false);
+        var kind = counterpart.IsPlatform ? ConversationCounterpartKind.Platform
+            : counterpart.IsSpace ? ConversationCounterpartKind.Space : ConversationCounterpartKind.Person;
+        var name = counterpart.IsPlatform ? null
+            : counterpart.IsSpace
+                ? await names.SpaceAsync(new TenantId(counterpart.Id)).ConfigureAwait(false)
+                : await names.PersonAsync(new PlatformActorId(counterpart.Id)).ConfigureAwait(false);
 
         // A person the space has as a client: the counterpart is a student of the space the reader acts for. Only asked when the
         // reader acts for a space and the counterpart is a person, which is the one pair the label describes.
@@ -625,10 +677,15 @@ public sealed class ConversationsClient : IConversationsClient
         private readonly Dictionary<Guid, string?> _people = [];
         private readonly Dictionary<Guid, string?> _spaces = [];
         private readonly Dictionary<Guid, string?> _faces = [];
+        private readonly Dictionary<Guid, string?> _operators = [];
 
         // The photo of a person, or the logo of a space; null when it has none and the initial stands in.
         public async Task<string?> FaceAsync(ConversationParty party)
         {
+            // The platform has no photo and no logo (DEC-425): the screen draws its own mark.
+            if (party.IsPlatform)
+                return null;
+
             if (_faces.TryGetValue(party.Id, out var known))
                 return known;
 
@@ -654,6 +711,21 @@ public sealed class ConversationsClient : IConversationsClient
                 name = (await sp.GetRequiredService<IPractitionerClient>().GetOwnProfileAsync(actor, cancellationToken).ConfigureAwait(false))?.DisplayName;
 
             return _people[actor.Value] = string.IsNullOrWhiteSpace(name) ? null : name;
+        }
+
+        // Who a message is shown as written by. A message on behalf of the platform is written by an operator, and a person on the other side
+        // never gets the operator's id or surname (DEC-425): the id is the platform's own and the name is the FIRST name from their profile —
+        // the screen adds «· Підтримка FlowOS». Everything else is the person's own name, as before.
+        public async Task<(Guid Id, string? Name)> AuthorOfAsync(ConversationParty onBehalfOf, PlatformActorId author)
+        {
+            if (!onBehalfOf.IsPlatform)
+                return (author.Value, await PersonAsync(author).ConfigureAwait(false));
+
+            if (!_operators.TryGetValue(author.Value, out var first))
+                _operators[author.Value] = first = await sp.GetRequiredService<ISupportOperatorNameReader>()
+                    .ReadFirstNameAsync(author, cancellationToken).ConfigureAwait(false);
+
+            return (ConversationParty.PlatformId, first);
         }
 
         public async Task<string?> SpaceAsync(TenantId space)

@@ -6,6 +6,9 @@ using FlowOS.Modules.Platform.Domain.Feedback;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Web.Account;
 using FlowOS.Web.Components;
+using FlowOS.Web.Conversations;
+using FlowOS.Web.Localization;
+using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Public;
 
@@ -43,6 +46,7 @@ public static class FeedbackEndpoints
     private static async Task<IResult> HandleFeedback(
         HttpContext ctx,
         SubmitFeedbackHandler handler,
+        AttachFeedbackSupportThreadHandler attachThread,
         IPlatformTelegramBindingRepository telegramBindings,
         [Microsoft.AspNetCore.Mvc.FromForm] FeedbackSubmissionRequest request,
         // A separate scalar parameter, NOT a member of FeedbackSubmissionRequest: minimal API's
@@ -65,6 +69,10 @@ public static class FeedbackEndpoints
         [Microsoft.AspNetCore.Mvc.FromForm] string? space,
         [Microsoft.AspNetCore.Mvc.FromForm] string? handOver,
         [Microsoft.AspNetCore.Mvc.FromForm] string? spaceName,
+        // D52-X28 (DEC-425): a signed-in person's report becomes the first message of their conversation «Підтримка FlowOS».
+        IConversationsClient conversations,
+        IStringLocalizer<SharedResource> localizer,
+        ILogger<FeedbackSubmissionRequest> logger,
         CancellationToken ct)
     {
         var returnPage = ResolveReturnPage(returnTo);
@@ -100,7 +108,10 @@ public static class FeedbackEndpoints
         // active platform Telegram binding — checked below, so it is never a promise nobody can keep.
         var parsedKind = ParseKind(kind);
         if (parsedKind is null) invalid.Add("kind");
-        var parsedChannel = ParseReplyChannel(replyChannel, isAuthenticated);
+        // D52-X28: the form of a signed-in person no longer asks where to answer — the answer comes into their conversation. An explicit choice a caller still posts is checked as before.
+        var parsedChannel = string.IsNullOrWhiteSpace(replyChannel) && isAuthenticated && returnPage == AuthenticatedPage
+            ? FeedbackReplyChannel.Conversation
+            : ParseReplyChannel(replyChannel, isAuthenticated);
         if (parsedChannel is null) invalid.Add("replyChannel");
 
         // The reach-back id: kept for «notify me» (#6977) and for a Telegram reply, which can only find the person through it.
@@ -159,6 +170,26 @@ public static class FeedbackEndpoints
             return Results.Redirect(BuildErrorRedirect(returnPage, ["message"], name, email, message, optedIn, kind, screen, replyChannel, space, handOver, spaceName));
         }
 
+        // The text they sent is the first message of the thread, so «there you can also clarify» is true from the start. A failure here never loses the report: the submission is
+        // already captured and the thread is the copy (the person sees the sent screen either way, and the operator has the report).
+        if (parsedChannel is FeedbackReplyChannel.Conversation && signedInActor is { } threadActor)
+        {
+            try
+            {
+                var sentToThread = await conversations
+                    .SendToSupportAsync(threadActor, null, ThreadText(localizer, parsedKind!.Value, message, screen), ct);
+                if (sentToThread.Kind != ConversationsResultKind.Success)
+                    logger.LogWarning("Feedback F-{Number} was captured but its text did not reach the support thread: {Kind} {Message}", number, sentToThread.Kind, sentToThread.Message);
+                else
+                    // The operator's thread reads the report's type, screen and TraceId, and passes it to a space, by this link (#11550, D52-X41).
+                    await attachThread.HandleAsync(new AttachFeedbackSupportThreadCommand(number, sentToThread.Value), ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "Feedback F-{Number} was captured but writing it into the support thread failed", number);
+            }
+        }
+
         // The sent screen tells the sender the number to quote, the error number added for them and the channel the answer will come by (board FeedbackSent).
         var sent = $"{returnPage}?done=1&n={number}&ch={parsedChannel.Value}";
         if (!string.IsNullOrEmpty(traceId)) sent += $"&trace={Uri.EscapeDataString(traceId)}";
@@ -168,6 +199,25 @@ public static class FeedbackEndpoints
             if (!string.IsNullOrWhiteSpace(spaceName)) sent += $"&spaceName={Uri.EscapeDataString(spaceName.Trim()[..Math.Min(spaceName.Trim().Length, MaxSpaceNameLength)])}";
         }
         return Results.Redirect(sent);
+    }
+
+    // Board ChatSupport: «Помилка · Оплатила заняття о 13:58, … Екран: Оплата заняття» — the type, the person's words, the screen they were on. A thread message holds at most 2000
+    // characters (MessageText); a longer report is cut with an ellipsis here — the submission itself keeps every word.
+    private const int ThreadTextMax = 1900;
+
+    internal static string ThreadText(IStringLocalizer<SharedResource> localizer, FeedbackKind kind, string message, string? screen)
+    {
+        var kindWord = kind switch
+        {
+            FeedbackKind.Complaint => localizer["MeFeedback.KindComplaint"].Value,
+            FeedbackKind.Idea => localizer["MeFeedback.KindIdea"].Value,
+            _ => localizer["MeFeedback.KindBug"].Value,
+        };
+        var text = $"{kindWord} · {message}";
+        if (!string.IsNullOrWhiteSpace(screen))
+            text += $" {string.Format(System.Globalization.CultureInfo.CurrentCulture, localizer["MeFeedback.ThreadScreen"].Value, screen.Trim())}";
+
+        return text.Length <= ThreadTextMax ? text : text[..(ThreadTextMax - 1)].TrimEnd() + "…";
     }
 
     // The name is only the label of the sent screen (the endpoint hands over by id), so it is cut rather than refused.

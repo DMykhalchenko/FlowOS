@@ -49,6 +49,11 @@ public static class ConversationsInfrastructureExtensions
         services.AddScoped<PartyAccess>();
 
         services.AddScoped<SendMessageHandler>();
+        services.AddScoped<SendAsPlatformHandler>();
+        services.AddScoped<SupportInboxHandler>();
+        services.AddScoped<SupportThreadHandler>();
+        services.AddScoped<CloseSupportThreadHandler>();
+        services.AddScoped<LinkSupportTaskHandler>();
         services.AddScoped<MarkConversationReadHandler>();
         services.AddScoped<ListConversationsHandler>();
         services.AddScoped<GetMessagesHandler>();

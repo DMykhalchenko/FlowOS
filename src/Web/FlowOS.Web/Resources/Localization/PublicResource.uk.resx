@@ -3404,12 +3404,6 @@
   <data name="DateTimeField.Time" xml:space="preserve">
     <value>Час</value>
   </data>
-  <data name="DateTimeField.Hours" xml:space="preserve">
-    <value>Години</value>
-  </data>
-  <data name="DateTimeField.Minutes" xml:space="preserve">
-    <value>Хвилини</value>
-  </data>
   <data name="DateTimeField.Done" xml:space="preserve">
     <value>Готово</value>
   </data>
@@ -6348,9 +6342,6 @@
   <data name="EventOwner.Leader" xml:space="preserve">
     <value>ведучий</value>
   </data>
-  <data name="EventOwner.YouLeader" xml:space="preserve">
-    <value>ви</value>
-  </data>
   <data name="EventOwner.YourClass" xml:space="preserve">
     <value>Ваше заняття</value>
   </data>
@@ -8264,6 +8255,18 @@
   </data>
   <data name="Help.No" xml:space="preserve">
     <value>Ні</value>
+  </data>
+  <data name="Help.AskSupport" xml:space="preserve">
+    <value>Не знайшли відповіді? Напишіть нам — відповімо в розмові «Підтримка FlowOS».</value>
+  </data>
+  <data name="Help.AskSupportPublic" xml:space="preserve">
+    <value>Не знайшли відповіді? Напишіть нам.</value>
+  </data>
+  <data name="Help.AskWrite" xml:space="preserve">
+    <value>Написати ›</value>
+  </data>
+  <data name="Help.AskScreen" xml:space="preserve">
+    <value>Довідка: {0}</value>
   </data>
   <data name="Help.Thanks" xml:space="preserve">
     <value>Дякуємо за відповідь.</value>

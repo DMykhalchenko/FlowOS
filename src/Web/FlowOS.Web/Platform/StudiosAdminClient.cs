@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.PlatformAdmin;
 using FlowOS.Modules.Booking.Application.PlatformAdmin;
+using FlowOS.Modules.Leasing.Application.PlatformAdmin;
 using FlowOS.Modules.CRM.Application.PlatformAdmin;
 using FlowOS.Modules.Integrations.Application.PlatformAdmin;
 using FlowOS.Modules.Payments.Application.PlatformAdmin;
@@ -102,6 +103,34 @@ public interface IStudiosAdminClient
     /// </summary>
     Task<StudiosResult<IReadOnlyDictionary<Guid, DateTimeOffset>>> GetActivityAsync(
         IReadOnlyCollection<Guid> studioIds, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// «Ліміти» of the studio card (D34-S2, owner answer 2026-11-26): the plan's limit AND the space's use, side by side — the rentable halls (Leasing) and
+    /// the online classes of the studio's current week (Scheduling), each with the limit Platform states for the space (null with Pro). Numbers only. Same contract
+    /// as <see cref="GetStudentCountAsync"/> — its own call, its own failure, called only after the studio's opening was audited.
+    /// </summary>
+    Task<StudiosResult<StudioLimits>> GetLimitsAsync(Guid studioId, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// «Власник» of the studio card (D34-S2): the name of the owner the card shows first, null when that person has no profile. Its own call and its own failure, called only after the studio's
+    /// opening was audited; the account must be one of the studio's owners.
+    /// </summary>
+    Task<StudiosResult<string?>> GetOwnerNameAsync(Guid studioId, Guid ownerAccountId, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// «Написати власнику» (D34-K7, D52-X40, DEC-425): the operator writes to the studio's owners and administrators in the space's thread «Підтримка FlowOS». The reason is
+    /// required and goes to the Audit only; a refusal comes back as its domain code (a reason too short, an empty text). Returns the conversation's id.
+    /// </summary>
+    Task<StudiosResult<Guid>> WriteToOwnerAsync(Guid studioId, string? text, string? reason, string operatorId, CancellationToken cancellationToken);
+
+    /// <summary>The operator's own first name as the space will read it («Данило · Підтримка FlowOS»), or null when their profile has none. Not audited: it is the operator's own.</summary>
+    Task<StudiosResult<string?>> GetOperatorFirstNameAsync(string operatorId, CancellationToken cancellationToken);
+}
+
+/// <summary>A null limit is «no limit» (a space with Pro); the use is always a number, because «без ліміту» still shows what the space uses.</summary>
+public sealed record StudioLimits(int? HallsLimit, int HallsUsed, int? OnlineLimit, int OnlineUsed)
+{
+    public bool HasNoLimit => HallsLimit is null && OnlineLimit is null;
 }
 
 // Each call resolves its handler from its OWN fresh DI child scope (#2453, ADR-0014): the circuit-scoped
@@ -270,6 +299,62 @@ public sealed class StudiosAdminClient : IStudiosAdminClient
                 foreach (var (studio, at) in held.LastSealedAt)
                     latest[studio] = latest.TryGetValue(studio, out var other) && other > at ? other : at;
                 return latest;
+            },
+            cancellationToken);
+
+    public async Task<StudiosResult<Guid>> WriteToOwnerAsync(Guid studioId, string? text, string? reason, string operatorId, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(operatorId, out var actor))
+            return StudiosResult<Guid>.Fail(ErrorNoOperator);
+
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var context = new OperatorContext(PlatformActorId.From(actor), System.Diagnostics.Activity.Current?.TraceId.ToString());
+            var conversation = await scope.ServiceProvider.GetRequiredService<WriteToStudioOwnersHandler>()
+                .HandleAsync(new WriteToStudioOwnersCommand(context, studioId, text, reason), cancellationToken).ConfigureAwait(false);
+            return StudiosResult<Guid>.Success(conversation);
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return StudiosResult<Guid>.Fail(ex.Message);
+        }
+        catch (OperatorAuditFailedException ex)
+        {
+            _logger.LogError(ex, "The operator audit entry for writing to a studio's owners could not be written; nothing was sent");
+            return StudiosResult<Guid>.Fail(ErrorAuditFailed);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Writing to a studio's owners failed");
+            return StudiosResult<Guid>.Fail(ErrorWriteFailed);
+        }
+    }
+
+    public Task<StudiosResult<string?>> GetOperatorFirstNameAsync(string operatorId, CancellationToken cancellationToken)
+        => RunAsync(
+            operatorId,
+            (sp, op, ct) => sp.GetRequiredService<FlowOS.Modules.Conversations.Application.ISupportOperatorNameReader>().ReadFirstNameAsync(op.Actor, ct),
+            cancellationToken);
+
+    public Task<StudiosResult<string?>> GetOwnerNameAsync(Guid studioId, Guid ownerAccountId, string operatorId, CancellationToken cancellationToken)
+        => RunAsync(
+            operatorId,
+            (sp, op, ct) => sp.GetRequiredService<GetStudioOwnerNameForOperatorHandler>()
+                .HandleAsync(new GetStudioOwnerNameForOperatorQuery(op, studioId, ownerAccountId), ct),
+            cancellationToken);
+
+    public Task<StudiosResult<StudioLimits>> GetLimitsAsync(Guid studioId, string operatorId, CancellationToken cancellationToken)
+        => RunAsync(
+            operatorId,
+            async (sp, op, ct) =>
+            {
+                var week = SpaceOverviewCalculator.Windows(OverviewPeriod.Week, _clock.GetUtcNow(), _studioTime.Zone).Current;
+                var halls = await sp.GetRequiredService<GetStudioRentableHallsForOperatorHandler>()
+                    .HandleAsync(new GetStudioRentableHallsForOperatorQuery(op, studioId), ct).ConfigureAwait(false);
+                var online = await sp.GetRequiredService<GetStudioOnlineClassesWeekForOperatorHandler>()
+                    .HandleAsync(new GetStudioOnlineClassesWeekForOperatorQuery(op, studioId, week.FromUtc, week.ToUtc), ct).ConfigureAwait(false);
+                return new StudioLimits(halls.Limit, halls.Used, online.Limit, online.Used);
             },
             cancellationToken);
 

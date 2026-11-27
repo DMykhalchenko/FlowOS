@@ -2096,6 +2096,24 @@ Email: {Email}
   <data name="MeFeedback.HandOverHint" xml:space="preserve">
     <value>простір отримає текст і номер помилки, без вашого контакту</value>
   </data>
+  <data name="MeFeedback.ReplyInConversation" xml:space="preserve">
+    <value>Відповідь прийде в розмову</value>
+  </data>
+  <data name="MeFeedback.ReplyInConversationName" xml:space="preserve">
+    <value>«Підтримка FlowOS»</value>
+  </data>
+  <data name="MeFeedback.ReplyInConversationWhere" xml:space="preserve">
+    <value>у «Повідомленнях» — там можна й уточнити.</value>
+  </data>
+  <data name="MeFeedback.NoteChat" xml:space="preserve">
+    <value>Разом із відгуком надішлемо технічний номер помилки (TraceId) — так знайдемо, що сталося. Ваших записів і оплат FlowOS не відкриває.</value>
+  </data>
+  <data name="MeFeedback.DoneBodyConversation" xml:space="preserve">
+    <value>Відповімо в розмові «Підтримка FlowOS» у «Повідомленнях» у робочий час.</value>
+  </data>
+  <data name="MeFeedback.ThreadScreen" xml:space="preserve">
+    <value>Екран: {0}</value>
+  </data>
   <data name="MeFeedback.Note" xml:space="preserve">
     <value>«Не треба» — лише коли ви ввійшли; без входу потрібен e-mail. Разом із відгуком надішлемо технічний номер помилки (TraceId) — так знайдемо, що сталося. Ваших записів і оплат FlowOS не відкриває.</value>
   </data>
@@ -2240,14 +2258,50 @@ Email: {Email}
   <data name="Picker.ColOutstanding" xml:space="preserve">
     <value>До сплати</value>
   </data>
-  <data name="TimeField.Hour" xml:space="preserve">
-    <value>Година</value>
+  <data name="TimeField.Title" xml:space="preserve">
+    <value>Час</value>
   </data>
-  <data name="TimeField.Minute" xml:space="preserve">
-    <value>Хвилини</value>
+  <data name="TimeField.Morning" xml:space="preserve">
+    <value>Ранок</value>
   </data>
-  <data name="TimeField.Done" xml:space="preserve">
-    <value>Готово</value>
+  <data name="TimeField.Day" xml:space="preserve">
+    <value>День</value>
+  </data>
+  <data name="TimeField.Evening" xml:space="preserve">
+    <value>Вечір</value>
+  </data>
+  <data name="TimeField.TypeOther" xml:space="preserve">
+    <value>Ввести інший час</value>
+  </data>
+  <data name="TimeField.TypedLabel" xml:space="preserve">
+    <value>Час: години й хвилини</value>
+  </data>
+  <data name="TimeField.Placeholder" xml:space="preserve">
+    <value>ГГ:ХХ</value>
+  </data>
+  <data name="TimeField.Err.NotATime" xml:space="preserve">
+    <value>Введіть час, наприклад 19:00.</value>
+  </data>
+  <data name="TimeField.Err.OffStep" xml:space="preserve">
+    <value>Оберіть час із кроком {0} хв.</value>
+  </data>
+  <data name="TimeField.Err.Busy" xml:space="preserve">
+    <value>Зал зайнятий у цей час ({0}–{1}).</value>
+  </data>
+  <data name="TimeField.Legend" xml:space="preserve">
+    <value>Закреслене — зал зайнятий. Тоноване — за обраної тривалості заняття перетнеться з наступним.</value>
+  </data>
+  <data name="TimeField.Crosses" xml:space="preserve">
+    <value>Перетнеться з наступним заняттям о {0}</value>
+  </data>
+  <data name="TimeField.RowBusy" xml:space="preserve">
+    <value>зайнято</value>
+  </data>
+  <data name="TimeField.RowCrosses" xml:space="preserve">
+    <value>перетин</value>
+  </data>
+  <data name="TimeField.BusyDays" xml:space="preserve">
+    <value>Зайнято {0} з {1} днів: {2}</value>
   </data>
   <data name="WhatsNew.PageTitle" xml:space="preserve">
     <value>Що нового</value>
@@ -2503,6 +2557,18 @@ Email: {Email}
   </data>
   <data name="Inbox.Row.Redacted" xml:space="preserve">
     <value>Повідомлення видалено</value>
+  </data>
+  <data name="Support.Title" xml:space="preserve">
+    <value>Підтримка FlowOS</value>
+  </data>
+  <data name="Support.Hours" xml:space="preserve">
+    <value>відповідаємо в робочі дні, 10:00–19:00</value>
+  </data>
+  <data name="Support.SpaceSeen" xml:space="preserve">
+    <value>{0} · бачать власник і адміністратори</value>
+  </data>
+  <data name="Support.EmptyText" xml:space="preserve">
+    <value>Напишіть, що сталося — Підтримка FlowOS відповість тут.</value>
   </data>
   <data name="Inbox.Row.UnknownName" xml:space="preserve">
     <value>Користувач</value>

@@ -1,0 +1,511 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/platform/feedback"
+@attribute [Authorize]
+@using FlowOS.Web.Components.Pages.Platform.Home
+@using FlowOS.Web.Components.Shared
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Platform
+@using FlowOS.Modules.Conversations.Application.Queries
+@using FlowOS.Modules.Conversations.Domain.ValueObjects
+@using FlowOS.Web.Platform
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject ISupportInboxAdminClient Inbox
+@inject IPlatformAdminGate PlatformAdmin
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<SupportInboxPage> Logger
+@inject TimeProvider Clock
+
+@* «Звернення» — the operator's queue of the support conversations of people and spaces (D52-X41, DEC-425; boards PlatformInbox, PlatformInboxPerson,
+   PlatformInboxPersonTask). One row per conversation; the thread, the reply field and the three keys on the right. Every act carries a reason that goes to the
+   Audit. The earlier feedback queue is at /platform/feedback/legacy while old feedbacks with their own channels are open. *@
+
+<PageTitle>@Localizer["SupportInbox.Heading"] — FlowOS</PageTitle>
+
+<section class="si flow-list-page" aria-labelledby="si-region-title">
+    <header class="si-head flow-list-head">
+        <PlatformBackLink />
+        <h1 id="si-region-title" class="si-title">@Localizer["SupportInbox.Heading"]</h1>
+    </header>
+
+    <div class="si-scroll flow-list-scroll">
+        @if (_state == ListState.Denied)
+        {
+            <div class="si-state" role="status">
+                <b>@Localizer["FeedbackQueue.DeniedHeading"]</b>
+                <p>@Localizer["FeedbackQueue.DeniedBody"]</p>
+                <a class="si-back" href="/me/feed">@Localizer["FeedbackQueue.DeniedBack"]</a>
+            </div>
+        }
+        else if (_state == ListState.Loading)
+        {
+            <div class="si-rows" aria-busy="true">
+                @for (var i = 0; i < 3; i++)
+                {
+                    <div class="si-sk"><i class="si-sk-a"></i><i class="si-sk-b"></i></div>
+                }
+            </div>
+        }
+        else
+        {
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+            }
+
+            <PlatformSplit Picked="_picked" EmptyHint="@Localizer["SupportInbox.PanelEmpty"]">
+                <List>
+                    <div class="si-chips" role="group" aria-label="@Localizer["SupportInbox.FilterLabel"]">
+                        @foreach (var chip in Chips)
+                        {
+                            var c = chip;
+                            <button type="button" class="si-chip @(_filter == c.Filter ? "si-chip-on" : null)"
+                                    aria-pressed="@(_filter == c.Filter ? "true" : "false")"
+                                    @onclick="@(() => SetFilterAsync(c.Filter))">
+                                @Localizer[c.LabelKey]@(c.Count is { } n ? " " + n : null)
+                            </button>
+                        }
+                    </div>
+                    <input type="search" class="si-search" maxlength="80" aria-label="@Localizer["SupportInbox.SearchPlaceholder"]"
+                           placeholder="@Localizer["SupportInbox.SearchPlaceholder"]" @bind="_search" @bind:event="oninput" />
+
+                    @if (Visible.Count == 0)
+                    {
+                        @* The GOOD state: nothing waits. No call to action. *@
+                        <div class="si-state" role="status">
+                            <b>@Localizer["SupportInbox.EmptyHeading"]</b>
+                            <p>@Localizer["SupportInbox.EmptyBody"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <ul class="si-rows" role="list">
+                            @foreach (var item in Visible)
+                            {
+                                var row = item;
+                                <li class="si-row-item">
+                                    <button type="button" class="si-row @(row.Id == _selectedId ? "si-row-on" : null)"
+                                            aria-current="@(row.Id == _selectedId ? "true" : null)"
+                                            @onclick="@(() => PickAsync(row.Id))">
+                                        <span class="si-main">
+                                            <span class="si-who">@row.Who.Name</span>
+                                            <span class="si-meta">
+                                                @Localizer[KindKey(row.Who)]<span class="si-sep" aria-hidden="true">·</span>@AgeText(row.LastAt)<span class="si-sep" aria-hidden="true">·</span><span class="@StateClass(row.State)">@Localizer[StateKey(row.State)]</span>
+                                            </span>
+                                        </span>
+                                        <span class="si-msg">@LastLine(row)</span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    @if (_inbox.LegacyOpenCount > 0)
+                    {
+                        <a class="si-legacy" href="/platform/feedback/legacy">
+                            <span>@string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.Legacy"], _inbox.LegacyOpenCount)</span>
+                            <FlowIcon Name="chevron-right" Size="16" />
+                        </a>
+                    }
+                </List>
+                <Card>
+                    @if (_detail is { } thread)
+                    {
+                        <PlatformCard Eyebrow="@Eyebrow(thread)" Title="@thread.Who.Name">
+                            <Before>
+                                <button type="button" class="si-panel-back" @onclick="Unpick">
+                                    <FlowIcon Name="chevron-left" Size="16" />@Localizer["SupportInbox.PanelBack"]
+                                </button>
+                            </Before>
+                            <ChildContent>
+                                <dl class="si-facts">
+                                    <div class="si-fact">
+                                        <dt>@Localizer["SupportInbox.FactFrom"]</dt>
+                                        <dd>@Localizer[KindKey(thread.Who)]</dd>
+                                    </div>
+                                    <div class="si-fact">
+                                        <dt>@Localizer["SupportInbox.FactThread"]</dt>
+                                        <dd>
+                                            @Localizer["SupportInbox.ThreadName"]
+                                            @if (thread.Who.Kind == ConversationPartyKind.Space)
+                                            {
+                                                <small>@Localizer["SupportInbox.ThreadSeenBy"]</small>
+                                            }
+                                        </dd>
+                                    </div>
+                                    @if (thread.Feedback is { } report)
+                                    {
+                                        <div class="si-fact">
+                                            <dt>@Localizer["SupportInbox.FactFeedback"]</dt>
+                                            <dd>@ReportLine(report)<small>@ReportMeta(report)</small></dd>
+                                        </div>
+                                        @if (report.HasSpace)
+                                        {
+                                            <div class="si-fact">
+                                                <dt>@Localizer["FeedbackQueue.FactHandOver"]</dt>
+                                                <dd>
+                                                    @Localizer[report.HandedOver ? "FeedbackQueue.HandedOver" : report.HandOverAllowed ? "FeedbackQueue.HandOverAllowed" : "FeedbackQueue.HandOverNotAllowed"]
+                                                    <small>@Localizer["FeedbackQueue.HandOverHint"]</small>
+                                                </dd>
+                                            </div>
+                                        }
+                                    }
+                                    @if (thread.TaskNumber is { } task && !_editingTask)
+                                    {
+                                        <div class="si-fact">
+                                            <dt>@Localizer["SupportInbox.FactTask"]</dt>
+                                            <dd>
+                                                <a class="si-issue-link" href="@TaskUrl(task)" target="_blank" rel="noopener noreferrer">
+                                                    @string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.TaskLinked"], task)
+                                                </a>
+                                                <button type="button" class="si-more" @onclick="BeginTask">@Localizer["SupportInbox.TaskChange"]</button>
+                                            </dd>
+                                        </div>
+                                    }
+                                </dl>
+
+                                <ol class="si-thread" aria-label="@Localizer["SupportInbox.ThreadName"]">
+                                    @foreach (var line in thread.Lines)
+                                    {
+                                        <li class="si-line @(line.FromPlatform ? "si-line-op" : null)">
+                                            <p class="si-bubble">@line.Text</p>
+                                            <span class="si-cap">@Caption(line)</span>
+                                        </li>
+                                    }
+                                </ol>
+
+                                <div class="si-reply">
+                                    <label class="si-reply-label" for="si-reply-text">@Localizer["SupportInbox.ReplyLabel"]</label>
+                                    <textarea id="si-reply-text" class="si-reply-text" rows="4" maxlength="2000"
+                                              placeholder="@Localizer["SupportInbox.ReplyPlaceholder"]"
+                                              @bind="_replyDraft" @bind:event="oninput"></textarea>
+                                    <small class="si-reason-hint">@string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.ReplyFrom"], OperatorLine)</small>
+                                </div>
+
+                                @* DEC-425 item 4 / D52-X41: every act here goes to the Audit with this reason, and the keys stay inactive without it. *@
+                                <div class="si-reason">
+                                    <label class="si-reply-label" for="si-reason-in">@Localizer["SupportInbox.ReasonLabel"]</label>
+                                    <input id="si-reason-in" type="text" class="si-reason-in" maxlength="500"
+                                           placeholder="@Localizer["SupportInbox.ReasonPlaceholder"]"
+                                           @bind="_reason" @bind:event="oninput" />
+                                    <small class="si-reason-hint">@Localizer["SupportInbox.ReasonHint"]</small>
+                                </div>
+                                <p class="si-note">@Localizer["SupportInbox.Note"]</p>
+
+                                @if (_editingTask)
+                                {
+                                    <div class="si-issue">
+                                        <input type="text" class="si-field" inputmode="numeric" maxlength="9"
+                                               aria-label="@Localizer["SupportInbox.TaskField"]"
+                                               placeholder="@Localizer["SupportInbox.TaskPlaceholder"]"
+                                               @bind="_taskDraft" @bind:event="oninput" />
+                                        <button type="button" class="si-act si-act-primary" disabled="@(_busy || NoReason)" @onclick="SaveTaskAsync">
+                                            @Localizer["SupportInbox.TaskSave"]
+                                        </button>
+                                        <button type="button" class="si-act" disabled="@_busy" @onclick="CancelTask">
+                                            @Localizer["SupportInbox.TaskCancel"]
+                                        </button>
+                                    </div>
+                                }
+                            </ChildContent>
+                            <Actions>
+                                <button type="button" class="si-act si-act-primary" disabled="@(_busy || NoReason || string.IsNullOrWhiteSpace(_replyDraft))" @onclick="ReplyAsync">
+                                    @Localizer["SupportInbox.Reply"]
+                                </button>
+                                @if (thread.Feedback is { HasSpace: true, HandOverAllowed: true, HandedOver: false })
+                                {
+                                    <button type="button" class="si-act" disabled="@(_busy || NoReason)" @onclick="HandOverAsync">
+                                        @Localizer["SupportInbox.HandOverKey"]
+                                    </button>
+                                }
+                                @if (thread.TaskNumber is null && !_editingTask)
+                                {
+                                    <button type="button" class="si-act" disabled="@_busy" @onclick="BeginTask">
+                                        @Localizer["SupportInbox.Task"]
+                                    </button>
+                                }
+                                @if (thread.State != SupportThreadState.Closed)
+                                {
+                                    <button type="button" class="si-act" disabled="@(_busy || NoReason)" @onclick="CloseAsync">
+                                        @Localizer["SupportInbox.Close"]
+                                    </button>
+                                }
+                            </Actions>
+                        </PlatformCard>
+                    }
+                </Card>
+            </PlatformSplit>
+        }
+    </div>
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private const string TaskUrlBase = "https://github.com/DMykhalchenko/FlowOS/issues/";
+
+    private static readonly SupportInbox EmptyInbox = new([], 0, 0, 0);
+
+    private SupportInbox _inbox = EmptyInbox;
+    private SupportThreadDetail? _detail;
+    private Guid? _selectedId;
+    private bool _picked;
+    private ListState _state = ListState.Loading;
+    private string? _message;
+    private bool _busy;
+    private SupportInboxFilter _filter = SupportInboxFilter.Open;
+    private string? _search;
+    private string? _replyDraft;
+    private string? _reason;
+    private bool _editingTask;
+    private string? _taskDraft;
+    private string? _operatorName;
+    private OperatorContext _operatorContext = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // In-page through IPlatformAdminGate, not a route attribute, so a signed-in host lands on the denied state here and not on /error/403.
+        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = ListState.Denied;
+            return;
+        }
+
+        var auth = await AuthenticationStateTask!;
+        _operatorContext = OperatorContextFactory.From(auth.User);
+        try
+        {
+            _operatorName = await Inbox.GetOperatorFirstNameAsync(_operatorContext.Actor, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reading the operator's first name failed");
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _message = null;
+        try
+        {
+            _inbox = await Inbox.GetInboxAsync(_filter, CancellationToken.None);
+            if (_selectedId is null || _inbox.Items.All(i => i.Id != _selectedId))
+                _selectedId = _inbox.Items.Count > 0 ? _inbox.Items[0].Id : null;
+            _detail = _selectedId is { } id ? await Inbox.GetThreadAsync(id, CancellationToken.None) : null;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading the support inbox failed");
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _state = ListState.Ready;
+        }
+    }
+
+    private IReadOnlyList<SupportInboxItem> Visible => string.IsNullOrWhiteSpace(_search)
+        ? _inbox.Items
+        : [.. _inbox.Items.Where(i =>
+            i.Who.Name.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase)
+            || i.LastText.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase))];
+
+    private async Task SetFilterAsync(SupportInboxFilter filter)
+    {
+        // A second press of the chip that is on returns to the whole open queue.
+        _filter = _filter == filter ? SupportInboxFilter.Open : filter;
+        _selectedId = null;
+        _picked = false;
+        await LoadAsync();
+    }
+
+    private async Task PickAsync(Guid id)
+    {
+        _selectedId = id;
+        _picked = true;
+        _replyDraft = null;
+        _reason = null;
+        CancelTask();
+        _message = null;
+        try
+        {
+            _detail = await Inbox.GetThreadAsync(id, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading a support thread failed");
+            _message = Shared["Common.UnexpectedError"];
+        }
+    }
+
+    private void Unpick() => _picked = false;
+
+    private bool NoReason => string.IsNullOrWhiteSpace(_reason);
+
+    private Task ReplyAsync() => ActAsync(
+        id => Inbox.ReplyAsync(id, _replyDraft, _operatorContext, _reason!, CancellationToken.None),
+        clearReply: true);
+
+    private Task CloseAsync() => ActAsync(id => Inbox.CloseAsync(id, _operatorContext, _reason!, CancellationToken.None), clearReply: false);
+
+    private Task HandOverAsync() => ActAsync(id => Inbox.HandOverAsync(id, _operatorContext, _reason!, CancellationToken.None), clearReply: false);
+
+    private async Task SaveTaskAsync()
+    {
+        var text = _taskDraft?.Trim().TrimStart('#');
+
+        // An empty save clears the number; anything else must be a positive whole number.
+        int? number = null;
+        if (!string.IsNullOrEmpty(text))
+        {
+            if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) || parsed <= 0)
+            {
+                _message = Localizer["SupportInbox.ErrTaskNumber"];
+                return;
+            }
+
+            number = parsed;
+        }
+
+        await ActAsync(id => Inbox.LinkTaskAsync(id, number, _operatorContext, _reason!, CancellationToken.None), clearReply: false);
+        if (string.IsNullOrWhiteSpace(_message))
+            CancelTask();
+    }
+
+    private async Task ActAsync(Func<Guid, Task<FeedbackResult>> act, bool clearReply)
+    {
+        if (_busy || NoReason || _selectedId is not { } id)
+            return;
+
+        _busy = true;
+        _message = null;
+        try
+        {
+            var result = await act(id);
+            if (result.Success)
+            {
+                _reason = null;
+                if (clearReply)
+                    _replyDraft = null;
+                // The thread moving or leaving the chip IS the feedback, and it is where the operator is already looking — no toast.
+                await LoadAsync();
+            }
+            else
+            {
+                _message = MapError(result.ErrorCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Acting on support thread {ConversationId} failed", id);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void BeginTask()
+    {
+        _message = null;
+        _editingTask = true;
+        _taskDraft = _detail?.TaskNumber?.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void CancelTask()
+    {
+        _editingTask = false;
+        _taskDraft = null;
+    }
+
+    private static string TaskUrl(int number) => TaskUrlBase + number.ToString(CultureInfo.InvariantCulture);
+
+    private string MapError(string? errorCode) =>
+        FlowOS.Web.Errors.OperatorErrorKeys.KeyFor(FlowOS.Web.Errors.OperatorErrorKeys.SupportInbox, errorCode) is { } key
+            ? Localizer[key]
+            : Shared[FlowOS.Web.Errors.OperatorErrorKeys.UnexpectedError];
+
+    private IEnumerable<Chip> Chips =>
+    [
+        new(SupportInboxFilter.New, "SupportInbox.ChipNew", _inbox.NewCount),
+        new(SupportInboxFilter.Waiting, "SupportInbox.ChipWaiting", _inbox.WaitingCount),
+        new(SupportInboxFilter.People, "SupportInbox.ChipPeople", null),
+        new(SupportInboxFilter.Spaces, "SupportInbox.ChipSpaces", null),
+        new(SupportInboxFilter.Closed, "SupportInbox.ChipClosed", null),
+    ];
+
+    private static string KindKey(SupportCounterpart who) => who.Kind == ConversationPartyKind.Space ? "SupportInbox.KindSpace" : "SupportInbox.KindPerson";
+
+    private static string StateKey(SupportThreadState state) => state switch
+    {
+        SupportThreadState.New => "SupportInbox.StateNew",
+        SupportThreadState.Waiting => "SupportInbox.StateWaiting",
+        SupportThreadState.Answered => "SupportInbox.StateAnswered",
+        _ => "SupportInbox.StateClosed",
+    };
+
+    private static string StateClass(SupportThreadState state) =>
+        state is SupportThreadState.New or SupportThreadState.Waiting ? "si-status-new" : "si-status-wip";
+
+    private string LastLine(SupportInboxItem row) =>
+        row.LastFromPlatform ? string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.LastYou"], row.LastText) : row.LastText;
+
+    private string Eyebrow(SupportThreadDetail thread) =>
+        string.Format(CultureInfo.CurrentCulture, "{0} · {1}", Localizer[KindKey(thread.Who)], Localizer[StateKey(thread.State)]);
+
+    private string OperatorLine => string.IsNullOrWhiteSpace(_operatorName)
+        ? Localizer["SupportInbox.PlatformName"]
+        : string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.OperatorLine"], _operatorName);
+
+    private string Caption(SupportThreadLine line)
+    {
+        var who = line.FromPlatform
+            ? (string.IsNullOrWhiteSpace(line.Author) ? Localizer["SupportInbox.PlatformName"].Value : string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.OperatorLine"], line.Author))
+            : line.Author;
+        return string.Format(CultureInfo.CurrentCulture, "{0} · {1}", who, AgeText(line.At));
+    }
+
+    // An abbreviated unit rather than a plural form: Ukrainian needs three of them.
+    private string AgeText(DateTimeOffset at)
+    {
+        var span = Clock.GetUtcNow() - at;
+        return span.TotalMinutes < 1 ? Localizer["SupportInbox.AgoNow"]
+            : span.TotalHours < 1 ? string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.AgoMinutes"], (int)span.TotalMinutes)
+            : span.TotalDays < 1 ? string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.AgoHours"], (int)span.TotalHours)
+            : string.Format(CultureInfo.CurrentCulture, Localizer["SupportInbox.AgoDays"], (int)span.TotalDays);
+    }
+
+    // Board PlatformInboxPerson, «Відгук»: «Помилка · Оплата заняття», and under it «версія 2026.10.12 · TraceId 7f3a-91c2».
+    private string ReportLine(SupportThreadFeedback report)
+    {
+        var kind = report.Kind switch
+        {
+            FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind.Bug => Localizer["FeedbackQueue.KindBug"].Value,
+            FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind.Complaint => Localizer["FeedbackQueue.KindComplaint"].Value,
+            FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind.Idea => Localizer["FeedbackQueue.KindIdea"].Value,
+            FlowOS.Modules.Platform.Domain.Feedback.FeedbackKind.Duplicate => Localizer["FeedbackQueue.KindDuplicate"].Value,
+            _ => null,
+        };
+        return string.Join(" · ", new[] { kind, report.Screen }.Where(p => !string.IsNullOrWhiteSpace(p)));
+    }
+
+    private string ReportMeta(SupportThreadFeedback report)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(report.AppVersion))
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Localizer["FeedbackQueue.FactVersion"], report.AppVersion.Split('+')[0]));
+        if (!string.IsNullOrWhiteSpace(report.TraceId))
+            parts.Add(Localizer["FeedbackQueue.FactTraceId"] + " " + report.TraceId);
+        return string.Join(" · ", parts);
+    }
+
+    private sealed record Chip(SupportInboxFilter Filter, string LabelKey, int? Count);
+
+    private enum ListState { Loading, Ready, Denied }
+}
