@@ -2074,6 +2074,9 @@
   <data name="Slot.CancelConsequences" xml:space="preserve">
     <value>Усі активні записи на це заняття буде скасовано, а записані отримають повідомлення. За сплачені записи буде зафіксовано, що кошти треба повернути.</value>
   </data>
+  <data name="Slot.CancelConsequencesSolo" xml:space="preserve">
+    <value>Усі активні записи на це заняття буде скасовано, а записані отримають повідомлення.</value>
+  </data>
   <data name="Slot.CancelDone" xml:space="preserve">
     <value>Заняття скасовано</value>
   </data>

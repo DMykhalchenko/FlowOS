@@ -2071,6 +2071,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Slot.CancelConsequences" xml:space="preserve">
     <value>Every active booking on this class will be cancelled and the people booked will be notified. For paid bookings it is recorded that the money is owed back.</value>
   </data>
+  <data name="Slot.CancelConsequencesSolo" xml:space="preserve">
+    <value>Every active booking on this class will be cancelled and the people booked will be notified.</value>
+  </data>
   <data name="Slot.CancelDone" xml:space="preserve">
     <value>Class cancelled</value>
   </data>

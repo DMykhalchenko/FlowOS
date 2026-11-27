@@ -807,7 +807,8 @@
                     <Consequences>
                         @if (_paidBookings.Count == 0)
                         {
-                            @Localizer["Slot.CancelConsequences"]
+                            @* A class with no studio has no order: nothing is recorded as owed back, so the line does not say it did (#11577, found live as vstand.solo). *@
+                            @Localizer[_model.TenantId is null ? "Slot.CancelConsequencesSolo" : "Slot.CancelConsequences"]
                         }
                         else
                         {
