@@ -4222,6 +4222,18 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("Can't make it?", cut.Find("[data-testid=leader-cannot-come]").TextContent);
     }
 
+    // #10828 layer 3f (boards EventTeacher, DeskEventTeacher): no row of the leader herself, and «Не зможете прийти?» is inside the view, right under the numbers.
+    [Fact]
+    public void TheLeadersOwnerView_DrawsNoLeaderRow_AndHasTheCannotComeRowRightUnderTheNumbers()
+    {
+        var (_, _, _, _, cut) = RenderCannotCome(roster: OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole.Leader));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".eov-face--leader"));
+        var row = cut.Find(".eov [data-testid=leader-cannot-come]");
+        Assert.Contains("eov-strip", row.PreviousElementSibling!.ClassList);
+    }
+
     [Fact]
     public void TheLeadersOwnerView_HasNoSumCell_OnlyBookedPaidAndQueued()
     {
