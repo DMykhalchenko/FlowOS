@@ -68,6 +68,7 @@ with no generator is a second source of truth that only ever gets less true.
 | `/s/{Slug}/buy/{PlanId:guid}` | `Public/MembershipPurchasePage.razor` | `drill-in` | LandingLayout | anon — deliberately not in `/sitemap.xml` (page-canon §6) |
 | `/embed/s/{Slug}` | `Embed/BookingWidgetPage.razor` | `drill-in` | EmbedLayout | anon — the booking widget's framed page, shown inside a studio's own site (ADR-0024, #7250); dark behind `Release.Booking.EmbedWidget`; not in `/sitemap.xml` |
 | `/b/{Token}` | `Public/BookingLinkPage.razor` | `drill-in` | LandingLayout | anon — a guest's personal booking link (BookingLink board, #9046): shows the booking, the calendar and a one-tap cancel; the token is a bearer secret, noindex, `robots.txt` disallows `/b/` |
+| `/gift/{Code}` | `Public/GiftRedeemPage.razor` | `drill-in` | ReadingLayout | anon — the activation of a gift membership (boards GiftRedeem*, #11551); the code is a bearer secret, noindex, no analytics, `robots.txt` disallows `/gift/`. Spec: `docs/ui/pages/gift/[Code]/spec.md` |
 | `/events/{SlotId:guid}/book` | `Public/VenuelessBookingPage.razor` | `drill-in` | LandingLayout | anon — the venue-less counterpart of `/s/{Slug}/book/{SlotId}` (#6523) |
 
 > This table is the **route surface**; it is not the same list as what `/sitemap.xml` advertises, and

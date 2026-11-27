@@ -2,11 +2,11 @@
 
 Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (пункт 6). **Файл сгенерирован** `pwsh scripts/tooling/route-registry.ps1`; руками правится только `route-registry-verdicts.tsv` (вердикты маршрутов, которых нет в board-index).
 
-Маршрутов: **170**. Колонки: маршрут · доски телефона · десктопа · состояний (из [oard-index.md](board-index.md)) · release-флаги страницы (`ReleaseFlags.*` в .razor) · статья справки (oute: в docs/help/articles) · нужна ли доска · срок снятия редиректа (oute-registry-sunset.tsv) · соответствие живого экрана доске (oute-registry-conformance.tsv, #10655; «не проверено», пока нет строки) · файл страницы.
+Маршрутов: **171**. Колонки: маршрут · доски телефона · десктопа · состояний (из [oard-index.md](board-index.md)) · release-флаги страницы (`ReleaseFlags.*` в .razor) · статья справки (oute: в docs/help/articles) · нужна ли доска · срок снятия редиректа (oute-registry-sunset.tsv) · соответствие живого экрана доске (oute-registry-conformance.tsv, #10655; «не проверено», пока нет строки) · файл страницы.
 
 `ПОТРІБНА / вирішити` — у маршрута нет ни доски, ни исключения, ни вердикта: пустое место не заполняется догадкой.
 
-Флаги — только те, что названы в самом .razor страницы (ReleaseFlags.*); флаг внутри общего компонента страницы здесь не виден. Справка — по oute: статьи: сейчас статей **10** из **170** маршрутов (см. #10626).
+Флаги — только те, что названы в самом .razor страницы (ReleaseFlags.*); флаг внутри общего компонента страницы здесь не виден. Справка — по oute: статьи: сейчас статей **10** из **171** маршрутов (см. #10626).
 
 | Маршрут | Телефон | Десктоп | Состояния | Флаги | Справка | Доска нужна? | Снятие | Соответствие | Страница |
 |---|---|---|---|---|---|---|---|---|---|
@@ -83,6 +83,7 @@ Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (п
 | `/error/500` | `Error500`, `Maintenance` | — | — | — | — | нет, доска есть | — | не проверено | `Errors/ServerErrorPage.razor` |
 | `/events/{SlotId:guid}/book` | `EventBook` | — | — | — | — | нет, доска есть | — | не проверено | `Public/VenuelessBookingPage.razor` |
 | `/feedback` | `FeedbackForm`, `FeedbackSent` | `DeskFeedbackForm`, `DeskFeedbackSent` | — | — | — | нет, доска есть | — | не проверено | `Public/FeedbackPage.razor` |
+| `/gift/{Code}` | `GiftRedeem`, `GiftRedeemSignIn`, `GiftRedeemNoName`, `GiftRedeemNoWish`, `GiftRedeemUnlim`, `GiftRedeemDone`, `GiftRedeemDoneUnlim`, `GiftRedeemMine`, `GiftRedeemMineSuspended`, `GiftRedeemTaken`, `GiftRedeemExpired`, `GiftRedeemRefunded`, `GiftRedeemUnknown`, `GiftRedeemTooMany`, `GiftRedeemBlocked`, `GiftRedeemSuspended`, `GiftRedeemError` | `DeskGiftRedeem` | — | — | — | нет, доска есть | — | не проверено | `Public/GiftRedeemPage.razor` |
 | `/guides` | `Guides` | `DeskGuides` | — | — | — | нет, доска есть | — | не проверено | `Public/GuidesPage.razor` |
 | `/guides/{Slug}` | `Guide` | `DeskGuide` | — | — | — | нет, доска есть | — | не проверено | `Public/GuidePage.razor` |
 | `/help` | `HelpIndex`, `HelpArticle`, `HelpArticleNotHelped`, `HelpSheet`, `DeskHelpStep`, `DeskHelpPanel` | `DeskHelpIndex`, `DeskHelpArticle` | — | — | — | нет, доска есть | — | не проверено | `Public/HelpIndexPage.razor` |
@@ -175,7 +176,7 @@ Trace ID: TRC-UI-ROUTE-REGISTRY-001 · #10623 · владелец 2026-11-17 (п
 | `/refund-policy` | `LegalDoc`, `PrivacyNext`, `LegalDocOld` | `LegalDesk`, `LegalDeskOld` | — | — | — | нет, доска есть | — | не проверено | `Public/LegalDocumentPage.razor` |
 | `/s/{Slug}` | `SpacePublic`, `SpacePublicBack`, `SpaceSched`, `SpaceCond`, `SpaceTeachers`, `SpaceHalls`, `SpacePlans`, `SpaceFollow`, `SpacePublicRent`, `SpaceOff`, `SpaceFollow`, `SpacePropose`, `SpacePages`, `SpacePublicLong`, `SpacePublicShort` | `DeskSpacePublic`, `DeskSpacePublicBack`, `DeskSpacePublicAbout`, `DeskSpacePublicPlans`, `DeskSpacePublicTeachers`, `DeskSpacePublicPages`, `DeskSpaceFollow`, `DeskSpacePropose` | `AmenPublic`, `SpaceCondDark` | — | — | нет, доска есть | — | не проверено | `Public/StudioPublicHomePage.razor` |
 | `/s/{Slug}/book/{SlotId:guid}` | `SpaceBook`, `SpaceBookPractitioner`, `SpaceBookDiscount`, `SpaceBookDiscountCard`, `SpaceBookDiscountCardSending`, `SpaceBookSignedIn`, `SpaceBookSignedInNoPlan`, `SpaceBookSignedInWorkshop`, `SpaceBookSignedInDiscount`, `SpaceBookSignedInDiscountOne`, `SpaceBookTaken`, `SpaceBookCode`, `BookingLink`, `CancelDone` | `DeskSpaceBook`, `DeskSpaceBookPractitioner`, `DeskSpaceBookDiscount`, `DeskSpaceBookDiscountCard`, `DeskSpaceBookSignedIn` | — | — | — | нет, доска есть | — | не проверено | `Public/BookingPage.razor` |
-| `/s/{Slug}/buy/{PlanId:guid}` | `BuyPlanTerms` | — | — | — | — | нет, доска есть | — | не проверено | `Public/MembershipPurchasePage.razor` |
+| `/s/{Slug}/buy/{PlanId:guid}` | `BuyPlanTerms` | — | — | `MembershipsGift` | — | нет, доска есть | — | не проверено | `Public/MembershipPurchasePage.razor` |
 | `/s/{Slug}/classes` | `SpaceClasses`, `SpaceClassesBack`, `SpaceClassesFilter`, `SpaceSched` | `DeskSpaceClasses`, `DeskSpaceClassesMonth`, `DeskSpaceClassesBack` | — | — | `book-a-class` | нет, доска есть | — | не проверено | `Public/StudioClassesPage.razor` |
 | `/s/{Slug}/shop` | `SpaceShop`, `SpaceShopItem` | — | — | — | — | нет, доска есть | — | не проверено | `Public/StudioShopPage.razor` |
 | `/settings` | `MyTeachers` | `DeskMyTeachers` | `MyTeachersEmpty`, `DeskMyTeachersEmpty` | `MenuOwnPages`, `ShellMenuBoard` | `student-contacts` | нет, доска есть | — | не проверено | `Settings/SettingsPage.razor` |

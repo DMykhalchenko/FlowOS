@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Web.Errors;
+using FlowOS.Web.Observability;
 
 namespace FlowOS.Web.Middleware;
 
@@ -37,7 +38,7 @@ internal sealed class UnhandledExceptionMiddleware
                 ? ErrorReference.Display(id)
                 : "-";
             _logger.LogError(ex, "Unhandled exception on {Method} {Path}; error code {ErrorCode}",
-                context.Request.Method, context.Request.Path, code);
+                context.Request.Method, SecretPathRedactionEnricher.Redact(context.Request.Path.Value ?? string.Empty), code);
 
             context.Response.Clear();
             context.Response.StatusCode = StatusCodes.Status500InternalServerError;

@@ -115,6 +115,7 @@ builder.Host.UseSerilog((ctx, cfg) =>
        .Enrich.FromLogContext()
        .Enrich.WithProperty("Application", "FlowOS.Web")
        .Enrich.With<QueryStringRedactionEnricher>()
+       .Enrich.With<SecretPathRedactionEnricher>()
        .WriteTo.Console(new Serilog.Formatting.Compact.CompactJsonFormatter());
 
     // Export logs via OTLP when an endpoint is configured (Aspire dashboard, etc.). The console
@@ -442,6 +443,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Events.OnSigningIn = context =>
     {
         FlowOS.Web.Account.RegistrationIntentCookie.ForgetUnlessNewAccount(context.HttpContext);
+        // #11551 — and the same for the page a new account came to the door for.
+        FlowOS.Web.Account.RegistrationReturnCookie.ForgetUnlessNewAccount(context.HttpContext);
         context.Properties.IsPersistent = true;
         return Task.CompletedTask;
     };
@@ -521,6 +524,9 @@ builder.Services.AddScoped<FlowOS.Web.Payments.IMembershipExtensionPaymentClient
 // #3741 — the storefront membership-purchase surface (/s/{Slug}/buy/{PlanId}). Composes Platform, Memberships,
 // CRM and Payments for one page; every operation runs in its own child scope (ADR-0014).
 builder.Services.AddScoped<IMembershipPurchaseClient, MembershipPurchaseClient>();
+// #11551 — /gift/{Code}: the activation of a gift and the brake on its anonymous lookup.
+builder.Services.AddScoped<IGiftRedemptionClient, GiftRedemptionClient>();
+builder.Services.AddSingleton<GiftLinkRateLimiter>();
 builder.Services.AddScoped<IPaymentAdminClient, PaymentAdminClient>();
 builder.Services.AddScoped<IStudentPaymentMethodsClient, StudentPaymentMethodsClient>();
 // #4638 — the one policy that decides whether a payment bills a CRM client or its linked platform actor.
