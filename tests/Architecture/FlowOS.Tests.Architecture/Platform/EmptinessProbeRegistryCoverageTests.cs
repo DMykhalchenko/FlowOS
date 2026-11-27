@@ -129,6 +129,10 @@ public sealed class EmptinessProbeRegistryCoverageTests
     // there is no more "not yet probed; follow-up" work outstanding as of #6078.
     private static readonly Dictionary<string, string> Excluded = new(StringComparer.Ordinal)
     {
+        // #11551 layer 1 (D52-X39, DEC-426) — the gift of a space's plan carries the buyer and the recipient, but layer 1 is the aggregate only: nothing stores one until the sale (layer 3), so no row can
+        // exist for a person to hold. The probe of the Memberships module reads gifts by buyer and by recipient and replaces this line in layer 3, in the change that persists them.
+        ["FlowOS.Modules.Memberships.Domain.Aggregates.MembershipGift"] =
+            "not persisted until #11551 layer 3, so no row exists; its probe (buyer and recipient) arrives with the persistence and replaces this line",
         // #9975, DEC-139 — a module-local copy of Platform.SubjectHiding's effective level, built from its outbox event. The person's data is the source row, covered by the Platform.SubjectHiding
         // probe above; this projection holds nothing of their own and is rebuilt by replay.
         ["FlowOS.Modules.Practitioner.Domain.Hiding.HiddenActor"] =
