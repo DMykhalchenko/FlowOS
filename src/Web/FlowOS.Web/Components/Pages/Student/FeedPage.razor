@@ -823,7 +823,7 @@
                             .Select(m => MembershipExpiringRow.For(m, StudioTime.ToDisplay, DateOnly.FromDateTime(StudioTime.Today), Localizer["Feed.MembershipsOneVisit"].Value, System.Globalization.CultureInfo.CurrentCulture))
                             .ToList();
                         var rows = Visible.OfType<MembershipFeedItem>().Where(m => !m.Membership.IsExpiring).Cast<IEventFeedItem>().ToList();
-                        // The board Memberships ends the LIST with «Види абонементів ›»: it is a row of the drum and scrolls with it (#10941). Only a cell with no drum keeps it below.
+                        // Whether the cell draws a list: the group at the foot of the cell is the list's last item when it does, and follows the groups above when it does not.
                         var hasDrum = !(rows.Count == 0 && expiring.Count > 0)
                                       && !(rows.Count == 0 && _items.Count > 0 && PeriodNarrowed)
                                       && _items.Count != 0;
@@ -837,7 +837,7 @@
                     {
                         <MembershipsExpiring Rows="expiring" OnOpen="OpenMembership" OnExtend="ExtendMembership" />
                     }
-                    @if (rows.Count == 0 && (expiring.Count > 0 || (_items.Count == 0 && _membershipGifts.Count > 0)))
+                    @if (rows.Count == 0 && (expiring.Count > 0 || (_items.Count == 0 && (_membershipGifts.Count > 0 || _returnedGifts.Count > 0))))
                     {
                         @* Everything the cell holds is in the groups above: no second list, no «нічого немає». *@
                     }
@@ -875,7 +875,21 @@
                                 </div>
                             }
                             @PeriodLineAt(rows, end: true)
+                            @if (_returnedGifts.Count > 0)
+                            {
+                                <div role="listitem"><MembershipsGifts Returned="_returnedGifts" /></div>
+                            }
                         </div>
+                    }
+                    @* D52-X39d: «Подарунки · повернені» is the foot of the cell. With a list it scrolls as the list's last item (above); with none it follows whatever the cell drew. *@
+                    @if (!hasDrum && _returnedGifts.Count > 0)
+                    {
+                        <MembershipsGifts Returned="_returnedGifts" />
+                    }
+                    @if (!hasDrum && (_membershipGifts.Count > 0 || expiring.Count > 0 || _returnedGifts.Count > 0))
+                    {
+                        @* With no list there is no list lead-out, and the last group would end under the dock on a short screen. *@
+                        <div class="fd-ct-lead" aria-hidden="true"></div>
                     }
                 </div>
             }
@@ -3261,6 +3275,24 @@
         }
     }
 
+    private IReadOnlyList<FlowOS.Web.Memberships.TenantReturnedGiftView> _returnedGifts = [];
+
+    private async Task<IReadOnlyList<FlowOS.Web.Memberships.TenantReturnedGiftView>> ReadReturnedGiftsAsync()
+    {
+        if (_tenantId is not { } tenant)
+            return [];
+
+        try
+        {
+            return await MembershipsAdmin.GetReturnedGiftsAsync(tenant, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The returned gifts of the memberships cell could not be read");
+            return [];
+        }
+    }
+
     private async Task LoadActiveAsync()
     {
         var generation = ++_loadGeneration;
@@ -3299,6 +3331,7 @@
             {
                 _membershipCounts = await ReadMembershipCountsAsync();
                 _membershipGifts = await ReadMembershipGiftsAsync();
+                _returnedGifts = await ReadReturnedGiftsAsync();
             }
             if (generation != _loadGeneration)
                 return;

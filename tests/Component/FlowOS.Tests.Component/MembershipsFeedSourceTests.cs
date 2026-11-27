@@ -157,6 +157,7 @@ public sealed class MembershipsFeedSourceTests
     private sealed class FakeMembershipAdminClient : IMembershipAdminClient
     {
         public Task<IReadOnlyList<TenantGiftView>> GetUnactivatedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<TenantGiftView>>([]);
+        public Task<IReadOnlyList<TenantReturnedGiftView>> GetReturnedGiftsAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<TenantReturnedGiftView>>([]);
 
         private readonly IReadOnlyList<TenantMembershipView> _views;
         public FakeMembershipAdminClient(IReadOnlyList<TenantMembershipView> views) => _views = views;

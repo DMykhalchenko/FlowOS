@@ -202,6 +202,83 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".mgift"));
     }
 
+    // D52-X39d (#11551), board FeedMembershipsGiftReturned — the gifts whose money went back close the cell: the last item of its list when it draws one, after the other groups when it does not.
+    [Theory]
+    [InlineData("list")]
+    [InlineData("expiring only")]
+    [InlineData("nothing else")]
+    public void ReturnedGifts_CloseTheCell_AndACellWithOnlyThemIsNotEmpty(string holds)
+    {
+        var client = Substitute.For<IMembershipAdminClient>();
+        client.GetReturnedGiftsAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(
+            [new TenantReturnedGiftView(Guid.NewGuid(), "Maria", "Olena Koval", "8 classes", 8, false,
+                new DateTimeOffset(2098, 11, 26, 12, 0, 0, TimeSpan.Zero), new DateTimeOffset(2099, 5, 27, 12, 0, 0, TimeSpan.Zero))]);
+        Services.AddScoped(_ => client);
+        MembershipFeedItem[] rows = holds switch
+        {
+            "list" => [MembershipRow("Active", FarFuture)],
+            "expiring only" => [MembershipRow("Active", FarFuture, expiring: true)],
+            _ => [],
+        };
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyFeedStore { MembershipRows = [.. rows] });
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={FeedGroupPolicy.MembershipsId}");
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudioOwner())))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".mgift--returned .mgift-row")), Wait);
+        Assert.Equal("Gifts · returned", cut.Find(".mgift-title").TextContent);
+        Assert.Equal("1", cut.Find(".mgift-count").TextContent);
+        Assert.Equal("Maria · a gift from: Olena Koval", cut.Find(".mgift-name").TextContent);
+        Assert.Equal("8 classes · paid 26 November 2098 · returned 27 May 2099", cut.Find(".mgift-meta").TextContent);
+        Assert.Equal("returned", cut.Find(".mgift-state").TextContent);
+        Assert.Empty(cut.FindAll(".mgift-row button, .mgift-row a"));
+        Assert.Empty(cut.FindAll(".fd-empty"));
+        var returnedAt = cut.Markup.IndexOf("mgift--returned", StringComparison.Ordinal);
+        if (holds == "list")
+        {
+            Assert.Single(cut.FindAll(".fd .mgift--returned"));
+            Assert.True(cut.Markup.LastIndexOf("fd-item", StringComparison.Ordinal) < returnedAt);
+        }
+        else
+        {
+            Assert.Empty(cut.FindAll(".fd"));
+        }
+
+        // A cell with no list ends with the lead-out that lets its last group scroll clear of the dock; a list brings its own.
+        Assert.Equal(holds == "list" ? 0 : 1, cut.FindAll(".fd-ct-lead").Count);
+        if (holds != "list")
+            Assert.True(returnedAt < cut.Markup.IndexOf("fd-ct-lead", StringComparison.Ordinal));
+
+        if (holds == "expiring only")
+            Assert.True(cut.Markup.IndexOf("mexp", StringComparison.Ordinal) is var group && group >= 0 && group < returnedAt);
+    }
+
+    [Fact]
+    public void AReturnedGiftReadThatFails_LeavesTheOpenGiftsAndTheMemberships()
+    {
+        var client = Substitute.For<IMembershipAdminClient>();
+        client.GetUnactivatedGiftsAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(
+            [new TenantGiftView(Guid.NewGuid(), "Maria", "Olena Koval", "8 classes", 8, false, FarFuture)]);
+        client.GetReturnedGiftsAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<IReadOnlyList<TenantReturnedGiftView>>(new TimeoutException()));
+        Services.AddScoped(_ => client);
+        Services.AddScoped<IActiveFeedStore>(_ => new PolicyFeedStore { MembershipRows = [MembershipRow("Active", FarFuture)] });
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={FeedGroupPolicy.MembershipsId}");
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudioOwner())))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd .fd-item")), Wait);
+        Assert.Single(cut.FindAll(".mgift-row"));
+        Assert.Empty(cut.FindAll(".mgift--returned"));
+    }
+
     // #10946 — `?issue=true&for=<student>` (the retired /admin/memberships/new, the «Видати абонемент» of a student's card) opens the sheet «Новий абонемент» with that student chosen.
     [Fact]
     public void IssueLink_OpensTheSheet_WithTheStudentChosen()
@@ -228,8 +305,8 @@ public sealed class FeedPageStudioBusinessCellsTests : FlowOSTestContext
     // A fixed term far ahead: whether a row has lapsed is the view's own flag, never the clock of the test.
     private static readonly DateTimeOffset FarFuture = new(2099, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    private static MembershipFeedItem MembershipRow(string status, DateTimeOffset validUntil) => new(
-        new TenantMembershipView(Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "8 visits", status, 5, validUntil.AddDays(-60), validUntil),
+    private static MembershipFeedItem MembershipRow(string status, DateTimeOffset validUntil, bool expiring = false) => new(
+        new TenantMembershipView(Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "8 visits", status, 5, validUntil.AddDays(-60), validUntil, IsExpiring: expiring),
         "Daria Koval");
 
     private static ClaimsPrincipal StudioOwner() => new(new ClaimsIdentity(

@@ -250,6 +250,12 @@
     height: calc(var(--dock-h) + 24px);
 }
 
+/* «Абонементи» with groups and no list: the same lead-out, as an element after the last group — those groups overflow `.fd-ct` just as rows overflow the split above (#11551, measured 84px under the dock at 320x568). */
+.fd-ct-lead {
+    flex: 0 0 auto;
+    height: calc(var(--dock-h) + 24px);
+}
+
 /* One line language, as the boards draw it (Actual, DeskActual, Payments, Statuses; audit-item-styles T3).
    A row's line is its own: FlowCard and the class row each carry a flat 1px .13 bottom border, and the
    list adds nothing to it. No second line under the row, no lit or converging line, no depth fade and no
