@@ -40,6 +40,8 @@ Trace ID: TRC-PLAN-NET11-HYBRID-001
 
 **Дочитано 2026-11-27 (после первой версии плана).** Хвост страницы Libraries — это только сеть (TLS, сжатие запросов, DNS, QUIC, метрики HTTP); о тестировании, времени, ICU и ресурсах там **нет ничего**; по локализации страница даёт только `ValidationAttribute.FormatMessage(template, displayName)` и культурно-зависимые перегрузки `Rune`/`Char.Equals(…, StringComparison)`/`TextInfo.ToUpper(Rune)`. Хвост релиз-нот ASP.NET Core 11 — Kestrel и TLS (`ITlsHandshakeFeature.Exception`, `UseTlsClientHelloListener`), `Vary: Accept-Encoding` у сжатия, **runtime-async в общих библиотеках ASP.NET Core на net11**, точный `Retry-After` у `FixedWindowRateLimiter` (у нас ограничитель по тенанту в `SecurityExtensions`), таймаут заголовков трейлеров; раздела про Hybrid и локализацию там нет. Дополнительно прочитаны статьи Microsoft «Validation in ASP.NET Core» и «Blazor globalization and localization» для net11 — на них опирается §6.4.
 
+| EF Core 11 и Npgsql 11 (добавлено 2026-11-27 по просьбе владельца) | см. §6.6 — отдельный раздел про базу данных: что ломается, что улучшается, что не про нас | §6.6 |
+
 ### Что нового в ASP.NET Core 11 для нашего приложения (источник)
 
 Blazor Hybrid-раздел релиз-нот **пуст** — «заметки появятся вместе с превью». Для Blazor Server/Web: `DisplayName<T>`, `BasePath`, `CacheView` (кэш поддерева при статическом SSR), TempData и Session для статического SSR, **серверная пауза circuit** и **авто-пауза на неактивной вкладке** (пакет `AutoPause`, по умолчанию 2 мин), **обновление аутентификации в circuit без переподключения**, `Virtualize` с `AnchorMode` и `ScrollToItemAsync` (ленты, чаты), QuickGrid с URL-состоянием, SignalR-**refresh токена без разрыва**, async-валидация в `EditForm`, OpenAPI 3.2 по умолчанию, Zstandard по умолчанию, `[ShortCircuit]`. Ломающее: антифорджери SSR уезжает в middleware, `Virtualize.OverscanCount` 3→15, `Microsoft.AspNetCore.Grpc.Swagger` устарел.
@@ -170,6 +172,60 @@ Blazor Hybrid-раздел релиз-нот **пуст** — «заметки �
 | Л4 | **`DisplayName<T>`** вместо ручных подписей — **отложено** до Л1: смысл только если формы переедут на `[Display]` | S |
 | Л5 | **Регистрация валидации по сборкам** | после переноса UI в RCL: `AddValidationForUi()` в RCL и вызов из хоста и оболочки — иначе локализация сообщений тихо перестанет работать (документ называет это отдельно) | S |
 
+#### 6.6 База данных: EF Core 11, Npgsql 11, PostgreSQL
+
+Источники: Microsoft «What's new in EF Core 11» (обновлена 2026-08), «Breaking changes in EF Core 11» (обновлена 2026-11-23), заметки Npgsql 11.0 и провайдера Npgsql EF Core 11.0. Для нас неприменимо и **не разбиралось**: Cosmos DB, SQL Server (векторный поиск, full-text, JSON-индексы SQL Server, temporal), SQLite — в базе проекта нет ни одной из этих СУБД.
+
+**Исходные данные (измерено).** PostgreSQL 16 везде: `compose.yaml`, tests (`SharedPostgresContainer`), staging, demo и **prod** в `flowos-ops` (`postgres:16-alpine`). 23 `DbContext`, ≈440 миграций в 21 папке (Platform 105, Scheduling 55, Payments 38, Practitioner 38, Relationships 28 …), `dotnet-ef 10.0.8` закреплён в `.config/dotnet-tools.json` с `rollForward: false`. `Program.cs` на старте применяет миграции для 19 контекстов (в области строк 1695–1740, дальше не читал); не попали в эту область `ComplianceDbContext`, `ConversationsDbContext`, `LeasingDbContext`, `OutboxDbContext` — где они мигрируются, не проверено. Пакеты: `Npgsql 10.0.3`, `Npgsql.EntityFrameworkCore.PostgreSQL 10.0.2`, EF Core 10.0.8. Уникальный механизм: блокировки `pg_advisory_xact_lock` через `ExecuteSqlInterpolatedAsync` (`HallWindowLock`, блокировки ёмкости в `BookingRepository`, `PaymentsDbContext`), `LISTEN/NOTIFY` в `OutboxNotifyListener`, расширение `btree_gist` (Scheduling).
+
+**Что меняется и затрагивает нас**
+
+| № | Изменение | Что у нас | Действие | Источник |
+|---|---|---|---|---|
+| Д1 | Npgsql 11: ключ `Multiplexing` удалён | `OutboxNotifyListener.cs:79` задаёт `Multiplexing = false` — единственная **compile-ошибка** net11 (аудит #11147); `Multiplexing` в строках подключения (`compose`, `appsettings*`, секреты) не искали | удалить строку и ключ в конфигурации всех стендов; проверить `secrets/` без чтения значений | Npgsql 11 |
+| Д2 | Npgsql 11: метка метрики пула `db.client.connection.pool.name` берётся из `Application Name`, если у data source нет имени | четыре контекста задают `SetApplicationName("FlowOS")`, листенер — `flowos-outbox-listener`; метка сменится на **prod-дашбордах и алертах** (`grafana.flowos.in.ua`) — запросов с этой меткой в репозиториях `FlowOS`/`flowos-ops` не нашёл (json/yaml/md/cs), но дашборды Grafana могут жить вне репозиториев | задать `NpgsqlDataSourceBuilder.Name` явно; проверить дашборды в Grafana; прод — только чтение | Npgsql 11 |
+| Д3 | Npgsql 11: пакет `Npgsql.DependencyInjection` влит в `Npgsql`; удалены устаревшие перегрузки; `NpgsqlLargeObjectManager` удалён | отдельного пакета в `Directory.Packages.props` нет; large objects не нашёл | проверка компиляцией (аудит: собралось) | Npgsql 11 |
+| Д4 | Провайдер EF: целевая версия PostgreSQL по умолчанию 16 (было 14) | везде PG16 — совпадает; `SetPostgresVersion` не нужен | зафиксировать в тесте, что стенды не ниже 16 | Npgsql EF 11 |
+| Д5 | Провайдер EF: **serialization failure (`40001`) и deadlock (`40P01`) в `SaveChanges` теперь бросают `DbUpdateConcurrencyException`** (PostgresException — внутри) | 30 файлов ловят `DbUpdateConcurrencyException` (Telegram, Relationships, Payments, Messenger, Memberships, CRM, `TrySaveConcurrentlyAsync` в 53 местах). Изоляция `Serializable` не используется (`IsolationLevel` не найден), но взаимные блокировки возможны там, где несколько advisory-lock и обновлений | **гипотеза, не измерена:** обработчики, трактующие это исключение как «проиграл гонку, пропустить/повторить», начнут так же трактовать дедлок; пройтись по 30 файлам, решить, где дедлок должен падать громко; добавить тест на реальной БД | Npgsql EF 11 |
+| Д6 | EF 11: **`MigrationsNotFound` по умолчанию бросает исключение** (раньше — запись в журнал) | аудит #11147 уже нашёл 2 падения для `BuildingBlocks.Infrastructure`; в старте — `MigrateAsync` по 19 контекстам; `OutboxDbContext` вероятно без миграций | для контекстов без миграций — убрать `MigrateAsync` или `ConfigureWarnings(Ignore(MigrationsNotFound))` осознанно; задача #11153 | EF 11 |
+| Д7 | EF 11: **имена классов новых миграций включают ID миграции**; **снимок модели записывает ID последней миграции** (сознательный конфликт слияния при расходящихся ветках) | ≈440 миграций, 21 папка; пары агентов открывают миграции параллельно; конфликт в `*ModelSnapshot.cs` станет **обычным**, а не редким — до этого разошедшиеся ветки сливались молча | описать в `docs/process`, как разрешать (оставить одну ветку миграций, пересоздать вторую); добавить в чек-лист агента; имена старых миграций не меняются | EF 11 |
+| Д8 | EF 11: split-запросы **бросают `DbQueryConcurrencyException`** при конкурентном изменении (раньше молча давали пустую коллекцию) | один `AsSplitQuery` (`ActOccurrenceRepository`) | обработать исключение или убрать split; тест | EF 11 |
+| Д9 | EF 11: **JSON-коллекции owned-типов без явного ключа устарели**; `Property()` больше не делает примитивную коллекцию (нужен `PrimitiveCollection`) | 7 вызовов `ToJson()`, 39 строк `ComplexProperty`/`ComplexCollection`, одна `OwnsMany…ToJson` | пройти семь мест; для коллекций задать ключ; сверить сгенерированный снимок на пустую разницу | EF 11 |
+| Д10 | `dotnet-ef` 11: `EF tools` больше не тянут `Microsoft.EntityFrameworkCore.Design`; MSBuild-свойство `EFOptimizeContext` удалено | инструмент закреплён 10.0.8 с `rollForward: false`; `Design` в пакетах есть | поднять инструмент вместе с пакетами; проверить `migrations add` на одном контексте до массовой замены (аудит этого не делал) | EF 11 |
+| Д11 | Провайдер EF: откат только что созданной начальной миграции теперь удаляет enum/range/collation | наших enum на уровне БД не нашёл (`HasPostgresEnum`/`HasPostgresRange` — 0); `HasPostgresExtension("btree_gist")` — есть | не затрагивает; фиксируем как проверенное | Npgsql EF 11 |
+| Д12 | `ExecuteSqlInterpolatedAsync`/`FromSqlInterpolated` — предупреждение `CS0618` (аудит: 24 вызова) | 8 файлов вне миграций, **включая блокировки `pg_advisory_xact_lock`** (`HallWindowLock`, `BookingRepository:371`) — часть защиты ёмкости и окон | заменять на `ExecuteSqlAsync` **только вместе с тестом на настоящем Postgres** (два параллельных запроса — второй ждёт): ошибка здесь не падает в тестах с InMemory, а ломает гонку записи | аудит #11147 |
+
+**Что .NET 11 и провайдеры дают базе (возможности)**
+
+| № | Возможность | Выигрыш для нас | Решение |
+|---|---|---|---|
+| Е1 | **Лучший SQL для to-one join в split-запросах** (−29 % в замере Microsoft) и **без лишних ключей в `ORDER BY`** (−22 %) | почти не пригодится: у нас один `AsSplitQuery`; одиночные запросы с `Include` ссылочных навигаций получают второй выигрыш бесплатно | замер на staging, не отдельная задача |
+| Е2 | **Удаление лишних `CAST` в SQL** (value-конвертеры) | у нас десятки строго типизированных идентификаторов с конвертерами (`ClientId`, `SlotId` …): лишний `CAST` мог закрывать индекс | **гипотеза**: проверить `EXPLAIN` для трёх самых горячих запросов до и после (расписание, записи, оплаты) |
+| Е3 | **JSON-индексы и `EF.Functions.JsonContains/JsonExists` для `ToJson()`** (Npgsql EF 11); `JsonPathExists` — только PostgreSQL 17+ | JSON у нас 7 мест — выгода малая; `JsonPathExists` недоступен на PG16 | не делать, пока JSON не станет частью горячих запросов |
+| Е4 | **Сложные типы: ключи и индексы по вложенным свойствам, TPT/TPC с JSON** | 39 использований `ComplexProperty` — в основном объекты-значения; индексы по вложенным полям уберут «плоские» дубли колонок | кандидат при следующем касании модели; не в этом мейлстоуне |
+| Е5 | **`dotnet ef database update --add`, `.config/dotnet-ef.json`, `--context "*"`, `migrations remove --offline`** | `--context "*"` — одна команда на 23 контекста вместо цикла; `.config/dotnet-ef.json` убирает `--project/--startup-project` из подсказок агентам; `--add` — для контейнера без пересборки (нам пока не нужно) | включить `dotnet-ef.json` и `--context "*"` в `flowos-tooling` и `dev.ps1` |
+| Е6 | **Индексы с `IsCreatedConcurrently()` удаляются concurrently**, расширения ставятся с `CASCADE`, `UseNoIdentityGeneration`, `UseDatabaseEncoding` | `IsCreatedConcurrently` не нашёл; миграции на prod — только по политике (`pg_dump` до) | не затрагивает |
+| Е7 | **`FullJoin`/`LeftJoin`/`RightJoin`, `MaxBy`/`MinBy`, `GroupBy` с навигациями** | чистый запросный сахар; ни один сценарий не ждёт | не планировать |
+| Е8 | **Temporal-ограничения PostgreSQL 18 (`WithoutOverlaps`, `WithPeriod`)** | сегодня пересечения занятий/залов держит `btree_gist` и `HallWindowLock`; PG18-ограничения могли бы заменить блокировку | **не сейчас**: PG16 → 18 — отдельное решение владельца и политика prod; описать как кандидат на будущее |
+| Е9 | **Smaller SDK-образ, MSBuild-сервер, воспроизводимый digest** — к базе не относятся | см. 6.5 | — |
+
+**Задачи (в эпике 2, слой «база»)**
+
+| № | Задача | «Готово» | Размер | Зависит |
+|---|---|---|---|---|
+| Д-0 | Инвентаризация DB-риска: какие 4 контекста где мигрируются; все ключи `Multiplexing`/`Application Name` в конфигурации и секретах стендов (без чтения значений); дашборды Grafana с `pool.name` | таблица в `docs/architecture/` с «найдено / не найдено» по каждому пункту Д1–Д12 | S | — |
+| Д-1 | Пакеты и инструмент: `Npgsql`, `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore*` → 11.x; `dotnet-ef` → 11.x | сборка зелёная; `dotnet ef migrations list --context "*"` печатает все контексты | S | #11150 |
+| Д-2 | Д1, Д3, Д4: правка строки подключения и `OutboxNotifyListener`, имя data source | тест «имя пула задано»; ни одного `Multiplexing` в репозиториях | S | Д-0 |
+| Д-3 | Д6 + #11153: миграции и `MigrationsNotFound` | старт на чистой БД и на копии staging применяет все миграции; для контекстов без миграций решение записано | M | Д-1 |
+| Д-4 | **Д12: блокировки** — замена `ExecuteSqlInterpolatedAsync` с тестом на реальном Postgres (`RequiresContainer`) на параллельность `pg_advisory_xact_lock` | тест: две параллельные транзакции на один ключ — вторая ждёт; красный до замены не нужен, красный на мутации (убрать блокировку) | M | Д-1 |
+| Д-5 | **Д5: дедлоки и сериализация** — просмотр 30 файлов, отметка «лови/падай», тест на реальной БД с искусственным дедлоком | список решений в PR; хотя бы один тест на дедлок в `SaveChanges` | M | Д-1 |
+| Д-6 | Д7: процесс миграций — абзац в `docs/process`, чек-лист агентов, `.config/dotnet-ef.json` | пример разрешения конфликта снимка | S | Д-1 |
+| Д-7 | Д8, Д9: split-запрос и семь `ToJson()` | пустая разница снимка после обновления; тест на исключение split | S | Д-1 |
+| Д-8 | Е2: замер `EXPLAIN` трёх горячих запросов до/после | цифры в комментарии к issue; решение «ничего не делать» — допустимо | S | Д-1 |
+| Д-9 | Миграция на prod — **только по политике**: `pg_dump` до, продвижение по digest, окно релиза; прод остаётся на PG16 и net10 до решения В7 | не часть мейлстоуна; записано как условие | — | В7 |
+
+**Что для базы следует из мейлстоуна целиком.** Оболочка (эпик 3) **не касается БД** — приложение на телефоне не подключается к PostgreSQL; её данные идут через API первой стороны (3.2), и все решения выше относятся только к серверу. Этот раздел не требует решения владельца, кроме В7 (прод остаётся на net10) и Д-9.
+
 #### 6.5 Остальное
 
 - **Образ и сборка** (из аудита #11147): I1 — публикация `-r linux-x64` (−115 МБ), контрольные суммы и пин базовых образов, воспроизводимый digest (`SOURCE_DATE_EPOCH`), MSBuild-сервер. Не дублируем — ссылка на аудит.
@@ -223,6 +279,7 @@ Blazor Hybrid-раздел релиз-нот **пуст** — «заметки �
 | Р3 | ≈390 предупреждений net11 → ошибки Release | подтверждена аудитом | красный CI | закрепить `AnalysisLevel`, чинить пачками |
 | Р4 | EF 11 / passkeys / миграции | подтверждена | схема prod | бэкап `pg_dump`, миграция + тест на реальной БД |
 | Р5 | Стороннее без net11 (OpenIddict 8 — preview, WebPush, Telegram.Bot, SkiaSharp в MAUI) | средняя | блокер | канарейка, остаться на текущих мажорах |
+| Р12 | База: дедлоки теперь приходят как `DbUpdateConcurrencyException` (Д5) и ломают смысл «проиграл гонку»; замена `ExecuteSqlInterpolatedAsync` ломает advisory-блокировки (Д12); метка метрики пула меняется на prod (Д2); конфликты снимка моделей станут обычными (Д7) | средняя | гонки записи, слепые дашборды | §6.6: тесты на настоящем Postgres, процесс миграций |
 | Р6 | Аппаратная база net11 строже | неизвестна | процесс не запустится | П2 до деплоя |
 | Р7 | net11 — STS, поддержка кончается в тот же день, что у net10 LTS (по аудиту, перепроверить) | факт | мейлстоун не даёт запаса | В7 |
 | Р8 | Объём HTTP-реализаций `I*Client` | высокая | сроки | задача 1.1 даёт число; срез по сценариям |
@@ -242,5 +299,6 @@ Blazor Hybrid-раздел релиз-нот **пуст** — «заметки �
 - **Не измерено**: сколько из 172 `I*Client` нужно срезу студента; стоимость HTTP-реализаций; влияние Runtime Async на наш стек; старт и размер оболочки; работа Radzen и `OpenIddict` в `BlazorWebView`; аппаратные базы хостов (П2). Запускать net11-сборку этого репозитория в этой сессии я не стал (`global.json` закрепляет 10.0.300; прогон уже сделан в аудите #11147 на копии).
 - **Дочитано 2026-11-27**: страница безопасности Blazor Hybrid (раздел про токены и системный браузер учтён в 3.1 и 3.6; примеры `AuthenticationStateProvider` для WPF/WinForms не нужны), хвост Libraries, хвост релиз-нот ASP.NET Core 11, статьи «Validation in ASP.NET Core» и «Blazor globalization and localization» (§3, §6.4).
 - **Не прочитано**: ни одного материала из списка владельца целиком не осталось непрочитанным; но статьи **MAUI-блога** — только те, что в списке; сведения о GA и Preview в них датированы июлем 2026 (вторая) и могут устареть — перед эпиком 3 свериться.
+- **База (§6.6)**: не читал Cosmos/SQL Server/SQLite-части документов EF 11 (в проекте их нет); не проверено, где мигрируются `ComplianceDbContext`, `ConversationsDbContext`, `LeasingDbContext`, `OutboxDbContext`; дашборды Grafana на `pool.name` не просматривал (ни в одном из двух репозиториев запросов не нашёл); `ExplainAnalyze` и поведение дедлока на Npgsql EF 11 не измерялись.
 - **Не проверено компиляцией**: наличие `IValidationMessageFormatter` в GA-пакете (расхождение источников, §6.4).
 - **Допущение**: сведения о Preview/GA .NET MAUI взяты из статей владельца; в них даты разные (Preview 4/6/7, GA — ноябрь 2026); перед стартом эпика 3 — свериться с текущими релиз-нотами MAUI.
