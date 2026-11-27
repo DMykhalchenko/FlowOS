@@ -53,7 +53,7 @@
                    aria-label="@Localizer["Detail.LeaderAdd.SearchLabel"]" @oninput="OnSearch" />
             @if (options.StudentList.Count == 0)
             {
-                <p class="la-empty">@Localizer["Detail.LeaderAdd.Empty"]</p>
+                <p class="la-empty">@Localizer[options.PhoneAllowed ? "Detail.LeaderAdd.Empty" : "Detail.LeaderAdd.EmptyOwn"]</p>
             }
             else if (Visible.Count == 0)
             {

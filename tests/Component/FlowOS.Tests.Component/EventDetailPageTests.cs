@@ -1288,6 +1288,19 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".la .flow-segmented, .la-phone, .la-foot"));
     }
 
+    // Found live as vstand.solo (#11577): with nobody in her list the sheet said «Запишіть людину за телефоном» — a door that does not exist for a class with no studio.
+    [Fact]
+    public void TheOwnersEmptyList_DoesNotSendHerToAPhoneDoorThatIsNotThere()
+    {
+        var cut = RenderOwnClass(new FakeLeaderAddClient(students: [], spaceName: string.Empty, phoneAllowed: false));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.eov-add")));
+        cut.Find("button.eov-add").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("appear here", cut.Find(".la-empty").TextContent));
+        Assert.DoesNotContain("phone", cut.Find(".la-empty").TextContent);
+    }
+
     // #11577 layer 2 (board EventOwnerSolo) — «Розсилка · Змінити · Скасувати»: her own class has «Розсилка» FIRST, it opens the step through her own client (no space, no tenant), and the dock sends once there is text.
     [Fact]
     public async Task TheOwnerOfAClassWithNoStudio_HasBroadcastFirst_AndSendsToHerBookedPeopleAsHerself()

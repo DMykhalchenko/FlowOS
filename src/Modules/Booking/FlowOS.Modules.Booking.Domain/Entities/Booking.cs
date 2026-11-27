@@ -80,6 +80,10 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // idempotency guard that makes a second tap and an outbox redelivery of OnlineJoined no-ops.
     public DateTimeOffset? OnlineJoinedAtUtc { get; private set; }
 
+    // #11577 layer 3 (D52-X43a) — the teacher whose class has NO studio marks «оплачено» herself when she is paid on the spot. A class with no studio has no order, so this is a fact on the booking, not a
+    // payment: nothing is charged, refunded or settled by it. Null: not marked; no backfill — no existing booking had the mark.
+    public DateTimeOffset? PaidOnSiteAtUtc { get; private set; }
+
     // #7328 — how the booking came to exist; SelfService (0) for every row that predates the column.
     public BookingSource Source { get; private set; }
 
@@ -1087,6 +1091,29 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
         OnlineJoinedAtUtc = nowUtc;
         AddEvent(new OnlineJoined(TenantIdOrNull, Id, Subject, SlotId, nowUtc));
         return true;
+    }
+
+    // Only a held seat of a class with no studio (no tenant, the subject is the person) can be marked: a studio's booking is paid through its order, and a requested or cancelled one holds nothing to pay for.
+    // Marking twice keeps the first time — a second tap is not a second fact.
+    public void MarkPaidOnSite(DateTimeOffset nowUtc)
+    {
+        EnsureCanCarryPaidOnSiteMark();
+        PaidOnSiteAtUtc ??= nowUtc;
+    }
+
+    // The teacher took the mark back (a mistaken tap): the same booking, the same guards.
+    public void ClearPaidOnSite()
+    {
+        EnsureCanCarryPaidOnSiteMark();
+        PaidOnSiteAtUtc = null;
+    }
+
+    private void EnsureCanCarryPaidOnSiteMark()
+    {
+        if (TenantIdOrNull is not null || SubjectKind != BookingSubjectKind.PlatformActor || Status != BookingStatus.Confirmed)
+        {
+            throw new InvalidOperationException("booking.invalid_transition");
+        }
     }
 
     private void AddEvent(object @event)

@@ -8157,6 +8157,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.LeaderAdd.Empty" xml:space="preserve">
     <value>Nobody in your list yet. Add someone by phone.</value>
   </data>
+  <data name="Detail.LeaderAdd.EmptyOwn" xml:space="preserve">
+    <value>Nobody in your list yet. People who book your classes appear here.</value>
+  </data>
   <data name="Detail.LeaderAdd.NoMatch" xml:space="preserve">
     <value>Nobody in your list has that name.</value>
   </data>

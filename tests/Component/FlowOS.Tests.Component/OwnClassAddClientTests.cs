@@ -76,8 +76,11 @@ public sealed class OwnClassAddClientTests
             slots.FindByIdAsync(Slot.Id, Arg.Any<CancellationToken>()).Returns(Slot);
 
             var people = Substitute.For<IPeopleClient>();
-            people.GetTeacherPeopleAsync(Teacher, Arg.Any<PeopleQuery>(), Arg.Any<CancellationToken>())
-                .Returns(new PeoplePageDto([Row(Olena, "Олена Коваль"), Row(Anna, "Анна Мороз"), Row(Teacher, "Сама вчителька"), Row(Hidden, "Прихована", hidden: true)], 4, default!));
+            // The two relations of the teacher lens: Anna is a CLIENT she added (and also a student), Olena only a STUDENT — one who booked her class — so the list must read both.
+            people.GetTeacherPeopleAsync(Teacher, Arg.Is<PeopleQuery>(q => q.Relation == PeopleRelationFilter.Clients), Arg.Any<CancellationToken>())
+                .Returns(new PeoplePageDto([Row(Anna, "Анна Мороз"), Row(Teacher, "Сама вчителька"), Row(Hidden, "Прихована", hidden: true)], 3, default!));
+            people.GetTeacherPeopleAsync(Teacher, Arg.Is<PeopleQuery>(q => q.Relation == PeopleRelationFilter.Students), Arg.Any<CancellationToken>())
+                .Returns(new PeoplePageDto([Row(Olena, "Олена Коваль"), Row(Anna, "Анна Мороз")], 2, default!));
 
             var clock = new FixedClock(clockAt ?? Now);
             var services = new ServiceCollection();

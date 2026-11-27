@@ -8160,6 +8160,9 @@
   <data name="Detail.LeaderAdd.Empty" xml:space="preserve">
     <value>У вашому списку поки нікого. Запишіть людину за телефоном.</value>
   </data>
+  <data name="Detail.LeaderAdd.EmptyOwn" xml:space="preserve">
+    <value>У вашому списку поки нікого. Тут з’являться люди, які запишуться на ваші заняття.</value>
+  </data>
   <data name="Detail.LeaderAdd.NoMatch" xml:space="preserve">
     <value>За таким ім’ям у вашому списку нікого немає.</value>
   </data>

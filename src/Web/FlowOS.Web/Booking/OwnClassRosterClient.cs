@@ -47,15 +47,23 @@ public sealed class OwnClassRosterClient : IOwnClassRosterClient
         var faces = await sp.GetRequiredService<FlowOS.Web.Profile.IPersonAvatarClient>()
             .GetManyAsync([.. actors.Select(a => new PlatformActorId(a))], cancellationToken).ConfigureAwait(false);
 
+        // D52-X43a (#11577 layer 3) — «оплатили» and the sum count the payments the teacher MARKS herself, on the spot: a class with no studio has no order, so the mark is a fact on the booking and what a marked seat
+        // paid is the class's own price. A class with no price has nothing to mark (a free class carries no mark, #5622) and no sum cell at all.
+        var priced = slot.PriceKopecks is > 0;
+        var price = priced ? slot.PriceKopecks!.Value : 0;
         var rows = entries
-            .Select(e => new ClassRosterRow(
-                e.BookingId.Value, e.ParticipantActorId, names.GetValueOrDefault(e.ParticipantActorId, string.Empty), FirstTime: false, e.Status, Note: null,
-                BookingPaymentMark.None, Source: null, PaidKopecks: 0, FaceRef: faces.GetValueOrDefault(e.ParticipantActorId)))
+            .Select(e =>
+            {
+                var marked = priced && e.PaidOnSiteAtUtc is not null;
+                return new ClassRosterRow(
+                    e.BookingId.Value, e.ParticipantActorId, names.GetValueOrDefault(e.ParticipantActorId, string.Empty), FirstTime: false, e.Status, Note: null,
+                    marked ? BookingPaymentMark.Paid : BookingPaymentMark.None, Source: null, PaidKopecks: marked ? price : 0, FaceRef: faces.GetValueOrDefault(e.ParticipantActorId));
+            })
             .ToList();
 
-        // «оплатили» and the sum count the payments the teacher MARKS (D52-X43); a class with no studio has no order, so nothing is marked yet — 0, and no cell at all for a class with no price.
+        var paid = rows.Count(r => r.Payment == BookingPaymentMark.Paid);
         return new ClassRosterView(
-            ClassRosterRole.LeaderAndSpace, slot.Capacity ?? 0, rows.Count, Queued: 0, Paid: 0, OnMembership: 0, Awaiting: 0,
-            PaidKopecks: slot.PriceKopecks is > 0 ? 0 : null, rows, Queue: []);
+            ClassRosterRole.LeaderAndSpace, slot.Capacity ?? 0, rows.Count, Queued: 0, Paid: paid, OnMembership: 0, Awaiting: 0,
+            PaidKopecks: priced ? rows.Sum(r => r.PaidKopecks) : null, rows, Queue: []);
     }
 }

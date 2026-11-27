@@ -84,6 +84,8 @@ public sealed class BookingDbContext : DbContext
             // every existing booking genuinely had no such join (the join command did not exist). Also the
             // per-(participant, slot) idempotency guard for OnlineJoined — see Booking.MarkOnlineJoined.
             b.Property(x => x.OnlineJoinedAtUtc).HasColumnName("online_joined_at_utc");
+            // #11577 layer 3 — the teacher's own «оплачено» on a class with no studio; nullable, no backfill (no existing booking had it).
+            b.Property(x => x.PaidOnSiteAtUtc).HasColumnName("paid_on_site_at_utc");
             b.Property(x => x.Attribution)
              .HasColumnName("attribution")
              .HasColumnType("jsonb")
