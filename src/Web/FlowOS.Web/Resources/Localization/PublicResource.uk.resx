@@ -6352,7 +6352,7 @@
     <value>нотатки бачите лише ви</value>
   </data>
   <data name="EventOwner.NotesHintLeader" xml:space="preserve">
-    <value>нотатки бачите як ведучий · записи змінює простір</value>
+    <value>ви бачите нотатки · записи змінює простір</value>
   </data>
   <data name="SecuritySettings.MethodsTitle" xml:space="preserve">
     <value>Способи входу</value>

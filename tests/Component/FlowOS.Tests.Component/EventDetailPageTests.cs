@@ -1253,6 +1253,36 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains(dock.AllKeys(), k => k.Label == "Edit");
     }
 
+    // #10828 layer 3h (the reviewer's findings on #11578): the own-class view is for a LIVE class only. A draft, a cancelled and a finished class keep the old body, which carries their marks; the roster is not even asked.
+    [Theory]
+    [InlineData("Draft", false)]
+    [InlineData("Cancelled", false)]
+    [InlineData("BookingOpen", true)]
+    public void ADraftACancelledAndAFinishedClassWithNoStudio_KeepTheOldBody_AndTheRosterIsNotAsked(string status, bool finished)
+    {
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        var start = finished ? StartedClass : Upcoming;
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Йога в парку", StartUtc: start, EndUtc: start.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: "Олена Коваль", InstructorActorId: null,
+            Capacity: 8, Booked: 0, Status: status, HallName: null, PriceKopecks: null,
+            OwnerActorId: ownerActorId, Location: "Парк Шевченка"));
+        var rosterClient = new FakeOwnClassRosterClient(new FlowOS.Web.Booking.ClassRosterView(
+            FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 8, 0, 0, 0, 0, 0, null, [], []));
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => rosterClient);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Empty(cut.FindAll(".eov"));
+        Assert.NotEmpty(cut.FindAll(".ev-hero"));
+        Assert.Equal(0, rosterClient.Calls);
+    }
+
     // The same slot, viewed by someone who is NOT its owning practitioner: a coherent read (never the
     // error state), but no «Редагувати» and no booking key either — none of that is wired for venue-less
     // yet (Part 3 of #6523 books through its own door, not this dock).
