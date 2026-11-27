@@ -166,24 +166,8 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
         // DAY LABEL, not a moment (#3066/#3077), and converting it would move a one-day pass onto the
         // previous UTC day. Only the question "which day is it" is zone-sensitive.
         var firstDay = DateOnly.FromDateTime(_studioTime.ToDisplay(payload.OccurredAt).Date);
-        var (validFrom, validUntil, termStartLatestOn) = purchase.TermWindowFrom(firstDay);
-
-        var membership = Membership.Create(
-            tenantId,
-            purchase.ClientId,
-            purchase.PlanName,
-            purchase.InitialVisits,
-            validFrom,
-            validUntil,
-            purchase.IsUnlimited,
-            // #3744 — the acquisition MOMENT, and it breaks the tie when two of this client's memberships
-            // expire on the same day. The payment's own timestamp, not UtcNow: a redelivered or slowly
-            // drained event must not order this purchase after one that was genuinely bought later.
-            purchasedAt: payload.OccurredAt,
-            scope: purchase.Scope,
-            pauseDaysAllowed: purchase.PauseDaysAllowed,
-            termStartLatestOn: termStartLatestOn,
-            sourcePlanId: purchase.PlanId.Value);
+        // The payment's own instant as the acquisition moment, not UtcNow: a redelivered or slowly drained event must not order this purchase after one that was genuinely bought later (#3744).
+        var membership = purchase.CreateMembership(purchase.ClientId, firstDay, payload.OccurredAt);
 
         await _memberships.AddAsync(membership, cancellationToken).ConfigureAwait(false);
         purchase.Complete(membership.Id, completedAt);
@@ -197,7 +181,7 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
 
         _logger.LogInformation(
             "Membership purchase {PurchaseId} completed after {EventType} — membership {MembershipId} granted, valid {ValidFrom:yyyy-MM-dd}..{ValidUntil:yyyy-MM-dd}.",
-            purchaseId, EventType, membership.Id.Value, validFrom, validUntil);
+            purchaseId, EventType, membership.Id.Value, membership.ValidFrom, membership.ValidUntil);
     }
 
     private sealed record SettlementPayload(

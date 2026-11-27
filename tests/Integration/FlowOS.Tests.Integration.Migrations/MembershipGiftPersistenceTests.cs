@@ -2,6 +2,8 @@
 using FlowOS.BuildingBlocks.Application.Platform;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Application.Commands;
+using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Memberships.Infrastructure.PlatformAdmin;
@@ -100,6 +102,73 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
         var refused = await Assert.ThrowsAsync<DbUpdateException>(() => ctx.SaveChangesAsync());
 
         Assert.Contains("ux_membership_gifts_code", refused.InnerException!.Message, StringComparison.Ordinal);
+    }
+
+    // Two presses of «Активувати» at once, each in its own scope: the gift's row version lets one through, the other retries, reads the winner and is answered by it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TwoActivationsAtOnce_MakeOneMembership(bool samePerson)
+    {
+        var seeded = await SeedGiftPurchaseAsync(PlatformActorId.New());
+        var code = GiftCode.New();
+        await using (var ctx = new MembershipsDbContext(Options()))
+        {
+            var purchase = await ctx.MembershipPurchases.SingleAsync(p => p.Id == seeded.Id);
+            ctx.Add(purchase.IssueGift(code, Now, Now));
+            await ctx.SaveChangesAsync();
+        }
+
+        var firstPerson = PlatformActorId.New();
+        var secondPerson = samePerson ? firstPerson : PlatformActorId.New();
+        using var bothRead = new Barrier(2);
+
+        async Task<string> PressAsync(PlatformActorId who)
+        {
+            await using var ctx = new MembershipsDbContext(Options());
+            var handler = new ActivateMembershipGiftHandler(
+                new HeldGiftRepository(new MembershipGiftRepository(ctx), bothRead), new MembershipPurchaseRepository(ctx), new MembershipRepository(ctx), TimeProvider.System);
+            try
+            {
+                var made = await handler.HandleAsync(
+                    new ActivateMembershipGiftCommand(code.Value, seeded.TenantId, who, MembershipClientId.New(), new DateOnly(2026, 12, 1)), CancellationToken.None);
+                return made.Value.ToString();
+            }
+            catch (InvalidOperationException refused)
+            {
+                return refused.Message;
+            }
+        }
+
+        var answers = await Task.WhenAll(Task.Run(() => PressAsync(firstPerson)), Task.Run(() => PressAsync(secondPerson)));
+
+        await using var check = new MembershipsDbContext(Options());
+        var membership = Assert.Single(await check.Memberships.AsNoTracking().Where(m => m.TenantId == seeded.TenantId).ToListAsync());
+        if (samePerson)
+            Assert.All(answers, a => Assert.Equal(membership.Id.Value.ToString(), a));
+        else
+            Assert.Equal(new[] { "gift.already_activated", membership.Id.Value.ToString() }.Order(StringComparer.Ordinal), answers.Order(StringComparer.Ordinal));
+        Assert.Equal(membership.Id, (await check.MembershipGifts.AsNoTracking().SingleAsync(g => g.Code == code)).ActivatedMembershipId);
+    }
+
+    // Holds each press after its FIRST read until the other has read too, so both start from an unactivated gift and the race is certain, not lucky.
+    private sealed class HeldGiftRepository(IMembershipGiftRepository inner, Barrier bothRead) : IMembershipGiftRepository
+    {
+        private bool _held;
+
+        public Task AddAsync(MembershipGift gift, CancellationToken cancellationToken) => inner.AddAsync(gift, cancellationToken);
+
+        public async Task<MembershipGift?> FindByCodeAsync(GiftCode code, CancellationToken cancellationToken)
+        {
+            var gift = await inner.FindByCodeAsync(code, cancellationToken);
+            if (!_held)
+            {
+                _held = true;
+                Assert.True(bothRead.SignalAndWait(TimeSpan.FromSeconds(20), cancellationToken));
+            }
+
+            return gift;
+        }
     }
 
     [Fact]
