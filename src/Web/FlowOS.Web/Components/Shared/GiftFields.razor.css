@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.gift-fields { width: 100%; }
+
+/* The two fields are separate lines on the boards: the wish must not sit on the name's underline or its message. */
+.gift-fields ::deep .lfa { margin-top: 14px; }
+
+.gift-fields__terms {
+    margin: 10px 0 0;
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--sumi-2);
+}

@@ -1,0 +1,60 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* D52-X39b (#11551, board GiftBought) — the gift's link: a QR to show or print, «Скопіювати посилання», and the share the page's own key calls (ShareAsync).
+   The code is never written out for typing in: it travels only inside the link and the QR. *@
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IJSRuntime JS
+@using FlowOS.Web.Presentation
+@implements IAsyncDisposable
+
+<div class="gift-link" data-testid="gift-link">
+    <svg class="gift-link__qr" viewBox="0 0 @_qr!.ViewBoxSize @_qr.ViewBoxSize" role="img" aria-label="@Localizer["Purchase.Gift.QrAria"]" shape-rendering="crispEdges">
+        <path d="@_qr.PathData" />
+    </svg>
+    <div class="gift-link__text">
+        <div class="gift-link__label">@Localizer["Purchase.Gift.LinkLabel"]</div>
+        <div class="gift-link__url">@ShownLink</div>
+        <button type="button" class="gift-link__copy" @onclick="CopyAsync">@Localizer[_copied ? "Purchase.Gift.Copied" : "Purchase.Gift.Copy"]</button>
+        <div class="gift-link__hint">@Localizer["Purchase.Gift.QrCaption"]</div>
+    </div>
+</div>
+
+@code {
+    /// <summary>The full address that opens the gift.</summary>
+    [Parameter, EditorRequired] public string Link { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string ShareTitle { get; set; } = string.Empty;
+
+    private QrCodeSvg? _qr;
+    private IJSObjectReference? _module;
+    private bool _copied;
+
+    private string ShownLink => Uri.TryCreate(Link, UriKind.Absolute, out var uri) ? $"{uri.Authority}/gift/…" : "/gift/…";
+
+    protected override void OnParametersSet() => _qr = QrCodeSvg.Encode(Link);
+
+    private async Task CopyAsync()
+    {
+        var module = await ModuleAsync();
+        _copied = await module.InvokeAsync<bool>("copyText", Link);
+    }
+
+    public async Task ShareAsync()
+    {
+        var module = await ModuleAsync();
+        if (await module.InvokeAsync<string>("shareOrCopy", Link, ShareTitle) == "copied")
+        {
+            _copied = true;
+            StateHasChanged();
+        }
+    }
+
+    private async Task<IJSObjectReference> ModuleAsync()
+        => _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null)
+            return;
+        await JsInteropTeardown.DisposeQuietlyAsync(() => _module.DisposeAsync());
+    }
+}

@@ -322,3 +322,58 @@
     .mp-sk-terms { height: 13px; width: 78%; margin-bottom: 6px; }
     .mp-sk-validity { height: 13px; width: 46%; margin-bottom: 12px; }
     .mp-sk-price { height: 17px; width: 34%; }
+
+    /* D52-X39 (#11551) — the gift states of the same step (boards BuyPlanGift*, GiftPaying, GiftPayCancelled, GiftBought). */
+    .mp-tabs { width: 100%; margin-top: -6px; }
+
+    .mp-lead { margin: -6px 0 0; font-family: var(--sans); font-size: 14px; line-height: 1.45; color: var(--sumi-2); }
+
+    .mp-banner {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: color-mix(in srgb, var(--sumi) 6%, transparent);
+        border: 1px solid color-mix(in srgb, var(--sumi) 15%, transparent);
+        font-family: var(--sans);
+        font-size: 14px;
+        line-height: 1.4;
+        color: var(--sumi);
+    }
+
+    .mp-banner.is-warn {
+        background: var(--ouchre-lo);
+        border-color: color-mix(in srgb, var(--ouchre) 45%, transparent);
+    }
+
+    /* «Ви увійшли» stands right above the policy line and the key, where the board floats it. */
+    .mp-toast {
+        box-sizing: border-box;
+        padding: 12px 14px;
+        border-radius: 16px;
+        background: color-mix(in srgb, var(--take) 16%, var(--paper-1));
+        border: 1px solid color-mix(in srgb, var(--take) 60%, transparent);
+        font-family: var(--sans);
+        font-size: 14px;
+        color: var(--sumi);
+    }
+
+    .mp-pay-form { width: 100%; }
+
+    /* «До «Мої оплати»» — the outlined key of a state that asks for nothing more. */
+    .mp-buy-quiet {
+        background: transparent;
+        color: var(--sumi);
+        border: 1px solid color-mix(in srgb, var(--sumi) 25%, transparent);
+        box-shadow: none;
+    }
+
+    /* DeskBuyPlanGift / DeskGiftBought: from 768 px the gift states are the same page in a 560 px column. */
+    @media (min-width: 768px) {
+        .mp-shell--gift {
+            max-width: 560px;
+            padding-top: 32px;
+            padding-bottom: 32px;
+        }
+    }
+

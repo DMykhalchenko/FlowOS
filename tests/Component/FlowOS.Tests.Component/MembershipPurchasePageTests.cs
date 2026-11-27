@@ -4,6 +4,7 @@ using Bunit;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Payments.Application.Commands;
@@ -27,7 +28,7 @@ namespace FlowOS.Tests.Component;
 /// (<c>TheEqualityAboveIsNotVacuous_ADifferentChargeProducesADifferentPayload</c>) — and mirroring that
 /// template here would be a second guard on the same mechanism rather than coverage of this page.</para>
 /// </summary>
-public sealed class MembershipPurchasePageTests : FlowOSTestContext
+public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
 {
     private const string Slug = "demo-studio";
     private static readonly TenantId Tenant = new(Guid.NewGuid());
@@ -53,12 +54,14 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
     private static ClaimsPrincipal AnonymousVisitor() => new(new ClaimsIdentity());
 
     private (IRenderedComponent<MembershipPurchasePage> Cut, NavigationManager Nav) RenderPage(
-        FakePurchaseClient client, ClaimsPrincipal user, Guid? returnedPurchaseId = null, string? phoneMask = "••• 12 45", string displayName = "Anna K")
+        FakePurchaseClient client, ClaimsPrincipal user, Guid? returnedPurchaseId = null, string? phoneMask = "••• 12 45", string displayName = "Anna K", string? query = null)
     {
         Services.AddScoped<IMembershipPurchaseClient>(_ => client);
         Services.AddScoped<FlowOS.Web.Errors.IErrorPageIdentityClient>(_ => new FakeIdentity(displayName, phoneMask));
 
         var nav = Services.GetRequiredService<NavigationManager>();
+        if (query is not null)
+            nav.NavigateTo($"/s/{Slug}/buy/{PlanId}{query}");
         if (returnedPurchaseId is { } id)
             nav.NavigateTo($"/s/{Slug}/buy/{PlanId}?purchase={id}");
 
@@ -885,6 +888,34 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
             return purchase;
         }
 
+        public MembershipGiftIntent? RequestedGift { get; private set; }
+        public BuyerGiftPurchase? GiftView { get; set; }
+        public (Guid PurchaseId, PlatformActorId Buyer)? GiftViewAskedFor { get; private set; }
+        public string? StartedDescription { get; private set; }
+
+        public Task<MembershipPurchaseDto> RequestGiftPurchaseAsync(
+            TenantId tenantId, Guid clientId, Guid planId, MembershipGiftIntent gift, CancellationToken cancellationToken)
+        {
+            if (RequestThrows is not null)
+                throw RequestThrows;
+
+            RequestedPlanId = planId;
+            RequestedGift = gift;
+            var purchase = PurchaseToReturn ?? Purchase(MembershipPurchaseStatus.Requested) with
+            {
+                Gift = new MembershipPurchaseGiftDto(gift.RecipientName, gift.Wish, 6),
+            };
+            LastRequestedPurchaseId = purchase.Id;
+            return Task.FromResult(purchase);
+        }
+
+        public Task<BuyerGiftPurchase?> GetBuyerGiftPurchaseAsync(
+            TenantId tenantId, Guid purchaseId, Guid planId, PlatformActorId buyer, CancellationToken cancellationToken)
+        {
+            GiftViewAskedFor = (purchaseId, buyer);
+            return Task.FromResult(GiftView?.Purchase.Id == purchaseId ? GiftView : null);
+        }
+
         public Task<LiqPayCheckoutResult?> ResumeCheckoutAsync(
             TenantId tenantId, string orderId, string callbackUrl, string returnUrl, CancellationToken cancellationToken)
         {
@@ -904,6 +935,7 @@ public sealed class MembershipPurchasePageTests : FlowOSTestContext
 
             StartedOrderId = orderId;
             StartedAmountKopecks = amountKopecks;
+            StartedDescription = description;
             return Task.FromResult(OnlineCheckoutResult.FromLiqPay(new LiqPayCheckoutResult("data", "signature", Guid.NewGuid())));
         }
     }

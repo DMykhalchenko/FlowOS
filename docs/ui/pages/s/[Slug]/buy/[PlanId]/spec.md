@@ -236,6 +236,18 @@ page takes on instructor-self-booking: ask the domain, let it refuse, and the ru
 point rather than living in one screen. Pre-hiding would also cost the front door a payment-config read
 it does not otherwise need.
 
+## «У подарунок» — a plan sold as a gift (D52-X39, DEC-426, #11551)
+
+Boards: `BuyPlanGift`, `BuyPlanGiftErrors`, `BuyPlanGiftResume`, `BuyPlanGiftUnlim`, `BuyPlanGiftClosed`, `BuyPlanGiftSignedIn`, `GiftPaying`, `GiftPayCancelled`, `GiftBought` (1440: `DeskBuyPlanGift`, `DeskGiftBought` — the same page in a 560 px column).
+
+- **The choice.** `Release.Memberships.Gift` on and a plan with «Подарунок дійсний, місяців» → tabs «Собі · У подарунок». `?gift=1` opens the second. The flag off hides only the sale: a gift already paid for is still shown.
+- **The form.** «Кому» (required, 100) and «Побажання» (200), the line «Подарунок дійсний до … Строк абонемента почнеться, коли … його активує», «Карткою зараз» only, no «Для кого». The price line never says «від дня оплати»: a gift's term starts at activation. Errors stand under their fields, with the form summary from two (D45-V3).
+- **Sign-in.** An anonymous visitor on `?gift=1` fills the form; the pay key keeps the words in the tab (`IDraftStore`, no actor), signs in and returns to `?gift=1` with them and «Ви увійшли — імʼя й побажання збережено». The words never travel in the address. Choosing «Собі» anonymously goes to sign-in, as the plain address does.
+- **Closed booking.** The form is drawn, the reason above it, the key off.
+- **An unfinished payment** is the newest attempt of this buyer at this plan: it opens on the gift with its words read-only, the banner and «Продовжити оплату». It is never resumed as a membership for the buyer. (A monobank attempt cannot be resumed — the same limit as «Собі».)
+- **`?purchase=<id>` of the buyer's own gift** (any of their gifts, not only the newest; read before the sale's refusals): `Requested` → «Оплата обробляється» (no link, no QR); `Cancelled` → «Оплату скасовано», «Спробувати ще раз» with the same words; `Completed` and still activatable → «Подарунок готовий»: the card, the QR, «Скопіювати посилання», «Поділитися посиланням». The 22-character code is never written out. Anyone else's id, or a gift already activated, returned or past its date, makes no claim (no board draws that reading for a buyer).
+- **The receipt text** sent to the provider: «Передплата за послуги: абонемент <план> (подарунок)» (D52-X39d).
+
 ## Required states (page-canon §8)
 
 | State | Handling |

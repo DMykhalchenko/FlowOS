@@ -91,6 +91,7 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<ExpireMembershipGiftsHandler>();
         services.AddScoped<GetMembershipPurchaseStateQueryHandler>();
         services.AddScoped<GetLatestMembershipPurchaseForPlanQueryHandler>();
+        services.AddScoped<GetBuyerGiftPurchaseQueryHandler>();
 
         return services;
     }
