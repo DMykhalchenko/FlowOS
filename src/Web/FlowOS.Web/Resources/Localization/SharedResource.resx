@@ -4910,6 +4910,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Type.OwnDisciplineTakenDown.Templated" xml:space="preserve">
     <value>«{Discipline}» was taken down from your page: {Reason}</value>
   </data>
+  <data name="Notifications.Type.GiftReady" xml:space="preserve">
+    <value>Gift ready</value>
+  </data>
+  <data name="Notifications.Type.GiftReady.Templated" xml:space="preserve">
+    <value>Gift ready · For: {Name} · {Plan} · {Space}</value>
+  </data>
   <data name="Notifications.Type.GiftActivated" xml:space="preserve">
     <value>Gift activated</value>
   </data>
