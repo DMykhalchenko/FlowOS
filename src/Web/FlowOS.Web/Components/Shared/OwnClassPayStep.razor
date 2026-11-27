@@ -1,0 +1,114 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@* #11577 (D52-X43a, boards PayOnSiteSolo / DeskPayOnSiteSolo) — «Прийняти оплату» of one booked person of the teacher's own class that has no studio: she was paid on the spot and marks it. The person, the class,
+   the sum (the class's price, not editable — a mark is a fact on the booking, not an amount she keys in) and ONE way, «Готівка · відмітити отримано»: no QR and no terminal. The dock owns «Відмітити» (a step's
+   confirm lives on the dock, component-canon §6b): EventDetail asks this component to mark through `SubmitAsync`. The class is checked as hers on the server, so this body can mark nothing for anyone else. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Localization
+@inject IOwnClassPaymentClient Client
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<OwnClassPayStep> Logger
+
+<div class="ocp">
+    <p class="ocp-eyebrow">@Localizer["Detail.PaySolo.Title"]</p>
+    <h2 class="ocp-name">@PersonName</h2>
+    <p class="ocp-about">@About</p>
+
+    <div class="ocp-sum">
+        <span class="ocp-sum-tx">
+            <span class="ocp-sum-label">@Localizer["Detail.PaySolo.Sum"]</span>
+            <span class="ocp-sum-hint">@Localizer["Detail.PaySolo.SumHint"]</span>
+        </span>
+        <span class="ocp-sum-value">@Money</span>
+    </div>
+
+    <h3 class="ocp-how">@Localizer["Detail.PaySolo.How"]</h3>
+    <div class="ocp-way" role="radiogroup" aria-label="@Localizer["Detail.PaySolo.How"]">
+        <span class="ocp-radio" role="radio" aria-checked="true" aria-labelledby="ocp-way-name"></span>
+        <span class="ocp-way-tx">
+            <span class="ocp-way-name" id="ocp-way-name">@Localizer["Detail.PaySolo.Cash"]</span>
+            <span class="ocp-way-hint">@Localizer["Detail.PaySolo.CashHint"]</span>
+        </span>
+    </div>
+
+    @if (_failureKey is { Length: > 0 })
+    {
+        <p class="ocp-error" role="alert">@FailureText()</p>
+    }
+    else if (_failed)
+    {
+        <p class="ocp-error" role="alert">@Localizer["Detail.PaySolo.Failed"]</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid SlotId { get; set; }
+    [Parameter, EditorRequired] public Guid BookingId { get; set; }
+    [Parameter, EditorRequired] public Guid ActorId { get; set; }
+    [Parameter] public string PersonName { get; set; } = string.Empty;
+
+    // «Йога в парку · сб, 17 жовтня · 09:00» — drawn by the sheet that knows the class.
+    [Parameter] public string About { get; set; } = string.Empty;
+    [Parameter] public long PriceKopecks { get; set; }
+
+    // Raised once the seat is marked; the sheet reloads the class and leaves the step.
+    [Parameter] public EventCallback OnMarked { get; set; }
+
+    // Raised whenever the dock's confirm should turn on or off.
+    [Parameter] public EventCallback<bool> OnReadyChanged { get; set; }
+
+    private bool _busy;
+    private bool _failed;
+    private string? _failureKey;
+
+    private string Money => (PriceKopecks / 100m).ToString("#,0.##", MoneyFormat) + " ₴";
+
+    // «2 700 ₴»: a space between thousands, as the boards set it.
+    private static readonly System.Globalization.NumberFormatInfo MoneyFormat = new() { NumberGroupSeparator = " ", NumberDecimalSeparator = "," };
+
+    private string FailureText() =>
+        _failureKey is { } key && DomainErrorLocalizer.TryLocalize(key, out var words) ? words : Localizer["Detail.PaySolo.Failed"].Value;
+
+    protected override Task OnInitializedAsync() => OnReadyChanged.InvokeAsync(true);
+
+    // Called by the dock's «Відмітити». A second press while the first is in flight is not a second mark (the mark is idempotent in the domain, but there is nothing to say twice).
+    public async Task SubmitAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _failed = false;
+        _failureKey = null;
+        await OnReadyChanged.InvokeAsync(false);
+        StateHasChanged();
+        try
+        {
+            var result = await Client.MarkPaidOnSiteAsync(ActorId, SlotId, BookingId, CancellationToken.None);
+            switch (result.Outcome)
+            {
+                case OwnClassPayOutcome.Marked:
+                    await OnMarked.InvokeAsync();
+                    return;
+                case OwnClassPayOutcome.Refused:
+                    _failureKey = result.Code;
+                    break;
+                default:
+                    _failed = true;
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Own-class payment mark for slot {SlotId} failed", SlotId);
+            _failed = true;
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await OnReadyChanged.InvokeAsync(true);
+        StateHasChanged();
+    }
+}

@@ -464,6 +464,7 @@ builder.Services.AddScoped<FlowOS.Web.Booking.IBookingStudentNoteClient, FlowOS.
 builder.Services.AddScoped<FlowOS.Web.Booking.IClassRosterClient, FlowOS.Web.Booking.ClassRosterClient>();
 builder.Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient, FlowOS.Web.Booking.OwnClassRosterClient>();
 builder.Services.AddScoped<FlowOS.Web.Booking.IOwnClassAddClient, FlowOS.Web.Booking.OwnClassAddClient>();
+builder.Services.AddScoped<FlowOS.Web.Booking.IOwnClassPaymentClient, FlowOS.Web.Booking.OwnClassPaymentClient>();
 builder.Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient, FlowOS.Web.Booking.LeaderAddClient>();
 builder.Services.AddScoped<IRescheduleClient, RescheduleClient>();
 builder.Services.AddScoped<ICrmAdminClient, CrmAdminClient>();

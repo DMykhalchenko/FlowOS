@@ -1329,6 +1329,68 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(0, studio.Sends);
     }
 
+    // #11577 (boards PayOnSiteSolo / DeskPayOnSiteSolo, D52-X43a) — a seat of her own PRICED class that is not marked offers «на місці»; it opens «Прийняти оплату» with the person, the class's price and ONE way,
+    // and the dock's «Відмітити» marks it through her own client.
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, FakeOwnClassPaymentClient Pay, Guid BookingId) RenderOwnClassWithAnUnpaidSeat(long? price)
+    {
+        var id = Guid.NewGuid();
+        var ownerActorId = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(
+            SlotId: id, Title: "Йога в парку", StartUtc: Upcoming, EndUtc: Upcoming.AddHours(1),
+            StudioName: string.Empty, TenantId: null, InstructorDisplayName: "Олена Коваль", InstructorActorId: null,
+            Capacity: 8, Booked: 1, Status: "BookingOpen", HallName: null, PriceKopecks: price,
+            OwnerActorId: ownerActorId, Location: "Парк Шевченка"));
+        var roster = new FlowOS.Web.Booking.ClassRosterView(
+            FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 8, 1, 0, 0, 0, 0, price is > 0 ? 0 : null,
+            [new FlowOS.Web.Booking.ClassRosterRow(bookingId, Guid.NewGuid(), "Тетяна Гнатюк", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.None, null)], []);
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => new FakeOwnClassRosterClient(roster));
+        var pay = new FakeOwnClassPaymentClient(FlowOS.Web.Booking.OwnClassPayResult.Marked);
+        Services.AddScoped<FlowOS.Web.Booking.IOwnClassPaymentClient>(_ => pay);
+        JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}").SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(ownerActorId))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+        return (cut, pay, bookingId);
+    }
+
+    [Fact]
+    public async Task AnUnpaidSeatOfHerPricedClass_OffersOnTheSpot_OpensTheStep_AndTheDockMarksIt()
+    {
+        var (cut, pay, bookingId) = RenderOwnClassWithAnUnpaidSeat(price: 30_000);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.eov-pay--tap")));
+        Assert.Contains("unpaid", cut.Find(".eov-row .eov-badge--owed").TextContent);
+
+        cut.Find("button.eov-pay--tap").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Тетяна Гнатюк", cut.Find(".ocp-name").TextContent);
+            Assert.Contains("300", cut.Find(".ocp-sum-value").TextContent);
+            Assert.Single(cut.FindAll(".ocp-way"));
+            Assert.Contains("Cash", cut.Find(".ocp-way").TextContent);
+            Assert.True(dock.AllKeys().Single(k => k.Label == "Mark").Enabled);
+        });
+
+        await cut.InvokeAsync(() => dock.AllKeys().Single(k => k.Label == "Mark").OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".ocp")));
+        Assert.Equal([bookingId], pay.Marked.Select(m => m.BookingId));
+        Assert.Contains("Marked as paid.", cut.Markup);
+    }
+
+    // A free class carries no mark (#5622): there is nothing to tap.
+    [Fact]
+    public void AFreeClass_OffersNoOnTheSpot()
+    {
+        var (cut, _, _) = RenderOwnClassWithAnUnpaidSeat(price: null);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-row")));
+        Assert.Empty(cut.FindAll("button.eov-pay--tap"));
+        Assert.Empty(cut.FindAll(".eov-badge--owed"));
+    }
+
     [Fact]
     public void WhenHerOwnClassCannotTakeMore_PressingAddSaysWhy_AndOpensNoSheet()
     {
