@@ -47,17 +47,20 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
 {
     private readonly IMembershipPurchaseRepository _purchases;
     private readonly IMembershipRepository _memberships;
+    private readonly IMembershipGiftRepository _gifts;
     private readonly StudioTime _studioTime;
     private readonly ILogger _logger;
 
     protected MembershipGrantOnSettlementHandler(
         IMembershipPurchaseRepository purchases,
         IMembershipRepository memberships,
+        IMembershipGiftRepository gifts,
         StudioTime studioTime,
         ILogger logger)
     {
         _purchases = purchases;
         _memberships = memberships;
+        _gifts = gifts;
         _studioTime = studioTime;
         _logger = logger;
     }
@@ -105,8 +108,8 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
         if (purchase.Status == MembershipPurchaseStatus.Completed)
         {
             _logger.LogInformation(
-                "Ignoring {EventType} for membership purchase {PurchaseId}: already completed as membership {MembershipId}.",
-                EventType, purchaseId, purchase.MembershipId?.Value);
+                "Ignoring {EventType} for membership purchase {PurchaseId}: already completed as membership {MembershipId}, gift {GiftId}.",
+                EventType, purchaseId, purchase.MembershipId?.Value, purchase.GiftId?.Value);
             return;
         }
 
@@ -127,6 +130,21 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
             _logger.LogWarning(
                 "{EventType} arrived for membership purchase {PurchaseId}, which is already cancelled ({Reason}) — no membership granted; the payments handlers record the refund obligation, so check this order's payment is RefundOwed.",
                 EventType, purchaseId, purchase.CancellationReason);
+            return;
+        }
+
+        var completedAt = DateTimeOffset.UtcNow;
+
+        // D52-X39 (#11551) — a gift: the payer gets no membership. The gift is issued from the purchase's snapshot, valid from the payment's instant, and saved with the purchase for the same reason the
+        // membership is below. Never gated by the release flag: money that landed is honoured whatever the flag says now.
+        if (purchase.IsGift)
+        {
+            var gift = purchase.IssueGift(GiftCode.New(), payload.OccurredAt, completedAt);
+            await _gifts.AddAsync(gift, cancellationToken).ConfigureAwait(false);
+            await _purchases.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            _logger.LogInformation(
+                "Membership purchase {PurchaseId} completed after {EventType} — gift {GiftId} issued, valid until {ValidUntil:yyyy-MM-dd}.",
+                purchaseId, EventType, gift.Id.Value, gift.ValidUntil);
             return;
         }
 
@@ -168,7 +186,7 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
             sourcePlanId: purchase.PlanId.Value);
 
         await _memberships.AddAsync(membership, cancellationToken).ConfigureAwait(false);
-        purchase.Complete(membership.Id, DateTimeOffset.UtcNow);
+        purchase.Complete(membership.Id, completedAt);
 
         // ONE SaveChanges for both aggregates, deliberately. Both repositories resolve the same scoped
         // MembershipsDbContext, so this is a single transaction: the membership exists iff the purchase

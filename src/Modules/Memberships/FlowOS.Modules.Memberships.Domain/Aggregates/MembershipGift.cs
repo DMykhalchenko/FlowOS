@@ -102,13 +102,7 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
         if (plan.Length is 0 or > PlanNameMaxLength)
             throw new InvalidOperationException("gift.plan_name_invalid");
 
-        var recipient = (recipientName ?? string.Empty).Trim();
-        if (recipient.Length is 0 or > RecipientNameMaxLength)
-            throw new InvalidOperationException("gift.recipient_name_invalid");
-
-        var wishText = string.IsNullOrWhiteSpace(wish) ? null : wish.Trim();
-        if (wishText is { Length: > WishMaxLength })
-            throw new InvalidOperationException("gift.wish_too_long");
+        var (recipient, wishText) = EnsureWords(recipientName, wish);
 
         if (validMonths is < 1 or > MaxValidMonths)
             throw new InvalidOperationException("gift.valid_months_invalid");
@@ -130,6 +124,20 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
         };
         gift._events.Add(new MembershipGiftIssued(tenantId, gift.Id, planId, buyer, gift.ValidUntil, now));
         return gift;
+    }
+
+    /// <summary>The buyer's two texts as they are stored: the name trimmed and required, the wish trimmed or null. Judged when the gift is asked for (<see cref="MembershipPurchase.RequestGift"/>), so that issuing it after the payment cannot be refused for them.</summary>
+    internal static (string RecipientName, string? Wish) EnsureWords(string? recipientName, string? wish)
+    {
+        var recipient = (recipientName ?? string.Empty).Trim();
+        if (recipient.Length is 0 or > RecipientNameMaxLength)
+            throw new InvalidOperationException("gift.recipient_name_invalid");
+
+        var wishText = string.IsNullOrWhiteSpace(wish) ? null : wish.Trim();
+        if (wishText is { Length: > WishMaxLength })
+            throw new InvalidOperationException("gift.wish_too_long");
+
+        return (recipient, wishText);
     }
 
     /// <summary>

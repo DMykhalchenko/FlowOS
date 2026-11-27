@@ -52,15 +52,18 @@ public sealed class BackfillSourcePlanIdTests(SharedPostgresContainer postgres) 
         var purchaseOfLabelled = MembershipPurchase.Request(plan, client, Now);
         purchaseOfLabelled.Complete(alreadyLabelled.Id, Now);
 
+        // Seeded on the newest schema, then rolled back: the current model carries columns the older schema does not, so it cannot write there (#11576, #11551). Nothing references a plan row, so none is stored.
         await using (var ctx = new MembershipsDbContext(Options()))
-            await ctx.GetService<IMigrator>().MigrateAsync(BeforeBackfill);
+            await ctx.Database.MigrateAsync();
 
         await using (var ctx = new MembershipsDbContext(Options()))
         {
-            // The plan itself is not stored: the backfill reads the purchase's plan_id, nothing references a plan row, and the current model of a plan has columns this older schema does not.
             ctx.AddRange(bought, byHand, alreadyLabelled, purchase, purchaseOfLabelled);
             await ctx.SaveChangesAsync();
         }
+
+        await using (var ctx = new MembershipsDbContext(Options()))
+            await ctx.GetService<IMigrator>().MigrateAsync(BeforeBackfill);
 
         await using (var ctx = new MembershipsDbContext(Options()))
             await ctx.Database.MigrateAsync();

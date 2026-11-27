@@ -27,6 +27,7 @@ public static class MembershipsInfrastructureExtensions
 
         // DEC-417 (#9266) — the account merge's emptiness probe for a teacher's packages.
         services.AddScoped<IEmptinessProbe, PlatformAdmin.TeacherMembershipsEmptinessProbe>();
+        services.AddScoped<IEmptinessProbe, PlatformAdmin.MembershipGiftsEmptinessProbe>();
         // DEC-417 (#9266) — a teacher's own packages; the repository is registered with its handlers, whose first caller is the
         // «Мої учні» row (layer 4 of the stack) and the teacher's package form.
         services.AddScoped<ITeacherMembershipRepository, TeacherMembershipRepository>();
@@ -51,6 +52,7 @@ public static class MembershipsInfrastructureExtensions
         // handlers are the first, and DI validation is what said so — the component tests inject
         // substitutes, so they were green while the container could not build the handler at all.
         services.AddScoped<IMembershipPurchaseRepository, MembershipPurchaseRepository>();
+        services.AddScoped<IMembershipGiftRepository, Persistence.MembershipGiftRepository>();
         services.AddScoped<CreateMembershipHandler>();
         services.AddScoped<CreateOneClassMembershipForCancelledClassHandler>();
         services.AddScoped<CreateFreeClassMembershipFromRewardHandler>();

@@ -178,21 +178,21 @@ public sealed class MembershipGrantOnSettlementHandlerTests
         MembershipPurchase purchase,
         IMembershipRepository memberships,
         IMembershipPurchaseRepository? purchases = null) =>
-        new(purchases ?? PurchaseRepository(purchase), memberships, StudioTime(),
+        new(purchases ?? PurchaseRepository(purchase), memberships, Substitute.For<IMembershipGiftRepository>(), StudioTime(),
             NullLogger<MembershipOnMonobankPaymentCompletedHandler>.Instance);
 
     private MembershipOnPaymentAcceptedHandler AcceptedHandler(
         MembershipPurchase purchase,
         IMembershipRepository memberships,
         IMembershipPurchaseRepository? purchases = null) =>
-        new(purchases ?? PurchaseRepository(purchase), memberships, StudioTime(),
+        new(purchases ?? PurchaseRepository(purchase), memberships, Substitute.For<IMembershipGiftRepository>(), StudioTime(),
             NullLogger<MembershipOnPaymentAcceptedHandler>.Instance);
 
     private MembershipOnPosChargeCompletedHandler PosHandler(
         MembershipPurchase purchase,
         IMembershipRepository memberships,
         IMembershipPurchaseRepository? purchases = null) =>
-        new(purchases ?? PurchaseRepository(purchase), memberships, StudioTime(),
+        new(purchases ?? PurchaseRepository(purchase), memberships, Substitute.For<IMembershipGiftRepository>(), StudioTime(),
             NullLogger<MembershipOnPosChargeCompletedHandler>.Instance);
 
     private OutboxMessage MonobankMessage(MembershipPurchase purchase) =>
@@ -241,7 +241,7 @@ public sealed class MembershipGrantOnSettlementHandlerTests
 
     // D52-X17a (#11261, layer 3) — «Зарахувати» of a late payment for a membership purchase: the credit event is a settlement, so the membership is granted — once, and not for a purchase that is still cancelled.
     private MembershipOnLateSettlementCreditedHandler CreditedHandler(MembershipPurchase purchase, IMembershipRepository memberships) =>
-        new(PurchaseRepository(purchase), memberships, StudioTime(), NullLogger<MembershipOnLateSettlementCreditedHandler>.Instance);
+        new(PurchaseRepository(purchase), memberships, Substitute.For<IMembershipGiftRepository>(), StudioTime(), NullLogger<MembershipOnLateSettlementCreditedHandler>.Instance);
 
     private OutboxMessage CreditedMessage(MembershipPurchase purchase) =>
         Message(
