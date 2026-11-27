@@ -46,6 +46,7 @@ public sealed class HelpSheetTests : FlowOSTestContext
     [InlineData("/me/feed?group=memberships", "sell-membership")]
     [InlineData("/s/demo-stand/classes", "book-a-class")]
     [InlineData("/s/another-studio/classes", "book-a-class")]
+    [InlineData("/s/demo-stand", "gift-membership")]
     [InlineData("/practitioner/find-hall", "find-hall")]
     [InlineData("/settings?place=space&active=integrations", "connect-telegram")]
     [InlineData("/settings?place=space", "connect-telegram")]
@@ -58,7 +59,7 @@ public sealed class HelpSheetTests : FlowOSTestContext
     [InlineData("/me/feed")]
     [InlineData("/me/feed?group=clients")]
     [InlineData("/settings")]
-    [InlineData("/s/demo-stand")]
+    [InlineData("/s/demo-stand/shop")]
     public void ForRoute_AQueryTheArticleNamesMustBeOnThePage(string path)
     {
         Assert.Null(Services.GetRequiredService<IHelpCatalogue>().ForRoute(path));

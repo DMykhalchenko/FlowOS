@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.Web.Help;
 using FlowOS.Web.Seeding;
 using Xunit;
@@ -77,6 +78,19 @@ public sealed partial class HelpArticleFilesGuardTests
                 Assert.True(state!.PendingLayer is null, $"{file}: overlay '{overlay}' has no data yet (layer {state.PendingLayer})");
             }
         }
+    }
+
+    // `flag:` names a declared release flag: a mistyped one would hide the article everywhere without a sound. And an article without the flag does not point at one with it — its «Далі» would lose a line where the flag is off.
+    [Fact]
+    public void EveryArticleFlag_IsADeclaredReleaseFlag_AndOnlyAFlaggedArticleLinksToOne()
+    {
+        var articles = Articles().Select(a => a.Article).ToList();
+        var declared = ReleaseFlags.All.Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
+
+        Assert.Contains(articles, a => a.Flag is not null);
+        Assert.All(articles.Where(a => a.Flag is not null), a => Assert.Contains(a.Flag!, declared));
+        var flags = articles.ToDictionary(a => a.Slug, a => a.Flag, StringComparer.Ordinal);
+        Assert.All(articles, a => Assert.All(a.Related, r => Assert.True(flags[r] is null || flags[r] == a.Flag, $"{a.Slug} → {r}: a link into an article of a flag it does not share")));
     }
 
     [Fact]
