@@ -209,6 +209,8 @@ Account scope only (the Teacher and Space bodies keep their lists). The first sc
 **The push rows by relation** (D52-X27, #11364, boards `NotifTypes` / `NotifTypesScrolled`): «Я вчуся · Я веду · Мій простір · Розмови», a group shown to a person who has that relation. «Оплата» of «Я вчуся» reads
 «нагадування, незавершена оплата, подарунки» and is seen by **everyone who has paid** (D52-X39e, #11551): a payer who learns nowhere sees «Я вчуся» with that row alone. «Has paid» is the read of «Мої оплати»
 (`PushRelations.HasPaid`: a settled payment of the person's, whatever became of it). The gift notice itself is «Інфо», in the app only, so the row's switch has no key of its own for it.
+Every row of this level is drawn by `NotifTypes` (#11551): `AssistRow` variant `Types` — no icon disc, no side inset (headers, title and rule share the rows' left edge), a detail that wraps. The Teacher and Space
+bodies keep the `Settings` variant.
 
 ## Rebuilt layout — facet filter, topic groups, channel indicators, row menu (#7055, epic #6941)
 
