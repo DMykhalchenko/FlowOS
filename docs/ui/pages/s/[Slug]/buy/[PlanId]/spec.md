@@ -246,6 +246,7 @@ Boards: `BuyPlanGift`, `BuyPlanGiftErrors`, `BuyPlanGiftResume`, `BuyPlanGiftUnl
 - **Closed booking.** The form is drawn, the reason above it, the key off.
 - **An unfinished payment** is the newest attempt of this buyer at this plan: it opens on the gift with its words read-only, the banner and «Продовжити оплату». It is never resumed as a membership for the buyer. (A monobank attempt cannot be resumed — the same limit as «Собі».)
 - **`?purchase=<id>` of the buyer's own gift** (any of their gifts, not only the newest; read before the sale's refusals): `Requested` → «Оплата обробляється» (no link, no QR); `Cancelled` → «Оплату скасовано», «Спробувати ще раз» with the same words; `Completed` and still activatable → «Подарунок готовий»: the card, the QR, «Скопіювати посилання», «Поділитися посиланням». The 22-character code is never written out. Anyone else's id, or a gift already activated, returned or past its date, makes no claim (no board draws that reading for a buyer).
+- **The notice «Оплата обробляється» promises** (D52-X39g): when the gift is issued — any payment confirmation — the buyer reads «Подарунок готовий · Кому: {name on the gift} · {plan} · {space}» in «Події» («Інфо», in the app only; `MembershipGiftIssuedNotificationHandler`). It carries no code; its tap opens «Мої оплати», where the link is.
 - **The receipt text** sent to the provider: «Передплата за послуги: абонемент <план> (подарунок)» (D52-X39d).
 
 ## Required states (page-canon §8)

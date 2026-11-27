@@ -31,6 +31,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [HostLeaseProposedNotificationHandler.TemplateKey] = "Notifications.Type.LeaseProposed",
             // D52-X39e (#11551) — the buyer's notice that their gift was activated.
             [MembershipGiftActivatedNotificationHandler.TemplateKey] = "Notifications.Type.GiftActivated",
+            [MembershipGiftIssuedNotificationHandler.TemplateKey] = "Notifications.Type.GiftReady",
             // #6233 — registered with the handler that dispatches it, for the reason every entry here states.
             [SessionInterestRequestedNotificationHandler.TemplateKey] = "Notifications.Type.InterestRequested",
             // #6796 — registered with the handler that dispatches it, for the reason every entry here states.
@@ -193,6 +194,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             [BookingInvitationExpiredNotificationHandler.Key] = ["Name", "ClassName", "When"],
             [OwnDisciplineTakenDownNotificationHandler.TemplateKey] = ["Discipline", "Reason"],
             [MembershipGiftActivatedNotificationHandler.TemplateKey] = ["Name", "Plan", "Space"],
+            [MembershipGiftIssuedNotificationHandler.TemplateKey] = ["Name", "Plan", "Space"],
             [PrivacyNotificationTemplateKeys.ExportRequested] = ["Name"],
             [PrivacyNotificationTemplateKeys.DeletionRequested] = ["Name"],
 
