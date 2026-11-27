@@ -52,6 +52,7 @@
 @inject FlowOS.Web.Student.IFollowClient Follows
 @inject FlowOS.Web.Student.IBookingContactClient BookingContact
 @inject FlowOS.Web.Booking.IClassRosterClient RosterClient
+@inject FlowOS.Web.Booking.IOwnClassRosterClient OwnRosterClient
 @inject FlowOS.Web.Booking.ILeaderAddClient LeaderAdd
 @inject FlowOS.Web.Scheduling.ISubstitutionClient SubstitutionApi
 @inject FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate ReleaseGate
@@ -137,7 +138,7 @@
                              StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
                              SpaceName="@_model.StudioName"
                              Description="@_model.Description"
-                             HallName="@_model.HallName"
+                             HallName="@(_ownClass ? _model.Location : _model.HallName)"
                              PowerOutage="@_model.PowerOutage"
                              LeaderName="@(_what is null ? string.Empty : _who)"
                              LeaderAvatarRef="@_model.TeacherAvatarRef"
@@ -149,6 +150,7 @@
                              Busy="@_busy"
                              Notice="@_notice"
                              OnAdd="@OpenAddParticipantFromDock"
+                             OwnClass="@_ownClass"
                              EyebrowOverride="@OwnerStateEyebrow"
                              Banner="@OwnerStateBanner"
                              AfterCounts="@(LeaderCannotComeRowShown ? LeaderCannotComeRow : null)" />
@@ -1770,6 +1772,8 @@
     // #10175 (D52-E11) — the viewer has the host's dock on this class (Edit, Message, …): the move of her own booking stays a row of the body, the board of that dock draws no fourth key.
     // The leader's form of the owner view (board EventTeacher) keeps the leader's own dock — the host's keys are the host's (#10655).
     private bool _ownerLeaderOnly;
+    // #10828 layer 3g — the owner view is the form of the teacher's own class that has no studio (no space name, no «Веде» row, the sum is hers).
+    private bool _ownClass;
     private bool HostDockShown => (OwnerViewShown && !_ownerLeaderOnly) || _canEdit;
 
     private bool FollowerRole => _followerView && _myBookingId is null && !_joinedQueue;
@@ -2961,6 +2965,21 @@ else if (payOptions.Length == 1)
                     _ownerRoster = leaderRoster;
                     _ownerYouLead = true;
                     _ownerLeaderOnly = true;
+                }
+            }
+
+            // #10828 layer 3g (D52-X43, boards EventOwnerSolo / DeskEventOwnerSolo) — the teacher who owns a class that has NO studio gets the owner view too, in the form of her own class: no space,
+            // no «Веде» row, the booked people from the actor-keyed read. The client answers null for anyone else, so a refusal leaves the old body.
+            _ownClass = false;
+            if (_ownerRoster is null && model is { TenantId: null } soloModel && _actor is { } soloViewer && soloModel.OwnerActorId == soloViewer.Value)
+            {
+                var soloRoster = await OwnRosterClient.GetAsync(SlotId, soloViewer, CancellationToken.None);
+                if (gen != _gen) return; // a newer load superseded this one
+                if (soloRoster is not null)
+                {
+                    _ownerRoster = soloRoster;
+                    _ownerYouLead = true;
+                    _ownClass = true;
                 }
             }
 
