@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Web.Memberships;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+
+namespace FlowOS.Tests.Component;
+
+// D52-X44 (#11629) — the student reads their own memberships, across every space they belong to, through the CRM clients linked to their account. The client is the real one over the real handler; only the stores are doubles.
+public sealed class StudentMembershipsClientTests
+{
+    private static readonly PlatformActorId Person = PlatformActorId.New();
+    private static readonly DateTimeOffset LongAgo = new(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    private readonly IClientRepository _clients = Substitute.For<IClientRepository>();
+    private readonly IMembershipRepository _memberships = Substitute.For<IMembershipRepository>();
+    private readonly ITenantRepository _tenants = Substitute.For<ITenantRepository>();
+    private readonly List<IReadOnlyCollection<MembershipClientId>> _asked = [];
+
+    private StudentMembershipsClient Sut()
+    {
+        _memberships.GetByClientsAcrossTenantsAsync(Arg.Any<IReadOnlyCollection<MembershipClientId>>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                _asked.Add(call.Arg<IReadOnlyCollection<MembershipClientId>>());
+                return Task.FromResult<IReadOnlyList<Membership>>(_held);
+            });
+
+        var services = new ServiceCollection()
+            .AddSingleton(_clients)
+            .AddSingleton(_tenants)
+            .AddSingleton(_memberships)
+            .AddSingleton(new StudioTime(new ConfigurationBuilder().Build()))
+            .AddScoped<GetMembershipsOfClientsQueryHandler>();
+        return new StudentMembershipsClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
+    }
+
+    private List<Membership> _held = [];
+
+    private Client LinkedClient(TenantId tenant, string spaceName)
+    {
+        var client = Client.CreateLinked(tenant, Person, "olena@example.com");
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Client>>(_linked.Append(client).ToList()));
+        _linked.Add(client);
+        _tenants.FindAsync(tenant, Arg.Any<CancellationToken>()).Returns(Tenant.Create(tenant, spaceName, $"slug-{Guid.NewGuid():N}"));
+        return client;
+    }
+
+    private readonly List<Client> _linked = [];
+
+    private static Membership Held(TenantId tenant, Client client, string plan, DateTimeOffset validUntil) =>
+        Membership.Create(tenant, new MembershipClientId(client.Id.Value), plan, 8, LongAgo, validUntil);
+
+    [Fact]
+    public async Task TheMembershipsOfEverySpace_AreRead_ByTheNameOfTheSpace_TheOneThatCanBeUsedFirst()
+    {
+        var yoga = TenantId.New();
+        var dance = TenantId.New();
+        var inYoga = LinkedClient(yoga, "Йога-простір");
+        var inDance = LinkedClient(dance, "Танцювальна студія");
+        _held =
+        [
+            Held(yoga, inYoga, "Старий абонемент", LongAgo.AddDays(30)),
+            Held(dance, inDance, "Пізніший", new DateTimeOffset(2099, 6, 1, 0, 0, 0, TimeSpan.Zero)),
+            Held(yoga, inYoga, "Раніший", new DateTimeOffset(2099, 3, 1, 0, 0, 0, TimeSpan.Zero)),
+        ];
+
+        var rows = await Sut().GetMineAsync(Person, CancellationToken.None);
+
+        Assert.Equal(["Раніший", "Пізніший", "Старий абонемент"], rows.Select(r => r.PlanName));
+        Assert.Equal(["Йога-простір", "Танцювальна студія", "Йога-простір"], rows.Select(r => r.SpaceName));
+        Assert.Equal([true, true, false], rows.Select(r => r.IsCurrent));
+        Assert.Equal([yoga.Value, dance.Value, yoga.Value], rows.Select(r => r.TenantId));
+    }
+
+    [Fact]
+    public async Task OnlyTheIdsOfThePersonsOwnClients_AreEverAskedFor()
+    {
+        var yoga = TenantId.New();
+        var dance = TenantId.New();
+        var inYoga = LinkedClient(yoga, "Йога-простір");
+        var inDance = LinkedClient(dance, "Танцювальна студія");
+
+        await Sut().GetMineAsync(Person, CancellationToken.None);
+
+        var asked = Assert.Single(_asked);
+        Assert.Equal(new[] { inYoga.Id.Value, inDance.Id.Value }.Order(), asked.Select(c => c.Value).Order());
+    }
+
+    [Fact]
+    public async Task APersonWithNoClientRecord_HasNoMemberships_AndTheStoreIsNotAsked()
+    {
+        _clients.GetByLinkedActorAcrossTenantsAsync(Person, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Client>>([]));
+
+        var rows = await Sut().GetMineAsync(Person, CancellationToken.None);
+
+        Assert.Empty(rows);
+        Assert.Empty(_asked);
+    }
+}
