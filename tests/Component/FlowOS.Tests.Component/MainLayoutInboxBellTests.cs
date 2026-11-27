@@ -158,6 +158,12 @@ public sealed class MainLayoutInboxBellTests : FlowOSTestContext
     [InlineData("/me/messages/c/new?with=55555555-5555-5555-5555-555555555555&as=33333333-3333-3333-3333-333333333333", true)]
     [InlineData("/me/messages/c/new?space=33333333-3333-3333-3333-333333333333", true)]
     [InlineData("/me/messages/c/new?team=33333333-3333-3333-3333-333333333333", true)]
+    // #11569: the support thread before its first message — the person's own, and the one of a space they act for — is a full-screen conversation too.
+    [InlineData("/me/messages/c/new?support=1", true)]
+    [InlineData("/me/messages/c/new?support=1&as=33333333-3333-3333-3333-333333333333", true)]
+    // An unrelated parameter does not make the picker a conversation, and a parameter name that only CONTAINS one of ours is not one of ours.
+    [InlineData("/me/messages/c/new?as=33333333-3333-3333-3333-333333333333", false)]
+    [InlineData("/me/messages/c/new?workspace=1&nosupport=1", false)]
     [InlineData("/me/messages/c/new", false)]
     [InlineData("/me/messages/c/new/", false)]
     [InlineData("/me/messages", false)]
