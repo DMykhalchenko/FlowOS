@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Modules.Memberships.Infrastructure.PlatformAdmin;
 
-/// <summary>D52-X39 (#11551). A gift the person bought or activated, or a gift purchase they pay for that has not settled yet. All three columns are platform-actor ids.</summary>
+/// <summary>D52-X39 (#11551). A gift the person bought or activated, or a gift purchase they pay for that has not settled yet. All three columns are platform-actor ids. <c>ConfirmedBy</c> is left out on purpose: it is who confirmed a payment, not data of theirs.</summary>
 public sealed class MembershipGiftsEmptinessProbe : IEmptinessProbe
 {
     private readonly MembershipsDbContext _db;

@@ -320,6 +320,28 @@ public sealed class MembershipOnPaymentCompletedHandlerTests
         await purchases.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // D52-X39b — money a person confirmed by hand is recorded on the gift; a provider's confirmation names nobody.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AGiftRecordsWhoConfirmedByHand(bool byHand)
+    {
+        var purchase = GiftPurchase();
+        var gifts = Substitute.For<IMembershipGiftRepository>();
+        Guid? person = byHand ? Guid.NewGuid() : null;
+        var accepted = new PaymentAccepted(
+            _tenant, PaymentId.New(), MembershipPurchaseOrderId.For(purchase.Id.Value), "cash", Asked, null,
+            person is { } id ? new PlatformActorId(id) : null);
+        var message = OutboxMessage.For(_tenant, typeof(PaymentAccepted).FullName!, JsonSerializer.Serialize(accepted), Asked);
+        var handler = new MembershipOnPaymentAcceptedHandler(
+            PurchaseRepository(purchase), MembershipRepository(), gifts, new StudioTime(new ConfigurationBuilder().Build()), NullLogger<MembershipOnPaymentAcceptedHandler>.Instance);
+
+        await handler.HandleAsync(message, CancellationToken.None);
+
+        var gift = (MembershipGift)Assert.Single(gifts.ReceivedCalls()).GetArguments()[0]!;
+        Assert.Equal(person, gift.ConfirmedBy?.Value);
+    }
+
     [Fact]
     public async Task ARedeliveredSettlementOfAGift_IssuesNoSecondGift()
     {

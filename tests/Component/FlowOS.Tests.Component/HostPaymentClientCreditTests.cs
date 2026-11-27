@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+using Microsoft.AspNetCore.Components.Authorization;
+using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Queries;
@@ -36,7 +38,7 @@ public sealed class HostPaymentClientCreditTests
         public required IPaymentRepository Payments { get; init; }
     }
 
-    private static Rig Build(string subjectRef, Func<BookingAggregate?> booking, bool voided = false, ScheduleSlot? slot = null, int confirmedInSlot = 0, MembershipPurchase? purchase = null, string voidReason = "booking.cancelled")
+    private static Rig Build(string subjectRef, Func<BookingAggregate?> booking, bool voided = false, ScheduleSlot? slot = null, int confirmedInSlot = 0, MembershipPurchase? purchase = null, string voidReason = "booking.cancelled", Guid? signedInActor = null)
     {
         var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), subjectRef, 50000, "Йога", Moment);
         if (voided)
@@ -73,7 +75,11 @@ public sealed class HostPaymentClientCreditTests
         services.AddSingleton<TimeProvider>(new FixedClock());
         services.AddScoped<GetSlotsByIdsQueryHandler>();
         services.AddScoped<CreditLateSettlementHandler>();
-        return new Rig { Client = new HostPaymentClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>()), Payment = payment, Payments = payments };
+        var circuit = new ServiceCollection();
+        if (signedInActor is { } actor)
+            circuit.AddSingleton<AuthenticationStateProvider>(new FixedAuthStateProvider(Task.FromResult(new AuthenticationState(
+                new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId, actor.ToString())], "test"))))));
+        return new Rig { Client = new HostPaymentClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), circuit.BuildServiceProvider()), Payment = payment, Payments = payments };
     }
 
     private sealed class FixedClock : TimeProvider
@@ -107,6 +113,22 @@ public sealed class HostPaymentClientCreditTests
         Assert.Equal(PaymentStatus.Completed, rig.Payment.Status);
         Assert.NotNull(rig.Payment.CreditedAt);
         await rig.Payments.Received(1).TrySaveConcurrentlyAsync(rig.Payment, Arg.Any<CancellationToken>());
+    }
+
+    // D52-X39b (#11551) — whoever pressed «Зарахувати» is named on the credit event; a gift issued from it records them.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheCreditEvent_NamesTheSignedInPerson_WhenThereIsOne(bool signedIn)
+    {
+        var booking = ConfirmedBooking();
+        Guid? actor = signedIn ? Guid.NewGuid() : null;
+        var rig = Build(BookingPaymentOrderId.For(booking.Id.Value), () => booking, signedInActor: actor);
+
+        await rig.Client.CreditLateSettlementAsync(Tenant.Value, rig.Payment.Id.Value, CancellationToken.None);
+
+        var credited = Assert.Single(rig.Payment.DomainEvents.OfType<FlowOS.Modules.Payments.Domain.Events.LateSettlementCredited>());
+        Assert.Equal(actor, credited.ConfirmedBy?.Value);
     }
 
     private static BookingAggregate CancelledBy(string reason)

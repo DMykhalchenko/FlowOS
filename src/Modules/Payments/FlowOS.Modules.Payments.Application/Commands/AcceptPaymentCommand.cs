@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
@@ -8,7 +9,8 @@ using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
-public sealed record AcceptPaymentCommand(TenantId TenantId, ConnectionOwner ActingParty, PaymentId PaymentId, string Method);
+// ConfirmedBy: the person behind ActingParty who pressed the key (D52-X39b), carried to the event.
+public sealed record AcceptPaymentCommand(TenantId TenantId, ConnectionOwner ActingParty, PaymentId PaymentId, string Method, PlatformActorId? ConfirmedBy = null);
 
 public sealed class AcceptPaymentHandler
 {
@@ -31,7 +33,7 @@ public sealed class AcceptPaymentHandler
         await EnsureActedOnByPayeeAsync(payment, command, cancellationToken).ConfigureAwait(false);
 
         var previous = payment.Status;
-        payment.Accept(command.Method, DateTimeOffset.UtcNow);
+        payment.Accept(command.Method, DateTimeOffset.UtcNow, command.ConfirmedBy);
 
         // #5064 — unlike a background sweep or a webhook, this is a HOST clicking a button: a lost race
         // against another writer (a webhook settling the row, the expiry sweep presuming it abandoned)

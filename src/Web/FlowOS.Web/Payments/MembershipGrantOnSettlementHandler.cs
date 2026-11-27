@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
@@ -139,7 +140,8 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
         // membership is below. Never gated by the release flag: money that landed is honoured whatever the flag says now.
         if (purchase.IsGift)
         {
-            var gift = purchase.IssueGift(GiftCode.New(), payload.OccurredAt, completedAt);
+            var gift = purchase.IssueGift(GiftCode.New(), payload.OccurredAt, completedAt,
+                payload.ConfirmedBy is { } by ? new PlatformActorId(by.Value) : null);
             await _gifts.AddAsync(gift, cancellationToken).ConfigureAwait(false);
             await _purchases.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             _logger.LogInformation(
@@ -185,7 +187,7 @@ public abstract class MembershipGrantOnSettlementHandler : IOutboxEventHandler
     }
 
     private sealed record SettlementPayload(
-        GuidValue TenantId, GuidValue PaymentId, string OrderId, DateTimeOffset OccurredAt);
+        GuidValue TenantId, GuidValue PaymentId, string OrderId, DateTimeOffset OccurredAt, GuidValue? ConfirmedBy = null);
 
     private sealed record GuidValue(Guid Value);
 }
