@@ -88,6 +88,7 @@ public static class MembershipsInfrastructureExtensions
         // (exactly what the #3738 note above records happening once already).
         services.AddScoped<RequestMembershipPurchaseHandler>();
         services.AddScoped<ActivateMembershipGiftHandler>();
+        services.AddScoped<ExpireMembershipGiftsHandler>();
         services.AddScoped<GetMembershipPurchaseStateQueryHandler>();
         services.AddScoped<GetLatestMembershipPurchaseForPlanQueryHandler>();
 

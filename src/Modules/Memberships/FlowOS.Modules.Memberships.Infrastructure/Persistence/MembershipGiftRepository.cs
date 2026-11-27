@@ -19,4 +19,33 @@ public sealed class MembershipGiftRepository : IMembershipGiftRepository
 
     public Task<MembershipGift?> FindByCodeAsync(GiftCode code, CancellationToken cancellationToken)
         => _db.MembershipGifts.FirstOrDefaultAsync(g => g.Code == code, cancellationToken);
+
+    public async Task<IReadOnlyList<MembershipGift>> GetIssuedPastDateAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+        => await _db.MembershipGifts
+            .Where(g => g.State == GiftState.Issued && g.ValidUntil < now)
+            .OrderBy(g => g.ValidUntil)
+            .ThenBy(g => g.Id)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<bool> TrySaveConcurrentlyAsync(MembershipGift gift, CancellationToken cancellationToken)
+    {
+        var before = new HashSet<object>(
+            _db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added).Select(e => e.Entity), ReferenceEqualityComparer.Instance);
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Drop what THIS attempt added (the gift's outbox rows) and detach the gift, so the next row of the sweep is not saved with them.
+            foreach (var added in _db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added && !before.Contains(e.Entity)).ToList())
+                added.State = EntityState.Detached;
+
+            _db.Entry(gift).State = EntityState.Detached;
+            return false;
+        }
+    }
 }
