@@ -2971,7 +2971,9 @@ else if (payOptions.Length == 1)
             // #10828 layer 3g (D52-X43, boards EventOwnerSolo / DeskEventOwnerSolo) — the teacher who owns a class that has NO studio gets the owner view too, in the form of her own class: no space,
             // no «Веде» row, the booked people from the actor-keyed read. The client answers null for anyone else, so a refusal leaves the old body.
             _ownClass = false;
-            if (_ownerRoster is null && model is { TenantId: null } soloModel && _actor is { } soloViewer && soloModel.OwnerActorId == soloViewer.Value)
+            // Only a class that is live: a draft, a cancelled and a finished one have their marks in the old body («Чернетка», «Скасовано», «Заняття завершилось»), and no board draws them for this role yet.
+            if (_ownerRoster is null && model is { TenantId: null, Status: not ("Draft" or "Cancelled") } soloModel && soloModel.EndUtc > CancelClockUtc
+                && _actor is { } soloViewer && soloModel.OwnerActorId == soloViewer.Value)
             {
                 var soloRoster = await OwnRosterClient.GetAsync(SlotId, soloViewer, CancellationToken.None);
                 if (gen != _gen) return; // a newer load superseded this one

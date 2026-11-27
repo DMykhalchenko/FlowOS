@@ -401,7 +401,7 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
             .Add(c => c.SpaceName, "Простір Дихання").Add(c => c.LeaderName, "Олена Коваль")
             .Add(c => c.LeaderOnly, true).Add(c => c.Roster, Roster([Row("Анна Мороз", BookingPaymentMark.Membership)])).Add(c => c.OnAdd, EventCallback.Empty));
 
-        Assert.Equal("notes are yours as the leader · the space changes bookings", cut.Find(".eov-hint").TextContent.Trim());
+        Assert.Equal("you see the notes · the space changes bookings", cut.Find(".eov-hint").TextContent.Trim());
     }
 
     [Fact]
