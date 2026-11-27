@@ -127,7 +127,8 @@ public sealed class GiftRedemptionClient : IGiftRedemptionClient
 
     public async Task<GiftSheet> ActivateAsync(string code, PlatformActorId recipient, CancellationToken cancellationToken)
     {
-        // Judged BEFORE a client record is made: a spent, expired or refused gift must not add the presser to the space's list.
+        // Judged BEFORE a client record is made: a spent, expired or refused gift must not add the presser to the space's list. One window stays, accepted: of two ACCOUNTS pressing at the same moment the
+        // loser reads «Taken» with their record already made (CRM and Memberships do not share a transaction) — the same record a purchase that is never paid leaves.
         var sheet = await ReadAsync(code, recipient, cancellationToken).ConfigureAwait(false);
         if (sheet is not { View: GiftView.Offer, Gift: { } gift })
             return sheet;

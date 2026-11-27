@@ -4,7 +4,7 @@ using OpenTelemetry;
 
 namespace FlowOS.Web.Observability;
 
-/// <summary>The trace half of <see cref="SecretPathRedactionEnricher"/>: a request span carries the path as an attribute, so it is masked before any exporter sees the span.</summary>
+/// <summary>The trace half of <see cref="SecretPathRedactionEnricher"/>: a request span carries the path as an attribute, so it is masked before any exporter sees the span. Only the five address attributes below are masked.</summary>
 internal sealed class SecretPathActivityProcessor : BaseProcessor<Activity>
 {
     private static readonly string[] AddressTags = ["url.path", "url.query", "url.full", "http.target", "http.url"];

@@ -9,6 +9,7 @@ namespace FlowOS.Web.Observability;
 /// Masks the credential a PATH carries, in every logged property: <c>/gift/{Code}</c> (#11551) activates a gift for whoever holds it, and ASP.NET Core puts the path on its request lines
 /// (<c>Path</c>) and, through the request scope, on every line written while the request runs (<c>RequestPath</c>) — whatever the level. The same shape URL-encoded inside another address
 /// (<c>returnUrl=%2Fgift%2F…</c>) is masked too. <see cref="QueryStringRedactionEnricher"/> is its sibling for query values.
+/// Only scalar properties are read: a path held inside a structured, sequence or dictionary value is not walked, and neither is an exception's message.
 /// </summary>
 internal sealed partial class SecretPathRedactionEnricher : ILogEventEnricher
 {
