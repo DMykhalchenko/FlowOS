@@ -162,7 +162,7 @@
                         {
                             <span class="eov-badge eov-badge--first">@Localizer["EventOwner.First"]</span>
                         }
-                        @if (row.Payment == BookingPaymentMark.AwaitingPayment)
+                        @if (row.Payment == BookingPaymentMark.AwaitingPayment || CanMarkPaid(row))
                         {
                             <span class="eov-badge eov-badge--owed">@Localizer["EventOwner.Unpaid"]</span>
                         }
@@ -179,6 +179,10 @@
                         break;
                     case BookingPaymentMark.Membership:
                         <span class="eov-pay">@Localizer["EventOwner.Membership"]</span>
+                        break;
+                    case BookingPaymentMark.None when CanMarkPaid(row):
+                        @* #11577 (board EventOwnerSolo, PayOnSiteSolo) — a seat of her own priced class that is not marked: the right-hand «на місці» is the tap target that opens «Прийняти оплату». *@
+                        <button type="button" class="eov-pay eov-pay--tap" disabled="@Busy" @onclick="() => OnMarkPaid.InvokeAsync(row)">@Localizer["EventOwner.OnSpot"]</button>
                         break;
                 }
             </div>
@@ -265,6 +269,12 @@
     // #10828 layer 3g (D52-X43, boards EventOwnerSolo / DeskEventOwnerSolo): the teacher's OWN class that has no studio — no space name (the eyebrow is «Ваше заняття · …»), no row of herself (she leads it), the notes are hers alone,
     // and the sum cell only for a class that has a price (the roster says so: a null sum is no cell).
     [Parameter] public bool OwnClass { get; set; }
+
+    // #11577 — the teacher's own class that has a price: the row of a seat she has not marked paid offers «на місці», which opens «Прийняти оплату». Absent: no tap (the studio's rows are paid through orders).
+    [Parameter] public EventCallback<ClassRosterRow> OnMarkPaid { get; set; }
+
+    private bool CanMarkPaid(ClassRosterRow row)
+        => OwnClass && OnMarkPaid.HasDelegate && Roster.PaidKopecks is not null && row.Payment == BookingPaymentMark.None && row.Status == "Confirmed";
 
     // #10828 layer 3f (boards EventTeacher, DeskEventTeacher): what the page draws between the numbers and the list — the leader's «Не зможете прийти?».
     [Parameter] public RenderFragment? AfterCounts { get; set; }

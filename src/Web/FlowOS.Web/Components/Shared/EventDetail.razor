@@ -150,6 +150,7 @@
                              Busy="@_busy"
                              Notice="@_notice"
                              OnAdd="@(_ownClass ? OpenOwnClassAdd : OpenAddParticipantFromDock)"
+                             OnMarkPaid="@OpenOwnClassPay"
                              OwnClass="@_ownClass"
                              EyebrowOverride="@OwnerStateEyebrow"
                              Banner="@OwnerStateBanner"
@@ -1466,6 +1467,16 @@
 
         @* D52-E10 (#9904) — the leader of a class in a space they do not host adds people from their own list or by phone. A step like the others (§6b): the body is the sheet of the boards
            EventLeaderAdd / EventLeaderAddPhone, the dock is «Записати N». Every read and write goes through ILeaderAddClient, which checks on the server that the viewer leads this class. *@
+        @* #11577 (boards PayOnSiteSolo / DeskPayOnSiteSolo, D52-X43a) — «Прийняти оплату» of one booked person of her own class that has no studio: a step like the others (§6b), the dock is «Відмітити». The class is checked as hers on the server. *@
+        @if (_step == Step.PayOnSiteSolo && _model is not null && _ownClass && _ownPayRow is { } payRow && _actor is { } payActor)
+        {
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.PaySolo.Title"]" @ref="_stepRef">
+                <OwnClassPayStep @ref="_ownPayStep" SlotId="SlotId" BookingId="payRow.BookingId" ActorId="payActor.Value" PersonName="@(string.IsNullOrWhiteSpace(payRow.Name) ? Localizer["Detail.UnnamedParticipant"].Value : payRow.Name)"
+                                 About="@($"{_model.Title} · {StudioTime.ToDisplay(_model.StartUtc):ddd, d MMM · HH:mm}")" PriceKopecks="@(_model.PriceKopecks ?? 0)"
+                                 OnReadyChanged="OnOwnClassPayReady" OnMarked="OnOwnClassPaid" />
+            </div>
+        }
+
         @if (_step == Step.LeaderAdd && _model is not null && _actor is { } leaderAddActor)
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.LeaderAdd.Aria"]" @ref="_stepRef">
@@ -1799,7 +1810,7 @@
     private bool StepSheetShown => _step != Step.None && (OwnerRole || FollowerRole || StudentRole || QueueRole || BookedCancelStep);
 
     // The compact line a step sheet opens with when the step's own body draws no class context (board Attend: «‹ Мобільність · 12:00 · Камерний зал»). «Розсилка», the seat offer and the pay step draw their own.
-    private bool StepContextLineShown => StepSheetShown && _step is not (Step.WriteToBooked or Step.TakeSeat or Step.Pay or Step.Cancel);
+    private bool StepContextLineShown => StepSheetShown && _step is not (Step.WriteToBooked or Step.PayOnSiteSolo or Step.TakeSeat or Step.Pay or Step.Cancel);
 
     private string StepContextLine => _model is null ? string.Empty
         : string.Join(" · ", new[] { _model.Title, StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm"), _model.HallName }.Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -2366,7 +2377,7 @@ else if (payOptions.Length == 1)
 
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, CancelClass, TakeSeat, LeaderAdd, CancelFree, FindReplacement, Pause }
+    private enum Step { None, Cancel, Conduct, Reschedule, Pay, AddParticipant, Transfer, AddByPhone, WriteToBooked, CancelClass, TakeSeat, LeaderAdd, CancelFree, FindReplacement, Pause, PayOnSiteSolo }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -3203,6 +3214,11 @@ else if (payOptions.Length == 1)
                 // the key is off with an empty text, with nobody to reach, while it is in flight and once it has landed.
                 keys.Add(new DockKey(FlowOS.Web.Profile.ProfileMetaFormatter.Plural(Localizer, "Detail.WriteToBooked.Send", _writeToBookedReady), "send", EventCallback.Factory.Create(this, SendToBookedFromDock),
                     DockKeyKind.Primary, Enabled: _writeToBookedReady > 0 && !_busy));
+            }
+            else if (_step == Step.PayOnSiteSolo)
+            {
+                // #11577 — one key, «Відмітити»: off while the mark is in flight.
+                keys.Add(new DockKey(Localizer["Detail.PaySolo.Mark"].Value, "check", EventCallback.Factory.Create(this, SubmitOwnClassPayFromDock), DockKeyKind.Primary, Enabled: _ownPayReady && !_busy));
             }
             else if (_step == Step.LeaderAdd)
             {
@@ -4190,6 +4206,43 @@ else if (payOptions.Length == 1)
 
     private Task SendToBookedFromDock() => _writeToBooked is { } step ? step.SendAsync() : Task.CompletedTask;
 
+    // ── #11577 (D52-X43a) — the teacher's own «оплачено» on a class that has no studio ──
+    private OwnClassPayStep? _ownPayStep;
+    private FlowOS.Web.Booking.ClassRosterRow? _ownPayRow;
+    private bool _ownPayReady;
+
+    private Task OpenOwnClassPay(FlowOS.Web.Booking.ClassRosterRow row)
+    {
+        // Her own view (_ownClass) is what says the class is hers, and the server asks again on the mark.
+        if (_busy || _model is null || !_ownClass)
+            return Task.CompletedTask;
+        _ownPayRow = row;
+        _ownPayReady = true;
+        EnterStep(Step.PayOnSiteSolo);
+        return Task.CompletedTask;
+    }
+
+    private Task OnOwnClassPayReady(bool ready)
+    {
+        if (_ownPayReady != ready)
+        {
+            _ownPayReady = ready;
+            RefreshDock();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task SubmitOwnClassPayFromDock() => _ownPayStep is { } step ? step.SubmitAsync() : Task.CompletedTask;
+
+    private async Task OnOwnClassPaid()
+    {
+        _step = Step.None;
+        _notice = Localizer["Detail.PaySolo.Done"].Value;
+        await LoadAsync();
+        await OnBookingChanged.InvokeAsync();
+    }
+
     // #6125 — opens the pre-class add-participant step. Same gates as OpenEditAsync's own dock key
     // (_canEdit + not-yet-begun), re-checked here rather than trusted from RefreshDock's key visibility,
     // matching every other entrypoint in this file.
@@ -4462,6 +4515,9 @@ else if (payOptions.Length == 1)
         _transferResults = null;
         _writeToBooked = null;
         _writeToBookedReady = 0;
+        _ownPayStep = null;
+        _ownPayRow = null;
+        _ownPayReady = false;
         RefreshDock();
         StateHasChanged();
     }

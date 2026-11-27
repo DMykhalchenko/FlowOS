@@ -190,6 +190,25 @@
     text-align: right;
 }
 
+.eov-pay--tap {
+    min-height: 44px;
+    padding: 0 4px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--take-ink);
+}
+
+.eov-pay--tap:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-inset);
+}
+
+.eov-pay--tap:disabled {
+    cursor: default;
+}
+
 .eov-more {
     align-self: flex-start;
     min-height: 44px;
