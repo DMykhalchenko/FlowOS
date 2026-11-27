@@ -6,6 +6,7 @@ GetSealedStudentPresenceQueryHandler	id-addressed
 GetPendingReflectionsForSubjectQueryHandler	id-addressed
 CancelBookingsForCancelledSlotHandler	id-addressed
 CancelOwnVenuelessBookingHandler	id-addressed
+SetVenuelessBookingPaidOnSiteHandler	id-addressed
 CloseWaitlistForCancelledSlotHandler	id-addressed
 ExchangeBookingReturnKeyHandler	id-addressed
 GetBookingsForSlotsQueryHandler	id-addressed
