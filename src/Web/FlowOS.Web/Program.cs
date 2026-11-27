@@ -812,7 +812,13 @@ builder.Services.AddSingleton<FlowOS.Web.WhatsNew.IChangelogSource>(
     new FlowOS.Web.WhatsNew.EmbeddedChangelogSource(typeof(Program).Assembly));
 builder.Services.AddHostedService<FlowOS.Web.WhatsNew.ReleasePublicationWorker>();
 // #9893 (D52-H3) — the help centre: articles embedded from docs/help/articles, pictures + marker rectangles from the capture run's manifest in wwwroot.
-builder.Services.AddSingleton<FlowOS.Web.Help.IHelpCatalogue>(new FlowOS.Web.Help.EmbeddedHelpCatalogue(typeof(Program).Assembly));
+// An article that names a release flag (`flag:`) is published only where the flag is on; an unknown name publishes nothing.
+builder.Services.AddSingleton<FlowOS.Web.Help.IHelpCatalogue>(sp =>
+{
+    var gate = sp.GetRequiredService<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
+    return new FlowOS.Web.Help.EmbeddedHelpCatalogue(typeof(Program).Assembly,
+        name => FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.All.FirstOrDefault(f => f.Name == name) is { } flag && gate.IsEnabled(flag));
+});
 builder.Services.AddSingleton<FlowOS.Web.Guides.IGuideCatalogue>(sp => new FlowOS.Web.Guides.EmbeddedGuideCatalogue(typeof(Program).Assembly, sp.GetService<FlowOS.BuildingBlocks.Domain.Catalogue.ICityReference>()));
 builder.Services.AddScoped<FlowOS.Web.Help.HelpSheetState>();
 builder.Services.AddSingleton<FlowOS.Web.Help.IHelpShotCatalogue>(sp =>

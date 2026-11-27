@@ -75,6 +75,11 @@ public sealed class StudentPaymentsScenarioTests : IAsyncLifetime
             "booking.bookings b join platform.tenants t on t.id = b.tenant_id "
             + $"where t.slug = '{slug}' and b.personal_link_hash = '{expectedHash}'"));
 
+        // One membership kind sold as a gift: what the help article «Як подарувати абонемент» opens.
+        Assert.Equal(1, await CountAsync(
+            "memberships.membership_plans m join platform.tenants t on t.id = m.tenant_id "
+            + $"where t.slug = '{slug}' and m.gift_valid_months = 6 and m.price_kopecks = {DemoStudentPaymentsScenario.GiftPlanPriceKopecks}"));
+
         // Without a sandbox pair in the stand's settings the rail is the placeholder: connected, but it cannot charge.
         Assert.Equal((true, true), await RailAsync());
 

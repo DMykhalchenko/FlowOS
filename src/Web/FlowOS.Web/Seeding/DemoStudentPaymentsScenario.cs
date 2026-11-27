@@ -5,6 +5,7 @@ using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -39,6 +40,8 @@ internal sealed class DemoStudentPaymentsScenario : ISeedScenario
     internal const long ClassPriceKopecks = 25_000;
     internal const long ProductPriceKopecks = 30_000;
     internal const int ClassInDays = 3;
+    internal const string GiftPlanName = "8 занять";
+    internal const long GiftPlanPriceKopecks = 160_000;
 
     public string Name => "demo-student-payments";
 
@@ -76,6 +79,11 @@ internal sealed class DemoStudentPaymentsScenario : ISeedScenario
                     new PayoutDestination("IBAN •• 0000 · Demo Pays", "ФОП Демо Оплати"),
                     host.Id),
                 cancellationToken)
+            .ConfigureAwait(false);
+
+        // The membership kind the help article «Як подарувати абонемент» walks: sold as a gift, so with the release flag on its purchase page offers «У подарунок».
+        await services.GetRequiredService<CreateMembershipPlanHandler>()
+            .HandleAsync(new CreateMembershipPlanCommand(tenantId, GiftPlanName, VisitCount: 8, IsUnlimited: false, ValidityDays: 60, PriceKopecks: GiftPlanPriceKopecks, GiftValidMonths: 6), cancellationToken)
             .ConfigureAwait(false);
 
         var student = FlowOSUser.CreatePlatformUser(SeedPhones.For(StudentEmail), StudentEmail);
