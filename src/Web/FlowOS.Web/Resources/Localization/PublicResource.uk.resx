@@ -6180,6 +6180,12 @@
   <data name="EventOwner.Paid" xml:space="preserve">
     <value>оплатили</value>
   </data>
+  <data name="EventOwner.Cancelled" xml:space="preserve">
+    <value>скасовано</value>
+  </data>
+  <data name="EventOwner.FactWhere" xml:space="preserve">
+    <value>Де</value>
+  </data>
   <data name="EventOwner.Finished" xml:space="preserve">
     <value>завершено</value>
   </data>

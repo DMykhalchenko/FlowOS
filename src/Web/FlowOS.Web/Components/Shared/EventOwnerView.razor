@@ -12,7 +12,7 @@
 
 <div class="eov">
     <div class="eov-eyebrow">@Eyebrow</div>
-    <h2 class="eov-title"><span class="eov-dot" aria-hidden="true"></span>@Title</h2>
+    <h2 class="eov-title"><span class="@(Phase == OwnClassPhase.Cancelled ? "eov-dot eov-dot--cancelled" : "eov-dot")" aria-hidden="true"></span>@Title</h2>
     <p class="eov-when">@WhenText</p>
     @* Boards SlotPaused / SlotMovedPending / SlotAlarm (#10828): the state of the class is one band between the time and the strip. *@
     @if (Banner is not null)
@@ -44,7 +44,33 @@
         </div>
     }
 
-    @if (PastShown is not null)
+    @if (Phase == OwnClassPhase.Draft)
+    {
+        @* Board EventOwnerSoloDraft (#11584): «Де · Ціна» and the one dashed note — no numbers and no list, nobody is booked on a class that is not published. No «Веде»: she leads it. *@
+        <div class="eov-facts">
+            @if (!string.IsNullOrWhiteSpace(HallName))
+            {
+                <div class="eov-fact"><span class="eov-fact-k">@Localizer["EventOwner.FactWhere"]</span><span class="eov-fact-v">@HallName</span></div>
+            }
+            <div class="eov-fact"><span class="eov-fact-k">@Localizer["Detail.FactPrice"]</span><span class="eov-fact-v">@(PriceKopecks is > 0 ? Money(PriceKopecks.Value) : Localizer["Detail.Free"].Value)</span></div>
+        </div>
+        <p class="eov-plate" role="note">@Localizer["Detail.DraftPlate"]</p>
+    }
+    else if (Phase != OwnClassPhase.Cancelled)
+    {
+    @if (Phase == OwnClassPhase.Finished)
+    {
+        @* Board EventOwnerSoloPast (#11584): «записано · оплатили · сума» — no «у черзі» (nothing waits for a class that is over) and no attendance: a class with no studio has none to read. *@
+        <div class="eov-strip @(ShowSum ? "eov-strip--three" : "eov-strip--one")" role="group" aria-label="@Localizer["EventOwner.StripAria"]" data-testid="eov-own-past-strip">
+            <div class="eov-cell"><div class="eov-num">@Roster.Registered</div><div class="eov-cap">@Localizer["EventOwner.Booked"]</div></div>
+            @if (ShowSum)
+            {
+                <div class="eov-cell"><div class="eov-num">@Roster.Paid</div><div class="eov-cap">@Localizer["EventOwner.Paid"]</div></div>
+                <div class="eov-cell"><div class="eov-num">@Money(Roster.PaidKopecks ?? 0)</div><div class="eov-cap">@Localizer["EventOwner.Sum"]</div></div>
+            }
+        </div>
+    }
+    else if (PastShown is not null)
     {
         @* Board EventOwnerPast (#9425): «8 з 9 прийшли · 2 700 ₴ оплачено · 1 не прийшла» — what came of the class. The sum is the space's: a leader who does not host it has none. *@
         <div class="eov-strip eov-strip--three" role="group" aria-label="@Localizer["EventOwner.StripAria"]" data-testid="eov-past-strip">
@@ -162,7 +188,7 @@
                         {
                             <span class="eov-badge eov-badge--first">@Localizer["EventOwner.First"]</span>
                         }
-                        @if (row.Payment == BookingPaymentMark.AwaitingPayment || CanMarkPaid(row))
+                        @if (row.Payment == BookingPaymentMark.AwaitingPayment || IsUnmarkedOwnSeat(row))
                         {
                             <span class="eov-badge eov-badge--owed">@Localizer["EventOwner.Unpaid"]</span>
                         }
@@ -209,6 +235,8 @@
         {
             <button type="button" class="eov-more" aria-expanded="true" @onclick="Toggle">@Localizer["EventOwner.Less"]</button>
         }
+    }
+
     }
 
     @if (!string.IsNullOrWhiteSpace(Notice))
@@ -270,11 +298,20 @@
     // and the sum cell only for a class that has a price (the roster says so: a null sum is no cell).
     [Parameter] public bool OwnClass { get; set; }
 
+    // #11584 (boards EventOwnerSoloDraft / Cancelled / Past) — where her own class stands; only read when OwnClass. A draft has no numbers and no list, a cancelled one has neither, a finished one has the strip without a queue and no tap.
+    [Parameter] public OwnClassPhase Phase { get; set; } = OwnClassPhase.Live;
+
+    // The price the draft's facts show; null or zero reads as free.
+    [Parameter] public long? PriceKopecks { get; set; }
+
     // #11577 — the teacher's own class that has a price: the row of a seat she has not marked paid offers «на місці», which opens «Прийняти оплату». Absent: no tap (the studio's rows are paid through orders).
     [Parameter] public EventCallback<ClassRosterRow> OnMarkPaid { get; set; }
 
-    private bool CanMarkPaid(ClassRosterRow row)
-        => OwnClass && OnMarkPaid.HasDelegate && Roster.PaidKopecks is not null && row.Payment == BookingPaymentMark.None && row.Status == "Confirmed";
+    // A seat of her own priced class that she has not marked: «не оплачено» stays on it after the class too (board EventOwnerSoloPast), the tap does not.
+    private bool IsUnmarkedOwnSeat(ClassRosterRow row)
+        => OwnClass && Roster.PaidKopecks is not null && row.Payment == BookingPaymentMark.None && row.Status == "Confirmed";
+
+    private bool CanMarkPaid(ClassRosterRow row) => Phase == OwnClassPhase.Live && OnMarkPaid.HasDelegate && IsUnmarkedOwnSeat(row);
 
     // #10828 layer 3f (boards EventTeacher, DeskEventTeacher): what the page draws between the numbers and the list — the leader's «Не зможете прийти?».
     [Parameter] public RenderFragment? AfterCounts { get; set; }
@@ -352,6 +389,15 @@
     {
         get
         {
+            if (Phase == OwnClassPhase.Draft)
+                return Localizer["Detail.DraftEyebrow"].Value;
+
+            if (Phase == OwnClassPhase.Cancelled)
+                return $"{Localizer["EventOwner.YourClass"]} · {Localizer["EventOwner.Cancelled"]}";
+
+            if (Phase == OwnClassPhase.Finished)
+                return $"{Localizer["EventOwner.YourClass"]} · {Localizer["EventOwner.Finished"]}";
+
             if (EyebrowOverride is not null)
                 return string.IsNullOrWhiteSpace(SpaceName) ? EyebrowOverride : $"{SpaceName} · {EyebrowOverride}";
 

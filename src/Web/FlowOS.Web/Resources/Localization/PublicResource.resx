@@ -6177,6 +6177,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.Paid" xml:space="preserve">
     <value>paid</value>
   </data>
+  <data name="EventOwner.Cancelled" xml:space="preserve">
+    <value>cancelled</value>
+  </data>
+  <data name="EventOwner.FactWhere" xml:space="preserve">
+    <value>Where</value>
+  </data>
   <data name="EventOwner.Finished" xml:space="preserve">
     <value>finished</value>
   </data>
