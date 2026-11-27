@@ -91,6 +91,8 @@ public sealed class OrphanedHandlerGuardTests
         // продати / списати візит»; their callers are the package form and the redemption path on a studio-less class (the
         // StudioLessOccurrence flag, #7393), which are the later layers of this same issue — they leave this list when wired.
         // #7486 (DEC-277 item 5): the merge of two clients, layer 2 of the stack. Its caller is the host's «Обʼєднати» on the student card and the import row, layer 4 of the same issue (needs a board) — it leaves this list when wired.
+        // #11551 (D52-X39c): the activation, layer 4 part 1. Its caller is the page /gift/{Code}, a later part of the same layer that waits for its boards — it leaves this list when wired.
+        ["ActivateMembershipGiftHandler"] = "#11551 — the page /gift/{Code} (screens of layer 4) calls it",
         ["MergeClientsHandler"] = "#7486 — the host's «Обʼєднати» (UI layer of the same stack) calls it",
         ["CreateTeacherMembershipPlanHandler"] = "#9266 — the teacher's package form calls it (later layer of the same stack)",
         ["SellTeacherMembershipHandler"] = "#9266 — the sale step and the payment to the teacher's payee call it (later layer of the same stack)",

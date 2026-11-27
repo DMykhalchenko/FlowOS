@@ -952,6 +952,7 @@ public static class DomainErrorCodes
     {
         public const string Invalid = "gift.invalid";
         public const string CodeInvalid = "gift.code_invalid";
+        public const string NotFound = "gift.not_found";
         public const string PlanNameInvalid = "gift.plan_name_invalid";
         public const string RecipientNameInvalid = "gift.recipient_name_invalid";
         public const string WishTooLong = "gift.wish_too_long";

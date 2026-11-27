@@ -87,6 +87,7 @@ public static class MembershipsInfrastructureExtensions
         // substitutes — a DI container that cannot build the handler is green all the way to production
         // (exactly what the #3738 note above records happening once already).
         services.AddScoped<RequestMembershipPurchaseHandler>();
+        services.AddScoped<ActivateMembershipGiftHandler>();
         services.AddScoped<GetMembershipPurchaseStateQueryHandler>();
         services.AddScoped<GetLatestMembershipPurchaseForPlanQueryHandler>();
 

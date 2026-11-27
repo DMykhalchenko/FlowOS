@@ -147,6 +147,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Conversations.NotASupportThread] = Names.General,
         [DomainErrorCodes.Gift.Invalid] = Names.General,
         [DomainErrorCodes.Gift.CodeInvalid] = Names.General,
+        [DomainErrorCodes.Gift.NotFound] = Names.General,
         [DomainErrorCodes.Gift.PlanNameInvalid] = Names.General,
         [DomainErrorCodes.Gift.RecipientNameInvalid] = Names.General,
         [DomainErrorCodes.Gift.WishTooLong] = Names.General,

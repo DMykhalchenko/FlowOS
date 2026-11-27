@@ -275,4 +275,27 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
 
     /// <inheritdoc cref="MembershipPlan.InitialVisits"/>
     public int InitialVisits => IsUnlimited ? 0 : VisitCount;
+
+    /// <summary>
+    /// The ordinary <see cref="Membership"/> these snapshot terms make for <paramref name="clientId"/>, its term counted from <paramref name="firstDay"/> (a studio calendar day). One mapping for the two ways a
+    /// purchase turns into a membership: the payer's own on settlement, and a gift's recipient on activation (<paramref name="acquiredAt"/> is the payment's instant there, the activation's here).
+    /// </summary>
+    public Membership CreateMembership(MembershipClientId clientId, DateOnly firstDay, DateTimeOffset acquiredAt)
+    {
+        var (validFrom, validUntil, termStartLatestOn) = TermWindowFrom(firstDay);
+        return Membership.Create(
+            TenantId,
+            clientId,
+            PlanName,
+            InitialVisits,
+            validFrom,
+            validUntil,
+            IsUnlimited,
+            // #3744 — the acquisition MOMENT breaks the tie when two of a client's memberships expire on the same day.
+            purchasedAt: acquiredAt,
+            scope: Scope,
+            pauseDaysAllowed: PauseDaysAllowed,
+            termStartLatestOn: termStartLatestOn,
+            sourcePlanId: PlanId.Value);
+    }
 }
