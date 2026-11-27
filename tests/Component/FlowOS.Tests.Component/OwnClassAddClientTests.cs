@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Releases;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
@@ -42,10 +43,11 @@ public sealed class OwnClassAddClientTests
         public List<BookingAggregate> Stored { get; } = [];
         public OwnClassAddClient Client { get; }
 
-        public Harness(bool open = true, bool hasStudio = false, int capacity = 10, int alreadyBookedByAnna = 0, DateTimeOffset? clockAt = null, int fillWithStrangers = 0)
+        public Harness(bool open = true, bool hasStudio = false, int capacity = 10, int alreadyBookedByAnna = 0, DateTimeOffset? clockAt = null, int fillWithStrangers = 0, bool hybrid = false, bool strangersOnline = false)
         {
             Slot = ScheduleSlot.CreateHistoricalFixture(
-                hasStudio ? TenantId.New() : null, "Йога в парку", new TimeRange(Start, Start.AddHours(1)), capacity, "Yoga", null, ownedBy: SlotOwner.Practitioner(Teacher));
+                hasStudio ? TenantId.New() : null, "Йога в парку", new TimeRange(Start, Start.AddHours(1)), capacity, "Yoga", null, ownedBy: SlotOwner.Practitioner(Teacher),
+                format: hybrid ? ClassFormat.Hybrid : ClassFormat.InPerson, meetingLink: hybrid ? "https://meet.example.com/room" : null, location: "Парк Шевченка");
             if (open)
                 Slot.OpenBooking(nowUtc: Now);
             var slotId = new SlotId(Slot.Id.Value);
@@ -54,7 +56,7 @@ public sealed class OwnClassAddClientTests
             for (var i = 0; i < alreadyBookedByAnna; i++)
                 existing.Add(Booked(Anna, slotId));
             for (var i = 0; i < fillWithStrangers; i++)
-                existing.Add(Booked(PlatformActorId.New(), slotId));
+                existing.Add(Booked(PlatformActorId.New(), slotId, strangersOnline ? AttendanceMode.Online : AttendanceMode.InPerson, hybrid));
 
             var repo = Substitute.For<IBookingRepository>();
             repo.GetBySlotIdsAsync(Arg.Any<IReadOnlyCollection<SlotId>>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<BookingAggregate>>(existing));
@@ -63,6 +65,10 @@ public sealed class OwnClassAddClientTests
             repo.HasActiveBookingForSlotByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<SlotId>(), Arg.Any<CancellationToken>())
                 .Returns(ci => existing.Any(b => b.SubjectId == ci.Arg<PlatformActorId>().Value));
             repo.CountConfirmedForSlotsAsync(Arg.Any<IReadOnlyCollection<SlotId>>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<IReadOnlyDictionary<SlotId, int>>(new Dictionary<SlotId, int> { [slotId] = existing.Count }));
+            repo.CountConfirmedInPersonForSlotsAsync(Arg.Any<IReadOnlyCollection<SlotId>>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<IReadOnlyDictionary<SlotId, int>>(new Dictionary<SlotId, int> { [slotId] = existing.Count(b => b.AttendanceMode == AttendanceMode.InPerson) }));
+            repo.CountHeldInvitationsForSlotsAsync(Arg.Any<IReadOnlyCollection<SlotId>>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromResult<IReadOnlyDictionary<SlotId, int>>(new Dictionary<SlotId, int>()));
             repo.AddAsync(Arg.Do<BookingAggregate>(b => Stored.Add(b)), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
 
@@ -86,10 +92,11 @@ public sealed class OwnClassAddClientTests
             Client = new OwnClassAddClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), clock, NullLogger<OwnClassAddClient>.Instance);
         }
 
-        private static BookingAggregate Booked(PlatformActorId person, SlotId slot)
+        private static BookingAggregate Booked(PlatformActorId person, SlotId slot, AttendanceMode? mode = null, bool hybrid = false)
         {
-            var booking = BookingAggregate.CreateForVenuelessEvent(person, slot, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: Now);
-            booking.Confirm(remainingCapacity: 50, duplicateActiveBooking: false, Now);
+            var format = hybrid ? ClassFormat.Hybrid : ClassFormat.InPerson;
+            var booking = BookingAggregate.CreateForVenuelessEvent(person, slot, bookerIsSlotInstructor: false, slotStatusIsBookingOpen: true, slotStartUtc: Start, nowUtc: Now, slotFormat: format, attendanceMode: mode);
+            booking.Confirm(remainingCapacity: 50, duplicateActiveBooking: false, Now, format);
             return booking;
         }
 
@@ -157,6 +164,25 @@ public sealed class OwnClassAddClientTests
         var options = await h.Client.GetOptionsAsync(h.Slot.Id.Value, h.Teacher, null, CancellationToken.None);
 
         Assert.Equal(DomainErrorCodes.Booking.ClassIsFull, options.RefusalCode);
+    }
+
+    // Review of #11593 — a hybrid class holds only the hall's seats: online attendees take none, so a class whose bookings are all online still has its whole hall to give.
+    [Fact]
+    public async Task AHybridClassWhoseBookingsAreOnline_StillHasItsWholeHall()
+    {
+        var h = new Harness(capacity: 2, fillWithStrangers: 2, hybrid: true, strangersOnline: true);
+
+        Assert.Null(await h.Client.GetRefusalAsync(h.Slot.Id.Value, h.Teacher, CancellationToken.None));
+        var options = await h.Client.GetOptionsAsync(h.Slot.Id.Value, h.Teacher, null, CancellationToken.None);
+        Assert.Equal(2, options.SeatsLeft);
+    }
+
+    [Fact]
+    public async Task AHybridClassWhoseHallIsFull_IsFull_EvenWithOnlinePeopleOnTop()
+    {
+        var h = new Harness(capacity: 2, fillWithStrangers: 2, hybrid: true, strangersOnline: false);
+
+        Assert.Equal(DomainErrorCodes.Booking.ClassIsFull, await h.Client.GetRefusalAsync(h.Slot.Id.Value, h.Teacher, CancellationToken.None));
     }
 
     [Fact]

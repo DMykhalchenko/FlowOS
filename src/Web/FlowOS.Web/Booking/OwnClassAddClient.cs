@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -140,7 +141,15 @@ public sealed class OwnClassAddClient : IOwnClassAddClient
         var entries = await sp.GetRequiredService<GetVenuelessClassRosterHandler>()
             .HandleAsync(new GetVenuelessClassRosterQuery(new BookingSlotId(slotId)), cancellationToken).ConfigureAwait(false);
         var booked = entries.Select(e => e.ParticipantActorId).ToHashSet();
-        var seatsLeft = Math.Max(0, (slot.Capacity ?? 0) - entries.Count);
+        // The seat rule of the door that books (CreateVenuelessBookingHandler): a confirmed booking or an open invitation holds a seat, and for a hybrid class only the hall's — an online attendee takes none.
+        var repository = sp.GetRequiredService<IBookingRepository>();
+        var slotKey = new BookingSlotId(slotId);
+        var confirmed = slot.Format == ClassFormat.Hybrid
+            ? await repository.CountConfirmedInPersonForSlotsAsync([slotKey], cancellationToken).ConfigureAwait(false)
+            : await repository.CountConfirmedForSlotsAsync([slotKey], cancellationToken).ConfigureAwait(false);
+        var held = await repository.CountHeldInvitationsForSlotsAsync([slotKey], _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        var taken = confirmed.GetValueOrDefault(slotKey) + held.GetValueOrDefault(slotKey);
+        var seatsLeft = Math.Max(0, (slot.Capacity ?? 0) - taken);
         return seatsLeft == 0
             ? new Check(DomainErrorCodes.Booking.ClassIsFull, slot, 0, booked)
             : new Check(null, slot, seatsLeft, booked);
