@@ -82,7 +82,6 @@ internal sealed class MockupsScenario : ISeedScenario
         ["Софія Ткаченко", "Назар Лисенко", "Олена Гнатюк", "Тарас Мороз", "Ірина Савчук"];
 
     // Portraits are CC0 stock photos of private people (SeedAssets/ATTRIBUTION.md) and match the name's gender.
-    // None of `instructor-*` is used here: those are not portraits of anyone this seed invents.
     private const string HostPortrait = "collab-3.jpg";
     private const string TeacherPortrait = "solo-1.jpg";
     private const string StudentPortrait = "student-3.jpg";

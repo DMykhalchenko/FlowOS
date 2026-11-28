@@ -11,8 +11,8 @@ internal static class SeedImages
     private static readonly string Dir = Path.Combine(AppContext.BaseDirectory, "Seeding", "SeedAssets");
 
     // Cycled across the seeded studios (more studios than images → wrap).
-    internal static readonly string[] TeacherAvatars = ["instructor-1.jpg", "instructor-2.jpeg", "instructor-3.png"];
-    internal static readonly string[] HallPhotos = ["zal-1.jpg", "zal-2.jpg", "zal-3.jpg", "zal-4.jpg", "zal-5.jpeg", "zal-6.png"];
+    internal static readonly string[] TeacherAvatars = ["instructor-1.jpg", "instructor-2.jpg", "instructor-3.jpg"];
+    internal static readonly string[] HallPhotos = ["zal-1.jpg", "zal-2.jpg", "zal-3.jpg", "zal-4.jpg", "zal-5.jpg"];
 
     // #6764 — faces and photos for the people the demo seed gained after the studio hosts: teachers who
     // collaborate with a studio, teachers who rent its hall, one with no studio, and students. Each

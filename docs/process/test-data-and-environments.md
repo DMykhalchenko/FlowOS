@@ -94,8 +94,10 @@ database that the next boot will skip.** On a local database, drop it and reseed
 re-run to repair it.
 
 Images come from `Seeding/SeedAssets/` and are optional — an absent file seeds the account without a
-face. Every file in `SeedAssets/` added by #6764 is CC0 or Public Domain; `SeedAssets/ATTRIBUTION.md`
-names the source of each.
+face. Every file in `SeedAssets/` is CC0 or Public Domain except the studio mark `syntez-logo.png`;
+`SeedAssets/ATTRIBUTION.md` names the source of each, and `SeedAssetsAttributionGuardTests` fails on a
+file without a row or a seeder naming a file that is not there. A stand that was already seeded keeps
+the images it uploaded then: new files reach it only on a database and media reset.
 
 The authoritative profile → scenario list lives in `src/Web/FlowOS.Web/Seeding/SeedProfile.cs` (unit-tested); scenarios are registered in `Program.cs`.
 
