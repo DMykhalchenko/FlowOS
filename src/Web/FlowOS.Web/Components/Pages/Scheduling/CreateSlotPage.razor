@@ -1435,9 +1435,15 @@ else
     private static HostingRequestDraft RequestDraftOf(EventWizardModel wizard, DateTimeOffset startUtc, DateTimeOffset endUtc, ClassFormat format, string? meetingLink, long? priceKopecks, string? description) =>
         new(wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), priceKopecks, description, format, meetingLink, wizard.TermsForSave());
 
+    // #11695 — the rented hall of «Де»: the draft remembers it and takes it when it is opened (a rented hall is one class, so a series has none).
+    private static PlannedLeasedHall? RentedHallOf(EventWizardModel wizard) =>
+        wizard.IsSelf && !wizard.IsOnline && wizard.Place == EventPlace.InStudio && wizard.RentalStudioId is { } studio && wizard.RentalHallId is { } hall
+            ? new PlannedLeasedHall(new TenantId(studio), new HallId(hall))
+            : null;
+
     // INV-SCH-020 (#8950, layer 4): a draft of the teacher's own off-site class keeps the address she typed under «Інше місце». The draft command has no field for it
     // (a draft is not yet a class), so it is given through SetSlotPlace right after the draft exists — without it the draft saved with no place and could not be opened
-    // for booking. Only a class with no studio, in person, at «Інше місце» with an address; a rented hall is placed when the draft is published (PlaceDraftInLeasedHall).
+    // for booking. Only a class with no studio, in person, at «Інше місце» with an address; a rented hall is remembered with the draft instead (RentedHallOf).
     private async Task SaveDraftPlaceAsync(EventWizardModel wizard, PlatformActorId? actor, IEnumerable<Guid> draftIds)
     {
         if (actor is not { } owner || !wizard.IsSelf || wizard.IsOnline || wizard.Place != EventPlace.Elsewhere || string.IsNullOrWhiteSpace(wizard.Address))
@@ -1527,7 +1533,7 @@ else
             var draftId = await ScheduleClient.CreateSlotDraftAsync(
                 wizard.IsSelf ? null : _tenantId, wizard.Title.Trim(), actor, startUtc, endUtc, wizard.Seats,
                 discipline: string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
-                CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate);
+                CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate, rentedHall: RentedHallOf(wizard));
             await SaveDraftPlaceAsync(wizard, actor, [draftId]);
             await RecordMeetAsync(wizard, meet, draftId);
             meetKept = true;
