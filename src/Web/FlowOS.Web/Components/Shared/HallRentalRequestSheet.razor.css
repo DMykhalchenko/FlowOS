@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The sheet of a hall rental request (#11641, board RentRequest): the body is the short sheet. The board draws its head left-aligned, the hall in the second ink and the sum as the loud value; FlowSheet pads 16 px, the board 20. */
+.hrr { padding: 0 4px 8px; }
+.hrr ::deep .shs-title { text-align: left; }
+.hrr ::deep .shs-who { text-align: left; font-size: 15px; color: var(--sumi-2); margin-bottom: 12px; }
+.hrr ::deep .shs-row { min-height: 52px; }
+.hrr ::deep .shs-row .shs-value { font-size: 15px; font-weight: 700; color: var(--sumi); }
+.hrr-muted { margin: 12px 0 0; font-size: 14px; color: var(--sumi-3); }
+.hrr-notice { margin: 12px 0 0; font-size: 14px; color: var(--rose-ink); }

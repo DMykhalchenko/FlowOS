@@ -1956,7 +1956,22 @@
     private Task OnHallsModeChanged(int index)
     {
         _hallsMode = index == 1;
+        // A link that opened «Зали» is spent once «Заняття» is chosen: left in the address, the same link tapped again would be a no-op.
+        if (!_hallsMode && RequestedView == FeedGroupPolicy.ViewHalls)
+        {
+            _honouredRequest = (RequestedGroup, RequestedQuery, null);
+            Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["view"] = null }), replace: true);
+        }
+
         return Task.CompletedTask;
+    }
+
+    // #11641 — `?group=studio&view=halls` opens «Зали», where the requests wait for «Підтвердити» (the menu's «Запити на оренду»). A link with another view of the cell opens «Заняття»;
+    // a link with none leaves the switch as the person left it.
+    private void ApplyHallsLink(string? view)
+    {
+        if (_cell?.Id == FeedGroupPolicy.StudioId && view is not null)
+            _hallsMode = view == FeedGroupPolicy.ViewHalls;
     }
 
     private async Task EnsureHallsGateAsync()
@@ -2853,6 +2868,7 @@
         _honouredRequest = (RequestedGroup, RequestedQuery, RequestedView);
         _query = RequestedQuery ?? string.Empty;
         ClearSelection();
+        ApplyHallsLink(view);
         if (_cell is { HasSubViews: true } cell && cell.ResolveView(view) is var next && next.ViewId != _active?.ViewId)
         {
             _active = next;
@@ -2933,6 +2949,8 @@
         if (_cell is { HasSubViews: true })
             _viewByCell[_cell.Id] = _active!.ViewId;
         _activeId = _cell?.Id;
+        if (requestedCell is not null)
+            ApplyHallsLink(requestedView);
         _ = RefreshActionsAsync();
         _query = honorRequestedGroup ? RequestedQuery ?? string.Empty : string.Empty;
         _disciplines.Clear();
@@ -3166,7 +3184,7 @@
     }
 
     // D14-G3: the details are in a sheet over the page (a panel from 768). WHICH sheet a row is, is the host's (ActionItemSheets.KindOf, #7350) — the same answer on «Актуальне» and
-    // «Події». A row whose subject has no class to open (a payment, a hall request) opens nothing yet — #7311 slice 2.
+    // «Події». A row whose subject has no class to open (a payment that leads to no class) opens nothing yet — #7311 slice 2.
     private async Task OpenActionAsync(FlowOS.Web.Notifications.ActionItems.ActionItemRow row)
     {
         switch (FlowOS.Web.Notifications.ActionItems.ActionItemSheets.KindOf(row))
@@ -3186,6 +3204,7 @@
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.ContactAsk
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.ContactOffer
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.HostingRequest
+                or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.HallRentalRequest
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.SubstitutionRequest
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.LeaderNeeded
                 or FlowOS.Web.Notifications.ActionItems.ActionItemSheetKind.WalkInUnmarked:

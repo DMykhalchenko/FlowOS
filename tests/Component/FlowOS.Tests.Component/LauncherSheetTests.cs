@@ -1237,6 +1237,7 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.DoesNotContain("/me/feed?group=host-leases", cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile").Select(a => a.GetAttribute("href")));
     }
 
+    // #11641: with requests waiting, the tile and the row lead to them — the space's «Зали», where each has «Підтвердити».
     // «Запити на оренду» counts the requests that wait for the space's answer (D52-N7: a count only on an action), on the tile and on the row of the second level.
     [Fact]
     public void Tiles_TheRentalRequestsTile_CountsTheRequestsWaitingForTheSpace_OnTheTileAndTheRow()
@@ -1247,10 +1248,10 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         var cut = Render(PersonIn(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host, PersonSurface("Олена")));
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile")));
-        var tile = cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile").Single(a => a.GetAttribute("href") == "/me/feed?group=host-leases");
+        var tile = cut.FindAll("section[aria-labelledby='dp-h-spaces'] .dp-tile").Single(a => a.GetAttribute("href") == "/me/feed?group=studio&view=halls");
         Assert.Equal("2", tile.QuerySelector(".dp-t-n")!.TextContent.Trim());
         cut.Find("section[aria-labelledby='dp-h-spaces'] button.dp-pill").Click();
-        Assert.Equal("2", cut.FindAll(".dp-all .dp-ar").Single(a => a.GetAttribute("href") == "/me/feed?group=host-leases").QuerySelector(".dp-ar-n")!.TextContent.Trim());
+        Assert.Equal("2", cut.FindAll(".dp-all .dp-ar").Single(a => a.GetAttribute("href") == "/me/feed?group=studio&view=halls").QuerySelector(".dp-ar-n")!.TextContent.Trim());
     }
 
     [Fact]

@@ -267,7 +267,7 @@ public sealed class ActionItemsClient : IActionItemsClient
         return slotOf;
     }
 
-    // A rental request names a HALL, not a class: the hall's name is its title, and with no class to open the row is not a control.
+    // A rental request names a HALL, not a class: the hall's name is its title; the row opens the request's own sheet (#11641).
     private static async Task<Dictionary<Guid, string>> ResolveHallNamesAsync(
         IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
     {

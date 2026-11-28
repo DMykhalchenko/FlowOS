@@ -483,12 +483,16 @@ else
                     new("payments", Shared["Menu.Payments"].Value, Group(FeedGroupPolicy.PaymentsId), "hryvnia", Has(Group(FeedGroupPolicy.PaymentsId)), payments > 0 ? string.Format(Shared["Menu.D.Waiting"].Value, payments) : null),
                     new("students", Shared["Rail.Students"].Value, Group(FeedGroupPolicy.ClientsId), "clients", Has(Group(FeedGroupPolicy.ClientsId))),
                     new("memberships", Shared["Menu.Memberships"].Value, Group(FeedGroupPolicy.MembershipsId), "membership", Has(Group(FeedGroupPolicy.MembershipsId))),
-                    new("rent-requests", Shared["Menu.D.RentRequests"].Value, Group(FeedGroupPolicy.HostLeasesId), "key-rental", facts.LetsHalls, Count(facts.RentalRequests)),
+                    new("rent-requests", Shared["Menu.D.RentRequests"].Value, RentRequestsHref(facts.RentalRequests), "key-rental", facts.LetsHalls, Count(facts.RentalRequests)),
                     new("leaders", Localizer["Settings.List.Facilitators"].Value, SettingsDeepLinks.LeadersRoute, "profile", Has(SettingsDeepLinks.LeadersRoute)),
                     new("demand", Shared["Menu.D.Demand"].Value, "/admin/demand", "search", Has("/admin/demand")),
                 ];
         }
     }
+
+    // #11641 — «Запити на оренду» with requests waiting leads to them (the space's «Зали», where each has «Підтвердити»); with none, to the space's leases as before.
+    private static string RentRequestsHref(int waiting) =>
+        waiting > 0 ? $"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewHalls}" : Group(FeedGroupPolicy.HostLeasesId);
 
     private IReadOnlyList<MenuTileCandidate> TileFallback(MenuPlaceKind place) =>
         AllOf(place) is { } all
@@ -920,7 +924,7 @@ else
                         studioHeld ? new(Shared["Rail.Overview"].Value, "/admin/analytics") : null,   // the page of the boards Overview*, not the schedule cell (#7468)
                         studioHeld ? new(Shared["Menu.Schedule"].Value, $"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}") : null,
                         Held(host, hostCounts, FeedGroupPolicy.WaitlistId),
-                        Held(host, hostCounts, FeedGroupPolicy.HostLeasesId) is { } leases ? leases with { Label = Shared["Menu.D.RentRequests"].Value, Count = rentalRequests } : null,
+                        Held(host, hostCounts, FeedGroupPolicy.HostLeasesId) is { } leases ? leases with { Label = Shared["Menu.D.RentRequests"].Value, Href = RentRequestsHref(rentalRequests), Count = rentalRequests } : null,
                         new(Shared["Menu.D.Demand"].Value, "/admin/demand"),
                         new(Shared["Menu.D.ScheduleImport"].Value, "/admin/schedule/import"))),
                     new(Shared["Menu.D.GroupPeople"].Value, Of(
