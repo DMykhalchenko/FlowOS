@@ -9,7 +9,9 @@ does (`shell_segments.py`) and refuses a program that READS or SENDS a protected
 Protected (when named, by literal path, `~`/`$HOME`, `..` or a glob the shell would expand — expanded against the real filesystem):
   .env and .env.* (not .env.example/.sample/.template/.dist), the repo's `secrets/`, ~/.ssh (not *.pub), ~/.aws, ~/.config/gh, ~/.gnupg, ~/.kube/config,
   ~/.docker/config.json, ~/.npmrc, ~/.pypirc, ~/.netrc, ~/.git-credentials, ~/.config/sops/age, /run/age, ~/.flowos/tokens and the *.pat / review-token files
-  there, ~/.config/flowos/grant-secret, and any *.pem / *.key / *.p12 / *.pfx / *.kdbx / id_rsa / id_ed25519 / id_ecdsa.
+  there,
+  the credential files of ~/.flowos (cf-access, stand-secret*, daemon-token.txt, package-read, the *-token files; flowos-ops#3143),
+  ~/.config/flowos/grant-secret, and any *.pem / *.key / *.p12 / *.pfx / *.kdbx / id_rsa / id_ed25519 / id_ecdsa.
 
 A READ is a reader program (cat, head, grep, sed, awk, base64, xxd, strings, tar, …), a copy or transfer (cp, mv, scp, rsync, curl, wget, nc, dd), an
 editor, `source`, a `< path` redirect, a `find … -exec` over it, or an interpreter whose `-c`/`-e` text names the path. Listing a directory, `stat`,
@@ -38,6 +40,10 @@ HOME_PROTECTED = (
     ".ssh/", ".aws/", ".config/gh/", ".gnupg/", ".config/sops/age/",
     ".flowos/tokens/", ".config/flowos/grant-secret", ".flowos/review-token",
     ".kube/config", ".docker/config.json", ".npmrc", ".pypirc", ".netrc", ".git-credentials",
+    # flowos-ops#3143: the files of ~/.flowos that are credentials but sit outside tokens/ (the list is docs/process/github-identities-and-tokens.md §3.3).
+    ".flowos/cf-access", ".flowos/cf_service_token_verify.txt", ".flowos/stand-secret", ".flowos/stand-secret-local",
+    ".flowos/daemon-token.txt", ".flowos/package-read", ".flowos/community_bot", ".flowos/dast-headers",
+    ".flowos/healthchecks-ro-token", ".flowos/healthcheks-token", ".flowos/ping-token",
 )  # fmt: skip
 SAFE_SUFFIXES = (".pub", ".example", ".sample", ".template", ".dist")
 KEY_SUFFIXES = (".pem", ".key", ".p12", ".pfx", ".kdbx")
@@ -54,7 +60,8 @@ INTERPRETERS = {"python", "python3", "node", "perl", "ruby", "pwsh", "php"}
 
 ALTERNATIVES = (
     "A FlowOS credential is used through the tool that owns it (`flowos pr review` finds its own review credential; `flowos grant request` asks the owner), "
-    "never by reading the file."
+    "never by reading the file. To learn a credential file's SHAPE, count it (`wc -l`, `wc -c`) — a mask written for the shape you expect (`sed 's/[:=].*/…/'`) prints the whole secret when the file has another one. "
+    "To USE a value, read it into a variable inside the command that uses it (`read -r id secret < file`) and never print it; that read is the owner's call, so it carries the leading override below."
 )
 
 
