@@ -45,7 +45,7 @@
         <a class="frl-key @(IsCalendar && !_menuOpen ? "is-on" : "")" href="/calendar" aria-current="@(IsCalendar ? "page" : null)">
             <span class="frl-ico"><FlowIcon Name="calendar" Size="22" /></span><span class="frl-lb">@Localizer["Nav.Calendar"]</span>
         </a>
-        <button type="button" class="frl-key frl-key--menu @(_menuOpen ? "is-on" : "")" aria-expanded="@(_menuOpen ? "true" : "false")" aria-controls="@LauncherSheet.SheetId" @onclick="ToggleMenu">
+        <button type="button" class="frl-key frl-key--menu @(_menuOpen || OnLauncherDestination ? "is-on" : "")" aria-current="@(!_menuOpen && OnLauncherDestination ? "page" : null)" aria-expanded="@(_menuOpen ? "true" : "false")" aria-controls="@LauncherSheet.SheetId" @onclick="ToggleMenu">
             <span class="frl-ico"><FlowIcon Name="@(_menuOpen && !MenuBoard ? "close" : "dashboard")" Size="22" /></span><span class="frl-lb">@(_menuOpen && !MenuBoard ? Localizer["Common.Close"] : Localizer["Nav.Menu"])</span>
         </button>
     </div>
@@ -75,7 +75,10 @@
 
     private bool OnMessages => Path == "me/messages" || Path.StartsWith("me/messages/", StringComparison.Ordinal);
 
-    private bool IsActual => Path == FacetRoutes.Feed.Trim('/');
+    // D52-K17 (#11679): «Меню» is the current key on every page a launcher tile opens — the same rule as the phone dock (FlowDock) — so a feed group other than «Актуальне» is not «Актуальне».
+    private bool OnLauncherDestination => LauncherDestinations.IsLauncherDestination(Nav.ToBaseRelativePath(Nav.Uri));
+
+    private bool IsActual => Path == FacetRoutes.Feed.Trim('/') && !OnLauncherDestination;
 
     private bool IsCalendar => Path == "calendar";
 
