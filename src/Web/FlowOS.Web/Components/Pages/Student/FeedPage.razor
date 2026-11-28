@@ -4691,12 +4691,15 @@
 
     // Find a facet the user actually holds whose ring carries the requested cell, and activate it. Roles
     // never mix (#2061/#2072), so this is a facet switch, not a widening of the current ring.
-    // The first candidate the active facet already offers; otherwise the first one a facet switch reaches;
-    // otherwise the preferred one, which then falls through to the ordinary default like any unknown id.
+    // For a retired id: the first candidate the active facet already offers. Then, and for a live id from the start: the first one a facet
+    // switch reaches; otherwise the preferred one, which then falls through to the ordinary default like any unknown id.
+    // #11642 — a live id (`bookings`) is its own first candidate, so its owner wins over the stand-in the view on screen offers: an account
+    // that teaches and owns a space opens on the space's ring, which has «Розклад» and no «Запити». With `?item=` it is a stored booking
+    // link (the id's older meaning), whose row only the stand-in is about, so that one keeps the view on screen.
     private async Task<(string GroupId, string? ViewId)> SwitchToFacetOwningAnyAsync(
         IReadOnlyList<(string GroupId, string? ViewId)> candidates)
     {
-        if (candidates.Count > 1 && _actorId is not null)
+        if (candidates.Count > 1 && _actorId is not null && (candidates[0].GroupId != RequestedGroup || RequestedItem is not null))
         {
             var current = await FeedStore.GetGroupsAsync(_actorId.Value, _tenantId, await ResolveRolesAsync());
             foreach (var candidate in candidates)
