@@ -8,6 +8,7 @@ namespace FlowOS.UI.E2E.Tests.Scenarios;
 /// press the step's <c>click</c> control if it has one, find the step's <c>selector</c>, measure the element, photograph the square around it, and record the element's rectangle IN THAT PICTURE in the manifest.
 ///
 /// A step whose selector is not on its page is a FINDING, not a skipped picture: the page changed and the article did not (spec.md → «The pictures»). The run collects every finding, still writes what it could take, and fails once at the end naming each.
+/// A step whose page the stand or its edge answered with an error is not a finding: it is waited for, and what still fails is listed apart, as the stand being unavailable (<see cref="StandOutage"/>).
 ///
 /// Environment: FLOWOS_E2E_BASE_URL (the stand), FLOWOS_HELP_HOST_STATE / FLOWOS_HELP_STUDENT_STATE (catalogue states, default host-first-day / student-payments; FLOWOS_HELP_RESET=0 skips the reset to a new generation, FLOWOS_HELP_STAND names the stand, default staging),
 /// FLOWOS_E2E_EMAIL / FLOWOS_E2E_PASSWORD only to override the states with a person of a stand that has no catalogue, FLOWOS_E2E_BUILD_SHA (the commit the stand runs — the staleness check measures from it),
@@ -22,6 +23,10 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
     private static readonly Theme[] Themes = [Theme.Light, Theme.Dark];
 
     private readonly PlaywrightFixture _pw;
+    private readonly StandOutage _outage = new(Task.Delay);
+
+    // The status of the last document the page was answered with: a press that navigates can be answered by an error page too.
+    private int _lastDocumentStatus;
 
     public HelpArticleCaptureTests(PlaywrightFixture pw) => _pw = pw;
 
@@ -44,6 +49,7 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
 
         var taken = new List<HelpShot>();
         var findings = new List<string>();
+        var outages = new List<string>();
 
         // One state at a time: an agent holds at most two, and a state is released as soon as its articles are done. With states, an article is walked on the state its front matter names (`state:`), else on the default of its role;
         // without them (the explicit override), the person is the suite's own, one group per role.
@@ -68,6 +74,11 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
                 {
                     await using var context = await NewContextAsync(width, height, theme, role, email, cookie);
                     var page = await context.NewPageAsync();
+                    page.Response += (_, response) =>
+                    {
+                        if (response.Request.IsNavigationRequest && response.Frame == page.MainFrame)
+                            _lastDocumentStatus = response.Status;
+                    };
 
                     foreach (var article in group)
                     {
@@ -76,6 +87,8 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
                             var result = await PhotographWithRetryAsync(page, article, step, width, height, theme, shotsDir);
                             if (result.Shot is not null)
                                 taken.Add(result.Shot);
+                            else if (result.Outage is not null)
+                                outages.Add(result.Outage);
                             else
                                 findings.Add(result.Finding!);
                         }
@@ -96,8 +109,15 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
             taken);
         HelpManifestWriter.Write(shotsDir, manifest);
 
-        Assert.True(findings.Count == 0, "the page changed and the article did not — these steps could not be photographed:\n" + string.Join("\n", findings));
+        var report = new List<string>();
+        if (findings.Count > 0)
+            report.Add("the page changed and the article did not — these steps could not be photographed:\n" + string.Join("\n", findings));
+        if (outages.Count > 0)
+            report.Add("the stand was unavailable — these steps were not photographed, and say nothing about their articles:\n" + string.Join("\n", outages));
+        Assert.True(report.Count == 0, string.Join("\n\n", report));
     }
+
+    private sealed record StepResult(HelpShot? Shot = null, string? Finding = null, string? Outage = null);
 
     // A Blazor circuit draws a page's controls a moment after the network is idle, so «not there» is decided after a bounded wait for the element, not at the first look: a control that never appears within the wait is the
     // finding, one that is merely late is not (a single variant — one theme at one width — reporting what the others photographed was this). An optional action (`?click`) does not wait: it asks only «is it there now».
@@ -142,13 +162,13 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
     }
 
     // A Blazor circuit re-renders a page under the locator («Element is not attached to the DOM»): the step is tried once more, and a second failure is a finding for that step, not an abort of the whole run.
-    private async Task<(HelpShot? Shot, string? Finding)> PhotographWithRetryAsync(IPage page, HelpArticle article, HelpStep step, int width, int height, Theme theme, string shotsDir)
+    private async Task<StepResult> PhotographWithRetryAsync(IPage page, HelpArticle article, HelpStep step, int width, int height, Theme theme, string shotsDir)
     {
         try
         {
             // A step that misses its control is walked once more from the address: a control the page really lost misses twice, one the circuit drew late (seen at 390 in the dark theme, a different step on every run) does not. A finding is a step that fails twice.
             var first = await PhotographAsync(page, article, step, width, height, theme, shotsDir);
-            return first.Shot is not null ? first : await PhotographAsync(page, article, step, width, height, theme, shotsDir);
+            return first.Finding is null ? first : await PhotographAsync(page, article, step, width, height, theme, shotsDir);
         }
         catch (PlaywrightException)
         {
@@ -158,26 +178,28 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
             }
             catch (PlaywrightException second)
             {
-                return (null, $"{article.Slug} step {step.Number} ({width}px, {theme}): the page changed under the locator twice — {second.Message.Split('\n')[0]}");
+                return new(Finding: $"{article.Slug} step {step.Number} ({width}px, {theme}): the page changed under the locator twice — {second.Message.Split('\n')[0]}");
             }
         }
     }
 
-    private async Task<(HelpShot? Shot, string? Finding)> PhotographAsync(IPage page, HelpArticle article, HelpStep step, int width, int height, Theme theme, string shotsDir)
+    private async Task<StepResult> PhotographAsync(IPage page, HelpArticle article, HelpStep step, int width, int height, Theme theme, string shotsDir)
     {
         var label = $"{article.Slug} step {step.Number} ({width}px, {theme})";
         var path = ResolvePath(step.At ?? step.Route ?? article.Route, out var missingVariable);
         if (missingVariable is not null)
-            return (null, $"{label}: needs the environment variable {missingVariable} (a concrete value for {step.At})");
+            return new(Finding: $"{label}: needs the environment variable {missingVariable} (a concrete value for {step.At})");
 
-        await page.GotoAsync($"{_pw.BaseUrl}{path}");
+        var down = await _outage.OpenAsync(() => GotoAsync(page, $"{_pw.BaseUrl}{path}"));
+        if (down is not null)
+            return new(Outage: $"{label}: {down} on {path}");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
         if (step.Do is not null)
         {
             var failed = await RunActionsAsync(page, step.Do);
             if (failed is not null)
-                return (null, $"{label}: {failed} on {path}");
+                return Missed($"{label}: {failed} on {path}");
         }
 
         var target = page.Locator(step.Selector).Locator("visible=true").First;
@@ -191,13 +213,13 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
                 await page.ScreenshotAsync(new() { Path = Path.Combine(missDir, $"{article.Slug}-{step.Number}-{width}-{theme}.png") });
             }
 
-            return (null, $"{label}: selector {step.Selector} is not on {path} ({inDom} in the DOM, none visible)");
+            return Missed($"{label}: selector {step.Selector} is not on {path} ({inDom} in the DOM, none visible)");
         }
 
         await target.ScrollIntoViewIfNeededAsync();
         var rect = await target.BoundingBoxAsync();
         if (rect is null)
-            return (null, $"{label}: selector {step.Selector} has no box on {path}");
+            return Missed($"{label}: selector {step.Selector} has no box on {path}");
 
         var element = new Box(rect.X, rect.Y, rect.Width, rect.Height);
         var clip = HelpCaptureGeometry.ClipAround(element, width, height);
@@ -217,7 +239,29 @@ public sealed class HelpArticleCaptureTests : IClassFixture<PlaywrightFixture>
         });
 
         var shot = new HelpShot(article.Slug, step.Number, width, themeName, file, (int)(clip.Width * scale), (int)(clip.Height * scale), HelpCaptureGeometry.MarkerIn(element, clip, scale));
-        return (shot, null);
+        return new(shot);
+    }
+
+    private StepResult Missed(string description) => StandOutage.IsErrorStatus(_lastDocumentStatus)
+        ? new(Outage: $"{description} (HTTP {_lastDocumentStatus})")
+        : new(Finding: description);
+
+    // What answered instead of the page — an error status, the browser's network error, or nothing in time; null when the page is there.
+    private static async Task<string?> GotoAsync(IPage page, string url)
+    {
+        try
+        {
+            var response = await page.GotoAsync(url);
+            return response is not null && StandOutage.IsErrorStatus(response.Status) ? $"HTTP {response.Status}" : null;
+        }
+        catch (TimeoutException)
+        {
+            return "no answer in time";
+        }
+        catch (PlaywrightException error) when (error.Message.Contains("net::ERR_", StringComparison.Ordinal))
+        {
+            return error.Message.Split('\n')[0];
+        }
     }
 
     // «{env:NAME}» in a path is a value the stand knows and the repository must not; «{stand:booking-link:LABEL}» is the personal booking link the stand derives from its own secret (StandBookingLink; FlowOS#11048),
