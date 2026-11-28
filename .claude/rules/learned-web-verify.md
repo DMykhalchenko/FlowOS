@@ -40,7 +40,7 @@ it; no duplicate of the core; no host, address or token).
 
 ### A credential file's shape is not fixed, so a mask keyed on `:` or `=` prints it
 - **Symptom:** `sed -E 's/([:=]).*/\1 <masked>/' ~/.flowos/cf-access` printed the service token in full (two raw lines, no separator; it needs rotating).
-- **Cause / check:** the secret-guard stops `grep`/`cat` of a credential path but not a `sed` that names it. Never display such a file to see its shape: `wc -l`, `awk '{print length}'`, or read each line into a variable inside the command that uses it.
+- **Cause / check:** the path was not in the guard's list at all (`~/.flowos/cf-access`, `stand-secret*` and the other credentials outside `tokens/`; even `cat` passed) — fixed in flowos-ops#3143, and the refusal now names the safe forms. Never display such a file to see its shape: `wc -l` / `wc -c`, or read it into a variable inside the command that uses it.
 - 2026-11-23 · Tesseract
 
 ### A capture that misses every selector at step 1 of every variant did not reach the page — read the URL first
