@@ -9564,4 +9564,40 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Detail.PaySolo.Failed" xml:space="preserve"><value>The payment could not be marked. Try again.</value></data>
   <data name="Detail.PaySolo.Done" xml:space="preserve"><value>Marked as paid.</value></data>
   <data name="EventOwner.OnSpot" xml:space="preserve"><value>on the spot</value></data>
+  <data name="MyPlans.Title" xml:space="preserve">
+    <value>My plans</value>
+  </data>
+  <data name="MyPlans.Completed" xml:space="preserve">
+    <value>Completed · {0}</value>
+  </data>
+  <data name="MyPlans.Done" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="MyPlans.Empty" xml:space="preserve">
+    <value>You are not enrolled in any learning plan yet.</value>
+  </data>
+  <data name="MyPlans.LoadFailed" xml:space="preserve">
+    <value>The plans could not be loaded.</value>
+  </data>
+  <data name="MyPlans.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="MyPlans.Kind.Steps" xml:space="preserve">
+    <value>steps</value>
+  </data>
+  <data name="MyPlans.Kind.Levels" xml:space="preserve">
+    <value>levels</value>
+  </data>
+  <data name="MyPlans.Kind.Hours" xml:space="preserve">
+    <value>practice hours</value>
+  </data>
+  <data name="MyPlans.Progress" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="MyPlans.HoursOf" xml:space="preserve">
+    <value>{0} of {1} h</value>
+  </data>
+  <data name="MyPlans.Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
 </root>
