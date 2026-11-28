@@ -113,7 +113,6 @@ public sealed class ActionItemsClient : IActionItemsClient
         var titles = await sp.GetRequiredService<IScheduleSlotTitleLookup>()
             .GetTitlesAsync([.. slotOf.Values.Distinct().Select(id => new ScheduleSlotId(id))], cancellationToken)
             .ConfigureAwait(false);
-        var hallNameOf = await ResolveHallNamesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var requestTitleOf = await ResolveRequestTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var rentalRequesterOf = await ResolveRentalRequestersAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var unpaid = items.Where(i => i is { Type: ActionItemType.PaymentAwaiting, SubjectKind: ActionItemSubjectKind.Booking }).ToList();
@@ -137,7 +136,7 @@ public sealed class ActionItemsClient : IActionItemsClient
         // «Марія Б.» is what the row of an invitation names (board ActualStudentInvite) — who invites, not the class (the sheet names the class).
         return [.. items.Select(item =>
         {
-            var row = RowOf(item, slotOf, titles, hallNameOf, requestTitleOf, starts, payerOf);
+            var row = RowOf(item, slotOf, titles, requestTitleOf, starts, payerOf);
             // #7486 layer 8d — the one refund item that follows «Повернути одну» says where the money came from.
             if (mergeDuplicateRefunds.Contains(item.Id))
                 return row with { Note = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>()["Actual.Actions.MergeDuplicate"].Value };
@@ -275,29 +274,6 @@ public sealed class ActionItemsClient : IActionItemsClient
         }
 
         return slotOf;
-    }
-
-    // A rental request names a HALL, not a class: the hall's name is its title; the row opens the request's own sheet (#11641).
-    private static async Task<Dictionary<Guid, string>> ResolveHallNamesAsync(
-        IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
-    {
-        var requests = items.Where(i => i.SubjectKind == ActionItemSubjectKind.HallRentalRequest).ToList();
-        if (requests.Count == 0)
-            return [];
-
-        var hallOf = await sp.GetRequiredService<IHallRentalRequestHallLookup>()
-            .GetHallIdsAsync([.. requests.Select(i => new HallRentalRequestId(i.SubjectId)).Distinct()], cancellationToken)
-            .ConfigureAwait(false);
-        var names = await sp.GetRequiredService<IHallNameLookup>()
-            .GetNamesAsync([.. hallOf.Values.Distinct()], cancellationToken)
-            .ConfigureAwait(false);
-
-        var result = new Dictionary<Guid, string>();
-        foreach (var item in requests)
-            if (hallOf.TryGetValue(new HallRentalRequestId(item.SubjectId), out var hallId) && names.TryGetValue(hallId, out var name))
-                result[item.Id] = name;
-
-        return result;
     }
 
     // #11654 — the short name of the teacher who asks for the hall; one lookup of the requests, one profile read per distinct teacher. A name that cannot be read leaves the row without one.
@@ -719,7 +695,7 @@ public sealed class ActionItemsClient : IActionItemsClient
     }
 
     private static ActionItemRow RowOf(
-        ActionItemDto item, Dictionary<Guid, Guid> slotOf, IReadOnlyDictionary<ScheduleSlotId, string> titles, Dictionary<Guid, string> hallNameOf,
+        ActionItemDto item, Dictionary<Guid, Guid> slotOf, IReadOnlyDictionary<ScheduleSlotId, string> titles,
         Dictionary<Guid, string> requestTitleOf, IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset> starts, Dictionary<Guid, Payer> payerOf) =>
         item.SubjectKind is ActionItemSubjectKind.SlotHostingRequest or ActionItemSubjectKind.SubstitutionRequest
             ? new ActionItemRow(item, requestTitleOf.GetValueOrDefault(item.Id), null, RequestId: item.SubjectId)
@@ -729,5 +705,5 @@ public sealed class ActionItemsClient : IActionItemsClient
                     item.Type is ActionItemType.PaymentAwaiting or ActionItemType.OverSettled or ActionItemType.MergeDoublePaid && starts.TryGetValue(new ScheduleSlotId(slotId), out var start) ? item with { ClassStartsAtUtc = start } : item,
                     title, slotId, PayerName: payerOf.GetValueOrDefault(item.Id)?.Name, OwedKopecks: payerOf.GetValueOrDefault(item.Id)?.OwedKopecks,
                     BookedAtUtc: payerOf.GetValueOrDefault(item.Id)?.BookedAtUtc)
-                : new ActionItemRow(item, hallNameOf.GetValueOrDefault(item.Id), null);
+                : new ActionItemRow(item, null, null);
 }
