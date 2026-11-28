@@ -102,7 +102,9 @@ public sealed record HostPaymentView(
     // #6743 — the owning studio's name, set ONLY by the payee-scoped read (TeacherPaymentClient): a teacher's list
     // spans studios, so each row must say which one. Null on the tenant-scoped reads — every row there is the
     // viewer's own studio, and a constant label on every row is noise.
-    string? StudioName = null);
+    string? StudioName = null,
+    // #11682 — what went back on this payment already, for a row that is owed back (PaymentDto.FigureKopecks).
+    long ReturnedKopecks = 0);
 
 public interface IHostPaymentClient
 {
@@ -381,7 +383,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var payment = await repository.FindAsync(new PaymentId(paymentId), tenant, cancellationToken).ConfigureAwait(false);
         if (payment is null) return null;
 
-        var view = ToView(PaymentDto.From(payment));
+        var view = ToView(await PaymentDto.FromAsync(payment, repository, cancellationToken).ConfigureAwait(false));
         if (payment is { Status: PaymentStatus.Pending, Provider: PaymentProvider.Monobank, MonobankPageUrl.Length: > 0 })
             view = view with { MonobankPageUrl = payment.MonobankPageUrl };
 
@@ -459,7 +461,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var repository = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
         var payment = await repository.FindAsync(new PaymentId(paymentId), new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
-        return payment is null ? null : PaymentDto.From(payment);
+        return payment is null ? null : await PaymentDto.FromAsync(payment, repository, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken)
@@ -770,5 +772,5 @@ public sealed class HostPaymentClient : IHostPaymentClient
         dto.Id, dto.OrderId, dto.AmountKopecks, dto.Description, dto.Status,
         dto.ClientDisplayName, dto.CreatedAt, dto.AcceptedAt, dto.AcceptedMethod,
         dto.RefundedAt, dto.RefundReason, dto.RefundOwedAt, dto.Kind, dto.CompletedAt,
-        FailedAt: dto.FailedAt, Provider: dto.Provider);
+        FailedAt: dto.FailedAt, Provider: dto.Provider, ReturnedKopecks: dto.ReturnedKopecks);
 }

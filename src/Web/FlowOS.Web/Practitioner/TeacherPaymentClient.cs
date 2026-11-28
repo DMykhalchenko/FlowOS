@@ -122,5 +122,5 @@ public sealed class TeacherPaymentClient : ITeacherPaymentClient
     private static HostPaymentView ToView(PaymentDto dto) => new(
         dto.Id, dto.OrderId, dto.AmountKopecks, dto.Description, dto.Status,
         dto.ClientDisplayName, dto.CreatedAt, dto.AcceptedAt, dto.AcceptedMethod,
-        dto.RefundedAt, dto.RefundReason, dto.RefundOwedAt, dto.Kind, dto.CompletedAt);
+        dto.RefundedAt, dto.RefundReason, dto.RefundOwedAt, dto.Kind, dto.CompletedAt, ReturnedKopecks: dto.ReturnedKopecks);
 }
