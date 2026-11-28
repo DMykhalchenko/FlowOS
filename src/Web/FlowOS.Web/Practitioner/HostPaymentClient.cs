@@ -137,6 +137,9 @@ public interface IHostPaymentClient
     // a window the query was built to reject.
     Task<IReadOnlyList<HostCreditView>> GetOverSettledAsync(Guid tenantId, CancellationToken cancellationToken);
 
+    // #11704 — the credit of ONE over-settled order, for whoever its «Потребує дії» row is: the studio's own, or the signed-in practitioner's when they are the order's payee. Null when it holds no excess for them.
+    Task<HostCreditView?> GetCreditAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     // #10828 layer 4d — the credit sheet's contact row («Зв'язатися»: phone, e-mail, the client card), the same disclosure as
     // GetAsync's but for an ORDER, because an over-settled order has no single payment to name. Null when the payer is not a
     // live CRM client (a person without a card, an erased or missing one): the row is then not drawn. Writes the disclosure audit
@@ -256,16 +259,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
     }
 
     // D52-X39b (#11551) — who pressed the key of a manual confirmation, read from the circuit that holds this client; null when there is none to ask.
-    private async Task<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId?> ConfirmingActorAsync()
-    {
-        if (_circuit?.GetService<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>() is not { } signedIn)
-            return null;
-
-        var user = (await signedIn.GetAuthenticationStateAsync().ConfigureAwait(false)).User;
-        return Guid.TryParse(user.FindFirst(FlowOS.Web.Components.FlowClaimTypes.PlatformActorId)?.Value, out var id)
-            ? new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(id)
-            : null;
-    }
+    private Task<FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId?> ConfirmingActorAsync() => SignedInActor.OfAsync(_circuit);
 
     public async Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
     {
@@ -346,6 +340,39 @@ public sealed class HostPaymentClient : IHostPaymentClient
             ClassEndUtc: classEnds.TryGetValue(d.SubjectRef, out var classEnd) ? classEnd : null)).ToList();
     }
 
+    public async Task<HostCreditView?> GetCreditAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var tenant = new TenantId(tenantId);
+        var acting = await ActingPartyAsync(sp, tenant, new OrderId(orderId), cancellationToken).ConfigureAwait(false);
+        if (acting.Kind != ConnectionOwnerKind.Practitioner)
+            return (await GetOverSettledAsync(tenantId, cancellationToken).ConfigureAwait(false)).FirstOrDefault(c => c.OrderId == orderId);
+
+        var credits = await sp.GetRequiredService<GetOverSettledOrdersByPayeeQueryHandler>()
+            .HandleAsync(new GetOverSettledOrdersByPayeeQuery(acting), cancellationToken).ConfigureAwait(false);
+        if (credits.FirstOrDefault(c => c.OrderId == orderId && c.TenantId == tenantId) is not { } d)
+            return null;
+
+        var classEnds = await DebtClassEnds.ResolveAsync(sp, tenant, [d.SubjectRef], cancellationToken).ConfigureAwait(false);
+        return new HostCreditView(
+            d.OrderId, d.SubjectRef, d.ClientId, d.Description, d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, d.ClientDisplayName,
+            ClassEndUtc: classEnds.TryGetValue(d.SubjectRef, out var classEnd) ? classEnd : null);
+    }
+
+    // #11704 (INV-PAY-040) — whom the person at the keys acts as on this order's money (PractitionerMoney.ActingParty); the domain refuses whoever is not its payee.
+    private async Task<ConnectionOwner> ActingPartyAsync(IServiceProvider sp, TenantId tenant, OrderId orderId, CancellationToken cancellationToken)
+    {
+        var order = await sp.GetRequiredService<IOrderRepository>().FindAsync(orderId, tenant, cancellationToken).ConfigureAwait(false);
+        return PractitionerMoney.ActingParty(tenant, order, await ConfirmingActorAsync().ConfigureAwait(false));
+    }
+
+    private async Task<ConnectionOwner> ActingPartyOfPaymentAsync(IServiceProvider sp, TenantId tenant, PaymentId paymentId, CancellationToken cancellationToken)
+    {
+        var payment = await sp.GetRequiredService<IPaymentRepository>().FindAsync(paymentId, tenant, cancellationToken).ConfigureAwait(false);
+        return payment is null ? ConnectionOwner.Studio(tenant) : await ActingPartyAsync(sp, tenant, payment.OrderId, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, PlatformActorId viewer, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -404,7 +431,8 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var tenant = new TenantId(tenantId);
         var order = await scope.ServiceProvider.GetRequiredService<IOrderRepository>()
             .FindAsync(new OrderId(orderId), tenant, cancellationToken).ConfigureAwait(false);
-        if (order?.ClientId.AsCrmClientId is not { } crmClientId)
+        // #11704 — a practitioner's order: the CRM card is the studio's, and its contact is not handed to the payee, nor the payer's to the studio.
+        if (order?.ClientId.AsCrmClientId is not { } crmClientId || PractitionerMoney.PayeeOf(order) is not null)
             return null;
 
         var client = await scope.ServiceProvider.GetRequiredService<ICrmAdminClient>()
@@ -552,6 +580,10 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var order = await sp.GetRequiredService<IOrderRepository>().FindAsync(payment.OrderId, tenant, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.OrderNotFoundForRefund);
 
+        // #11704 — the payee check comes before anything is given back: the steps below save before the command runs.
+        var acting = PractitionerMoney.ActingParty(tenant, order, await ConfirmingActorAsync().ConfigureAwait(false));
+        order.EnsureActedOnBy(acting);
+
         // A replay on an already credited row is not asked about its booking again.
         if (payment.CreditedAt is null)
         {
@@ -559,7 +591,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
             {
                 await ReopenMembershipPurchaseAsync(sp, order, purchaseId, tenant, cancellationToken).ConfigureAwait(false);
                 await sp.GetRequiredService<CreditLateSettlementHandler>()
-                    .HandleAsync(new CreditLateSettlementCommand(tenant, ConnectionOwner.Studio(tenant), new PaymentId(paymentId), await ConfirmingActorAsync().ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
+                    .HandleAsync(new CreditLateSettlementCommand(tenant, acting, new PaymentId(paymentId), await ConfirmingActorAsync().ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
                 return;
             }
 
@@ -590,7 +622,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         }
 
         await sp.GetRequiredService<CreditLateSettlementHandler>()
-            .HandleAsync(new CreditLateSettlementCommand(tenant, ConnectionOwner.Studio(tenant), new PaymentId(paymentId), await ConfirmingActorAsync().ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
+            .HandleAsync(new CreditLateSettlementCommand(tenant, acting, new PaymentId(paymentId), await ConfirmingActorAsync().ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
     }
 
     // Layer 3 (D52-X17a): a membership purchase the failed payment's lapse cancelled is reopened and its voided order with it; the credit event then grants the membership (MembershipOnLateSettlementCreditedHandler),
@@ -652,8 +684,9 @@ public sealed class HostPaymentClient : IHostPaymentClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RefundPaymentHandler>();
+        var acting = await ActingPartyOfPaymentAsync(scope.ServiceProvider, new TenantId(tenantId), new PaymentId(paymentId), cancellationToken).ConfigureAwait(false);
         await handler.HandleAsync(
-            new RefundPaymentCommand(new TenantId(tenantId), ConnectionOwner.Studio(new TenantId(tenantId)), new PaymentId(paymentId), reason, actorId, providerTransactionReference),
+            new RefundPaymentCommand(new TenantId(tenantId), acting, new PaymentId(paymentId), reason, actorId, providerTransactionReference),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -670,7 +703,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RefundByChosenWayHandler>();
-        var owner = ConnectionOwner.Studio(new TenantId(tenantId));
+        var owner = await ActingPartyOfPaymentAsync(scope.ServiceProvider, new TenantId(tenantId), new PaymentId(paymentId), cancellationToken).ConfigureAwait(false);
         var result = await handler.HandleAsync(
             new RefundByChosenWayCommand(new TenantId(tenantId), owner, new PaymentId(paymentId), amountKopecks, reason, actorId ?? owner.Id.ToString()),
             cancellationToken).ConfigureAwait(false);
@@ -727,8 +760,9 @@ public sealed class HostPaymentClient : IHostPaymentClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RecordRefundHandler>();
+        var acting = await ActingPartyAsync(scope.ServiceProvider, new TenantId(tenantId), new OrderId(orderId), cancellationToken).ConfigureAwait(false);
         await handler.HandleAsync(
-            new RecordRefundCommand(new TenantId(tenantId), ConnectionOwner.Studio(new TenantId(tenantId)), new OrderId(orderId), amountKopecks, reason, actorId),
+            new RecordRefundCommand(new TenantId(tenantId), acting, new OrderId(orderId), amountKopecks, reason, actorId),
             cancellationToken).ConfigureAwait(false);
     }
 

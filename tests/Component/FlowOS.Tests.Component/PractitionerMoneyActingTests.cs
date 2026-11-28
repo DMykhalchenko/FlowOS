@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Security;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Application.Queries;
+using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
+using FlowOS.Web.Components;
+using FlowOS.Web.Notifications.ActionItems;
+using FlowOS.Web.Payments;
+using FlowOS.Web.Practitioner;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #11704 (INV-PAY-040) — the sheets of a practitioner's money rows act as the payee: only the signed-in practitioner the order names does; anyone else acts as the studio, which the domain refuses on that order.
+public sealed class PractitionerMoneyActingTests
+{
+    private static readonly TenantId Studio = TenantId.New();
+    private static readonly DateTimeOffset Now = new(2026, 11, 28, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset ClassEnd = Now.AddHours(-1);
+
+    private sealed class SignedIn(PlatformActorId actor) : AuthenticationStateProvider
+    {
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
+            Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, actor.Value.ToString())], "test"))));
+    }
+
+    private static IServiceProvider Circuit(PlatformActorId actor) =>
+        new ServiceCollection().AddSingleton<AuthenticationStateProvider>(new SignedIn(actor)).BuildServiceProvider();
+
+    private sealed class Money
+    {
+        public PlatformActorId Teacher { get; } = PlatformActorId.New();
+        public Order Order { get; }
+        public Payment Payment { get; }
+        public IPaymentRepository Payments { get; } = Substitute.For<IPaymentRepository>();
+        public IOrderRepository Orders { get; } = Substitute.For<IOrderRepository>();
+        public IServiceScopeFactory Scopes { get; }
+
+        // twice: the order holds two settlements, so it is over-settled; otherwise one payment taken in cash and owed back.
+        public Money(bool twice = false, bool studiosOwn = false)
+        {
+            Order = Order.Create(Studio, studiosOwn ? ConnectionOwner.Studio(Studio) : ConnectionOwner.Practitioner(Teacher), PaymentClientId.ForCrmClient(Guid.NewGuid()), $"booking-{Guid.NewGuid():N}", 50000, "Йога", Now);
+            Payment = Cash();
+            List<Payment> ledger = [Payment];
+            if (twice)
+                ledger.Add(Cash());
+            else
+                Payment.MarkRefundOwed("booking.cancelled", Now);
+
+            Payments.FindAsync(Payment.Id, Studio, Arg.Any<CancellationToken>()).Returns(Payment);
+            Payments.GetByOrderAsync(Order.Id, Studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Payment>>(ledger));
+            Payments.TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(true);
+            Payments.TrySaveConcurrentlyAsync(Arg.Any<IReadOnlyCollection<Payment>>(), Arg.Any<CancellationToken>()).Returns(true);
+            Orders.FindAsync(Order.Id, Studio, Arg.Any<CancellationToken>()).Returns(Order);
+            Orders.GetByPayeeAsync(Order.Payee, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Order>>([Order]));
+
+            var services = new ServiceCollection();
+            services.AddSingleton(Payments);
+            services.AddSingleton(Orders);
+            services.AddSingleton(Substitute.For<ITenantPaymentPolicyRepository>());
+            services.AddSingleton<IRefundProviderRegistry>(new RefundProviderRegistry([]));
+            services.AddSingleton(TimeProvider.System);
+            services.AddScoped<SettleRefundHandler>();
+            services.AddScoped<RefundByChosenWayHandler>();
+            services.AddScoped<RecordRefundHandler>();
+            services.AddScoped<GetOverSettledOrdersByPayeeQueryHandler>();
+            // The class the order is for, as the credit's sheet reads it: one booking, one slot that ends at ClassEnd.
+            var slot = ScheduleSlot.CreateHistoricalFixture(Studio, "Йога", new TimeRange(ClassEnd.AddHours(-1), ClassEnd), 8, "Hatha", null, ownedBy: SlotOwner.Practitioner(Teacher));
+            var bookingSlots = Substitute.For<IBookingSlotLookup>();
+            bookingSlots.GetSlotIdsAsync(Arg.Any<IReadOnlyCollection<BookingId>>(), Arg.Any<CancellationToken>())
+                .Returns(call => Task.FromResult<IReadOnlyDictionary<BookingId, Guid>>(call.ArgAt<IReadOnlyCollection<BookingId>>(0).ToDictionary(id => id, _ => slot.Id.Value)));
+            var slots = Substitute.For<IScheduleSlotRepository>();
+            slots.GetByIdsAsync(Studio, Arg.Any<IReadOnlyCollection<ScheduleSlotId>>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<ScheduleSlot>>([slot]));
+            services.AddSingleton(bookingSlots);
+            services.AddSingleton(slots);
+            services.AddScoped<GetSlotsByIdsQueryHandler>();
+            Scopes = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
+        }
+
+        private Payment Cash()
+        {
+            var payment = Payment.Create(Studio, Order.Id, Order.ClientId, $"order-{Guid.NewGuid():N}", 50000, "Йога", kind: SettlementKind.Cash);
+            payment.Accept("cash", Now);
+            return payment;
+        }
+
+        public HostPaymentClient ClientOf(PlatformActorId signedIn) => new(Scopes, Circuit(signedIn));
+    }
+
+    [Fact]
+    public async Task ThePayee_ReturnsTheirRefund()
+    {
+        var m = new Money();
+
+        var result = await m.ClientOf(m.Teacher).SettleRefundAsync(Studio.Value, m.Payment.Id.Value, null, "host_settled", CancellationToken.None);
+
+        Assert.Equal(HostSettleRefundResult.ConfirmedInCash, result.Result);
+        Assert.Equal(PaymentStatus.Refunded, m.Payment.Status);
+    }
+
+    [Fact]
+    public async Task AnyoneElse_IsRefusedOnAPractitionersOrder_AndNothingMoves()
+    {
+        var m = new Money();
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            m.ClientOf(PlatformActorId.New()).SettleRefundAsync(Studio.Value, m.Payment.Id.Value, null, "host_settled", CancellationToken.None));
+
+        Assert.Equal("payment.actor_not_payee", refused.Message);
+        Assert.Equal(PaymentStatus.RefundOwed, m.Payment.Status);
+    }
+
+    [Fact]
+    public async Task OnTheStudiosOwnOrder_ThePersonAtTheKeysStillActsAsTheStudio()
+    {
+        var m = new Money(studiosOwn: true);
+
+        var result = await m.ClientOf(PlatformActorId.New()).SettleRefundAsync(Studio.Value, m.Payment.Id.Value, null, "host_settled", CancellationToken.None);
+
+        Assert.Equal(HostSettleRefundResult.ConfirmedInCash, result.Result);
+        Assert.Equal(PaymentStatus.Refunded, m.Payment.Status);
+    }
+
+    [Fact]
+    public async Task ThePayee_ReadsTheCreditOfTheirOrder_AndRecordsItsReturn_AndNobodyElseDoes()
+    {
+        var m = new Money(twice: true);
+        var theirs = m.ClientOf(m.Teacher);
+        var strangers = m.ClientOf(PlatformActorId.New());
+
+        var credit = await theirs.GetCreditAsync(Studio.Value, m.Order.Id.Value, CancellationToken.None);
+
+        Assert.Equal(-50000, credit!.OutstandingKopecks);
+        Assert.Equal(ClassEnd, credit.ClassEndUtc);
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            strangers.RecordRefundAsync(Studio.Value, m.Order.Id.Value, 50000, "returned_by_host", "actor", CancellationToken.None));
+        Assert.Equal("payment.actor_not_payee", refused.Message);
+        await theirs.RecordRefundAsync(Studio.Value, m.Order.Id.Value, 50000, "returned_by_host", "actor", CancellationToken.None);
+        await m.Payments.Received(1).AddAsync(Arg.Is<Payment>(p => p.Kind == SettlementKind.Refund), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task APractitionersOrder_ShowsNoStudioContact_ToAnyone()
+    {
+        var m = new Money(twice: true);
+
+        Assert.Null(await m.ClientOf(m.Teacher).GetOrderContactAsync(Studio.Value, m.Order.Id.Value, m.Teacher, CancellationToken.None));
+    }
+
+    [Fact]
+    public void TheActingParty_IsThePayeeOnlyForThatVeryPerson()
+    {
+        var m = new Money();
+
+        Assert.Equal(m.Order.Payee, PractitionerMoney.ActingParty(Studio, m.Order, m.Teacher));
+        Assert.Equal(ConnectionOwner.Studio(Studio), PractitionerMoney.ActingParty(Studio, m.Order, PlatformActorId.New()));
+        Assert.Equal(ConnectionOwner.Studio(Studio), PractitionerMoney.ActingParty(Studio, m.Order, null));
+        Assert.Equal(ConnectionOwner.Studio(Studio), PractitionerMoney.ActingParty(Studio, null, m.Teacher));
+    }
+
+    [Fact]
+    public async Task ReturningOneOfAMergeDoublePayment_IsThePayees()
+    {
+        var m = new Money(twice: true);
+        var items = Substitute.For<IActionItemRepository>();
+        items.GetOpenBySubjectAsync(Arg.Any<ActionItemType>(), Arg.Any<ActionItemSubjectKind>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ActionItem>>([]));
+        var services = new ServiceCollection();
+        services.AddSingleton(m.Payments);
+        services.AddSingleton(m.Orders);
+        services.AddSingleton(items);
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<MarkMergeDuplicateRefundOwedHandler>();
+        services.AddScoped<ResolveActionItemsHandler>();
+        var scopes = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new MergeDoublePaidClient(scopes, TimeProvider.System, Circuit(PlatformActorId.New())).ReturnOneAsync(Studio.Value, m.Order.Id.Value, CancellationToken.None));
+        var returned = await new MergeDoublePaidClient(scopes, TimeProvider.System, Circuit(m.Teacher)).ReturnOneAsync(Studio.Value, m.Order.Id.Value, CancellationToken.None);
+
+        Assert.Equal("payment.actor_not_payee", refused.Message);
+        Assert.Equal(nameof(PaymentStatus.RefundOwed), returned.Status);
+    }
+}

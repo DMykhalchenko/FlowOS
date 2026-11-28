@@ -478,7 +478,7 @@ public sealed class ActionItemsClient : IActionItemsClient
             var settlements = await payments.GetByOrderAsync(order.Id, tenant, cancellationToken).ConfigureAwait(false);
             var owed = order.OutstandingKopecks(settlements.Select(SettlementLine.From));
 
-            var name = await PayerNameOfAsync(clients, clientRepository, tenant, order, cancellationToken).ConfigureAwait(false);
+            var name = await PayerNameOfAsync(clients, clientRepository, tenant, order, item.ForSpace ? null : sp.GetRequiredService<FlowOS.Web.Student.IStudentClient>(), cancellationToken).ConfigureAwait(false);
 
             result[item.Id] = new Payer(name, owed > 0 ? owed : null);
         }
@@ -486,9 +486,10 @@ public sealed class ActionItemsClient : IActionItemsClient
         return result;
     }
 
-    // A booking made by the student themselves is paid by their ACCOUNT; the studio's card of that person is the client linked to it in this space.
+    // A booking made by the student themselves is paid by their ACCOUNT; the studio's card of that person is the client linked to it in this space. A practitioner's own row (#11704) may have no such card —
+    // a person who booked by the actor route is no studio's client — so it names them from their profile (`profiles`, given only for such a row).
     private static async Task<string?> PayerNameOfAsync(
-        GetClientQueryHandler clients, IClientRepository clientRepository, TenantId tenant, Order order, CancellationToken cancellationToken)
+        GetClientQueryHandler clients, IClientRepository clientRepository, TenantId tenant, Order order, FlowOS.Web.Student.IStudentClient? profiles, CancellationToken cancellationToken)
     {
         if (order.ClientId.AsCrmClientId is { } crmId)
         {
@@ -501,6 +502,13 @@ public sealed class ActionItemsClient : IActionItemsClient
             var linked = await clientRepository.GetByLinkedActorAcrossTenantsAsync(payerActor, cancellationToken).ConfigureAwait(false);
             if (linked.FirstOrDefault(c => c.TenantId == tenant && !c.IsErased) is { } card)
                 return ShortName(card.FirstName, card.LastName);
+
+            if (profiles is not null)
+            {
+                var profile = await profiles.GetOwnProfileAsync(payerActor, cancellationToken).ConfigureAwait(false);
+                var parts = (profile?.DisplayName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                return parts.Length == 0 ? null : ShortName(parts[0], parts.Length > 1 ? parts[^1] : null);
+            }
         }
 
         return null;
@@ -534,7 +542,7 @@ public sealed class ActionItemsClient : IActionItemsClient
             if (outstanding >= 0)
                 continue;
 
-            var name = await PayerNameOfAsync(clients, clientRepository, tenant, order, cancellationToken).ConfigureAwait(false);
+            var name = await PayerNameOfAsync(clients, clientRepository, tenant, order, item.ForSpace ? null : sp.GetRequiredService<FlowOS.Web.Student.IStudentClient>(), cancellationToken).ConfigureAwait(false);
             result[item.Id] = new OverSettled(order.CurrentSubjectRef, name, -outstanding, order.Description);
         }
 

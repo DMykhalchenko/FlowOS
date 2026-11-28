@@ -26,9 +26,9 @@ public sealed class RefundByChosenWayTests
         public RefundByChosenWayHandler Handler { get; }
 
         // takenBy: how the host took the money by hand («cash», «pos», «online»); null — the provider settled it. handRow — the host recorded it with no provider named.
-        public Fixture(RefundDestination? chosen, bool cashAccepted, string? takenBy = null, bool handRow = false, long returnedEarlier = 0)
+        public Fixture(RefundDestination? chosen, bool cashAccepted, string? takenBy = null, bool handRow = false, long returnedEarlier = 0, ConnectionOwner? payee = null)
         {
-            Order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
+            Order = Order.Create(Tenant, payee ?? ConnectionOwner.Studio(Tenant), Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
             Original = handRow
                 ? Payment.Create(Tenant, Order.Id, Client, $"order-{Guid.NewGuid():N}", 10000, "Хатха-йога", kind: SettlementKind.Cash)
                 : Payment.Create(Tenant, Order.Id, Client, $"order-{Guid.NewGuid():N}", 10000, "Хатха-йога", provider: PaymentProvider.LiqPay);
@@ -66,11 +66,29 @@ public sealed class RefundByChosenWayTests
                 .Returns(Task.FromResult(new RefundResult(RefundOutcome.ConfirmedSuccess)));
             var settle = new SettleRefundHandler(Payments, orders, new RefundProviderRegistry([Provider]));
             Handler = new RefundByChosenWayHandler(Payments, orders, policies, settle, TimeProvider.System);
+            _actingParty = Order.Payee;
         }
 
+        private readonly ConnectionOwner _actingParty;
+
         public Task<RefundByChosenWayResult> RefundAsync(long? amount = null) => Handler.HandleAsync(
-            new RefundByChosenWayCommand(Tenant, ConnectionOwner.Studio(Tenant), Original.Id, amount, "host_settled", "host-1"),
+            new RefundByChosenWayCommand(Tenant, _actingParty, Original.Id, amount, "host_settled", "host-1"),
             CancellationToken.None);
+    }
+
+    // #11704 — the studio's «Куди повертаємо» and cash switch speak for the studio's money only: a practitioner's refund goes the same way as the charge.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APractitionersRefund_IgnoresTheStudiosSetting_AndGoesTheSameWay(bool cashAccepted)
+    {
+        var f = new Fixture(RefundDestination.Cash, cashAccepted, payee: ConnectionOwner.Practitioner(PlatformActorId.New()));
+
+        var result = await f.RefundAsync();
+
+        Assert.Equal(RefundDestination.SameWay, result.Way);
+        Assert.Null(result.FallbackReason);
+        await f.Provider.Received(1).RefundAsync(Arg.Any<RefundReference>(), 10000, Arg.Any<CancellationToken>());
     }
 
     [Fact]

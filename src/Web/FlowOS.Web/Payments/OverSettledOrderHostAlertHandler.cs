@@ -120,12 +120,11 @@ public abstract class OverSettledOrderHostAlertHandler : IOutboxEventHandler
         if (remaining >= 0)
             return;
 
-        // #11704 — a practitioner payee holds this credit, not the studio: no row for the space, and they are the one told.
+        // #11704 — a practitioner payee holds this credit, not the studio: the row is theirs, and they are the one told.
         var teacher = PractitionerMoney.PayeeOf(order);
 
-        // #10937 H6 — the row of «Потребує дії» comes first and needs no host actor: it is the space's, and it is what stays after the notification is read.
-        if (teacher is null)
-            await _actionItems.EnsureOpenAsync(tenantId, order.Id.Value, cancellationToken).ConfigureAwait(false);
+        // #10937 H6 — the row of «Потребує дії» comes first and needs no host actor: it is the payee's, and it is what stays after the notification is read.
+        await _actionItems.EnsureOpenAsync(tenantId, order.Id.Value, teacher, cancellationToken).ConfigureAwait(false);
 
         var actorId = teacher ?? await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (actorId is null)

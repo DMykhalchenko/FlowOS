@@ -29,14 +29,12 @@ internal sealed class PaymentRefundOwedActionItemHandler : ActionItemOutboxHandl
 
     protected override async Task HandleAsync(PaymentRefundOwed domainEvent, CancellationToken cancellationToken)
     {
-        // #11704 — money a practitioner owes back is not the space's to act on.
-        if (await PractitionerMoney.IsOfPaymentAsync(_payments, _orders, domainEvent.TenantId, domainEvent.PaymentId, cancellationToken).ConfigureAwait(false))
-            return;
-
+        // #11704 — money owed back is the payee's to return: a practitioner's row is their own, not the space's.
+        var practitioner = await PractitionerMoney.PayeeOfPaymentAsync(_payments, _orders, domainEvent.TenantId, domainEvent.PaymentId, cancellationToken).ConfigureAwait(false);
         await _create.HandleAsync(
             new CreateActionItemCommand(
                 domainEvent.TenantId,
-                ActionItemRecipient.ForSpace(domainEvent.TenantId),
+                PractitionerMoney.RecipientOf(domainEvent.TenantId, practitioner),
                 ActionItemType.RefundOwed,
                 ActionItemSubjectKind.Payment,
                 domainEvent.PaymentId.Value,

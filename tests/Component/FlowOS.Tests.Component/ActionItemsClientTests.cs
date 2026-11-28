@@ -143,7 +143,7 @@ public sealed class ActionItemsClientTests
         IReadOnlyDictionary<HallRentalRequestId, PlatformActorId>? requestRequesters = null, IReadOnlyDictionary<Guid, string>? practitionerNames = null,
         IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset>? starts = null,
         FlowOS.Modules.Payments.Domain.Aggregates.Order? order = null, IReadOnlyList<FlowOS.Modules.Payments.Domain.Aggregates.Payment>? settlements = null,
-        Action<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>? configurePayments = null)
+        Action<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>? configurePayments = null, FlowOS.Web.Student.IStudentClient? students = null)
     {
         var orderRepository = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IOrderRepository>();
         var paymentRepository = Substitute.For<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>();
@@ -184,6 +184,7 @@ public sealed class ActionItemsClientTests
             .AddScoped<IHallRentalRequestHallLookup>(_ => new RequestHalls(requestHalls ?? new Dictionary<HallRentalRequestId, Guid>(), requestRequesters))
             .AddScoped(_ => PractitionersNamed(practitionerNames ?? new Dictionary<Guid, string>()))
             .AddScoped<IHallNameLookup>(_ => new HallNames(hallNames ?? new Dictionary<Guid, string>()))
+            .AddScoped(_ => students ?? Substitute.For<FlowOS.Web.Student.IStudentClient>())
             .BuildServiceProvider();
 
         return (new ActionItemsClient(provider.GetRequiredService<IServiceScopeFactory>(), new FixedTime(Now)), titleLookup, occurrenceLookup);
@@ -270,6 +271,36 @@ public sealed class ActionItemsClientTests
         Assert.Equal("Абонемент", row.Title);
         Assert.Equal(50000, row.OverpaidKopecks);
         Assert.True(row.IsControl);
+    }
+
+    // #11704 — a practitioner's own row: a person who booked by the actor route is no studio's client, so the row names them from their profile. A space's row does not read profiles.
+    [Theory]
+    [InlineData(false, "Ірина Ш.")]
+    [InlineData(true, null)]
+    public async Task AnActorPayer_IsNamedFromTheirProfile_OnAPractitionersOwnRowOnly(bool spacesRow, string? expected)
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+        var payer = PlatformActorId.New();
+        var order = FlowOS.Modules.Payments.Domain.Aggregates.Order.Create(
+            tenant, ConnectionOwner.Practitioner(new PlatformActorId(Actor)), PaymentClientId.ForPlatformActor(payer), "membership:" + Guid.NewGuid(), 50000, "Абонемент", Now);
+        var settlements = Enumerable.Range(0, 2).Select(_ =>
+        {
+            var payment = FlowOS.Modules.Payments.Domain.Aggregates.Payment.Create(
+                tenant, order.Id, order.ClientId, Guid.NewGuid().ToString(), 50000, "Абонемент", SettlementKind.Cash);
+            payment.Accept("cash", Now);
+            return payment;
+        }).ToList();
+        var item = ActionItem.Create(
+            tenant, spacesRow ? ActionItemRecipient.ForSpace(tenant) : ActionItemRecipient.From(RecipientRef.ForActor(Actor)), ActionItemType.OverSettled, ActionItemSubjectKind.Order, order.Id.Value,
+            visibleFromUtc: Now.AddHours(-1), now: Now.AddHours(-2), deadlineUtc: null, classStartsAtUtc: null);
+        var students = Substitute.For<FlowOS.Web.Student.IStudentClient>();
+        students.GetOwnProfileAsync(payer, Arg.Any<CancellationToken>())
+            .Returns(new FlowOS.Modules.Relationships.Application.Queries.StudentProfileDto(Guid.NewGuid(), payer.Value, "Ірина Шевчук", "Active", [], false, null, Now));
+        var (client, _, _) = Arrange([item], [tenant], order: order, settlements: settlements, students: students);
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, CancellationToken.None));
+
+        Assert.Equal(expected, row.PayerName);
     }
 
     [Theory]

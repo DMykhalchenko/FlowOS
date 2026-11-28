@@ -35,7 +35,8 @@ internal sealed class OrderCreatedPaymentAwaitingActionItemHandler : ActionItemO
         if (domainEvent.AmountDueKopecks <= 0 || !BookingPaymentOrderId.TryParseBookingId(domainEvent.SubjectRef, out var bookingId))
             return;
 
-        if (await PractitionerMoney.IsOfOrderAsync(_orders, domainEvent.TenantId, domainEvent.OrderId, cancellationToken).ConfigureAwait(false))
+        // A practitioner's own «не оплачено» row comes with the keys that work for them (#11704, the last layer).
+        if (await PractitionerMoney.PayeeOfOrderAsync(_orders, domainEvent.TenantId, domainEvent.OrderId, cancellationToken).ConfigureAwait(false) is not null)
             return;
 
         await _create.HandleAsync(

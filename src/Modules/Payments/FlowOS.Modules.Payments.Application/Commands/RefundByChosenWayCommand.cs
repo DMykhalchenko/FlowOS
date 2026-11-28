@@ -50,7 +50,13 @@ public sealed class RefundByChosenWayHandler
         var original = await _payments.FindAsync(command.OriginalPaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("payment.not_found");
 
-        var policy = await _policies.FindByTenantAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
+        var order = await _orders.FindAsync(original.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(DomainErrorCodes.Payment.OrderNotFoundForRefund);
+
+        // #11704 — «Куди повертаємо» and «готівку приймаємо» are the studio's settings for the studio's own money: a practitioner payee's refund goes the same way as the charge.
+        var policy = order.Payee.Kind == ConnectionOwnerKind.Studio
+            ? await _policies.FindByTenantAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            : null;
         var chosen = policy?.RefundDestination ?? RefundDestination.SameWay;
         var cashAccepted = policy?.CashAccepted ?? true;
 
@@ -80,8 +86,6 @@ public sealed class RefundByChosenWayHandler
         }
 
         // The same guards SettleRefundHandler applies before it writes anything: only the payee, only an owed refund.
-        var order = await _orders.FindAsync(original.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException(DomainErrorCodes.Payment.OrderNotFoundForRefund);
         order.EnsureActedOnBy(command.ActingParty);
 
         if (original.Status is not PaymentStatus.RefundOwed)
