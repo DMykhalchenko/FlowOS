@@ -1483,7 +1483,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var rosters = new FakeOwnClassRosterClient(answers
             ? new FlowOS.Web.Booking.ClassRosterView(
                 FlowOS.Web.Booking.ClassRosterRole.LeaderAndSpace, 10, 1, 0, 0, 0, 0, 0,
-                [new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Тетяна Гнатюк", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.None, null)], [])
+                [
+                    new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Тетяна Гнатюк", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.AwaitingPayment, null),
+                    // A seat that owes nothing (free when booked, a trial, a membership visit) carries no mark.
+                    new FlowOS.Web.Booking.ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Анна Мороз", false, "Confirmed", null, FlowOS.Web.Components.Shared.BookingPaymentMark.None, null),
+                ], [])
             : null);
         Services.AddScoped<FlowOS.Web.Booking.IOwnClassRosterClient>(_ => rosters);
         Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient>(_ => new FakeLeaderAddClient(students: [], spaceName: string.Empty, phoneAllowed: false));
@@ -1514,8 +1518,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.EndsWith("· Камерний зал · Простір Дихання", cut.Find(".eov-when").TextContent);
         Assert.Equal(["Broadcast", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).ToArray());
         Assert.Single(cut.FindAll("button.eov-add"));
-        // A seat here is paid through an order: the mark of a class with no studio is not offered for it.
-        Assert.Single(cut.FindAll(".eov-badge--owed"));
+        // A seat here is paid through an order: «не оплачено» stands only on a seat whose order is owed, and the mark of a class with no studio is not offered.
+        var owed = Assert.Single(cut.FindAll(".eov-row"), row => row.QuerySelector(".eov-badge--owed") is not null);
+        Assert.Contains("Тетяна Гнатюк", owed.TextContent);
+        Assert.Equal(2, cut.FindAll(".eov-row").Count);
         Assert.Empty(cut.FindAll("button.eov-pay--tap"));
     }
 

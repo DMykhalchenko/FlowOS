@@ -152,6 +152,7 @@
                              OnAdd="@(_ownClass ? OpenOwnClassAdd : OpenAddParticipantFromDock)"
                              OnMarkPaid="@OwnClassMarkPaid"
                              OwnClass="@_ownClass"
+                             SeatsPaidByOrder="@(_ownClass && _model.TenantId is not null)"
                              Phase="@OwnPhase"
                              PriceKopecks="@_model.PriceKopecks"
                              EyebrowOverride="@OwnerStateEyebrow"
