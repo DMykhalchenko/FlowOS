@@ -3,6 +3,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -10,6 +11,9 @@ using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Payments;
+using Microsoft.AspNetCore.Identity;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -43,6 +47,10 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
     private readonly StudioTime _studioTime;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<BookingConfirmedNotificationHandler> _logger;
+    private readonly UserManager<FlowOSUser>? _users;
+
+    /// <summary>#11647 — the confirmation of a booking that has no studio: the person is addressed by their account, and the letter says what the teacher set for the session, its place and its price.</summary>
+    public const string StudioLessTemplateKey = "booking.confirmed_solo";
 
     public BookingConfirmedNotificationHandler(
         RequestNotificationHandler requestNotification,
@@ -52,8 +60,10 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         ClassWhereLine where,
         StudioTime studioTime,
         IStringLocalizer<SharedResource> localizer,
-        ILogger<BookingConfirmedNotificationHandler> logger)
+        ILogger<BookingConfirmedNotificationHandler> logger,
+        UserManager<FlowOSUser>? users = null)
     {
+        _users = users;
         _requestNotification = requestNotification;
         _clients = clients;
         _reachability = reachability;
@@ -85,6 +95,15 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         // subscribers in a single try/catch.
         if (payload.TenantId is null || payload.ClientId is null)
         {
+            // #11647 — «no CRM client» is not «nobody to tell»: a booking of a person (a PlatformActor subject — a student of a teacher who has no space) has an account to write to.
+            // The rest of the message is left handled exactly as before.
+            if (payload.Subject is { Kind: FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind.PlatformActor } person
+                && !string.Equals(payload.Source, nameof(FlowOS.Modules.Booking.Domain.ValueObjects.BookingSource.WalkIn), StringComparison.Ordinal))
+            {
+                await NotifyPersonAsync(payload, new PlatformActorId(person.Id), message, cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
             _logger.LogInformation(
                 "Booking {BookingId} was created without a studio — no client to notify, nothing requested.",
                 payload.BookingId.Value);
@@ -195,6 +214,57 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         }
     }
 
+    // #11647 — the person's own confirmation: addressed `actor:`, by e-mail (the address of their account, which delivery reads the same way), with the session as the teacher made it — its place (the free text the
+    // teacher gave, since there is no hall) and its price. Telegram is not requested: a binding is looked up per studio here, and the one always-works channel is enough for the fact the student was owed.
+    private async Task NotifyPersonAsync(BookingCreatedPayload payload, PlatformActorId actorId, OutboxMessage message, CancellationToken cancellationToken)
+    {
+        var slot = await _slots.FindByIdAsync(new ScheduleSlotId(payload.SlotId.Value), cancellationToken).ConfigureAwait(false);
+        if (slot is null)
+        {
+            _logger.LogWarning("Booking {BookingId} of a person has no slot {SlotId} to describe: its person is not told. Not retried.", payload.BookingId.Value, payload.SlotId.Value);
+            return;
+        }
+
+        var address = _users is null ? null : (await _users.FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false))?.Email;
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            _logger.LogInformation("Booking {BookingId} of a person whose account has no e-mail: nothing to send.", payload.BookingId.Value);
+            return;
+        }
+
+        // The rows of a person who belongs to no studio are written under the platform; a class in a rented hall (DEC-276) names the hall's studio.
+        var tenantId = payload.TenantId is { } placeTenant ? new TenantId(placeTenant.Value) : TenantId.Platform;
+
+        using var culture = NotificationCulture.Render();
+        var parameters = new Dictionary<string, string>
+        {
+            [NotificationParameterKeys.TargetRoute] = NotificationTarget.ForEvent(slot.Id.Value),
+            ["ClassName"] = slot.Title,
+            ["When"] = _studioTime.ToDisplay(slot.ScheduledRange.StartUtc).ToString("d MMMM, HH:mm", NotificationCulture.Of()),
+            ["Where"] = !string.IsNullOrWhiteSpace(slot.Location) ? slot.Location.Trim() : (await _where.ResolveAsync(slot, tenantId, cancellationToken).ConfigureAwait(false)) ?? string.Empty,
+            ["Price"] = slot.PriceKopecks is > 0 ? AdminMoneyDisplay.Format(slot.PriceKopecks.Value) : AdminText.Get("State.HostLease.Free"),
+            ["DeliveredTo"] = address,
+        };
+        if (string.IsNullOrEmpty(parameters["Where"]))
+            parameters.Remove("Where");
+
+        try
+        {
+            await _requestNotification.HandleAsync(
+                new RequestNotificationCommand(
+                    tenantId, NotificationChannel.Email, StudioLessTemplateKey, $"actor:{actorId.Value}", payload.BookingId.Value.ToString(), parameters, IsRequeue: message.WasRequeued),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
+        {
+            // At-least-once delivery replaying an event already handled: the person has the letter.
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _logger.LogWarning("Domain refused the {TemplateKey} notification for outbox message {OutboxId}: {Code}. Not retried.", StudioLessTemplateKey, message.Id, ex.Message);
+        }
+    }
+
     // #4494 — a CRM client is not necessarily a platform actor at all (never registered/logged in), and
     // Telegram bindings are looked up BY ACTOR, not by CRM client (ITelegramIdentityBindingRepository's
     // own doc). So an unlinked client has no actor id to check a binding for, and Telegram is skipped
@@ -221,8 +291,12 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         GuidValue? ClientId,
         GuidValue SlotId,
         DateTimeOffset OccurredAtUtc,
+        // #11647 — who the booking is for: a client of the studio, or (a studio-less booking) the person's account. Absent on a payload written before a reader needed it.
+        SubjectPayload? Subject = null,
         // #7328 — BookingSource by NAME; absent on a payload written before the field existed, which reads as self-service.
         string? Source = null);
+
+    private sealed record SubjectPayload(FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind Kind, Guid Id);
 
     private sealed record GuidValue(Guid Value);
 }

@@ -5771,4 +5771,13 @@ Email: {Email}
   <data name="RentalRequest.Rent" xml:space="preserve">
     <value>Оренда</value>
   </data>
+  <data name="Email.booking.confirmed_solo.Subject" xml:space="preserve">
+    <value>Бронювання підтверджено</value>
+  </data>
+  <data name="Email.booking.confirmed_solo.Body" xml:space="preserve">
+    <value>Ваше місце підтверджено. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.confirmed_solo.Body.Templated" xml:space="preserve">
+    <value>Ваше місце на занятті «{ClassName}» підтверджено: {When}, {Where}. Вартість: {Price}. Цей лист надіслано на {DeliveredTo}.</value>
+  </data>
 </root>
