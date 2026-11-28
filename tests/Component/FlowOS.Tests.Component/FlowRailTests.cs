@@ -131,4 +131,27 @@ public sealed class FlowRailTests : FlowOSTestContext
         Assert.Equal(["/me/feed", "/calendar", string.Empty], keys.Select(k => k.GetAttribute("href") ?? string.Empty).ToArray());
         Assert.Equal(["Latest", "Calendar", "Menu"], keys.Select(k => k.QuerySelector(".frl-lb")!.TextContent.Trim()).ToArray());
     }
+
+    // D52-K17 (#11679): the rail agrees with the phone dock on which key is current. The bare feed and `group=actual` are «Актуальне»; a feed group of its own, and a place of the teacher or
+    // the studio, are «Меню» — and exactly one key reads as the current page.
+    [Theory]
+    [InlineData("/me/feed", "Latest")]
+    [InlineData("/me/feed?group=actual", "Latest")]
+    [InlineData("/me/feed?group=bookings&view=interest", "Menu")]
+    [InlineData("/me/feed?group=students", "Menu")]
+    [InlineData("/practitioner/profile", "Menu")]
+    [InlineData("/calendar", "Calendar")]
+    public void TheCurrentKey_FollowsTheSameRuleAsThePhoneDock(string address, string current)
+    {
+        var cut = RenderShell(railOn: true);
+        Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+
+        cut.WaitForAssertion(() =>
+        {
+            var keys = cut.Find("nav.frl").QuerySelectorAll(".frl-keys .frl-key").ToList();
+            var named = keys.Where(k => k.GetAttribute("aria-current") == "page").Select(k => k.QuerySelector(".frl-lb")!.TextContent.Trim()).ToArray();
+            Assert.Equal([current], named);
+            Assert.Equal([current], keys.Where(k => k.ClassList.Contains("is-on")).Select(k => k.QuerySelector(".frl-lb")!.TextContent.Trim()).ToArray());
+        });
+    }
 }
