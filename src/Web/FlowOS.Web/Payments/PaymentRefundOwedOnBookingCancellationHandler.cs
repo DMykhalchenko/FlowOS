@@ -137,11 +137,13 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
         // changing hands (ADR-0017); flagging it RefundOwed would tell the host to hand back money that
         // was never collected in the first place, assuming the full order price instead of what was
         // actually received (#3444).
+        // #11684 — a charge already returned in full has nothing left to owe: marking it RefundOwed would show «Повернути» for a return of 0 ₴.
         // This also makes the handler safe under at-least-once delivery: a replay finds each row already
         // RefundOwed (or since moved on to Refunded/Failed by a later action) and the guard skips it.
         var owed = settlements
             .Where(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted
                      && p.Kind is SettlementKind.Charge or SettlementKind.Cash)
+            .Where(p => !RefundLedger.IsFullyRefunded(p, settlements))
             .ToList();
 
         if (owed.Count == 0)

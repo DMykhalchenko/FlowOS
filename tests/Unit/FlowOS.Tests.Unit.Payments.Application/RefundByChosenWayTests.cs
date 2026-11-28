@@ -269,6 +269,36 @@ public sealed class RefundByChosenWayTests
         await f.Payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
     }
 
+    // #11684 — a row owed back with nothing left of it (the cancellation handlers used to make one) is closed by the press, returning nothing, so its «Потребує дії» item can end.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARowOwedBackWithNothingLeft_IsClosed_ReturningNothing(bool handRow)
+    {
+        var f = new Fixture(RefundDestination.SameWay, cashAccepted: true, takenBy: handRow ? "cash" : null, handRow: handRow, returnedEarlier: 10000);
+
+        var result = await f.RefundAsync();
+
+        Assert.Equal(0, result.ReturnedKopecks);
+        Assert.Equal(PaymentStatus.Refunded, f.Original.Status);
+        await f.Provider.DidNotReceive().RefundAsync(Arg.Any<RefundReference>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
+    }
+
+    // The refusal stays for an amount above what is left, and for a return of 0 asked for by name.
+    [Theory]
+    [InlineData(100L)]
+    [InlineData(0L)]
+    public async Task AnAmountAboveWhatIsLeft_IsRefused_AndNothingIsWritten(long asked)
+    {
+        var f = new Fixture(RefundDestination.SameWay, cashAccepted: true, takenBy: "cash", handRow: true, returnedEarlier: 10000);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => f.RefundAsync(asked));
+
+        Assert.Equal("payment.refund_amount_invalid", error.Message);
+        Assert.Equal(PaymentStatus.RefundOwed, f.Original.Status);
+        await f.Payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task APaymentTakenByHand_IsStillRefusedForAnotherPayee()
     {

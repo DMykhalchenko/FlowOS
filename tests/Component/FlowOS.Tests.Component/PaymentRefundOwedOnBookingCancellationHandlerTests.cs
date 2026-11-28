@@ -297,6 +297,35 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         Assert.True(_order.IsVoided);
     }
 
+    // #11684 — the charge was already returned in full when the booking was cancelled: nothing is owed, and «Повернути» must not appear for a return of 0 ₴.
+    [Fact]
+    public async Task AChargeAlreadyReturnedInFull_IsNotMarkedRefundOwed()
+    {
+        var payment = CompletedPayment();
+        var returned = Payment.CreateRecordedRefund(_tenant, _order.Id, payment, 10000, $"{SubjectRef}:refund:earlier", "host_recorded", "host-1", Settled);
+        var (payments, orders) = RepositoriesReturning(payment, returned);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+            .HandleAsync(CancellationMessage(), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+        await payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+    }
+
+    // The control: a charge returned only in part still has a remainder, so it is owed back.
+    [Fact]
+    public async Task AChargeReturnedOnlyInPart_IsStillMarkedRefundOwed()
+    {
+        var payment = CompletedPayment();
+        var returned = Payment.CreateRecordedRefund(_tenant, _order.Id, payment, 4000, $"{SubjectRef}:refund:earlier", "host_recorded", "host-1", Settled);
+        var (payments, orders) = RepositoriesReturning(payment, returned);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders, NoProviderSettle(payments, orders), NullLogger<PaymentRefundOwedOnBookingCancellationHandler>.Instance)
+            .HandleAsync(CancellationMessage(), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
+    }
+
     private Payment NewPayment(string? providerOrderRef = null)
         => Payment.Create(_tenant, _order.Id, _client, providerOrderRef ?? SubjectRef, 10000, "Class");
 
