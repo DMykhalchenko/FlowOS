@@ -728,6 +728,7 @@
             if (_popoverFresh)
             {
                 _popoverFresh = false;
+                _popoverWired = false;
                 _self ??= DotNetObjectReference.Create(this);
                 await _popModule.InvokeVoidAsync(
                     "guardKeys", _searchRef, new[] { "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape" });
@@ -737,7 +738,9 @@
                 await _searchRef.FocusAsync();
             }
 
-            if (_revealCursor && _cursor >= 0)
+            // Only once the panel is placed AND shown: a second render's pass can reach this line while the first still awaits «place» (which shows the
+            // popover), and scrolling a row of a panel that is not displayed yet does nothing — the flag would be spent on it (#11585, #11686).
+            if (_popoverWired && _revealCursor && _cursor >= 0)
             {
                 _revealCursor = false;
                 await _popModule.InvokeVoidAsync("reveal", RowId(_cursor));
