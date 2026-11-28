@@ -5789,6 +5789,12 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Push.HowWasIt.Detail" xml:space="preserve">
     <value>only in FlowOS and in the digest</value>
   </data>
+  <data name="Notifications.Type.RentalConfirmed" xml:space="preserve">
+    <value>Hall rental confirmed</value>
+  </data>
+  <data name="Notifications.Type.RentalConfirmed.Templated" xml:space="preserve">
+    <value>Hall rental confirmed · {Name} · {Window} · {Price}</value>
+  </data>
   <data name="Menu.D.MyMemberships" xml:space="preserve">
     <value>My memberships</value>
   </data>

@@ -5762,6 +5762,12 @@ Email: {Email}
   <data name="Notifications.Push.HowWasIt.Detail" xml:space="preserve">
     <value>лише в FlowOS і в підсумку</value>
   </data>
+  <data name="Notifications.Type.RentalConfirmed" xml:space="preserve">
+    <value>Оренду підтверджено</value>
+  </data>
+  <data name="Notifications.Type.RentalConfirmed.Templated" xml:space="preserve">
+    <value>Оренду підтверджено · {Name} · {Window} · {Price}</value>
+  </data>
   <data name="Menu.D.MyMemberships" xml:space="preserve">
     <value>Мої абонементи</value>
   </data>

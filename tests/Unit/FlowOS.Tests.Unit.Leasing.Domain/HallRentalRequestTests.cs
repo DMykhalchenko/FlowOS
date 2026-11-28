@@ -299,6 +299,25 @@ public sealed class HallRentalRequestTests
         Assert.Contains(lease.DomainEvents, e => e is HostLeaseActivated);
     }
 
+    // #11645 — the grant is not an offer: HostLeaseProposed is what tells a teacher «вам пропонують кімнату … прийняти чи відхилити», and nobody proposes anything here.
+    [Fact]
+    public void GrantForRental_IsNotAnOffer_ItRaisesNoProposal()
+    {
+        var lease = HostLease.GrantForRental(Landlord, Teacher, Hall, Start, Start.AddMinutes(90), Now);
+
+        Assert.DoesNotContain(lease.DomainEvents, e => e is HostLeaseProposed);
+        Assert.Single(lease.DomainEvents);
+    }
+
+    // The control: a real proposal still raises it — the notification of an offer is not silenced for the others.
+    [Fact]
+    public void Propose_StillRaisesTheProposal()
+    {
+        var lease = HostLease.Propose(Landlord, Teacher, Hall, Start, Start.AddMinutes(90), 40000, Now);
+
+        Assert.Contains(lease.DomainEvents, e => e is HostLeaseProposed);
+    }
+
     // #7918 — the event of a confirmed rental says its window is a rental; the same lease reached by Propose + Accept says it is not.
     [Fact]
     public void GrantForRental_MarksItsActivationAsARentalWindow()
