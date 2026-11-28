@@ -465,6 +465,19 @@ def run():
             or "no `Table:` line for the routes"
             in (verdict(good.replace("/settings", "/zzz")) or ""),
         )
+        surface_before = bg.surface_of
+        bg.surface_of = lambda root, f, content="": (["/zzz"], "ZzzPage")
+        no_row = (
+            verdict(
+                "## Summary\nBoard: Settings.html\nTable: #8226 · /zzz · сверяется\n"
+            )
+            or ""
+        )
+        bg.surface_of = surface_before
+        check(
+            "PR gate: the no-row refusal names table-set.js --add (flowos-ops#3184)",
+            "has no row" in no_row and "table-set.js --add '/zzz'" in no_row,
+        )
         check(
             "PR gate: Board: N/A with reason → exempt",
             verdict("Board: N/A — middleware only\n") is None,
