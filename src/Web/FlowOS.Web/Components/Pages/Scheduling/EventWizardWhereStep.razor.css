@@ -7,6 +7,14 @@
 .wzd-label { font-size: 12px; font-weight: 400; color: var(--sumi-3); } /* boards EventWhen / EventWhere / EventWho (#10119): 12/400, sentence case */
 .wzd-err { margin: 0; font-size: 12px; color: var(--ouchre-ink); }
 .wzd-hint { margin: 0; font-size: 13px; color: var(--sumi-2); }
+
+/* Boards EventWhere / EventWherePersonal (#11696): the three format labels stand in a row of `flex: 1 1 0%` buttons with no clip, so the long one takes the room its text needs and the other two share the rest.
+   FlowSegmented's filled row clips (min-width: 0, ellipsis), which cut the third label to «Онлайн + о…» at 390; this row lets each label be as wide as its text. */
+.wzd ::deep .wzd-format .seg-item {
+    min-width: min-content;
+    overflow: visible;
+    text-overflow: clip;
+}
 .wzd-platform { margin-top: 6px; font-weight: 600; color: var(--take-ink); }
 
 /* Board EventWherePersonal / EventWherePersonalEmpty (D21-O4), measured at 390: a row is a 22px radio mark and two lines on a 12px gap, a 1px line at 13% of the ink under it; the
