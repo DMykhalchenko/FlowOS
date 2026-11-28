@@ -69,6 +69,31 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
         Assert.DoesNotContain("group=studio", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
     }
 
+    // #11680 — boards FeedInterest / DeskFeedInterest draw the person's name in small capitals above the title «Запити».
+    [Fact]
+    public void TheHeadOfTheInterestCell_NamesThePersonAboveTheTitle()
+    {
+        var practitioners = Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>();
+        Services.AddSingleton(practitioners);
+        practitioners.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(call =>
+            new FlowOS.Modules.Practitioner.Application.Queries.PractitionerProfileDto(Guid.NewGuid(), call.ArgAt<PlatformActorId>(0).Value, "Олена Коваль", "olena", "Active", [], [], null, null, DateTimeOffset.UnixEpoch));
+
+        var cut = RenderAs("/me/feed?group=bookings&view=interest", FlowOSRoles.Teacher);
+
+        Eventually(() => cut.FindAll(".me-feed-eyebrow").Count == 1);
+        Assert.Equal("Олена Коваль", cut.Find(".me-feed-eyebrow").TextContent.Trim());
+        Assert.NotNull(cut.Find(".me-feed-eyebrow + .me-feed-title"));
+    }
+
+    [Fact]
+    public void TheHeadOfTheInterestCell_WithoutAProfile_DrawsNoEyebrow()
+    {
+        var cut = RenderAs("/me/feed?group=bookings&view=interest", FlowOSRoles.Teacher);
+
+        Eventually(() => cut.FindAll(".fd-empty-msg").Count > 0);
+        Assert.Empty(cut.FindAll(".me-feed-eyebrow"));
+    }
+
     // The schedule stays the landing of a link whose cell the person cannot reach, of the retired queue link (the queue is read in the class, D52-E14)
     // and of a stored booking link, which names a booking and not a request.
     [Theory]
