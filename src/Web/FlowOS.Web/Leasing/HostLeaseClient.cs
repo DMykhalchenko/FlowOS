@@ -93,9 +93,11 @@ public sealed class HostLeaseClient : IHostLeaseClient
         var halls = await ResolveHallNamesAsync(scope.ServiceProvider, studioTenantId, cancellationToken).ConfigureAwait(false);
         var grantees = await ResolveGranteesAsync(
             scope.ServiceProvider, rows.Select(r => r.GranteeActorId).Distinct(), cancellationToken).ConfigureAwait(false);
+        var rentals = RentalPrices(await scope.ServiceProvider.GetRequiredService<IHallRentalRequestRepository>()
+            .ListForLandlordAsync(studioTenantId, cancellationToken).ConfigureAwait(false));
 
         return rows
-            .Select(r => ToLandlordDto(r, grantees, HallName(halls, r.HallId)))
+            .Select(r => ToLandlordDto(r, grantees, HallName(halls, r.HallId)) with { RentalPriceKopecks = PriceOf(rentals, r.Id.Value) })
             .ToList();
     }
 
@@ -121,8 +123,11 @@ public sealed class HostLeaseClient : IHostLeaseClient
                 .ConfigureAwait(false);
         }
 
+        var rentals = RentalPrices(await scope.ServiceProvider.GetRequiredService<IHallRentalRequestRepository>()
+            .ListForRequesterAsync(granteeActorId, cancellationToken).ConfigureAwait(false));
+
         return rows
-            .Select(r => ToGranteeDto(r, studios[r.TenantId.Value], HallName(hallsByTenant[r.TenantId.Value], r.HallId)))
+            .Select(r => ToGranteeDto(r, studios[r.TenantId.Value], HallName(hallsByTenant[r.TenantId.Value], r.HallId)) with { RentalPriceKopecks = PriceOf(rentals, r.Id.Value) })
             .ToList();
     }
 
@@ -335,6 +340,17 @@ public sealed class HostLeaseClient : IHostLeaseClient
     }
 
     // The grantee's half: the studio's name and page, never the grantee's own.
+    // #11645 — a lease born of a confirmed hall rental carries a zero rate by design (the window is billed once, as a charge, D18-C1), so its price is on the request that made it. Read from the requests the caller
+    // already lists, keyed by the lease they created; a lease from a real proposal has no entry and reads its own rate.
+    private static IReadOnlyDictionary<Guid, long> RentalPrices(IReadOnlyList<FlowOS.Modules.Leasing.Domain.Rentals.HallRentalRequest> requests) =>
+        requests
+            .Where(r => r.HostLeaseId is not null && r.PriceKopecks is not null)
+            .GroupBy(r => r.HostLeaseId!.Value.Value)
+            .ToDictionary(g => g.Key, g => g.First().PriceKopecks!.Value);
+
+    // Null for a lease no rental made — NOT zero, which would read as a free one.
+    private static long? PriceOf(IReadOnlyDictionary<Guid, long> rentals, Guid leaseId) => rentals.TryGetValue(leaseId, out var price) ? price : null;
+
     private static HostLeaseDto ToGranteeDto(HostLease lease, Tenant? studio, string? hallName) =>
         ToDto(lease, studio?.Name, granteeName: string.Empty, hallName) with { StudioSlug = StudioSlug(studio) };
 
@@ -379,7 +395,9 @@ public sealed record HostLeaseDto(
     // whenever that page would refuse the reader (an inactive profile or studio): the sheet renders a link
     // only when one of these is set.
     string? GranteeProfileSlug = null,
-    string? StudioSlug = null)
+    string? StudioSlug = null,
+    // #11645 — the price taken when the rental that made this lease was confirmed; null for a lease that came from a proposal, whose own RateKopecks is the term.
+    long? RentalPriceKopecks = null)
 {
     // #5571 — mirrors `HostLease.AuthorisesAt` (Leasing domain, `HostLease.cs`) EXACTLY, boundary
     // included (`nowUtc < EffectiveToUtc`, not `<=` — expiry is a read, never a stored transition,

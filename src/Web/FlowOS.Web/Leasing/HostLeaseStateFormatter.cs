@@ -32,8 +32,12 @@ internal static class HostLeaseStateFormatter
     // Zero is a real term, not a missing value: DEC-098 says a zero rate means the venue hosts for free,
     // and «0.00 UAH» reads as a field nobody filled in.
     // #5803 — AdminMoneyDisplay, not Money.ToDisplay(): a lease rate has no public twin.
-    public static string Rate(HostLeaseDto lease) =>
-        lease.RateKopecks == 0 ? AdminText.Get("State.HostLease.Free") : AdminMoneyDisplay.Format(lease.RateKopecks);
+    public static string Rate(HostLeaseDto lease)
+    {
+        // #11645 — a lease made by a confirmed rental says what the window costs, not the zero per-class rate it carries.
+        var kopecks = lease.RentalPriceKopecks ?? lease.RateKopecks;
+        return kopecks == 0 ? AdminText.Get("State.HostLease.Free") : AdminMoneyDisplay.Format(kopecks);
+    }
 
     // EffectiveToUtc is EXCLUSIVE — HostLease.AuthorisesAt reads `now < EffectiveToUtc`, and the propose
     // form submits the start of the day AFTER the last one. So the raw value renders the wrong day: a
@@ -68,9 +72,11 @@ internal static class HostLeaseStateFormatter
     // #6315 — the rate WITH its unit. The model has exactly one: a charge per class created under the
     // grant (RentChargeOnScheduleCreatedHandler, DEC-094 rule 5), so the unit is a fact, not a field.
     public static string RateWithUnit(HostLeaseDto lease) =>
-        lease.RateKopecks == 0
-            ? AdminText.Get("State.HostLease.Free")
-            : string.Format(CultureInfo.CurrentCulture, AdminText.Get("HostLease.RatePerClass"), AdminMoneyDisplay.Format(lease.RateKopecks));
+        lease.RentalPriceKopecks is { } window
+            ? (window == 0 ? AdminText.Get("State.HostLease.Free") : string.Format(CultureInfo.CurrentCulture, AdminText.Get("HostLease.PricePerWindow"), AdminMoneyDisplay.Format(window)))
+            : lease.RateKopecks == 0
+                ? AdminText.Get("State.HostLease.Free")
+                : string.Format(CultureInfo.CurrentCulture, AdminText.Get("HostLease.RatePerClass"), AdminMoneyDisplay.Format(lease.RateKopecks));
 
     // The sheets' dates as the boards write them (HostLeaseDetail, D52-D1): «15 жовт.», the year only when it is not the current one — both days read on the STUDIO's clock, `nowUtc` being the sheet's own.
     public static string WindowShort(HostLeaseDto lease, StudioTime studioTime, DateTimeOffset nowUtc)
