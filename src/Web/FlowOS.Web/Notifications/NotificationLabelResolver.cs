@@ -40,6 +40,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // #6777 — registered with the handler that dispatches it, for the reason every entry here states.
             [CollaborationRecommendedNotificationHandler.TemplateKey] = "Notifications.Type.CollaborationRecommended",
             ["booking.confirmed"] = "Notifications.Type.BookingConfirmed",
+            [BookingConfirmedNotificationHandler.StudioLessTemplateKey] = "Notifications.Type.BookingConfirmed",
             ["telegram.waitlist.promoted"] = "Notifications.Type.WaitlistPromoted",
             ["attendance.class.closed"] = "Notifications.Type.ClassClosed",
             ["attendance.participant_added_after_close"] = "Notifications.Type.ParticipantAddedAfterClose",
@@ -187,6 +188,7 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             // resolver never listed the key, so the in-app card fell straight through to the static
             // "Бронювання підтверджено" label and the class/time it already had went unread.
             ["booking.confirmed"] = ["ClassName", "When"],
+            [BookingConfirmedNotificationHandler.StudioLessTemplateKey] = ["ClassName", "When"],
             [BookingParticipantCancellationNotificationHandler.TemplateKey] = ["ClassName"],
             // #8129 — the in-app card names the class: «Зміни в занятті «…»».
             [ClassTermsChangedNotificationHandler.TemplateKey] = ["ClassName"],

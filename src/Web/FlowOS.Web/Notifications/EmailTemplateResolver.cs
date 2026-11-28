@@ -25,6 +25,8 @@ internal sealed class EmailTemplateResolver : IEmailTemplateResolver
         // NotificationTarget.Resolve, never substituted into body text (same reason the host legs below
         // never list it).
         ["booking.confirmed"] = ["ClassName", "When", "Where", "DeliveredTo"],
+        // #11647 — the studio-less twin: also the price, and the place is the free text the teacher gave.
+        [BookingConfirmedNotificationHandler.StudioLessTemplateKey] = ["ClassName", "When", "Where", "Price", "DeliveredTo"],
         // #5623 — the upcoming-class reminder (24h/2h before start).
         ["booking.reminder.upcoming"] = ["ClassName", "When"],
         ["booking.reminder.leader"] = ["ClassName", "When"],

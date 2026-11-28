@@ -32,6 +32,8 @@ public static class NotificationTaxonomy
         // A booking you made is confirmed — a receipt of your own action. The one true always-on receipt of
         // today's three: you should not be able to book a class and then not be told it went through.
         ["booking.confirmed"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        // #11647 — the same fact for a person whose booking has no studio: the letter also names what the teacher set for the session (its place and price).
+        ["booking.confirmed_solo"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
 
         // #3645 — a booking on your class, addressed to the studio side (instructor if linked, else the
         // Host-role account). Useful, not a receipt of the host's own action, so Operational (opt-out-able)
