@@ -80,6 +80,16 @@ public sealed class MembershipGift : ITenantOwned, IHasDomainEvents
 
     public void ClearDomainEvents() => _events.Clear();
 
+    // #11580 — the account merge: the gift the retired account bought, or activated, is the surviving account's now (DEC-137 §4). The one who confirmed its payment by hand is an act of a host, not of the person, and keeps its attribution.
+    public void MoveActorOnMerge(PlatformActorId retired, PlatformActorId survivor)
+    {
+        if (Buyer == retired)
+            Buyer = survivor;
+
+        if (ActivatedBy == retired)
+            ActivatedBy = survivor;
+    }
+
     /// <summary>Past its date and not yet stored as Expired (the sweep does that). Such a gift already cannot be activated.</summary>
     public bool IsPastDate(DateTimeOffset now) => State == GiftState.Issued && now > ValidUntil;
 

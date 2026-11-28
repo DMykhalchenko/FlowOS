@@ -37,6 +37,9 @@ public interface IMembershipPurchaseRepository
     /// <summary>These purchases of this space; one of another space is not returned.</summary>
     Task<IReadOnlyList<MembershipPurchase>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<MembershipPurchaseId> ids, CancellationToken cancellationToken);
 
+    // #11580 — the purchases of gifts the person paid for, in EVERY space: the account merge's read. Not for a screen.
+    Task<IReadOnlyList<MembershipPurchase>> GetByGiftBuyerAsync(PlatformActorId buyer, CancellationToken cancellationToken);
+
     Task AddAsync(MembershipPurchase purchase, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
