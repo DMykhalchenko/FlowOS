@@ -4,12 +4,14 @@
 @attribute [AllowAnonymous]
 @using System.Globalization
 @using FlowOS.Web.Account
+@using FlowOS.Web.Booking
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Security
 @using FlowOS.Web.Relationships
 @inject IStringLocalizer<PublicResource> Localizer
 @inject InvitationLandingResolver Landings
 @inject TeacherInvitationRateLimiter RateLimiter
+@inject PublicBookingCircuitClientIp CircuitClientIp
 
 <PageTitle>@Localizer[_landing is { State: InvitationState.Pending } ? "Invite.PageTitle" : "Invite.Gone.Title"] — FlowOS</PageTitle>
 
@@ -68,7 +70,7 @@ else
     <div class="invite-form">
         <h1 class="invite-title">@Localizer["Invite.Gone.Title"]</h1>
 
-        @if (_rateLimited)
+        @if (Verdict is { Refused: true })
         {
             <div class="invite-error" role="alert">@Localizer["Invite.Gone.RateLimited"]</div>
         }
@@ -98,8 +100,9 @@ else
 
     [CascadingParameter] private HttpContext? Http { get; set; }
 
+    [PersistentState] public LinkVerdict? Verdict { get; set; }
+
     private InvitationLanding? _landing;
-    private bool _rateLimited;
     private bool _signedIn;
 
     private string AcceptUrl => $"/invite/{Uri.EscapeDataString(Token)}/accept";
@@ -115,11 +118,9 @@ else
     protected override async Task OnInitializedAsync()
     {
         // #6663 — before any token lookup: a refused source learns nothing about whether a token exists.
-        if (Http is not null && !RateLimiter.TryAcquireLookup(SecurityExtensions.ResolveClientIp(Http)))
-        {
-            _rateLimited = true;
+        Verdict = LinkVerdict.Judge(Verdict, Token, Http, CircuitClientIp.Value, RateLimiter.TryAcquireLookup);
+        if (Verdict.Refused)
             return;
-        }
 
         _landing = await Landings.ResolveAsync(Token, Http?.RequestAborted ?? CancellationToken.None);
         _signedIn = AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true;
