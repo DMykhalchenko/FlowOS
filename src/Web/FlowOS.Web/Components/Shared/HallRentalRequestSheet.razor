@@ -1,0 +1,125 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Components.Pages.Practitioner
+@using FlowOS.Web.Leasing
+@using FlowOS.Web.Localization
+@implements IDisposable
+@inject ShellDockState Dock
+@inject ISpaceHallsClient Halls
+@inject IStringLocalizer<SharedResource> Shared
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject ILogger<HallRentalRequestSheet> Logger
+
+@* #11641 (board RentRequest, D16-R3, D14-G3) — the studio's answer to a teacher's request for a hall, opened from the row of «Потребує дії»: who asks and the hall, the time line, «Оренда» with the sum the
+   confirmation records, and one dock key «Підтвердити» (no «Відхилити» and no «Назад»: the board draws none, the sheet closes by a swipe or a tap beside it). A request that can no longer be confirmed says so. *@
+<FlowSheet OnClose="OnClose" Label="@Shared["RentalRequest.Title"].Value">
+    <div class="hrr">
+        @if (_loading)
+        {
+            <p class="hrr-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+        }
+        else if (_request is not { } request)
+        {
+            <p class="hrr-muted" role="status">@(_notice ?? Shared["HostingRequest.Gone"].Value)</p>
+        }
+        else
+        {
+            <ShortSheet Title="@(request.RequesterName ?? Shared["Halls.RequesterUnknown"].Value)" Who="@request.HallName" Start="request.StartLocal" End="request.EndLocal"
+                        Aside="@StudioTime.ToDisplay(request.StartLocal).ToString("ddd, d MMM", CultureInfo.CurrentCulture)" AriaLabel="@Shared["RentalRequest.Title"].Value">
+                @if (request.PriceKopecks is { } price)
+                {
+                    <ShortSheetRow Label="@Shared["RentalRequest.Rent"].Value" Value="@FoundHallText.Sum(price, CultureInfo.CurrentCulture)" />
+                }
+            </ShortSheet>
+            @if (_notice is not null)
+            {
+                <p class="hrr-notice" role="alert">@_notice</p>
+            }
+        }
+        @* From 768 px the dock is not drawn: the key is the foot of the panel (an EnterOver sheet brings its own). *@
+        <FlowPanelActions />
+    </div>
+</FlowSheet>
+
+@code {
+    [Parameter, EditorRequired] public Guid StudioTenantId { get; set; }
+
+    [Parameter, EditorRequired] public Guid RequestId { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The request was confirmed: the page takes the row off its list and closes the sheet.</summary>
+    [Parameter] public EventCallback OnAnswered { get; set; }
+
+    private HallRequestDetail? _request;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _notice;
+    private int _dockToken;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _request = await Halls.PendingRequestAsync(new TenantId(StudioTenantId), RequestId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the hall rental request {Request} failed", RequestId);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _loading = false;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>();
+        if (_request is not null)
+        {
+            keys.Add(new DockKey(Shared["Halls.Confirm"].Value, "check", EventCallback.Factory.Create(this, ConfirmAsync), DockKeyKind.Primary, Enabled: !_busy));
+        }
+
+        var context = new DockContext(OnSave: EventCallback.Empty, SaveLabel: string.Empty, OnClose: () => { }, CloseLabel: string.Empty, Keys: keys);
+        if (_dockToken != 0)
+            Dock.Replace(_dockToken, context);
+        else
+            _dockToken = Dock.EnterOver(context);
+
+        StateHasChanged();
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        try
+        {
+            await Halls.ConfirmAsync(new TenantId(StudioTenantId), RequestId, CancellationToken.None);
+            await OnAnswered.InvokeAsync();
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Confirming the hall rental {Request} failed", RequestId);
+            _notice = Shared["Halls.ConfirmFailed"];
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+        }
+    }
+
+    public void Dispose() => Dock.Exit(_dockToken);
+}

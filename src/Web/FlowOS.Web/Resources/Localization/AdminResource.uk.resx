@@ -10918,4 +10918,7 @@
   <data name="MyPayments.Gift.NotActivated" xml:space="preserve">
     <value>не активовано</value>
   </data>
+  <data name="HostLease.PricePerWindow" xml:space="preserve">
+    <value>{0} за все вікно</value>
+  </data>
 </root>

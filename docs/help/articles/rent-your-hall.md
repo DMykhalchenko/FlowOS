@@ -5,7 +5,7 @@ role: space
 section: Зали
 route: /practitioner/venues
 minutes: 2
-updated: 2026-11-09
+updated: 2026-11-28
 state: host-first-day
 overlays: [stand-help-capture]
 related: [find-hall, connect-telegram]
@@ -30,7 +30,7 @@ steps:
     route: /practitioner/venues
     do: "click button[name='open-rules']"
   - title: Торкніться «Зберегти»
-    text: "Запити на оренду підтверджуєте в «Розклад» → «Зали»: «Підтвердити». За автоматичного підтвердження запитів не буде."
+    text: "Запит на оренду підтверджуєте в «Актуальне» → «Потребує дії» (торкніться запиту) або в «Розклад» → «Зали»: «Підтвердити». За автоматичного підтвердження запитів не буде."
     selector: "button.ar-key--main[aria-label='Зберегти']"
     route: /practitioner/venues
     do: "click button[name='open-rules']"
