@@ -67,6 +67,9 @@ public interface IMembershipPurchaseClient
     Task<StorefrontPurchaseContext?> GetPurchaseContextAsync(
         string tenantSlug, Guid planId, CancellationToken cancellationToken);
 
+    /// <summary>The tenant's own CRM client for this actor, or null — read only, never minted (#11595).</summary>
+    Task<Guid?> FindClientIdAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken);
+
     /// <summary>The tenant's own CRM client for this actor, minted if absent (DEC-032).</summary>
     Task<Guid> ResolveClientIdAsync(
         TenantId tenantId, PlatformActorId actorId, string email, CancellationToken cancellationToken);
@@ -200,6 +203,16 @@ public sealed class MembershipPurchaseClient : IMembershipPurchaseClient
             await sp.GetRequiredService<FlowOS.Web.Payments.IPaymentProviderConnectionsClient>()
                 .GetPaymentTimingPolicyAsync(tenant.Id.Value, cancellationToken).ConfigureAwait(false)
                 != FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Required);
+    }
+
+    public async Task<Guid?> FindClientIdAsync(
+        TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var client = await scope.ServiceProvider.GetRequiredService<IClientRepository>()
+            .FindByLinkedActorAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
+
+        return client?.Id.Value;
     }
 
     public async Task<Guid> ResolveClientIdAsync(

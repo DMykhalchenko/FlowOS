@@ -276,6 +276,10 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
                     new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(Guid.NewGuid()),
                     "Demo Studio", null, true, null));
 
+        public Task<Guid?> FindClientIdAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, PlatformActorId actorId,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<Guid> ResolveClientIdAsync(
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, PlatformActorId actorId, string email,
             CancellationToken cancellationToken) => throw new NotSupportedException();
