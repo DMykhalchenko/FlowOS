@@ -5503,6 +5503,9 @@
   <data name="SessionInterest.Withdraw" xml:space="preserve">
     <value>Withdraw</value>
   </data>
+  <data name="SessionInterest.RowWaiting" xml:space="preserve">
+    <value>waiting</value>
+  </data>
   <data name="SessionInterest.StateLabel" xml:space="preserve">
     <value>Awaiting your answer</value>
   </data>

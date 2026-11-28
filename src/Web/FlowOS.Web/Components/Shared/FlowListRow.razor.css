@@ -251,3 +251,23 @@ button.lr-open:focus-visible,
 .lr-detail--alert {
     color: var(--ouchre-ink);
 }
+
+/* #11665, boards FeedInterest / DeskFeedInterest: the request row — the time in the full ink, two lines beside it, the waiting word in the rose ink. */
+.lr--stacked .lr-open {
+    padding-block: 6px;
+}
+
+.lr--stacked .lr-time {
+    font-size: 17px;
+    color: var(--sumi);
+}
+
+.lr--stacked .lr-detail {
+    margin-top: 2px;
+    font-size: 12px;
+}
+
+.lr-word--waiting {
+    font-size: 14px;
+    color: var(--key-rose);
+}

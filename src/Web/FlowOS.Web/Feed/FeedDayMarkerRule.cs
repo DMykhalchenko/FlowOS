@@ -47,7 +47,11 @@ internal static class FeedDayMarkerRule
     // that appears only sometimes is worse than one that is always there — a row after the silent one would
     // read as a continuation of the day above it.
     public static bool ShouldMarkDays(FeedRole role, IReadOnlyList<IFeedItem> rows, StudioTime studioTime)
-        => HasTimelineAxis(role) && SpansTwoDistinctDays(rows, studioTime);
+        => HasTimelineAxis(role) && (DatesASingleDay(role) ? rows.Any(r => r.HasTime) : SpansTwoDistinctDays(rows, studioTime));
+
+    // #11665, owner 28.11 — the teacher's «Запити» is dated even when every request falls on one day: no period line names that day, and an unanswered request must
+    // say which day it asks for. The one named cell; every other keeps the two-day gate.
+    private static bool DatesASingleDay(FeedRole role) => role == FeedRole.SessionInterest;
 
     private static bool SpansTwoDistinctDays(IReadOnlyList<IFeedItem> rows, StudioTime studioTime)
     {
