@@ -83,3 +83,8 @@ it; no duplicate of the core; no host, address or token).
 - **Symptom:** a local server's `/embed/s/demo-stand` answered «Сервіс тимчасово недоступний» (the page swallows the exception); the log said `Seed scenario … failed` with `CryptographicException: key {…} was not found in the key ring`.
 - **Cause / check:** the dev key ring is `.flowos/dp-keys` inside the checkout, and a worktree starts with none, while the DB `flowos` keeps rows made under an older ring. `grep -c "Seed scenario.*failed" .tmp/devserver.log` is non-zero. Create a scratch database (`CREATE DATABASE flowos_verify…`) and start the server with `ConnectionStrings__Platform` / `__Integrations` pointing at it: seeds ran clean (0 failures). Never reset the shared one.
 - 2026-11-26 · Brushka
+
+### `Blazor.navigateTo` between routes of different analytics kinds is a full load, so an «in-circuit» probe measures a prerender
+- **Symptom:** a `window` marker set before `navigateTo` was gone after it on four route pairs, with the circuit connected (#11604).
+- **Cause / check:** `AnalyticsBoundary` forces a document load when the kind changes (marketing / app / none) and between two marketing pages. Start from the same kind (`/account/sign-in` → `/invite/…`, `/help` → `/gift/…`) and assert the marker survived, or the check is about the server render.
+- 2026-11-28 · Brushka

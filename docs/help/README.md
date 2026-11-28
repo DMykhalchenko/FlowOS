@@ -27,6 +27,8 @@ No login is given: the run takes each article's catalogue state (`state:` in its
 
 A step whose selector is not on its page is a **finding**: the page changed and the article did not. The run still writes what it could take and then fails once, naming every such step.
 
+A page the stand or its edge answers with an error (5xx, a network error, no answer) is **not** a finding (#11635): the run waits and asks again (20, 40 and 60 seconds; once the stand has used them up, each following step asks once until a page opens again), and lists what still failed apart, as the stand being unavailable. Run those articles again with `FLOWOS_HELP_ARTICLE` after the stand is back.
+
 ## What is checked
 
 * `pwsh scripts/tooling/help-check.ps1 -Staleness` — for each article, the pages its routes name are compared with the manifest's `commit` (the build the pictures were taken on) through git: a page changed after it is a finding, an article without pictures is a finding, a commit this checkout does not have is «cannot tell». Report mode; `-Strict` makes findings exit 2.
