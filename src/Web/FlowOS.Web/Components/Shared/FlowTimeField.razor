@@ -627,6 +627,7 @@
             if (_popoverOpen && _popoverFresh)
             {
                 _popoverFresh = false;
+                _popoverWired = false;
                 _self ??= DotNetObjectReference.Create(this);
                 await _popModule.InvokeVoidAsync("guardKeys", _inputRef, new[] { "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape" });
                 await _popModule.InvokeVoidAsync("place", _listId, _popRef, _triggerRef);

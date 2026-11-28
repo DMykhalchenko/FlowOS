@@ -16,11 +16,13 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
 
     private IRenderedComponent<FlowTimeField> RenderField(
         string? value, Action<string?>? onChanged = null, int minuteStep = 1, bool disabled = false, bool wide = false,
-        IReadOnlyList<TimeBusyDay>? busy = null, int duration = 0, int eveningFrom = FlowTimeEntry.DefaultEveningFromMinutes)
+        IReadOnlyList<TimeBusyDay>? busy = null, int duration = 0, int eveningFrom = FlowTimeEntry.DefaultEveningFromMinutes,
+        Action<BunitJSModuleInterop>? configureModule = null)
     {
         var module = JSInterop.SetupModule($"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}");
         module.Mode = JSRuntimeMode.Loose;
         module.Setup<bool>("isWide").SetResult(wide);
+        configureModule?.Invoke(module);
         return Render<FlowTimeField>(p =>
         {
             p.Add(x => x.Name, Id)
@@ -545,6 +547,30 @@ public sealed class FlowTimeFieldTests : FlowOSTestContext
 
         Assert.Equal("untouched", emitted);
         Assert.Contains("18:00–18:45", cut.Find(".ftf-err").TextContent);
+    }
+
+    // #11585: a second render's pass reached «reveal» while the first still awaited «place» (which shows the panel), so the flag was spent on a row of a panel that was not
+    // displayed and the list opened at 00:00. The pass must wait for «place» to finish, and then reveal.
+    [Fact]
+    public void Wide_TheCursorRowIsNotRevealed_UntilThePanelIsPlaced()
+    {
+        JSRuntimeInvocationHandler? place = null;
+        BunitJSModuleInterop? js = null;
+        var cut = RenderField("19:00", wide: true, configureModule: m =>
+        {
+            js = m;
+            place = m.SetupVoid("place", _ => true);
+        });
+
+        cut.Find($"#{Id}").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftf-pop-opt")));
+        cut.Find(".ftf-pop-input").KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
+
+        Assert.DoesNotContain(js!.Invocations, i => i.Identifier == "reveal");
+
+        place!.SetVoidResult();
+
+        cut.WaitForAssertion(() => Assert.Contains(js.Invocations, i => i.Identifier == "reveal"));
     }
 
     [Fact]
