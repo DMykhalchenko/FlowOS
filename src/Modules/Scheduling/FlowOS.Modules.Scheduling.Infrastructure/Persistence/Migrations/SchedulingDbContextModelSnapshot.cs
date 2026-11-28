@@ -513,6 +513,14 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnName("parts")
                         .HasDefaultValueSql("'[]'::jsonb");
 
+                    b.Property<Guid?>("PlannedHallId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("planned_hall_id");
+
+                    b.Property<Guid?>("PlannedHallStudioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("planned_hall_studio_id");
+
                     b.Property<long?>("PriceKopecks")
                         .HasColumnType("bigint")
                         .HasColumnName("price_kopecks");

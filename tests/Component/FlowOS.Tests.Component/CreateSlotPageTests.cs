@@ -2489,18 +2489,36 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
     }
 
-    // The draft of a personal class in a rented hall places nothing: a draft is hers to finish, the rental is asked about when it is published.
+    // The draft of a personal class in a rented hall places nothing: a draft stays the person's alone, and it remembers the hall to take when it is opened (#11695).
     [Fact]
-    public async Task EventWizardSelf_DraftInARentedHall_IsOnlyADraft()
+    public async Task EventWizardSelf_DraftInARentedHall_IsOnlyADraft_ThatRemembersTheHall()
     {
         var (cut, host, _) = RenderWizardAs();
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
         var model = SelfModel();
         model.SetPlace(EventPlace.InStudio);
-        model.SetRental(Guid.NewGuid(), Guid.NewGuid());
+        model.SetRental(studio, hall);
 
         await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(model));
 
         Assert.Equal(["draft"], _scheduleClient.RentedSequence);
+        Assert.Null(_scheduleClient.LastDraftTenant);
+        Assert.Equal(new PlannedLeasedHall(new TenantId(studio), new HallId(hall)), _scheduleClient.LastDraftRentedHall);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EventWizardSelf_ADraftHeldElsewhereOrOnline_RemembersNoHall(bool online)
+    {
+        var (cut, host, _) = RenderWizardAs();
+        var model = SelfModel(online);
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(model));
+
+        Assert.Equal(["draft"], _scheduleClient.RentedSequence);
+        Assert.Null(_scheduleClient.LastDraftRentedHall);
     }
 
     // The step lists the teacher's ACTIVE rentals of a NAMED hall, read by the page once the personal path is on; a lease for «every hall» has no hall to choose and is left out.
@@ -3830,6 +3848,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public string? LastDraftMeetingLink { get; private set; }
         public long? LastDraftPriceKopecks { get; private set; }
         public TenantId? LastDraftTenant { get; private set; }
+        public PlannedLeasedHall? LastDraftRentedHall { get; private set; }
         public FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? LastDraftTerms { get; private set; }
         public FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? LastVenuelessTerms { get; private set; }
         public FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? LastVenuelessSeriesTerms { get; private set; }
@@ -3850,11 +3869,12 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             return Task.FromResult<IReadOnlyList<Guid>>([Guid.NewGuid()]);
         }
 
-        public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false)
+        public Task<Guid> CreateSlotDraftAsync(TenantId? tenantId, string title, PlatformActorId? createdByActorId, DateTimeOffset? startUtc, DateTimeOffset? endUtc, int? capacity, string? discipline, Guid? hallId, Guid? instructorId, long? priceKopecks, string? description, ClassFormat format, string? meetingLink, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Domain.ValueObjects.PaymentTerms? paymentTerms = null, FlowOS.Modules.Scheduling.Domain.ValueObjects.MinBookingsRule? minBookings = null, bool confidential = false, FlowOS.Modules.Scheduling.Domain.ValueObjects.PlannedLeasedHall? rentedHall = null)
         {
             DraftCalled = true;
             RentedSequence.Add("draft");
             LastDraftTenant = tenantId;
+            LastDraftRentedHall = rentedHall;
             LastDraftTerms = paymentTerms;
             LastDraftActor = createdByActorId;
             LastDraftTitle = title;

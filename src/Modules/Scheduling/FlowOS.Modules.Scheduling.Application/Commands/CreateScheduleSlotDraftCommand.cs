@@ -37,7 +37,9 @@ public sealed record CreateScheduleSlotDraftCommand(
     // #7673 (D49-D12) — the leader's confidentiality switch from the wizard's step 4; true only where the class's data is its leader's (a practitioner-owned class), else the aggregate refuses.
     bool Confidential = false,
     // DEC-406 (#10259) — the id the draft is born with, when its Google event was made first under the same id.
-    Guid? SlotId = null);
+    Guid? SlotId = null,
+    // #11695 — the rented hall chosen in step «Де» of a practitioner's own draft: remembered, not placed.
+    PlannedLeasedHall? RentedHall = null);
 
 public sealed class CreateScheduleSlotDraftHandler
 {
@@ -106,6 +108,12 @@ public sealed class CreateScheduleSlotDraftHandler
         slot.SetMinBookingsRule(command.MinBookings);
         if (command.Confidential)
             slot.SetConfidential(true, leaderOwnsTheData: slot.Owner.Kind == SlotOwnerKind.Practitioner, hasBookings: false);
+        if (command.RentedHall is { } rented)
+        {
+            _ = await _halls.FindAsync(rented.Hall, rented.Studio, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("schedule.hall_not_found");
+            slot.PlanLeasedHall(rented);
+        }
 
         await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -120,7 +128,7 @@ public sealed class CreateScheduleSlotDraftHandler
         if (command.CreatedByActorId is not { } teacher)
             throw new InvalidOperationException("slot_hosting.requester_required");
 
-        if (command.TenantId is not null || command.HallId is not null || command.InstructorId is not null)
+        if (command.TenantId is not null || command.HallId is not null || command.InstructorId is not null || command.RentedHall is not null)
             throw new InvalidOperationException("schedule.hosting_request_draft_is_personal");
 
         if (command.StartUtc.HasValue != command.EndUtc.HasValue)
