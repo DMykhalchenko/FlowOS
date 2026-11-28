@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Events;
+using FlowOS.Web.Payments;
 
 namespace FlowOS.Web.Notifications.ActionItems;
 
@@ -15,15 +17,23 @@ internal sealed class PaymentLiqPaySettledAfterFailureActionItemHandler : Action
 
     private readonly CreateActionItemHandler _create;
     private readonly TimeProvider _time;
+    private readonly IPaymentRepository _payments;
+    private readonly IOrderRepository _orders;
 
-    public PaymentLiqPaySettledAfterFailureActionItemHandler(CreateActionItemHandler create, TimeProvider time)
+    public PaymentLiqPaySettledAfterFailureActionItemHandler(CreateActionItemHandler create, TimeProvider time, IPaymentRepository payments, IOrderRepository orders)
     {
         _create = create;
         _time = time;
+        _payments = payments;
+        _orders = orders;
     }
 
     protected override async Task HandleAsync(LiqPayPaymentSettledAfterFailure domainEvent, CancellationToken cancellationToken)
     {
+        // #11704 — money a practitioner owes back is not the space's to act on.
+        if (await PractitionerMoney.IsOfPaymentAsync(_payments, _orders, domainEvent.TenantId, domainEvent.PaymentId, cancellationToken).ConfigureAwait(false))
+            return;
+
         await _create.HandleAsync(
             new CreateActionItemCommand(
                 domainEvent.TenantId,

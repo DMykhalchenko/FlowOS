@@ -57,9 +57,9 @@ public sealed class PaymentAwaitingActionItemTests : IDisposable
 
     private Task<List<ActionItem>> AllAsync() => _notifications.ActionItems.AsNoTracking().ToListAsync();
 
-    private async Task<Order> SeedOrderAsync(long amount = 30000, string? subject = null)
+    private async Task<Order> SeedOrderAsync(long amount = 30000, string? subject = null, ConnectionOwner? payee = null)
     {
-        var order = Order.Create(Studio, ConnectionOwner.Studio(Studio), Client, subject ?? BookingPaymentOrderId.For(_booking), amount, "class", Now);
+        var order = Order.Create(Studio, payee ?? ConnectionOwner.Studio(Studio), Client, subject ?? BookingPaymentOrderId.For(_booking), amount, "class", Now);
         _orders.FindBySubjectRefAsync(Studio, order.CurrentSubjectRef, Arg.Any<CancellationToken>()).Returns(order);
         _orders.FindAsync(order.Id, Studio, Arg.Any<CancellationToken>()).Returns(order);
         _payments.GetByOrderAsync(order.Id, Studio, Arg.Any<CancellationToken>())
@@ -78,7 +78,7 @@ public sealed class PaymentAwaitingActionItemTests : IDisposable
 
     private Task OpenAsync(Order order, DateTimeOffset? payBy = null) =>
         SendAsync(
-            new OrderCreatedPaymentAwaitingActionItemHandler(new CreateActionItemHandler(Items()), _time),
+            new OrderCreatedPaymentAwaitingActionItemHandler(new CreateActionItemHandler(Items()), _time, _orders),
             new OrderCreated(Studio, order.Id, Client, order.CurrentSubjectRef, order.AmountDueKopecks, "class", Now, payBy));
 
     [Fact]
@@ -115,6 +115,17 @@ public sealed class PaymentAwaitingActionItemTests : IDisposable
         await OpenAsync(free);
         var membership = Order.Create(Studio, ConnectionOwner.Studio(Studio), Client, $"membership-{Guid.NewGuid()}", 50000, "pass", Now);
         await OpenAsync(membership);
+
+        Assert.Empty(await AllAsync());
+    }
+
+    // #11704 (INV-PAY-040) — a renter's class: the order owes a practitioner, so the space has nobody to chase.
+    [Fact]
+    public async Task AnOrderOwedToAPractitioner_PutsNothingOnTheSpace()
+    {
+        var order = await SeedOrderAsync(payee: ConnectionOwner.Practitioner(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()));
+
+        await OpenAsync(order);
 
         Assert.Empty(await AllAsync());
     }

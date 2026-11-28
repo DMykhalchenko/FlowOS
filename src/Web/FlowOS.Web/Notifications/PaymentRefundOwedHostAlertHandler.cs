@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging;
 namespace FlowOS.Web.Notifications;
 
 /// <summary>
-/// #5886 — the studio side of "money is owed back". <c>PaymentRefundOwed</c> (raised by every writer of
+/// #5886 — the payee side of "money is owed back" (#11704: the studio's host, or a practitioner payee themselves). <c>PaymentRefundOwed</c> (raised by every writer of
 /// <see cref="Payment.MarkRefundOwed"/> — <see cref="FlowOS.Web.Payments.PaymentRefundOwedOnBookingCancellationHandler"/>,
 /// <see cref="FlowOS.Web.Payments.PaymentRefundOwedOnOrderVoidedHandler"/>,
 /// <see cref="FlowOS.Web.Payments.PaymentRefundOwedOnSettlementOfVoidedOrderHandler"/>, and
@@ -47,6 +47,7 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
     private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.Telegram];
 
     private readonly IPaymentRepository _payments;
+    private readonly IOrderRepository _orders;
     private readonly ITenantHostResolver _hostResolver;
     private readonly HostChannelReachability _reachability;
     private readonly RequestNotificationHandler _requestNotification;
@@ -56,6 +57,7 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
 
     protected PaymentRefundOwedHostAlertHandler(
         IPaymentRepository payments,
+        IOrderRepository orders,
         ITenantHostResolver hostResolver,
         HostChannelReachability reachability,
         RequestNotificationHandler requestNotification,
@@ -64,6 +66,7 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
         ILogger logger)
     {
         _payments = payments;
+        _orders = orders;
         _hostResolver = hostResolver;
         _reachability = reachability;
         _requestNotification = requestNotification;
@@ -106,7 +109,10 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
         if (payment.RefundReason == RefundOwedReason.MergeDuplicate)
             return;
 
-        var actorId = await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        // #11704 — the order's payee owes it back: a practitioner payee (a renter's class in the studio's hall) is told themselves, and the studio is not.
+        var order = await _orders.FindAsync(payment.OrderId, tenantId, cancellationToken).ConfigureAwait(false);
+        var teacher = PractitionerMoney.PayeeOf(order);
+        var actorId = teacher ?? await _hostResolver.ResolveHostActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (actorId is null)
         {
             _logger.LogWarning(
@@ -127,9 +133,9 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
 
         var parameters = await BuildParametersAsync(tenantId, payment, cancellationToken).ConfigureAwait(false);
 
-        // D52-X25 — the money the studio owes back is told to its host by push too, when they have a device.
+        // D52-X25 — the money owed back is told to its payee by push too, when they have a device.
         await _push.RequestAsync(
-            tenantId, TemplateKey, EventRelation.Hosts, actorId.Value, payment.Id.Value.ToString(), HostPushRequester.WithoutPersonNames(parameters), message.WasRequeued, cancellationToken)
+            tenantId, TemplateKey, teacher is null ? EventRelation.Hosts : EventRelation.Leads, actorId.Value, payment.Id.Value.ToString(), HostPushRequester.WithoutPersonNames(parameters), message.WasRequeued, cancellationToken)
             .ConfigureAwait(false);
 
         var reached = 0;
@@ -162,15 +168,15 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
             }
         }
 
-        // #10901 — an Error, not a Warning: a studio that owes a customer money and heard through no channel is exactly what
+        // #10901 — an Error, not a Warning: a payee that owes a customer money and heard through no channel is exactly what
         // FlowOSProdAppErrors exists to page on (prod 19.11: Email refused as channel_not_configured, Telegram unreachable, nothing else tried).
-        // The action item is the durable fallback; this line makes the silence loud.
+        // The studio's action item (a practitioner: their «Оплати» row) is the durable fallback; this line makes the silence loud.
         if (reached == 0)
         {
             _logger.LogError(
-                "Refund owed on payment {PaymentId} on tenant {TenantId} reached the studio through NO channel ({Channels} tried); " +
-                "the studio's RefundOwed action item is the only trace of it.",
-                payment.Id.Value, tenantId.Value, channels.Count);
+                "Refund owed on payment {PaymentId} on tenant {TenantId} reached its payee ({Payee}) through NO channel ({Channels} tried); " +
+                "their list of payments and actions is the only trace of it.",
+                payment.Id.Value, tenantId.Value, teacher is null ? "the studio" : "a practitioner", channels.Count);
         }
     }
 

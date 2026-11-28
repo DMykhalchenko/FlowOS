@@ -180,6 +180,29 @@ public sealed class OverSettledOrderHostAlertHandlerTests : IDisposable
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.InApp);
     }
 
+    // #11704 — a practitioner payee holds the credit: they are told, the studio is not, and the space gets no row of «Потребує дії».
+    [Theory]
+    [InlineData(Route.Card)]
+    [InlineData(Route.Monobank)]
+    [InlineData(Route.Pos)]
+    [InlineData(Route.Cash)]
+    public async Task HandleAsync_APractitionersOverSettledOrder_TellsThem_AndPutsNothingOnTheSpace(Route route)
+    {
+        var tenantId = TenantId.New();
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var order = Order.Create(tenantId, ConnectionOwner.Practitioner(teacher), PaymentClientId.ForCrmClient(Guid.NewGuid()), "booking-1", 50000, "Yoga class", new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero));
+        var first = ASettlement(tenantId, order, SettlementKind.Charge, 50000, cash: true);
+        var second = ASettlement(tenantId, order, IsCashRoute(route) ? SettlementKind.Cash : SettlementKind.Charge, 50000, IsCashRoute(route));
+
+        var built = Build(route, second, order, settlements: [first, second], new PlatformActorId(Guid.NewGuid()));
+
+        await built.Handler.HandleAsync(ASettlementMessage(route, tenantId, second.Id.Value), CancellationToken.None);
+
+        Assert.Equal(2, built.Attempted.Count);
+        Assert.All(built.Attempted, a => Assert.Equal($"actor:{teacher.Value}", a.RecipientRef));
+        Assert.Empty(_items.ActionItems);
+    }
+
     // The correlation key is the ORDER, not the payment that tipped it negative — this is a fact about the
     // order, and it must fire exactly once for that order regardless of which settlement triggers it.
     [Fact]
