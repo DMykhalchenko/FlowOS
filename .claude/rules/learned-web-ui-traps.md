@@ -13,18 +13,20 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 
 ## Entries
 
+### A one-shot «do it after render» flag is spent by a SECOND after-render pass while the first still awaits JS
+- **Symptom:** the time popover opened at 00:00 although the field read 18:00 (#11585): `scrollTop` 0 in 3 of 4 live runs, 1276 in the fourth; the reveal existed and the code read right.
+- **Cause / check:** opening renders twice; the second `OnAfterRenderAsync` reached `reveal` while the first was awaiting `place` (which shows the popover), scrolled a hidden panel and cleared the flag. Gate the step on the readiness flag set by the pass that does the work (`_popoverWired`). One live run proves nothing: repeat 6×, and keep the one passing run as the control. `OptionPicker` has the same shape, unmeasured.
+- 2026-11-28 · Tesseract
+
 ### A mutation of a `.razor.css` leaks into the live stand's bundle once a test run rebuilds Web
-- **Symptom:** after restoring a mutated rule the stand still measured the OLD numbers (#11546).
 - **Cause / check:** `dotnet test tests/Architecture` rebuilds Web, so the served scoped-CSS bundle came from the mutated file. After a CSS mutation test rebuild Web, restart the server, and re-measure; discard numbers taken in between.
 - 2026-11-26 · Brushka
 
 ### A Razor component calling a `Set…Async` / `Create…Async` on ANY store trips `DomainRejectionGuardTests` until it has an unfiltered `catch`
-- **Symptom:** `EveryComponentThatMutates_HasANet` failed twice in a day (#11319: a setting, then a feed row) on components that call a device-side JS store, not the domain; build and Component tests were green.
 - **Cause / check:** the guard reads the `.razor` text and wants `DomainAction.TryAsync`, a domain-code catch, or a plain `catch (Exception)`; a filtered `catch … when` is no net. Wrap a best-effort store call in a plain `catch (Exception)`; run the WHOLE Architecture project.
 - 2026-11-24 · Brushka
 
 ### A container query on `.flow-content` is the viewport minus the rail AND its gap (116 px at 1280) — measure it, and `H.open` takes `W`/`H`, not `vp`
-- **Symptom:** a 1176 px threshold left a 1280 px window one-column (#11275); a probe passing `vp` to `H.open` printed `iw: 1080` for every width.
 - **Cause / check:** the rail and gap take 116 px, and `open()` reads `o.W`/`o.H`. Print `innerWidth` and the `.flow-content` width at each size before choosing the number.
 - 2026-11-23 · Tesseract
 
@@ -34,7 +36,6 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 - 2026-11-22 · owner's report, Brushka
 
 ### A sheet that is a flex item and holds a `nowrap` line is as wide as the line, whatever `min-width: 0` says
-- **Symptom:** `CreditDetail` measured 504 px inside a 390 px `.fmd-master`, text clipped; `min-width: 0` changed nothing.
 - **Cause / check:** the shell is `margin: 0 auto` in a flex column, so its width is the `nowrap` line's min-content. `width: 100%` with `max-width` fixes it; compare `getBoundingClientRect().width` with the container at 390.
 - 2026-11-20 · Brushka
 
@@ -44,12 +45,10 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 - 2026-11-07 … 2026-11-25 · Tesseract, Brushka
 
 ### Stylelint is the only thing that sees CSS formatting — run it, and read its exit code
-- **Symptom:** `font-size: 0.96875rem` merged and `main` went red on Lint for every open PR (#10401 → #10404); build, Architecture and Component suites were green.
 - **Cause / check:** `number-max-precision` refuses more than four decimals (a board's 15.5px as a rem fraction). Use the board's px; run `npx --no-install stylelint <files>` and read the real exit code. Also: `overflow-y` needs `overflow-x`, no `opacity` on `:disabled`.
 - 2026-11-14 · Tesseract
 
 ### A value read from the request in `OnInitialized` is gone when the circuit starts
-- **Symptom:** a page showed an address and a resend countdown, then lost both (#7537); `curl` on the server HTML showed them.
 - **Cause / check:** `InteractiveServer` initialises a page twice (prerender with `HttpContext`, then circuit start without) and the second pass wipes a plain field. Use `[PersistentState]` written only when `Http is not null`; verify in a browser past circuit start, never with `curl`.
 - 2026-11-17 · Tesseract
 
@@ -60,9 +59,6 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 
 ### A CSS-only change looks like it failed: `css/app.css` is not fingerprinted
 - **Check:** `fetch('/css/app.css',{cache:'no-store'})` for your rule; an injected `<style>` is dropped by the CSP, use `element.style.setProperty`. · 2026-09-04 · Tesseract
-
-### `claude-in-chrome` on `localhost:5000` may be another machine's server
-- **Check:** the extension's browser may not be on this host: find a string only your change adds before trusting the page, or use raw CDP (`/verify`). · 2026-10-06 · Tesseract
 
 ### The UI PR gate reads the body file BEFORE the command runs, wants a `Table:` line per route, and an override only as the first token
 - **Symptom:** `flowos issue finish` / `pr open` refused: «body file … not found — write it in an earlier call» though the same Bash call had written it, or «no `Table:` line» for a route the change did not touch.
@@ -93,7 +89,6 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 - 2026-11-25 · Tesseract
 
 ### A new `@media (max-width: 767.98px)` block placed before the footer accordion's reds `main`: a guard reads the FIRST one
-- **Symptom:** #11495 (touch targets) merged and `LandingFooterAccordionGuardTests.OnAPhone_ACollapsedGroupHidesItsPanel…` failed on `main` (c87533a8, «Pattern not found»); the PR's own build and e2e were green.
 - **Cause / check:** the test takes the first `@media (max-width: 767.98px)` block of `LandingLayout.razor.css` as the accordion's. Add phone rules INSIDE that block, never as a second one before it, and run the Component project after a stylesheet edit (fix: #11498).
 - 2026-11-25 · Brushka (found), Tesseract (approved it with ci pending)
 
