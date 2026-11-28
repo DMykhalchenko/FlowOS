@@ -3545,6 +3545,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 - Risks if Delayed: none — this DEC is itself the decision #4183 exists to record. If new information
   changes the risk profile (e.g. a credential is found in a later audit), re-open rather than amend.
 - Next Action: close #4183 with no rewrite performed, citing this entry.
+- See also: DEC-427 — files without publication rights, found after this decision, which it does not cover.
 
 ---
 
@@ -12480,3 +12481,28 @@ broken one (#4788).
   - **Receipts and expiry (D52-X39d, owner 2026-11-27; the reading of the norms is in `docs/domain/gift-memberships-legal-basis.md`).** Activation makes no fiscal receipt: no money moves. There is one receipt, at payment, naming «Передплата за послуги: абонемент <план> (подарунок)». An expired gift is the return of an advance to the payer, through the provider with a return receipt; the recipient is given nothing. The gift offer carries the clause «дійсний до дати X, після неї договір припиняється, гроші повертаються платнику». The seller sees a returned gift with its payment date and its return date. Left to the seller's own tax ruling: whether activation needs a zero-sum receipt.
   - Because the offer names a date, a gift is valid to the last second of that day in the seller's calendar: the day it was issued plus its months. A wish is at most 200 characters (board `BuyPlanGiftErrors`).
   - **The way back (owner 2026-11-27, #11551 layer 5).** The system records the debt when an unactivated gift expires: the money settled on its purchase becomes `RefundOwed` with the reason «Подарунок не активовано», and the space returns it with the ordinary «Повернути» of «Оплати». The gift is `Refunded` only when the money is actually back, judged by its order's ledger (a part returned or a duplicate payment handed back changes nothing); until then it stands expired. A return of money after activation takes no membership back — the space decides. The space gets no separate notice of the expiry: the ordinary refund-owed notice and «Потребує дії» are it.
+
+---
+
+## DEC-427
+- Title: Seed photos without publication rights stay in git history for now; decided before the repository is made public (#11638)
+- Status: **ACCEPTED** — owner answer of 2026-11-28 (chat)
+- Priority: P2
+- Owner: Danylo
+- Related: #11638, #11650, DEC-090, #4183, #1080
+- Context: nine files of `src/Web/FlowOS.Web/Seeding/SeedAssets/` had no publication rights (owner, 2026-11-28):
+  `instructor-1.jpg`, `instructor-2.jpeg`, `instructor-3.png`, `zal-1.jpg`, `zal-2.jpg`, `zal-3.jpg`, `zal-4.jpg`,
+  `zal-5.jpeg`, `zal-6.png`. #11650 replaced them with CC0 files; every commit before it (`26dcfc8da`) still holds the
+  old bytes. DEC-090 accepted the history as it is on a scan for secrets and internal identifiers; these images were not
+  part of it. The repository is private (`gh repo view`, 2026-11-28).
+- Decision:
+  1. **No history rewrite now.**
+  2. **The question is decided before the repository is made public**: rewrite the history of these paths, or accept
+     them. DEC-090's «accept as is» does not answer it. A rewrite stays the owner's separate go-ahead (#4183).
+  3. `syntez-logo.png` is the «Синтез» studio's mark, delivered by the owner (confirmed 2026-11-28); it is recorded as
+     such in `SeedAssets/ATTRIBUTION.md` and is not among the files above.
+- Not covered: copies outside git — application images built before `26dcfc8da`, and the media storage of a stand seeded
+  before it, which keeps the old uploads until its database and media are reset.
+- Risks if Delayed: none while the repository is private; changing its visibility without this decision publishes the
+  images again.
+- Next Action: whoever prepares the visibility change brings this entry to the owner first.
