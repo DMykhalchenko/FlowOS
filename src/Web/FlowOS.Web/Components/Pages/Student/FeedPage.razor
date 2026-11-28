@@ -121,6 +121,11 @@
                 {
                     <SpacePlate Tenant="plateTenant" />
                 }
+                @if (_active?.Role == FeedRole.SessionInterest && !string.IsNullOrWhiteSpace(_headName))
+                {
+                    @* Boards FeedInterest / DeskFeedInterest (#11680): the person's name in small capitals above the title. *@
+                    <p class="me-feed-eyebrow">@_headName</p>
+                }
                 <h1 class="me-feed-title">@ScreenTitle</h1>
             </div>
             @* D52-K4/K5a (boards DeskKeyStyleActual, DockActions*): the actions of «Актуальне» — «Заняття», «Знайти», «Запросити» — are round keys at the right of the title from 1024 px; below it they stand in the dock's «Дії» column. One list (ActualPageActions) feeds both, so the pills this head had are gone. *@
@@ -1845,6 +1850,22 @@
     // Null when the actor has no profile: the cell then falls back to the plain empty message.
     private string? _ownProfileSlug;
     private string? _ownProfileName;
+    private string? _headName;
+
+    // The head's eyebrow on «Запити» (boards FeedInterest / DeskFeedInterest): the practitioner's own name. Best-effort — a head without it is still a head.
+    private async Task EnsureHeadNameAsync()
+    {
+        if (_active?.Role != FeedRole.SessionInterest || _headName is not null || _actorId is not { } actor)
+            return;
+        try
+        {
+            _headName = (await PractitionerClient.GetOwnProfileAsync(actor, CancellationToken.None))?.DisplayName;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The head name of the session-interest cell could not be read");
+        }
+    }
     private bool _inviteLinkCopied;
     private IJSObjectReference? _shareModule;
 
@@ -3323,6 +3344,9 @@
         }
 
         _ = EnsureHallsGateAsync();
+        await EnsureHeadNameAsync();
+        if (generation != _loadGeneration)
+            return;
         _feedState = FeedState.Loading;
         _showSkeleton = false;
         _skeletonDelayCts?.Cancel();
