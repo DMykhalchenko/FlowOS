@@ -15,17 +15,14 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 ## Entries
 
 ### A `sed` that rewrites a clock read touches every line it matches, and TIME-004 reds CI when a file LOSES reads
-- **Symptom:** `ci` red on `WallClockReadGuardTests.TheBaselineIsLoweredWhenAFileLosesReads` («EventDetail.razor: baseline 25, now 21») on a PR that only meant to add one key (#11593, 2026-11-27).
 - **Cause / check:** to avoid a new `DateTimeOffset.UtcNow` I ran `sed 's/_model.StartUtc > DateTimeOffset.UtcNow;$/… CancelClockUtc;/'`; the `$`-anchored pattern also matched four older lines. Before committing a mechanical replace in a counted file, `git diff origin/main -- <file> | grep -E "^[-+].*(UtcNow|CancelClockUtc)"` must show only your own line; run `dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter WallClockRead`.
 - 2026-11-27 · Tesseract
 
 ### A new `OperatorAuditActions` constant or a new migration file reds CI on guards the build and the unit projects never run
-- **Symptom:** #11531 (a `platform.subscriptions.grace_grant` action, a migration) was green locally and red on CI: `AuditLogPageTests.EveryActionAndSubjectKind_HasAPhrase_InBothLanguages` («no phrase for Audit.Action…»), and locally `LicenseHeaderBoundaryGuardTests` on the generated migration files; the PR was merged with the first still red and `main` went red.
 - **Cause / check:** every action needs `Audit.Action.<key>` in `AdminResource.resx` AND `AdminResource.uk.resx` (Component project); `dotnet ef migrations add` writes no SPDX line (`pwsh ./scripts/tooling/license-headers.ps1`, Architecture project). After adding an action or a migration run the Component project's `AuditLogPageTests` and the whole Architecture project before pushing.
 - 2026-11-26 · Brushka
 
 ### An in-memory database named inside the options lambda is a new, empty database for every scope
-- **Symptom:** a user created through one `UserManager` scope was not found by the next (`FindByIdAsync` null, an NRE in the test helper), and before that 10 of 14 tests were green for the wrong reason (account counts of 0).
 - **Cause / check:** `AddDbContext<…>(o => o.UseInMemoryDatabase("x-" + Guid.NewGuid()))` runs the lambda for every `DbContext`, so each scope gets its own store. Compute the name once outside it, and have one test create in one scope and read in another.
 - 2026-11-25 · Tesseract
 
@@ -34,16 +31,11 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 - **Check:** the slug comes from the display name (`$"Focus {Guid.NewGuid():N}"`); a new public-DTO member goes, with its reason, into `Allowed` of `StudentFacingReadModelsCarryNoOtherPersonGuardTests` and the member array of `SocialCardRendererTests`.
 - 2026-11-25 · Brushka
 
-### gitleaks' own `--baseline-path` cannot be committed to a public repository
-- **Symptom / check:** a baseline with `Author`, `Email`, `Message`, `Date` blanked matched nothing: gitleaks 8.18.4 compares every field, so a usable one carries the author's e-mail. Keep fingerprints (`commit:file:rule:line`) and compare in `./dev.ps1 history-secrets`; dropping a line from `.gitleaks-history-baseline.txt` must make the stage name exactly that finding (#11157).
-- 2026-11-23 · Brushka
-
 ### A new `public bool` transition in `Payment.cs` breaks `MembershipGrantCoversEverySettlementEvent` without touching an event
 - **Symptom / check:** `EverySettlementEvent_HasARegisteredMembershipGrantHandler` lists `PaymentRefundOwed` after a method went `void` → `bool` (#11263): the guard splits `Payment.cs` on `\n    public void `, so a `public bool` body joins the previous settlement method. Keep a Payment transition `void`; run the WHOLE Architecture project after any edit of `Payment.cs`.
 - 2026-11-23 · Tesseract
 
 ### A new release flag is four places, not one — `main` went red twice for it
-- **Symptom:** after #11184 CI failed `ReleaseFlagOpsListTests.MirrorEqualsDeclaredFlagNames`, then flowos-ops CI `ReleaseFlagPassthroughGuardTests`; the table row and `appsettings.Staging.json` were done.
 - **Cause / check:** the flag is also in `tests/Unit/FlowOS.Tests.Unit.BuildingBlocks.Application/ops-release-flags.txt`, flowos-ops `deploy/flowos/release-flags.txt`, and forwarded as `Release__<Area>__<Name>: ${…:-<default>}` in flowos-ops `deploy/flowos/{staging,prod,demo}/compose.yaml`. Run the `ReleaseFlag` tests of that unit project with the flowos-ops checkout beside it and open the ops PR in the same turn (`flowos pr open --pr-repo <flowos-ops> --branch <head> --issue N --relates`).
 - 2026-11-22 · Tesseract
 
@@ -52,17 +44,14 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 - 2026-08-12 … 2026-11-20 · Brushka, Tesseract
 
 ### Local green is not CI's build — four gaps
-- **Symptom:** CI red at **build** or **format** on a solution that built locally: `CA5394` / `RCS1075` after a plain build said `0 Warning(s)`; `xUnit2029` / `xUnit2012` (`Assert.Empty(x.Where(p))` → `Assert.DoesNotContain`); `CS4014`; `error WHITESPACE`; `WallClockReadGuardTests` TIME-004 after a test file lost its `UtcNow` reads.
 - **Cause / check:** (1) an incremental strict build skips a project compiled without the flag: `dotnet build FlowOS.sln -c Debug --no-incremental -p:FlowOsStrictWarnings=true`; `dotnet test` has no `--no-incremental`: build, then `--no-build`. A NEW test file does recompile its project, so right after writing tests `dotnet build <test project> -c Debug -p:FlowOsStrictWarnings=true` shows the analyzer errors quickly (#11484, 2026-11-25). (2) the failing `error <ID>` is in `flowos pipeline status <run>`. (3) pre-commit runs `dotnet format whitespace` on staged files, CI `--verify-no-changes` with analyzers: one property per line. (4) the clock baseline only shrinks: `FLOWOS_UPDATE_CLOCK_BASELINE=1 dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter WallClockRead`, commit the changed line.
 - 2026-08-13 … 2026-11-25 · Tesseract, Brushka
 
 ### A change breaks test code the Web build never compiles — grep `tests/` for the OLD thing
-- **Symptom:** Web and Architecture green, CI red — a test builds a changed record/DTO positionally; a hand-built `ServiceCollection` fails «Unable to resolve service …» after a handler gained a dependency (#7450); a new exception subclass or default interface method (#10505); a guard reading a stylesheet as TEXT (a rule moved to `@container`, #11304; a second `@media` of the same query placed first, #11498); a `config/**` JSON copied by `<Content Include>` (#2743); a new repository-interface member (the TestKit fake and every NSubstitute setup, #11381).
 - **Cause / check:** the host does not compile `tests/**`; a hand-built DI names dependencies the compiler cannot see; a test reading a file by path has no `using` edge. Before the push grep ALL test projects for the old query, selector, key, `new TypeName`, `AddScoped<TheHandler>`, `Throws.*<BaseType>` (strict wants the three standard exception constructors, RCS1194) and `--include=*.csproj` for a copied file; a stylesheet edit runs the Component project; the strict SOLUTION build is CI's.
 - 2026-07-08 … 2026-11-25 · Tesseract, Brushka
 
 ### A test run's COUNT is the tell — stale assembly, stale compile list, aborted host
-- **Symptom:** `CS0117` for a member that just compiled; «21/21 passed» with new tests not counted; a strict Architecture run printed `Passed: 974` (earlier 302) after `Test Run Aborted`.
 - **Cause / check:** the test project can hold an older Web assembly (compare DLL mtimes, `dotnet clean`); MSBuild lists Compile items when the project starts, so a file saved later is missing; the host can die mid-run. Read `Total:` against the last run's and re-run alone; no `Passed!` / `Failed!` line is no measurement; an edit after the last green run, or a branch switch under a background build, voids that result. A step's `$GITHUB_STEP_SUMMARY` («0 files scanned», #11311) is on the run page, not in `gh run view --log`.
 - 2026-08-13 … 2026-11-25 · Tesseract, Brushka
 
