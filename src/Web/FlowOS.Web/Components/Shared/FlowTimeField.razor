@@ -635,7 +635,9 @@
                 await _inputRef.FocusAsync();
             }
 
-            if (_popoverOpen && _revealCursor && _cursor >= 0)
+            // Only once the panel is placed AND shown: a second render's pass can reach this line while the first is still awaiting «place» (which shows the
+            // popover), and scrolling a row of a panel that is not displayed yet does nothing — the flag would be spent on it and the list would open at 00:00 (#11585).
+            if (_popoverOpen && _popoverWired && _revealCursor && _cursor >= 0)
             {
                 _revealCursor = false;
                 await _popModule.InvokeVoidAsync("reveal", RowId(_cursor));
