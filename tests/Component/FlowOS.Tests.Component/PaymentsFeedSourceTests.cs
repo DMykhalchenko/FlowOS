@@ -361,8 +361,8 @@ public sealed class PaymentsFeedSourceTests
             => throw new NotSupportedException();
 
         public Task RemindAsync(Guid tenantId, string subjectRef, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId requestedBy, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<HostSettleRefundResult> SettleRefundAsync(
+        public Task<HostSettleRefund> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
-            => Task.FromResult(HostSettleRefundResult.Confirmed);
+            => Task.FromResult(new HostSettleRefund(HostSettleRefundResult.Confirmed, 0));
     }
 }

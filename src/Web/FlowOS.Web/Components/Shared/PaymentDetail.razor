@@ -657,12 +657,12 @@
             }
 
             var actor = await ResolveViewerAsync();
-            var result = await PaymentClient.SettleRefundAsync(
+            var refund = await PaymentClient.SettleRefundAsync(
                 TenantId, Payment.Payment.Id, amountKopecks: null, SettleReason, (actor?.Value ?? TenantId).ToString(), CancellationToken.None);
 
             _busy = false;
 
-            switch (result)
+            switch (refund.Result)
             {
                 case HostSettleRefundResult.Confirmed:
                     await OnSettled.InvokeAsync();
@@ -670,7 +670,7 @@
                 case HostSettleRefundResult.ConfirmedInCash:
                 case HostSettleRefundResult.ConfirmedSameWayCashOff:
                 case HostSettleRefundResult.ConfirmedSameWayPartial:
-                    Notices.ShowToast(AdminLocalizer[RefundToastKey(result), AdminMoneyDisplay.Format(Payment.Payment.AmountKopecks)].Value);
+                    Notices.ShowToast(AdminLocalizer[RefundToastKey(refund.Result), AdminMoneyDisplay.Format(refund.ReturnedKopecks)].Value);
                     await OnSettled.InvokeAsync();
                     return;
                 case HostSettleRefundResult.Rejected:
