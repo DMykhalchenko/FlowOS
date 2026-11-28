@@ -258,6 +258,43 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AReturnedOwnPurchase_OfAPlanWithdrawnMeanwhile_IsStillRead_NotRefused()
+    {
+        var purchaseId = Guid.NewGuid();
+        var purchase = Purchase(MembershipPurchaseStatus.Requested, purchaseId);
+        var client = new FakePurchaseClient
+        {
+            Plan = ActivePlan() with { IsActive = false },
+            PurchaseById = purchase,
+            LatestPurchase = purchase,
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient(), returnedPurchaseId: purchaseId);
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".mp-refusal")));
+        Assert.DoesNotContain("no longer on sale", cut.Markup);
+        Assert.Equal(0, client.ClientsResolved);
+    }
+
+    [Fact]
+    public void AReturnedPurchase_OfSomeoneWithNoClient_OnAWithdrawnPlan_StillReadsWithdrawn_AndMintsNoClient()
+    {
+        var purchaseId = Guid.NewGuid();
+        var client = new FakePurchaseClient
+        {
+            Plan = ActivePlan() with { IsActive = false },
+            PurchaseById = Purchase(MembershipPurchaseStatus.Requested, purchaseId),
+            HasExistingClient = false,
+        };
+
+        var (cut, _) = RenderPage(client, SignedInClient(), returnedPurchaseId: purchaseId);
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains("no longer on sale", cut.Find(".mp-refusal").TextContent));
+        Assert.Equal(0, client.ClientsResolved);
+    }
+
+    [Fact]
     public void AClosedGate_StatesTheOpeningDate_AndOffersNoKeyInAnyBranch()
     {
         var client = new FakePurchaseClient
@@ -851,9 +888,19 @@ public sealed partial class MembershipPurchasePageTests : FlowOSTestContext
                 Tenant, "My Studio", PlanBelongsToAnotherTenant ? null : Plan, IsBookingOpen, BookingOpensAtUtc, AcceptsOnSite);
         }
 
+        public bool HasExistingClient { get; set; } = true;
+        public int ClientsResolved { get; private set; }
+
+        public Task<Guid?> FindClientIdAsync(
+            TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<Guid?>(HasExistingClient ? ClientId : null);
+
         public Task<Guid> ResolveClientIdAsync(
             TenantId tenantId, PlatformActorId actorId, string email, CancellationToken cancellationToken)
-            => Task.FromResult(ClientId);
+        {
+            ClientsResolved++;
+            return Task.FromResult(ClientId);
+        }
 
         public Task<MembershipDto?> GetUsableMembershipAsync(
             TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
