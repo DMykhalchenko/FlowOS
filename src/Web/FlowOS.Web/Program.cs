@@ -492,6 +492,7 @@ builder.Services.AddScoped<FlowOS.Web.Platform.INearbyStudioDirectoryClient, Flo
 builder.Services.AddScoped<IStudentBookingClient, StudentBookingClient>();
 builder.Services.AddScoped<FlowOS.Web.Payments.IStudentPaymentHistoryClient, FlowOS.Web.Payments.StudentPaymentHistoryClient>();
 builder.Services.AddScoped<IStudentWaitlistClient, StudentWaitlistClient>();
+builder.Services.AddScoped<FlowOS.Web.Memberships.IStudentMembershipsClient, FlowOS.Web.Memberships.StudentMembershipsClient>();
 builder.Services.AddScoped<WaitlistSeatOfferer>();
 builder.Services.AddScoped<IBookingAdminClient, BookingAdminClient>();
 // #5622 — the event card's "did you pay for this" mark; a lighter read than EventDetailClient's
@@ -1070,6 +1071,7 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.Booking
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.BookingInvitationExpiredNotificationHandler>();
 // D52-X39e (#11551) — the buyer of a gift is told in the app that it was activated.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.MembershipGiftActivatedNotificationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.MembershipGiftIssuedNotificationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.SlotLeaderReplacedNotificationHandler>();
 builder.Services.AddScoped<FlowOS.Web.Notifications.ClassMoveBookedNotifier>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ClassMovedPendingNotificationHandler>();
