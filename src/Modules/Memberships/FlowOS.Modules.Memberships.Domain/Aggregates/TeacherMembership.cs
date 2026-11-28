@@ -40,6 +40,17 @@ public sealed class TeacherMembership : IPlatformOwned, IHasDomainEvents
 
     public void ClearDomainEvents() => _events.Clear();
 
+    // #11580 — the account merge: a package sold BY the retired teacher, or held BY the retired student, follows the person to the surviving account (DEC-137 §4). A package between the two merged
+    // accounts is a person's own, and stays on the survivor either way. A row of other actors is left as it is.
+    public void MoveActorOnMerge(PlatformActorId retired, PlatformActorId survivor)
+    {
+        if (ActorId == retired)
+            ActorId = survivor;
+
+        if (StudentId == retired)
+            StudentId = survivor;
+    }
+
     // Required by EF Core for materialization.
     private TeacherMembership() { }
 

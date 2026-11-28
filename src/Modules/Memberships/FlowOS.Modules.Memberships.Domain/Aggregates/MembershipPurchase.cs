@@ -88,6 +88,13 @@ public sealed class MembershipPurchase : ITenantOwned, IHasDomainEvents
 
     public void ClearDomainEvents() => _events.Clear();
 
+    // #11580 — the account merge: the buyer of a gift purchase moves to the surviving account (DEC-137 §4).
+    public void MoveGiftBuyerOnMerge(PlatformActorId retired, PlatformActorId survivor)
+    {
+        if (GiftBuyer == retired)
+            GiftBuyer = survivor;
+    }
+
     // Required by EF Core for materialization.
     private MembershipPurchase() { }
 
