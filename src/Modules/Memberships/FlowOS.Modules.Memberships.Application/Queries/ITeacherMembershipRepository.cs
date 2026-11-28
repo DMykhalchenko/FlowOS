@@ -22,6 +22,11 @@ public interface ITeacherMembershipRepository
     // A student's own packages, from every teacher — self-service, the caller passes their own id.
     Task<IReadOnlyList<TeacherMembership>> GetHeldByAsync(PlatformActorId studentId, CancellationToken cancellationToken);
 
+    // #11580 — every package the person is a party to, as the teacher who sold it or the student who holds it: the account merge's read (the retired actor's rows follow the survivor).
+    Task<IReadOnlyList<TeacherMembershipPlan>> GetPlansToMoveAsync(PlatformActorId teacher, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TeacherMembership>> GetInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken);
+
     Task AddPlanAsync(TeacherMembershipPlan plan, CancellationToken cancellationToken);
 
     Task AddAsync(TeacherMembership membership, CancellationToken cancellationToken);

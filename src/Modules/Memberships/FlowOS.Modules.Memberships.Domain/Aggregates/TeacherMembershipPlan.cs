@@ -40,6 +40,13 @@ public sealed class TeacherMembershipPlan : IPlatformOwned, IHasDomainEvents
 
     public void ClearDomainEvents() => _events.Clear();
 
+    // #11580 — the account merge: the teacher's plans follow the person to the surviving account (DEC-137 §4). A row of another actor is left as it is.
+    public void MoveActorOnMerge(PlatformActorId retired, PlatformActorId survivor)
+    {
+        if (ActorId == retired)
+            ActorId = survivor;
+    }
+
     // Required by EF Core for materialization.
     private TeacherMembershipPlan() { }
 

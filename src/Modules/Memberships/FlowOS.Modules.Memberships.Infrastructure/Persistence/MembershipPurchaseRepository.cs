@@ -54,6 +54,13 @@ public sealed class MembershipPurchaseRepository : IMembershipPurchaseRepository
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<MembershipPurchase>> GetByGiftBuyerAsync(PlatformActorId buyer, CancellationToken cancellationToken)
+        => await _db.MembershipPurchases
+            .Where(p => p.GiftBuyer == buyer)
+            .OrderBy(p => p.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task AddAsync(MembershipPurchase purchase, CancellationToken cancellationToken)
     {
         _db.MembershipPurchases.Add(purchase);

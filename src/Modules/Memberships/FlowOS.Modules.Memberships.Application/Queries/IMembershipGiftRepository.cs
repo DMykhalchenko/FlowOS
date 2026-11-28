@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
@@ -21,6 +22,9 @@ public interface IMembershipGiftRepository
 
     /// <summary>The gifts these purchases paid for, in whatever space. The caller has already proved the purchases are the reader's.</summary>
     Task<IReadOnlyList<MembershipGift>> GetByPurchasesAsync(IReadOnlyCollection<Guid> purchaseIds, CancellationToken cancellationToken);
+
+    /// <summary>#11580 — the gifts the person bought or activated, in EVERY space: the account merge's read. Not for a screen.</summary>
+    Task<IReadOnlyList<MembershipGift>> GetInvolvingActorAsync(PlatformActorId actor, CancellationToken cancellationToken);
 
     /// <summary>The gifts of this space still waiting to be activated at <paramref name="now"/> — stored Issued and not past their date —, the one that ends soonest first.</summary>
     Task<IReadOnlyList<MembershipGift>> GetUnactivatedAsync(TenantId tenantId, DateTimeOffset now, CancellationToken cancellationToken);
