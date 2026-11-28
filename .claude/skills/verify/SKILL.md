@@ -60,7 +60,11 @@ when you open a reference is not a rule (the lesson of FlowOS#4705).
    page; `claims.js` reported host-only claims as INCONCLUSIVE, which reads as a missing fixture,
    not as a logged-out session, so nobody chased it. Measured before/after on one claim and one
    server: 0 PASS / 4 INCONCLUSIVE → 4 PASS. The helper now verifies the door is GONE and throws
-   otherwise. **Never let a sign-in path report failure as a value a caller can mistake for
+   otherwise. **What the door looks like now** (DEC-156, flowos-ops#3185): the phone number first, and the way to
+   the email form depends on the width — from 768px a row «Продовжити з email» on the door
+   (`.auth-ways [data-way="email"]`), below it the «Інші способи» key (`[data-testid="welcome-more"]`) and then the
+   email row of the ways sheet; either opens `.auth-sheet #af-email`. The helper clicks whichever is VISIBLE and throws,
+   naming the selectors, when neither is. **Never let a sign-in path report failure as a value a caller can mistake for
    success** — and note `check-drift.js` cannot catch this class: the selector still exists in the
    tree, it just moved behind two clicks.
 

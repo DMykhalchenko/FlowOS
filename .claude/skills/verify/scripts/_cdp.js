@@ -267,6 +267,9 @@ const SIGNIN_PHONE_FIELD = 'input[name="PhoneNumber"]';
 // The row is named by a stable hook (`data-way="email"`) rather than by position or by label — #5325 already
 // paid for a positional `.auth-prov` that silently became «sign in with a passkey» when a row was added above it.
 const SIGNIN_EMAIL_ROW = '.auth-ways [data-way="email"]';
+// Below 768px the choice screen hides the rows: the way to email is this key, then the email row of the ways sheet.
+const SIGNIN_MORE_KEY = '[data-testid="welcome-more"]';
+const SIGNIN_WAYS_EMAIL_ROW = '.ws-row[href*="method=email"]';
 const SIGNIN_EMAIL_FIELD = '.auth-sheet #af-email input[name="Email"]';
 const SIGNIN_PASSWORD_FIELD = '.auth-sheet #af-email input[name="Password"]';
 
@@ -278,10 +281,23 @@ async function fillAndSubmitLogin(send, email, pass) {
     return 'already-signed-in';
   }
 
-  if (await evaluate(send, `!!document.querySelector(${JSON.stringify(SIGNIN_EMAIL_ROW)})`) !== true)
-    throw new Error(`fillAndSubmitLogin: the door has no email row (${SIGNIN_EMAIL_ROW})`);
-
-  await clickSelector(send, SIGNIN_EMAIL_ROW);
+  // The door shows its ways in two shapes (flowos-ops#3185). From 768px the row is on the door
+  // (`.auth-ways [data-way="email"]`); below it the choice screen hides that list, and the email way is the
+  // «Інші способи» key and then the email row of the ways sheet. Both are real clicks on what is VISIBLE —
+  // `clickSelector` skips a hidden match and says so by returning false, which is what used to let a phone
+  // run fall through to «email/password not found inside the auth sheet» with no word about the door.
+  const visible = (sel) => evaluate(send, `[...document.querySelectorAll(${JSON.stringify(sel)})].some(e => e.offsetParent !== null)`);
+  if (await visible(SIGNIN_EMAIL_ROW)) {
+    await clickSelector(send, SIGNIN_EMAIL_ROW);
+  } else if (await visible(SIGNIN_MORE_KEY)) {
+    await clickSelector(send, SIGNIN_MORE_KEY);
+    await sleep(500);
+    if (!(await visible(SIGNIN_WAYS_EMAIL_ROW)))
+      throw new Error(`fillAndSubmitLogin: the ways sheet opened but has no visible email row (${SIGNIN_WAYS_EMAIL_ROW})`);
+    await clickSelector(send, SIGNIN_WAYS_EMAIL_ROW);
+  } else {
+    throw new Error(`fillAndSubmitLogin: the door shows no way to the email form — neither the row (${SIGNIN_EMAIL_ROW}) nor the «Інші способи» key (${SIGNIN_MORE_KEY}) is visible`);
+  }
   await sleep(500);
 
   const filled = await evaluate(send, `(() => {

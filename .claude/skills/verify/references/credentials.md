@@ -38,6 +38,8 @@ Moved out of SKILL.md (#10046) — unchanged. EVERY account here is LOCAL; none 
 > - **The feedback page's blocks depend on its query** (`screen`, `space`, `spaceName`; Telegram only with a binding), so a direct `/me/feedback` is not the board's state; the sent screen can be rendered with `?done=1&n=…` without submitting.
 > - **The cleanup tool does not remove what a verification pass creates through the product** — a guest booking makes an account and a booking outside `vstand`; remove those by hand, on the owner's word.
 >
+> **The sign-in door, as the helper drives it (flowos-ops#3185).** `/account/sign-in` shows the phone number first. Email and password are not on the door: from 768px a row «Продовжити з email» opens the email sheet, below it «Інші способи» opens a sheet whose email row opens it. `fillAndSubmitLogin` (`scripts/_cdp.js`) takes whichever is visible, at 390 and at 1440, and throws — never returns — when it cannot reach the form or the door is still there after submitting.
+>
 > **What the stand GUARANTEES** is its own demo tenant (`/s/demo-stand`), deliberately not «Синтез»,
 > carrying upcoming **paid**, booking-open classes that are topped up from *today* on every boot rather
 > than seeded once, so the stand cannot age out from under a walk-through:
