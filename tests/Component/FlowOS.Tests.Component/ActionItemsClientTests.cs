@@ -113,12 +113,6 @@ public sealed class ActionItemsClientTests
         return client;
     }
 
-    private sealed class HallNames(IReadOnlyDictionary<Guid, string> names) : IHallNameLookup
-    {
-        public Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(IReadOnlyCollection<Guid> hallIds, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyDictionary<Guid, string>>(hallIds.Where(names.ContainsKey).ToDictionary(id => id, id => names[id]));
-    }
-
     private sealed class Starts(IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset> starts) : IScheduleSlotStartLookup
     {
         public Task<IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset>> GetStartsAsync(IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken cancellationToken) =>
@@ -139,7 +133,7 @@ public sealed class ActionItemsClientTests
         IReadOnlyList<ActionItem> items, IReadOnlyList<TenantId> spaces,
         IReadOnlyDictionary<ScheduleSlotId, string>? titles = null, IReadOnlyDictionary<ActOccurrenceId, Guid>? occurrences = null,
         Bookings? bookings = null, IReadOnlyDictionary<PaymentId, string>? paymentSubjects = null,
-        IReadOnlyDictionary<HallRentalRequestId, Guid>? requestHalls = null, IReadOnlyDictionary<Guid, string>? hallNames = null,
+        IReadOnlyDictionary<HallRentalRequestId, Guid>? requestHalls = null,
         IReadOnlyDictionary<HallRentalRequestId, PlatformActorId>? requestRequesters = null, IReadOnlyDictionary<Guid, string>? practitionerNames = null,
         IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset>? starts = null,
         FlowOS.Modules.Payments.Domain.Aggregates.Order? order = null, IReadOnlyList<FlowOS.Modules.Payments.Domain.Aggregates.Payment>? settlements = null,
@@ -183,7 +177,6 @@ public sealed class ActionItemsClientTests
             .AddScoped<IPaymentOrderSubjectLookup>(_ => new PaymentSubjects(paymentSubjects ?? new Dictionary<PaymentId, string>()))
             .AddScoped<IHallRentalRequestHallLookup>(_ => new RequestHalls(requestHalls ?? new Dictionary<HallRentalRequestId, Guid>(), requestRequesters))
             .AddScoped(_ => PractitionersNamed(practitionerNames ?? new Dictionary<Guid, string>()))
-            .AddScoped<IHallNameLookup>(_ => new HallNames(hallNames ?? new Dictionary<Guid, string>()))
             .AddScoped(_ => students ?? Substitute.For<FlowOS.Web.Student.IStudentClient>())
             .BuildServiceProvider();
 
@@ -495,7 +488,7 @@ public sealed class ActionItemsClientTests
         Assert.Single(call);
     }
 
-    // A rental request is about a HALL: its name is the row's title and there is no class to open, so the row is not a control.
+    // A rental request is about a HALL, not a class: there is no class to open, so the row is not a control, and no hall name is read (the fixture registers no IHallNameLookup, so a read would throw).
     [Fact]
     public async Task ARentalRequestItem_OpensNothing_AndIsNotTitledByTheHall()
     {
@@ -503,13 +496,11 @@ public sealed class ActionItemsClientTests
         var request = Guid.NewGuid();
         var (client, _, _) = Arrange(
             [ForActor(ActionItemType.HallRentalRequest, ActionItemSubjectKind.HallRentalRequest, request)], [],
-            requestHalls: new Dictionary<HallRentalRequestId, Guid> { [new HallRentalRequestId(request)] = hall },
-            hallNames: new Dictionary<Guid, string> { [hall] = "Світлий зал" });
+            requestHalls: new Dictionary<HallRentalRequestId, Guid> { [new HallRentalRequestId(request)] = hall });
 
         var row = Assert.Single(await client.GetOpenAsync(Actor, default));
 
         Assert.EndsWith(" · rental", row.Title);
-        Assert.DoesNotContain("Світлий зал", row.Title);
         Assert.Null(row.SlotId);
     }
 
@@ -526,7 +517,6 @@ public sealed class ActionItemsClientTests
         var (client, _, _) = Arrange(
             [ForActor(ActionItemType.HallRentalRequest, ActionItemSubjectKind.HallRentalRequest, named), ForActor(ActionItemType.HallRentalRequest, ActionItemSubjectKind.HallRentalRequest, unnamed)], [],
             requestHalls: new Dictionary<HallRentalRequestId, Guid> { [new HallRentalRequestId(named)] = hall, [new HallRentalRequestId(unnamed)] = hall },
-            hallNames: new Dictionary<Guid, string> { [hall] = "Камерний зал" },
             requestRequesters: new Dictionary<HallRentalRequestId, PlatformActorId> { [new HallRentalRequestId(named)] = teacher, [new HallRentalRequestId(unnamed)] = stranger },
             practitionerNames: new Dictionary<Guid, string> { [teacher.Value] = "Ірина Коваль" });
 
@@ -535,7 +525,6 @@ public sealed class ActionItemsClientTests
         Assert.Equal("Ірина К. · rental", rows.Single(r => r.Item.SubjectId == named).Title);
         var nameless = rows.Single(r => r.Item.SubjectId == unnamed).Title;
         Assert.EndsWith(" · rental", nameless);
-        Assert.DoesNotContain("Камерний зал", nameless);
         Assert.All(rows, r => Assert.Null(r.PayerName));
     }
 
