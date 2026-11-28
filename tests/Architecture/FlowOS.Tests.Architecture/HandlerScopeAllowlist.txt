@@ -10,7 +10,6 @@ SetVenuelessBookingPaidOnSiteHandler	id-addressed
 CloseWaitlistForCancelledSlotHandler	id-addressed
 ExchangeBookingReturnKeyHandler	id-addressed
 GetBookingsForSlotsQueryHandler	id-addressed
-GetVenuelessClassRosterHandler	id-addressed
 GetWaitlistForSlotsQueryHandler	id-addressed
 IssueBookingReturnKeyHandler	id-addressed
 MarkBookingOnlineJoinedHandler	id-addressed

@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.DependencyInjection;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using BookingSubjectKind = FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind;
 
 namespace FlowOS.Web.Booking;
 
@@ -32,13 +37,16 @@ public sealed class OwnClassRosterClient : IOwnClassRosterClient
         var sp = scope.ServiceProvider;
 
         var slot = await sp.GetRequiredService<IScheduleSlotRepository>().FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
-        if (slot is null || slot.TenantId is not null || slot.Owner.Kind != SlotOwnerKind.Practitioner || slot.Owner.Id != viewer.Value)
+        if (slot is null || !OwnClass.IsOf(slot, viewer, sp.GetRequiredService<IReleaseFlagGate>()))
             return null;
 
         var entries = await sp.GetRequiredService<GetVenuelessClassRosterHandler>()
-            .HandleAsync(new GetVenuelessClassRosterQuery(new BookingSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+            .HandleAsync(new GetVenuelessClassRosterQuery(new BookingSlotId(slotId), slot.TenantId), cancellationToken).ConfigureAwait(false);
 
-        var actors = entries.Select(e => e.ParticipantActorId).Distinct().ToList();
+        // #11698 — a class in a rented hall has what its bookings' place keeps: payment orders, the students' notes and a queue. A class with no studio has none of them.
+        var hall = slot.TenantId is { } place ? await HallFactsAsync(sp, place, slotId, entries, cancellationToken).ConfigureAwait(false) : HallFacts.None;
+
+        var actors = entries.Select(e => e.ParticipantActorId).Concat(hall.Waiting.Select(w => w.Actor)).Distinct().ToList();
         var students = sp.GetRequiredService<FlowOS.Web.Student.IStudentClient>();
         var names = new Dictionary<Guid, string>();
         foreach (var actor in actors)
@@ -51,19 +59,60 @@ public sealed class OwnClassRosterClient : IOwnClassRosterClient
         // paid is the class's own price. A class with no price has nothing to mark (a free class carries no mark, #5622) and no sum cell at all.
         var priced = slot.PriceKopecks is > 0;
         var price = priced ? slot.PriceKopecks!.Value : 0;
+        string NameOf(Guid actor) => names.GetValueOrDefault(actor, string.Empty);
         var rows = entries
             .Select(e =>
             {
-                var marked = priced && e.PaidOnSiteAtUtc is not null;
+                var onSite = priced && e.PaidOnSiteAtUtc is not null;
+                var (mark, kopecks) = hall.Marks.TryGetValue(e.BookingId.Value, out var recorded)
+                    ? recorded
+                    : (onSite ? BookingPaymentMark.Paid : BookingPaymentMark.None, onSite ? price : 0);
                 return new ClassRosterRow(
-                    e.BookingId.Value, e.ParticipantActorId, names.GetValueOrDefault(e.ParticipantActorId, string.Empty), FirstTime: false, e.Status, Note: null,
-                    marked ? BookingPaymentMark.Paid : BookingPaymentMark.None, Source: null, PaidKopecks: marked ? price : 0, FaceRef: faces.GetValueOrDefault(e.ParticipantActorId));
+                    e.BookingId.Value, e.ParticipantActorId, NameOf(e.ParticipantActorId), FirstTime: false, e.Status, hall.Notes.GetValueOrDefault(e.BookingId.Value),
+                    mark, Source: null, PaidKopecks: mark == BookingPaymentMark.Paid ? kopecks : 0, FaceRef: faces.GetValueOrDefault(e.ParticipantActorId));
             })
             .ToList();
+        var queue = hall.Waiting
+            .Select(w => new ClassRosterQueueRow(w.Position, w.Actor, NameOf(w.Actor), faces.GetValueOrDefault(w.Actor)))
+            .ToList();
 
-        var paid = rows.Count(r => r.Payment == BookingPaymentMark.Paid);
         return new ClassRosterView(
-            ClassRosterRole.LeaderAndSpace, slot.Capacity ?? 0, rows.Count, Queued: 0, Paid: paid, OnMembership: 0, Awaiting: 0,
-            PaidKopecks: priced ? rows.Sum(r => r.PaidKopecks) : null, rows, Queue: []);
+            ClassRosterRole.LeaderAndSpace, slot.Capacity ?? 0, rows.Count, queue.Count,
+            Paid: rows.Count(r => r.Payment == BookingPaymentMark.Paid), OnMembership: 0, Awaiting: rows.Count(r => r.Payment == BookingPaymentMark.AwaitingPayment),
+            PaidKopecks: priced ? rows.Sum(r => r.PaidKopecks) : null, rows, queue);
+    }
+
+    // Waiting is in queue order, each with their OWN position — the one they are shown themselves, so a place held by somebody not listed here leaves a gap.
+    private sealed record HallFacts(
+        IReadOnlyDictionary<Guid, (BookingPaymentMark Mark, long Kopecks)> Marks, IReadOnlyDictionary<Guid, string> Notes, IReadOnlyList<(int Position, Guid Actor)> Waiting)
+    {
+        public static HallFacts None { get; } = new(new Dictionary<Guid, (BookingPaymentMark, long)>(), new Dictionary<Guid, string>(), []);
+    }
+
+    private static async Task<HallFacts> HallFactsAsync(
+        IServiceProvider sp, TenantId place, Guid slotId, IReadOnlyList<VenuelessRosterEntryDto> entries, CancellationToken cancellationToken)
+    {
+        var payments = sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>();
+        var marks = new Dictionary<Guid, (BookingPaymentMark Mark, long Kopecks)>();
+        foreach (var entry in entries)
+        {
+            var status = await payments
+                .HandleAsync(new GetPaymentStatusByOrderIdQuery(place, BookingPaymentOrderId.For(entry.BookingId.Value)), cancellationToken)
+                .ConfigureAwait(false);
+            marks[entry.BookingId.Value] = (BookingPaymentMarkClient.Resolve(status), status.AmountKopecks);
+        }
+
+        var notes = (await sp.GetRequiredService<GetSlotStudentNotesHandler>()
+                .HandleAsync(new GetSlotStudentNotesQuery(place, new BookingSlotId(slotId)), cancellationToken).ConfigureAwait(false))
+            .ToDictionary(n => n.BookingId.Value, n => n.Note);
+
+        var waiting = (await sp.GetRequiredService<GetSlotWaitlistQueryHandler>()
+                .HandleAsync(new GetSlotWaitlistQuery(place, new BookingSlotId(slotId)), cancellationToken).ConfigureAwait(false))
+            .Where(w => w.SubjectKind == BookingSubjectKind.PlatformActor)
+            .OrderBy(w => w.Position)
+            .Select(w => (w.Position, w.ClientId))
+            .ToList();
+
+        return new HallFacts(marks, notes, waiting);
     }
 }
