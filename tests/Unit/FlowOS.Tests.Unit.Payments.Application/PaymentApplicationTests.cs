@@ -505,7 +505,7 @@ public sealed class PaymentApplicationTests
         var handler = new InitiatePosChargeHandler(new FakePaymentRepository(), Fakes.Orders(), new FakeProviderConnectionRepository());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-1", 85000, "Mat", PosToken), CancellationToken.None));
+            handler.HandleAsync(new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-1", 85000, "Mat", PosToken), CancellationToken.None));
         Assert.Equal("payment.pos_provider_not_connected", ex.Message);
     }
 
@@ -516,7 +516,7 @@ public sealed class PaymentApplicationTests
         var handler = new InitiatePosChargeHandler(payments, Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()));
 
         var id = await handler.HandleAsync(
-            new InitiatePosChargeCommand(Tenant, Client, "order-ok", 85000, "Mat", PosToken), CancellationToken.None);
+            new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-ok", 85000, "Mat", PosToken), CancellationToken.None);
 
         var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
         Assert.NotNull(payment);
@@ -529,10 +529,10 @@ public sealed class PaymentApplicationTests
     {
         var payments = new FakePaymentRepository();
         var handler = new InitiatePosChargeHandler(payments, Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()));
-        await handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-dup", 85000, "Mat", PosToken), CancellationToken.None);
+        await handler.HandleAsync(new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-dup", 85000, "Mat", PosToken), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-dup", 85000, "Mat", PosToken), CancellationToken.None));
+            handler.HandleAsync(new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-dup", 85000, "Mat", PosToken), CancellationToken.None));
         Assert.Equal("payment.order_already_recorded", ex.Message);
     }
 
@@ -542,9 +542,9 @@ public sealed class PaymentApplicationTests
         var payments = new FakePaymentRepository();
         var connections = new FakeProviderConnectionRepository(ConnectedTerminal());
         var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), connections)
-            .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-c", 85000, "Mat", PosToken), CancellationToken.None);
+            .HandleAsync(new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-c", 85000, "Mat", PosToken), CancellationToken.None);
 
-        await new MarkPosChargeCompletedHandler(payments, connections)
+        await new MarkPosChargeCompletedHandler(payments, new FakeOrderRepository(), connections)
             .HandleAsync(new MarkPosChargeCompletedCommand(Tenant, id, "bank-ref-77"), CancellationToken.None);
 
         var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
@@ -561,12 +561,12 @@ public sealed class PaymentApplicationTests
         var payments = new FakePaymentRepository();
         var connections = new FakeProviderConnectionRepository(ConnectedTerminal());
         var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), connections)
-            .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-retry", 85000, "Mat", PosToken), CancellationToken.None);
+            .HandleAsync(new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-retry", 85000, "Mat", PosToken), CancellationToken.None);
 
         payments.NextSaveLosesTheConcurrencyRace = true;
         var findsBefore = payments.FindCallCount;
 
-        await new MarkPosChargeCompletedHandler(payments, connections)
+        await new MarkPosChargeCompletedHandler(payments, new FakeOrderRepository(), connections)
             .HandleAsync(new MarkPosChargeCompletedCommand(Tenant, id, "bank-ref-retry"), CancellationToken.None);
 
         // #5064 — a mutation test proved a version of this assertion alone is vacuous: the fake's FindAsync
@@ -590,12 +590,12 @@ public sealed class PaymentApplicationTests
         var payments = new FakePaymentRepository();
         var connections = new FakeProviderConnectionRepository(ConnectedTerminal());
         var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), connections)
-            .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-v", 85000, "Mat", PosToken), CancellationToken.None);
+            .HandleAsync(new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-v", 85000, "Mat", PosToken), CancellationToken.None);
 
         var before = await connections.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.PrivatBankTerminal, CancellationToken.None);
         Assert.Null(before!.LastVerifiedAt);
 
-        await new MarkPosChargeCompletedHandler(payments, connections)
+        await new MarkPosChargeCompletedHandler(payments, new FakeOrderRepository(), connections)
             .HandleAsync(new MarkPosChargeCompletedCommand(Tenant, id, "bank-ref-88"), CancellationToken.None);
 
         var after = await connections.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.PrivatBankTerminal, CancellationToken.None);
@@ -612,9 +612,9 @@ public sealed class PaymentApplicationTests
         var payments = new FakePaymentRepository();
         var connections = new FakeProviderConnectionRepository(ConnectedTerminal());
         var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), connections)
-            .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-nv", 85000, "Mat", PosToken), CancellationToken.None);
+            .HandleAsync(new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-nv", 85000, "Mat", PosToken), CancellationToken.None);
 
-        await Assert.ThrowsAsync<ArgumentException>(() => new MarkPosChargeCompletedHandler(payments, connections)
+        await Assert.ThrowsAsync<ArgumentException>(() => new MarkPosChargeCompletedHandler(payments, new FakeOrderRepository(), connections)
             .HandleAsync(new MarkPosChargeCompletedCommand(Tenant, id, "   "), CancellationToken.None));
 
         var connection = await connections.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.PrivatBankTerminal, CancellationToken.None);
@@ -628,9 +628,9 @@ public sealed class PaymentApplicationTests
     {
         var payments = new FakePaymentRepository();
         var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()))
-            .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-nc", 85000, "Mat", PosToken), CancellationToken.None);
+            .HandleAsync(new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-nc", 85000, "Mat", PosToken), CancellationToken.None);
 
-        await new MarkPosChargeCompletedHandler(payments, new FakeProviderConnectionRepository())
+        await new MarkPosChargeCompletedHandler(payments, new FakeOrderRepository(), new FakeProviderConnectionRepository())
             .HandleAsync(new MarkPosChargeCompletedCommand(Tenant, id, "bank-ref-99"), CancellationToken.None);
 
         var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
@@ -642,7 +642,7 @@ public sealed class PaymentApplicationTests
     {
         var payments = new FakePaymentRepository();
         var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()))
-            .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-f", 85000, "Mat", PosToken), CancellationToken.None);
+            .HandleAsync(new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-f", 85000, "Mat", PosToken), CancellationToken.None);
 
         await new MarkPosChargeFailedHandler(payments)
             .HandleAsync(new MarkPosChargeFailedCommand(Tenant, id, "terminal.declined"), CancellationToken.None);
@@ -667,8 +667,8 @@ public sealed class PaymentApplicationTests
 
     private static ConfirmTerminalChargeHandler ConfirmHandler(
         IPaymentRepository payments, IPaymentProviderConnectionRepository connections, IMonobankTerminalApiClient monobank) =>
-        new(payments, new FixedCredentialResolver(T2PCredential), monobank,
-            new MarkPosChargeCompletedHandler(payments, connections), new MarkPosChargeFailedHandler(payments));
+        new(payments, new FakeOrderRepository(), new FixedCredentialResolver(T2PCredential), monobank,
+            new MarkPosChargeCompletedHandler(payments, new FakeOrderRepository(), connections), new MarkPosChargeFailedHandler(payments));
 
     private static StartMonobankTerminalChargeHandler StartHandler(
         IPaymentRepository payments, IPaymentProviderConnectionRepository connections, string? integratorId = "integrator-6407",
@@ -684,10 +684,10 @@ public sealed class PaymentApplicationTests
     private static async Task<PaymentId> OpenT2PAttemptAsync(
         IPaymentRepository payments, IPaymentProviderConnectionRepository connections, string orderId, OrderProvisioner? orders = null) =>
         await new InitiatePosChargeHandler(payments, orders ?? Fakes.Orders(), connections).HandleAsync(new InitiatePosChargeCommand(
-            Tenant, Client, orderId, 85000, "Mat", Token: null, Provider: PaymentProvider.MonobankTerminal), CancellationToken.None);
+            Tenant, ConnectionOwner.Studio(Tenant), Client, orderId, 85000, "Mat", Token: null, Provider: PaymentProvider.MonobankTerminal), CancellationToken.None);
 
     private static StartMonobankTerminalChargeCommand StartCommand(string orderId) =>
-        new(Tenant, Client, orderId, 85000, "Хатха йога", "https://app.test/payments/mono-terminal/callback", "https://app.test/terminal/return");
+        new(Tenant, ConnectionOwner.Studio(Tenant), Client, orderId, 85000, "Хатха йога", "https://app.test/payments/mono-terminal/callback", "https://app.test/terminal/return");
 
     // An online provider has no desk handoff; the POS vocabulary must refuse it rather than open a charge
     // nothing would ever confirm.
@@ -697,7 +697,7 @@ public sealed class PaymentApplicationTests
         var handler = new InitiatePosChargeHandler(new FakePaymentRepository(), Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new InitiatePosChargeCommand(Tenant, Client, "order-online", 85000, "Mat", PosToken, Provider: PaymentProvider.Monobank), CancellationToken.None));
+            new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-online", 85000, "Mat", PosToken, Provider: PaymentProvider.Monobank), CancellationToken.None));
         Assert.Equal("payment.provider_not_supported", ex.Message);
     }
 
@@ -708,7 +708,7 @@ public sealed class PaymentApplicationTests
         var handler = new InitiatePosChargeHandler(new FakePaymentRepository(), Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()));
 
         await Assert.ThrowsAsync<ArgumentException>(() => handler.HandleAsync(
-            new InitiatePosChargeCommand(Tenant, Client, "order-notoken", 85000, "Mat", Token: null), CancellationToken.None));
+            new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-notoken", 85000, "Mat", Token: null), CancellationToken.None));
     }
 
     // #6407 — the retry gap: a declined card used to leave the order unpayable at the desk for good, because ANY
@@ -719,10 +719,10 @@ public sealed class PaymentApplicationTests
         var payments = new FakePaymentRepository();
         var connections = new FakeProviderConnectionRepository(ConnectedTerminal());
         var handler = new InitiatePosChargeHandler(payments, Fakes.Orders(), connections);
-        var first = await handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-retry-pos", 85000, "Mat", PosToken), CancellationToken.None);
+        var first = await handler.HandleAsync(new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-retry-pos", 85000, "Mat", PosToken), CancellationToken.None);
         await new MarkPosChargeFailedHandler(payments).HandleAsync(new MarkPosChargeFailedCommand(Tenant, first, "terminal.declined"), CancellationToken.None);
 
-        var second = await handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-retry-pos", 85000, "Mat", new PosOperationToken("jwt-2")), CancellationToken.None);
+        var second = await handler.HandleAsync(new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-retry-pos", 85000, "Mat", new PosOperationToken("jwt-2")), CancellationToken.None);
 
         Assert.NotEqual(first, second);
         var retry = await payments.FindAsync(second, Tenant, CancellationToken.None);
@@ -753,11 +753,11 @@ public sealed class PaymentApplicationTests
         var payments = new FakePaymentRepository();
         var connections = new FakeProviderConnectionRepository(ConnectedTerminal());
         var handler = new InitiatePosChargeHandler(payments, Fakes.Orders(), connections);
-        var first = await handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-paid-pos", 85000, "Mat", PosToken), CancellationToken.None);
-        await new MarkPosChargeCompletedHandler(payments, connections).HandleAsync(new MarkPosChargeCompletedCommand(Tenant, first, "bank-ref"), CancellationToken.None);
+        var first = await handler.HandleAsync(new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-paid-pos", 85000, "Mat", PosToken), CancellationToken.None);
+        await new MarkPosChargeCompletedHandler(payments, new FakeOrderRepository(), connections).HandleAsync(new MarkPosChargeCompletedCommand(Tenant, first, "bank-ref"), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new InitiatePosChargeCommand(Tenant, Client, "order-paid-pos", 85000, "Mat", new PosOperationToken("jwt-3")), CancellationToken.None));
+            new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-paid-pos", 85000, "Mat", new PosOperationToken("jwt-3")), CancellationToken.None));
         Assert.Equal(DomainErrorCodes.Payment.OrderAlreadySettled, ex.Message);
     }
 
@@ -770,7 +770,7 @@ public sealed class PaymentApplicationTests
         var handler = new InitiatePosChargeHandler(payments, Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedMonobankTerminal()));
 
         var id = await handler.HandleAsync(new InitiatePosChargeCommand(
-            Tenant, Client, "order-mono", 85000, "Mat", Token: null, Provider: PaymentProvider.MonobankTerminal), CancellationToken.None);
+            Tenant, ConnectionOwner.Studio(Tenant), Client, "order-mono", 85000, "Mat", Token: null, Provider: PaymentProvider.MonobankTerminal), CancellationToken.None);
 
         var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
         Assert.Equal(PaymentProvider.MonobankTerminal, payment!.Provider);
@@ -784,7 +784,7 @@ public sealed class PaymentApplicationTests
         var handler = new InitiatePosChargeHandler(new FakePaymentRepository(), Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(new InitiatePosChargeCommand(
-            Tenant, Client, "order-mono-nc", 85000, "Mat", Token: null, Provider: PaymentProvider.MonobankTerminal), CancellationToken.None));
+            Tenant, ConnectionOwner.Studio(Tenant), Client, "order-mono-nc", 85000, "Mat", Token: null, Provider: PaymentProvider.MonobankTerminal), CancellationToken.None));
         Assert.Equal("payment.pos_provider_not_connected", ex.Message);
     }
 
@@ -796,9 +796,9 @@ public sealed class PaymentApplicationTests
         var payments = new FakePaymentRepository();
         var connections = new FakeProviderConnectionRepository(ConnectedTerminal(), ConnectedMonobankTerminal());
         var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), connections).HandleAsync(new InitiatePosChargeCommand(
-            Tenant, Client, "order-mono-v", 85000, "Mat", Token: null, Provider: PaymentProvider.MonobankTerminal), CancellationToken.None);
+            Tenant, ConnectionOwner.Studio(Tenant), Client, "order-mono-v", 85000, "Mat", Token: null, Provider: PaymentProvider.MonobankTerminal), CancellationToken.None);
 
-        await new MarkPosChargeCompletedHandler(payments, connections)
+        await new MarkPosChargeCompletedHandler(payments, new FakeOrderRepository(), connections)
             .HandleAsync(new MarkPosChargeCompletedCommand(Tenant, id, "21255300123"), CancellationToken.None);
 
         var monobank = await connections.FindAsync(ConnectionOwner.Studio(Tenant), PaymentProvider.MonobankTerminal, CancellationToken.None);
@@ -1104,7 +1104,7 @@ public sealed class PaymentApplicationTests
         var payments = new FakePaymentRepository();
         var connections = new FakeProviderConnectionRepository(ConnectedTerminal());
         var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), connections)
-            .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-privat-c", 85000, "Mat", PosToken), CancellationToken.None);
+            .HandleAsync(new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "order-privat-c", 85000, "Mat", PosToken), CancellationToken.None);
         var monobank = new ScriptedTerminalStatus(Found("success"));
 
         Assert.Equal(TerminalChargeOutcome.NotApplicable,
@@ -1386,6 +1386,155 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Completed, (await payments.FindAsync(first.PaymentId, Tenant, CancellationToken.None))!.Status);
     }
 
+    // ── #11727 (D52-X49, INV-PAY-040) — the terminal belongs to the payee ──
+
+    [Fact]
+    public async Task APractitionersOrder_IsChargedOnTheirOwnTerminal_AndTheBankIsAskedWithTheirToken()
+    {
+        var stand = RentedStand.Create("order-rented-charge");
+
+        var started = await stand.StartChargeAsync(stand.Teacher);
+        await stand.ConfirmCharge().HandleAsync(new ConfirmTerminalChargeCommand(Tenant, started.PaymentId), CancellationToken.None);
+
+        Assert.Equal("MT999999", System.Web.HttpUtility.ParseQueryString(new Uri(started.DeeplinkUrl).Query)["terminal"]);
+        Assert.Equal("teacherToken", Assert.Single(stand.BankCalls).Token);
+        Assert.Equal(PaymentStatus.Completed, (await stand.Payments.FindAsync(started.PaymentId, Tenant, CancellationToken.None))!.Status);
+        Assert.NotNull(stand.TeachersTerminal.LastVerifiedAt);
+        Assert.Null(stand.StudiosTerminal.LastVerifiedAt);
+    }
+
+    [Fact]
+    public async Task APractitionersOrder_IsNotChargedByTheStudio_OnEitherDoor()
+    {
+        var stand = RentedStand.Create("order-rented-studio");
+        var studio = ConnectionOwner.Studio(Tenant);
+
+        var start = await Assert.ThrowsAsync<InvalidOperationException>(() => stand.StartChargeAsync(studio));
+        var initiate = await Assert.ThrowsAsync<InvalidOperationException>(() => stand.Initiate().HandleAsync(
+            new InitiatePosChargeCommand(Tenant, studio, Client, "order-rented-studio", 85000, "Mat", Token: null, Provider: PaymentProvider.MonobankTerminal), CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.ActorNotPayee, start.Message);
+        Assert.Equal(DomainErrorCodes.Payment.ActorNotPayee, initiate.Message);
+        Assert.Empty(await stand.Payments.GetByOrderAsync(stand.Order.Id, Tenant, CancellationToken.None));
+        Assert.Empty(stand.BankCalls);
+    }
+
+    // Resolving a live attempt asks the bank and can settle it: a stranger's start is refused before that.
+    [Fact]
+    public async Task TheStudiosStart_DoesNotTouchThePractitionersLiveAttempt()
+    {
+        var stand = RentedStand.Create("order-rented-live");
+        var live = await stand.StartChargeAsync(stand.Teacher);
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => stand.StartChargeAsync(ConnectionOwner.Studio(Tenant)));
+
+        Assert.Equal(DomainErrorCodes.Payment.ActorNotPayee, refused.Message);
+        Assert.Empty(stand.BankCalls);
+        Assert.Equal(PaymentStatus.Pending, (await stand.Payments.FindAsync(live.PaymentId, Tenant, CancellationToken.None))!.Status);
+    }
+
+    [Fact]
+    public async Task APractitionerWithoutATerminal_NeverGetsTheStudios()
+    {
+        var stand = RentedStand.Create("order-rented-none", teacherHasTerminal: false);
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => stand.StartChargeAsync(stand.Teacher));
+
+        Assert.Equal(DomainErrorCodes.Payment.PosProviderNotConnected, refused.Message);
+        Assert.Empty(await stand.Payments.GetByOrderAsync(stand.Order.Id, Tenant, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task APractitionersRefund_RunsOnTheirTerminal_FromStartToTheBanksAnswer()
+    {
+        var stand = RentedStand.Create("order-rented-refund");
+        var chargeId = await stand.SettledAndOwedBackAsync();
+
+        var refund = await stand.RefundStart().HandleAsync(
+            new StartMonobankTerminalRefundCommand(Tenant, stand.Teacher, chargeId, AmountKopecks: null, "client asked", "https://app.test/cb"), CancellationToken.None);
+        await stand.RefundConfirm().HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, refund.RefundAttemptId), CancellationToken.None);
+
+        Assert.Equal("MT999999", System.Web.HttpUtility.ParseQueryString(new Uri(refund.DeeplinkUrl).Query)["terminal"]);
+        Assert.All(stand.BankCalls, call => Assert.Equal("teacherToken", call.Token));
+        Assert.Equal(PaymentStatus.Refunded, (await stand.Payments.FindAsync(chargeId, Tenant, CancellationToken.None))!.Status);
+    }
+
+    [Fact]
+    public async Task APractitionersRefund_IsNotStartedByTheStudio()
+    {
+        var stand = RentedStand.Create("order-rented-refund-studio");
+        var chargeId = await stand.SettledAndOwedBackAsync();
+        stand.BankCalls.Clear();
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => stand.RefundStart().HandleAsync(
+            new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), chargeId, AmountKopecks: null, "client asked", "https://app.test/cb"), CancellationToken.None));
+
+        Assert.Equal(DomainErrorCodes.Payment.ActorNotPayee, refused.Message);
+        Assert.Single(await stand.Payments.GetByOrderAsync(stand.Order.Id, Tenant, CancellationToken.None));
+        Assert.Empty(stand.BankCalls);
+    }
+
+    // An order a practitioner is owed on the studio's tenant, with a terminal connected by each of the two.
+    private sealed class RentedStand
+    {
+        private static readonly DateTimeOffset Anchor = new(2026, 11, 28, 9, 0, 0, TimeSpan.Zero);
+
+        public ConnectionOwner Teacher { get; private init; }
+        public required Order Order { get; init; }
+        public required IOrderRepository Orders { get; init; }
+        public required PaymentProviderConnection StudiosTerminal { get; init; }
+        public required PaymentProviderConnection TeachersTerminal { get; init; }
+        public required IPaymentProviderConnectionRepository Connections { get; init; }
+        public IPaymentRepository Payments { get; } = new FakePaymentRepository();
+        public IMonobankTerminalApiClient Bank { get; private init; } = null!;
+        public required List<(string ExternalPaymentId, string Token)> BankCalls { get; init; }
+        private IPaymentProviderCredentialResolver Credentials { get; } = new PerOwnerCredentialResolver();
+
+        public static RentedStand Create(string subjectRef, bool teacherHasTerminal = true)
+        {
+            var teacher = ConnectionOwner.Practitioner(PlatformActorId.New());
+            var order = Order.Create(Tenant, teacher, Client, subjectRef, 85000, "Mat", Anchor);
+            var orders = new FakeOrderRepository();
+            orders.AddAsync(order, CancellationToken.None);
+            var studios = ConnectedMonobankTerminal();
+            var teachers = PaymentProviderConnection.Connect(teacher, PaymentProvider.MonobankTerminal,
+                new ProviderCredential("cipher"), null, Guid.NewGuid(), Anchor);
+            var bank = new ScriptedTerminalStatus(Found("success") with { Rrn = "12345678" });
+            return new RentedStand
+            {
+                Bank = bank,
+                BankCalls = bank.Calls,
+                Teacher = teacher,
+                Order = order,
+                Orders = orders,
+                StudiosTerminal = studios,
+                TeachersTerminal = teachers,
+                Connections = teacherHasTerminal ? new FakeProviderConnectionRepository(studios, teachers) : new FakeProviderConnectionRepository(studios),
+            };
+        }
+
+        public InitiatePosChargeHandler Initiate() => new(Payments, new OrderProvisioner(Orders), Connections);
+
+        public ConfirmTerminalChargeHandler ConfirmCharge() => new(Payments, Orders, Credentials, Bank,
+            new MarkPosChargeCompletedHandler(Payments, Orders, Connections), new MarkPosChargeFailedHandler(Payments));
+
+        public Task<MonobankTerminalChargeStarted> StartChargeAsync(ConnectionOwner acting) =>
+            new StartMonobankTerminalChargeHandler(Initiate(), Connections, Credentials, Deeplinks(), Payments, new OrderProvisioner(Orders), ConfirmCharge())
+                .HandleAsync(new StartMonobankTerminalChargeCommand(Tenant, acting, Client, Order.CurrentSubjectRef, 85000, "Mat", "https://app.test/cb"), CancellationToken.None);
+
+        public StartMonobankTerminalRefundHandler RefundStart() => new(Payments, Orders, Connections, Credentials, Bank, Deeplinks());
+
+        public ConfirmMonobankTerminalRefundHandler RefundConfirm() => new(Payments, Orders, Credentials, Bank);
+
+        public async Task<PaymentId> SettledAndOwedBackAsync()
+        {
+            var started = await StartChargeAsync(Teacher);
+            await ConfirmCharge().HandleAsync(new ConfirmTerminalChargeCommand(Tenant, started.PaymentId), CancellationToken.None);
+            (await Payments.FindAsync(started.PaymentId, Tenant, CancellationToken.None))!.MarkRefundOwed(RefundOwedReason.BookingCancelled, Anchor);
+            return started.PaymentId;
+        }
+    }
+
     // ── T2P refund: Start/Confirm (#6425) ─────────────────────────────────
 
     // A charge opened, settled, and moved to RefundOwed — the state StartMonobankTerminalRefundHandler
@@ -1405,11 +1554,11 @@ public sealed class PaymentApplicationTests
     private static StartMonobankTerminalRefundHandler RefundStartHandler(
         IPaymentRepository payments, IPaymentProviderConnectionRepository connections, IMonobankTerminalApiClient? monobank = null,
         Microsoft.Extensions.Logging.ILogger<StartMonobankTerminalRefundHandler>? logger = null) =>
-        new(payments, connections, new FixedCredentialResolver(T2PCredential), monobank ?? new ScriptedTerminalStatus(Found("success") with { Rrn = "12345678" }), Deeplinks(), logger: logger);
+        new(payments, new FakeOrderRepository(), connections, new FixedCredentialResolver(T2PCredential), monobank ?? new ScriptedTerminalStatus(Found("success") with { Rrn = "12345678" }), Deeplinks(), logger: logger);
 
     private static ConfirmMonobankTerminalRefundHandler RefundConfirmHandler(
         IPaymentRepository payments, IMonobankTerminalApiClient monobank) =>
-        new(payments, new FixedCredentialResolver(T2PCredential), monobank);
+        new(payments, new FakeOrderRepository(), new FixedCredentialResolver(T2PCredential), monobank);
 
     [Fact]
     public async Task StartMonobankTerminalRefund_Success_OpensARefundDeeplinkKeyedOnTheOriginalRrn()
@@ -1419,7 +1568,7 @@ public sealed class PaymentApplicationTests
         var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, "order-refund-ok");
 
         var result = await RefundStartHandler(payments, connections).HandleAsync(
-            new StartMonobankTerminalRefundCommand(Tenant, originalId, AmountKopecks: null, "client asked", "https://app.test/payments/mono-terminal/refund-callback"),
+            new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), originalId, AmountKopecks: null, "client asked", "https://app.test/payments/mono-terminal/refund-callback"),
             CancellationToken.None);
 
         Assert.Contains("paymentType=refund", result.DeeplinkUrl);
@@ -1443,7 +1592,7 @@ public sealed class PaymentApplicationTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RefundStartHandler(
                 payments, connections, new ScriptedTerminalStatus(Found("success") with { Rrn = null }))
-            .HandleAsync(new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "reason", "https://app.test/cb"), CancellationToken.None));
+            .HandleAsync(new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), originalId, null, "reason", "https://app.test/cb"), CancellationToken.None));
 
         Assert.Equal(DomainErrorCodes.Payment.TerminalRefundRrnUnavailable, ex.Message);
         var original = (await payments.FindAsync(originalId, Tenant, CancellationToken.None))!;
@@ -1463,7 +1612,7 @@ public sealed class PaymentApplicationTests
         var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
         var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, orderId);
         var started = await RefundStartHandler(payments, connections).HandleAsync(
-            new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "client asked", "https://app.test/cb"), CancellationToken.None);
+            new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), originalId, null, "client asked", "https://app.test/cb"), CancellationToken.None);
         return (payments, connections, originalId, (await payments.FindAsync(started.RefundAttemptId, Tenant, CancellationToken.None))!);
     }
 
@@ -1484,7 +1633,7 @@ public sealed class PaymentApplicationTests
 
         // The slot is free: a new refund of the same charge starts instead of answering refund_already_pending.
         var second = await RefundStartHandler(payments, connections).HandleAsync(
-            new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "again", "https://app.test/cb"), CancellationToken.None);
+            new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), originalId, null, "again", "https://app.test/cb"), CancellationToken.None);
         Assert.NotEqual(attempt.Id, second.RefundAttemptId);
     }
 
@@ -1512,7 +1661,7 @@ public sealed class PaymentApplicationTests
         attempt.MarkRefundRejected(ConfirmMonobankTerminalRefundHandler.NeverOpenedCode, attempt.CreatedAt.AddMinutes(45));
         var log = new CapturingLogger<ConfirmMonobankTerminalRefundHandler>();
 
-        var outcome = await new ConfirmMonobankTerminalRefundHandler(payments, new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(Found("success", amount: attempt.AmountKopecks)), log)
+        var outcome = await new ConfirmMonobankTerminalRefundHandler(payments, new FakeOrderRepository(), new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(Found("success", amount: attempt.AmountKopecks)), log)
             .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, attempt.Id), CancellationToken.None);
 
         Assert.Equal(TerminalRefundOutcome.PaidAfterClosed, outcome);
@@ -1533,7 +1682,7 @@ public sealed class PaymentApplicationTests
         attempt.MarkRefundRejected(ConfirmMonobankTerminalRefundHandler.NeverOpenedCode, attempt.CreatedAt.AddMinutes(45));
         var log = new CapturingLogger<ConfirmMonobankTerminalRefundHandler>();
 
-        var outcome = await new ConfirmMonobankTerminalRefundHandler(payments, new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(Found("success", amount: attempt.AmountKopecks - 1)), log)
+        var outcome = await new ConfirmMonobankTerminalRefundHandler(payments, new FakeOrderRepository(), new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(Found("success", amount: attempt.AmountKopecks - 1)), log)
             .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, attempt.Id), CancellationToken.None);
 
         Assert.Equal(TerminalRefundOutcome.PaidAfterClosedAmountDiffers, outcome);
@@ -1550,7 +1699,7 @@ public sealed class PaymentApplicationTests
         var (payments, _, _, attempt) = await AnUnopenedT2PRefundAsync("order-refund-paid-late-no-amount");
         attempt.MarkRefundRejected(ConfirmMonobankTerminalRefundHandler.NeverOpenedCode, attempt.CreatedAt.AddMinutes(45));
 
-        var outcome = await new ConfirmMonobankTerminalRefundHandler(payments, new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(Found("success", amount: null)), new CapturingLogger<ConfirmMonobankTerminalRefundHandler>())
+        var outcome = await new ConfirmMonobankTerminalRefundHandler(payments, new FakeOrderRepository(), new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(Found("success", amount: null)), new CapturingLogger<ConfirmMonobankTerminalRefundHandler>())
             .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, attempt.Id), CancellationToken.None);
 
         Assert.Equal(TerminalRefundOutcome.PaidAfterClosedAmountDiffers, outcome);
@@ -1567,7 +1716,7 @@ public sealed class PaymentApplicationTests
         var log = new CapturingLogger<ConfirmMonobankTerminalRefundHandler>();
         var scripted = answer == "notfound" ? MonobankTerminalStatusAnswer.NotFound : Found("rejected", txn: null, internalId: null, responseCode: "05");
 
-        var outcome = await new ConfirmMonobankTerminalRefundHandler(payments, new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(scripted), log)
+        var outcome = await new ConfirmMonobankTerminalRefundHandler(payments, new FakeOrderRepository(), new FixedCredentialResolver(T2PCredential), new ScriptedTerminalStatus(scripted), log)
             .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, attempt.Id), CancellationToken.None);
 
         Assert.Equal(TerminalRefundOutcome.AlreadyResolved, outcome);
@@ -1585,7 +1734,7 @@ public sealed class PaymentApplicationTests
         var log = new CapturingLogger<StartMonobankTerminalRefundHandler>();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RefundStartHandler(payments, connections, logger: log)
-            .HandleAsync(new StartMonobankTerminalRefundCommand(Tenant, originalId, AmountKopecks: 999_999, "reason", "https://app.test/cb"), CancellationToken.None));
+            .HandleAsync(new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), originalId, AmountKopecks: 999_999, "reason", "https://app.test/cb"), CancellationToken.None));
 
         Assert.Equal(DomainErrorCodes.Payment.RefundAmountInvalid, ex.Message);
         var line = Assert.Single(log.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning);
@@ -1603,7 +1752,7 @@ public sealed class PaymentApplicationTests
         var log = new CapturingLogger<StartMonobankTerminalRefundHandler>();
 
         var result = await RefundStartHandler(payments, connections, logger: log).HandleAsync(
-            new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "client asked", "https://app.test/cb"), CancellationToken.None);
+            new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), originalId, null, "client asked", "https://app.test/cb"), CancellationToken.None);
 
         var line = Assert.Single(log.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Information);
         Assert.Contains(result.RefundAttemptId.ToString(), line.Message);
@@ -1621,7 +1770,7 @@ public sealed class PaymentApplicationTests
             new ConfirmTerminalChargeCommand(Tenant, id), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RefundStartHandler(payments, connections)
-            .HandleAsync(new StartMonobankTerminalRefundCommand(Tenant, id, null, "reason", "https://app.test/cb"), CancellationToken.None));
+            .HandleAsync(new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), id, null, "reason", "https://app.test/cb"), CancellationToken.None));
 
         Assert.Equal("payment.refund_requires_refund_owed", ex.Message);
     }
@@ -1633,10 +1782,10 @@ public sealed class PaymentApplicationTests
         var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
         var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, "order-refund-double");
         await RefundStartHandler(payments, connections).HandleAsync(
-            new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "first", "https://app.test/cb"), CancellationToken.None);
+            new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), originalId, null, "first", "https://app.test/cb"), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => RefundStartHandler(payments, connections)
-            .HandleAsync(new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "second", "https://app.test/cb"), CancellationToken.None));
+            .HandleAsync(new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), originalId, null, "second", "https://app.test/cb"), CancellationToken.None));
 
         Assert.Equal("payment.refund_already_pending", ex.Message);
     }
@@ -1648,7 +1797,7 @@ public sealed class PaymentApplicationTests
         var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
         var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, "order-refund-confirm-ok");
         var started = await RefundStartHandler(payments, connections).HandleAsync(
-            new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "reason", "https://app.test/cb"), CancellationToken.None);
+            new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), originalId, null, "reason", "https://app.test/cb"), CancellationToken.None);
 
         var outcome = await RefundConfirmHandler(payments, new ScriptedTerminalStatus(Found("success")))
             .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, started.RefundAttemptId), CancellationToken.None);
@@ -1667,7 +1816,7 @@ public sealed class PaymentApplicationTests
         var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
         var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, "order-refund-partial");
         var started = await RefundStartHandler(payments, connections).HandleAsync(
-            new StartMonobankTerminalRefundCommand(Tenant, originalId, 30000, "partial", "https://app.test/cb"), CancellationToken.None);
+            new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), originalId, 30000, "partial", "https://app.test/cb"), CancellationToken.None);
 
         var outcome = await RefundConfirmHandler(payments, new ScriptedTerminalStatus(Found("success")))
             .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, started.RefundAttemptId), CancellationToken.None);
@@ -1686,7 +1835,7 @@ public sealed class PaymentApplicationTests
         var connections = new FakeProviderConnectionRepository(ConnectedMonobankTerminal());
         var originalId = await OpenSettledAndRefundOwedT2PChargeAsync(payments, connections, "order-refund-declined");
         var started = await RefundStartHandler(payments, connections).HandleAsync(
-            new StartMonobankTerminalRefundCommand(Tenant, originalId, null, "reason", "https://app.test/cb"), CancellationToken.None);
+            new StartMonobankTerminalRefundCommand(Tenant, ConnectionOwner.Studio(Tenant), originalId, null, "reason", "https://app.test/cb"), CancellationToken.None);
 
         var outcome = await RefundConfirmHandler(payments, new ScriptedTerminalStatus(Found("rejected")))
             .HandleAsync(new ConfirmMonobankTerminalRefundCommand(Tenant, started.RefundAttemptId), CancellationToken.None);
@@ -3078,7 +3227,7 @@ public sealed class PaymentApplicationTests
 
         var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new InitiatePosChargeCommand(Tenant, Client, "pos-race", 85000, "Mat", PosToken),
+                new InitiatePosChargeCommand(Tenant, ConnectionOwner.Studio(Tenant), Client, "pos-race", 85000, "Mat", PosToken),
                 CancellationToken.None));
 
         Assert.Equal(DomainErrorCodes.Payment.OrderAlreadyRecorded, refusal.Message);
@@ -5304,6 +5453,16 @@ file sealed class FixedCredentialResolver(string plaintext) : IPaymentProviderCr
 {
     public Task<ResolvedProviderCredential> ResolveAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken cancellationToken)
         => Task.FromResult(new ResolvedProviderCredential(plaintext, IsPlatformFallback: false));
+}
+
+// #11727 — each owner holds a different terminal, so a read under the wrong owner is visible in the token and in the terminal id.
+file sealed class PerOwnerCredentialResolver : IPaymentProviderCredentialResolver
+{
+    public Task<ResolvedProviderCredential> ResolveAsync(ConnectionOwner owner, PaymentProvider provider, CancellationToken cancellationToken)
+    {
+        var (token, terminal) = owner.Kind == ConnectionOwnerKind.Practitioner ? ("teacherToken", "MT999999") : ("studioToken", "MT000001");
+        return Task.FromResult(new ResolvedProviderCredential(MonobankTerminalCredential.Create(token, terminal).Encode(), IsPlatformFallback: false));
+    }
 }
 
 // #6408 — answers every status read with one scripted answer (null = inconclusive) and records who was asked.
