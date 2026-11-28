@@ -42,3 +42,4 @@ Admin/Analytics/AnalyticsPage.razor	exempt	«Огляд» простору (#746
 Practitioner/TeacherOverviewPage.razor	exempt	the teacher's «Огляд» (#7468): the frame is Shared/OverviewFrame (flow-list-page); the only list in its own markup is the steps of the empty state
 
 Student/MyPlansPage.razor	migrated	D52-X44 — «Мої плани»: the way back and the title stay, the rows are the scroller
+Student/MyMembershipsPage.razor	migrated	D52-X44 — «Мої абонементи»: the title stays, the groups and rows are the scroller

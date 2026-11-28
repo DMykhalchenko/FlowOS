@@ -1,0 +1,161 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/me/memberships"
+@layout MainLayout
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Memberships
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Scheduling
+@inject IStudentMembershipsClient Memberships
+@inject StudioTime Studio
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+@* «Мої абонементи» of a student (D52-X44, #11629, owner 27.11; boards MyMemberships, MyMembershipsEmpty, DeskMyMemberships, DeskMyMembershipsEmpty, merged in #11640): every membership the person holds,
+   in every space — the ones that are still theirs under «Діють» (what is left, till when; «закінчується» in red), then the finished. Entered from the chip of «Меню → Навчання». A row opens nothing yet — the
+   detail is the next layer of #11629 — and a membership that has not begun or is paused stands under «Діють»: the boards draw no group for either. No release flag: the page restores what a student saw until 22.10. *@
+
+<PageTitle>@Localizer["MyMemberships.Title"] — FlowOS</PageTitle>
+<section class="mm flow-list-page" aria-labelledby="mm-title">
+    <header class="mm-head flow-list-head">
+        <div class="mm-eyebrow">@Localizer["MyMemberships.Eyebrow"]</div>
+        <h1 id="mm-title" class="mm-title">@Localizer["MyMemberships.Title"]</h1>
+    </header>
+
+    <div class="flow-list-scroll">
+        @if (_loading)
+        {
+            <p class="mm-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+        }
+        else if (_failed)
+        {
+            <p class="mm-muted" role="alert">@Localizer["MyMemberships.LoadFailed"]</p>
+            <button type="button" class="mm-text-key" data-action="retry" @onclick="LoadAsync">@Localizer["MyMemberships.Retry"]</button>
+        }
+        else if (_rows.Count == 0)
+        {
+            <div class="mm-empty" data-testid="my-memberships-empty">
+                <p class="mm-empty-title">@Localizer["MyMemberships.Empty.Title"]</p>
+                <p class="mm-empty-line">@Localizer["MyMemberships.Empty.Line"] <a class="mm-link" href="/practitioners">@Localizer["MyMemberships.Empty.Find"]</a></p>
+            </div>
+        }
+        else
+        {
+            @if (_active.Count > 0)
+            {
+                <div class="mm-group"><span>@Localizer["MyMemberships.Active"]</span><span>@_active.Count</span></div>
+                <div role="list">
+                    @foreach (var row in _active)
+                    {
+                        @MembershipRow(row)
+                    }
+                </div>
+            }
+
+            @if (_finished.Count > 0)
+            {
+                <div class="mm-group"><span>@Localizer["MyMemberships.Finished"]</span><span>@_finished.Count</span></div>
+                <div role="list">
+                    @foreach (var row in _finished)
+                    {
+                        @MembershipRow(row)
+                    }
+                </div>
+            }
+
+            <p class="mm-note">@Localizer["MyMemberships.PaymentsNote.Before"]<a class="mm-link" href="/me/payments">@Localizer["MyMemberships.PaymentsNote.Link"]</a>@Localizer["MyMemberships.PaymentsNote.After"]</p>
+        }
+    </div>
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<StudentMembershipView> _rows = [];
+    private List<StudentMembershipView> _active = [];
+    private List<StudentMembershipView> _finished = [];
+    private bool _loading = true;
+    private bool _failed;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _failed = false;
+        try
+        {
+            if (await GetActorIdAsync() is { } person)
+            {
+                // The client answers in the order the page wants: what is still theirs first, then the finished.
+                _rows = await Memberships.GetMineAsync(person, CancellationToken.None);
+                _active = [.. _rows.Where(r => !r.IsFinished)];
+                _finished = [.. _rows.Where(r => r.IsFinished)];
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _failed = true;
+        }
+
+        _loading = false;
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    // A validity window is a DATE (StudioTime): its day is read from the label, never converted to a wall-clock instant.
+    private static string Day(DateTimeOffset value) => value.UtcDateTime.ToString("d MMMM", CultureInfo.CurrentCulture);
+
+    private string Meta(StudentMembershipView row) =>
+        string.Format(CultureInfo.CurrentCulture, Localizer["MyMemberships.Meta"].Value, row.SpaceName, Day(row.ValidUntil));
+
+    // «5 з 8» for a count, «безліміт» for an unlimited one.
+    private string Main(StudentMembershipView row) =>
+        row.IsUnlimited
+            ? Localizer["MyMemberships.Unlimited"].Value
+            : string.Format(CultureInfo.CurrentCulture, Localizer["MyMemberships.Progress"].Value, row.RemainingVisits, row.TotalVisits);
+
+    private (string Text, bool Alert) Sub(StudentMembershipView row)
+    {
+        if (row.IsFinished)
+            return (Localizer[row.HasLapsed ? "MyMemberships.TermOver" : "MyMemberships.Spent"].Value, false);
+
+        if (row.IsPaused)
+            return (Localizer["MyMemberships.Paused"].Value, false);
+
+        if (row.NotStarted)
+            return (string.Format(CultureInfo.CurrentCulture, Localizer["MyMemberships.StartsOn"].Value, Day(row.ValidFrom)), false);
+
+        if (row.IsExpiring)
+            return (Localizer["MyMemberships.Ending"].Value, true);
+
+        if (row.IsUnlimited)
+        {
+            var days = Math.Max(0, DateOnly.FromDateTime(row.ValidUntil.UtcDateTime).DayNumber - DateOnly.FromDateTime(Studio.Today).DayNumber);
+            return (ProfileMetaFormatter.Plural(Localizer, "MyMemberships.DaysLeft", days), false);
+        }
+
+        return (Localizer["MyMemberships.Left"].Value, false);
+    }
+
+    private RenderFragment MembershipRow(StudentMembershipView row) =>
+        @<div class="mm-row @(row.IsFinished ? "mm-row--finished" : null)" role="listitem" data-membership="@row.MembershipId">
+            <span class="mm-main">
+                <span class="mm-what">@row.PlanName</span>
+                <span class="mm-where">@Meta(row)</span>
+            </span>
+            <span class="mm-right">
+                <span class="mm-count">@Main(row)</span>
+                @{ var sub = Sub(row); }
+                <span class="mm-sub @(sub.Alert ? "mm-sub--alert" : null)">@sub.Text</span>
+            </span>
+        </div>;
+}

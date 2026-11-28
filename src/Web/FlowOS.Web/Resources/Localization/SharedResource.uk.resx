@@ -5762,4 +5762,7 @@ Email: {Email}
   <data name="Notifications.Push.HowWasIt.Detail" xml:space="preserve">
     <value>лише в FlowOS і в підсумку</value>
   </data>
+  <data name="Menu.D.MyMemberships" xml:space="preserve">
+    <value>Мої абонементи</value>
+  </data>
 </root>

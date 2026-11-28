@@ -9600,4 +9600,76 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="MyPlans.Hours" xml:space="preserve">
     <value>{0} h</value>
   </data>
+  <data name="MyMemberships.Title" xml:space="preserve">
+    <value>My memberships</value>
+  </data>
+  <data name="MyMemberships.Eyebrow" xml:space="preserve">
+    <value>Mine</value>
+  </data>
+  <data name="MyMemberships.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="MyMemberships.Finished" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="MyMemberships.Meta" xml:space="preserve">
+    <value>{0} · until {1}</value>
+  </data>
+  <data name="MyMemberships.Progress" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="MyMemberships.Unlimited" xml:space="preserve">
+    <value>unlimited</value>
+  </data>
+  <data name="MyMemberships.Left" xml:space="preserve">
+    <value>left</value>
+  </data>
+  <data name="MyMemberships.Ending" xml:space="preserve">
+    <value>ending</value>
+  </data>
+  <data name="MyMemberships.Spent" xml:space="preserve">
+    <value>used up</value>
+  </data>
+  <data name="MyMemberships.TermOver" xml:space="preserve">
+    <value>term is over</value>
+  </data>
+  <data name="MyMemberships.Paused" xml:space="preserve">
+    <value>paused</value>
+  </data>
+  <data name="MyMemberships.StartsOn" xml:space="preserve">
+    <value>starts {0}</value>
+  </data>
+  <data name="MyMemberships.DaysLeft.One" xml:space="preserve">
+    <value>{0} day left</value>
+  </data>
+  <data name="MyMemberships.DaysLeft.Few" xml:space="preserve">
+    <value>{0} days left</value>
+  </data>
+  <data name="MyMemberships.DaysLeft.Many" xml:space="preserve">
+    <value>{0} days left</value>
+  </data>
+  <data name="MyMemberships.PaymentsNote.Before" xml:space="preserve">
+    <value>The payments for memberships are in </value>
+  </data>
+  <data name="MyMemberships.PaymentsNote.Link" xml:space="preserve">
+    <value>My payments</value>
+  </data>
+  <data name="MyMemberships.PaymentsNote.After" xml:space="preserve">
+    <value>.</value>
+  </data>
+  <data name="MyMemberships.Empty.Title" xml:space="preserve">
+    <value>No memberships yet</value>
+  </data>
+  <data name="MyMemberships.Empty.Line" xml:space="preserve">
+    <value>A membership is bought on the page of a space or a teacher.</value>
+  </data>
+  <data name="MyMemberships.Empty.Find" xml:space="preserve">
+    <value>Find a class</value>
+  </data>
+  <data name="MyMemberships.LoadFailed" xml:space="preserve">
+    <value>The memberships could not be loaded.</value>
+  </data>
+  <data name="MyMemberships.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
 </root>
