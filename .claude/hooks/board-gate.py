@@ -194,6 +194,9 @@ def log_override(what):
 # ---------------------------------------------------------------------------
 
 
+_WORKTREE_PREFIX = re.compile(r"^\.claude/worktrees/[^/]+/")
+
+
 def record(payload, root):
     session = str(payload.get("session_id") or "")
     state = load_state(session)
@@ -203,6 +206,7 @@ def record(payload, root):
             rel = os.path.relpath(rp, root).replace("\\", "/")
         except ValueError:
             continue
+        rel = _WORKTREE_PREFIX.sub("", rel, count=1)
         if rel == INDEX and not state["index"]:
             state["index"], changed = True, True
         elif rel.startswith(CANVAS) and rel.endswith(".html"):

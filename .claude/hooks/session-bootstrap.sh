@@ -95,6 +95,7 @@ watch_recipe="start ONE Monitor task running 'flowos msg watch' (Monitor tool, t
 # shellcheck source=/dev/null
 if ! . "$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)/watch-ownership.sh" 2>/dev/null; then
   nearest_claude_ancestor() { return 1; }
+  watch_takeover_advice() { printf '%s' "Start a readable watch: $2"; }
 fi
 
 my_claude="$(nearest_claude_ancestor "$$" || true)"
@@ -111,7 +112,8 @@ elif [ -n "$watch_pid" ]; then
   watch_age="$(ps -o etimes= -p "$watch_pid" 2>/dev/null | tr -d ' ')"
   watch_who="pid ${watch_pid}"
   [ -n "$watch_age" ] && watch_who="${watch_who}, up ${watch_age}s"
-  emit "  ⚠ msg watch: one is running (${watch_who}) — but it is NOT YOURS. It belongs to another session, so its output goes to a log or terminal you will never read, and it holds the daemon's one-watch-per-session lock against you. You are subscribed to NOTHING until you take it over: pkill -f 'flowos msg watch', then ${watch_recipe}"
+  watch_advice="$(watch_takeover_advice "$watch_pid" "$watch_recipe" 2>/dev/null)"
+  emit "  ⚠ msg watch: one is running (${watch_who}) — but it is NOT YOURS: its output goes to a log or terminal you will never read, and it holds the daemon's one-watch-per-session lock against you. ${watch_advice}"
 elif [ "${FLOWOS_BOOTSTRAP_WATCH:-}" = "1" ]; then
   # Deliberately no longer auto-spawns. Auto-starting a detached watch was actively harmful:
   # nothing reads its output, and it blocks the readable one the agent must start itself.
