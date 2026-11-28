@@ -675,13 +675,13 @@ public sealed class HostPaymentClient : IHostPaymentClient
             new RefundByChosenWayCommand(new TenantId(tenantId), owner, new PaymentId(paymentId), amountKopecks, reason, actorId ?? owner.Id.ToString()),
             cancellationToken).ConfigureAwait(false);
 
-        // A cash refund is recorded as the payment's own attestation (Refunded); a provider refund is a Completed attempt.
+        // A refund by hand is recorded as the payment's own attestation (Refunded), in cash or the way it was taken; a provider refund is a Completed attempt.
         if (result.Way is RefundDestination.Cash)
             return HostSettleRefundResult.ConfirmedInCash;
 
         return result.Refund.Status switch
         {
-            PaymentStatus.Completed => result.FallbackReason switch
+            PaymentStatus.Completed or PaymentStatus.Refunded => result.FallbackReason switch
             {
                 RefundWay.CashNotAccepted => HostSettleRefundResult.ConfirmedSameWayCashOff,
                 RefundWay.CashCoversWholePaymentOnly => HostSettleRefundResult.ConfirmedSameWayPartial,

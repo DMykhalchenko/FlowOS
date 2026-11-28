@@ -138,7 +138,8 @@
     }
 
     // #10937 M5 (boards RefundSheetTerminal, PaymentDetailTerminal) — a Tap-to-Phone charge goes back the same way: no cash/terminal choice, the refund starts through the terminal.
-    private bool IsTerminal => Payment.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal);
+    // A row meant for the terminal but accepted by hand was never charged there (#11619).
+    private bool IsTerminal => Payment.AcceptedAt is null && Payment.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal);
 
     private string Who => string.IsNullOrWhiteSpace(Payment.ClientDisplayName)
         ? Payment.Description

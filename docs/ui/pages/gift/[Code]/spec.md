@@ -38,6 +38,7 @@ One frame; the state picks the head, the card and the keys.
 
 ## Behaviour
 
+- **The brake holds past the first render.** The page is initialised twice and only the first pass has the request: the verdict is kept across the circuit start, and a navigation inside an open circuit is counted against the address the circuit was opened from (#11604).
 - **The code is the whole credential** (DEC-426 item 3): anyone who holds the link may activate, the buyer too; «Кому» is a label, never a check.
 - **Head.** «{giver} дарує вам {what}», or «Вам подарунок — {what}» when the buyer has no name fit to show: a phone number, a masked number or an e-mail address is withheld. «{what}» is the visit count, or the
   plan's name for an unlimited plan. Under it, «У {space} · {what it covers}»; an unlimited plan that covers everything says «усі заняття».
