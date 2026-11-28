@@ -83,6 +83,27 @@ public sealed class StudentMembershipsClientTests
         Assert.Equal([yoga.Value, dance.Value, yoga.Value], rows.Select(r => r.TenantId));
     }
 
+    // A membership stores what is left, not what it was issued with: «5 з 8» is what is left plus what was drawn.
+    [Fact]
+    public async Task TheTotal_IsWhatIsLeftPlusWhatWasDrawn_AndASpentOneIsFinished()
+    {
+        var yoga = TenantId.New();
+        var inYoga = LinkedClient(yoga, "Йога-простір");
+        var partly = Held(yoga, inYoga, "Частково", new DateTimeOffset(2099, 3, 1, 0, 0, 0, TimeSpan.Zero));
+        var spent = Held(yoga, inYoga, "Витрачений", new DateTimeOffset(2099, 4, 1, 0, 0, 0, TimeSpan.Zero));
+        var day = new DateOnly(2026, 11, 28);
+        for (var i = 0; i < 3; i++)
+            Assert.True(partly.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), day, new DateTimeOffset(2026, 11, 28, 9, 0, 0, TimeSpan.Zero)));
+        for (var i = 0; i < 8; i++)
+            Assert.True(spent.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), day, new DateTimeOffset(2026, 11, 28, 9, 0, 0, TimeSpan.Zero)));
+        _held = [spent, partly];
+
+        var rows = await Sut().GetMineAsync(Person, CancellationToken.None);
+
+        Assert.Equal(["Частково", "Витрачений"], rows.Select(r => r.PlanName));
+        Assert.Equal([(5, 8, false), (0, 8, true)], rows.Select(r => (r.RemainingVisits, r.TotalVisits, r.IsFinished)));
+    }
+
     [Fact]
     public async Task OnlyTheIdsOfThePersonsOwnClients_AreEverAskedFor()
     {

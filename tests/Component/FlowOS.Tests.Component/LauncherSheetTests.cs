@@ -1280,6 +1280,23 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Equal("1", rent.QuerySelector(".dp-t-n")!.TextContent.Trim());
     }
 
+    // D52-X44 (#11629, board MenuPlacesLearnMemberships): «Мої абонементи» is the first chip of «Навчання».
+    [Fact]
+    public void TheLearningPlace_HasTheChipMyMemberships_Before_TheAllAboutOne()
+    {
+        MenuBoardOn();
+        GivenFacts(new(null, null, [], 0, false));
+        var cut = Render(Student());
+
+        cut.WaitForAssertion(() =>
+        {
+            var chip = cut.Find("[data-testid='menu-my-memberships']");
+            Assert.Equal("/me/memberships", chip.GetAttribute("href"));
+            var pills = cut.FindAll(".dp-pills .dp-pill").Select(p => p.GetAttribute("data-testid")).ToList();
+            Assert.Equal("menu-my-memberships", pills.First());
+        });
+    }
+
     // Author of the boards, 02.11: a tap on a plan opens THAT plan's card; «Ще N ›» the cell with all of them.
     [Fact]
     public void Tiles_APlanLinksToItsOwnCard_AndMoreLinksToTheWholeCell()
