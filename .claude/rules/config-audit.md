@@ -116,7 +116,8 @@ site in this pass):
 | `WorktreeCreate`/`WorktreeRemove` | Deliberate non-need, contingent | No subagent currently sets `isolation: worktree` (see below). Revisit if that changes. |
 | `ConfigChange` | **Wired** — flowos-ops#3063 (supersedes «non-need»): `config-watch` | The old reasoning («rare and manual») is why nothing noticed an out-of-band `settings.json` write mid-session; warn by default, `FLOWOS_CONFIG_WATCH=block` to refuse (`hooks.md` → *config-watch*). |
 | `FileChanged` | Deliberate non-need | Collision protection between concurrent sessions is the daemon's atomic `TakenBy` claim, not file-level watching. |
-| `PermissionRequest`/`PermissionDenied` | Deliberate non-need | The static allow/deny/ask lists already cover the common cases; no logging need identified. |
+| `PermissionRequest` | Deliberate non-need | The static allow/deny/ask lists already cover the common cases; no logging need identified. |
+| `PermissionDenied` | **Wired** — flowos-ops#3151: `review-denied-log` | A refused `pr review` made the pending-review prompt repeat every turn; the event fires only for an auto-mode classifier denial (`hooks-audit-stack.md`). |
 | `CwdChanged`/`DirectoryAdded` | Deliberate non-need | No multi-root workflow in use. |
 | `PreModelSwitch`/`PostModelSwitch` | Deliberate non-need — re-decided #6259 | The one candidate consumer is `model-tier-suggest`. Its "no model field" premise still holds for its own `UserPromptSubmit` trigger, and its real limit is that the trigger is starved, which knowing the tier would not fix (`hooks.md` → *model-tier-suggest*). |
 | `Elicitation`/`ElicitationResult` | Deliberate non-need | No MCP server in use currently elicits user input mid-tool-call. |
