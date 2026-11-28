@@ -10,12 +10,26 @@ namespace FlowOS.UI.E2E.Tests.Infrastructure;
 /// The failure surfaces instead at the accessor, as a SKIP naming the engine and the reason,
 /// so the tests that can run still run and the ones that cannot are visibly not covered.
 /// </summary>
-public sealed class PlaywrightFixture : IAsyncLifetime
+public class PlaywrightFixture : IAsyncLifetime
 {
+    private readonly string[] _chromiumArgs;
+    private readonly bool _launchWebKit;
     private IBrowser? _chromium;
     private IBrowser? _webKit;
     private string? _chromiumError;
     private string? _webKitError;
+
+    public PlaywrightFixture()
+        : this([])
+    {
+    }
+
+    /// <summary>A derived fixture launches Chromium with its own switches (a recording needs the scale set on the browser, <see cref="Help.ClipBrowserFixture"/>) and may leave out WebKit, which it never drives.</summary>
+    protected PlaywrightFixture(string[] chromiumArgs, bool launchWebKit = true)
+    {
+        _chromiumArgs = chromiumArgs;
+        _launchWebKit = launchWebKit;
+    }
 
     public IPlaywright Playwright { get; private set; } = null!;
 
@@ -29,8 +43,10 @@ public sealed class PlaywrightFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         Playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-        (_chromium, _chromiumError) = await TryLaunchAsync(Playwright.Chromium);
-        (_webKit, _webKitError) = await TryLaunchAsync(Playwright.Webkit);
+        (_chromium, _chromiumError) = await TryLaunchAsync(Playwright.Chromium, _chromiumArgs);
+        (_webKit, _webKitError) = _launchWebKit
+            ? await TryLaunchAsync(Playwright.Webkit, [])
+            : (null, "this fixture does not launch it");
     }
 
     public async Task DisposeAsync()
@@ -54,13 +70,13 @@ public sealed class PlaywrightFixture : IAsyncLifetime
         _ => throw new ArgumentOutOfRangeException(nameof(profile)),
     };
 
-    private static async Task<(IBrowser? Browser, string? Error)> TryLaunchAsync(IBrowserType type)
+    private static async Task<(IBrowser? Browser, string? Error)> TryLaunchAsync(IBrowserType type, string[] args)
     {
         try
         {
             // FLOWOS_E2E_CHROMIUM_PATH: a Chromium the host already has, for a host where the bundled one cannot launch (CLAUDE.md → UI Development). Chromium only; WebKit has no such escape.
             var executable = type.Name == "chromium" ? Environment.GetEnvironmentVariable("FLOWOS_E2E_CHROMIUM_PATH") : null;
-            return (await type.LaunchAsync(new() { Headless = true, ExecutablePath = string.IsNullOrWhiteSpace(executable) ? null : executable }), null);
+            return (await type.LaunchAsync(new() { Headless = true, ExecutablePath = string.IsNullOrWhiteSpace(executable) ? null : executable, Args = args }), null);
         }
         catch (PlaywrightException ex)
         {

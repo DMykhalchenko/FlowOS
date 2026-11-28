@@ -13,26 +13,26 @@ namespace FlowOS.UI.E2E.Tests.Scenarios;
 /// create-class are cumulative: step 4 is step 3 plus one click) — with the text typed letter by letter and a pause after each step, and prints the start and the end
 /// of each step in the recording, the width of the frames, the distinct frames per sheet opening and the longest gap between two of them.
 ///
-/// It decides nothing and asserts nothing about the numbers: a criterion not met is the result. The clips are written to FLOWOS_HELP_CLIPS_DIR (default: a folder under the
+/// It judges none of those numbers: a criterion not met is the result. The one thing it asserts is that every frame is the viewport times the scale — that the page fills the picture (#11634; <see cref="ClipBrowserFixture"/>). The clips are written to FLOWOS_HELP_CLIPS_DIR (default: a folder under the
 /// temp directory), are not committed and are not published. Does not touch <see cref="HelpArticleCaptureTests"/>.
 ///
 /// Environment: FLOWOS_E2E_BASE_URL, FLOWOS_STAND_STAGING_URL (the person and data come from the article's catalogue state, as in HelpArticleCaptureTests; FLOWOS_E2E_EMAIL / FLOWOS_E2E_PASSWORD only override it), FLOWOS_E2E_CHROMIUM_PATH (a Chromium already on the host),
 /// FLOWOS_HELP_CLIPS_DIR, FLOWOS_HELP_ARTICLE (default create-class).
 /// </summary>
 [Trait("Category", "RequiresE2E")]
-public sealed class HelpClipRecordingTests : IClassFixture<PlaywrightFixture>
+public sealed class HelpClipRecordingTests : IClassFixture<ClipBrowserFixture>
 {
-    private const int Scale = 2;
+    private const int Scale = ClipBrowserFixture.Scale;
     private const int PauseAfterStepMs = 1200;
     private const int TypeDelayMs = 70;
     private const int SheetSettleMs = 900;
 
     private static readonly (int Width, int Height)[] Viewports = [(390, 844), (1440, 900)];
 
-    private readonly PlaywrightFixture _pw;
+    private readonly ClipBrowserFixture _pw;
     private readonly ITestOutputHelper _out;
 
-    public HelpClipRecordingTests(PlaywrightFixture pw, ITestOutputHelper output)
+    public HelpClipRecordingTests(ClipBrowserFixture pw, ITestOutputHelper output)
     {
         _pw = pw;
         _out = output;
@@ -89,6 +89,7 @@ public sealed class HelpClipRecordingTests : IClassFixture<PlaywrightFixture>
 
         var frames = new List<(double Timestamp, string Hash, int ViewportWidth, int Length)>();
         var file = Path.Combine(dir, $"{article.Slug}-{width}{(Environment.GetEnvironmentVariable("FLOWOS_HELP_NO_ACTIONS") == "1" ? "-plain" : string.Empty)}.webm");
+        var sizes = new HashSet<(int Width, int Height)?>();
         var clock = Stopwatch.StartNew();
 
         await page.Screencast.StartAsync(new()
@@ -98,7 +99,11 @@ public sealed class HelpClipRecordingTests : IClassFixture<PlaywrightFixture>
             OnFrame = frame =>
             {
                 lock (frames)
+                {
                     frames.Add((clock.Elapsed.TotalMilliseconds, Convert.ToHexString(SHA256.HashData(frame.Data)), frame.ViewportWidth, frame.Data.Length));
+                    sizes.Add(JpegSize.Read(frame.Data));
+                }
+
                 return Task.CompletedTask;
             },
         });
@@ -143,6 +148,12 @@ public sealed class HelpClipRecordingTests : IClassFixture<PlaywrightFixture>
         _out.WriteLine($"{width}px recording: {file}");
 
         Report(width, frames, windows);
+
+        lock (frames)
+        {
+            _out.WriteLine($"{width}px frame size in pixels: {string.Join(", ", sizes)}");
+            Assert.Equal([(width * Scale, height * Scale)], sizes);
+        }
     }
 
     private void Report(int width, List<(double Timestamp, string Hash, int ViewportWidth, int Length)> frames, List<(string Label, double From, double To)> windows)
