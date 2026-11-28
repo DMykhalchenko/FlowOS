@@ -676,6 +676,22 @@
             return;
         }
 
+        // A purchase the visitor already made is read BEFORE the refusals too: a plan withdrawn or a gate closed while
+        // they were paying must not turn the return from the payment into «no longer sold» (#11595). Read-only —
+        // no CRM client is minted for someone who never bought.
+        if (signedIn && ReturnedPurchaseId is { } earlyId && ReadIdentity(auth!) is { } early
+            && await Purchases.FindClientIdAsync(_context.TenantId, early.Actor, CancellationToken.None) is { } existing)
+        {
+            _plan = _context.Plan;
+            if (await TryReadReturnedPurchaseAsync(earlyId, existing))
+            {
+                _whom = await Identity.GetAsync(early.Actor.Value, CancellationToken.None);
+                return;
+            }
+
+            _plan = null;
+        }
+
         // Withdrawn is carved out of NotFound and gets its own message: it is the refusal a real visitor
         // actually walks into (a link shared in a DM, a bookmark that outlived a price change), and it leaks
         // nothing, since they are being told about a plan they were already looking at. A cross-tenant or
