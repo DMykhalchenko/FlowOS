@@ -9,6 +9,8 @@ internal sealed class FakeOwnClassRosterClient(ClassRosterView? answer = null) :
 {
     public int Calls { get; private set; }
 
+    public ClassRosterView? Answer => answer;
+
     public Task<ClassRosterView?> GetAsync(Guid slotId, PlatformActorId viewer, CancellationToken cancellationToken)
     {
         Calls++;

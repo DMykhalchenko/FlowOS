@@ -896,6 +896,10 @@ a.ev-hero-studio:focus-visible,
 .ev-phone-line:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .ev-step-title { font-size: 15px; font-weight: 600; color: var(--sumi); margin: 0 0 4px; }
+/* #11698 (boards PayOnSiteRented / DeskPayOnSiteRented): eyebrow, serif name and the class line, as OwnClassPayStep sets them. */
+.ev-pay-eyebrow { margin: 0; font: 700 11px/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--sumi-2); }
+.ev-pay-name { margin: 6px 0 0; font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.2; color: var(--sumi); }
+.ev-pay-about { margin: 0 0 12px; font: 400 14px/1.4 var(--sans); color: var(--sumi-2); }
 .ev-phone-actions { display: flex; justify-content: space-between; gap: 8px; }
 .ev-phone-done { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--take-ink); margin: 0 0 12px; }
 /* A refusal is a warn-tone line, not a crash and not a generic notice (#3408's notice law). */

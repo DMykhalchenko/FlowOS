@@ -8861,6 +8861,9 @@
   <data name="Detail.PayMethod.CashOff" xml:space="preserve">
     <value>простір не приймає готівку</value>
   </data>
+  <data name="Detail.PayMethod.SumHintSingle" xml:space="preserve">
+    <value>разове заняття · можна змінити</value>
+  </data>
   <data name="Detail.PayWay.OnSiteNoCash" xml:space="preserve">
     <value>тут не беруть готівку</value>
   </data>

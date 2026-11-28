@@ -145,7 +145,7 @@
                              CanReplaceLeader="@_canReplaceLeader"
                              OnReplaceLeader="@OpenSubstitution"
                              Roster="@_ownerRoster"
-                             Past="@_past"
+                             Past="@(_ownClass ? null : _past)"
                              CanAdd="@(CanAddParticipant || OwnClassCanAdd)"
                              Busy="@_busy"
                              Notice="@_notice"
@@ -1110,7 +1110,17 @@
                         break;
                     case PhoneAddPhase.PayMethod when _payState is { Kind: FlowOS.Web.Attendance.WalkInPaymentKind.Payable } method:
                         @* #8251 (PayOnSite) — «Прийняти оплату»: the person, the sum (editable, no reason asked) and HOW — QR monobank, the terminal on the phone, cash — as rows; the dock is «Скасувати · Далі». *@
-                        <p class="ev-step-title">@string.Format(Localizer["Detail.WalkInPay.For"].Value, _phoneAddAddedName)</p>
+                        @if (method.PractitionerPayee)
+                        {
+                            @* #11698 (boards PayOnSiteRented / DeskPayOnSiteRented) — the teacher's own money: the head says what is being done, for whom and for which class. *@
+                            <p class="ev-pay-eyebrow">@Localizer["Detail.PayAccept"]</p>
+                            <h2 class="ev-pay-name">@(string.IsNullOrWhiteSpace(_phoneAddAddedName) ? Localizer["Detail.UnnamedParticipant"].Value : _phoneAddAddedName)</h2>
+                            <p class="ev-pay-about">@($"{_model.Title} · {StudioTime.ToDisplay(_model.StartUtc):ddd, d MMMM · HH:mm}")</p>
+                        }
+                        else
+                        {
+                            <p class="ev-step-title">@string.Format(Localizer["Detail.WalkInPay.For"].Value, _phoneAddAddedName)</p>
+                        }
                         @if (_payCashRecorded)
                         {
                             <p class="ev-step-hint">@string.Format(Localizer["Detail.WalkInPay.PartlyPaid"].Value, FlowOS.Web.Payments.AdminMoneyDisplay.Format(method.OutstandingKopecks))</p>
@@ -1124,7 +1134,7 @@
                             <FlowLineField Label="@Localizer["Detail.WalkInPay.Amount"]" Name="wi-amount" Type="text"
                                            inputmode="decimal" data-money-input="true" Autocomplete="off"
                                            @bind-Value="_payAmountText" OnValueChange="OnPayAmountChanged" />
-                            <p class="ev-step-hint">@Localizer["Detail.WalkInPay.Later"]</p>
+                            <p class="ev-step-hint">@Localizer[method.PractitionerPayee ? "Detail.PayMethod.SumHintSingle" : "Detail.WalkInPay.Later"]</p>
                         }
                         <p class="ev-signup-label">@Localizer["Detail.PayMethod.How"]</p>
                         <div class="ev-paymethods" role="radiogroup" aria-label="@Localizer["Detail.PayMethod.How"]">
@@ -4136,9 +4146,12 @@ else if (payOptions.Length == 1)
 
     private bool OwnsAsPerson => _ownsVenuelessSlot || _ownClass;
 
-    // #11577 — «на місці» marks a seat of a class with no studio. The payment of a seat in a rented hall is an order, which this mark does not record: no tap there.
-    private EventCallback<FlowOS.Web.Booking.ClassRosterRow> OwnClassMarkPaid =>
-        _model?.TenantId is null ? EventCallback.Factory.Create<FlowOS.Web.Booking.ClassRosterRow>(this, OpenOwnClassPay) : default;
+    // #11577, #11698 — «на місці» on a seat of her own class: with no studio it is a mark on the booking; in a rented hall the seat is paid through its order, so it opens that booking's pay step.
+    private EventCallback<FlowOS.Web.Booking.ClassRosterRow> OwnClassMarkPaid => !_ownClass ? default
+        : _model?.TenantId is null ? EventCallback.Factory.Create<FlowOS.Web.Booking.ClassRosterRow>(this, OpenOwnClassPay)
+        : EventCallback.Factory.Create<FlowOS.Web.Booking.ClassRosterRow>(this, OpenRentedSeatPayAsync);
+
+    private Task OpenRentedSeatPayAsync(FlowOS.Web.Booking.ClassRosterRow row) => _busy || !_ownClass ? Task.CompletedTask : OpenBookingPaymentAsync(row.BookingId);
 
     // #11577 — the owner view of her own class draws «+ Додати» until the class begins; a refusal (full, started) is told when she presses it, never a vanished key.
     private bool OwnClassCanAdd => _ownClass && _model is not null && OwnPhase == OwnClassPhase.Live && _model.StartUtc > CancelClockUtc;
@@ -4639,12 +4652,23 @@ else if (payOptions.Length == 1)
     // After a pre-class phone add the person is a confirmed booking; the inline «Хто записався» list should show them.
     private async Task ReloadSignUpsAsync()
     {
+        // The sheet is reused between classes: a read that lands after another class was loaded is dropped.
+        var gen = _gen;
         if (_canSeeSignUps && _signUpViewer is not null)
-            _signUps = await SignUps.GetAsync(SlotId, _signUpViewer, CancellationToken.None);
+        {
+            var signUps = await SignUps.GetAsync(SlotId, _signUpViewer, CancellationToken.None);
+            if (gen != _gen) return;
+            _signUps = signUps;
+        }
 
-        // EventOwnerLeads draws its list from the roster, so a booking added from the sheet must reach it as well.
-        if (_ownerRoster is not null && _model?.TenantId is { } rosterTenant && _actor is { } rosterViewer)
-            _ownerRoster = await RosterClient.GetAsync(rosterTenant, SlotId, rosterViewer, CancellationToken.None) ?? _ownerRoster;
+        // EventOwnerLeads draws its list from the roster, so a booking added from the sheet must reach it as well. Her own class (#11698) has its own read, which also says what was just paid.
+        FlowOS.Web.Booking.ClassRosterView? roster = null;
+        if (_ownClass && _actor is { } classOwner)
+            roster = await OwnRosterClient.GetAsync(SlotId, classOwner, CancellationToken.None);
+        else if (_ownerRoster is not null && _model?.TenantId is { } rosterTenant && _actor is { } rosterViewer)
+            roster = await RosterClient.GetAsync(rosterTenant, SlotId, rosterViewer, CancellationToken.None);
+        if (gen == _gen && roster is not null)
+            _ownerRoster = roster;
     }
 
     private void ResetPhoneAdd()
@@ -4873,13 +4897,13 @@ else if (payOptions.Length == 1)
             await module.InvokeAsync<string>("shareOrCopy", url, _model?.Title ?? string.Empty);
     }
 
-    // The pay step of ONE booking of this class, reached from the host's row «Потребує дії» (not from the roster): the same phase 3 as the roster's «Оплата», with the booking as its subject.
+    // The pay step of ONE booking of this class, reached from a row (the host's «Потребує дії», a seat of the teacher's own rented class) and not from the conduct roster: the same phase 3 as the roster's «Оплата», with the booking as its subject.
     private async Task OpenBookingPaymentAsync(Guid bookingId)
     {
         ResetPhoneAdd();
         _phoneAddReturnStep = Step.None;
         _phoneAddPhase = PhoneAddPhase.Added;
-        _phoneAddAddedName = string.Empty;
+        _phoneAddAddedName = _ownerRoster?.Rows.FirstOrDefault(r => r.BookingId == bookingId)?.Name ?? string.Empty;
         _payFromRoster = true;
         _step = Step.AddByPhone;
         await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(bookingId));

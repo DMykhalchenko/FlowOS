@@ -213,8 +213,8 @@
                     case BookingPaymentMark.Membership:
                         <span class="eov-pay">@Localizer["EventOwner.Membership"]</span>
                         break;
-                    case BookingPaymentMark.None when CanMarkPaid(row):
-                        @* #11577 (board EventOwnerSolo, PayOnSiteSolo) — a seat of her own priced class that is not marked: the right-hand «на місці» is the tap target that opens «Прийняти оплату». *@
+                    case BookingPaymentMark.None or BookingPaymentMark.AwaitingPayment when CanMarkPaid(row):
+                        @* #11577 (board EventOwnerSolo, PayOnSiteSolo), #11698 (EventOwnerRented, EventOwnerRentedPast) — a seat of her own class that is not paid: the right-hand «на місці» is the tap target that opens «Прийняти оплату». *@
                         <button type="button" class="eov-pay eov-pay--tap" disabled="@Busy" @onclick="() => OnMarkPaid.InvokeAsync(row)">@Localizer["EventOwner.OnSpot"]</button>
                         break;
                 }
@@ -316,7 +316,7 @@
     // The price the draft's facts show; null or zero reads as free.
     [Parameter] public long? PriceKopecks { get; set; }
 
-    // #11577 — the teacher's own class that has a price: the row of a seat she has not marked paid offers «на місці», which opens «Прийняти оплату». Absent: no tap (the studio's rows are paid through orders).
+    // #11577, #11698 — a class of her own: the row of a seat that is not paid offers «на місці», which opens «Прийняти оплату». Absent: no tap (the studio's view takes money elsewhere).
     [Parameter] public EventCallback<ClassRosterRow> OnMarkPaid { get; set; }
 
     // #11698 — a class in a rented hall: a seat is paid through its order, so a row says what the order says — a seat that owes nothing has no mark.
@@ -326,7 +326,10 @@
     private bool IsUnmarkedOwnSeat(ClassRosterRow row)
         => OwnClass && !SeatsPaidByOrder && Roster.PaidKopecks is not null && row.Payment == BookingPaymentMark.None && row.Status == "Confirmed";
 
-    private bool CanMarkPaid(ClassRosterRow row) => Phase == OwnClassPhase.Live && OnMarkPaid.HasDelegate && IsUnmarkedOwnSeat(row);
+    // In a rented hall the order says what a seat owes, and its money may be taken after the class too (D52-X48, board EventOwnerRentedPast); the mark of a class with no studio ends with the class.
+    private bool CanMarkPaid(ClassRosterRow row) => OnMarkPaid.HasDelegate && (SeatsPaidByOrder
+        ? OwnClass && Phase is OwnClassPhase.Live or OwnClassPhase.Finished && row.Payment == BookingPaymentMark.AwaitingPayment && row.Status == "Confirmed"
+        : Phase == OwnClassPhase.Live && IsUnmarkedOwnSeat(row));
 
     // #10828 layer 3f (boards EventTeacher, DeskEventTeacher): what the page draws between the numbers and the list — the leader's «Не зможете прийти?».
     [Parameter] public RenderFragment? AfterCounts { get; set; }
