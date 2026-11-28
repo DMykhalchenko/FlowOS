@@ -42,6 +42,8 @@
             <p class="ubs-notice" role="status">@_notice</p>
         }
     </div>
+    @* From 768 px the dock is not drawn: the keys are the foot of the panel (#11653; an EnterOver sheet brings its own). *@
+    <FlowPanelActions />
 </FlowSheet>
 
 @code {

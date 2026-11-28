@@ -31,9 +31,9 @@ namespace FlowOS.Web.Notifications.ActionItems;
 // PayerName — «Ірина Ш.» and OwedKopecks — what is still owed, only on an unpaid booking (PaymentAwaiting): the host's row names WHO has not paid, its sheet says how much (bug #9021).
 public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null, DateTimeOffset? BookedAtUtc = null, string? Note = null, DateTimeOffset? AlarmSince = null, long? OverpaidKopecks = null)
 {
-    // A row opens a sheet when there is something to open: a class, a hosting request, or an invitation to administer a space (its sheet reads the item's own tenant). Anything else says
-    // its verb and is not a control (#7311 slice 2).
-    public bool IsControl => SlotId is not null || RequestId is not null || ActionItemSheets.KindOf(this) is ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.ContactAsk or ActionItemSheetKind.ContactOffer or ActionItemSheetKind.AlarmUnended or ActionItemSheetKind.OverSettled or ActionItemSheetKind.MergeDoublePaid;
+    // A row opens a sheet when there is something to open: a class, a hosting request, or whatever `ActionItemSheets.KindOf` names. Anything else says its verb and is not a control
+    // (#7311 slice 2). Asked of KindOf and not listed here: a second list of kinds left «Повернути» of an owed refund a pill that nothing happened on (#11653).
+    public bool IsControl => SlotId is not null || RequestId is not null || ActionItemSheets.KindOf(this) != ActionItemSheetKind.None;
 }
 
 // «Потребує дії» (D14-H1, #7311): the open items the person can act on now. The list is the screen's single source —
