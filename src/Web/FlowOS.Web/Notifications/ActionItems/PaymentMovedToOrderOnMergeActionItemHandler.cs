@@ -28,14 +28,12 @@ internal sealed class PaymentMovedToOrderOnMergeActionItemHandler : ActionItemOu
 
     protected override async Task HandleAsync(PaymentMovedToOrderOnMerge domainEvent, CancellationToken cancellationToken)
     {
-        // #11704 — only the payee may return or keep it: a practitioner's order puts nothing on the space.
-        if (await PractitionerMoney.IsOfOrderAsync(_orders, domainEvent.TenantId, domainEvent.NewOrderId, cancellationToken).ConfigureAwait(false))
-            return;
-
+        // #11704 — only the payee may return or keep it: a practitioner's row is their own, not the space's.
+        var practitioner = await PractitionerMoney.PayeeOfOrderAsync(_orders, domainEvent.TenantId, domainEvent.NewOrderId, cancellationToken).ConfigureAwait(false);
         await _create.HandleAsync(
             new CreateActionItemCommand(
                 domainEvent.TenantId,
-                ActionItemRecipient.ForSpace(domainEvent.TenantId),
+                PractitionerMoney.RecipientOf(domainEvent.TenantId, practitioner),
                 ActionItemType.MergeDoublePaid,
                 ActionItemSubjectKind.Order,
                 domainEvent.NewOrderId.Value,

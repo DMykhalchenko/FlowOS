@@ -180,13 +180,13 @@ public sealed class OverSettledOrderHostAlertHandlerTests : IDisposable
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.InApp);
     }
 
-    // #11704 — a practitioner payee holds the credit: they are told, the studio is not, and the space gets no row of «Потребує дії».
+    // #11704 — a practitioner payee holds the credit: they are told, the studio is not, and the row of «Потребує дії» is theirs, not the space's.
     [Theory]
     [InlineData(Route.Card)]
     [InlineData(Route.Monobank)]
     [InlineData(Route.Pos)]
     [InlineData(Route.Cash)]
-    public async Task HandleAsync_APractitionersOverSettledOrder_TellsThem_AndPutsNothingOnTheSpace(Route route)
+    public async Task HandleAsync_APractitionersOverSettledOrder_TellsThem_AndTheRowIsTheirs(Route route)
     {
         var tenantId = TenantId.New();
         var teacher = new PlatformActorId(Guid.NewGuid());
@@ -200,7 +200,8 @@ public sealed class OverSettledOrderHostAlertHandlerTests : IDisposable
 
         Assert.Equal(2, built.Attempted.Count);
         Assert.All(built.Attempted, a => Assert.Equal($"actor:{teacher.Value}", a.RecipientRef));
-        Assert.Empty(_items.ActionItems);
+        var row = Assert.Single(_items.ActionItems);
+        Assert.Equal($"actor:{teacher.Value}", row.RecipientRef);
     }
 
     // The correlation key is the ORDER, not the payment that tipped it negative — this is a fact about the

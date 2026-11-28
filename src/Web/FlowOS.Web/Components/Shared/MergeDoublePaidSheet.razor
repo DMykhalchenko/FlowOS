@@ -40,8 +40,7 @@ else if (_credit is { } credit)
     {
         try
         {
-            var credits = await PaymentClient.GetOverSettledAsync(TenantId, CancellationToken.None);
-            var credit = credits.FirstOrDefault(c => c.OrderId == OrderId);
+            var credit = await PaymentClient.GetCreditAsync(TenantId, OrderId, CancellationToken.None);
             if (credit is null)
             {
                 await OnResolved.InvokeAsync();

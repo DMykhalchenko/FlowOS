@@ -1408,7 +1408,7 @@ TraceId: {TraceId}</value>
     <value>Замовлення оплачено двічі</value>
   </data>
   <data name="Email.payment.host_over_settled.Body" xml:space="preserve">
-    <value>Одне із замовлень вашого простору оплачено двічі — клієнт має переплату, яку ще не врегульовано. Деталі — у FlowOS.</value>
+    <value>Одне із замовлень оплачено двічі, і переплату ще не врегульовано. Деталі — у FlowOS.</value>
   </data>
   <data name="Email.payment.host_over_settled.Body.Templated" xml:space="preserve">
     <value>Замовлення оплачено двічі — клієнт має переплату {Price}, яку ще не врегульовано. Клієнт: {Name}. Деталі — у FlowOS.</value>
@@ -1417,7 +1417,7 @@ TraceId: {TraceId}</value>
     <value>Потрібно повернути кошти платникові</value>
   </data>
   <data name="Email.payment.host_refund_owed.Body" xml:space="preserve">
-    <value>Оплату у вашому просторі потрібно повернути тому, хто її здійснив. Деталі — у FlowOS.</value>
+    <value>Оплату потрібно повернути тому, хто її здійснив. Деталі — у FlowOS.</value>
   </data>
   <data name="Email.payment.host_refund_owed.Body.Templated" xml:space="preserve">
     <value>Потрібно повернути оплату {Price}. Платник: {Name}. Деталі — у FlowOS.</value>

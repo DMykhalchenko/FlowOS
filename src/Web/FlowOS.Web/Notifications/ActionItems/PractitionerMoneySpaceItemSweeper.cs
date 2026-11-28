@@ -62,8 +62,8 @@ public sealed class PractitionerMoneySpaceItemSweeper
     {
         ActionItemSubjectKind.Booking => PractitionerMoney.PayeeOf(
             await _orders.FindBySubjectRefAsync(space, BookingPaymentOrderId.For(item.SubjectId), cancellationToken).ConfigureAwait(false)) is not null,
-        ActionItemSubjectKind.Payment => await PractitionerMoney.IsOfPaymentAsync(_payments, _orders, space, new PaymentId(item.SubjectId), cancellationToken).ConfigureAwait(false),
-        ActionItemSubjectKind.Order => await PractitionerMoney.IsOfOrderAsync(_orders, space, new OrderId(item.SubjectId), cancellationToken).ConfigureAwait(false),
+        ActionItemSubjectKind.Payment => await PractitionerMoney.PayeeOfPaymentAsync(_payments, _orders, space, new PaymentId(item.SubjectId), cancellationToken).ConfigureAwait(false) is not null,
+        ActionItemSubjectKind.Order => await PractitionerMoney.PayeeOfOrderAsync(_orders, space, new OrderId(item.SubjectId), cancellationToken).ConfigureAwait(false) is not null,
         _ => false,
     };
 }

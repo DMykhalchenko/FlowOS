@@ -78,13 +78,14 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         return (order, payment);
     }
 
-    // #11704 (INV-PAY-040) — money of a practitioner payee (a renter's class in the studio's hall) puts no row on the space, whichever way it became the payee's matter; the studio's own order does.
+    // #11704 (INV-PAY-040) — the row of money is its payee's, whichever way it became a matter: a practitioner's (a renter's class in the studio's hall) is their own and the space has none; the studio's is the space's.
     [Theory]
-    [InlineData(true, 0)]
-    [InlineData(false, 4)]
-    public async Task APractitionersMoney_PutsNothingOnTheSpace(bool practitionerPayee, int studioRows)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AMoneyRow_IsThePayees_OnEveryWayItIsRaised(bool practitionerPayee)
     {
-        ConnectionOwner Payee() => practitionerPayee ? ConnectionOwner.Practitioner(PlatformActorId.New()) : ConnectionOwner.Studio(Studio);
+        var practitioner = PlatformActorId.New();
+        ConnectionOwner Payee() => practitionerPayee ? ConnectionOwner.Practitioner(practitioner) : ConnectionOwner.Studio(Studio);
         var owed = Money(Payee());
         var monobank = Money(Payee());
         var liqPay = Money(Payee());
@@ -95,7 +96,10 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         await SendAsync(LiqPayLateItems(), new LiqPayPaymentSettledAfterFailure(Studio, liqPay.Payment.Id, "booking-1", "payment.provider_failed", Now));
         await SendAsync(MergeItems(), new PaymentMovedToOrderOnMerge(Studio, PaymentId.New(), OrderId.New(), merged.Order.Id, Now));
 
-        Assert.Equal(studioRows, (await AllAsync()).Count);
+        var recipient = practitionerPayee ? RecipientRef.ForActor(practitioner.Value).ToString() : ActionItemRecipient.ForSpace(Studio).Value;
+        var rows = await AllAsync();
+        Assert.Equal(4, rows.Count);
+        Assert.All(rows, row => Assert.Equal((recipient, (TenantId?)Studio), (row.RecipientRef, row.TenantId)));
     }
 
     private sealed class SweepEnd : ILogger<RefundOwedActionItemBackfillWorker>
@@ -116,12 +120,13 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         }
     }
 
-    // The hourly sweep that opens a missing «refund owed» row opens the studio's own, and none for a practitioner's.
+    // The hourly sweep that opens a missing «refund owed» row opens each payee's own.
     [Fact]
-    public async Task TheRefundOwedSweep_OpensTheStudiosRow_AndNoneForAPractitionersPayment()
+    public async Task TheRefundOwedSweep_OpensEachPayeesOwnRow()
     {
+        var teacher = PlatformActorId.New();
         var studios = Money(ConnectionOwner.Studio(Studio));
-        var practitioners = Money(ConnectionOwner.Practitioner(PlatformActorId.New()));
+        var practitioners = Money(ConnectionOwner.Practitioner(teacher));
         _moneyPayments.GetRefundOwedAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Payment>>([practitioners.Payment, studios.Payment]));
         var registration = new WorkerHeartbeatRegistration(
@@ -142,7 +147,10 @@ public sealed class ActionItemOutboxHandlerTests : IDisposable
         await log.Ended.WaitAsync(TimeSpan.FromSeconds(10));
         await worker.StopAsync(CancellationToken.None);
 
-        Assert.Equal(studios.Payment.Id.Value, Assert.Single(await AllAsync()).SubjectId);
+        var rows = (await AllAsync()).ToDictionary(r => r.SubjectId, r => r.RecipientRef);
+        Assert.Equal(ActionItemRecipient.ForSpace(Studio).Value, rows[studios.Payment.Id.Value]);
+        Assert.Equal(RecipientRef.ForActor(teacher.Value).ToString(), rows[practitioners.Payment.Id.Value]);
+        Assert.Equal(2, rows.Count);
     }
 
     private Task<List<ActionItem>> AllAsync() => _db.ActionItems.AsNoTracking().ToListAsync();

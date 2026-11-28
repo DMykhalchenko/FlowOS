@@ -6,6 +6,7 @@ using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Web.Payments;
 
 namespace FlowOS.Web.Notifications.ActionItems;
 
@@ -32,10 +33,14 @@ public sealed class MergeDoublePaidClient : IMergeDoublePaidClient
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly TimeProvider _time;
 
-    public MergeDoublePaidClient(IServiceScopeFactory scopeFactory, TimeProvider time)
+    private readonly IServiceProvider? _circuit;
+
+    // `circuit` IS the circuit's scope, asked who is signed in at the moment of a key press (as HostPaymentClient does).
+    public MergeDoublePaidClient(IServiceScopeFactory scopeFactory, TimeProvider time, IServiceProvider? circuit = null)
     {
         _scopeFactory = scopeFactory;
         _time = time;
+        _circuit = circuit;
     }
 
     public async Task<IReadOnlyList<MergeDoublePayment>> GetPaymentsAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)
@@ -60,9 +65,12 @@ public sealed class MergeDoublePaidClient : IMergeDoublePaidClient
         var tenant = new TenantId(tenantId);
         var now = _time.GetUtcNow();
 
+        var order = await sp.GetRequiredService<IOrderRepository>().FindAsync(new OrderId(orderId), tenant, cancellationToken).ConfigureAwait(false);
+        var acting = PractitionerMoney.ActingParty(tenant, order, await SignedInActor.OfAsync(_circuit).ConfigureAwait(false));
+
         // The payment is marked first: if closing the item fails after it, a second press finds the row already owed and only closes the item.
         var payment = await sp.GetRequiredService<MarkMergeDuplicateRefundOwedHandler>()
-            .HandleAsync(new MarkMergeDuplicateRefundOwedCommand(tenant, ConnectionOwner.Studio(tenant), new OrderId(orderId), now), cancellationToken)
+            .HandleAsync(new MarkMergeDuplicateRefundOwedCommand(tenant, acting, new OrderId(orderId), now), cancellationToken)
             .ConfigureAwait(false);
         await CloseItemAsync(sp, orderId, now, cancellationToken).ConfigureAwait(false);
         return PaymentDto.From(payment);
