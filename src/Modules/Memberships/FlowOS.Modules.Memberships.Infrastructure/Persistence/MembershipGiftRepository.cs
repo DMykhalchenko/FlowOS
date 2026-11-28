@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
@@ -30,6 +31,13 @@ public sealed class MembershipGiftRepository : IMembershipGiftRepository
     public async Task<IReadOnlyList<MembershipGift>> GetByPurchasesAsync(IReadOnlyCollection<Guid> purchaseIds, CancellationToken cancellationToken)
         => await _db.MembershipGifts
             .Where(g => purchaseIds.Contains(g.PurchaseId)) // order-free: matched to payment rows by purchase id
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<MembershipGift>> GetInvolvingActorAsync(PlatformActorId actor, CancellationToken cancellationToken)
+        => await _db.MembershipGifts
+            .Where(g => g.Buyer == actor || g.ActivatedBy == actor)
+            .OrderBy(g => g.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

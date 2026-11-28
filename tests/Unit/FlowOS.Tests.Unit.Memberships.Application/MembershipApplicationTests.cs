@@ -136,6 +136,8 @@ file sealed class FakeMembershipPurchaseRepository : IMembershipPurchaseReposito
             .OrderByDescending(p => p.RequestedAt)
             .Select(p => (long?)p.PriceKopecks)
             .FirstOrDefault());
+    public Task<IReadOnlyList<MembershipPurchase>> GetByGiftBuyerAsync(PlatformActorId buyer, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<MembershipPurchase>>(_store.Where(p => p.GiftBuyer == buyer).ToList());
     public Task<IReadOnlyList<MembershipPurchase>> GetGiftsOfBuyerAsync(PlatformActorId buyer, IReadOnlyCollection<MembershipPurchaseId> purchaseIds, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<MembershipPurchase>>(_store.Where(p => p.GiftBuyer == buyer && purchaseIds.Contains(p.Id)).ToList());
     public Task<IReadOnlyList<MembershipPurchase>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<MembershipPurchaseId> ids, CancellationToken ct)

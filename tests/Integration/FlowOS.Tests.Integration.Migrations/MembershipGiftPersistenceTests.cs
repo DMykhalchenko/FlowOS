@@ -276,6 +276,8 @@ public sealed class MembershipGiftPersistenceTests(SharedPostgresContainer postg
 
         public Task<MembershipGift?> FindByPurchaseAsync(TenantId tenantId, Guid purchaseId, CancellationToken cancellationToken) => inner.FindByPurchaseAsync(tenantId, purchaseId, cancellationToken);
 
+        public Task<IReadOnlyList<MembershipGift>> GetInvolvingActorAsync(PlatformActorId actor, CancellationToken cancellationToken) => inner.GetInvolvingActorAsync(actor, cancellationToken);
+
         public Task<IReadOnlyList<MembershipGift>> GetByPurchasesAsync(IReadOnlyCollection<Guid> purchaseIds, CancellationToken cancellationToken) => inner.GetByPurchasesAsync(purchaseIds, cancellationToken);
 
         public async Task<MembershipGift?> FindByCodeAsync(GiftCode code, CancellationToken cancellationToken)

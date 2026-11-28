@@ -36,6 +36,19 @@ public sealed class TeacherMembershipRepository : ITeacherMembershipRepository
             .OrderBy(m => m.ValidUntil).ThenBy(m => m.Id)
             .ToListAsync(cancellationToken);
 
+    // Tracked, unlike the screens' reads: the account merge changes what it loads.
+    public async Task<IReadOnlyList<TeacherMembershipPlan>> GetPlansToMoveAsync(PlatformActorId teacher, CancellationToken cancellationToken)
+        => await _db.TeacherMembershipPlans
+            .Where(p => p.ActorId == teacher)
+            .OrderBy(p => p.Id)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<TeacherMembership>> GetInvolvingAsync(PlatformActorId actor, CancellationToken cancellationToken)
+        => await _db.TeacherMemberships
+            .Where(m => m.ActorId == actor || m.StudentId == actor)
+            .OrderBy(m => m.Id)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<TeacherMembership>> GetHeldByAsync(PlatformActorId studentId, CancellationToken cancellationToken)
         => await _db.TeacherMemberships
             .AsNoTracking()
