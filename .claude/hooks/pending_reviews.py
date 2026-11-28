@@ -168,6 +168,80 @@ def prompt_lines(items):
     ]
 
 
+DENIED_TTL_SECONDS = 12 * 3600
+
+
+def _state_dir():
+    return Path(os.environ.get("TMPDIR") or "/tmp") / "flowos-reviews"
+
+
+def read_denied(session, now):
+    """{(repo, pr): reason} of the reviews this session tried to submit and the classifier refused (`review-denied-log.py`, flowos-ops#3151).
+    A row with no repo (the log could not read the working directory's remote) matches by number alone: a quiet nag for the wrong repo's PR of the
+    same number costs one missed line, and the banner at the next session start still counts it."""
+    out = {}
+    if not session:
+        return out
+    try:
+        lines = (_state_dir() / "denied.jsonl").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if (
+            row.get("session") == session[:8]
+            and now - row.get("at", 0) < DENIED_TTL_SECONDS
+        ):
+            out[(row.get("repo"), row.get("pr"))] = row.get("reason") or ""
+    return out
+
+
+def _was_told(session, key):
+    try:
+        told = (_state_dir() / f"denied-told-{session[:8]}.txt").read_text(
+            encoding="utf-8"
+        )
+    except OSError:
+        return False
+    return key in told.split()
+
+
+def _tell(session, key):
+    try:
+        _state_dir().mkdir(mode=0o700, exist_ok=True)
+        with open(
+            _state_dir() / f"denied-told-{session[:8]}.txt", "a", encoding="utf-8"
+        ) as fh:
+            fh.write(key + "\n")
+    except OSError:
+        pass
+
+
+def prompt_output(items, session, now=None):
+    """The lines for one prompt. A PR whose review this session already tried and the classifier refused is NOT repeated as «review it this turn» —
+    the session can neither obey that nor silence it — but is said ONCE, with the reason and who can unblock it."""
+    now = time.time() if now is None else now
+    denied = read_denied(session, now)
+    live, notices = [], []
+    for item in items:
+        reason = denied.get((item["repo"], item["pr"]), denied.get((None, item["pr"])))
+        if reason is None:
+            live.append(item)
+            continue
+        key = f"{item['repo']}#{item['pr']}"
+        if not _was_told(session, key):
+            _tell(session, key)
+            notices.append(
+                f"🚫 review of {key} (opened by {item['author']}) was refused by the permission classifier"
+                + (f" ({reason})" if reason else "")
+                + " — this session cannot submit it. Post the findings to the owner in chat, or the owner approves or reviews it; not repeated this session."
+            )
+    return notices + prompt_lines(live)
+
+
 def banner(items):
     if not items:
         return ""
