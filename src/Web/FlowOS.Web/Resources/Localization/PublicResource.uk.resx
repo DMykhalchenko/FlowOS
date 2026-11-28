@@ -6354,6 +6354,12 @@
   <data name="Settings.List.SpaceSubscription" xml:space="preserve">
     <value>Тариф і рахунки</value>
   </data>
+  <data name="EventOwner.Share" xml:space="preserve">
+    <value>Поділитися</value>
+  </data>
+  <data name="EventOwner.ShareCopied" xml:space="preserve">
+    <value>Скопійовано</value>
+  </data>
   <data name="EventOwner.CancelOwn" xml:space="preserve">
     <value>Скасувати свій запис</value>
   </data>

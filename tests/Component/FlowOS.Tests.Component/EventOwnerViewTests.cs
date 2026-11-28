@@ -42,6 +42,33 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
             .Add(c => c.CanAdd, canAdd)
             .Add(c => c.OnAdd, EventCallback.Empty));
 
+    // #11644 (D52-S8) — the key «Поділитися» ends the head line only when the host offers it, and pressing it reaches the host's handler; «Скопійовано» replaces the word while it is shown.
+    [Fact]
+    public void TheShareKey_IsDrawnOnlyWhenOffered_AndPressingItCallsTheHost()
+    {
+        var pressed = 0;
+        var roster = Roster([]);
+
+        var without = Draw(roster);
+        Assert.Empty(without.FindAll(".eov-share"));
+
+        var cut = Render<EventOwnerView>(p => p
+            .Add(c => c.Title, "Вечірня віньяса")
+            .Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+            .Add(c => c.LeaderName, "Олена Коваль")
+            .Add(c => c.Roster, roster)
+            .Add(c => c.OnAdd, EventCallback.Empty)
+            .Add(c => c.CanShare, true)
+            .Add(c => c.OnShare, EventCallback.Factory.Create(this, () => pressed++)));
+
+        Assert.Equal("Share", cut.Find(".eov-head .eov-share").TextContent.Trim());
+        cut.Find(".eov-share").Click();
+        Assert.Equal(1, pressed);
+
+        cut.Render(p => p.Add(c => c.ShareDone, true));
+        Assert.Equal("Copied", cut.Find(".eov-share").TextContent.Trim());
+    }
+
     // #7673 (boards EventConfidential, EventConfidentialFew; D52-X10 Q4) — the space's view of a confidential class: one number or «менше 3», the sentence that says why, and no money, queue, rows or attendance.
     private static ClassRosterView Concealed(int registered, bool fewer)
         => new(ClassRosterRole.Space, 12, registered, 0, 0, 0, 0, null, [], [], Concealed: true, FewerThanMinimum: fewer);

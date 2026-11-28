@@ -6351,6 +6351,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="Settings.List.SpaceSubscription" xml:space="preserve">
     <value>Plan and invoices</value>
   </data>
+  <data name="EventOwner.Share" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="EventOwner.ShareCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
   <data name="EventOwner.CancelOwn" xml:space="preserve">
     <value>Cancel my booking</value>
   </data>
