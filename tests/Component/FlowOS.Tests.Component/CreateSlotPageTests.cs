@@ -4053,7 +4053,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             => throw new NotSupportedException();
 
         public Task RemindAsync(Guid tenantId, string subjectRef, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId requestedBy, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<HostSettleRefundResult> SettleRefundAsync(
+        public Task<HostSettleRefund> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
