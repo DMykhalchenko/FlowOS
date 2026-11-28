@@ -63,6 +63,11 @@ public sealed class RefundByChosenWayHandler
         var settlements = await _payments.GetByOrderAsync(original.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
         var alreadyRefunded = RefundLedger.AlreadyRefunded(original, settlements);
         var amount = command.AmountKopecks ?? original.AmountKopecks - alreadyRefunded;
+
+        // #11684 — the same refusal SettleRefundHandler makes: a charge returned in full has no remainder, and a return of 0 ₴ (or more than is left) is not recorded.
+        if (amount <= 0 || amount > original.AmountKopecks - alreadyRefunded)
+            throw new InvalidOperationException("payment.refund_amount_invalid");
+
         var wholePayment = alreadyRefunded == 0 && amount == original.AmountKopecks;
 
         var way = RefundWay.Resolve(chosen, cashAccepted, wholePayment);

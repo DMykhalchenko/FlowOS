@@ -269,6 +269,19 @@ public sealed class RefundByChosenWayTests
         await f.Payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
     }
 
+    // #11684 — a charge already returned in full has no remainder: pressing «Повернути» must not record a return of 0 ₴.
+    [Fact]
+    public async Task AChargeAlreadyReturnedInFull_IsRefused_AndNothingIsWritten()
+    {
+        var f = new Fixture(RefundDestination.SameWay, cashAccepted: true, takenBy: "cash", handRow: true, returnedEarlier: 10000);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => f.RefundAsync());
+
+        Assert.Equal("payment.refund_amount_invalid", error.Message);
+        Assert.Equal(PaymentStatus.RefundOwed, f.Original.Status);
+        await f.Payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task APaymentTakenByHand_IsStillRefusedForAnotherPayee()
     {
