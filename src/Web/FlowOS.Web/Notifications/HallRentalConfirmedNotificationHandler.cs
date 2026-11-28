@@ -16,7 +16,7 @@ namespace FlowOS.Web.Notifications;
 
 // #11645 — tells the teacher that the hall rental they ASKED for is confirmed, with its window and the price taken at confirmation (D18-C1). Until now the only thing a confirmation told them was the offer notification of the
 // lease it creates («вам пропонують кімнату … прийняти чи відхилити», "безкоштовно"), which was wrong in every part: nobody proposed anything, there is nothing to answer, and the price is on the request, not on the lease.
-// «Інфо», in the app only: the teacher asked for this, so there is no mail to send to someone who is not in the product. Correlated on the request, so a redelivery collides with the row the first attempt wrote.
+// Its destination is the event wizard with the rented hall and time (D52-X45). «Інфо», in the app only: the teacher asked for this, so there is no mail to send to someone who is not in the product. Correlated on the request, so a redelivery collides with the row the first attempt wrote.
 internal sealed class HallRentalConfirmedNotificationHandler(
     RequestNotificationHandler requestNotification,
     ITenantRepository tenants,
@@ -24,6 +24,9 @@ internal sealed class HallRentalConfirmedNotificationHandler(
     ILogger<HallRentalConfirmedNotificationHandler> logger) : IOutboxEventHandler
 {
     public const string TemplateKey = "lease.rental_confirmed";
+
+    // Where the notification leads when it cannot create the class any more (D52-X45): the rented spaces of the teacher.
+    public static readonly string SpacesRoute = $"/me/feed?group={FeedGroupPolicy.StudioRelationsId}&view={FeedGroupPolicy.ViewLeases}";
 
     public string EventType => typeof(HallRentalConfirmed).FullName!;
 
@@ -64,7 +67,9 @@ internal sealed class HallRentalConfirmedNotificationHandler(
         {
             ["Window"] = from.Date == to.Date ? $"{from:dd.MM.yyyy HH:mm}–{to:HH:mm}" : $"{from:dd.MM.yyyy HH:mm} – {to:dd.MM.yyyy HH:mm}",
             ["Price"] = confirmed.PriceKopecks == 0 ? AdminText.Get("State.HostLease.Free") : AdminMoneyDisplay.Format(confirmed.PriceKopecks),
-            [NotificationParameterKeys.TargetRoute] = $"/me/feed?group={FeedGroupPolicy.StudioRelationsId}&view={FeedGroupPolicy.ViewLeases}",
+            // D52-X45 — the class of the rented time. Whether it can still be made is asked when the notification is opened.
+            [NotificationParameterKeys.TargetRoute] = HallRentalPrefill.Href(
+                confirmed.TenantId.Value, confirmed.HallId, confirmed.WindowStartUtc, (int)(confirmed.WindowEndUtc - confirmed.WindowStartUtc).TotalMinutes),
         };
 
         // Absent rather than blank when the space no longer resolves: the body falls back to its parameter-free text instead of a sentence with a hole.

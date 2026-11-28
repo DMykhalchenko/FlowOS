@@ -650,6 +650,43 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         Assert.Equal(className is not null, cut.Markup.Contains("To the class", StringComparison.Ordinal));
     }
 
+    // D52-X45 (#11646, board EventDetailRental): «Оренду підтверджено» offers «Створити заняття» and opens the prefilled wizard while the rented time is ahead and the wizard is on; with the time begun,
+    // or the wizard off, the key reads «Відкрити» and leads to the rented spaces.
+    [Theory]
+    [InlineData(true, 60, true)]
+    [InlineData(true, -60, false)]
+    [InlineData(false, 60, false)]
+    public void AConfirmedRental_OpensTheClassOfItsTime_OnlyWhileItCanStillBeMade(bool wizardOn, int minutesToStart, bool createsClass)
+    {
+        var now = new DateTimeOffset(2026, 11, 11, 10, 0, 0, TimeSpan.Zero);
+        Services.AddSingleton<TimeProvider>(new FixedClock(now));
+        if (wizardOn)
+            Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+                FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard,
+                FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+
+        var actorId = Guid.NewGuid();
+        var wizard = FlowOS.Web.Scheduling.HallRentalPrefill.Href(Guid.NewGuid(), Guid.NewGuid(), now.AddMinutes(minutesToStart), 90);
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.InApp.ToString(), HallRentalConfirmedNotificationHandler.TemplateKey,
+                $"actor:{actorId}", "rental:1", "Sent", now.AddHours(-2), IsRead: false, TargetRoute: wizard)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-open")));
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.Find("button.mn-card-open").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=event-detail]")));
+
+        Assert.Equal(createsClass, cut.Markup.Contains("Create the class", StringComparison.Ordinal));
+
+        OpenTheTargetByItsKey(cut, nav);
+
+        cut.WaitForAssertion(() => Assert.EndsWith(createsClass ? wizard : HallRentalConfirmedNotificationHandler.SpacesRoute, nav.Uri));
+    }
+
     // The control for the pair above, and the reason they are not enough on their own: the SAME key with
     // no stored target — every such row written before #4139 — must still not navigate. Without this, a
     // page that had quietly gone back to the `Contains("booking")` catch-all would pass both cases above

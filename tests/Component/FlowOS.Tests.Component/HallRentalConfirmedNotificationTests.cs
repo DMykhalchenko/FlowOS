@@ -78,6 +78,18 @@ public sealed class HallRentalConfirmedNotificationTests
         Assert.False(PushEventCatalog.IsPushed(row.TemplateKey));
     }
 
+    // D52-X45 (#11646): the notification leads to the class of the rented time — the wizard with the space, the hall, the start and the length of THIS request.
+    [Fact]
+    public async Task TheStoredDestination_IsTheWizardPrefilledWithTheRentedTime()
+    {
+        var (request, message) = Confirmed(priceKopecks: 52_500);
+
+        await Handler().HandleAsync(message, CancellationToken.None);
+
+        var row = Assert.Single(_sent);
+        Assert.Equal(HallRentalPrefill.Href(_space.Id.Value, request.HallId, Start, 90), row.Parameters[NotificationParameterKeys.TargetRoute]);
+    }
+
     [Fact]
     public async Task APriceOfZero_IsSaidAsFree_NotAsAFieldNobodyFilled()
     {

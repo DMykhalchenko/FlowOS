@@ -72,3 +72,7 @@ it; no duplicate of the core; no host, address or token).
 ### `Blazor.navigateTo` between routes of different analytics kinds is a full load, so an «in-circuit» probe measures a prerender
 - **Cause / check:** `AnalyticsBoundary` forces a document load when the kind changes (marketing / app / none) and between two marketing pages: a `window` marker set before `navigateTo` was gone on four pairs (#11604). Start from the same kind (`/account/sign-in` → `/invite/…`) and assert the marker survived.
 - 2026-11-28 · Brushka
+
+### `board-authoring.md` §4 renders with Playwright, which does not launch on this host — headless Chrome renders a board
+- **Cause / check:** `google-chrome --headless=new --window-size=500,844 --force-device-scale-factor=2 --virtual-time-budget=4000 --screenshot=<png> file://<board>` (a fresh `--user-data-dir` in the scratchpad), then crop to 780×1688 with PIL: the window cannot be 390 wide, the board is. `cdpshot.js` refuses a board (no viewport meta). Three boards of #11688 were drawn this way.
+- 2026-11-28 · Brushka

@@ -4985,6 +4985,9 @@ Email: {Email}
   <data name="EventDetail.Open" xml:space="preserve">
     <value>Відкрити</value>
   </data>
+  <data name="EventDetail.CreateClass" xml:space="preserve">
+    <value>Створити заняття</value>
+  </data>
   <data name="EventDetail.OpenClass" xml:space="preserve">
     <value>До заняття</value>
   </data>
