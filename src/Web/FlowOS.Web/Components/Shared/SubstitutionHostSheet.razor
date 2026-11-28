@@ -85,6 +85,8 @@ else
 {
     <FlowSheet OnClose="CloseAsync" Label="@Shared["Substitution.Host.Title"].Value">
         @body
+        @* From 768 px the dock is not drawn: the keys are the foot of the panel (#11653; an EnterOver sheet brings its own). *@
+        <FlowPanelActions />
     </FlowSheet>
 }
 

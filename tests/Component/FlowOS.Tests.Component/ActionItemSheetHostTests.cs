@@ -376,6 +376,22 @@ public sealed class ActionItemSheetHostTests : FlowOSTestContext
         Assert.Equal(request, sheet.RequestId);
     }
 
+    // #11653 — an owed refund names a payment, not a class: the row was drawn static, so «Повернути» opened nothing.
+    [Fact]
+    public void AnOwedRefund_IsAControl_ThoughItNamesNoClass()
+    {
+        var row = Row(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, tenantId: Guid.NewGuid());
+
+        Assert.Equal(ActionItemSheetKind.RefundOwed, ActionItemSheets.KindOf(row));
+        Assert.True(row.IsControl);
+    }
+
+    [Fact]
+    public void ARowWithNothingToOpen_IsNotAControl()
+    {
+        Assert.False(Row(ActionItemType.PaymentAwaiting, ActionItemSubjectKind.Booking).IsControl);
+    }
+
     [Fact]
     public void LeaderNeeded_OpensTheHostsReplacementSheet_OfTheRowsClass()
     {
