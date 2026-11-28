@@ -643,7 +643,8 @@
         try
         {
             // #10937 M5 (board PaymentDetailTerminal) — a Tap-to-Phone charge goes back through the terminal, the same way, to the card that paid.
-            if (Payment.Payment.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal))
+            // A row meant for the terminal but accepted by hand was never charged there (#11619).
+            if (Payment.Payment.AcceptedAt is null && Payment.Payment.Provider == nameof(FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.MonobankTerminal))
             {
                 var baseUrl = PublicSite.Origin(Nav.BaseUri);
                 var started = await PaymentClient.StartTerminalRefundAsync(

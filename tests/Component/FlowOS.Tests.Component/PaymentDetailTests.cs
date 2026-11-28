@@ -262,6 +262,21 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.True(settled);
     }
 
+    // #11619 — a row meant for the terminal but accepted by hand was never charged there.
+    [Fact]
+    public async Task SettleKey_OnATerminalRowAcceptedByHand_RecordsTheReturn_NotTheTerminalRefund()
+    {
+        var paymentClient = new FakePaymentClient();
+        var cut = RenderDetail(paymentClient, item: With(RefundOwedItem(), p => p with { Provider = "MonobankTerminal", AcceptedAt = new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero), AcceptedMethod = "cash" }));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var settleKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => settleKey.OnClick.InvokeAsync());
+
+        Assert.True(paymentClient.SettleRefundCalled);
+        Assert.False(paymentClient.TerminalRefundStarted);
+    }
+
     [Fact]
     public async Task SettleKey_WhenClientThrows_ShowsLocalizedError_AndDoesNotRaiseOnSettled()
     {

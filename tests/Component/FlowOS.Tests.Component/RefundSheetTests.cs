@@ -57,6 +57,25 @@ public sealed class RefundSheetTests : FlowOSTestContext
         Assert.Equal("https://pay.example/deeplink", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
     }
 
+    // #11619 — a row first meant for the terminal and then accepted by hand was never charged there: it is returned the ordinary way, with no terminal note.
+    [Fact]
+    public async Task ATerminalRowAcceptedByHand_IsRecordedAsReturned_NotSentToTheTerminal()
+    {
+        var payment = Owed() with { Provider = "MonobankTerminal", AcceptedAt = Moment, AcceptedMethod = "cash" };
+        var client = Substitute.For<IHostPaymentClient>();
+        client.SettleRefundAsync(TenantGuid, payment.Id, null, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(HostSettleRefundResult.ConfirmedInCash);
+        var cut = RenderSheet(client, payment);
+
+        Assert.DoesNotContain("Tap to Phone", cut.Markup, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll("[data-testid=refund-sheet-terminal-note]"));
+
+        await cut.InvokeAsync(PressRefundKeyAsync);
+
+        await client.Received(1).SettleRefundAsync(TenantGuid, payment.Id, null, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await client.DidNotReceiveWithAnyArgs().StartTerminalRefundAsync(default, default, default!, default!, default, default);
+    }
+
     // D52-X17 (#11261, boards PaymentLateAfterFailure, DeskPaymentLateAfterFailure) — a payment that arrived after a refusal is kept («Зарахувати», cell 3) or returned («Повернути», cell 1); any other owed payment keeps one key.
     private static PaymentDto LateSettled() => Owed() with { RefundReason = "payment.late_settlement_after_failure" };
 
