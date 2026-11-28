@@ -65,8 +65,13 @@ public sealed class MergeDoublePaidClient : IMergeDoublePaidClient
         var tenant = new TenantId(tenantId);
         var now = _time.GetUtcNow();
 
-        var order = await sp.GetRequiredService<IOrderRepository>().FindAsync(new OrderId(orderId), tenant, cancellationToken).ConfigureAwait(false);
-        var acting = PractitionerMoney.ActingParty(tenant, order, await SignedInActor.OfAsync(_circuit).ConfigureAwait(false));
+        // The payee is read in a unit of work of its own: the command takes the order's lock and reads again, and would be handed an instance already held here.
+        ConnectionOwner acting;
+        await using (var read = _scopeFactory.CreateAsyncScope())
+        {
+            var order = await read.ServiceProvider.GetRequiredService<IOrderRepository>().FindAsync(new OrderId(orderId), tenant, cancellationToken).ConfigureAwait(false);
+            acting = PractitionerMoney.ActingParty(tenant, order, await SignedInActor.OfAsync(_circuit).ConfigureAwait(false));
+        }
 
         // The payment is marked first: if closing the item fails after it, a second press finds the row already owed and only closes the item.
         var payment = await sp.GetRequiredService<MarkMergeDuplicateRefundOwedHandler>()

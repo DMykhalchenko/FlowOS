@@ -49,6 +49,29 @@ public sealed class EmailTemplateResolverTests
         Assert.DoesNotContain('{', body);
     }
 
+    // #11704 (owner 29.11) — «Нагадати» is pressed by a studio and by the teacher who is the payee of a class in a rented hall, so the letter names neither: the real resources, both languages, with and without the sum.
+    [Theory]
+    [InlineData("uk", "Нагадуємо про оплату 300 ₴ за заняття, яке ви забронювали. Завершіть оплату у FlowOS.", "Нагадуємо про оплату заняття, яке ви забронювали. Завершіть оплату у FlowOS.")]
+    [InlineData("en", "A reminder about the payment of 300 ₴ for a class you booked. Complete the payment in FlowOS.", "A reminder about the payment for a class you booked. Complete the payment in FlowOS.")]
+    public void ThePaymentReminder_NamesNoSpace(string culture, string withSum, string withoutSum)
+    {
+        var factory = new ResourceManagerStringLocalizerFactory(
+            Microsoft.Extensions.Options.Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }), NullLoggerFactory.Instance);
+        var resolver = new EmailTemplateResolver(new StringLocalizer<SharedResource>(factory), NullLogger<EmailTemplateResolver>.Instance);
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo(culture);
+
+            Assert.Equal(withSum, resolver.Resolve("payment.client_payment_reminder", new Dictionary<string, string> { ["Price"] = "300 ₴" }).Body);
+            Assert.Equal(withoutSum, resolver.Resolve("payment.client_payment_reminder").Body);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = before;
+        }
+    }
+
     // A required parameter missing must degrade to the static Body — never leak a raw {Token}.
     [Fact]
     public void Resolve_MissingRequiredParameter_DegradesToStaticBody_WithNoRawPlaceholder()

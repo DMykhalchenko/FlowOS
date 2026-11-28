@@ -1450,10 +1450,10 @@ TraceId: {TraceId}</value>
     <value>Нагадування про оплату</value>
   </data>
   <data name="Email.payment.client_payment_reminder.Body" xml:space="preserve">
-    <value>Студія нагадує про оплату заняття, яке ви забронювали. Завершіть оплату у FlowOS або зверніться до студії.</value>
+    <value>Нагадуємо про оплату заняття, яке ви забронювали. Завершіть оплату у FlowOS.</value>
   </data>
   <data name="Email.payment.client_payment_reminder.Body.Templated" xml:space="preserve">
-    <value>Студія нагадує про оплату {Price} за заняття, яке ви забронювали. Завершіть оплату у FlowOS або зверніться до студії.</value>
+    <value>Нагадуємо про оплату {Price} за заняття, яке ви забронювали. Завершіть оплату у FlowOS.</value>
   </data>
   <data name="Email.platform.subscription.charge_failed.Subject" xml:space="preserve">
     <value>Не вдалося списати кошти за підписку</value>
