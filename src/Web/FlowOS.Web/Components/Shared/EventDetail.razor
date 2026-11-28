@@ -155,6 +155,9 @@
                              Phase="@OwnPhase"
                              PriceKopecks="@_model.PriceKopecks"
                              EyebrowOverride="@OwnerStateEyebrow"
+                             CanShare="@(OwnerShareHref is not null)"
+                             OnShare="@ShareClassAsync"
+                             ShareDone="@_shareCopied"
                              Banner="@OwnerStateBanner"
                              AfterCounts="@(LeaderCannotComeRowShown ? LeaderCannotComeRow : null)" />
         @if (_substitutionOpen && !_substitutionStep && _canReplaceLeader && _actor is { } substitutionActor)
@@ -2124,6 +2127,30 @@ else if (payOptions.Length == 1)
                 ? $"/events/{_model.SlotId}/book"
                 : _model.StudioSlug is { } studioSlug ? $"/s/{studioSlug}/book/{_model.SlotId}" : null;
         }
+    }
+
+    // #11644 (D52-S8) — «Поділитися» of the owner's sheet: the class's public page, only while it can still be booked — not a draft, not cancelled, not begun.
+    private string? OwnerShareHref => _model is { } m && m.Status is not ("Draft" or "Cancelled") && m.StartUtc > CancelClockUtc && !_ownerLeaderOnly
+        ? m.TenantId is null ? $"/events/{m.SlotId}/book" : m.StudioSlug is { } slug ? $"/s/{slug}/book/{m.SlotId}" : null
+        : null;
+
+    private IJSObjectReference? _shareModule;
+    private bool _shareCopied;
+
+    // The system share sheet where there is one, the address copied where there is not — the same module and the same two-second «Скопійовано» as the public pages.
+    private async Task ShareClassAsync()
+    {
+        if (OwnerShareHref is not { } href || _model is null) return;
+
+        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", PublicSite.Origin(Nav.BaseUri) + href, _model.Title);
+        if (result != "copied") return;
+
+        _shareCopied = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        _shareCopied = false;
+        StateHasChanged();
     }
 
     // #4471 — does the VIEWING PRACTITIONER (the instructor teaching this class) have a personal-calendar
@@ -6143,6 +6170,9 @@ else if (payOptions.Length == 1)
         Dock.Exit(_dockToken);
         _terminalPollCts?.Cancel();
         _terminalPollCts?.Dispose();
+
+        if (_shareModule is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(() => _shareModule.DisposeAsync());
 
         if (_stepScrollModule is null)
             return;

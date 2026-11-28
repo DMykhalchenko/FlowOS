@@ -251,6 +251,11 @@ public abstract class StudioAnnouncementHandlerBase : IOutboxEventHandler
     {
         var payload = JsonSerializer.Deserialize<SlotScopedPayload>(message.Payload);
 
+        // #11648 / DEC-109 — a class with no studio serializes TenantId as JSON null: there is no studio room to
+        // announce to, so this is not the unreadable payload reported below.
+        if (payload is { TenantId: null, SlotId: not null })
+            return;
+
         // Not a throw-into-our-own-catch: an unreadable payload would then be indistinguishable in the
         // log from a delivered announcement, which is the one failure this consumer must still be able
         // to report distinctly.
@@ -370,6 +375,10 @@ public sealed class SlotSeriesOpenedStudioAnnouncementHandler : IOutboxEventHand
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
         var payload = JsonSerializer.Deserialize<SeriesPayload>(message.Payload);
+
+        // #11648 — a studio-less series, see StudioAnnouncementHandlerBase.
+        if (payload is { TenantId: null, FirstSlotId: not null, Title: not null, OccurrenceCount: not null })
+            return;
 
         if (payload?.TenantId is null || payload.FirstSlotId is null || payload.Title is null || payload.OccurrenceCount is null)
         {
