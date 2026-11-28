@@ -5792,4 +5792,13 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.D.MyMemberships" xml:space="preserve">
     <value>My memberships</value>
   </data>
+  <data name="Email.booking.confirmed_solo.Subject" xml:space="preserve">
+    <value>Booking confirmed</value>
+  </data>
+  <data name="Email.booking.confirmed_solo.Body" xml:space="preserve">
+    <value>Your place is confirmed. The details are in FlowOS.</value>
+  </data>
+  <data name="Email.booking.confirmed_solo.Body.Templated" xml:space="preserve">
+    <value>Your place in «{ClassName}» is confirmed: {When}, {Where}. Price: {Price}. This letter was sent to {DeliveredTo}.</value>
+  </data>
 </root>
