@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Online;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -10,11 +14,13 @@ using FlowOS.Web.People;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using BookingSubjectKind = FlowOS.Modules.Booking.Domain.ValueObjects.BookingSubjectKind;
+using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
 
 namespace FlowOS.Web.Booking;
 
-// #11577 layer 1 (D52-X43, board EventOwnerSolo) — «+ Додати» of the teacher whose class has NO studio. She is the host, so nobody else may add to it, and the people she can add are HER OWN students
-// (the teacher lens of IPeopleClient), never a space's client base: there is none. A booking of such a class carries no tenant and no CRM client — its subject is the person — so the booking goes through
+// #11577 layer 1 (D52-X43, board EventOwnerSolo) — «+ Додати» of the teacher's OWN class (OwnClass: no studio, or a rented hall, #11698). They are its host, and the people they can add are THEIR OWN students
+// (the teacher lens of IPeopleClient), never a space's client base. A booking of such a class carries no CRM client — its subject is the person — so the booking goes through
 // ActorSlotBooker, the one door of the actor route, with the student as the participant. The caller is checked here, on the server: the control being hidden is not the gate (#9891).
 // LeaderAddClient hands the studio-less class to this client, so the sheet that draws «Мої учні» is the same one; there is no phone door (a person with no account is a later layer).
 public interface IOwnClassAddClient
@@ -123,12 +129,12 @@ public sealed class OwnClassAddClient : IOwnClassAddClient
         public IReadOnlySet<Guid> Booked => BookedSet ?? new HashSet<Guid>();
     }
 
-    // Who may add: the practitioner who OWNS a class that has no studio, before it starts, neither a draft nor cancelled, with a seat left. Every other caller gets the answer of a class that does not
+    // Who may add: the practitioner whose own class it is, before it starts, neither a draft nor cancelled, with a seat left. Every other caller gets the answer of a class that does not
     // exist, so it never confirms the class is there.
     private async Task<Check> CheckAsync(IServiceProvider sp, Guid slotId, PlatformActorId caller, CancellationToken cancellationToken)
     {
         var slot = await sp.GetRequiredService<IScheduleSlotRepository>().FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
-        if (slot is null || slot.TenantId is not null || slot.Owner.Kind != SlotOwnerKind.Practitioner || slot.Owner.Id != caller.Value)
+        if (slot is null || !OwnClass.IsOf(slot, caller, sp.GetRequiredService<IReleaseFlagGate>()))
             return new Check(DomainErrorCodes.LeaderAdd.NotLeader);
 
         if (slot.Status == ScheduleSlotStatus.Cancelled)
@@ -139,8 +145,10 @@ public sealed class OwnClassAddClient : IOwnClassAddClient
             return new Check(DomainErrorCodes.LeaderAdd.ClassStarted);
 
         var entries = await sp.GetRequiredService<GetVenuelessClassRosterHandler>()
-            .HandleAsync(new GetVenuelessClassRosterQuery(new BookingSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+            .HandleAsync(new GetVenuelessClassRosterQuery(new BookingSlotId(slotId), slot.TenantId), cancellationToken).ConfigureAwait(false);
         var booked = entries.Select(e => e.ParticipantActorId).ToHashSet();
+        if (slot.TenantId is { } place)
+            booked.UnionWith(await LinkedClientsBookedAsync(sp, place, slotId, cancellationToken).ConfigureAwait(false));
         // The seat rule of the door that books (CreateVenuelessBookingHandler): a confirmed booking or an open invitation holds a seat, and for a hybrid class only the hall's — an online attendee takes none.
         var repository = sp.GetRequiredService<IBookingRepository>();
         var slotKey = new BookingSlotId(slotId);
@@ -153,6 +161,20 @@ public sealed class OwnClassAddClient : IOwnClassAddClient
         return seatsLeft == 0
             ? new Check(DomainErrorCodes.Booking.ClassIsFull, slot, 0, booked)
             : new Check(null, slot, seatsLeft, booked);
+    }
+
+    // #11698 — a class in a rented hall may still hold seats booked as the studio's clients (before the flag): such a person is not booked a second time. Only their account ids are read, nothing is shown.
+    private static async Task<IReadOnlyList<Guid>> LinkedClientsBookedAsync(IServiceProvider sp, TenantId place, Guid slotId, CancellationToken cancellationToken)
+    {
+        var clientIds = (await sp.GetRequiredService<IBookingRepository>().GetBySlotAsync(place, new BookingSlotId(slotId), cancellationToken).ConfigureAwait(false))
+            .Where(b => b.SubjectKind == BookingSubjectKind.Client && b.Status != BookingStatus.Cancelled)
+            .Select(b => new CrmClientId(b.SubjectId))
+            .ToList();
+        if (clientIds.Count == 0)
+            return [];
+
+        var clients = await sp.GetRequiredService<IClientRepository>().GetByIdsAsync(place, clientIds, cancellationToken).ConfigureAwait(false);
+        return [.. clients.Where(c => c.LinkedActorId is not null).Select(c => c.LinkedActorId!.Value.Value)];
     }
 
     // Her own people are the two relations the teacher lens keeps: clients she added, and students — the people who booked one of her classes and so hold a teacher–student edge with her (found live as

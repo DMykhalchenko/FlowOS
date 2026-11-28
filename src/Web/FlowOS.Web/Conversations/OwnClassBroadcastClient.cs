@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Conversations.Application;
@@ -8,6 +9,7 @@ using FlowOS.Modules.Conversations.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Booking;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
 
 namespace FlowOS.Web.Conversations;
@@ -17,7 +19,8 @@ namespace FlowOS.Web.Conversations;
 // are the confirmed bookings of the actor-keyed roster. Whether a person can be written to is Conversations' own answer on every send (`WriteBasisPolicy`: an open teacher–student edge, which a booking on
 // a class with no studio creates, DEC-118 / #5160); a person it refuses is counted in `Refused`, never named.
 //
-// Only the class's own owner may ask; anyone else, a class that has a studio, a draft and a cancelled one are the same NotFound, so it never confirms that the class has people.
+// Only the class's own owner may ask (OwnClass: also a class in a rented hall, #11698, where they still write as themselves, never as the studio); anyone else, a studio's class, a draft and a cancelled one are
+// the same NotFound, so it never confirms that the class has people.
 public interface IOwnClassBroadcastClient
 {
     Task<ConversationsResult<BookedRecipientsView>> PreviewAsync(Guid actorId, Guid slotId, CancellationToken cancellationToken);
@@ -92,12 +95,12 @@ public sealed class OwnClassBroadcastClient : IOwnClassBroadcastClient
     private static async Task<BookedRecipientsView?> ReadAsync(IServiceProvider sp, Guid actorId, Guid slotId, CancellationToken cancellationToken)
     {
         var slot = await sp.GetRequiredService<IScheduleSlotRepository>().FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
-        if (slot is null || slot.TenantId is not null || slot.Owner.Kind != SlotOwnerKind.Practitioner || slot.Owner.Id != actorId
+        if (slot is null || !OwnClass.IsOf(slot, new PlatformActorId(actorId), sp.GetRequiredService<IReleaseFlagGate>())
             || slot.Status is ScheduleSlotStatus.Draft or ScheduleSlotStatus.Cancelled)
             return null;
 
         var entries = await sp.GetRequiredService<GetVenuelessClassRosterHandler>()
-            .HandleAsync(new GetVenuelessClassRosterQuery(new BookingSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+            .HandleAsync(new GetVenuelessClassRosterQuery(new BookingSlotId(slotId), slot.TenantId), cancellationToken).ConfigureAwait(false);
 
         var students = sp.GetRequiredService<FlowOS.Web.Student.IStudentClient>();
         var recipients = new List<BookedRecipient>();

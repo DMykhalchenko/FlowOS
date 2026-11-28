@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
@@ -21,7 +22,7 @@ namespace FlowOS.Tests.Component;
 
 // #10828 layer 3g (D52-X43) — the roster of the teacher's own class that has NO studio. Its bookings carry no tenant and no CRM client; the person who booked is a platform actor. The cases that matter:
 // only the class's own owner is answered, the people come from their own profiles, a cancelled booking has left, a booking that belongs to a studio is not this read's, and what the class has no source for
-// (notes, «вперше», payment, a queue, a sum for a class with no price) is not made up.
+// (notes, «вперше», payment, a queue, a sum for a class with no price) is not made up. A class in a rented hall (#11698) is in OwnClassRentedRosterTests.
 public sealed class OwnClassRosterClientTests
 {
     // One fixed anchor, far ahead: ScheduleSlot.Create refuses a start in the past by the real clock, and the bookings are made «the day before» it.
@@ -43,11 +44,11 @@ public sealed class OwnClassRosterClientTests
         return booking;
     }
 
-    private static Fixture Setup(long? price = null, bool olhaCancelled = false, bool slotHasStudio = false, bool addAStudiosBooking = false, bool markAnnaPaid = false)
+    private static Fixture Setup(long? price = null, bool olhaCancelled = false, bool addAStudiosBooking = false, bool markAnnaPaid = false)
     {
         var teacher = PlatformActorId.New();
         var slot = ScheduleSlot.Create(
-            slotHasStudio ? TenantId.New() : null, "Йога в парку", new TimeRange(Start, Start.AddHours(1)), 10, "Yoga",
+            null, "Йога в парку", new TimeRange(Start, Start.AddHours(1)), 10, "Yoga",
             hallId: null, priceKopecks: price, location: "Парк Шевченка", ownedBy: SlotOwner.Practitioner(teacher));
         var slotId = new BookingSlotId(slot.Id.Value);
 
@@ -87,6 +88,7 @@ public sealed class OwnClassRosterClientTests
         services.AddSingleton(slots);
         services.AddSingleton(students);
         services.AddSingleton(faces);
+        services.AddSingleton<IReleaseFlagGate>(new OffReleaseFlagGate());
         services.AddScoped<GetVenuelessClassRosterHandler>();
 
         return new Fixture
@@ -160,14 +162,6 @@ public sealed class OwnClassRosterClientTests
 
         Assert.Null(await f.Client.GetAsync(f.Slot.Id.Value, PlatformActorId.New(), CancellationToken.None));
         Assert.Null(await f.Client.GetAsync(f.Slot.Id.Value, f.Anna, CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task AClassThatHasAStudio_IsNotThisReads()
-    {
-        var f = Setup(slotHasStudio: true);
-
-        Assert.Null(await f.Client.GetAsync(f.Slot.Id.Value, f.Teacher, CancellationToken.None));
     }
 
     [Fact]
