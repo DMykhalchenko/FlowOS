@@ -977,6 +977,7 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - `CreateSlotSeries` also takes `Format` + `MeetingLink` (DEC-163 slice 5): the same quota (#7341), asked ONCE for the whole series
   on the series' owner for EVERY week its occurrences touch, before anything is written (a series is refused when any one week is over); an online series names no hall (`schedule.online_class_has_no_venue`), every
   occurrence is an online `Series` slot carrying the one link, and only a named instructor is checked for a clash.
+- `UpdateScheduleSlot` and `CancelSlot` by the OWNER (#6523; rented hall #11698, D52-X46): with no `TenantId` and a `RequestingActorId`, the slot's practitioner owner edits or cancels their own class — one with no studio, or one held in a rented hall; a stranger, a studio's own class and a missing slot are the same `schedule.slot_not_found`. A class in a rented hall keeps its hall (or takes another of the same studio); when its time or hall MOVES, the lease must cover it (`schedule.no_lease_for_hall`), the hall must be free and not closed by a later rental; an edit that moves nothing asks no lease. Cancelling leaves the rental as it is.
 - `UpdateScheduleSlot` also takes `Format` (checked only — `schedule.format_locked` when it differs, INV-SCH-011) and
   `MeetingLink` (null = keep; equal to the current link = no-op, so a finished class's typo fix still saves).
 
