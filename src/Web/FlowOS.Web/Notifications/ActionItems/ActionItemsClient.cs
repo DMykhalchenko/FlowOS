@@ -115,6 +115,7 @@ public sealed class ActionItemsClient : IActionItemsClient
             .ConfigureAwait(false);
         var hallNameOf = await ResolveHallNamesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var requestTitleOf = await ResolveRequestTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var rentalRequesterOf = await ResolveRentalRequestersAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var unpaid = items.Where(i => i is { Type: ActionItemType.PaymentAwaiting, SubjectKind: ActionItemSubjectKind.Booking }).ToList();
         // The time at the start of an unpaid booking's row, and of an over-settled order's, is the time of the CLASS (boards ActualHostUnpaid, ActualHostOverpaid).
         var timed = items.Where(i => i.Type is ActionItemType.PaymentAwaiting or ActionItemType.OverSettled or ActionItemType.MergeDoublePaid).ToList();
@@ -185,6 +186,15 @@ public sealed class ActionItemsClient : IActionItemsClient
 
             if (leaderNeededOf.TryGetValue(item.Id, out var leaderTitle))
                 return row with { Title = leaderTitle };
+
+            // Board ActualRent (#11654): the row is ONE line, the time and «Ірина К. · оренда» — who asks, not the hall (the sheet it opens names the hall). A teacher whose name
+            // cannot be read is «{unknown} · оренда», the same word the sheet and the halls list already use.
+            if (item.SubjectKind == ActionItemSubjectKind.HallRentalRequest)
+            {
+                var shared = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+                var who = rentalRequesterOf.GetValueOrDefault(item.Id) ?? shared["Halls.RequesterUnknown"].Value;
+                return row with { Title = $"{who} · {shared["Actual.Actions.Rental"].Value}" };
+            }
 
             // DEC-255 D21-S5 (#7432, board SubstStudent) — «Вечірня віньяса · заміна»: the booked person's row names the class and says it changed leader.
             if (item.Type == ActionItemType.LeaderChanged && row.Title is { Length: > 0 } classTitle)
@@ -286,6 +296,39 @@ public sealed class ActionItemsClient : IActionItemsClient
         foreach (var item in requests)
             if (hallOf.TryGetValue(new HallRentalRequestId(item.SubjectId), out var hallId) && names.TryGetValue(hallId, out var name))
                 result[item.Id] = name;
+
+        return result;
+    }
+
+    // #11654 — the short name of the teacher who asks for the hall; one lookup of the requests, one profile read per distinct teacher. A name that cannot be read leaves the row without one.
+    private static async Task<Dictionary<Guid, string>> ResolveRentalRequestersAsync(
+        IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
+    {
+        var requests = items.Where(i => i.SubjectKind == ActionItemSubjectKind.HallRentalRequest).ToList();
+        var result = new Dictionary<Guid, string>();
+        if (requests.Count == 0)
+            return result;
+
+        var requesterOf = await sp.GetRequiredService<IHallRentalRequestHallLookup>()
+            .GetRequesterIdsAsync([.. requests.Select(i => new HallRentalRequestId(i.SubjectId)).Distinct()], cancellationToken)
+            .ConfigureAwait(false);
+        var practitioners = sp.GetRequiredService<FlowOS.Web.Practitioner.IPractitionerClient>();
+        var names = new Dictionary<Guid, string?>();
+        foreach (var item in requests)
+        {
+            if (!requesterOf.TryGetValue(new HallRentalRequestId(item.SubjectId), out var requester))
+                continue;
+
+            if (!names.TryGetValue(requester.Value, out var name))
+            {
+                var profile = await practitioners.GetOwnProfileAsync(requester, cancellationToken).ConfigureAwait(false);
+                var parts = (profile?.DisplayName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                names[requester.Value] = name = parts.Length == 0 ? null : ShortName(parts[0], parts.Length > 1 ? parts[^1] : null);
+            }
+
+            if (name is not null)
+                result[item.Id] = name;
+        }
 
         return result;
     }

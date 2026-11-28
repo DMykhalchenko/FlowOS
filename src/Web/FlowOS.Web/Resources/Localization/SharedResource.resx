@@ -4388,6 +4388,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Actual.Actions.Verb.Remind" xml:space="preserve">
     <value>Remind</value>
   </data>
+  <data name="Actual.Actions.Rental" xml:space="preserve">
+    <value>rental</value>
+  </data>
   <data name="Actual.Actions.Unpaid" xml:space="preserve">
     <value>not paid</value>
   </data>

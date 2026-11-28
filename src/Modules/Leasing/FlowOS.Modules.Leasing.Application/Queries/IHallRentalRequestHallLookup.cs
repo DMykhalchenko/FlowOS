@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Leasing.Domain.Rentals;
 
 namespace FlowOS.Modules.Leasing.Application.Queries;
@@ -12,5 +13,10 @@ namespace FlowOS.Modules.Leasing.Application.Queries;
 public interface IHallRentalRequestHallLookup
 {
     Task<IReadOnlyDictionary<HallRentalRequestId, Guid>> GetHallIdsAsync(
+        IReadOnlyCollection<HallRentalRequestId> ids, CancellationToken cancellationToken);
+
+    // Who asks (the requesting teacher's actor id) for each of the same SET — the row says «Марія Б. · оренда» (#11654). The same precondition and the same shape:
+    // ids from rows the caller already reads, one round-trip, a request that does not exist is absent.
+    Task<IReadOnlyDictionary<HallRentalRequestId, PlatformActorId>> GetRequesterIdsAsync(
         IReadOnlyCollection<HallRentalRequestId> ids, CancellationToken cancellationToken);
 }
