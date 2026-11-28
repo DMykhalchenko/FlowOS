@@ -279,13 +279,6 @@
             return string.IsNullOrWhiteSpace(row.PayerName) ? twice : $"{row.PayerName} · {twice}";
         }
 
-        if (row.Item.SubjectKind == ActionItemSubjectKind.HallRentalRequest)
-        {
-            // Board ActualRent (#11654): «Ірина К. · оренда» — who asks for the hall; the hall is the title.
-            var rental = Shared["Actual.Actions.Rental"].Value;
-            return string.IsNullOrWhiteSpace(row.PayerName) ? rental : $"{row.PayerName} · {rental}";
-        }
-
         // #7486 layer 8d: the one refund item that follows «Повернути одну» says where the money came from (owner 20.11).
         if (row.Item.Type == ActionItemType.RefundOwed && row.Note is { Length: > 0 } fromDuplicate)
             return fromDuplicate;

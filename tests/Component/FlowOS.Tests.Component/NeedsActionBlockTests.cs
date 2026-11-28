@@ -134,19 +134,17 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Equal("Remind", cut.Find(".na-pill").TextContent);
     }
 
-    // Board ActualRent (#11654): the hall is the title and the caption says who asks — «Ірина К. · rental»; with no name known, only the word.
-    [Theory]
-    [InlineData("Ірина К.", "Ірина К. · rental")]
-    [InlineData(null, "rental")]
-    public void AHallRentalRequest_CaptionsWhoAsks_BesideTheHallsName(string? requester, string expected)
+    // Board ActualRent (#11654): the row is ONE line — the time and the title «Ірина К. · оренда» — with no second line under it.
+    [Fact]
+    public void AHallRentalRequest_IsOneLine_TheTimeAndItsTitle_WithNoCaption()
     {
         var item = new ActionItemDto(
             Guid.NewGuid(), ActionItemType.HallRentalRequest, ActionItemSubjectKind.HallRentalRequest, Guid.NewGuid(), null, Now.AddHours(-1), Now.AddHours(3),
             ActionItemStatus.Open, null, true, null);
-        var cut = RenderBlock([new ActionItemRow(item, "Камерний зал", null) with { PayerName = requester }]);
+        var cut = RenderBlock([new ActionItemRow(item, "Ірина К. · оренда", null)]);
 
-        Assert.Equal("Камерний зал", cut.Find(".na-name").TextContent);
-        Assert.Equal(expected, cut.Find(".na-caption").TextContent);
+        Assert.Equal("Ірина К. · оренда", cut.Find(".na-name").TextContent);
+        Assert.Empty(cut.FindAll(".na-caption"));
     }
 
     [Fact]

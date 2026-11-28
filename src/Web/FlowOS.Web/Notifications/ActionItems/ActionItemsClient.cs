@@ -187,9 +187,14 @@ public sealed class ActionItemsClient : IActionItemsClient
             if (leaderNeededOf.TryGetValue(item.Id, out var leaderTitle))
                 return row with { Title = leaderTitle };
 
-            // Board ActualRent (#11654): «Ірина К. · оренда» under the hall — who asks, in the host's own list.
+            // Board ActualRent (#11654): the row is ONE line, the time and «Ірина К. · оренда» — who asks, not the hall (the sheet it opens names the hall). A teacher whose name
+            // cannot be read is «{unknown} · оренда», the same word the sheet and the halls list already use.
             if (item.SubjectKind == ActionItemSubjectKind.HallRentalRequest)
-                return row with { PayerName = rentalRequesterOf.GetValueOrDefault(item.Id) };
+            {
+                var shared = sp.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.SharedResource>>();
+                var who = rentalRequesterOf.GetValueOrDefault(item.Id) ?? shared["Halls.RequesterUnknown"].Value;
+                return row with { Title = $"{who} · {shared["Actual.Actions.Rental"].Value}" };
+            }
 
             // DEC-255 D21-S5 (#7432, board SubstStudent) — «Вечірня віньяса · заміна»: the booked person's row names the class and says it changed leader.
             if (item.Type == ActionItemType.LeaderChanged && row.Title is { Length: > 0 } classTitle)

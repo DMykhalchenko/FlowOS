@@ -465,7 +465,7 @@ public sealed class ActionItemsClientTests
 
     // A rental request is about a HALL: its name is the row's title and there is no class to open, so the row is not a control.
     [Fact]
-    public async Task ARentalRequestItem_TakesTheHallsName_AndOpensNothing()
+    public async Task ARentalRequestItem_OpensNothing_AndIsNotTitledByTheHall()
     {
         var hall = Guid.NewGuid();
         var request = Guid.NewGuid();
@@ -476,13 +476,15 @@ public sealed class ActionItemsClientTests
 
         var row = Assert.Single(await client.GetOpenAsync(Actor, default));
 
-        Assert.Equal("Світлий зал", row.Title);
+        Assert.EndsWith(" · rental", row.Title);
+        Assert.DoesNotContain("Світлий зал", row.Title);
         Assert.Null(row.SlotId);
     }
 
-    // Board ActualRent (#11654): «Ірина К. · оренда» — the host's row names WHO asks for the hall, short, beside the hall's name; a teacher whose profile cannot be read leaves the row with the hall alone.
+    // Board ActualRent (#11654): the host's row is ONE line, «Ірина К. · оренда» — who asks, not the hall (the sheet it opens names the hall); a teacher whose profile cannot be read is the
+    // unknown-requester word of the sheet and the halls list, with the same «оренда».
     [Fact]
-    public async Task ARentalRequestItem_NamesTheRequesterShort_AndALackOfAProfileLeavesNoName()
+    public async Task ARentalRequestItem_IsTitledByWhoAsks_AndNotByTheHall()
     {
         var hall = Guid.NewGuid();
         var named = Guid.NewGuid();
@@ -498,9 +500,11 @@ public sealed class ActionItemsClientTests
 
         var rows = await client.GetOpenAsync(Actor, default);
 
-        Assert.Equal("Ірина К.", rows.Single(r => r.Item.SubjectId == named).PayerName);
-        Assert.Null(rows.Single(r => r.Item.SubjectId == unnamed).PayerName);
-        Assert.All(rows, r => Assert.Equal("Камерний зал", r.Title));
+        Assert.Equal("Ірина К. · rental", rows.Single(r => r.Item.SubjectId == named).Title);
+        var nameless = rows.Single(r => r.Item.SubjectId == unnamed).Title;
+        Assert.EndsWith(" · rental", nameless);
+        Assert.DoesNotContain("Камерний зал", nameless);
+        Assert.All(rows, r => Assert.Null(r.PayerName));
     }
 
     // The chain can break at any link: the order is there but its booking is gone. The row keeps its verb, loses the name, and is not a control —
