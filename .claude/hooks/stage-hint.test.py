@@ -56,6 +56,13 @@ check(
     r is not None and "git push -u origin HEAD" in text(r) and "stranded" in text(r),
 )
 check(
+    "commit hint names the fast architecture guards and what they do not replace (flowos-ops#3198)",
+    r is not None
+    and "./dev.ps1 guards" in text(r)
+    and "not the whole project" in text(r)
+    and "fast-architecture-guards.md" in text(r),
+)
+check(
     "a failed commit is silent",
     sh.handle(payload("git commit -m x", "error: nothing to commit"), {}) is None,
 )
