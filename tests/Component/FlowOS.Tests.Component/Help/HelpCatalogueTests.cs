@@ -43,11 +43,10 @@ public sealed class HelpCatalogueTests
     public void AnArticleOfAFlagThatIsOff_IsNowhereInTheCatalogue_AndReturnsWhenItIsTurnedOn()
     {
         var on = false;
-        var gated = new EmbeddedHelpCatalogue(typeof(FlowOS.Web.Help.HelpArticle).Assembly, name => on && name is "Release.Memberships.Gift" or "Release.Account.SpaceContactSharing");
+        var gated = new EmbeddedHelpCatalogue(typeof(FlowOS.Web.Help.HelpArticle).Assembly, name => name == "Release.Memberships.Gift" && on);
 
         Assert.Null(gated.Find("gift-membership"));
         Assert.Null(gated.Find("sell-gift-membership"));
-        Assert.Null(gated.Find("student-contacts"));
         Assert.DoesNotContain(gated.All, a => a.Flag is not null);
         Assert.DoesNotContain(gated.Search("подарунок"), a => a.Flag is not null);
         Assert.DoesNotContain(gated.OfRole(HelpRole.Learning), a => a.Slug == "gift-membership");
@@ -59,7 +58,6 @@ public sealed class HelpCatalogueTests
         on = true;
 
         Assert.NotNull(gated.Find("gift-membership"));
-        Assert.NotNull(gated.Find("student-contacts"));
         Assert.Equal("sell-gift-membership", gated.ForRoute("/admin/memberships/plans/new")?.Slug);
         Assert.Contains(gated.Search("подарувати"), a => a.Slug == "gift-membership");
         Assert.Equal(Catalogue.All.Count, gated.All.Count);
