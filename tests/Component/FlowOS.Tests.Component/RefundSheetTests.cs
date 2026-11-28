@@ -150,6 +150,17 @@ public sealed class RefundSheetTests : FlowOSTestContext
         Assert.Contains("250", cut.Find(".rs-amount").TextContent);
     }
 
+    // #11682 — a payment partly returned earlier offers what is still owed, not its whole amount: the press returns the remainder, and the sheet must say the same number.
+    [Fact]
+    public void APaymentPartlyReturnedEarlier_ShowsOnlyWhatIsStillOwed()
+    {
+        var cut = RenderSheet(Substitute.For<IHostPaymentClient>(), Owed() with { ReturnedKopecks = 10000 });
+
+        var amount = cut.Find(".rs-amount").TextContent;
+        Assert.Contains("150", amount);
+        Assert.DoesNotContain("250", amount);
+    }
+
     [Fact]
     public async Task Confirm_AsksTheProviderForTheFullAmount_ThenRaisesOnSettled()
     {

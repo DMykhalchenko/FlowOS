@@ -26,9 +26,14 @@ public sealed class GetPayeePaymentsInWindowQueryHandler
 
         // Same exclusion as GetTenantPaymentsInWindowQueryHandler, for the same reason (#5084): a
         // Refund-kind row is an in-flight attempt, not a payment the teacher would act on.
-        return payments
+        var shown = payments
             .Where(p => p.Kind is not SettlementKind.Refund)
-            .Select(PaymentDto.From)
             .ToList();
+
+        var dtos = new List<PaymentDto>(shown.Count);
+        foreach (var payment in shown)
+            dtos.Add(await PaymentDto.FromAsync(payment, _repository, cancellationToken).ConfigureAwait(false));
+
+        return dtos;
     }
 }
