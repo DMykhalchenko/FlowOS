@@ -1132,10 +1132,14 @@
                                 <span class="ev-row-title">@Localizer["Detail.PayMethod.Qr"]</span>
                                 <span class="ev-row-hint">@(method.HasOnlineRail ? Localizer["Detail.PayMethod.QrHint"] : Localizer["Detail.WalkInPay.NoRail"])</span>
                             </button>
-                            <button type="button" role="radio" class="ev-paymethod" aria-checked="@(_payMethod == PayMethod.Terminal ? "true" : "false")" disabled="@(!PayMethodEnabled(PayMethod.Terminal))" @onclick="() => SelectPayMethod(PayMethod.Terminal)">
-                                <span class="ev-row-title">@Localizer["Detail.PayMethod.Terminal"]</span>
-                                <span class="ev-row-hint">@(method.HasTerminalRail ? Localizer["Detail.PayMethod.TerminalHint"] : Localizer["Detail.PayMethod.TerminalSoon"])</span>
-                            </button>
+                            @* D52-X49 (PayOnSiteRented) — a renter's terminal row is there only with their own terminal connected. *@
+                            @if (method.HasTerminalRail || !method.PractitionerPayee)
+                            {
+                                <button type="button" role="radio" class="ev-paymethod" aria-checked="@(_payMethod == PayMethod.Terminal ? "true" : "false")" disabled="@(!PayMethodEnabled(PayMethod.Terminal))" @onclick="() => SelectPayMethod(PayMethod.Terminal)">
+                                    <span class="ev-row-title">@Localizer["Detail.PayMethod.Terminal"]</span>
+                                    <span class="ev-row-hint">@(method.HasTerminalRail ? Localizer["Detail.PayMethod.TerminalHint"] : Localizer["Detail.PayMethod.TerminalSoon"])</span>
+                                </button>
+                            }
                             <button type="button" role="radio" class="ev-paymethod" aria-checked="@(_payMethod == PayMethod.Cash ? "true" : "false")" disabled="@(!PayMethodEnabled(PayMethod.Cash))" @onclick="() => SelectPayMethod(PayMethod.Cash)">
                                 <span class="ev-row-title">@Localizer["Detail.PayMethod.Cash"]</span>
                                 <span class="ev-row-hint">@(method.CashAccepted ? Localizer["Detail.PayMethod.CashHint"] : Localizer["Detail.PayMethod.CashOff"])</span>

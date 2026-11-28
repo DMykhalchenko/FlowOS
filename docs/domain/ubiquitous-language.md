@@ -374,7 +374,8 @@ The **domain** names are English and do not change (`Studio`, `Hall`, `Tenant`, 
 - Example: "Monobank and LiqPay are online; PrivatBank Terminal and monobank Terminal are in person."
 
 ## Terminal (Tap-to-Phone)
-- Meaning: an in-person Payment Provider through which the studio's operator takes a card at the desk in a
+- Meaning: an in-person Payment Provider through which the payee — a studio at its desk, or a practitioner on
+  their own phone — takes a card in a
   bank's own app — PrivatBank's «Термінал» (`PrivatBankTerminal`, #2870) or monobank's «Термінал by mono»
   (`MonobankTerminal`, Tap-to-Phone / T2P, #6359). Its settlements are `PosCharge*` transitions of a Payment.
 - Context: Payments.

@@ -34,7 +34,8 @@ namespace FlowOS.Web.Attendance;
 /// the roster's «Оплата». Every operation is refused to anyone but the conductor (DEC-147), checked here server-side;
 /// the surface's key is a courtesy. #6397 — the same phase 3 for a booking made by phone before the start, against
 /// the booking's own order and the audience that may add before the start. #11722 — money a practitioner is the payee
-/// of (a class they hold in a rented hall) is theirs alone (INV-PAY-040, D52-X48): nobody the venue puts on the class takes it.
+/// of (a class they hold in a rented hall) is theirs alone (INV-PAY-040, D52-X48): nobody the venue puts on the class takes it, and
+/// the terminal is the one they connected themselves (D52-X49).
 /// </summary>
 public interface IWalkInPaymentClient
 {
@@ -80,10 +81,12 @@ public enum WalkInPaymentKind { Refused, Free, Covered, Payable, Settled }
 // OutstandingKopecks is what the order still owes; CheckoutOpen means an attempt is pending and «QR для оплати»
 // resumes it rather than minting another (#3637), so the amount is not editable and cash is not taken then — the
 // attempt can still settle. Otherwise the rest can always be taken at the desk, however much was paid (DEC-150).
-// HasTerminalRail (#6424) — a Connected monobank-terminal connection, the same source HasOnlineRail reads,
-// narrowed to one provider (see TerminalChargeSheet's canon for why PrivatBank's own terminal is out of scope).
+// HasTerminalRail (#6424) — a Connected monobank-terminal connection of the money's payee (D52-X49), the same source
+// HasOnlineRail reads, narrowed to one provider (see TerminalChargeSheet's canon for why PrivatBank's own terminal is out of scope).
+// PractitionerPayee (#11727) — their terminal row is drawn only with a rail of their own: never «скоро», never the studio's.
 public sealed record WalkInPaymentState(
-    WalkInPaymentKind Kind, long OutstandingKopecks = 0, bool HasOnlineRail = false, bool CheckoutOpen = false, bool HasTerminalRail = false, string? ErrorCode = null, bool CashAccepted = true)
+    WalkInPaymentKind Kind, long OutstandingKopecks = 0, bool HasOnlineRail = false, bool CheckoutOpen = false, bool HasTerminalRail = false, string? ErrorCode = null, bool CashAccepted = true,
+    bool PractitionerPayee = false)
 {
     public static WalkInPaymentState Refused(string code) => new(WalkInPaymentKind.Refused, ErrorCode: code);
 }
@@ -291,9 +294,6 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         if (context.Refusal is { } refusal)
             return new WalkInTerminalCharge(null, null, refusal);
         var (detail, tenant, orderRef) = (context.Detail!, context.Tenant, context.OrderRef);
-        // The terminal is the studio's connection (#4544): it takes no money a practitioner is the payee of, even at the practitioner's own press (D52-X48 draws cash and QR).
-        if (context.Payee.Kind == ConnectionOwnerKind.Practitioner)
-            return new WalkInTerminalCharge(null, null, DomainErrorCodes.Payment.PosProviderNotConnected);
 
         if (!await PaymentRequestedAsync(sp, context, cancellationToken).ConfigureAwait(false))
             return new WalkInTerminalCharge(null, null, "payment.order_not_found");
@@ -316,8 +316,9 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         {
             var started = await sp.GetRequiredService<StartMonobankTerminalChargeHandler>().HandleAsync(
                 new StartMonobankTerminalChargeCommand(
-                    tenant, payer, orderRef, amountKopecks, description ?? detail.Title,
-                    $"{trimmedBase}/payments/mono-terminal/callback", $"{trimmedBase}/payments/mono-terminal/return",
+                    tenant, context.Payee, payer, orderRef, amountKopecks, description ?? detail.Title,
+                    $"{trimmedBase}/payments/mono-terminal/callback",
+                    PractitionerMoney.TerminalReturnUrlBase(context.Payee, $"{trimmedBase}/payments/mono-terminal/return"),
                     await DisplayNameAsync(sp, context, cancellationToken).ConfigureAwait(false)),
                 cancellationToken).ConfigureAwait(false);
             return new WalkInTerminalCharge(started.PaymentId.Value, started.DeeplinkUrl);
@@ -336,19 +337,23 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
 
         var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
-        if (detail?.TenantId is not { } tenantGuid
-            || !await _attendance.MayConductAsync(tenantGuid, slotId, actor.Value, cancellationToken).ConfigureAwait(false))
+        if (detail?.TenantId is not { } tenantGuid)
             return null;
 
+        var tenant = new TenantId(tenantGuid);
         var payment = await sp.GetRequiredService<IPaymentRepository>()
-            .FindAsync(new PaymentId(paymentId), new TenantId(tenantGuid), cancellationToken).ConfigureAwait(false);
+            .FindAsync(new PaymentId(paymentId), tenant, cancellationToken).ConfigureAwait(false);
         if (payment is null)
             return null;
-        if (detail.Owner.Kind == SlotOwnerKind.Practitioner
-            && await PractitionerMoney.PayeeOfOrderAsync(sp.GetRequiredService<IOrderRepository>(), new TenantId(tenantGuid), payment.OrderId, cancellationToken).ConfigureAwait(false) is { } payee
-            && payee != actor)
-            return null;
-        return payment.Status.ToString();
+
+        // The rule of LoadAsync: a practitioner's money is read by that practitioner, who need not conduct the class; the rest by its conductor.
+        var practitioner = detail.Owner.Kind == SlotOwnerKind.Practitioner
+            ? await PractitionerMoney.PayeeOfOrderAsync(sp.GetRequiredService<IOrderRepository>(), tenant, payment.OrderId, cancellationToken).ConfigureAwait(false)
+            : null;
+        var mayRead = practitioner is { } payee
+            ? payee == actor
+            : await _attendance.MayConductAsync(tenantGuid, slotId, actor.Value, cancellationToken).ConfigureAwait(false);
+        return mayRead ? payment.Status.ToString() : null;
     }
 
     public async Task<WalkInRosterPayments> GetRosterAsync(
@@ -591,9 +596,7 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         var connections = await sp.GetRequiredService<IPaymentProviderConnectionRepository>()
             .GetByOwnerAsync(context.Payee, cancellationToken).ConfigureAwait(false);
         var hasOnlineRail = connections.Any(c => c.Status == PaymentProviderConnectionStatus.Connected && c.Provider.IsOnline());
-        // No terminal key for a practitioner payee, whatever they connected: StartTerminalChargeAsync refuses them.
-        var hasTerminalRail = context.Payee.Kind != ConnectionOwnerKind.Practitioner
-            && connections.Any(c => c.Status == PaymentProviderConnectionStatus.Connected && c.Provider == PaymentProvider.MonobankTerminal);
+        var hasTerminalRail = connections.Any(c => c.Status == PaymentProviderConnectionStatus.Connected && c.Provider == PaymentProvider.MonobankTerminal);
 
         // DEC-260 D23-K7 — «приймаємо готівку»: with it off the desk offers no cash. It is the studio's word about its own money: it binds no practitioner payee (D52-X48).
         var cashAccepted = context.Payee.Kind == ConnectionOwnerKind.Practitioner
@@ -601,7 +604,8 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
                 .HandleAsync(new GetTenantPaymentSettingsQuery(tenant), cancellationToken).ConfigureAwait(false)).CashAccepted;
 
         return new WalkInPaymentState(
-            WalkInPaymentKind.Payable, outstanding, hasOnlineRail, status.CanResumeCheckout, hasTerminalRail, CashAccepted: cashAccepted);
+            WalkInPaymentKind.Payable, outstanding, hasOnlineRail, status.CanResumeCheckout, hasTerminalRail, CashAccepted: cashAccepted,
+            PractitionerPayee: context.Payee.Kind == ConnectionOwnerKind.Practitioner);
     }
 
     // #6365 — a surrogate walk-in's client IS its subject (SurrogateClientId), found directly rather than

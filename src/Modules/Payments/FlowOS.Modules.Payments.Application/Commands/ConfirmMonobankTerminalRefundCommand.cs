@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -55,15 +56,17 @@ public sealed class ConfirmMonobankTerminalRefundHandler
     public const string NeverOpenedCode = "terminal.link_never_used";
 
     private readonly IPaymentRepository _payments;
+    private readonly IOrderRepository _orders;
     private readonly IPaymentProviderCredentialResolver _credentials;
     private readonly IMonobankTerminalApiClient _monobank;
     private readonly ILogger<ConfirmMonobankTerminalRefundHandler> _logger;
 
     public ConfirmMonobankTerminalRefundHandler(
-        IPaymentRepository payments, IPaymentProviderCredentialResolver credentials, IMonobankTerminalApiClient monobank,
+        IPaymentRepository payments, IOrderRepository orders, IPaymentProviderCredentialResolver credentials, IMonobankTerminalApiClient monobank,
         ILogger<ConfirmMonobankTerminalRefundHandler>? logger = null)
     {
         _payments = payments;
+        _orders = orders;
         _credentials = credentials;
         _monobank = monobank;
         _logger = logger ?? NullLogger<ConfirmMonobankTerminalRefundHandler>.Instance;
@@ -79,11 +82,13 @@ public sealed class ConfirmMonobankTerminalRefundHandler
         if (!attempt.IsSettleable && !closedAsNeverOpened)
             return TerminalRefundOutcome.AlreadyResolved;
 
+        var payee = await _orders.PayeeOfAsync(command.TenantId, attempt.OrderId, cancellationToken).ConfigureAwait(false);
+
         string merchantToken;
         try
         {
             var resolved = await _credentials
-                .ResolveAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.MonobankTerminal, cancellationToken)
+                .ResolveAsync(payee, PaymentProvider.MonobankTerminal, cancellationToken)
                 .ConfigureAwait(false);
             merchantToken = MonobankTerminalCredential.Decode(resolved.PlaintextCredential).MerchantToken;
         }

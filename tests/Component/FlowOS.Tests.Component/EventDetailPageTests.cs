@@ -7115,6 +7115,23 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("soon", PayMethodRow(cut, "Terminal").TextContent);
     }
 
+    // #11727 (D52-X49, PayOnSiteRented) — a renter without a terminal of their own is shown no terminal row at all, not «скоро»; with one, the row is theirs.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Payment_OfAPractitionersMoney_DrawsTheTerminalRow_OnlyWithTheirOwnRail(bool ownRail)
+    {
+        var pay = new FakeWalkInPaymentClient();
+        pay.NextRequest = new FlowOS.Web.Attendance.WalkInPaymentState(
+            FlowOS.Web.Attendance.WalkInPaymentKind.Payable, 25000, HasTerminalRail: ownRail, PractitionerPayee: true);
+
+        var (cut, _) = AcceptPaymentThroughTheFeed(pay);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.ev-paymethod")));
+        Assert.Equal(ownRail, PayMethodRows(cut).Any(row => row.TextContent.Contains("Terminal")));
+        Assert.Equal(ownRail ? 3 : 2, PayMethodRows(cut).Count);
+    }
+
     // Same guard «Готівкою» already has: a checkout open against the order can still settle, so a second
     // attempt at once is the double-charge risk both share (canon: TerminalChargeSheet).
     [Fact]

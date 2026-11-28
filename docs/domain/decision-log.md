@@ -3761,6 +3761,7 @@ new ruling — K4 remains open in `trust-mechanism-spec.md` and is not resolved 
 - Title: Hoteling — the practitioner is the customer, the studio rents space, and the event's owner takes the money
 - Status: Decided
 - Supplemented: **Supplemented by the owner ruling on #9066 (2026-10-29, INV-PAY-040):** money that belongs to a payee is moved only by that payee — a venue's admin cannot accept, record or refund a guest practitioner's order, and the studio's payment and debt lists show only the orders the studio is the payee of.
+- Amended: **Amended by the owner ruling D52-X49 (2026-11-28, #11727):** the POS terminal is no longer the venue's by rule — a terminal, on a phone or at the desk, belongs to the payee, so charge and refund run on the payee's own connection and the venue's terminal never takes a practitioner's money. The payment timing policy stays the venue's.
 - Supplemented: **Supplemented by DEC-276 (D27-G2):** the student of a slot a practitioner owns is the practitioner's data; the host of the hall is shown only a number.
 - Supplemented: **Supplemented by DEC-274 (D26-K5):** the cancellation window of a booking is the slot owner's — a studio's `Tenant.CancellationWindowHours`, a teacher's `PractitionerProfile.CancellationWindowHours`.
 - Refined: **Refined by DEC-250 (D21-K3):** the timing policy stays with the venue's desk for a studio class; a venue-less class carries its own `Prepay | OnSite`.
@@ -7744,6 +7745,10 @@ broken one (#4788).
 ## DEC-151
 - Title: monobank Tap-to-Phone is a free in-person rail with its own connection; its integrator id is platform
   configuration, and a T2P payment settles only on FlowOS's own authenticated status read
+- Amended: **Amended by the owner ruling D52-X49 (2026-11-28, #11727):** the connection is the **payee's**, not
+  always the studio's. A practitioner who connected «Термінал monobank» charges and refunds the money they are
+  owed on it; the status read of rules 4–5 asks with the payee's token. Where the text below says «studio» of a
+  charge, a refund or a token, read «payee».
 - Status: **Accepted** — rail classification: owner ruling 2026-09-26 (recorded on #6359); the rest: the
   direction proposed on #6359 after reading monobank's T2P docs, approved by the owner 2026-09-27 («Да давай»).
 - Priority: P2

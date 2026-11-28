@@ -52,5 +52,9 @@ this page does not invent a second polling shape, it is the same behavior with n
 
 ## Discrepancies / backlog
 
+- A practitioner payee's handoff names no return address (D52-X49, #11727), so this page is not reached for
+  their money: it resolves the payment by the signed-in studio, and the page is frozen until it has a board
+  (D52-R2).
+
 - No code shipped yet — this spec is the design source `flowos issue get 6424`'s `Design sources reviewed:`
   field names.

@@ -12,8 +12,8 @@
 
 ## What this is
 
-The desk entry point for a **Monobank Tap-to-Phone (T2P)** charge (DEC-151, epic #6359): the studio's own
-phone becomes the card reader. The domain side (#6406–#6409) is complete and has no caller — this is that
+The desk entry point for a **Monobank Tap-to-Phone (T2P)** charge (DEC-151, epic #6359): the payee's own
+phone becomes the card reader (D52-X49). The domain side (#6406–#6409) is complete and has no caller — this is that
 caller, described once so the two hosts that need it (a class's walk-in/booking desk-settlement step, and
 the generic desk payment record) implement the same behavior rather than two different ones.
 
@@ -37,12 +37,18 @@ from the terminal's own token.php flow — a different UX shape this task does n
 not resolved here:** whether PrivatBank's terminal gets the same one-tap entry point later, or keeps a
 token-entry flow of its own. Until then, the key's gate is monobank-specific:
 
-> `HasTerminalRail` = the tenant holds a `Connected` `IPaymentProviderConnectionRepository` connection for
+> `HasTerminalRail` = the money's **payee** holds a `Connected` `IPaymentProviderConnectionRepository` connection for
 > `PaymentProvider.MonobankTerminal` — the same shape `EventDetail`'s existing `HasOnlineRail` already
 > reads (`WalkInPaymentClient.StateAsync`), just narrowed to one provider instead of `.IsOnline()`.
 
 No connection → no «Термінал» key: a key must not offer what it cannot do (#5014/#5175's rule, already
 governing the QR key's own absence with no online rail).
+
+**Whose terminal (D52-X49, #11727).** It is the payee's: a studio's for studio money, the renting
+practitioner's own for the money of their class in a rented hall — never the studio's for that. On
+`EventDetail` a practitioner payee without a connected rail has **no** terminal row (board
+`PayOnSiteRented`); a studio keeps its inactive «скоро» row (`PayOnSite`). Their handoff names no return
+address: the return page reads only the studio's payments, so the open step's own poll answers.
 
 ## Entry, in-flight, settlement — one shape, both hosts
 

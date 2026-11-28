@@ -9,7 +9,7 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
-// #6407 — the host starts a monobank Tap-to-Phone charge at the desk: an in-person POS attempt is recorded
+// #6407 — the order's payee starts a monobank Tap-to-Phone charge: an in-person POS attempt is recorded
 // (InitiatePosCharge, the monobank terminal as provider, the new PaymentId as the operation handle), and the
 // universal link that opens «Термінал by mono» on the operator's phone is returned for the Web layer to open.
 // Nothing here settles anything — the bank's answer does (#6408).
@@ -20,6 +20,7 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // `/{paymentId}` to the return base, whose page runs inside the host's own session.
 public sealed record StartMonobankTerminalChargeCommand(
     TenantId TenantId,
+    ConnectionOwner ActingParty,
     PaymentClientId ClientId,
     string OrderId,
     long AmountKopecks,
@@ -71,18 +72,22 @@ public sealed class StartMonobankTerminalChargeHandler
         if (!_deeplinks.IsConfigured)
             throw new InvalidOperationException(DomainErrorCodes.Payment.TerminalIntegratorNotConfigured);
 
-        // The venue's connection, like every in-person rail (#4544) — asked first, so a studio that never
-        // connected the terminal hears exactly that, not the resolver's generic refusal or (on a dev stand with no
-        // fallback key) a credential-format error for a credential it never entered.
+        // INV-PAY-040 — asked before anything touches the bank: resolving a live attempt below can settle it.
+        var existing = await _orders.FindAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
+        existing?.EnsureActedOnBy(command.ActingParty);
+
+        // D52-X49 (#11727) — the payee's own connection. Asked first, so a party that never connected the terminal hears
+        // exactly that, not the resolver's generic refusal or (on a dev stand with no fallback key) a credential-format
+        // error for a credential it never entered.
         var connection = await _connections
-            .FindAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.MonobankTerminal, cancellationToken)
+            .FindAsync(command.ActingParty, PaymentProvider.MonobankTerminal, cancellationToken)
             .ConfigureAwait(false);
         if (connection is not { Status: PaymentProviderConnectionStatus.Connected })
             throw new InvalidOperationException(DomainErrorCodes.Payment.PosProviderNotConnected);
 
         // The terminal id lives inside the encrypted credential; decoded here, at the one place that needs it.
         var resolved = await _credentials
-            .ResolveAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.MonobankTerminal, cancellationToken)
+            .ResolveAsync(command.ActingParty, PaymentProvider.MonobankTerminal, cancellationToken)
             .ConfigureAwait(false);
         var credential = MonobankTerminalCredential.Decode(resolved.PlaintextCredential);
 
@@ -90,7 +95,7 @@ public sealed class StartMonobankTerminalChargeHandler
 
         var paymentId = await _initiate.HandleAsync(
             new InitiatePosChargeCommand(
-                command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description,
+                command.TenantId, command.ActingParty, command.ClientId, command.OrderId, command.AmountKopecks, command.Description,
                 Token: null, command.ClientDisplayName, PaymentProvider.MonobankTerminal, supersedes),
             cancellationToken).ConfigureAwait(false);
 
