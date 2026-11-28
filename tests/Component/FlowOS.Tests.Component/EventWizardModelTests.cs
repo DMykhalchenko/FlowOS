@@ -1217,6 +1217,24 @@ public sealed class EventWizardModelTests
         Assert.Equal(string.Empty, model.Address);
     }
 
+    // #11698 — a class in a rented hall (or a draft that plans one) keeps the hall: the «Де» row is locked, names it, and the wizard asks for no other place.
+    [Fact]
+    public void FromVenuelessSlot_AClassInARentedHall_LocksTheHall_AndAsksForNoOtherPlace()
+    {
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var dto = Slot(hall: hall) with { Location = "Камерний зал", RentedStudioId = studio, RentedHallId = hall };
+
+        var model = EventWizardModel.FromVenuelessSlot(dto, new DateTime(2026, 10, 20, 12, 0, 0), rentedPlaceName: "Камерний зал · Простір Дихання");
+
+        Assert.True(model.IsSelf);
+        Assert.True(model.PlaceLocked);
+        Assert.Equal(EventPlace.InStudio, model.Place);
+        Assert.Equal((studio, hall), (model.RentalStudioId, model.RentalHallId));
+        Assert.Equal("Камерний зал · Простір Дихання", model.LockedPlaceName);
+        Assert.Empty(model.ValidateWhere());
+    }
+
     [Fact]
     public void FromSlot_NeverLocksThePlace()
     {

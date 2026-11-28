@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Online;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -215,6 +216,41 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         Assert.Equal(_slotId, _scheduleClient.LastCancelSlotId);
     }
 
+    // #11698 — the overview of a class in a rented hall says the hall and its space in «Де» and offers no «Змінити» for it; «Зберегти» goes to the owner's own update.
+    [Fact]
+    public void AClassInARentedHall_NamesTheHallInTheOverview_WithNoKeyToChangeIt()
+    {
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizard, ReleaseFlags.SchedulingEventWizardSelf));
+        _scheduleClient.RentedPlace = "Камерний зал · Простір Дихання";
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, hall, "Hatha", null, "BookingOpen",
+            RentedStudioId: studio, RentedHallId: hall);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("Камерний зал · Простір Дихання", cut.Markup));
+        var row = cut.FindAll(".wzr-row").Single(r => r.TextContent.Contains("Камерний зал · Простір Дихання", StringComparison.Ordinal));
+        Assert.Empty(row.QuerySelectorAll("button"));
+        Assert.Equal([(studio, hall)], _scheduleClient.RentedPlaceReads);
+    }
+
+    // The old form's booking link is the door of a class with no studio: a class in a rented hall is not booked there.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheBookingLinkOfTheOldForm_IsOfferedOnlyForAClassWithNoStudio(bool rented)
+    {
+        var hall = rented ? Guid.NewGuid() : (Guid?)null;
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, hall, "Hatha", null, "BookingOpen",
+            RentedStudioId: rented ? Guid.NewGuid() : null, RentedHallId: hall);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-capacity]")));
+        Assert.Equal(rented ? 0 : 1, cut.FindAll(".evl-link-row").Count);
+    }
+
     private static PractitionerProfileDto MakeProfile(IReadOnlyList<(string Name, string Category)> disciplines) =>
         new(
             Guid.NewGuid(),
@@ -299,6 +335,15 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         public bool CancelCalled { get; private set; }
         public PlatformActorId? LastCancelActorId { get; private set; }
         public Guid? LastCancelSlotId { get; private set; }
+
+        public string RentedPlace { get; set; } = string.Empty;
+        public List<(Guid Studio, Guid Hall)> RentedPlaceReads { get; } = [];
+
+        public Task<string> GetRentedPlaceNameAsync(Guid studioTenantId, Guid hallId, CancellationToken cancellationToken)
+        {
+            RentedPlaceReads.Add((studioTenantId, hallId));
+            return Task.FromResult(RentedPlace);
+        }
 
         // #10732 — the first N reads fail, so the error state and its retry can be tested.
         public int FailingReads { get; set; }
