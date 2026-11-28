@@ -4536,12 +4536,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         PersonOccurrenceRoles.Teaching, EventAccess.For(new PersonOccurrence(Guid.NewGuid(), Upcoming, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Leads, false, false), new EventFacts(), PersonOccurrenceRoles.Teaching));
 
     private (Guid SlotId, Guid Leader, Guid Tenant, ISubstitutionClient Api, IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut) RenderCannotCome(
-        string status = "BookingOpen", DateTimeOffset? reportedAt = null, bool asHostOfTheSpace = false, EventAccessResult? access = null, FlowOS.Web.Booking.ClassRosterView? roster = null)
+        string status = "BookingOpen", DateTimeOffset? reportedAt = null, bool asHostOfTheSpace = false, EventAccessResult? access = null, FlowOS.Web.Booking.ClassRosterView? roster = null, string? studioSlug = null)
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         var leader = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Олена", leader, 10, 7, status, null, null));
+        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Олена", leader, 10, 7, status, null, null, StudioSlug: studioSlug));
         UseSignUps(Person("Анна Мороз"));
         Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient>(_ => new FakeLeaderAddClient());
         var api = Substitute.For<ISubstitutionClient>();
@@ -4580,6 +4580,18 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     // #10828 layer 3f (boards EventTeacher, DeskEventTeacher): no row of the leader herself, and «Не зможете прийти?» is inside the view, right under the numbers.
+    // #11644 — the key «Поділитися» is drawn on the four boards of the owner's sheet; the leader's form of a class in a space she does not host (board EventTeacher) has none, even though
+    // the space has a public page to send people to (a slug is set, or the test would pass for the wrong reason).
+    [Fact]
+    public void TheLeaderOfAnotherSpacesClass_HasNoShareKey_EvenWhenTheSpaceHasAPublicPage()
+    {
+        SetupShare();
+        var (_, _, _, _, cut) = RenderCannotCome(roster: OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole.Leader), studioSlug: "my-studio");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".eov-share"));
+    }
+
     [Fact]
     public void TheLeadersOwnerView_DrawsNoLeaderRow_AndHasTheCannotComeRowRightUnderTheNumbers()
     {

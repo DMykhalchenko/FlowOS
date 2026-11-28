@@ -2130,7 +2130,7 @@ else if (payOptions.Length == 1)
     }
 
     // #11644 (D52-S8) — «Поділитися» of the owner's sheet: the class's public page, only while it can still be booked — not a draft, not cancelled, not begun.
-    private string? OwnerShareHref => _model is { } m && m.Status is not ("Draft" or "Cancelled") && m.StartUtc > CancelClockUtc && (_ownClass || !_ownerLeaderOnly)
+    private string? OwnerShareHref => _model is { } m && m.Status is not ("Draft" or "Cancelled") && m.StartUtc > CancelClockUtc && !_ownerLeaderOnly
         ? m.TenantId is null ? $"/events/{m.SlotId}/book" : m.StudioSlug is { } slug ? $"/s/{slug}/book/{m.SlotId}" : null
         : null;
 
