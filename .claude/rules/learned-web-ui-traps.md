@@ -96,3 +96,8 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 - **Symptom:** #11495 (touch targets) merged and `LandingFooterAccordionGuardTests.OnAPhone_ACollapsedGroupHidesItsPanel…` failed on `main` (c87533a8, «Pattern not found»); the PR's own build and e2e were green.
 - **Cause / check:** the test takes the first `@media (max-width: 767.98px)` block of `LandingLayout.razor.css` as the accordion's. Add phone rules INSIDE that block, never as a second one before it, and run the Component project after a stylesheet edit (fix: #11498).
 - 2026-11-25 · Brushka (found), Tesseract (approved it with ci pending)
+
+### Kept `[PersistentState]` is keyed by the component, not the address
+- **Symptom:** a rate-limit verdict kept across the circuit start would have covered any link the circuit was then opened on (#11604, found by `/code-review`; not reproduced with a forged start).
+- **Cause / check:** a value that answers «may THIS be read» is persisted together with what it judged and trusted only for it (`Web/Security/LinkVerdict.cs`, `LinkVerdictTests`). A navigation inside a circuit has no `HttpContext` and no kept value: count it against the address captured at circuit start.
+- 2026-11-28 · Brushka

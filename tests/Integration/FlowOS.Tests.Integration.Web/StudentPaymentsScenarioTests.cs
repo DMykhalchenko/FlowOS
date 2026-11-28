@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Tests.TestKit;
 using FlowOS.Web.Seeding;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Xunit;
@@ -83,6 +87,9 @@ public sealed class StudentPaymentsScenarioTests : IAsyncLifetime
         // Without a sandbox pair in the stand's settings the rail is the placeholder: connected, but it cannot charge.
         Assert.Equal((true, true), await RailAsync());
 
+        // The help article «Хто бачить ваш телефон і пошту» walks this student's «Безпека» (#11636).
+        await AssertTheStudentHasContactsToShowAsync();
+
         var before = await SnapshotAsync();
         await SeedAsync();
         await DrainTheOutboxAsync();
@@ -104,6 +111,9 @@ public sealed class StudentPaymentsScenarioTests : IAsyncLifetime
         }
 
         await DrainTheOutboxAsync();
+
+        // The new generation's student, too: a reset runs only the state's own scenario, so nothing else confirms their phone (#11636).
+        await AssertTheStudentHasContactsToShowAsync();
 
         var derived = FlowOS.Modules.Booking.Application.Commands.BookingPersonalLink.Hash(StandBookingLink.Token(StandSecret, DemoStudentPaymentsScenario.TenantSlug));
         Assert.Equal(1, await CountAsync($"booking.bookings where personal_link_hash = '{derived}'"));
@@ -179,6 +189,20 @@ public sealed class StudentPaymentsScenarioTests : IAsyncLifetime
                 return;
             await Task.Delay(500);
         }
+    }
+
+    // «Безпека» draws the sharing switches only for a student profile and a value to share, and an account with an unconfirmed phone is held there.
+    private async Task AssertTheStudentHasContactsToShowAsync()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var student = await users.FindByEmailAsync(DemoStudentPaymentsScenario.StudentEmail);
+        Assert.NotNull(student);
+        Assert.True(student.PhoneNumberConfirmed);
+        Assert.NotEmpty(student.PhoneNumber!);
+        var profile = await scope.ServiceProvider.GetRequiredService<IStudentProfileRepository>()
+            .FindByActorAsync(new PlatformActorId(student.Id), CancellationToken.None);
+        Assert.NotNull(profile);
     }
 
     private async Task SeedAsync()
