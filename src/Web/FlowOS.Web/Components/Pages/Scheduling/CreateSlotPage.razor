@@ -76,7 +76,7 @@ else if (ResumeDecisionPending)
 {
     @* #8266 c — a reopened draft of a request has not been read yet; neither a blank wizard nor the flat form may flash first. *@
 }
-else if (UseWizard && !_requiresSpaceOnboarding)
+else if (UseWizard && CanSaveFromWizard && !_requiresSpaceOnboarding)
 {
     @* A draft-save failure (rare — the host guards the title, the hall is the tenant's own) has no home in the flat
        form's `_message` block below, which the wizard replaces; surface it here, above the wizard, where the person is. *@
@@ -84,7 +84,7 @@ else if (UseWizard && !_requiresSpaceOnboarding)
     {
         <p class="@MessageClass" role="alert">@_message</p>
     }
-    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" EditedSlotId="@(_editWizardModel is not null ? SlotId : (Guid?)null)" MinBookingsDefault="_wizardMinBookingsDefault" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" GoogleMeet="_googleMeet" Zoom="_zoom" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
+    <EventWizardHost @key="(SlotId, CloneSourceId, ResumeDraftId)" OwnerTenant="_tenantId" NoStudio="@(_tenantId is null)" CancelHref="@ScheduleHrefFor(personal: _tenantId is null)" EditedSlotId="@(_editWizardModel is not null ? SlotId : (Guid?)null)" MinBookingsDefault="_wizardMinBookingsDefault" Halls="_halls" Rentals="_rentals" Instructors="_instructors" Disciplines="_wizardDisciplines" Existing="_editWizardModel" Resume="@(_resumeModel ?? _cloneModel ?? _demandModel)" ResumeStep="_resumeStep" StudioTrialPolicy="@(_payContextLoaded && !_payContextFailed && _trialPolicyEnabled)" StudioTrial="@(_payContextLoaded && !_payContextFailed ? _trialPolicy : null)" PrepayAvailable="@(_payContextLoaded && !_payContextFailed && _personalPayProviderConnected)" OwnName="@_ownName" OnAddInstructor="@(_isHost && _tenantId is not null ? EventCallback.Factory.Create(this, () => _addInstructorOpen = true) : default)" InstructorToSelect="_wizardInstructorToSelect" GoogleMeet="_googleMeet" Zoom="_zoom" OnSaveDraft="SaveWizardDraftAsync" OnPublish="SaveWizardPublishAsync" OnSave="RequestWizardSaveAsync" OnDuplicate="@(IsEdit ? EventCallback.Factory.Create(this, DuplicateClass) : default)" IsDraft="_editIsDraft" DeleteNotice="@(_isSuccess ? null : _message)" OnDeleteDraft="@(IsEdit && _editIsDraft ? DeleteDraftAsync : null)" />
     @if (_addInstructorOpen && _tenantId is { } wizardAddInstructorTenant)
     {
         <QuickAddInstructorSheet TenantId="wizardAddInstructorTenant" OnCreated="OnInstructorAdded" OnClose="@(() => { _addInstructorOpen = false; })" />
@@ -704,6 +704,12 @@ else
     private EventWizardModel? _cloneModel;
 
     private bool WizardFlagOn => ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard);
+
+    // #11693 — a person with no studio saves only a class of their own, so without the «особисто» path the wizard could write nothing: the page says so instead (#4796).
+    private bool CanSaveFromWizard => _tenantId is not null || ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf);
+
+    // A personal class is looked for in «Календар»: a teacher with no studio has no /admin/schedule (#10112).
+    private static string ScheduleHrefFor(bool personal) => personal ? "/calendar" : "/admin/schedule";
 
     private bool EditWizardDecisionPending => IsEdit && WizardFlagOn && _tenantId is not null && !_editDecided;
 
@@ -1444,7 +1450,7 @@ else
 
     private async Task SaveWizardDraftCoreAsync(EventWizardModel wizard)
     {
-        if (_tenantId is null)
+        if (_tenantId is null && !wizard.IsSelf)
             return;
 
         _isLoading = true;
@@ -1509,17 +1515,17 @@ else
             if (wizard.IsSeries)
             {
                 var seriesIds = await ScheduleClient.CreateSlotSeriesDraftAsync(
-                    wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, RecurrenceFrequency.Weekly, null, null, wizard.Seats,
+                    wizard.IsSelf ? null : _tenantId, wizard.Title.Trim(), actor, startUtc, endUtc, RecurrenceFrequency.Weekly, null, null, wizard.Seats,
                     string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
                     CancellationToken.None, paymentTerms: wizard.TermsForSave(), explicitStartsUtc: PickedStartsUtc(wizard), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate);
                 await SaveDraftPlaceAsync(wizard, actor, seriesIds);
-                _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
+                _afterSave = ScheduleHrefFor(wizard.IsSelf);
                 return;
             }
 
             // «Особисто» (#7431, D21-O2): a draft of the teacher's own class has no tenant — the owner is the teacher, whom the draft command names.
             var draftId = await ScheduleClient.CreateSlotDraftAsync(
-                wizard.IsSelf ? null : _tenantId.Value, wizard.Title.Trim(), actor, startUtc, endUtc, wizard.Seats,
+                wizard.IsSelf ? null : _tenantId, wizard.Title.Trim(), actor, startUtc, endUtc, wizard.Seats,
                 discipline: string.IsNullOrWhiteSpace(wizard.Discipline) ? null : wizard.Discipline.Trim(), wizard.IsSelf ? null : hallId, wizard.InstructorId, priceKopecks, description, format, meetingLink,
                 CancellationToken.None, paymentTerms: wizard.TermsForSave(), minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate);
             await SaveDraftPlaceAsync(wizard, actor, [draftId]);
@@ -1527,7 +1533,7 @@ else
             meetKept = true;
             _zoomPendingSlotId = null;
 
-            _afterSave = wizard.IsSelf ? "/calendar" : "/admin/schedule";
+            _afterSave = ScheduleHrefFor(wizard.IsSelf);
         }
         catch (InvalidOperationException ex)
         {
@@ -1659,7 +1665,7 @@ else
     // domain refuses (e.g. a start that fell into the past), shows in the wizard's own `_message` banner.
     private async Task SaveWizardPublishCoreAsync(EventWizardModel wizard)
     {
-        if (_tenantId is null)
+        if (_tenantId is null && !wizard.IsSelf)
             return;
 
         _isLoading = true;
@@ -1744,7 +1750,7 @@ else
                 else
                 {
                     createdId = (await ScheduleClient.CreateSlotSeriesAsync(
-                        _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, RecurrenceFrequency.Weekly, null, null,
+                        _tenantId!.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, RecurrenceFrequency.Weekly, null, null,
                         hallId, discipline, wizard.InstructorId, priceKopecks, description, coverImageUrl: null,
                         CancellationToken.None, openForBooking: true, createdByActorId: actor, format: format, meetingLink: meetingLink, explicitStartsUtc: picked, minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate)).FirstOrDefault()?.Id;
                 }
@@ -1809,7 +1815,7 @@ else
                 else
                 {
                     createdId = (await ScheduleClient.CreateSlotAsync(
-                        _tenantId.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, discipline,
+                        _tenantId!.Value, wizard.Title.Trim(), startUtc, endUtc, wizard.Seats, hallId, discipline,
                         wizard.InstructorId, priceKopecks, description, coverImageUrl: null, CancellationToken.None,
                         eventType: eventType, openForBooking: true, createdByActorId: actor, byInvitation: false,
                         format: format, meetingLink: meetingLink, minBookings: wizard.MinBookingsForSave, confidential: wizard.ConfidentialForCreate)).Id;
@@ -1820,7 +1826,7 @@ else
             meetKept = true;
             _zoomPendingSlotId = null;
 
-            _afterSave = AfterCreate(wizard.IsSelf ? "/calendar" : "/admin/schedule", startUtc, createdId);
+            _afterSave = AfterCreate(ScheduleHrefFor(wizard.IsSelf), startUtc, createdId);
         }
         catch (InvalidOperationException ex)
         {
@@ -1858,7 +1864,7 @@ else
     // honest state: we do not yet know whether there is anything to say.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || _payContextLoaded || _tenantId is null)
+        if (!firstRender || _payContextLoaded || (_tenantId is null && !(UseWizard && CanSaveFromWizard)))
             return;
 
         _payContextLoaded = true;
@@ -2049,11 +2055,25 @@ else
     // instead of the note being frozen on whichever hall happened to be selected at first render.
     private async Task LoadPaymentContextAsync()
     {
-        if (_tenantId is null)
-            return;
-
         try
         {
+            // #7431 (review of #8216) — a PERSONAL class is always the person's own: the booking flow pays the owner of the slot (Practitioner → Practitioner), whatever rail the studio
+            // has. «Передоплата» of step 4 is only drawn for that class, so it asks about THEIR rail, never the studio's below, and it asks with or without a studio (#11693).
+            _personalPayProviderConnected = false;
+            if (await GetActorIdAsync() is { } personalActor)
+            {
+                _personalPayProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(
+                    await Payments.GetConnectionsAsync(PaymentsSubject.Practitioner(personalActor.Value), CancellationToken.None));
+                _ownName = (await PractitionerClient.GetOwnProfileAsync(personalActor, CancellationToken.None))?.DisplayName;
+            }
+
+            // Everything below is the studio's.
+            if (_tenantId is null)
+            {
+                _payContextFailed = false;
+                return;
+            }
+
             _payPolicy = await Payments.GetPaymentTimingPolicyAsync(_tenantId.Value.Value, CancellationToken.None);
 
             // #5571 — DEC-094 rule 2 (#4626): the slot this form is about to create is owned by the
@@ -2075,16 +2095,6 @@ else
                 var hasLiveLease = leases.Any(l => l.StudioTenantId == _tenantId.Value.Value && l.AuthorisesAt(now, selectedHallId));
                 if (hasLiveLease)
                     payerSubject = PaymentsSubject.Practitioner(actorId.Value);
-            }
-
-            // #7431 (review of #8216) — a PERSONAL class is always the person's own: the booking flow pays the owner of the slot (Practitioner → Practitioner), whatever rail the studio
-            // has. «Передоплата» of step 4 is only drawn for that class, so it asks about HER rail, not the studio's above.
-            _personalPayProviderConnected = false;
-            if (await GetActorIdAsync() is { } personalActor)
-            {
-                _personalPayProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(
-                    await Payments.GetConnectionsAsync(PaymentsSubject.Practitioner(personalActor.Value), CancellationToken.None));
-                _ownName = (await PractitionerClient.GetOwnProfileAsync(personalActor, CancellationToken.None))?.DisplayName;
             }
 
             var connections = await Payments.GetConnectionsAsync(payerSubject, CancellationToken.None);
@@ -2182,7 +2192,7 @@ else
 
         // #5871 — deliberately last: on create this runs with no instructor chosen yet (falls back to
         // the full taxonomy, below), on edit it already sees the loaded slot's _selectedInstructorId.
-        if (_tenantId is not null && !_disciplinesLoaded)
+        if (!_disciplinesLoaded)
         {
             _disciplinesLoaded = true;
             await LoadDisciplinesAsync();

@@ -2842,6 +2842,133 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("unexpected error", cut.Markup, StringComparison.OrdinalIgnoreCase);
     }
 
+    // ── #11693: a teacher with NO studio — no tenant claim at all — runs their own class in the same wizard ──
+
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, EventWizardHost Host, Guid Actor) RenderWizardWithNoStudio(
+        string url = "/admin/schedule/new", Guid? actorId = null, bool selfPath = true)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(selfPath
+            ? [FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf]
+            : [FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard]));
+        Services.GetRequiredService<NavigationManager>().NavigateTo(url);
+        ViewAs(AppFacet.Teacher);
+        var actor = actorId ?? Guid.NewGuid();
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Teacher with no studio"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
+            new Claim("platform_actor_id", actor.ToString()),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<CreateSlotPage>());
+        var hosts = cut.FindComponents<EventWizardHost>();
+        return (cut, hosts.Count == 0 ? null! : hosts[0].Instance, actor);
+    }
+
+    [Fact]
+    public void ATeacherWithNoStudio_CanPickADiscipline()
+    {
+        var (cut, host, _) = RenderWizardWithNoStudio();
+
+        cut.WaitForAssertion(() => Assert.Contains(host.Disciplines, d => d.Value == "Ashtanga Mysore"));
+    }
+
+    // No organiser row is drawn (there is no choice), so the wizard itself must start as the person's own class.
+    [Fact]
+    public void ATeacherWithNoStudio_StartsAsTheOrganiser()
+    {
+        var (cut, _, _) = RenderWizardWithNoStudio();
+
+        Assert.True(cut.FindComponent<EventWizardPreview>().Instance.Model.IsSelf);
+    }
+
+    [Fact]
+    public void ATeacherWithNoStudio_SeesTheRentalTheWizardWasOpenedFor()
+    {
+        var actor = Guid.NewGuid();
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(studio, actor, hall, "Камерний зал", "Йога-лофт «Тиша»"));
+
+        var (cut, host, _) = RenderWizardWithNoStudio(
+            $"/admin/schedule/new?rentalStudio={studio}&rentalHall={hall}&at=2099-05-04T10:00:00Z&minutes=90", actor);
+
+        cut.WaitForAssertion(() => Assert.Single(host.Rentals));
+        var model = cut.FindComponent<EventWizardPreview>().Instance.Model;
+        Assert.Equal((true, studio, hall), (model.IsSelf, model.RentalStudioId, model.RentalHallId));
+    }
+
+    [Fact]
+    public async Task ATeacherWithNoStudio_SavesADraft_AndLandsOnTheCalendar()
+    {
+        var (cut, host, actor) = RenderWizardWithNoStudio();
+
+        await cut.InvokeAsync(() => host.OnSaveDraft.InvokeAsync(SelfModel()));
+
+        Assert.Equal(["draft"], _scheduleClient.RentedSequence);
+        Assert.Null(_scheduleClient.LastDraftTenant);
+        Assert.Equal(new PlatformActorId(actor), _scheduleClient.LastDraftActor);
+        Assert.Equal("/calendar", new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
+    }
+
+    [Fact]
+    public async Task ATeacherWithNoStudio_PublishesAClassInARentedHall()
+    {
+        var (cut, host, actor) = RenderWizardWithNoStudio();
+        var model = SelfModel();
+        model.SetPlace(EventPlace.InStudio);
+        model.SetRental(Guid.NewGuid(), Guid.NewGuid());
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(model));
+
+        Assert.Equal(["draft", "place", "open-own"], _scheduleClient.RentedSequence);
+        Assert.Equal((new PlatformActorId(actor), _scheduleClient.LastDraftId!.Value), _scheduleClient.OpenedOwn);
+        Assert.False(_scheduleClient.CreateCalled);
+    }
+
+    [Fact]
+    public async Task ATeacherWithNoStudio_PublishesAClassAtAnAddressOfTheirOwn()
+    {
+        var (cut, host, _) = RenderWizardWithNoStudio();
+
+        await cut.InvokeAsync(() => host.OnPublish.InvokeAsync(SelfModel()));
+
+        Assert.True(_scheduleClient.VenuelessCalled);
+        Assert.False(_scheduleClient.CreateCalled);
+    }
+
+    [Fact]
+    public void ATeacherWithNoStudio_IsOfferedPrepayment_WhenTheirOwnRailCanCharge()
+    {
+        var actor = Guid.NewGuid();
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(
+            new PerSubjectPaymentsClient(connectedSubject: PaymentsSubject.Practitioner(actor), provider: PaymentProvider.Monobank));
+
+        var (cut, host, _) = RenderWizardWithNoStudio(actorId: actor);
+
+        cut.WaitForAssertion(() => Assert.True(host.PrepayAvailable));
+    }
+
+    [Fact]
+    public void ATeacherWithNoStudio_CancelsToTheCalendar_NotToAStudioSchedule()
+    {
+        var (_, host, _) = RenderWizardWithNoStudio();
+
+        Assert.Equal("/calendar", host.CancelHref);
+    }
+
+    // With the personal path off there is nothing this wizard could save for them: the page says so (#4796) instead of drawing keys that do nothing.
+    [Fact]
+    public void ATeacherWithNoStudio_WithThePersonalPathOff_IsNotGivenAWizardThatCannotSave()
+    {
+        var (cut, _, _) = RenderWizardWithNoStudio(selfPath: false);
+
+        Assert.Empty(cut.FindComponents<EventWizardHost>());
+        Assert.Equal("/practitioner/collaborations", cut.Find("a.flow-btn-link").GetAttribute("href"));
+    }
+
     // The studio's own organiser is unchanged by any of the above: the same model with the default organiser still creates in the studio.
     [Fact]
     public async Task EventWizard_WithTheStudiosOwnOrganiser_StillCreatesInTheStudio()
