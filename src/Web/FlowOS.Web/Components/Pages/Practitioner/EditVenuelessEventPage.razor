@@ -104,11 +104,15 @@ else if (_model is not null)
            practitioner returns here long after creation, whereas the create page's own success step is
            seen once. Reuses share.js's shareOrCopy, the same primitive PublicCalendarFeedSettingsBody's
            subscribe-URL row already loads (native share where offered, clipboard copy otherwise). *@
-        <div class="evl-link-row">
-            <span class="evl-link-label">@Localizer["EditVenuelessEvent.BookingLink"]</span>
-            <code class="evl-link-value">@BookingUrl</code>
-            <button type="button" class="evl-link-copy" title="@Localizer["EditVenuelessEvent.CopyLink"]" aria-label="@Localizer["EditVenuelessEvent.CopyLink"]" @onclick="CopyBookingLinkAsync">⧉</button>
-        </div>
+        @* #11698 — that door is for a class with no studio; a class in a rented hall is booked on the studio's page, so no link is offered here. *@
+        @if (_model.RentedHallId is null)
+        {
+            <div class="evl-link-row">
+                <span class="evl-link-label">@Localizer["EditVenuelessEvent.BookingLink"]</span>
+                <code class="evl-link-value">@BookingUrl</code>
+                <button type="button" class="evl-link-copy" title="@Localizer["EditVenuelessEvent.CopyLink"]" aria-label="@Localizer["EditVenuelessEvent.CopyLink"]" @onclick="CopyBookingLinkAsync">⧉</button>
+            </div>
+        }
 
         @* The same two-step confirm-with-reason shape CreateSlotPage.razor's own «Скасувати подію»
            dock key already opens, scaled to this page's simpler state (no notify control — see the
@@ -322,7 +326,10 @@ else if (_model is not null)
             && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf))
         {
             _ownName = profile?.DisplayName;
-            _wizardModel = EventWizardModel.FromVenuelessSlot(dto, StudioTime.ToDisplay(dto.StartUtc).DateTime);
+            var rentedPlace = dto is { RentedStudioId: { } studio, RentedHallId: { } hall }
+                ? await ScheduleClient.GetRentedPlaceNameAsync(studio, hall, CancellationToken.None)
+                : null;
+            _wizardModel = EventWizardModel.FromVenuelessSlot(dto, StudioTime.ToDisplay(dto.StartUtc).DateTime, rentedPlaceName: rentedPlace);
         }
 
         _formModel.Title = dto.Title;

@@ -87,14 +87,31 @@ public sealed class LeaderAddClientTests
         Assert.Equal(DomainErrorCodes.Booking.ClassIsFull, options.RefusalCode);
     }
 
+    // #11698 — a class a practitioner owns in a rented hall is theirs: every question goes to the own-class door, under their own id, and the studio's client base is not touched.
     [Fact]
-    public async Task AClassOfThePractitionersOwnRoute_IsNotThisDoor()
+    public async Task TheOwnerOfAClassInARentedHall_IsAnsweredByTheOwnClassDoor()
+    {
+        var h = new Harness(ownedByPractitioner: true);
+        h.OwnDoor.GetRefusalAsync(h.SlotId, h.Leader, Arg.Any<CancellationToken>()).Returns(DomainErrorCodes.Booking.ClassIsFull);
+
+        var refusal = await h.Client.GetRefusalAsync(h.SlotId, h.Leader, CancellationToken.None);
+        var byPhone = await h.Client.AddByPhoneAsync(h.SlotId, h.Leader, "Марта", Phone, CancellationToken.None);
+
+        Assert.Equal(DomainErrorCodes.Booking.ClassIsFull, refusal);
+        Assert.Equal(DomainErrorCodes.LeaderAdd.NotLeader, byPhone.RefusalCode);
+        await h.AssertNothingBookedAsync();
+        await h.Clients.DidNotReceive().AddAsync(Arg.Any<Client>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AnotherPersonsClassOfThePractitionersRoute_IsNotThisDoor()
     {
         var h = new Harness(ownedByPractitioner: true);
 
-        var refusal = await h.Client.GetRefusalAsync(h.SlotId, h.Leader, CancellationToken.None);
+        var refusal = await h.Client.GetRefusalAsync(h.SlotId, PlatformActorId.New(), CancellationToken.None);
 
         Assert.Equal(DomainErrorCodes.LeaderAdd.NotLeader, refusal);
+        await h.OwnDoor.DidNotReceive().GetRefusalAsync(Arg.Any<Guid>(), Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -266,6 +283,7 @@ public sealed class LeaderAddClientTests
         public IBookingAdminClient Bookings { get; } = Substitute.For<IBookingAdminClient>();
         public IClientRepository Clients { get; } = Substitute.For<IClientRepository>();
         public IPeopleClient People { get; } = Substitute.For<IPeopleClient>();
+        public IOwnClassAddClient OwnDoor { get; } = Substitute.For<IOwnClassAddClient>();
         public LeaderAddClient Client { get; }
 
         public Harness(TimeSpan? startsIn = null, int booked = 0, bool alreadyBooked = false, bool ownedByPractitioner = false, int perPhone = 100)
@@ -332,7 +350,7 @@ public sealed class LeaderAddClientTests
             }).Build());
 
             Client = new LeaderAddClient(
-                services.GetRequiredService<IServiceScopeFactory>(), Substitute.For<IOwnClassAddClient>(), Bookings, limiter, clock, NullLogger<LeaderAddClient>.Instance);
+                services.GetRequiredService<IServiceScopeFactory>(), OwnDoor, Bookings, limiter, clock, NullLogger<LeaderAddClient>.Instance);
         }
 
         public async Task AssertNothingBookedAsync()

@@ -538,8 +538,12 @@
         _model.Start = string.Empty;
         _model.End = string.Empty;
         _defaultDuration = source.EndUtc - source.StartUtc;
-        _model.Location = source.Location ?? string.Empty;
-        _geoLocation = source.GeoLocation;
+        // #11698 — the place of a class in a rented hall is that hall, held by the rental, which this form cannot carry: its name is not copied as a typed address.
+        if (source.RentedHallId is null)
+        {
+            _model.Location = source.Location ?? string.Empty;
+            _geoLocation = source.GeoLocation;
+        }
         _capacity = source.Capacity.ToString(CultureInfo.InvariantCulture);
         _price = source.PriceKopecks is { } kopecks ? Money.FromKopecks(kopecks).Uah.ToString(CultureInfo.InvariantCulture) : null;
         _description = source.Description;

@@ -828,6 +828,25 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         Assert.Equal(15000, _scheduleClient.LastPriceKopecks);
     }
 
+    // #11698 — the stored place of a class in a rented hall is the hall's name, held by the rental: a copy made on this form must not claim it as a typed address.
+    [Fact]
+    public void CloneFrom_AClassInARentedHall_CarriesNoPlace_AndEverythingElse()
+    {
+        var id = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var start = new DateTimeOffset(2020, 1, 6, 16, 30, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Ранкова йога в залі", start, start.AddMinutes(60), 12, hall, "Hatha", 15000,
+            "Cancelled", Location: "Камерний зал", GeoLocation: GeoCoordinates.Create(50.45, 30.52), RentedStudioId: Guid.NewGuid(), RentedHallId: hall);
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?from={id}");
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Equal("Ранкова йога в залі", TitleValue(cut)));
+        Assert.Equal("12", cut.Find("[name=event-capacity]").GetAttribute("value"));
+        Assert.True(string.IsNullOrEmpty(cut.Find("[name=event-location]").GetAttribute("value")));
+    }
+
     // A source discipline the picker cannot offer (the practitioner no longer declares it) must not be carried
     // into the model unseen: the field opens unselected and the save is refused until they choose one.
     [Fact]

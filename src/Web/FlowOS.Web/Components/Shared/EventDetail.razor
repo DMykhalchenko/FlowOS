@@ -136,9 +136,9 @@
                              CanCancelOwn="@CanCancelBooking"
                              OnCancelOwn="@OpenCancelFromDock"
                              StartUtc="@_model.StartUtc" EndUtc="@_model.EndUtc"
-                             SpaceName="@_model.StudioName"
+                             SpaceName="@(_ownClass ? string.Empty : _model.StudioName)"
                              Description="@_model.Description"
-                             HallName="@(_ownClass ? _model.Location : _model.HallName)"
+                             HallName="@(_ownClass ? _model.RentedPlace ?? _model.Location : _model.HallName)"
                              PowerOutage="@_model.PowerOutage"
                              LeaderName="@(_what is null ? string.Empty : _who)"
                              LeaderAvatarRef="@_model.TeacherAvatarRef"
@@ -150,7 +150,7 @@
                              Busy="@_busy"
                              Notice="@_notice"
                              OnAdd="@(_ownClass ? OpenOwnClassAdd : OpenAddParticipantFromDock)"
-                             OnMarkPaid="@OpenOwnClassPay"
+                             OnMarkPaid="@OwnClassMarkPaid"
                              OwnClass="@_ownClass"
                              Phase="@OwnPhase"
                              PriceKopecks="@_model.PriceKopecks"
@@ -1464,7 +1464,7 @@
         @if (_step == Step.WriteToBooked && _model is not null && (_model.TenantId is not null || _ownClass))
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.WriteToBooked.Aria"]" @ref="_stepRef">
-                <WriteToBookedStep @ref="_writeToBooked" TenantId="_model.TenantId" SlotId="SlotId" OnReadyChanged="OnWriteToBookedReady"
+                <WriteToBookedStep @ref="_writeToBooked" TenantId="ActingTenant" SlotId="SlotId" OnReadyChanged="OnWriteToBookedReady"
                                    About="@(new FlowOS.Web.Conversations.ClassCard(SlotId, _model.Title, _model.StartUtc, _model.EndUtc, null, false))"
                                    SpaceName="@_model.StudioName"
                                    WhenOf="@(start => StudioTime.ToDisplay(start).ToString("ddd, d MMM · HH:mm"))" />
@@ -2118,7 +2118,7 @@ else if (payOptions.Length == 1)
         get
         {
             if (_model is null
-                || !(_ownsThisClass || _ownsVenuelessSlot)
+                || !(_ownsThisClass || OwnsAsPerson)
                 || _model.Status == "Cancelled"
                 || _model.EndUtc <= DateTimeOffset.UtcNow)
                 return null;
@@ -2968,14 +2968,34 @@ else if (payOptions.Length == 1)
                 if (gen != _gen) return; // a newer load superseded this one
             }
 
+            // #10828 layer 3g (D52-X43, boards EventOwnerSolo / DeskEventOwnerSolo) — the teacher who owns a class that has NO studio gets the owner view too, in the form of her own class: no space,
+            // no «Веде» row, the booked people from the actor-keyed read. #11698 (boards EventOwnerRented / DeskEventOwnerRented): so does the owner of a class held in a hall she rents, who does not
+            // host that space — asked before the leader's doors below, which are not hers. The client answers null for anyone else, so a refusal leaves the old body.
+            // #11584 (boards EventOwnerSoloDraft / Cancelled / Past): a draft, a cancelled and a finished class of hers are drawn by the same view, in their own state.
+            _ownClass = false;
+            if (model is not null && !_canEdit && _actor is { } soloViewer
+                && (model.TenantId is null ? model.OwnerActorId : model.RentedOwnerActorId) == soloViewer.Value)
+            {
+                var soloRoster = await OwnRosterClient.GetAsync(SlotId, soloViewer, CancellationToken.None);
+                if (gen != _gen) return; // a newer load superseded this one
+                if (soloRoster is not null)
+                {
+                    _ownerRoster = soloRoster;
+                    _ownerYouLead = true;
+                    _ownClass = true;
+                    // The follower's sheet is drawn before the owner's: an owner who also follows the space of the hall they rent is not its follower here.
+                    _followerView = false;
+                }
+            }
+
             // D52-E10 (#9904) — the leader of a class in a space they do not host is offered «+ Додати» (their own students, or a name and a phone). The class of a practitioner's own route
             // has its own door, so it is not asked. The answer is a reason or null: a key that can't act stays with the reason under it, it does not vanish.
-            _leaderAddEligible = model is { TenantId: not null, OwnerActorId: null } && !_canEdit && _actor is { } leaderViewer && model.InstructorActorId == leaderViewer.Value;
+            _leaderAddEligible = !_ownClass && model is { TenantId: not null, OwnerActorId: null } && !_canEdit && _actor is { } leaderViewer && model.InstructorActorId == leaderViewer.Value;
             _leaderAddRefusal = _leaderAddEligible ? await LeaderAdd.GetRefusalAsync(SlotId, _actor!.Value, CancellationToken.None) : null;
             if (gen != _gen) return; // a newer load superseded this one
 
             // D21-S1 (#10431) — the leader who does not host the class may tell the space she cannot come; whether she already did is read from the class.
-            _canReportCannotCome = _actor is { } reporter && model?.InstructorActorId == reporter.Value && CannotComeReportable(accessResult, model, _canEdit, CancelClockUtc);
+            _canReportCannotCome = !_ownClass && _actor is { } reporter && model?.InstructorActorId == reporter.Value && CannotComeReportable(accessResult, model, _canEdit, CancelClockUtc);
             _cannotComeAt = _canReportCannotCome && model!.TenantId is { } reportTenant
                 ? await SubstitutionApi.GetLeaderReportAsync(_actor!.Value, reportTenant, SlotId, CancellationToken.None)
                 : null;
@@ -3006,23 +3026,6 @@ else if (payOptions.Length == 1)
                     _ownerRoster = leaderRoster;
                     _ownerYouLead = true;
                     _ownerLeaderOnly = true;
-                }
-            }
-
-            // #10828 layer 3g (D52-X43, boards EventOwnerSolo / DeskEventOwnerSolo) — the teacher who owns a class that has NO studio gets the owner view too, in the form of her own class: no space,
-            // no «Веде» row, the booked people from the actor-keyed read. The client answers null for anyone else, so a refusal leaves the old body.
-            _ownClass = false;
-            // #11584 (boards EventOwnerSoloDraft / Cancelled / Past): a draft, a cancelled and a finished class of hers are drawn by the same view, in their own state.
-            if (_ownerRoster is null && model is { TenantId: null } soloModel
-                && _actor is { } soloViewer && soloModel.OwnerActorId == soloViewer.Value)
-            {
-                var soloRoster = await OwnRosterClient.GetAsync(SlotId, soloViewer, CancellationToken.None);
-                if (gen != _gen) return; // a newer load superseded this one
-                if (soloRoster is not null)
-                {
-                    _ownerRoster = soloRoster;
-                    _ownerYouLead = true;
-                    _ownClass = true;
                 }
             }
 
@@ -3290,12 +3293,13 @@ else if (payOptions.Length == 1)
             // built (the same "keys = the guards" law this dock states everywhere else). The dock
             // offers only «Редагувати» to the owning practitioner; manage (edit/cancel) lives on its
             // own page, not this component (#6523 Part 2).
-            if (_model.TenantId is null)
+            // #11698 (boards EventOwnerRented, EventOwnerRentedDraft) — a class she holds in a rented hall takes the same dock as her class with no studio: her keys, on the practitioner's own doors.
+            if (_model.TenantId is null || _ownClass)
             {
                 // #6978 — an online class by an independent practitioner is venue-less too: its attendee's booking
                 // is keyed by the actor (GetMyBookingId is tenant-only), so the guarded read decides, not a booking id.
                 if (JoinLinkRevealed)
-                    keys.Add(JoinEntryKey(isHostStaff: _ownsVenuelessSlot));
+                    keys.Add(JoinEntryKey(isHostStaff: OwnsAsPerson));
 
                 // #11577 (board EventOwnerSolo) — «Розсилка · Змінити · Скасувати»: the first key of her own class, as the board draws it; only where her own view is shown (a live class).
                 if (_ownClass && _model.Status != "Cancelled" && !IsDraftClass)
@@ -3303,37 +3307,37 @@ else if (payOptions.Length == 1)
                     keys.Add(new DockKey(Localizer["Detail.Broadcast"].Value, "inbox", EventCallback.Factory.Create(this, OpenWriteToBooked), Enabled: !_busy));
                 }
 
-                if (_ownsVenuelessSlot && _model.StartUtc > DateTimeOffset.UtcNow && !IsCancelledClass)
+                if (OwnsAsPerson && _model.StartUtc > DateTimeOffset.UtcNow && !IsCancelledClass)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenVenuelessEditAsync), Enabled: !_busy));
                 }
 
-                // #7347 / DEC-385 — a class moved after an alarm waits for its time: the owner's key is the choice of it (the same form, in its date-and-time mode).
+                // #7347 / DEC-385 — a class moved after an alarm waits for its time: the owner's key is the choice of it (the same form, in its date-and-time mode). Not in a rented hall: the choice refuses such a class.
                 if (_ownsVenuelessSlot && _model.Status == "MovedPending")
                 {
                     keys.Add(new DockKey(Localizer["Moved.NewTime.Key"].Value, "swap", EventCallback.Factory.Create(this, OpenVenuelessNewTimeAsync), DockKeyKind.Primary, Enabled: !_busy));
                 }
 
                 // #8251 (EventTeacher) — «Скасувати» is the board's third key; «Дублювати» (#6608) went inside «Змінити» (EditOverviewClone), so the dock holds Open · Змінити · Скасувати at most.
-                if (_ownsVenuelessSlot && IsDraftClass)
+                if (OwnsAsPerson && IsDraftClass)
                 {
                     keys.Add(new DockKey(Localizer["Detail.OpenBooking"].Value, "check", EventCallback.Factory.Create(this, OpenDraftAsync), DockKeyKind.Primary, Enabled: !_busy));
                 }
 
-                if (_ownsVenuelessSlot && CanCancelHostedClass)
+                if (OwnsAsPerson && CanCancelHostedClass)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", EventCallback.Factory.Create(this, OpenCancelClass), DockKeyKind.Destructive, Enabled: !_busy, Role: DockRoles.ConfirmOpener));
                 }
 
                 // #6608 — the same stopgap as the tenant dock below: a venue-less class that has begun has no «Змінити» to hold «Дублювати», so it stays a key there (нет доски, #8251).
-                if (_ownsVenuelessSlot && (_model.StartUtc <= DateTimeOffset.UtcNow || IsCancelledClass) && !IsDraftClass && keys.Count - 1 < DetailKeyBudget)
+                if (OwnsAsPerson && (_model.StartUtc <= DateTimeOffset.UtcNow || IsCancelledClass) && !IsDraftClass && keys.Count - 1 < DetailKeyBudget)
                 {
                     keys.Add(new DockKey(Localizer["Detail.Clone"].Value, "recurring", EventCallback.Factory.Create(this, OpenVenuelessCloneAsync), Enabled: !_busy));
                 }
 
                 // #7479 — the person who HOLDS a booking on a class with no studio cancels it from the sheet, on the owner's window (#7475), the destructive key
                 // last as in the studio dock below; without it the booked sheet of such a class was a dead end.
-                var holdsVenuelessBooking = !_ownsVenuelessSlot && _myBookingId is not null && CanCancelBooking;
+                var holdsVenuelessBooking = !OwnsAsPerson && _myBookingId is not null && CanCancelBooking;
                 if (holdsVenuelessBooking)
                 {
                     if (BookedFactsShown)
@@ -3342,7 +3346,7 @@ else if (payOptions.Length == 1)
                 }
 
                 // The board draws this dock without «Назад»: the sheet closes by swipe or a tap on the scrim (21f §2).
-                if ((_ownsVenuelessSlot || holdsVenuelessBooking) && keys.Count > 1)
+                if ((OwnsAsPerson || holdsVenuelessBooking) && keys.Count > 1)
                     keys.RemoveAt(0);
 
                 _dockToken = Dock.Enter(new DockContext(
@@ -3720,7 +3724,7 @@ else if (payOptions.Length == 1)
     // host for a tenant class, the owning practitioner for a venue-less one (CancelSlotHandler re-checks that owner for the null-tenant path).
     private bool CanCancelHostedClass =>
         _model is not null
-        && (_model.TenantId is null ? _ownsVenuelessSlot : _canEdit)
+        && (OwnsAsPerson || (_model.TenantId is not null && _canEdit))
         && _model.Status != "Cancelled"
         && !IsDraftClass
         && _model.StartUtc > DateTimeOffset.UtcNow;
@@ -3751,7 +3755,7 @@ else if (payOptions.Length == 1)
     // #8251 (EventOwnerDraft) — «Відкрити запис»: the draft is opened for booking (OpenSlotForBookingCommand) and the detail re-reads, so the dock and the body say it is no longer a draft.
     private async Task OpenDraftAsync()
     {
-        if (_busy || _model is null || !IsDraftClass || !(_model.TenantId is null ? _ownsVenuelessSlot : _canEdit))
+        if (_busy || _model is null || !IsDraftClass || !(OwnsAsPerson || (_model.TenantId is not null && _canEdit)))
             return;
 
         _busy = true;
@@ -3760,7 +3764,7 @@ else if (payOptions.Length == 1)
         StateHasChanged();
         try
         {
-            await Client.OpenClassAsync(_model.TenantId is { } tenantId ? new TenantId(tenantId) : null, _actor.GetValueOrDefault(), SlotId, CancellationToken.None);
+            await Client.OpenClassAsync(ActingTenant is { } tenantId ? new TenantId(tenantId) : null, _actor.GetValueOrDefault(), SlotId, CancellationToken.None);
             _busy = false;
             await LoadAsync();
             await OnBookingChanged.InvokeAsync();
@@ -4017,7 +4021,7 @@ else if (payOptions.Length == 1)
         _hostCancelReason = string.Empty;
         _cancelOutcomes.Clear();
         _outcomeLabels = [Localizer["Slot.CancelOutcomeRefund"].Value, Localizer["Slot.CancelOutcomeMembership"].Value, Localizer["Slot.CancelOutcomeMove"].Value];
-        _paidBookings = _model?.TenantId is { } tenantId
+        _paidBookings = ActingTenant is { } tenantId
             ? await Client.GetPaidBookingsForCancelAsync(new TenantId(tenantId), SlotId, CancellationToken.None)
             : [];
         EnterStep(Step.CancelClass);
@@ -4034,7 +4038,7 @@ else if (payOptions.Length == 1)
         StateHasChanged();
         try
         {
-            await Client.CancelClassAsync(_model.TenantId is { } tenantId ? new TenantId(tenantId) : null, _actor.GetValueOrDefault(), SlotId, _hostCancelReason.Trim(),
+            await Client.CancelClassAsync(ActingTenant is { } tenantId ? new TenantId(tenantId) : null, _actor.GetValueOrDefault(), SlotId, _hostCancelReason.Trim(),
                 _cancelOutcomes.Where(o => _paidBookings.Any(p => p.BookingId == o.Key && p.CanKeepAsMembership)).ToDictionary(o => o.Key, o => o.Value), CancellationToken.None);
             _busy = false;
             _step = Step.None;
@@ -4094,7 +4098,7 @@ else if (payOptions.Length == 1)
     // already began (or finished) is a legitimate message.
     private Task OpenWriteToBooked()
     {
-        // #11577 — the teacher's own class has no studio and no tenant: her view (_ownClass) is what says the class is hers, and the server asks again.
+        // #11577, #11698 — her own class is acted on with no tenant: her view (_ownClass) is what says the class is hers, and the server asks again.
         if (_busy || _model is null || !(_canEdit || _ownerLeaderOnly || _ownClass) || (_model.TenantId is null && !_ownClass))
             return Task.CompletedTask;
         _writeToBookedReady = 0;
@@ -4121,6 +4125,15 @@ else if (payOptions.Length == 1)
     private bool _leaderAddEligible;
 
     private bool LeaderAddShown => _leaderAddEligible && !_ownClass && _step == Step.None && !IsDraftClass;
+
+    // #11698 — who the sheet acts as. Her own class is acted on as a person, with no tenant, whether or not a studio is its venue; every other class under the space it belongs to.
+    private Guid? ActingTenant => _ownClass ? null : _model?.TenantId;
+
+    private bool OwnsAsPerson => _ownsVenuelessSlot || _ownClass;
+
+    // #11577 — «на місці» marks a seat of a class with no studio. The payment of a seat in a rented hall is an order, which this mark does not record: no tap there.
+    private EventCallback<FlowOS.Web.Booking.ClassRosterRow> OwnClassMarkPaid =>
+        _model?.TenantId is null ? EventCallback.Factory.Create<FlowOS.Web.Booking.ClassRosterRow>(this, OpenOwnClassPay) : default;
 
     // #11577 — the owner view of her own class draws «+ Додати» until the class begins; a refusal (full, started) is told when she presses it, never a vanished key.
     private bool OwnClassCanAdd => _ownClass && _model is not null && OwnPhase == OwnClassPhase.Live && _model.StartUtc > CancelClockUtc;
