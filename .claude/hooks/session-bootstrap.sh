@@ -165,6 +165,14 @@ if command -v python3 >/dev/null 2>&1 && [ -f "$usage_script" ]; then
   [ -n "$usage_line" ] && emit "$usage_line"
 fi
 
+# 3d. Free disk on the working volume (flowos-ops#3199) — one line under FLOWOS_DISK_WARN_GB (default 10), silent otherwise. An agent host reached 0 MB mid-session on
+#     2026-11-28 and every shell command then failed; the policy it points at is docs/process/agent-host-disk-hygiene.md. Fail-open like the usage line.
+disk_script="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)/disk-line.py"
+if command -v python3 >/dev/null 2>&1 && [ -f "$disk_script" ]; then
+  disk_line="$(timeout 6 python3 "$disk_script" 2>/dev/null || true)"
+  [ -n "$disk_line" ] && emit "$disk_line"
+fi
+
 # 3c. Work that is ADDRESSED TO THIS SESSION and has no other way of reaching it (#5096 follow-up).
 #
 #     Two signals were invisible until an agent thought to go looking, which means in practice they
