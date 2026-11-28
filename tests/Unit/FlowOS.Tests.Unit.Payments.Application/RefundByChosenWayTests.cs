@@ -25,11 +25,17 @@ public sealed class RefundByChosenWayTests
         public Payment Original { get; }
         public RefundByChosenWayHandler Handler { get; }
 
-        public Fixture(RefundDestination? chosen, bool cashAccepted)
+        // takenBy: how the host took the money by hand («cash», «pos», «online»); null — the provider settled it. handRow — the host recorded it with no provider named.
+        public Fixture(RefundDestination? chosen, bool cashAccepted, string? takenBy = null, bool handRow = false)
         {
             Order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
-            Original = Payment.Create(Tenant, Order.Id, Client, $"order-{Guid.NewGuid():N}", 10000, "Хатха-йога", provider: PaymentProvider.LiqPay);
-            Original.MarkCompleted("callback", Now);
+            Original = handRow
+                ? Payment.Create(Tenant, Order.Id, Client, $"order-{Guid.NewGuid():N}", 10000, "Хатха-йога", kind: SettlementKind.Cash)
+                : Payment.Create(Tenant, Order.Id, Client, $"order-{Guid.NewGuid():N}", 10000, "Хатха-йога", provider: PaymentProvider.LiqPay);
+            if (takenBy is null)
+                Original.MarkCompleted("callback", Now);
+            else
+                Original.Accept(takenBy, Now);
             Original.MarkRefundOwed("booking.cancelled", Now);
 
             Payments.FindAsync(Original.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Original);
@@ -172,6 +178,67 @@ public sealed class RefundByChosenWayTests
             new RefundByChosenWayCommand(Tenant, stranger, f.Original.Id, null, "host_settled", "host-1"), CancellationToken.None));
 
         Assert.Equal(PaymentStatus.RefundOwed, f.Original.Status);
+    }
+
+    // #11619 — money the host took by hand never went through a provider: under either setting it is returned by hand and recorded.
+    [Theory]
+    [InlineData(null, true, "cash", true)]
+    [InlineData(RefundDestination.SameWay, false, "cash", true)]
+    [InlineData(RefundDestination.SameWay, true, "pos", true)]
+    [InlineData(RefundDestination.SameWay, true, "cash", false)]
+    [InlineData(RefundDestination.Cash, false, "cash", true)]
+    [InlineData(RefundDestination.Cash, true, "pos", true)]
+    [InlineData(RefundDestination.Cash, false, "online", true)]
+    public async Task APaymentTakenByHand_IsRecordedAsReturned_WithoutAProviderCall(RefundDestination? chosen, bool cashAccepted, string takenBy, bool handRow)
+    {
+        var f = new Fixture(chosen, cashAccepted, takenBy, handRow);
+
+        var result = await f.RefundAsync();
+
+        var reference = chosen is RefundDestination.Cash && cashAccepted ? "cash" : takenBy;
+        Assert.Equal(reference == "cash" ? RefundDestination.Cash : RefundDestination.SameWay, result.Way);
+        Assert.Same(f.Original, result.Refund);
+        Assert.Equal(PaymentStatus.Refunded, f.Original.Status);
+        Assert.Equal(RefundSource.ManualReconciliation, f.Original.RefundSourceKind);
+        Assert.Equal("host-1", f.Original.RefundActorId);
+        Assert.Equal(reference, f.Original.RefundProviderTransactionReference);
+        await f.Provider.DidNotReceive().RefundAsync(Arg.Any<RefundReference>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
+        await f.Payments.Received(1).TrySaveConcurrentlyAsync(f.Original, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task APartOfAPaymentTakenByHand_IsRefused_AndNothingIsWritten()
+    {
+        var f = new Fixture(RefundDestination.SameWay, cashAccepted: true, takenBy: "cash", handRow: true);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => f.RefundAsync(amount: 4000));
+
+        Assert.Equal("payment.refund_amount_invalid", error.Message);
+        Assert.Equal(PaymentStatus.RefundOwed, f.Original.Status);
+        await f.Payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task APaymentTakenByHand_IsStillRefusedForAnotherPayee()
+    {
+        var f = new Fixture(RefundDestination.SameWay, cashAccepted: true, takenBy: "cash", handRow: true);
+        var stranger = ConnectionOwner.Practitioner(PlatformActorId.New());
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => f.Handler.HandleAsync(
+            new RefundByChosenWayCommand(Tenant, stranger, f.Original.Id, null, "host_settled", "host-1"), CancellationToken.None));
+
+        Assert.Equal(PaymentStatus.RefundOwed, f.Original.Status);
+    }
+
+    [Fact]
+    public async Task APaymentTakenByHand_ReturnedOnce_RefusesTheSecondPress()
+    {
+        var f = new Fixture(RefundDestination.SameWay, cashAccepted: true, takenBy: "cash", handRow: true);
+        await f.RefundAsync();
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => f.RefundAsync());
+
+        Assert.Equal("payment.refund_requires_refund_owed", error.Message);
     }
 
     [Theory]

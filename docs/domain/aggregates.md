@@ -514,7 +514,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - a stored way is never invalidated by another setting: choosing `Cash` while cash is off is allowed, and the choice is resolved at refund time
 - Behaviors (commands `SetCashAccepted`, `SetRefundDestination`; query `GetTenantPaymentSettings`):
   - `RefundWay.Resolve(chosen, cashAccepted, wholePayment)` — the chosen way is honoured, or the refund goes `SameWay` with a typed reason: `payment.refund_way_cash_not_accepted` (cash is off) or `payment.refund_way_cash_whole_payment_only` (a cash refund is one fact against the payment, so a part of it goes the way the charge came)
-  - `RefundByChosenWayCommand` — «Повернути» of a refund-owed payment by that way. `Cash` records the attestation (`MarkRefundedManually`, reference `cash`, no provider call); `SameWay` is `SettleRefundCommand` unchanged (DEC-094 rule 1). The result carries the way taken and the fallback reason, if any.
+  - `RefundByChosenWayCommand` — «Повернути» of a refund-owed payment by that way. `Cash` records the attestation (`MarkRefundedManually`, reference `cash`, no provider call); `SameWay` is `SettleRefundCommand` unchanged (DEC-094 rule 1). A payment the host took by hand (`AcceptedAt` set on a `Charge` or `Cash` row, #11619) never went through a provider: under either setting it is recorded with `MarkRefundedManually` — reference `cash` when the cash way applies, else the way it was taken — only as a whole remainder (`payment.refund_amount_invalid` for a part). The result carries the way taken and the fallback reason, if any.
 - Events: none (a setting, not a fact about money).
 
 ### Aggregate: Invoice
