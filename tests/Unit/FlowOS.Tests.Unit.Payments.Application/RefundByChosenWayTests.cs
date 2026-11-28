@@ -26,7 +26,7 @@ public sealed class RefundByChosenWayTests
         public RefundByChosenWayHandler Handler { get; }
 
         // takenBy: how the host took the money by hand («cash», «pos», «online»); null — the provider settled it. handRow — the host recorded it with no provider named.
-        public Fixture(RefundDestination? chosen, bool cashAccepted, string? takenBy = null, bool handRow = false)
+        public Fixture(RefundDestination? chosen, bool cashAccepted, string? takenBy = null, bool handRow = false, long returnedEarlier = 0)
         {
             Order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), Client, $"booking-{Guid.NewGuid():N}", 10000, "Хатха-йога", Now);
             Original = handRow
@@ -36,11 +36,16 @@ public sealed class RefundByChosenWayTests
                 Original.MarkCompleted("callback", Now);
             else
                 Original.Accept(takenBy, Now);
+
+            // A part can only be recorded as returned while the payment still stands, so it comes before the payment is owed back.
+            List<Payment> ledger = [Original];
+            if (returnedEarlier > 0)
+                ledger.Add(Payment.CreateRecordedRefund(Tenant, Order.Id, Original, returnedEarlier, $"{Original.ProviderOrderRef}:refund:earlier", "host_recorded", "host-1", Now));
             Original.MarkRefundOwed("booking.cancelled", Now);
 
             Payments.FindAsync(Original.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Original);
             Payments.GetByOrderAsync(Order.Id, Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
-                .Returns(Task.FromResult<IReadOnlyList<Payment>>([Original]));
+                .Returns(Task.FromResult<IReadOnlyList<Payment>>(ledger));
             Payments.TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(true);
             Payments.TrySaveConcurrentlyAsync(Arg.Any<IReadOnlyCollection<Payment>>(), Arg.Any<CancellationToken>()).Returns(true);
 
@@ -165,6 +170,7 @@ public sealed class RefundByChosenWayTests
         var result = await f.RefundAsync();
 
         Assert.Equal(PaymentStatus.RefundFailed, result.Refund.Status);
+        Assert.Equal(0, result.ReturnedKopecks);
         Assert.Equal("provider_rejected", result.Refund.FailureCode);
     }
 
@@ -204,6 +210,33 @@ public sealed class RefundByChosenWayTests
         Assert.Equal(reference, f.Original.RefundProviderTransactionReference);
         await f.Provider.DidNotReceive().RefundAsync(Arg.Any<RefundReference>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
         await f.Payments.Received(1).TrySaveConcurrentlyAsync(f.Original, Arg.Any<CancellationToken>());
+    }
+
+    // #11670 — the host is told what went back on THIS press: the row keeps the payment's full amount, a part recorded earlier does not come back twice.
+    [Theory]
+    [InlineData("cash", RefundDestination.Cash)]
+    [InlineData("pos", RefundDestination.SameWay)]
+    public async Task TheRestOfAPartlyReturnedPayment_ReportsOnlyWhatWentBackNow(string takenBy, RefundDestination way)
+    {
+        var f = new Fixture(RefundDestination.SameWay, cashAccepted: true, takenBy, handRow: true, returnedEarlier: 4000);
+
+        var result = await f.RefundAsync();
+
+        Assert.Equal(way, result.Way);
+        Assert.Equal(6000, result.ReturnedKopecks);
+    }
+
+    [Theory]
+    [InlineData(RefundDestination.Cash, null, 10000)]
+    [InlineData(RefundDestination.SameWay, null, 10000)]
+    [InlineData(RefundDestination.SameWay, 4000L, 4000)]
+    public async Task ARefund_ReportsTheAmountItReturned(RefundDestination chosen, long? asked, long returned)
+    {
+        var f = new Fixture(chosen, cashAccepted: true);
+
+        var result = await f.RefundAsync(asked);
+
+        Assert.Equal(returned, result.ReturnedKopecks);
     }
 
     [Fact]

@@ -2,19 +2,17 @@
 
 Trace ID: TRC-PROC-LEARNED-RULES-001
 
-The destination of the memory revision (`docs/process/memory-hygiene.md`, owner's rule of 150 lines,
-2026-11-20): a finding that was confirmed MORE THAN ONCE — a second session, a second incident, a peer's
-independent measurement — moves here from `MEMORY.md` and leaves memory. A one-off stays in memory until
-it recurs or goes stale. Where `learned-gotchas.md` records a trap with its symptom, this records a pattern
-that works, or a rule of thumb that the evidence has already carried twice.
-
-Always loaded (no `paths:` scope), so it is capped like `learned-gotchas.md`: **8 KB**, enforced by
-`core-guard.test.py`. Same entry contract: what held, the evidence of EACH confirmation (date · who), the
-check that proves it. Extend a passage the core or `learned-gotchas.md` already has instead of adding a
-fourth phrasing (`AGENTS.md` → *Evidence*); no host, address, chat id or token; the owner promotes the best
-entries into the core at the weekly review (`docs/process/learned-rules-review.md`).
+The destination of the memory revision (`docs/process/memory-hygiene.md`): a finding confirmed MORE THAN ONCE — a second
+session, incident or peer measurement — moves here from `MEMORY.md`; a one-off stays in memory until it recurs or goes stale.
+Always loaded: **8 KB** cap (`core-guard.test.py`). Entry: what held, the evidence of EACH confirmation (date · who), the check. Extend a passage that already says it (`AGENTS.md` → *Evidence*); no host, address or
+token; the owner promotes the best weekly (`docs/process/learned-rules-review.md`).
 
 ## Entries
+
+### A view test does not reach the host's wiring: test the host, read the argument of the call, and give a clause its own test
+- **Held:** twice in one review of #11674 (11-28, Brushka): the view test stayed green with `CanShare=`/`OnShare=` deleted from `EventDetail`; then `&& !_ownerLeaderOnly` could be removed with 541 of 541 green.
+- **Check:** render the real host with the JS module faked (`JSInterop.SetupModule`), press the key and assert the ARGUMENT of the call (`…/s/{slug}/book/{id}`); a fixture needs the field the rule depends on (a slug), or it passes for the wrong reason. Mutate: delete the wiring, change the path, allow the draft, drop the clause: each red, then restored.
+- 2026-11-28 · Brushka (found), Tesseract
 
 ### A background Bash call that detaches its own job completes at once
 - **Held:** three times (2026-11-20 strict build + Architecture before two PRs; 2026-11-25 a dev server with a trailing `&`): the «completed (exit 0)» notice came seconds after launch while the build ran on.
@@ -22,7 +20,7 @@ entries into the core at the weekly review (`docs/process/learned-rules-review.m
 - 2026-11-20 … 11-25 · Tesseract, Brushka
 
 ### Before writing code, climb the reuse ladder; end the report with what you skipped; list the deferrals
-- **Held:** NOT yet confirmed — adopted 2026-11-22 from an outside benchmark (`ponytail`); drop at the 8-week review if no session of ours shows it paying.
+- **Held:** NOT yet confirmed — adopted 2026-11-22 from an outside benchmark; drop at the 8-week review if no session shows it paying.
 - **Ladder, first that fully works:** need at all → already in this codebase → platform/stdlib → an installed dependency → one line → the minimum code. Never lazy about callers, tests, validation, tenant checks, security.
 - **End of every report:** what you skipped or did not check, next to what you did, never in place of a done item. A shortcut is `// shortcut: <limit>, <when to upgrade>`; `pwsh scripts/tooling/debt-ledger.ps1` lists them.
 - 2026-11-22 · Brushka (ponytail review)
@@ -30,11 +28,7 @@ entries into the core at the weekly review (`docs/process/learned-rules-review.m
 ### A «nobody answered in N days» state is a stored status, a sweep that commits per row, and an event that closes the person's row
 - **Held:** three times — `CollaborationRecommendation` (#6776), the contact ask (#11270) and the one-time contact offer (#11042 layer 8). A derived «expired» read would need the rule in every reader.
 - **Shape / check:** append the status (`Expired`, string-stored, no migration); `IsDue(now)` / `Expire(now)` on the aggregate; a handler that reads `GetOpenDueAsync(now, batch)` and commits ONE ROW at a time through `TrySaveConcurrentlyAsync` (an answer mid-sweep is a lost race, not a failure); a `PeriodicWorker` with a heartbeat; an outbox handler that resolves the item `AsExpired`. Copy `ExpireCollaborationRecommendationsHandler`.
-- 2026-11-23 · Tesseract
-
-### Prove a time-driven sweep live by aging a row in the LOCAL scratch database and restarting the stand
-- **Held:** twice (the ask's expiry, the offer's lapse; 2026-11-23).
-- **Check:** act through the product first, `UPDATE … SET requested_at = requested_at - interval '31 days'` on the local dev database only, restart the stand; the worker's log line («expired 1 request(s)») plus the row's new status and the closed item are the evidence.
+- **Prove it live:** act through the product, age one row in the LOCAL scratch database (`requested_at - interval '31 days'`), restart the stand; the worker's log line plus the row's new status are the evidence (twice, 11-23).
 - 2026-11-23 · Tesseract
 
 ### A scratchpad path typed by hand drifts — `…-dmykhalchenko/FlowOS/…` for `…-dmykhalchenko-FlowOS/…` writes a stray directory
