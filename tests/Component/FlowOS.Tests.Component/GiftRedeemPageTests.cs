@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Memberships;
@@ -19,6 +20,7 @@ namespace FlowOS.Tests.Component;
 public sealed class GiftRedeemPageTests : FlowOSTestContext
 {
     private const string Code = "abcdefghij0123456789AB";
+    private const string CircuitAddress = "203.0.113.7";
     private static readonly Guid Actor = Guid.NewGuid();
     private static readonly Guid Space = Guid.NewGuid();
 
@@ -50,7 +52,7 @@ public sealed class GiftRedeemPageTests : FlowOSTestContext
 
     private static ClaimsPrincipal SignedIn() => new(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, Actor.ToString())], "test"));
 
-    private IRenderedComponent<GiftRedeemPage> RenderGift(FakeGifts gifts, ClaimsPrincipal? user = null, HttpContext? http = null, int permits = 60)
+    private IRenderedComponent<GiftRedeemPage> RenderGift(FakeGifts gifts, ClaimsPrincipal? user = null, HttpContext? http = null, int permits = 60, bool circuitSpent = false)
     {
         Services.AddScoped<IGiftRedemptionClient>(_ => gifts);
         var configuration = new ConfigurationBuilder()
@@ -58,6 +60,9 @@ public sealed class GiftRedeemPageTests : FlowOSTestContext
             .Build();
         var limiter = new GiftLinkRateLimiter(configuration);
         Services.AddSingleton(limiter);
+        Services.AddSingleton(new PublicBookingCircuitClientIp { Value = CircuitAddress });
+        if (circuitSpent)
+            limiter.TryAcquireLookup(CircuitAddress);
         if (http is not null)
         {
             // Spends the one permit, so the page's own lookup is the refused one.
@@ -241,6 +246,18 @@ public sealed class GiftRedeemPageTests : FlowOSTestContext
         var gifts = new FakeGifts();
 
         var cut = RenderGift(gifts, http: new DefaultHttpContext(), permits: 1);
+
+        Assert.Equal("Too many attempts", cut.Find(".gr-title").TextContent);
+        Assert.Equal(0, gifts.Reads);
+    }
+
+    // #11604 — a navigation inside an open circuit has no request: it is counted against the circuit's address.
+    [Fact]
+    public void ANavigationInsideACircuit_FromARefusedAddress_IsToldToWait_AndNothingIsLookedUp()
+    {
+        var gifts = new FakeGifts();
+
+        var cut = RenderGift(gifts, permits: 1, circuitSpent: true);
 
         Assert.Equal("Too many attempts", cut.Find(".gr-title").TextContent);
         Assert.Equal(0, gifts.Reads);
