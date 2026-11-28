@@ -38,7 +38,7 @@ guard killed mid-answer fails open for the wrong reason.
 
 ## Async
 
-`async: true` only for handlers that decide nothing and print nothing the turn needs: `skill-invoke-log`, `subagent-stop-log`,
+`async: true` only for handlers that decide nothing and print nothing the turn needs: `skill-invoke-log`, `subagent-stop-log`, `review-denied-log`,
 `instructions-loaded-log`, `retro-nudge --record`, `flowos-heartbeat`, and — since #3062 — `commit-route` (both handlers). **A guard is never
 async** (an async hook cannot block), nor is anything on `UserPromptSubmit`, nor `board-gate-read` (the next call may be the gated Edit).
 
