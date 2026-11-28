@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 
 namespace FlowOS.Modules.LearningPaths.Application.Queries;
 
 public sealed record LearningPathListItemDto(
     Guid Id, string Slug, string Title, string Status, int StepCount,
-    DateTimeOffset? PublishedAt, DateTimeOffset UpdatedAt)
+    DateTimeOffset? PublishedAt, DateTimeOffset UpdatedAt,
+    // D52-X44 (#11633) — how the plan shows progress, with the level names or the hours goal it needs: «Мої плани» draws a row by its form.
+    string Form = nameof(PathForm.Steps), IReadOnlyList<string>? Levels = null, int? HoursGoalMinutes = null)
 {
     public static LearningPathListItemDto From(LearningPath p) => new(
         p.Id.Value, p.Slug, p.Title, p.Status.ToString(),
-        p.Steps.Count, p.PublishedAt, p.UpdatedAt);
+        p.Steps.Count, p.PublishedAt, p.UpdatedAt, p.Form.ToString(), p.Levels, p.HoursGoalMinutes);
 }

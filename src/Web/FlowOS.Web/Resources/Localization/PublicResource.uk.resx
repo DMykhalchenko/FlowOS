@@ -9567,4 +9567,40 @@
   <data name="Detail.PaySolo.Failed" xml:space="preserve"><value>Не вдалося відмітити оплату. Спробуйте ще раз.</value></data>
   <data name="Detail.PaySolo.Done" xml:space="preserve"><value>Оплату відмічено.</value></data>
   <data name="EventOwner.OnSpot" xml:space="preserve"><value>на місці</value></data>
+  <data name="MyPlans.Title" xml:space="preserve">
+    <value>Мої плани</value>
+  </data>
+  <data name="MyPlans.Completed" xml:space="preserve">
+    <value>Завершені · {0}</value>
+  </data>
+  <data name="MyPlans.Done" xml:space="preserve">
+    <value>Пройдено</value>
+  </data>
+  <data name="MyPlans.Empty" xml:space="preserve">
+    <value>Ви ще не записані на жоден план навчання.</value>
+  </data>
+  <data name="MyPlans.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити плани.</value>
+  </data>
+  <data name="MyPlans.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="MyPlans.Kind.Steps" xml:space="preserve">
+    <value>кроки</value>
+  </data>
+  <data name="MyPlans.Kind.Levels" xml:space="preserve">
+    <value>рівні</value>
+  </data>
+  <data name="MyPlans.Kind.Hours" xml:space="preserve">
+    <value>години практики</value>
+  </data>
+  <data name="MyPlans.Progress" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="MyPlans.HoursOf" xml:space="preserve">
+    <value>{0} з {1} год</value>
+  </data>
+  <data name="MyPlans.Hours" xml:space="preserve">
+    <value>{0} год</value>
+  </data>
 </root>

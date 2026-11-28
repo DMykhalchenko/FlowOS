@@ -1292,7 +1292,8 @@ public sealed class LauncherSheetTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".dp-band").Count));
         Assert.Equal([$"/me/feed?group=enrollments&item={first}", $"/me/feed?group=enrollments&item={second}"], cut.FindAll(".dp-band").Select(a => a.GetAttribute("href")!).ToArray());   // in the order the reader gave (it puts the nearest to the end first)
-        Assert.Equal("/me/feed?group=enrollments", cut.Find(".dp-more-plans").GetAttribute("href"));
+        Assert.Equal("/me/plans", cut.Find(".dp-more-plans").GetAttribute("href"));   // D52-X44 (#11633): «Ще N ›» opens the page «Мої плани», no longer the cell
+        Assert.Equal("/me/plans", cut.Find(".dp-tile--plans .dp-t-eyebrow").GetAttribute("href"));   // the head «Мої плани · N» leads to the page as well
     }
 
     [Fact]

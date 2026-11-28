@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* «Мої плани» (D52-X44, #11633) — values from the boards MyPlans, MyPlansEmpty, DeskMyPlans, DeskMyPlansEmpty: a small «‹ МЕНЮ» line over a 28px serif h1 (as MembershipPlans), the rows with a
+   5px bar under the line, «Завершені · N» as a small caps head. The root brings the sides. */
+/* A list page brings its own sides on its root (app.css, the list page): 16px, and the column of the board DeskMyPlans — 760px, from the left edge of the content. */
+.mpl { box-sizing: border-box; width: 100%; max-width: 760px; padding: 0 16px; }
+
+.mpl-head { padding: 10px 0 6px; }
+
+.mpl-back { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sumi-2); text-decoration: none; }
+.mpl-back:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.mpl-title { margin: 2px 0 0; font-family: var(--display); font-size: 28px; font-weight: 600; line-height: 1.1; color: var(--sumi); }
+
+.mpl-muted { margin: 12px 0 0; font-size: 14px; color: var(--sumi-3); }
+
+.mpl-text-key { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--take-ink); cursor: pointer; }
+.mpl-text-key:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.mpl-row { display: block; padding: 8px 0; border-bottom: 1px solid var(--line-1); color: var(--sumi); text-decoration: none; }
+.mpl-row:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+@media (hover: hover) { .mpl-row:hover { background: var(--state-hover); } }
+
+.mpl-top { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.mpl-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.mpl-what { font-size: 15px; font-weight: 600; color: var(--sumi); }
+.mpl-where { font-size: 12.5px; color: var(--sumi-3); }
+.mpl-right { flex: none; font-size: 13px; font-weight: 700; color: var(--sumi); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mpl-right--done { color: var(--sumi-3); }
+.mpl-chev { flex: none; color: var(--sumi-3); }
+
+.mpl-bar { display: flex; gap: 3px; height: 5px; margin-top: 2px; }
+.mpl-bar > i { flex: 1 1 0; min-width: 0; border-radius: 3px; background: var(--glass-border); }
+.mpl-bar > i.is-on { background: var(--take); }
+.mpl-bar--solid { display: block; width: 100%; appearance: none; border: 0; border-radius: 3px; background: var(--glass-border); overflow: hidden; }
+.mpl-bar--solid::-webkit-progress-bar { background: var(--glass-border); }
+.mpl-bar--solid::-webkit-progress-value { border-radius: 3px; background: var(--take); }
+.mpl-bar--solid::-moz-progress-bar { border-radius: 3px; background: var(--take); }
+
+.mpl-group { margin: 18px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--sumi-3); }
+
+/* State 0 (MyPlansEmpty, DeskMyPlansEmpty): one line, centred in the free area, no action. */
+.mpl-empty { margin: 0; min-height: 50vh; display: flex; align-items: center; justify-content: center; padding: 0 24px; text-align: center; font-size: 15px; line-height: 1.45; color: var(--sumi-3); }

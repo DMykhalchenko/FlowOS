@@ -1,0 +1,146 @@
+@* SPDX-License-Identifier: Apache-2.0 *@
+@page "/me/plans"
+@layout MainLayout
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Feed
+@using FlowOS.Web.LearningPaths
+@using FlowOS.Web.Security
+@inject IEnrollmentClient Enrollments
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+@* «Мої плани» of a student — a page of its own (D52-X44, #11633, owner 28.11; boards MyPlans, MyPlansEmpty, DeskMyPlans, DeskMyPlansEmpty, merged in #11632). The tiles «Мої плани · N» and «Ще N ›» of
+   «Меню → Навчання» lead here; a row opens the plan's sheet in the cell «Навчання» of «Актуальне», as before (`?item=`). No release flag: the page is the place the tiles already promised. *@
+
+<PageTitle>@Localizer["MyPlans.Title"] — FlowOS</PageTitle>
+<section class="mpl flow-list-page" aria-labelledby="mpl-title">
+<header class="mpl-head flow-list-head">
+    <a class="mpl-back" href="@($"{FacetRoutes.Feed}?menu=1")" data-testid="menu-back"><span aria-hidden="true">‹ </span>@Localizer["Membership.Plans.BackMenu"]</a>
+    <h1 id="mpl-title" class="mpl-title">@Localizer["MyPlans.Title"]</h1>
+</header>
+
+<div class="flow-list-scroll">
+@if (_loading)
+{
+    <p class="mpl-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+}
+else if (_failed)
+{
+    <p class="mpl-muted" role="alert">@Localizer["MyPlans.LoadFailed"]</p>
+    <button type="button" class="mpl-text-key" data-action="retry" @onclick="LoadAsync">@Localizer["MyPlans.Retry"]</button>
+}
+else if (_view.Active.Count == 0 && _view.Completed.Count == 0)
+{
+    <p class="mpl-empty" data-testid="my-plans-empty">@Localizer["MyPlans.Empty"]</p>
+}
+else
+{
+    <div role="list">
+        @foreach (var row in _view.Active)
+        {
+            @PlanRow(row)
+        }
+    </div>
+
+    @if (_view.Completed.Count > 0)
+    {
+        <div class="mpl-group">@string.Format(CultureInfo.CurrentCulture, Localizer["MyPlans.Completed"].Value, _view.Completed.Count)</div>
+        <div role="list">
+            @foreach (var row in _view.Completed)
+            {
+                @PlanRow(row)
+            }
+        </div>
+    }
+}
+</div>
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private MyPlansView _view = new([], []);
+    private bool _loading = true;
+    private bool _failed;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _failed = false;
+        try
+        {
+            if (await GetActorIdAsync() is { } person)
+                _view = MyPlansRows.Build(await Enrollments.GetEnrollmentsForActorAsync(person, CancellationToken.None));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _failed = true;
+        }
+
+        _loading = false;
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private static string RowHref(MyPlanRow row) => $"{FacetRoutes.Feed}?group={FeedGroupPolicy.EnrollmentsId}&item={row.EnrollmentId}";
+
+    // «Марія Б. · кроки»: whose the plan is and its form, as the boards MyPlans draw the second line.
+    private string Meta(MyPlanRow row)
+    {
+        var form = Localizer[$"MyPlans.Kind.{row.Form}"].Value;
+        return string.IsNullOrWhiteSpace(row.Owner) ? form : $"{row.Owner} · {form}";
+    }
+
+    // The right of the row: «4 з 8» for steps, the level's name for levels, «12 з 40 год» for hours, «Пройдено» once the plan is done.
+    private string Right(MyPlanRow row)
+    {
+        if (row.IsCompleted)
+            return Localizer["MyPlans.Done"].Value;
+
+        return row.Form switch
+        {
+            nameof(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathForm.Levels) => row.LevelName ?? string.Empty,
+            nameof(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathForm.Hours) when row.HoursGoalMinutes is { } goal =>
+                string.Format(CultureInfo.CurrentCulture, Localizer["MyPlans.HoursOf"].Value, Hours(row.HoursMinutes), Hours(goal)),
+            nameof(FlowOS.Modules.LearningPaths.Domain.ValueObjects.PathForm.Hours) =>
+                string.Format(CultureInfo.CurrentCulture, Localizer["MyPlans.Hours"].Value, Hours(row.HoursMinutes)),
+            _ => string.Format(CultureInfo.CurrentCulture, Localizer["MyPlans.Progress"].Value, row.BarDone, row.BarTotal),
+        };
+    }
+
+    private static string Hours(int minutes) => (minutes / 60).ToString(CultureInfo.CurrentCulture);
+
+    private RenderFragment PlanRow(MyPlanRow row) =>
+        @<a class="mpl-row" role="listitem" href="@RowHref(row)" data-plan="@row.EnrollmentId">
+            <span class="mpl-top">
+                <span class="mpl-main">
+                    <span class="mpl-what">@row.Title</span>
+                    <span class="mpl-where">@Meta(row)</span>
+                </span>
+                <span class="mpl-right @(row.IsCompleted ? "mpl-right--done" : null)">@Right(row)</span>
+                <span class="mpl-chev" aria-hidden="true">›</span>
+            </span>
+            @if (!row.IsCompleted && row.BarTotal > 0)
+            {
+                @if (row.BarKind == MyPlanBarKind.Solid)
+                {
+                    <progress class="mpl-bar mpl-bar--solid" aria-hidden="true" max="@row.BarTotal" value="@row.BarDone"></progress>
+                }
+                else
+                {
+                    <span class="mpl-bar" aria-hidden="true">@for (var i = 0; i < row.BarTotal; i++) {<i class="@(i < row.BarDone ? "is-on" : null)"></i>}</span>
+                }
+            }
+        </a>;
+}
