@@ -159,6 +159,31 @@ def run():
                 ["ssh:staging"],
             ),
             ("a negation", "! ssh flowos-prod id", ["ssh:prod"]),
+            # flowos-ops#3194: the CLI opens the ssh itself, the command line shows none
+            (
+                "stand version on prod",
+                "flowos stand version --stand prod --no-report",
+                ["ssh:prod"],
+            ),
+            ("stand drift on prod", "flowos stand drift --stand prod", ["ssh:prod"]),
+            ("stand health on prod", "flowos stand health --stand prod", ["ssh:prod"]),
+            ("stand apply on prod", "flowos stand apply --stand prod", ["ssh:prod"]),
+            (
+                "stand recreate on prod",
+                "flowos stand recreate --stand prod web",
+                ["ssh:prod"],
+            ),
+            ("--stand=prod", "flowos stand version --stand=prod", ["ssh:prod"]),
+            (
+                "after cd and &&",
+                "cd /tmp && flowos stand version --stand prod",
+                ["ssh:prod"],
+            ),
+            (
+                "inside bash -c",
+                "bash -c 'flowos stand version --stand prod'",
+                ["ssh:prod"],
+            ),
             (
                 "a multi-line loop",
                 "for h in a b\ndo\n  ssh flowos-prod id\ndone",
@@ -258,6 +283,17 @@ def run():
                 "ssh -i ~/.ssh/flowos-prod.pem somewhere ls",
             ),
             ("a quoted mention", 'echo "ssh flowos-prod"'),
+            ("stand version on staging", "flowos stand version --stand staging"),
+            ("a stand help page", "flowos stand version --help"),
+            (
+                "a stand help page, prod named",
+                "flowos stand version --stand prod --help",
+            ),
+            ("a stand seed (no prod target)", "flowos stand seed list"),
+            (
+                "a message that quotes the command",
+                "flowos msg send 'ran flowos stand version --stand prod'",
+            ),
             ("grep for the words", "grep ssh flowos-prod notes.md"),
             ("a commit message", "git commit -m 'ssh flowos-prod is the prod alias'"),
             ("a plain command", "ls -la"),

@@ -21,6 +21,9 @@ What it decides, each a test:
   `FLOWOS_GRANT_CHECK_TIMEOUT`. A daemon outage is exactly when someone needs to look at the host, and the
   rules of AGENTS.md → *Production* stay in force without this hook. Only the daemon's own answer «is not
   granted» refuses; any other failure is «not verified», never «granted» and never «refused».
+* **`flowos stand drift|health|version|apply|recreate --stand prod` needs `ssh:prod` too** (flowos-ops#3194, the owner's ruling 2026-11-28):
+  the CLI opens the ssh itself, so a hook that read only `ssh` words let an agent read prod with no grant. A help page and `--stand staging`
+  are not covered.
 * **No override switch.** Every other guard here has a `FLOWOS_*_OFF=1`; this one does not, because the
   command line is written by the agent the gate is for. The way through is a grant.
 
@@ -100,6 +103,10 @@ COPY_VALUE_OPTIONS = {
 
 SCOPE_PROD = "ssh:prod"
 SCOPE_STAGING = "ssh:staging"
+# flowos-ops#3194: `flowos stand <verb> --stand prod` reaches the prod host over ssh INSIDE the CLI, where the command line shows no ssh. These are the verbs of
+# `flowos stand` that read or change a stand through that ssh (`seed` has no prod target).
+STAND_VERBS = {"drift", "health", "version", "apply", "recreate"}
+HELP_FLAGS = {"--help", "-h", "-?"}
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
 ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 HOST_PART = re.compile(r"^(?:[^@/:\s]+@)?(\[[^\]]+\]|[^@/:\s]+):")
@@ -338,6 +345,22 @@ def copy_targets(program, args):
     return hosts
 
 
+def stand_scope(args):
+    """`ssh:prod` for `flowos stand <verb> --stand prod` (flowos-ops#3194), else None. A help page connects to nothing; staging is not covered (the
+    owner's ruling was about prod, and `stand version --stand staging` is the release preflight's own read)."""
+    words = [w for w in args if not w.startswith("-")]
+    if len(words) < 2 or words[0] != "stand" or words[1] not in STAND_VERBS:
+        return None
+    if any(w in HELP_FLAGS for w in args):
+        return None
+    for at, word in enumerate(args):
+        if word == "--stand" and at + 1 < len(args) and args[at + 1].lower() == "prod":
+            return SCOPE_PROD
+        if word.lower() == "--stand=prod":
+            return SCOPE_PROD
+    return None
+
+
 def scopes_for(tokens_list, depth=0):
     """The scopes this command would reach, in a stable order."""
     needed = []
@@ -353,6 +376,10 @@ def scopes_for(tokens_list, depth=0):
                 hosts = []
         elif program in COPY_VALUE_OPTIONS:
             hosts = copy_targets(program, args)
+        elif program == "flowos":
+            scope = stand_scope(args)
+            if scope and scope not in needed:
+                needed.append(scope)
         elif program == "find":
             for at, word in enumerate(args):
                 if word in FIND_EXEC:
