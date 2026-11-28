@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Infrastructure.Workers;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ActionItems;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Web.Payments;
 
 namespace FlowOS.Web.Notifications.ActionItems;
 
@@ -10,7 +11,7 @@ namespace FlowOS.Web.Notifications.ActionItems;
 // reached RefundOwed through a path with no consumer for it (a Monobank / LiqPay success after a Failed payment, before #10901) therefore has
 // no item and never gets one: prod 19.11, flowos-ops#2855, a customer paid and nobody at the studio was told. This sweep makes the item a property of
 // the state, not of one event: every payment in RefundOwed has its item, whatever path put it there. Creating an item that exists changes
-// nothing (CreateActionItemHandler), so the sweep is safe to repeat and safe next to the event handlers.
+// nothing (CreateActionItemHandler), so the sweep is safe to repeat and safe next to the event handlers. #11704: a payment whose order's payee is a practitioner has no item of the space.
 internal sealed class RefundOwedActionItemBackfillWorker : PeriodicWorker
 {
     internal static readonly TimeSpan SweepInterval = TimeSpan.FromHours(1);
@@ -37,6 +38,7 @@ internal sealed class RefundOwedActionItemBackfillWorker : PeriodicWorker
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var payments = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
+        var orders = scope.ServiceProvider.GetRequiredService<IOrderRepository>();
         var create = scope.ServiceProvider.GetRequiredService<CreateActionItemHandler>();
 
         var seen = 0;
@@ -47,6 +49,9 @@ internal sealed class RefundOwedActionItemBackfillWorker : PeriodicWorker
             foreach (var payment in page)
             {
                 seen++;
+                if (await PractitionerMoney.IsOfOrderAsync(orders, payment.TenantId, payment.OrderId, cancellationToken).ConfigureAwait(false))
+                    continue;
+
                 var created = await create.HandleAsync(
                     new CreateActionItemCommand(
                         payment.TenantId,

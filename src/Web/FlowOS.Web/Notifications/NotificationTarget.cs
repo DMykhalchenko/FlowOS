@@ -125,12 +125,9 @@ public static class NotificationTarget
             BookingHostCancellationNotificationHandler.CancelledTemplateKey => null,
             BookingHostCancellationNotificationHandler.SeatReleasedTemplateKey => null,
 
-            // The two PAYMENT keys do resolve, and the ambiguity above never applied to them: they have
-            // only ONE recipient class. PaymentHostNotificationHandler and OverSettledOrderHostAlertHandler
-            // both address ITenantHostResolver.ResolveHostActorAsync — the tenant's Host account, never an
-            // instructor — so the recipient's tenant IS the notification's tenant, which is precisely what
-            // the tenant-scoped «Оплати» cell needs and what the booking trio above cannot promise. They
-            // were swept into a "needs a recipient-aware resolver" argument that was never true of them.
+            // The PAYMENT keys do resolve: their recipient is the order's payee, and «Оплати» is the cell that lists a payee's money — the studio's for the tenant's Host account, the practitioner's own
+            // for a practitioner payee (#11704, whose «отримано» letter stores the class as its target). Neither is the instructor ambiguity of the booking trio above. A person who is both is not
+            // told apart here: the key names no role (#11704 layer 2 gives the practitioner their own rows).
             //
             // A `/me/feed?group=` route is NOT a student surface: the group decides the audience, and
             // FeedPage.SwitchToFacetOwningAsync (#2479) activates the facet that owns the cell. The
@@ -142,9 +139,9 @@ public static class NotificationTarget
             // ring does not build. An unresolved balance is a payment fact, and «Оплати» has no such gate.
             PaymentHostNotificationHandler.TemplateKey => FeedGroup(FeedGroupPolicy.PaymentsId),
             OverSettledOrderHostAlertHandler.TemplateKey => FeedGroup(FeedGroupPolicy.PaymentsId),
-            // #6257 — the third host-addressed payment key had no case and fell through to null, so its card
-            // went nowhere and it could count on no cell. Same single recipient class (ITenantHostResolver)
-            // and the same subject (a payment the cell lists) as the two above.
+            // #6257 — the third payment key addressed to a payee had no case and fell through to null, so its card
+            // went nowhere and it could count on no cell. Same recipient and the same subject (a payment the
+            // cell lists) as the two above.
             PaymentRefundOwedHostAlertHandler.TemplateKey => FeedGroup(FeedGroupPolicy.PaymentsId),
 
             _ when templateKey.Contains("booking", StringComparison.Ordinal) => "/me/feed",

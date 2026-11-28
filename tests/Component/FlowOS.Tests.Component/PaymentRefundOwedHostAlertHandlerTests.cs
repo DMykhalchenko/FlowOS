@@ -42,13 +42,22 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
         _ => throw new ArgumentOutOfRangeException(nameof(route)),
     };
 
-    private static Built Build(Route route, Payment? payment, PlatformActorId? host, bool telegramBound = true)
+    // teacher: the order's payee is this practitioner (a renter's class in the studio's hall); without one the order is the studio's.
+    private static Built Build(Route route, Payment? payment, PlatformActorId? host, bool telegramBound = true, PlatformActorId? teacher = null)
     {
         var attempted = new List<(NotificationChannel, string, string, string, IReadOnlyDictionary<string, string>)>();
 
         var payments = Substitute.For<IPaymentRepository>();
         payments.FindAsync(Arg.Any<PaymentId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(payment));
+
+        var orders = Substitute.For<IOrderRepository>();
+        if (payment is not null)
+        {
+            var payee = teacher is { } practitioner ? ConnectionOwner.Practitioner(practitioner) : ConnectionOwner.Studio(payment.TenantId);
+            var order = Order.Create(payment.TenantId, payee, PaymentClientId.ForCrmClient(Guid.NewGuid()), "booking-1", 50000, "Yoga class", new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero));
+            orders.FindAsync(payment.OrderId, payment.TenantId, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Order?>(order));
+        }
 
         var hostResolver = Substitute.For<ITenantHostResolver>();
         hostResolver.ResolveHostActorAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
@@ -76,7 +85,7 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
             Substitute.For<ITenantNotificationDefaultsRepository>(),
             TimeProvider.System);
 
-        var reachability = HostReachability.For(host, telegramBound);
+        var reachability = HostReachability.For(teacher ?? host, telegramBound);
 
         var clients = Substitute.For<IClientRepository>();
         clients.FindAsync(Arg.Any<ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
@@ -85,13 +94,13 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
         PaymentRefundOwedHostAlertHandler handler = route switch
         {
             Route.BookingCancellation => new PaymentRefundOwedNotificationHandler(
-                payments, hostResolver, reachability, request, clients, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
+                payments, orders, hostResolver, reachability, request, clients, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<PaymentRefundOwedNotificationHandler>.Instance),
             Route.MonobankLateSuccess => new MonobankPaymentSettledAfterFailureHostAlertHandler(
-                payments, hostResolver, reachability, request, clients, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
+                payments, orders, hostResolver, reachability, request, clients, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<MonobankPaymentSettledAfterFailureHostAlertHandler>.Instance),
             Route.LiqPayLateSuccess => new LiqPayPaymentSettledAfterFailureHostAlertHandler(
-                payments, hostResolver, reachability, request, clients, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
+                payments, orders, hostResolver, reachability, request, clients, new HostPushRequester(request, Substitute.For<IPushSubscriptionRepository>(), TimeProvider.System, NullLogger<HostPushRequester>.Instance),
                 NullLogger<LiqPayPaymentSettledAfterFailureHostAlertHandler>.Instance),
             _ => throw new ArgumentOutOfRangeException(nameof(route)),
         };
@@ -164,6 +173,26 @@ public sealed class PaymentRefundOwedHostAlertHandlerTests
         Assert.All(built.Attempted, a => Assert.Equal("payment.host_refund_owed", a.TemplateKey));
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Email);
         Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Telegram);
+    }
+
+    // #11704 — a practitioner payee owes it back: they are told on every route and the studio is not, whether or not the studio has a host account.
+    [Theory]
+    [InlineData(Route.BookingCancellation, true)]
+    [InlineData(Route.MonobankLateSuccess, true)]
+    [InlineData(Route.LiqPayLateSuccess, true)]
+    [InlineData(Route.BookingCancellation, false)]
+    public async Task HandleAsync_APractitionersOrder_TellsThem_AndNotTheStudio(Route route, bool studioHasHost)
+    {
+        var tenantId = TenantId.New();
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var payment = ARefundOwedPayment(tenantId, route);
+
+        var built = Build(route, payment, studioHasHost ? new PlatformActorId(Guid.NewGuid()) : null, teacher: teacher);
+
+        await built.Handler.HandleAsync(ARefundOwedMessage(route, tenantId, payment.Id.Value), CancellationToken.None);
+
+        Assert.Equal(2, built.Attempted.Count);
+        Assert.All(built.Attempted, a => Assert.Equal($"actor:{teacher.Value}", a.RecipientRef));
     }
 
     // #7486 layer 8d — «Повернути одну» marks the payment owed back under the host's own hands and opens the refund sheet at once: a message that a refund is owed would only repeat it.
