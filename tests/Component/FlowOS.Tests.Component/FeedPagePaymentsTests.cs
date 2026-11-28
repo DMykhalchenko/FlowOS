@@ -1550,7 +1550,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             Reminded.Add(subjectRef);
             return Task.CompletedTask;
         }
-        public Task<HostSettleRefundResult> SettleRefundAsync(
+        public Task<HostSettleRefund> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }

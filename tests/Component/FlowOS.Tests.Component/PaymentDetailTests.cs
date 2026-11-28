@@ -245,6 +245,20 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.True(settled);
     }
 
+    // #11670 (board PaymentsRefundCash) — the toast names what went back on this press, not the payment's own 150 ₴: 100 ₴ of it was returned earlier.
+    [Fact]
+    public async Task SettleKey_ReturningTheRestInCash_ToastsTheAmountReturnedNow()
+    {
+        var paymentClient = new FakePaymentClient(settleResult: HostSettleRefundResult.ConfirmedInCash, returnedKopecks: 5000);
+        var cut = RenderDetail(paymentClient, item: RefundOwedItem());
+        var notices = Services.GetRequiredService<ShellNotices>();
+
+        var settleKey = Assert.Single(Services.GetRequiredService<ShellDockState>().Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => settleKey.OnClick.InvokeAsync());
+
+        Assert.Equal(string.Format(AdminText.Get("Payments.RefundDoneCash"), AdminMoneyDisplay.Format(5000)), notices.Toast!.Text);
+    }
+
     // #10937 M5 (board PaymentDetailTerminal) — «Повернути» of a Tap-to-Phone charge starts the refund through the terminal, never the provider API.
     [Fact]
     public async Task SettleKey_OnATerminalCharge_StartsTheTerminalRefund_NotTheProviderRefund()
@@ -846,7 +860,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
     private sealed class FakePaymentClient(
         Exception? acceptException = null, Exception? refundException = null,
         HostSettleRefundResult settleResult = HostSettleRefundResult.Confirmed,
-        HostPaymentView? contactView = null)
+        HostPaymentView? contactView = null, long returnedKopecks = 15000)
         : IHostPaymentClient
     {
 
@@ -950,14 +964,14 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         }
 
         public Task RemindAsync(Guid tenantId, string subjectRef, FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId requestedBy, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<HostSettleRefundResult> SettleRefundAsync(
+        public Task<HostSettleRefund> SettleRefundAsync(
             Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
         {
             SettleRefundCalled = true;
             LastTenantId = tenantId;
             LastRefundReason = reason;
             if (refundException is not null) throw refundException;
-            return Task.FromResult(settleResult);
+            return Task.FromResult(new HostSettleRefund(settleResult, returnedKopecks));
         }
     }
 }

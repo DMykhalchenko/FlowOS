@@ -21,7 +21,8 @@ public sealed record RefundByChosenWayCommand(
     string Reason,
     string ActorId);
 
-public sealed record RefundByChosenWayResult(Payment Refund, RefundDestination Way, string? FallbackReason);
+// ReturnedKopecks — what went back on this press, zero while the provider has refused or not answered. A refund by hand is written on the original row, whose own amount stays the whole payment (#11670).
+public sealed record RefundByChosenWayResult(Payment Refund, RefundDestination Way, string? FallbackReason, long ReturnedKopecks);
 
 public sealed class RefundByChosenWayHandler
 {
@@ -74,7 +75,8 @@ public sealed class RefundByChosenWayHandler
             var refund = await _settleRefund.HandleAsync(
                 new SettleRefundCommand(command.TenantId, command.ActingParty, command.OriginalPaymentId, command.AmountKopecks, command.Reason),
                 cancellationToken).ConfigureAwait(false);
-            return new RefundByChosenWayResult(refund, RefundDestination.SameWay, way.FallbackReason);
+            var returned = refund.Status is PaymentStatus.Completed ? refund.AmountKopecks : 0;
+            return new RefundByChosenWayResult(refund, RefundDestination.SameWay, way.FallbackReason, returned);
         }
 
         // The same guards SettleRefundHandler applies before it writes anything: only the payee, only an owed refund.
@@ -112,8 +114,8 @@ public sealed class RefundByChosenWayHandler
 
         // A hand-taken transfer or terminal payment went back its own way, so the result does not name cash for it; the row is the record in both cases.
         return reference == CashReference
-            ? new RefundByChosenWayResult(original, RefundDestination.Cash, null)
-            : new RefundByChosenWayResult(original, RefundDestination.SameWay, way.FallbackReason);
+            ? new RefundByChosenWayResult(original, RefundDestination.Cash, null, amount)
+            : new RefundByChosenWayResult(original, RefundDestination.SameWay, way.FallbackReason, amount);
     }
 
     // The attestation needs a reference; for money handed back at the desk there is no provider's one.

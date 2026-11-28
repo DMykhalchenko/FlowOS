@@ -19,19 +19,23 @@ public sealed class HostPaymentClientRefundByHandTests
     private static readonly DateTimeOffset Moment = new(2026, 11, 27, 9, 0, 0, TimeSpan.Zero);
 
     [Theory]
-    [InlineData("cash", HostSettleRefundResult.ConfirmedInCash)]
-    [InlineData("pos", HostSettleRefundResult.Confirmed)]
-    [InlineData("online", HostSettleRefundResult.Confirmed)]
-    public async Task UnderTheSameWay_AHandTakenPayment_IsConfirmed_AndNamesCashOnlyWhenItWasCash(string takenBy, HostSettleRefundResult expected)
+    [InlineData("cash", 0, HostSettleRefundResult.ConfirmedInCash)]
+    [InlineData("pos", 0, HostSettleRefundResult.Confirmed)]
+    [InlineData("online", 0, HostSettleRefundResult.Confirmed)]
+    [InlineData("cash", 20000, HostSettleRefundResult.ConfirmedInCash)] // #11670 — a part was recorded as returned earlier: only the rest goes back now.
+    public async Task UnderTheSameWay_AHandTakenPayment_IsConfirmed_AndNamesCashOnlyWhenItWasCash(string takenBy, long returnedEarlier, HostSettleRefundResult expected)
     {
         var order = Order.Create(Tenant, ConnectionOwner.Studio(Tenant), PaymentClientId.ForCrmClient(Guid.NewGuid()), $"booking-{Guid.NewGuid():N}", 50000, "Йога", Moment);
         var payment = Payment.Create(Tenant, order.Id, order.ClientId, $"order-{Guid.NewGuid():N}", 50000, "Йога", kind: SettlementKind.Cash);
         payment.Accept(takenBy, Moment);
+        List<Payment> ledger = [payment];
+        if (returnedEarlier > 0)
+            ledger.Add(Payment.CreateRecordedRefund(Tenant, order.Id, payment, returnedEarlier, $"{payment.ProviderOrderRef}:refund:earlier", "host_recorded", "host-1", Moment));
         payment.MarkRefundOwed("booking.cancelled", Moment);
 
         var payments = Substitute.For<IPaymentRepository>();
         payments.FindAsync(payment.Id, Tenant, Arg.Any<CancellationToken>()).Returns(payment);
-        payments.GetByOrderAsync(order.Id, Tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Payment>>([payment]));
+        payments.GetByOrderAsync(order.Id, Tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Payment>>(ledger));
         payments.TrySaveConcurrentlyAsync(payment, Arg.Any<CancellationToken>()).Returns(true);
         var orders = Substitute.For<IOrderRepository>();
         orders.FindAsync(order.Id, Tenant, Arg.Any<CancellationToken>()).Returns(order);
@@ -48,7 +52,7 @@ public sealed class HostPaymentClientRefundByHandTests
 
         var result = await client.SettleRefundAsync(Tenant.Value, payment.Id.Value, amountKopecks: null, "host_settled", "host-1", CancellationToken.None);
 
-        Assert.Equal(expected, result);
+        Assert.Equal(new HostSettleRefund(expected, 50000 - returnedEarlier), result);
         Assert.Equal(PaymentStatus.Refunded, payment.Status);
     }
 }

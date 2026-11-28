@@ -191,11 +191,11 @@ public interface IHostPaymentClient
     // #3419 — the host-facing "Повернути" action: calls the real IRefundProvider. Returns the outcome so
     // the caller can distinguish confirmed-success (row is now Refunded), confirmed-rejection, and the
     // ambiguous case (row stays RefundOwed, retry or the reconciliation worker resolves it later).
-    Task<HostSettleRefundResult> SettleRefundAsync(Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken);
+    Task<HostSettleRefund> SettleRefundAsync(Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken);
 
     // DEC-260 — a cash refund is an attestation, so it records WHO made it: the acting admin, not the studio. The overload without an actor
     // stays for callers that have none; the real client answers it with the studio's id.
-    Task<HostSettleRefundResult> SettleRefundAsync(Guid tenantId, Guid paymentId, long? amountKopecks, string reason, string actorId, CancellationToken cancellationToken)
+    Task<HostSettleRefund> SettleRefundAsync(Guid tenantId, Guid paymentId, long? amountKopecks, string reason, string actorId, CancellationToken cancellationToken)
         => SettleRefundAsync(tenantId, paymentId, amountKopecks, reason, cancellationToken);
 
     // #8757 — the «Нагадати» pill of a debt row (#7329): ask for ONE reminder to the payer of the order named by `subjectRef`. Never moves money; the Notifications
@@ -657,15 +657,15 @@ public sealed class HostPaymentClient : IHostPaymentClient
             cancellationToken).ConfigureAwait(false);
     }
 
-    public Task<HostSettleRefundResult> SettleRefundAsync(Guid tenantId, Guid paymentId, long? amountKopecks,
+    public Task<HostSettleRefund> SettleRefundAsync(Guid tenantId, Guid paymentId, long? amountKopecks,
         string reason, CancellationToken cancellationToken)
         => SettleRefundCoreAsync(tenantId, paymentId, amountKopecks, reason, actorId: null, cancellationToken);
 
-    public Task<HostSettleRefundResult> SettleRefundAsync(Guid tenantId, Guid paymentId, long? amountKopecks,
+    public Task<HostSettleRefund> SettleRefundAsync(Guid tenantId, Guid paymentId, long? amountKopecks,
         string reason, string actorId, CancellationToken cancellationToken)
         => SettleRefundCoreAsync(tenantId, paymentId, amountKopecks, reason, actorId, cancellationToken);
 
-    private async Task<HostSettleRefundResult> SettleRefundCoreAsync(Guid tenantId, Guid paymentId, long? amountKopecks,
+    private async Task<HostSettleRefund> SettleRefundCoreAsync(Guid tenantId, Guid paymentId, long? amountKopecks,
         string reason, string? actorId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -675,7 +675,12 @@ public sealed class HostPaymentClient : IHostPaymentClient
             new RefundByChosenWayCommand(new TenantId(tenantId), owner, new PaymentId(paymentId), amountKopecks, reason, actorId ?? owner.Id.ToString()),
             cancellationToken).ConfigureAwait(false);
 
-        // A refund by hand is recorded as the payment's own attestation (Refunded), in cash or the way it was taken; a provider refund is a Completed attempt.
+        return new HostSettleRefund(ResultOf(result), result.ReturnedKopecks);
+    }
+
+    // A refund by hand is recorded as the payment's own attestation (Refunded), in cash or the way it was taken; a provider refund is a Completed attempt.
+    private static HostSettleRefundResult ResultOf(RefundByChosenWayResult result)
+    {
         if (result.Way is RefundDestination.Cash)
             return HostSettleRefundResult.ConfirmedInCash;
 
