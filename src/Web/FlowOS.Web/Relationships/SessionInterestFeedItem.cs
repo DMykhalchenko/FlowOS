@@ -30,6 +30,18 @@ public sealed record SessionInterestFeedItem(
 
     string? IFeedItem.AccentElement => null;
 
+    // #11665, boards FeedInterest / DeskFeedInterest: the practitioner's row is the shared list row — time · student over «format · space» · «очікує». The student's
+    // own list has no board of this shape and stays on the card. The note is not on the row: the sheet states it.
+    ListRowFacts? IEventFeedItem.ListRow => Side == SessionInterestSide.Student
+        ? null
+        : new ListRowFacts(
+            ((IFeedItem)this).Title,
+            ListRowFacts.JoinDetail(SessionInterestFormatter.FormatLabel(Request.Format), Row.StudioName),
+            Amount: null,
+            At: Request.WindowStartsAt,
+            Word: SessionInterestFormatter.RowWaiting(),
+            Stacked: true);
+
     // A person asking for time, not a discipline: the row must not glow a derived element colour (#6598).
     bool IEventFeedItem.HasDiscipline => false;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Other;

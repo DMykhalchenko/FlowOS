@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 using Bunit;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.Web.Relationships;
+using FlowOS.Web.Scheduling;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Shop;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -65,5 +72,49 @@ public sealed class ListRowBoardRowTests : FlowOSTestContext
         Assert.Equal($"Хустина для медитації ×1 · {status}", cut.Find(".lr-detail").TextContent.Trim());
         Assert.Equal(AdminMoneyDisplay.Format(45_000), cut.Find(".lr-amount").TextContent.Trim());
         Assert.Empty(cut.FindAll(".lr-pill"));
+    }
+
+    // #11665, boards FeedInterest / DeskFeedInterest: a request the teacher has not answered leads with its time, names the student, says the format and the space under
+    // the name and ends in «очікує». No avatar, no eyebrow and no note: the note is the sheet's.
+    private static SessionInterestFeedItem Interest(string? space, SessionInterestSide side = SessionInterestSide.Practitioner) => new(
+        new SessionInterestInboxRow(
+            new SessionInterestRequestDto(
+                Guid.NewGuid(), PlatformActorId.New(), PlatformActorId.New(), Day, SessionFormat.Individual, "Після 18:00, будь ласка",
+                StudioHintId: space is null ? null : Guid.NewGuid(), RequestStatus.Open, Day.AddHours(-1), ResolvedAtUtc: null, LinkedSessionId: null),
+            "Ірина Мороз", space, "Олена Коваль"),
+        new StudioTime(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Scheduling:TimeZoneId"] = "UTC" }).Build()),
+        side);
+
+    [Fact]
+    public void SessionRequest_LeadsWithTheTime_NamesTheStudent_SaysTheFormatAndTheSpace_AndEndsInWaiting()
+    {
+        Services.AddSingleton(Interest(null).StudioTime);
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Interest("Простір Дихання")));
+
+        Assert.Equal("09:00", cut.Find(".lr--stacked .lr-time").TextContent.Trim());
+        Assert.Equal("Ірина Мороз", cut.Find(".lr-name").TextContent.Trim());
+        Assert.Equal("Individual · Простір Дихання", cut.Find(".lr-detail").TextContent.Trim());
+        Assert.Equal("waiting", cut.Find(".lr-word.lr-word--waiting").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".fc-card"));
+        Assert.Empty(cut.FindAll(".lr-disc"));
+        Assert.DoesNotContain("Після 18:00", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SessionRequest_ThatNamesNoSpace_SaysTheFormatAlone()
+    {
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Interest(null)));
+
+        Assert.Equal("Individual", cut.Find(".lr-detail").TextContent.Trim());
+    }
+
+    [Fact]
+    public void SessionRequest_InTheStudentsOwnList_StaysOnTheCard()
+    {
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, Interest("Простір Дихання", SessionInterestSide.Student)));
+
+        Assert.Empty(cut.FindAll(".lr"));
+        Assert.NotEmpty(cut.FindAll(".fc-card"));
     }
 }

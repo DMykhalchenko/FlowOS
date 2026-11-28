@@ -5503,6 +5503,9 @@
   <data name="SessionInterest.Withdraw" xml:space="preserve">
     <value>Відкликати</value>
   </data>
+  <data name="SessionInterest.RowWaiting" xml:space="preserve">
+    <value>очікує</value>
+  </data>
   <data name="SessionInterest.StateLabel" xml:space="preserve">
     <value>Очікує вашої відповіді</value>
   </data>
