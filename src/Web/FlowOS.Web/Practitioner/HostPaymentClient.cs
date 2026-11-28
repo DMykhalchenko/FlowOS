@@ -740,9 +740,19 @@ public sealed class HostPaymentClient : IHostPaymentClient
 
     public async Task RemindAsync(Guid tenantId, string subjectRef, PlatformActorId requestedBy, CancellationToken cancellationToken)
     {
+        var tenant = new TenantId(tenantId);
+        // #11704 (INV-PAY-040) — the signed-in person decides who asks for the money, never the id the sheet passes along; an order that is not there is the handler's «not found».
+        // Its own unit of work: an order already held by the handler's would be handed back after the handler's lock with the values of before it, and the 24 h limit would be read stale.
+        ConnectionOwner acting;
+        await using (var read = _scopeFactory.CreateAsyncScope())
+        {
+            var order = await read.ServiceProvider.GetRequiredService<IOrderRepository>().FindBySubjectRefAsync(tenant, subjectRef, cancellationToken).ConfigureAwait(false);
+            acting = PractitionerMoney.ActingParty(tenant, order, await ConfirmingActorAsync().ConfigureAwait(false));
+        }
+
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<RemindToPayHandler>();
-        await handler.HandleAsync(new RemindToPayCommand(new TenantId(tenantId), subjectRef, requestedBy), cancellationToken).ConfigureAwait(false);
+        await scope.ServiceProvider.GetRequiredService<RemindToPayHandler>()
+            .HandleAsync(new RemindToPayCommand(tenant, acting, subjectRef, requestedBy), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task HideDebtAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)

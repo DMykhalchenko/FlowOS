@@ -2721,7 +2721,7 @@ else if (payOptions.Length == 1)
                 _joinOnRender = true;
                 return;
             case EventDetailIntent.AcceptPayment:
-                if (_canEdit && IntentBookingId is { } bookingId)
+                if ((_canEdit || OwnsRentedClass) && IntentBookingId is { } bookingId)
                     await OpenBookingPaymentAsync(bookingId);
                 return;
         }
@@ -4151,6 +4151,10 @@ else if (payOptions.Length == 1)
         : _model?.TenantId is null ? EventCallback.Factory.Create<FlowOS.Web.Booking.ClassRosterRow>(this, OpenOwnClassPay)
         : EventCallback.Factory.Create<FlowOS.Web.Booking.ClassRosterRow>(this, OpenRentedSeatPayAsync);
 
+    // #11704 — the owner of a class in a rented hall, whose «не оплачено» row «Прийняти оплату» comes from. Not `_ownClass`: with the release flag off the class is not drawn as theirs and the money still is;
+    // the payment client decides who may take it.
+    private bool OwnsRentedClass => _actor is { } owner && _model?.RentedOwnerActorId == owner.Value;
+
     private Task OpenRentedSeatPayAsync(FlowOS.Web.Booking.ClassRosterRow row) => _busy || !_ownClass ? Task.CompletedTask : OpenBookingPaymentAsync(row.BookingId);
 
     // #11577 — the owner view of her own class draws «+ Додати» until the class begins; a refusal (full, started) is told when she presses it, never a vanished key.
@@ -4907,6 +4911,12 @@ else if (payOptions.Length == 1)
         _payFromRoster = true;
         _step = Step.AddByPhone;
         await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(bookingId));
+        // #11704 — a door that reads no list (the row's link, a rented class not drawn as the owner's) still names whose seat is being paid.
+        if (_phoneAddAddedName.Length == 0 && _payState?.PayerName is { Length: > 0 } named)
+        {
+            _phoneAddAddedName = named;
+            StateHasChanged();
+        }
     }
 
     private long? PayAmountKopecks => FlowOS.Web.Payments.AdminMoneyDisplay.TryParsePositiveKopecks(_payAmountText);

@@ -520,12 +520,12 @@
         Regroup();
     }
 
-    // «Прийняти оплату» on an unpaid booking: the class opens at its page, where the payment is taken.
+    // «Прийняти оплату» on an unpaid booking: the class opens at the pay step of that booking (D52-P1).
     private void AcceptUnpaidPayment(ActionItemRow row)
     {
         _openAction = null;
         if (row.SlotId is { } slotId)
-            Nav.NavigateTo($"/me/event/{slotId}");
+            Nav.NavigateTo($"/me/feed?event={slotId}&pay={row.Item.SubjectId}");
     }
 
     private void Regroup()

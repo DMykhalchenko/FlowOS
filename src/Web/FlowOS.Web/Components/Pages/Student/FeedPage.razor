@@ -1547,6 +1547,10 @@
     // the class itself, not a row of a cell, so it opens whatever the active cell is; honoured once per link, as `?item=` is, so closing the sheet does not re-open it on the next load.
     [SupplyParameterFromQuery(Name = "event")]
     public Guid? RequestedEvent { get; set; }
+
+    // #11704 — with «event»: the class opens at the pay step of this booking («Прийняти оплату» of an unpaid row in «Події», D52-P1). The class sheet and the payment client decide who may take it.
+    [SupplyParameterFromQuery(Name = "pay")]
+    public Guid? RequestedPay { get; set; }
     private Guid? _requestedEventHonoured;
 
     // #8849 / D52-C8 — a create form returns to the cell it began in with the item it made: that row is drawn highlighted and one toast offers it. Only the cells whose
@@ -2825,7 +2829,8 @@
         if (RequestedEvent is { } requestedEvent && _actorId is not null && requestedEvent != _requestedEventHonoured)
         {
             _requestedEventHonoured = requestedEvent;
-            OpenClassFromDetail(requestedEvent);
+            OpenClassFromDetail(requestedEvent, RequestedPay is null ? EventDetailIntent.None : EventDetailIntent.AcceptPayment);
+            _selectedIntentBooking = RequestedPay;
         }
 
         if (RequestedIssue != true)

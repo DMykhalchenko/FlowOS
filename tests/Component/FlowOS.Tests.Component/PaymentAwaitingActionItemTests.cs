@@ -119,15 +119,29 @@ public sealed class PaymentAwaitingActionItemTests : IDisposable
         Assert.Empty(await AllAsync());
     }
 
-    // #11704 (INV-PAY-040) — a renter's class: the order owes a practitioner, so the space has nobody to chase.
+    // #11704 (INV-PAY-040, D52-X47) — a renter's class: the order owes a practitioner, so the row is theirs and the space has nobody to chase.
     [Fact]
-    public async Task AnOrderOwedToAPractitioner_PutsNothingOnTheSpace()
+    public async Task AnOrderOwedToAPractitioner_GivesThemTheItem_AndTheSpaceNothing()
     {
-        var order = await SeedOrderAsync(payee: ConnectionOwner.Practitioner(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New()));
+        var teacher = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        var order = await SeedOrderAsync(payee: ConnectionOwner.Practitioner(teacher));
 
-        await OpenAsync(order);
+        await OpenAsync(order, payBy: Now.AddDays(2));
 
-        Assert.Empty(await AllAsync());
+        var item = Assert.Single(await AllAsync());
+        Assert.Equal(ActionItemType.PaymentAwaiting, item.Type);
+        Assert.Equal(_booking, item.SubjectId);
+        Assert.Equal(PractitionerMoney.RecipientOf(Studio, teacher).ToString(), item.RecipientRef);
+        Assert.NotEqual(ActionItemRecipient.ForSpace(Studio).ToString(), item.RecipientRef);
+        Assert.Equal(Studio, item.TenantId);
+        Assert.Equal(Now.AddDays(2), item.DeadlineUtc);
+
+        await AcceptAsync(order, 30000, order.CurrentSubjectRef);
+        await SendAsync(
+            new PaymentAcceptedPaymentAwaitingActionItemHandler(Resolver()),
+            new PaymentAccepted(Studio, _rows[0].Id, order.CurrentSubjectRef, "cash", Now, null, teacher));
+
+        Assert.Equal(ActionItemStatus.Done, Assert.Single(await AllAsync()).Status);
     }
 
     [Fact]

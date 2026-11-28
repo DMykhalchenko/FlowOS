@@ -63,6 +63,21 @@ public sealed class WalkInPaymentClientRentedPayeeTests
         Assert.False(state.HasTerminalRail);
     }
 
+    // #11704 — a person who booked by the actor route is no studio's client: the renter's step names them from their profile. A step of the studio's own money carries no name.
+    [Fact]
+    public async Task TheRentersStep_NamesWhoseSeatItIs_AndTheStudiosMoneyDoesNot()
+    {
+        var h = new Harness();
+        var studios = new Harness(orderIsTheStudios: true);
+
+        var theirs = await h.Client.RequestAsync(h.SlotId, h.Subject, h.Renter, CancellationToken.None);
+        var hosts = await studios.Client.RequestAsync(studios.SlotId, studios.Subject, studios.Other(host: true, conductor: false), CancellationToken.None);
+
+        Assert.Equal("Неля Унич", theirs.PayerName);
+        Assert.Equal(WalkInPaymentKind.Payable, hosts.Kind);
+        Assert.Null(hosts.PayerName);
+    }
+
     [Fact]
     public async Task TheRentersCash_IsRecordedAsTheirs_AndSaysWhoTookIt()
     {
@@ -228,7 +243,12 @@ public sealed class WalkInPaymentClientRentedPayeeTests
             var payers = Substitute.For<IPaymentPayerResolver>();
             payers.ResolveFromActorAsync(_studio, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(PaymentClientId.ForPlatformActor(PlatformActorId.New()));
 
+            var students = Substitute.For<FlowOS.Web.Student.IStudentClient>();
+            students.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(call => Task.FromResult<FlowOS.Modules.Relationships.Application.Queries.StudentProfileDto?>(
+                new(Guid.NewGuid(), call.ArgAt<PlatformActorId>(0).Value, "Неля Унич", "Active", [], false, null, new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero))));
+
             var services = new ServiceCollection()
+                .AddSingleton(students)
                 .AddSingleton(slots)
                 .AddSingleton(instructors)
                 .AddSingleton(Substitute.For<IHallRepository>())
