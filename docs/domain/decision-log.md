@@ -12495,6 +12495,9 @@ broken one (#4788).
   `zal-5.jpeg`, `zal-6.png`. #11650 replaced them with CC0 files; every commit before it (`26dcfc8da`) still holds the
   old bytes. DEC-090 accepted the history as it is on a scan for secrets and internal identifiers; these images were not
   part of it. The repository is private (`gh repo view`, 2026-11-28).
+- The owner's words (2026-11-28, in the working session of the agent «Brushka», not the team chat): asked «1. …Предлагаю
+  сейчас не переписывать, а записать, что вопрос решается до открытия репозитория. Согласны? 2. Логотип «Синтез» я записал
+  как знак студии, переданный вами (по задаче #4094). Это верно?», the answer was «1,2 да».
 - Decision:
   1. **No history rewrite now.**
   2. **The question is decided before the repository is made public**: rewrite the history of these paths, or accept
