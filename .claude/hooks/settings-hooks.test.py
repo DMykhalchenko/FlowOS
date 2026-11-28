@@ -39,6 +39,7 @@ def handlers():
 WRITE_ONLY = (
     "skill-invoke-log.sh",
     "subagent-stop-log.sh",
+    "review-denied-log.sh",
     "instructions-loaded-log.sh",
     "retro-nudge.sh --record",
     "flowos-heartbeat.sh",
