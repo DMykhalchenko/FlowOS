@@ -183,6 +183,9 @@
     // #7373 — the studio whose weekly online limit a class counts against (a personal class counts against its teacher, the actor of the circuit).
     [Parameter] public TenantId? OwnerTenant { get; set; }
 
+    // The person creating the class has no studio (#11693): the class can only be their own.
+    [Parameter] public bool NoStudio { get; set; }
+
     // The class being edited: its own stretch of the hall is not busy for itself (null for a new class).
     [Parameter] public Guid? EditedSlotId { get; set; }
 
@@ -227,6 +230,10 @@
         var held = Existing is null && Resume is null ? Session.Take(OwnerTenant) : null;
         _startsFromDefaults = Existing is null && Resume is null && held is null;
         _model = Existing ?? Resume ?? held?.Model ?? EventWizardModel.CreateDefault(StudioClock, NowUtc);
+        // #11693 — with no studio a new class is the person's own: no organiser row is offered, so nothing else would say it. A model already personal keeps its rental.
+        if (Existing is null && NoStudio)
+            _model.SetOrganiser(EventOrganiser.Self);
+
         _step = _isEdit ? StepCount : Resume is not null ? Math.Clamp(ResumeStep, 1, StepCount) : held?.Step ?? 1;
         _titles =
         [
