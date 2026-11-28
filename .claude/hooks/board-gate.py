@@ -581,7 +581,11 @@ def pr_verdict(root, cwd, command, tokens):
         if not STATE_RE.match(state):
             return f"board-gate: `Table:` state «{state}» for {route} is not one of сверяется / совпадает / дефект P# #N / {NO_BOARD} / — (row not checked yet)."
         if route not in live:
-            return f"board-gate: {route} has no row in #{TABLE_ISSUE} — add it before opening the PR."
+            return (
+                f"board-gate: {route} has no row in #{TABLE_ISSUE} — add it before opening the PR: "
+                f"node .claude/skills/verify/scripts/table-set.js --add '{route}' --after '<the list route>' "
+                f"--boards='<board>' --state='<state>' [--note='…'] (a dry run; add --apply to write it, flowos-ops#3184)."
+            )
         if live[route] != state:
             return (
                 f"board-gate: PR body says {route} is «{state}», #{TABLE_ISSUE} says «{live[route]}». "
