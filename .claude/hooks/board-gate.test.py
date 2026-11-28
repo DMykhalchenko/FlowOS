@@ -145,6 +145,11 @@ def run():
         )
         read("s1", "docs/ui/redesign/canvas/Settings.html")
         check("after opening the board → allowed", edit("s1", page).returncode == 0)
+        read("s6", ".claude/worktrees/wt1/docs/ui/redesign/canvas/Settings.html")
+        check(
+            "a board opened in a worktree under .claude/worktrees counts (flowos-ops#3191)",
+            edit("s6", page).returncode == 0,
+        )
         check("a second session starts empty", edit("s2", page).returncode == 2)
         read("s3", "docs/ui/redesign/canvas/Chips.html")
         check("an unrelated board does not unblock", edit("s3", page).returncode == 2)

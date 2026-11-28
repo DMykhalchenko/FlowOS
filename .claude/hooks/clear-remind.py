@@ -52,10 +52,21 @@ def _response_text(payload: dict) -> str:
     return ""
 
 
+_HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?^\s*\2[ \t]*$", re.S | re.M)
+_QUOTED_RE = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'")
+
+
+def _executed(command: str) -> str:
+    """The command with heredoc bodies and quoted strings removed: words of a merge command that sit in
+    text being written (a memory note, a commit message) are not a merge (flowos-ops#3196)."""
+    return _QUOTED_RE.sub("", _HEREDOC_RE.sub("", command))
+
+
 def classify(command: str, output: str) -> tuple[str, str] | None:
     """Return (verb, dedupe_key) if this is a SUCCESSFUL task boundary, else None."""
     if not isinstance(command, str) or not command:
         return None
+    command = _executed(command)
     num_m = _NUM_RE.search(command)
     num = num_m.group(1) if num_m else "?"
     if _FINISH_RE.search(command) and _FINISH_OK.search(output):

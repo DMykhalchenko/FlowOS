@@ -43,6 +43,14 @@ def strip_heredocs(text):
     return _HEREDOC.sub("<<heredoc", text)
 
 
+_FD_REDIRECT = re.compile(r"(^|\s)\d+(?=[<>])")
+
+
+def _strip_fd_prefix(text):
+    """`2>&1`, `2> f`, `1>f`: the file-descriptor number is part of the redirect, not an argument (flowos-ops#3178)."""
+    return _FD_REDIRECT.sub(r"\1", text)
+
+
 def _tokens(text):
     lex = shlex.shlex(text, posix=True, punctuation_chars=True)
     lex.whitespace_split = True
@@ -77,9 +85,9 @@ def _unwrap(words):
 def commands(text, _depth=0):
     """The simple commands of `text`, `bash -c '…'` strings included (to a depth of three)."""
     try:
-        tokens = _tokens(strip_heredocs(text))
+        tokens = _tokens(_strip_fd_prefix(strip_heredocs(text)))
     except ValueError:
-        tokens = strip_heredocs(text).split()
+        tokens = _strip_fd_prefix(strip_heredocs(text)).split()
     result, current, reads = [], [], []
     redirect = None
 
