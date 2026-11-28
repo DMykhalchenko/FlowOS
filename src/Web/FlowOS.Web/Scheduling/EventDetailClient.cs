@@ -122,7 +122,11 @@ public sealed record EventDetailViewModel(
     DateTimeOffset? ResumeAtUtc = null,
     DateTimeOffset? AlarmSinceUtc = null,
     // #7673 — the leader's switch, or the discipline's default: a confidential class is on no public surface, so its link card is none (#11351).
-    bool Confidential = false)
+    bool Confidential = false,
+    // #11698 — the practitioner who owns a class held in a studio's hall she rents; null on every other class. Kept apart from OwnerActorId, which means «a class with no studio».
+    Guid? RentedOwnerActorId = null,
+    // #11698 — «hall · space» of the hall the owner's class rents: the one it is held in, or the one her draft plans (#11695); null on every other class.
+    string? RentedPlace = null)
 {
     public bool IsOnline => Format == nameof(FlowOS.BuildingBlocks.Domain.Online.ClassFormat.Online);
 
@@ -532,7 +536,8 @@ public sealed class EventDetailClient : IEventDetailClient
                 WhatToBring: detail.WhatToBring,
                 HallBooked: await HallBookedAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false),
                 MeetingProvider: detail.MeetingProvider,
-                Confidential: detail.Confidential);
+                Confidential: detail.Confidential,
+                RentedPlace: await PlannedRentedPlaceAsync(sp, detail, slotId, cancellationToken).ConfigureAwait(false));
         }
 
         var tenantId = RequireTenantId(detail);
@@ -594,7 +599,19 @@ public sealed class EventDetailClient : IEventDetailClient
             PowerOutage: await PowerOutageAsync(sp, tenant, tenantId, detail, cancellationToken).ConfigureAwait(false),
             ResumeAtUtc: detail.ResumeAtUtc,
             AlarmSinceUtc: detail.AlarmSinceUtc,
-            Confidential: detail.Confidential);
+            Confidential: detail.Confidential,
+            RentedOwnerActorId: detail.Owner.Kind == SlotOwnerKind.Practitioner ? detail.Owner.Id : null,
+            RentedPlace: detail.Owner.Kind == SlotOwnerKind.Practitioner ? RentedPlaceName.Join(detail.HallName, tenant?.Name) : null);
+    }
+
+    // #11695 — a draft that plans a rented hall carries no studio yet; the planned hall is read only for such a draft.
+    private static async Task<string?> PlannedRentedPlaceAsync(IServiceProvider sp, EventDetailDto detail, Guid slotId, CancellationToken cancellationToken)
+    {
+        if (detail.Owner.Kind != SlotOwnerKind.Practitioner || detail.Status != nameof(FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Draft))
+            return null;
+
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>().FindByIdAsync(new ScheduleSlotId(slotId), cancellationToken).ConfigureAwait(false);
+        return slot?.PlannedLeasedHall is { } planned ? await RentedPlaceName.ReadAsync(sp, planned.Studio, planned.Hall, cancellationToken).ConfigureAwait(false) : null;
     }
 
     // Information, never a reason the class sheet fails: any missing piece (flag, queue, region, snapshot) is no line.

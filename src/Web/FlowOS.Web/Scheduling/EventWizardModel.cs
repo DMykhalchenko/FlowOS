@@ -621,12 +621,21 @@ public sealed class EventWizardModel
         return model;
     }
 
-    // #10112 — a class of a teacher WITHOUT a studio, opened on the overview. The teacher organises it herself, and the address it was created with (#6538) is not editable: booked people
+    // #10112 — a teacher's own class, opened on the overview. The teacher organises it herself, and the address it was created with (#6538) is not editable: booked people
     // travel to it, so the update has no place to carry one and the overview draws the «Де» row without «Змінити» (PlaceLocked). An online class has no address to lock.
-    public static EventWizardModel FromVenuelessSlot(SlotEditDto slot, DateTime startLocal, int bookedCount = 0)
+    // #11698 — a class in a hall she rents (or a draft that plans one) keeps that hall the same way: `rentedPlaceName` is what the row says, and the update leaves the hall as it is.
+    public static EventWizardModel FromVenuelessSlot(SlotEditDto slot, DateTime startLocal, int bookedCount = 0, string? rentedPlaceName = null)
     {
         var model = FromSlot(slot, startLocal, null, bookedCount);
         model.SetOrganiser(EventOrganiser.Self);
+        if (!model.IsOnline && slot.RentedStudioId is { } studio && slot.RentedHallId is { } hall)
+        {
+            model.SetRental(studio, hall);
+            model.LockedPlaceName = rentedPlaceName;
+            model.PlaceLocked = true;
+            return model;
+        }
+
         if (model.IsOnline || string.IsNullOrWhiteSpace(slot.Location))
             return model;
 
@@ -638,6 +647,9 @@ public sealed class EventWizardModel
 
     // The address of this class cannot be changed any more (see FromVenuelessSlot): the overview shows the place and offers no «Змінити» for it.
     public bool PlaceLocked { get; private set; }
+
+    // #11698 — the name of a locked rented hall: the edit overview is given no rentals to look it up in.
+    public string? LockedPlaceName { get; private set; }
 
     // #9040 — «Дублювати заняття»: the wizard's state for a NEW class made from an existing one. The settings travel (what it is, where, who leads, seats, price, how long, at what time of day
     // and its feed choice); the DAY does not — a copy on the original's own day and hall would clash with it — so the date is the nearest day on which its time is still ahead, and the person

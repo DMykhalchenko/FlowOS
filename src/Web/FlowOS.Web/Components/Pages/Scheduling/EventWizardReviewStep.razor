@@ -159,7 +159,7 @@
             {
                 offline = Model.Place == EventPlace.InStudio
                     ? (Model.IsSelf
-                        ? Rentals.FirstOrDefault(r => r.StudioTenantId == Model.RentalStudioId && r.HallId == Model.RentalHallId)?.HallName
+                        ? Model.LockedPlaceName ?? Rentals.FirstOrDefault(r => r.StudioTenantId == Model.RentalStudioId && r.HallId == Model.RentalHallId)?.HallName
                         : Halls.FirstOrDefault(h => h.Id == Model.HallId)?.Name)
                     : (string.IsNullOrWhiteSpace(Model.Address) ? null : Model.Address.Trim());
             }

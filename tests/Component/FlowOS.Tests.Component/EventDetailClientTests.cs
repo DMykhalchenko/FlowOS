@@ -197,6 +197,53 @@ public sealed class EventDetailClientTests
         Assert.Equal(tenantId, booking.TenantIdOrNull);
     }
 
+    // #11698 — the sheet of a class held in a rented hall names its owner (apart from the owner of a class with no studio) and «hall · space»; a draft that only plans the hall names the same place.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetAsync_AClassOfARenter_NamesTheHallAndItsSpace(bool plannedOnly)
+    {
+        var owner = PlatformActorId.New();
+        var tenantId = TenantId.New();
+        var hall = FlowOS.Modules.Scheduling.Domain.Entities.Hall.Create(tenantId, "Камерний зал", 12);
+        var start = new DateTimeOffset(2099, 1, 7, 10, 0, 0, TimeSpan.Zero);
+        var range = new TimeRange(start, start.AddHours(1));
+        ScheduleSlot slot;
+        if (plannedOnly)
+        {
+            slot = ScheduleSlot.CreateDraft(null, "Ранкова йога", SlotOwner.Practitioner(owner), range, 10, "Hatha");
+            slot.PlanLeasedHall(new PlannedLeasedHall(tenantId, hall.Id));
+        }
+        else
+        {
+            slot = ScheduleSlot.Create(tenantId, "Ранкова йога", range, 10, "Hatha", hall.Id, ownedBy: SlotOwner.Practitioner(owner));
+        }
+
+        var slots = new FakeScheduleSlotRepository(slot);
+        var halls = Substitute.For<IHallRepository>();
+        halls.FindAsync(hall.Id, tenantId, Arg.Any<CancellationToken>()).Returns(hall);
+        var tenants = Substitute.For<ITenantRepository>();
+        tenants.FindAsync(tenantId, Arg.Any<CancellationToken>()).Returns(FlowOS.Modules.Platform.Domain.Tenants.Tenant.Create(tenantId, "Простір Дихання", "prostir-dykhannia"));
+        var profiles = Substitute.For<IPractitionerProfileRepository>();
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.CountConfirmedForSlotsAsync(Arg.Any<IReadOnlyCollection<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyDictionary<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId, int>>(new Dictionary<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId, int>()));
+        var client = BuildClient(slots, new FakeClientRepository(), bookings, new FakeNotificationRepository(), tenantRepository: tenants, practitionerProfileRepository: profiles,
+            extraServices: services =>
+            {
+                services.AddScoped<IScheduleSlotRepository>(_ => slots);
+                services.AddScoped(_ => halls);
+                services.AddScoped(_ => new GetEventDetailHandler(slots, new ThrowingStudioInstructorRepository(), halls));
+            });
+
+        var detail = await client.GetAsync(slot.Id.Value, CancellationToken.None);
+
+        Assert.NotNull(detail);
+        Assert.Equal("Камерний зал · Простір Дихання", detail.RentedPlace);
+        Assert.Equal(plannedOnly ? null : owner.Value, detail.RentedOwnerActorId);
+        Assert.Equal(plannedOnly ? owner.Value : null, detail.OwnerActorId);
+    }
+
     // DEC-282 (#8781) — a practitioner's FULL class in this studio's hall (flag on): the person queues as their own actor under the hall's tenant,
     // the studio's CRM is never touched, and the entry names no client. Before this the call answered Failed.
     [Fact]

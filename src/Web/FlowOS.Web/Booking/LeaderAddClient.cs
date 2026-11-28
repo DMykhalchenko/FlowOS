@@ -84,7 +84,7 @@ public sealed class LeaderAddClient : ILeaderAddClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var own = await CheckAsync(scope.ServiceProvider, slotId, caller, cancellationToken).ConfigureAwait(false);
-        return own.StudioLess ? await _ownClass.GetRefusalAsync(slotId, caller, cancellationToken).ConfigureAwait(false) : own.Refusal;
+        return own.OwnRoute ? await _ownClass.GetRefusalAsync(slotId, caller, cancellationToken).ConfigureAwait(false) : own.Refusal;
     }
 
     public async Task<LeaderAddOptions> GetOptionsAsync(Guid slotId, PlatformActorId caller, string? search, CancellationToken cancellationToken)
@@ -93,7 +93,7 @@ public sealed class LeaderAddClient : ILeaderAddClient
         var sp = scope.ServiceProvider;
 
         var check = await CheckAsync(sp, slotId, caller, cancellationToken).ConfigureAwait(false);
-        if (check.StudioLess)
+        if (check.OwnRoute)
             return await _ownClass.GetOptionsAsync(slotId, caller, search, cancellationToken).ConfigureAwait(false);
         if (check.Refusal is { } refusal)
             return LeaderAddOptions.Refused(refusal);
@@ -124,7 +124,7 @@ public sealed class LeaderAddClient : ILeaderAddClient
         var sp = scope.ServiceProvider;
 
         var check = await CheckAsync(sp, slotId, caller, cancellationToken).ConfigureAwait(false);
-        if (check.StudioLess)
+        if (check.OwnRoute)
             return await _ownClass.AddStudentsAsync(slotId, caller, studentActorIds, cancellationToken).ConfigureAwait(false);
         if (check.Refusal is { } refusal)
             return LeaderAddResult.Refused(refusal);
@@ -164,8 +164,8 @@ public sealed class LeaderAddClient : ILeaderAddClient
         var sp = scope.ServiceProvider;
 
         var check = await CheckAsync(sp, slotId, caller, cancellationToken).ConfigureAwait(false);
-        // A class with no studio has no client base to mint a person into: no phone door there.
-        if (check.StudioLess)
+        // A practitioner's own class has no client base to mint a person into (the studio of a rented hall keeps its own, which is not the renter's): no phone door there.
+        if (check.OwnRoute)
             return LeaderAddResult.Refused(DomainErrorCodes.LeaderAdd.NotLeader);
         if (check.Refusal is { } refusal)
             return LeaderAddResult.Refused(refusal);
@@ -234,8 +234,8 @@ public sealed class LeaderAddClient : ILeaderAddClient
         }
     }
 
-    // StudioLess: the class has no studio, so it is not this door's — OwnClassAddClient answers it (its own owner check).
-    private readonly record struct Check(string? Refusal, TenantId? Tenant = null, int Capacity = 0, int SeatsLeft = 0, bool StudioLess = false);
+    // OwnRoute: a practitioner's own class (with no studio, or in a rented hall) is not this door's — OwnClassAddClient answers it (its own owner check).
+    private readonly record struct Check(string? Refusal, TenantId? Tenant = null, int Capacity = 0, int SeatsLeft = 0, bool OwnRoute = false);
 
     // Who may add: the class's leader — the studio instructor linked to this person — of a class held in a space (not the owner-practitioner's own
     // route, which has its own door), before it starts, not cancelled or draft, with a seat left. Every other caller gets the same answer as a class
@@ -244,8 +244,9 @@ public sealed class LeaderAddClient : ILeaderAddClient
     {
         var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
-        if (detail is { TenantId: null, Owner.Kind: SlotOwnerKind.Practitioner })
-            return new Check(null, StudioLess: true);
+        // #11698 — and the owner of a class in a rented hall: it is theirs, and that door asks again whether it may answer them (OwnClass.IsOf).
+        if (detail is { Owner.Kind: SlotOwnerKind.Practitioner } own && (own.TenantId is null || own.Owner.Id == caller.Value))
+            return new Check(null, OwnRoute: true);
         if (detail?.TenantId is not { } tenantGuid || detail.Owner.Kind == SlotOwnerKind.Practitioner)
             return new Check(DomainErrorCodes.LeaderAdd.NotLeader);
 

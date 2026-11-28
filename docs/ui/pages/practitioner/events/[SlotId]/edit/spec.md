@@ -157,6 +157,10 @@ The persisted fields follow the shared order (canon `component-canon.md` §4a-ev
 
 Board `EditOverviewClone`: the way to a copy lives inside «Змінити» — a row at the foot of the form, «Дублювати заняття / нове з тими ж налаштуваннями» (`EventDuplicateRow`), going to `/practitioner/events/new?from=<SlotId>` without saving this edit. It replaces the dock key on `EventDetail` (kept there only for a class that has begun).
 
+## A class in a rented hall (#11698)
+
+The page also opens for the owner of a class held in a rented hall, and for her draft that plans one (`GetSlotForEditQuery` answers the slot's practitioner owner). The overview's «Де» row names «hall · space» and has no «Змінити»: the update leaves the hall as it is, and a new time must be inside what she rents (D52-X46, `schedule.no_lease_for_hall`). The flat form offers no booking link for such a class (that door is a class with no studio's). The new-time mode of a class moved after an alarm does not answer it (#11718).
+
 ## «Обрати новий час» — the date-and-time mode of the edit form (#7347, DEC-385)
 
 A class moved after an alarm waits for its host to choose the new time (`ScheduleSlotStatus.MovedPending`). By the owner's ruling of 2026-10-28 there is **no second surface for it: this form, in a date-and-time mode** — `?newTime=1` on this route, opened by the key «Обрати новий час» of the class sheet, of `EventDetail` and of the «Потребує дії» item. Boards: `EditWhenMoved` (the hall is free), `EditWhenMovedBusy` (it is not).

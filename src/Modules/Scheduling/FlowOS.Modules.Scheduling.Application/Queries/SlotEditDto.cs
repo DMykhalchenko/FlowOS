@@ -2,6 +2,7 @@
 using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Online;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
@@ -45,7 +46,10 @@ public sealed record SlotEditDto(
     int? MinBookingsCount = null,
     int? MinBookingsHoursBefore = null,
     // #7673 — the leader's confidentiality switch, for the edit form's row (the wizard's step 4).
-    bool Confidential = false)
+    bool Confidential = false,
+    // #11698 — the hall a practitioner's own class rents, and its studio: the one it is held in, or the one a draft plans (#11695). Both null for every other class.
+    Guid? RentedStudioId = null,
+    Guid? RentedHallId = null)
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -69,5 +73,12 @@ public sealed record SlotEditDto(
         WhatToBring: slot.WhatToBring,
         MinBookingsCount: slot.MinBookingsCount,
         MinBookingsHoursBefore: slot.MinBookingsHoursBefore,
-        Confidential: slot.Confidential);
+        Confidential: slot.Confidential,
+        RentedStudioId: Rented(slot)?.Studio.Value,
+        RentedHallId: Rented(slot)?.Hall.Value);
+
+    private static PlannedLeasedHall? Rented(ScheduleSlot slot)
+        => slot.Owner.Kind != SlotOwnerKind.Practitioner ? null
+            : slot.TenantId is { } studio && slot.HallId is { } hall ? new PlannedLeasedHall(studio, hall)
+            : slot.PlannedLeasedHall;
 }

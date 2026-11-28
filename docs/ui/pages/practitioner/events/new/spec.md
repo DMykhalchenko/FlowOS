@@ -171,6 +171,8 @@ until Save.
 - **Ownership guard:** only a slot the signed-in practitioner owns (`SlotOwner.Practitioner`) can be the source. Any other id — another
   practitioner's, or a tenant-scoped slot — opens the ordinary empty create form, never someone else's data.
 
+- **A source held in a rented hall (#11698)** carries no address and no pin: its stored place is the hall's name, held by the rental, which this form cannot carry. Copying into the hall is #11720.
+
 ## Studio / no-studio choice (#6615)
 
 **Organiser choice (#6615 → #7208, DEC-172).** This page carries the mirror of the control on `/admin/schedule/new`: the first row is **«Організатор»**, the same two-segment `FlowSegmented` (the studio's name | the person's own name), the person's own name selected, and choosing the studio navigates (`replace`) to `/admin/schedule/new`, carrying `?date=`. Full spec: [`EventCreateModeSwitch`](../../../../components/EventCreateModeSwitch/spec.md). Visibility is the same rule — a tenant claim and the Teacher role; a tenant-less teacher sees no control and lands here exactly as before, and a Host-only person cannot open this page at all (policy Practitioner). There is no «Викладач» field here: the creator is the teacher (`SlotOwner.Practitioner`). One create entry per person — a tenant holder gets the studio card, a tenant-less teacher gets this page's card.
