@@ -92,10 +92,24 @@ public sealed class ActionItemsClientTests
             Task.FromResult<IReadOnlyDictionary<PaymentId, string>>(ids.Where(subjects.ContainsKey).ToDictionary(id => id, id => subjects[id]));
     }
 
-    private sealed class RequestHalls(IReadOnlyDictionary<HallRentalRequestId, Guid> halls) : IHallRentalRequestHallLookup
+    private sealed class RequestHalls(IReadOnlyDictionary<HallRentalRequestId, Guid> halls, IReadOnlyDictionary<HallRentalRequestId, PlatformActorId>? requesters = null) : IHallRentalRequestHallLookup
     {
+        public Task<IReadOnlyDictionary<HallRentalRequestId, PlatformActorId>> GetRequesterIdsAsync(IReadOnlyCollection<HallRentalRequestId> ids, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<HallRentalRequestId, PlatformActorId>>(
+                ids.Where(id => requesters?.ContainsKey(id) == true).ToDictionary(id => id, id => requesters![id]));
+
         public Task<IReadOnlyDictionary<HallRentalRequestId, Guid>> GetHallIdsAsync(IReadOnlyCollection<HallRentalRequestId> ids, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyDictionary<HallRentalRequestId, Guid>>(ids.Where(halls.ContainsKey).ToDictionary(id => id, id => halls[id]));
+    }
+
+    private static FlowOS.Web.Practitioner.IPractitionerClient PractitionersNamed(IReadOnlyDictionary<Guid, string> names)
+    {
+        var client = Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>();
+        client.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(call =>
+            names.TryGetValue(call.ArgAt<PlatformActorId>(0).Value, out var name)
+                ? new FlowOS.Modules.Practitioner.Application.Queries.PractitionerProfileDto(Guid.NewGuid(), call.ArgAt<PlatformActorId>(0).Value, name, "slug", "Active", [], [], null, null, Now)
+                : null);
+        return client;
     }
 
     private sealed class HallNames(IReadOnlyDictionary<Guid, string> names) : IHallNameLookup
@@ -125,6 +139,7 @@ public sealed class ActionItemsClientTests
         IReadOnlyDictionary<ScheduleSlotId, string>? titles = null, IReadOnlyDictionary<ActOccurrenceId, Guid>? occurrences = null,
         Bookings? bookings = null, IReadOnlyDictionary<PaymentId, string>? paymentSubjects = null,
         IReadOnlyDictionary<HallRentalRequestId, Guid>? requestHalls = null, IReadOnlyDictionary<Guid, string>? hallNames = null,
+        IReadOnlyDictionary<HallRentalRequestId, PlatformActorId>? requestRequesters = null, IReadOnlyDictionary<Guid, string>? practitionerNames = null,
         IReadOnlyDictionary<ScheduleSlotId, DateTimeOffset>? starts = null,
         FlowOS.Modules.Payments.Domain.Aggregates.Order? order = null, IReadOnlyList<FlowOS.Modules.Payments.Domain.Aggregates.Payment>? settlements = null,
         Action<FlowOS.Modules.Payments.Application.Queries.IPaymentRepository>? configurePayments = null)
@@ -165,7 +180,8 @@ public sealed class ActionItemsClientTests
             .AddScoped<IActOccurrenceSlotLookup>(_ => occurrenceLookup)
             .AddScoped<IBookingSlotLookup>(_ => bookings ?? new Bookings(new Dictionary<BookingId, Guid>()))
             .AddScoped<IPaymentOrderSubjectLookup>(_ => new PaymentSubjects(paymentSubjects ?? new Dictionary<PaymentId, string>()))
-            .AddScoped<IHallRentalRequestHallLookup>(_ => new RequestHalls(requestHalls ?? new Dictionary<HallRentalRequestId, Guid>()))
+            .AddScoped<IHallRentalRequestHallLookup>(_ => new RequestHalls(requestHalls ?? new Dictionary<HallRentalRequestId, Guid>(), requestRequesters))
+            .AddScoped(_ => PractitionersNamed(practitionerNames ?? new Dictionary<Guid, string>()))
             .AddScoped<IHallNameLookup>(_ => new HallNames(hallNames ?? new Dictionary<Guid, string>()))
             .BuildServiceProvider();
 
@@ -462,6 +478,29 @@ public sealed class ActionItemsClientTests
 
         Assert.Equal("Світлий зал", row.Title);
         Assert.Null(row.SlotId);
+    }
+
+    // Board ActualRent (#11654): «Ірина К. · оренда» — the host's row names WHO asks for the hall, short, beside the hall's name; a teacher whose profile cannot be read leaves the row with the hall alone.
+    [Fact]
+    public async Task ARentalRequestItem_NamesTheRequesterShort_AndALackOfAProfileLeavesNoName()
+    {
+        var hall = Guid.NewGuid();
+        var named = Guid.NewGuid();
+        var unnamed = Guid.NewGuid();
+        var teacher = PlatformActorId.New();
+        var stranger = PlatformActorId.New();
+        var (client, _, _) = Arrange(
+            [ForActor(ActionItemType.HallRentalRequest, ActionItemSubjectKind.HallRentalRequest, named), ForActor(ActionItemType.HallRentalRequest, ActionItemSubjectKind.HallRentalRequest, unnamed)], [],
+            requestHalls: new Dictionary<HallRentalRequestId, Guid> { [new HallRentalRequestId(named)] = hall, [new HallRentalRequestId(unnamed)] = hall },
+            hallNames: new Dictionary<Guid, string> { [hall] = "Камерний зал" },
+            requestRequesters: new Dictionary<HallRentalRequestId, PlatformActorId> { [new HallRentalRequestId(named)] = teacher, [new HallRentalRequestId(unnamed)] = stranger },
+            practitionerNames: new Dictionary<Guid, string> { [teacher.Value] = "Ірина Коваль" });
+
+        var rows = await client.GetOpenAsync(Actor, default);
+
+        Assert.Equal("Ірина К.", rows.Single(r => r.Item.SubjectId == named).PayerName);
+        Assert.Null(rows.Single(r => r.Item.SubjectId == unnamed).PayerName);
+        Assert.All(rows, r => Assert.Equal("Камерний зал", r.Title));
     }
 
     // The chain can break at any link: the order is there but its booking is gone. The row keeps its verb, loses the name, and is not a control —
