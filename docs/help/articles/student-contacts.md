@@ -5,7 +5,8 @@ role: learning
 section: Безпека
 route: /settings?active=security
 minutes: 2
-updated: 2026-11-23
+updated: 2026-11-29
+flag: Release.Account.SpaceContactSharing
 related: [invite-student]
 steps:
   - title: Відкрийте «Безпеку»
