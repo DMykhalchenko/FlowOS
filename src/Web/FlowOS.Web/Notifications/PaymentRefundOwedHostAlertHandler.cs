@@ -185,7 +185,7 @@ public abstract class PaymentRefundOwedHostAlertHandler : IOutboxEventHandler
     {
         var parameters = new Dictionary<string, string>
         {
-            ["Price"] = PublicPriceDisplay.Format(payment.AmountKopecks),
+            ["Price"] = PublicPriceDisplay.Format((await PaymentDto.FromAsync(payment, _payments, cancellationToken).ConfigureAwait(false)).FigureKopecks),
         };
 
         if (payment.ClientId.AsCrmClientId is { } crmClientId)

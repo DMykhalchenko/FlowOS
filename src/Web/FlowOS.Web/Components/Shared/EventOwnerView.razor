@@ -319,9 +319,12 @@
     // #11577 — the teacher's own class that has a price: the row of a seat she has not marked paid offers «на місці», which opens «Прийняти оплату». Absent: no tap (the studio's rows are paid through orders).
     [Parameter] public EventCallback<ClassRosterRow> OnMarkPaid { get; set; }
 
-    // A seat of her own priced class that she has not marked: «не оплачено» stays on it after the class too (board EventOwnerSoloPast), the tap does not.
+    // #11698 — a class in a rented hall: a seat is paid through its order, so a row says what the order says — a seat that owes nothing has no mark.
+    [Parameter] public bool SeatsPaidByOrder { get; set; }
+
+    // A seat of her own priced class with no studio that she has not marked: «не оплачено» stays on it after the class too (board EventOwnerSoloPast), the tap does not.
     private bool IsUnmarkedOwnSeat(ClassRosterRow row)
-        => OwnClass && Roster.PaidKopecks is not null && row.Payment == BookingPaymentMark.None && row.Status == "Confirmed";
+        => OwnClass && !SeatsPaidByOrder && Roster.PaidKopecks is not null && row.Payment == BookingPaymentMark.None && row.Status == "Confirmed";
 
     private bool CanMarkPaid(ClassRosterRow row) => Phase == OwnClassPhase.Live && OnMarkPaid.HasDelegate && IsUnmarkedOwnSeat(row);
 

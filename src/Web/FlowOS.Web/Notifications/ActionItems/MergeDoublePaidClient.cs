@@ -73,7 +73,7 @@ public sealed class MergeDoublePaidClient : IMergeDoublePaidClient
             .HandleAsync(new MarkMergeDuplicateRefundOwedCommand(tenant, acting, new OrderId(orderId), now), cancellationToken)
             .ConfigureAwait(false);
         await CloseItemAsync(sp, orderId, now, cancellationToken).ConfigureAwait(false);
-        return PaymentDto.From(payment);
+        return await PaymentDto.FromAsync(payment, sp.GetRequiredService<IPaymentRepository>(), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task KeepAsOverpaymentAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)

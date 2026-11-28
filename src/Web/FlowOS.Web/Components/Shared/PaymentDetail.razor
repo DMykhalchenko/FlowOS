@@ -68,7 +68,7 @@
 
     @* #6726 — the sheet grammar: the payment's state is ONE outlined badge at the end of the amount line, never hero text. *@
     <div class="pd-amount">
-        <span class="pd-amount-n">@AdminMoneyDisplay.Format(Payment.Payment.AmountKopecks)</span>
+        <span class="pd-amount-n">@AdminMoneyDisplay.Format(Payment.Payment.FigureKopecks)</span>
         @if (BadgeLabel is { } badge)
         {
             <span class="pd-badge pd-badge--@StatusTone" role="status">@badge</span>
