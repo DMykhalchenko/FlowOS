@@ -123,6 +123,8 @@ public static class NotificationTaxonomy
         // mute lease offers, so Operational (opt-out-able) at Normal urgency rather than a non-negotiable
         // receipt. Unanswered it costs the venue an unfilled hall, not the recipient a missed commitment.
         ["lease.proposed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+        // #11645 — the rental the teacher asked for was confirmed: a quiet fact, in the app only.
+        ["lease.rental_confirmed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
         // #6233 — a student asked you for a session. Addressed to you and asking for an answer, but a person
         // may reasonably mute session requests, so Operational (opt-out-able) at Normal urgency — the same

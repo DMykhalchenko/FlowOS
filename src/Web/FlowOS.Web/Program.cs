@@ -1025,6 +1025,8 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.WaitlistPromo
 builder.Services.AddScoped<IOutboxEventHandler, WaitlistPromotedNotificationHandler>();
 // #5953 — HostLeaseProposed had ZERO consumers: a practitioner offered a hall was told nowhere.
 builder.Services.AddScoped<IOutboxEventHandler, HostLeaseProposedNotificationHandler>();
+// #11645 — the teacher is told a rental they asked for is confirmed (the offer notification above is for a real proposal only).
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.HallRentalConfirmedNotificationHandler>();
 // #6233 — SessionInterestRequested had ZERO consumers: a practitioner asked for a session was told nowhere.
 // InApp on the event; Email is the delayed fallback for a notification nobody read (owner ruling 2026-09-25).
 builder.Services.AddScoped<IOutboxEventHandler, SessionInterestRequestedNotificationHandler>();
