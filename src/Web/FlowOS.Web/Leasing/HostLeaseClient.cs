@@ -271,7 +271,10 @@ public sealed class HostLeaseClient : IHostLeaseClient
         var halls = await ResolveHallNamesAsync(services, studioTenantId, cancellationToken).ConfigureAwait(false);
         var grantees = await ResolveGranteesAsync(services, [lease.GranteeActorId], cancellationToken).ConfigureAwait(false);
 
-        return ToLandlordDto(lease, grantees, HallName(halls, lease.HallId));
+        // #11645 — the row the caller re-renders in place keeps the price of its rental: without it «Завершити» turned «525 ₴» back into «безкоштовно».
+        var rentals = RentalPrices(await services.GetRequiredService<IHallRentalRequestRepository>().ListForLandlordAsync(studioTenantId, cancellationToken).ConfigureAwait(false));
+
+        return ToLandlordDto(lease, grantees, HallName(halls, lease.HallId)) with { RentalPriceKopecks = PriceOf(rentals, lease.Id.Value) };
     }
 
     // The grantee's side of the same read-back: the studio's name and the hall's, never the grantee's
@@ -287,7 +290,9 @@ public sealed class HostLeaseClient : IHostLeaseClient
         var tenant = await tenants.FindAsync(studioTenantId, cancellationToken).ConfigureAwait(false);
         var halls = await ResolveHallNamesAsync(services, studioTenantId, cancellationToken).ConfigureAwait(false);
 
-        return ToGranteeDto(lease, tenant, HallName(halls, lease.HallId));
+        var rentals = RentalPrices(await services.GetRequiredService<IHallRentalRequestRepository>().ListForRequesterAsync(lease.GranteeActorId, cancellationToken).ConfigureAwait(false));
+
+        return ToGranteeDto(lease, tenant, HallName(halls, lease.HallId)) with { RentalPriceKopecks = PriceOf(rentals, lease.Id.Value) };
     }
 
     private static async Task<IReadOnlyDictionary<Guid, string>> ResolveHallNamesAsync(

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Leasing.Application.Commands;
 using FlowOS.Modules.Leasing.Application.Queries;
 using FlowOS.Modules.Leasing.Domain.HostLeases;
 using FlowOS.Modules.Leasing.Domain.Rentals;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Leasing;
 using Microsoft.Extensions.Configuration;
@@ -73,6 +75,36 @@ public sealed class HostLeaseRentalPriceTests
 
         Assert.Equal(52_500, rows.Single(r => r.Id == rentalLease.Id.Value).RentalPriceKopecks);
         Assert.Null(rows.Single(r => r.Id == proposedLease.Id.Value).RentalPriceKopecks);
+    }
+
+    // The row the caller re-renders in place after «Завершити» is read back by its own path: it must keep the price too, or «525 ₴» turns back into «безкоштовно» the moment the lease is ended.
+    [Fact]
+    public async Task TheRowReadBackAfterEnding_KeepsThePriceOfItsRental_ForTheStudio()
+    {
+        var lease = HostLease.GrantForRental(Landlord, Teacher, Guid.NewGuid(), Start, Start.AddMinutes(90), Now);
+        var request = HallRentalRequest.Request(Landlord, Teacher, lease.HallId!.Value, Start, Start.AddMinutes(90), 24, Now);
+        request.Confirm(52_500, lease.Id, Now);
+
+        var leases = Substitute.For<IHostLeaseRepository>();
+        leases.FindAsync(Landlord, lease.Id, Arg.Any<CancellationToken>()).Returns(lease);
+        var requests = Substitute.For<IHallRentalRequestRepository>();
+        requests.ListForLandlordAsync(Landlord, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<HallRentalRequest>>([request]));
+        var halls = Substitute.For<IHallRepository>();
+        halls.GetByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<FlowOS.Modules.Scheduling.Domain.Entities.Hall>>([]));
+        var profiles = Substitute.For<IPractitionerProfileRepository>();
+
+        var services = new ServiceCollection().AddSingleton(leases).AddSingleton(requests).AddSingleton(halls).AddSingleton(profiles)
+            .AddSingleton<TimeProvider>(new FixedClock(Now.AddHours(1))).AddScoped<GetHallsHandler>().AddScoped<EndHostLeaseHandler>();
+        var client = new HostLeaseClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new FlowOS.Web.Scheduling.StudioTime(new ConfigurationBuilder().Build()));
+
+        var ended = await client.EndAsync(Landlord, lease.Id, "ended_by_studio", CancellationToken.None);
+
+        Assert.Equal(52_500, ended.RentalPriceKopecks);
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     private static string AdminFree() => FlowOS.Web.Localization.AdminText.Get("State.HostLease.Free");
