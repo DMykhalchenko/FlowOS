@@ -1386,7 +1386,7 @@ This is a source of truth for:
 - Rule: Money is accepted, recorded and refunded only by the party it belongs to: the command's acting party (`ConnectionOwner`) must equal the order's `Payee`. A venue's admin acts on orders whose payee is that studio and on nothing else; an order whose payee is a hoteling practitioner (it carries the venue's `TenantId` but is the practitioner's money, moved through the practitioner's merchant credential) is acted on by that practitioner. The studio's payment and debt windows list only the orders the studio is the payee of. The check runs before any row is written or any provider is called.
 - Severity: High
 - Error Code: `payment.actor_not_payee`
-- Note: Covered by `PayeeAuthorizationTests` (venue admin, payee and a third party, per command).
+- Note: Covered by `PayeeAuthorizationTests` (venue admin, payee and a third party, per command). On the class sheet's pay step the person is asked too (#11722, `WalkInPaymentClient`): money a practitioner is the payee of is taken by that practitioner alone — no venue host or conductor — in cash whatever the studio's own cash setting, and never on the studio's terminal (D52-X48); `WalkInPaymentClientRentedPayeeTests`.
 
 ---
 
