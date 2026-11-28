@@ -154,6 +154,21 @@ public sealed class PaymentRefundOwedOnShopOrderCancellationHandlerTests
         return payment;
     }
 
+    // #11684 — a charge already returned in full has nothing left to owe.
+    [Fact]
+    public async Task AChargeAlreadyReturnedInFull_IsNotMarkedRefundOwed()
+    {
+        var payment = CompletedPayment();
+        var returned = Payment.CreateRecordedRefund(_tenant, _order.Id, payment, payment.AmountKopecks, $"{SubjectRef}:refund:earlier", "host_recorded", "host-1", new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero));
+        var (payments, orders) = RepositoriesReturning(payment, returned);
+
+        await new PaymentRefundOwedOnShopOrderCancellationHandler(payments, orders, NullLogger<PaymentRefundOwedOnShopOrderCancellationHandler>.Instance)
+            .HandleAsync(CancellationMessage(), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+        await payments.DidNotReceive().TrySaveConcurrentlyAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+    }
+
     private Payment CompletedPayment()
     {
         var payment = NewPayment();

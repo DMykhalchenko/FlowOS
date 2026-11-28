@@ -94,6 +94,18 @@ public sealed class MembershipGiftReturnHandlersTests
         Assert.Equal(GiftState.Expired, _gift.State);
     }
 
+    // #11684 — a charge already returned in full has nothing left to owe the buyer.
+    [Fact]
+    public async Task AChargeAlreadyReturnedInFull_IsNotMarkedOwed()
+    {
+        var payment = Paid();
+        _rows.Add(Payment.CreateRecordedRefund(_tenant, _order.Id, payment, payment.AmountKopecks, payment.ProviderOrderRef + ":refund:earlier", "host_recorded", "host-1", Now));
+
+        await ExpireAsync();
+
+        Assert.Equal(PaymentStatus.Accepted, payment.Status);
+    }
+
     [Fact]
     public async Task AGiftThatTookNoMoney_OwesNothing()
     {

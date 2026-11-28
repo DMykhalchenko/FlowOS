@@ -8,7 +8,7 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // worker's delayed confirmation), so the two paths can never drift on what "fully refunded" means. Not
 // Order.OutstandingKopecks: that answers "does the client still owe the studio", a different question —
 // see SettlementLine.SettledKopecks, which counts a RefundOwed row as still-received money.
-internal static class RefundLedger
+public static class RefundLedger
 {
     public static long AlreadyRefunded(Payment original, IEnumerable<Payment> settlements)
         => settlements

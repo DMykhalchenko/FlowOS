@@ -44,6 +44,7 @@ public sealed class MarkMergeDuplicateRefundOwedHandler
 
         var duplicate = settlements
             .Where(p => p.Kind is SettlementKind.Charge or SettlementKind.Cash && p.Status is PaymentStatus.Completed or PaymentStatus.Accepted)
+            .Where(p => !RefundLedger.IsFullyRefunded(p, settlements))
             .OrderByDescending(SettledAt)
             .FirstOrDefault()
             ?? throw new InvalidOperationException(DomainErrorCodes.Payment.OrderNotOverSettled);
