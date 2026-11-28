@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -16,11 +17,14 @@ namespace FlowOS.Modules.Payments.Application.Commands;
 // MonobankTerminal, the same seam SettleRefundHandler's `_refundProviders.For(original.Provider)` is for
 // every other rail.
 //
+// D52-X49 (#11727) — only the order's payee starts it (INV-PAY-040), on the terminal they connected themselves.
+//
 // The refund attempt's own operation handle settles later, via ConfirmMonobankTerminalRefundCommand — the
 // bank's authenticated status read is the only evidence (INV-PAY-023/INV-PAY-024), never this call's own
 // return.
 public sealed record StartMonobankTerminalRefundCommand(
     TenantId TenantId,
+    ConnectionOwner ActingParty,
     PaymentId OriginalPaymentId,
     // Null = the original row's full remaining refundable amount (mirrors SettleRefundCommand).
     long? AmountKopecks,
@@ -33,6 +37,7 @@ public sealed record MonobankTerminalRefundStarted(PaymentId RefundAttemptId, st
 public sealed class StartMonobankTerminalRefundHandler
 {
     private readonly IPaymentRepository _payments;
+    private readonly IOrderRepository _orders;
     private readonly IPaymentProviderConnectionRepository _connections;
     private readonly IPaymentProviderCredentialResolver _credentials;
     private readonly IMonobankTerminalApiClient _monobank;
@@ -41,13 +46,14 @@ public sealed class StartMonobankTerminalRefundHandler
     private readonly ILogger<StartMonobankTerminalRefundHandler>? _logger;
 
     public StartMonobankTerminalRefundHandler(
-        IPaymentRepository payments, IPaymentProviderConnectionRepository connections,
+        IPaymentRepository payments, IOrderRepository orders, IPaymentProviderConnectionRepository connections,
         IPaymentProviderCredentialResolver credentials, IMonobankTerminalApiClient monobank,
         IMonobankTerminalDeeplinkBuilder deeplinks, TimeProvider? clock = null,
         ILogger<StartMonobankTerminalRefundHandler>? logger = null)
     {
         _logger = logger;
         _payments = payments;
+        _orders = orders;
         _connections = connections;
         _credentials = credentials;
         _monobank = monobank;
@@ -70,6 +76,10 @@ public sealed class StartMonobankTerminalRefundHandler
 
         var original = await _payments.FindAsync(command.OriginalPaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw Refused(command, DomainErrorCodes.Payment.NotFound);
+
+        var payee = await _orders.PayeeOfAsync(command.TenantId, original.OrderId, cancellationToken).ConfigureAwait(false);
+        if (payee != command.ActingParty)
+            throw Refused(command, DomainErrorCodes.Payment.ActorNotPayee, original, "the money of this order belongs to another party");
 
         if (original.Provider is not PaymentProvider.MonobankTerminal)
             throw Refused(command, DomainErrorCodes.Payment.RefundProviderUnsupported, original, $"the charge ran through {original.Provider}, not the terminal");
@@ -95,13 +105,13 @@ public sealed class StartMonobankTerminalRefundHandler
             throw Refused(command, DomainErrorCodes.Payment.RefundAmountInvalid, original, $"asked {amount} kopecks, {remaining} remain refundable");
 
         var connection = await _connections
-            .FindAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.MonobankTerminal, cancellationToken)
+            .FindAsync(payee, PaymentProvider.MonobankTerminal, cancellationToken)
             .ConfigureAwait(false);
         if (connection is not { Status: PaymentProviderConnectionStatus.Connected })
-            throw Refused(command, DomainErrorCodes.Payment.PosProviderNotConnected, original, "the studio's terminal connection is not Connected");
+            throw Refused(command, DomainErrorCodes.Payment.PosProviderNotConnected, original, "the payee's terminal connection is not Connected");
 
         var resolved = await _credentials
-            .ResolveAsync(ConnectionOwner.Studio(command.TenantId), PaymentProvider.MonobankTerminal, cancellationToken)
+            .ResolveAsync(payee, PaymentProvider.MonobankTerminal, cancellationToken)
             .ConfigureAwait(false);
         var credential = MonobankTerminalCredential.Decode(resolved.PlaintextCredential);
 

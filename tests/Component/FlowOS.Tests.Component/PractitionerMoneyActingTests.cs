@@ -49,18 +49,27 @@ public sealed class PractitionerMoneyActingTests
         public Payment Payment { get; }
         public IPaymentRepository Payments { get; } = Substitute.For<IPaymentRepository>();
         public IOrderRepository Orders { get; } = Substitute.For<IOrderRepository>();
+        public IPaymentProviderConnectionRepository Connections { get; } = Substitute.For<IPaymentProviderConnectionRepository>();
         public IServiceScopeFactory Scopes { get; }
 
         // twice: the order holds two settlements, so it is over-settled; otherwise one payment taken in cash and owed back.
-        public Money(bool twice = false, bool studiosOwn = false)
+        public Money(bool twice = false, bool studiosOwn = false, bool onTerminal = false)
         {
             Order = Order.Create(Studio, studiosOwn ? ConnectionOwner.Studio(Studio) : ConnectionOwner.Practitioner(Teacher), PaymentClientId.ForCrmClient(Guid.NewGuid()), $"booking-{Guid.NewGuid():N}", 50000, "Йога", Now);
-            Payment = Cash();
+            Payment = onTerminal ? Terminal() : Cash();
             List<Payment> ledger = [Payment];
             if (twice)
                 ledger.Add(Cash());
             else
                 Payment.MarkRefundOwed("booking.cancelled", Now);
+
+            Connections.FindAsync(Order.Payee, PaymentProvider.MonobankTerminal, Arg.Any<CancellationToken>()).Returns(
+                PaymentProviderConnection.Connect(Order.Payee, PaymentProvider.MonobankTerminal, new ProviderCredential("cipher"), null, Guid.NewGuid(), Now));
+            var credentials = Substitute.For<IPaymentProviderCredentialResolver>();
+            credentials.ResolveAsync(Order.Payee, PaymentProvider.MonobankTerminal, Arg.Any<CancellationToken>())
+                .Returns(new ResolvedProviderCredential(MonobankTerminalCredential.Create("teacherToken", "MT999999").Encode(), IsPlatformFallback: false));
+            var deeplinks = Substitute.For<IMonobankTerminalDeeplinkBuilder>();
+            deeplinks.IsConfigured.Returns(true);
 
             Payments.FindAsync(Payment.Id, Studio, Arg.Any<CancellationToken>()).Returns(Payment);
             Payments.GetByOrderAsync(Order.Id, Studio, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Payment>>(ledger));
@@ -89,6 +98,11 @@ public sealed class PractitionerMoneyActingTests
             services.AddSingleton(bookingSlots);
             services.AddSingleton(slots);
             services.AddScoped<GetSlotsByIdsQueryHandler>();
+            services.AddSingleton(Connections);
+            services.AddSingleton(credentials);
+            services.AddSingleton(deeplinks);
+            services.AddSingleton(Substitute.For<IMonobankTerminalApiClient>());
+            services.AddScoped<StartMonobankTerminalRefundHandler>();
             Scopes = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
         }
 
@@ -96,6 +110,14 @@ public sealed class PractitionerMoneyActingTests
         {
             var payment = Payment.Create(Studio, Order.Id, Order.ClientId, $"order-{Guid.NewGuid():N}", 50000, "Йога", kind: SettlementKind.Cash);
             payment.Accept("cash", Now);
+            return payment;
+        }
+
+        private Payment Terminal()
+        {
+            var payment = Payment.Create(Studio, Order.Id, Order.ClientId, $"order-{Guid.NewGuid():N}", 50000, "Йога", SettlementKind.Charge, provider: PaymentProvider.MonobankTerminal);
+            payment.InitiatePosCharge(new PosOperationToken(payment.Id.Value.ToString("D")), Now);
+            payment.MarkPosChargeCompleted("bank-ref", Now);
             return payment;
         }
 
@@ -171,6 +193,32 @@ public sealed class PractitionerMoneyActingTests
         Assert.Equal(ConnectionOwner.Studio(Studio), PractitionerMoney.ActingParty(Studio, m.Order, PlatformActorId.New()));
         Assert.Equal(ConnectionOwner.Studio(Studio), PractitionerMoney.ActingParty(Studio, m.Order, null));
         Assert.Equal(ConnectionOwner.Studio(Studio), PractitionerMoney.ActingParty(Studio, null, m.Teacher));
+    }
+
+    // #11727 — the terminal refund acts as the payee too, and hands a practitioner's phone back to no page: the return page reads only the studio's payments.
+    [Fact]
+    public void ATerminalHandoff_NamesTheReturnPage_OnlyForTheStudio()
+    {
+        var m = new Money();
+
+        Assert.Null(PractitionerMoney.TerminalReturnUrlBase(m.Order.Payee, "https://example.test/return"));
+        Assert.Equal("https://example.test/return", PractitionerMoney.TerminalReturnUrlBase(ConnectionOwner.Studio(Studio), "https://example.test/return"));
+    }
+
+    // The refusal and the way past it are told apart by the next check: the payee reaches the connection, a stranger is stopped at the payee.
+    [Fact]
+    public async Task ATerminalRefund_IsStartedInThePayeesName_AndNobodyElses()
+    {
+        var m = new Money(onTerminal: true);
+
+        var strangers = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            m.ClientOf(PlatformActorId.New()).StartTerminalRefundAsync(Studio.Value, m.Payment.Id.Value, "host_settled", "https://example.test/cb", null, CancellationToken.None));
+        var theirs = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            m.ClientOf(m.Teacher).StartTerminalRefundAsync(Studio.Value, m.Payment.Id.Value, "host_settled", "https://example.test/cb", null, CancellationToken.None));
+
+        Assert.Equal("payment.actor_not_payee", strangers.Message);
+        Assert.Equal("payment.terminal_refund_rrn_unavailable", theirs.Message);
+        await m.Connections.Received(1).FindAsync(m.Order.Payee, PaymentProvider.MonobankTerminal, Arg.Any<CancellationToken>());
     }
 
     [Fact]

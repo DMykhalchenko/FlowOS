@@ -500,6 +500,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var started = await handler.HandleAsync(
             new StartMonobankTerminalChargeCommand(
                 new TenantId(tenantId),
+                ConnectionOwner.Studio(new TenantId(tenantId)),
                 PaymentClientId.ForCrmClient(clientId),
                 orderId,
                 amountKopecks,
@@ -515,9 +516,12 @@ public sealed class HostPaymentClient : IHostPaymentClient
         Guid tenantId, Guid paymentId, string reason, string callbackUrlBase, string? returnUrlBase, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
+        var tenant = new TenantId(tenantId);
+        var acting = await ActingPartyOfPaymentAsync(scope.ServiceProvider, tenant, new PaymentId(paymentId), cancellationToken).ConfigureAwait(false);
         var handler = scope.ServiceProvider.GetRequiredService<StartMonobankTerminalRefundHandler>();
         var started = await handler.HandleAsync(
-            new StartMonobankTerminalRefundCommand(new TenantId(tenantId), new PaymentId(paymentId), AmountKopecks: null, reason, callbackUrlBase, returnUrlBase),
+            new StartMonobankTerminalRefundCommand(
+                tenant, acting, new PaymentId(paymentId), AmountKopecks: null, reason, callbackUrlBase, PractitionerMoney.TerminalReturnUrlBase(acting, returnUrlBase)),
             cancellationToken).ConfigureAwait(false);
         return new HostTerminalRefundResult(started.RefundAttemptId.Value, started.DeeplinkUrl);
     }

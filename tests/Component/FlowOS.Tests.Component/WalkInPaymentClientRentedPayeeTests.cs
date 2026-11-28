@@ -8,6 +8,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -49,7 +50,7 @@ public sealed class WalkInPaymentClientRentedPayeeTests
     }
 
     [Fact]
-    public async Task TheRenter_WhoIsNeitherHostNorConductor_IsOfferedCash_WhateverTheStudioDecidedForItself_AndNoTerminal()
+    public async Task TheRenter_WhoIsNeitherHostNorConductor_IsOfferedCash_WhateverTheStudioDecidedForItself_AndNotTheStudiosTerminal()
     {
         var h = new Harness(studioTakesCash: false, studioHasTerminal: true);
 
@@ -58,6 +59,7 @@ public sealed class WalkInPaymentClientRentedPayeeTests
         Assert.Equal(WalkInPaymentKind.Payable, state.Kind);
         Assert.Equal(30_000, state.OutstandingKopecks);
         Assert.True(state.CashAccepted);
+        Assert.True(state.PractitionerPayee);
         Assert.False(state.HasTerminalRail);
     }
 
@@ -78,7 +80,7 @@ public sealed class WalkInPaymentClientRentedPayeeTests
     }
 
     [Fact]
-    public async Task TheRentersTerminalCharge_IsRefused_ForTheTerminalIsTheStudios()
+    public async Task TheRentersTerminalCharge_NeverRunsOnTheStudiosTerminal()
     {
         var h = new Harness(studioHasTerminal: true);
 
@@ -86,6 +88,39 @@ public sealed class WalkInPaymentClientRentedPayeeTests
 
         Assert.Equal(DomainErrorCodes.Payment.PosProviderNotConnected, terminal.ErrorCode);
         await h.Payments.DidNotReceive().AddAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+    }
+
+    // D52-X49 — their own terminal; and the handoff names no return address, since the return page reads only the studio's payments.
+    [Fact]
+    public async Task TheRentersOwnTerminal_TakesTheirMoney_AndNamesNoReturnPage()
+    {
+        var h = new Harness(renterHasTerminal: true);
+        Payment? written = null;
+        await h.Payments.AddAsync(Arg.Do<Payment>(p => written = p), Arg.Any<CancellationToken>());
+
+        var state = await h.Client.RequestAsync(h.SlotId, h.Subject, h.Renter, CancellationToken.None);
+        var terminal = await h.Client.StartTerminalChargeAsync(h.SlotId, h.Subject, h.Renter, 30_000, "https://example.test", CancellationToken.None);
+
+        Assert.True(state.HasTerminalRail);
+        Assert.Null(terminal.ErrorCode);
+        Assert.NotNull(written);
+        Assert.Equal(PaymentProvider.MonobankTerminal, written.Provider);
+        var link = Assert.IsType<MonobankTerminalDeeplink>(h.Deeplinks.ReceivedCalls().Single(c => c.GetMethodInfo().Name == nameof(IMonobankTerminalDeeplinkBuilder.Build)).GetArguments()[0]);
+        Assert.Equal("MT999999", link.TerminalId);
+        Assert.Null(link.ReturnUrl);
+    }
+
+    [Fact]
+    public async Task TheStatusOfARentersTerminalCharge_IsReadByThem_ThoughTheyDoNotConduct_AndByNobodyElse()
+    {
+        var h = new Harness(renterHasTerminal: true);
+        var payment = h.ExistingPayment();
+
+        var theirs = await h.Client.GetTerminalChargeStatusAsync(h.SlotId, payment.Id.Value, h.Renter, CancellationToken.None);
+        var conductors = await h.Client.GetTerminalChargeStatusAsync(h.SlotId, payment.Id.Value, h.Other(host: true, conductor: true), CancellationToken.None);
+
+        Assert.Equal(nameof(PaymentStatus.Pending), theirs);
+        Assert.Null(conductors);
     }
 
     [Fact]
@@ -125,8 +160,17 @@ public sealed class WalkInPaymentClientRentedPayeeTests
         public ClassPaymentSubject Subject { get; }
         public IPaymentRepository Payments { get; } = Substitute.For<IPaymentRepository>();
         public WalkInPaymentClient Client { get; }
+        public IMonobankTerminalDeeplinkBuilder Deeplinks { get; } = Substitute.For<IMonobankTerminalDeeplinkBuilder>();
+        private readonly Order _order;
 
-        public Harness(bool studioTakesCash = true, bool studioHasTerminal = false, bool orderIsTheStudios = false)
+        public Payment ExistingPayment()
+        {
+            var payment = Payment.Create(_studio, _order.Id, _order.ClientId, _order.CurrentSubjectRef, 30_000, "class", SettlementKind.Charge, provider: PaymentProvider.MonobankTerminal);
+            Payments.FindAsync(payment.Id, _studio, Arg.Any<CancellationToken>()).Returns(payment);
+            return payment;
+        }
+
+        public Harness(bool studioTakesCash = true, bool studioHasTerminal = false, bool orderIsTheStudios = false, bool renterHasTerminal = false)
         {
             var slot = ScheduleSlot.Create(
                 _studio, "Ранкова йога", new TimeRange(Start, Start.AddHours(1)), 10, "Yoga", HallId.New(), priceKopecks: 30_000, ownedBy: SlotOwner.Practitioner(Renter));
@@ -148,6 +192,7 @@ public sealed class WalkInPaymentClientRentedPayeeTests
             var order = Order.Create(
                 _studio, orderIsTheStudios ? ConnectionOwner.Studio(_studio) : ConnectionOwner.Practitioner(Renter), PaymentClientId.ForCrmClient(Guid.NewGuid()),
                 reference, 30_000, "class", Start.AddDays(-1));
+            _order = order;
             var orders = Substitute.For<IOrderRepository>();
             orders.FindBySubjectRefAsync(_studio, reference, Arg.Any<CancellationToken>()).Returns(order);
             orders.FindAsync(order.Id, _studio, Arg.Any<CancellationToken>()).Returns(order);
@@ -167,11 +212,18 @@ public sealed class WalkInPaymentClientRentedPayeeTests
                 ? [PaymentProviderConnection.Connect(ConnectionOwner.Studio(_studio), PaymentProvider.MonobankTerminal, new ProviderCredential("ciphertext"), null, Guid.NewGuid(), Start.AddDays(-30))]
                 : [];
             connections.GetByOwnerAsync(ConnectionOwner.Studio(_studio), Arg.Any<CancellationToken>()).Returns(Task.FromResult(terminal));
-            // The renter's own terminal connection, when the test has terminals at all: it must not bring the key back.
-            IReadOnlyList<PaymentProviderConnection> own = studioHasTerminal
+            IReadOnlyList<PaymentProviderConnection> own = renterHasTerminal
                 ? [PaymentProviderConnection.Connect(ConnectionOwner.Practitioner(Renter), PaymentProvider.MonobankTerminal, new ProviderCredential("ciphertext"), null, Guid.NewGuid(), Start.AddDays(-30))]
                 : [];
             connections.GetByOwnerAsync(ConnectionOwner.Practitioner(Renter), Arg.Any<CancellationToken>()).Returns(Task.FromResult(own));
+            foreach (var connection in terminal.Concat(own))
+                connections.FindAsync(connection.Owner, connection.Provider, Arg.Any<CancellationToken>()).Returns(connection);
+
+            var credentials = Substitute.For<IPaymentProviderCredentialResolver>();
+            credentials.ResolveAsync(ConnectionOwner.Practitioner(Renter), PaymentProvider.MonobankTerminal, Arg.Any<CancellationToken>())
+                .Returns(new ResolvedProviderCredential(MonobankTerminalCredential.Create("teacherToken", "MT999999").Encode(), IsPlatformFallback: false));
+            Deeplinks.IsConfigured.Returns(true);
+            Deeplinks.Build(Arg.Any<MonobankTerminalDeeplink>()).Returns("https://terminal.mono.bank/payment/start?id=test");
 
             var payers = Substitute.For<IPaymentPayerResolver>();
             payers.ResolveFromActorAsync(_studio, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(PaymentClientId.ForPlatformActor(PlatformActorId.New()));
@@ -187,6 +239,15 @@ public sealed class WalkInPaymentClientRentedPayeeTests
                 .AddSingleton(policies)
                 .AddSingleton(connections)
                 .AddSingleton(payers)
+                .AddSingleton(credentials)
+                .AddSingleton(Deeplinks)
+                .AddSingleton(Substitute.For<IMonobankTerminalApiClient>())
+                .AddLogging()
+                .AddScoped<InitiatePosChargeHandler>()
+                .AddScoped<MarkPosChargeCompletedHandler>()
+                .AddScoped<MarkPosChargeFailedHandler>()
+                .AddScoped<ConfirmTerminalChargeHandler>()
+                .AddScoped<StartMonobankTerminalChargeHandler>()
                 .AddSingleton(Substitute.For<IClientRepository>())
                 .AddSingleton(Substitute.For<IActOccurrenceRepository>())
                 .AddScoped<GetEventDetailHandler>()

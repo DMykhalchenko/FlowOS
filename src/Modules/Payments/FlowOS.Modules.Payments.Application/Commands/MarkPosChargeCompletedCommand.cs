@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -21,14 +22,16 @@ public sealed record MarkPosChargeCompletedCommand(
 public sealed class MarkPosChargeCompletedHandler
 {
     private readonly IPaymentRepository _payments;
+    private readonly IOrderRepository _orders;
     private readonly IPaymentProviderConnectionRepository _connections;
     private readonly ILogger<MarkPosChargeCompletedHandler> _logger;
 
     public MarkPosChargeCompletedHandler(
-        IPaymentRepository payments, IPaymentProviderConnectionRepository connections,
+        IPaymentRepository payments, IOrderRepository orders, IPaymentProviderConnectionRepository connections,
         ILogger<MarkPosChargeCompletedHandler>? logger = null)
     {
         _payments = payments;
+        _orders = orders;
         _connections = connections;
         _logger = logger ?? NullLogger<MarkPosChargeCompletedHandler>.Instance;
     }
@@ -40,19 +43,19 @@ public sealed class MarkPosChargeCompletedHandler
 
         var now = DateTimeOffset.UtcNow;
 
-        // #4606 — a confirmed charge is the bank answering against the tenant's own credential (PrivatBank's clid
+        // #4606 — a confirmed charge is the bank answering against the payee's own credential (PrivatBank's clid
         // and signing key; monobank's merchant token), so the bank demonstrably holds and accepts it: exactly
         // what earns LastVerifiedAt (#3388), and until now nothing on this rail could ever stamp it.
         // Deliberately NOT extended to MarkPosChargeFailed: a failure code is also what a REJECTED
         // credential returns, so it proves the opposite of what the stamp claims.
-        // The owner is the VENUE's (#4544) — the same connection InitiatePosCharge required to be
-        // Connected before the terminal handoff started, because the reader stands at the studio's desk.
+        // The owner is the order's payee (D52-X49) — the same connection InitiatePosCharge required to be
+        // Connected before the terminal handoff started.
         // #6407 — the terminal THIS payment was taken on, not PrivatBank's by assumption: a confirmed monobank
         // Tap-to-Phone charge proves the monobank connection, and stamping PrivatBank's would verify a
         // credential nobody used. A POS row always carries its provider (InitiatePosCharge sets it).
         var connection = payment.Provider is { } provider
             ? await _connections
-                .FindAsync(ConnectionOwner.Studio(command.TenantId), provider, cancellationToken)
+                .FindAsync(await _orders.PayeeOfAsync(command.TenantId, payment.OrderId, cancellationToken).ConfigureAwait(false), provider, cancellationToken)
                 .ConfigureAwait(false)
             : null;
 

@@ -31,6 +31,10 @@ public static class PractitionerMoney
     public static ActionItemRecipient RecipientOf(TenantId tenantId, PlatformActorId? practitioner) =>
         practitioner is { } payee ? ActionItemRecipient.From(RecipientRef.ForActor(payee.Value)) : ActionItemRecipient.ForSpace(tenantId);
 
+    // The page the terminal hands the phone back to reads the payment as the signed-in studio's (frozen without a board, D52-R2): a practitioner would be told it is not found, so their handoff names no return address.
+    public static string? TerminalReturnUrlBase(ConnectionOwner acting, string? returnUrlBase) =>
+        acting.Kind == ConnectionOwnerKind.Practitioner ? null : returnUrlBase;
+
     // INV-PAY-040 — whom the signed-in person acts as on an order's money: the practitioner payee only when it is that very person, else the studio, which the domain refuses on a practitioner's order.
     public static ConnectionOwner ActingParty(TenantId tenantId, Order? order, PlatformActorId? signedIn) =>
         order is not null && PayeeOf(order) is { } payee && payee == signedIn ? order.Payee : ConnectionOwner.Studio(tenantId);
