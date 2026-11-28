@@ -68,6 +68,7 @@ public sealed class ActionItemsClientTests
         public Task<ActionItem?> FindAsync(TenantId? tenantId, string recipientRef, ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<ActionItem>> GetClosedAsync(IReadOnlyCollection<string> recipientRefs, int take, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<ActionItem>> GetOpenBySubjectAsync(ActionItemType type, ActionItemSubjectKind subjectKind, Guid subjectId, string? recipientRef, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ActionItem>> GetForSpacesAsync(IReadOnlyCollection<ActionItemType> types, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<Guid>> GetOpenSubjectIdsAsync(ActionItemType type, ActionItemSubjectKind subjectKind, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<ActionItem>> GetByRecipientAcrossTenantsAsync(string recipientRef, CancellationToken cancellationToken) => throw new NotSupportedException();

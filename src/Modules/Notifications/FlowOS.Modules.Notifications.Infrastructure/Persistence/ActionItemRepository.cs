@@ -86,6 +86,18 @@ public sealed class ActionItemRepository : IActionItemRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<ActionItem>> GetForSpacesAsync(IReadOnlyCollection<ActionItemType> types, CancellationToken cancellationToken)
+    {
+        var wanted = types.ToArray();
+        const string space = ActionItemRecipient.SpaceKind + ":";
+        return await _db.ActionItems
+            .Where(a => wanted.Contains(a.Type) && a.RecipientRef.StartsWith(space))
+            .OrderBy(a => a.CreatedAtUtc)
+            .ThenBy(a => a.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public async Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken)
         => await _db.ActionItems
             .Where(a => a.Status == ActionItemStatus.Open && a.DeadlineUtc != null && a.DeadlineUtc <= now)

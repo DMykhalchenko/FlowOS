@@ -443,6 +443,9 @@ public sealed class ActionItemHandlerTests
         public Task<IReadOnlyList<Guid>> GetOpenSubjectIdsAsync(ActionItemType type, ActionItemSubjectKind subjectKind, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Guid>>(_all.Where(a => a.IsOpen && a.Type == type && a.SubjectKind == subjectKind).Select(a => a.SubjectId).Distinct().ToList());
 
+        public Task<IReadOnlyList<ActionItem>> GetForSpacesAsync(IReadOnlyCollection<ActionItemType> types, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ActionItem>>(_all.Where(a => types.Contains(a.Type) && a.RecipientRef.StartsWith(ActionItemRecipient.SpaceKind + ":", StringComparison.Ordinal)).ToList());
+
         public Task<IReadOnlyList<ActionItem>> GetDueForExpiryAsync(DateTimeOffset now, int take, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ActionItem>>(_all
                 .Where(a => a.IsOpen && a.DeadlineUtc is { } d && d <= now)

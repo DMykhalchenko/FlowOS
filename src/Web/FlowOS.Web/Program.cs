@@ -974,6 +974,9 @@ builder.Services.AddHeartbeatWorker<FlowOS.Web.Scheduling.MinBookingsCancelServi
 builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.PaymentAwaitingPastClassSweeper>();
 builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.PaymentAwaitingPastClassService>(
     "notifications-payment-awaiting-past-class", FlowOS.Web.Notifications.ActionItems.PaymentAwaitingPastClassService.SweepInterval);
+builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.PractitionerMoneySpaceItemSweeper>();
+builder.Services.AddHeartbeatWorker<FlowOS.Web.Notifications.ActionItems.PractitionerMoneySpaceItemService>(
+    "notifications-practitioner-money-space-items", FlowOS.Web.Notifications.ActionItems.PractitionerMoneySpaceItemService.SweepInterval);
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ClassPlaceOnPlaceSetActionItemHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Notifications.ActionItems.ClassPlaceOnClassCancelledActionItemHandler>();
 builder.Services.AddScoped<FlowOS.Web.Notifications.ActionItems.PaymentAwaitingResolver>();
