@@ -376,6 +376,20 @@ public sealed class ActionItemSheetHostTests : FlowOSTestContext
         Assert.Equal(request, sheet.RequestId);
     }
 
+    // #11641 — a rental request names a hall, not a class: the row is a control all the same, and opens the studio's sheet of that request.
+    [Fact]
+    public void AHallRentalRequest_IsAControlThatOpensTheStudiosSheet_OfThatRequest()
+    {
+        var studio = Guid.NewGuid();
+        var row = Row(ActionItemType.HallRentalRequest, ActionItemSubjectKind.HallRentalRequest, tenantId: studio);
+
+        Assert.True(row.IsControl);
+        Assert.Equal(ActionItemSheetKind.HallRentalRequest, ActionItemSheets.KindOf(row));
+        var sheet = RenderHost(row).FindComponent<HallRentalRequestSheet>().Instance;
+        Assert.Equal(studio, sheet.StudioTenantId);
+        Assert.Equal(row.Item.SubjectId, sheet.RequestId);
+    }
+
     [Fact]
     public void LeaderNeeded_OpensTheHostsReplacementSheet_OfTheRowsClass()
     {

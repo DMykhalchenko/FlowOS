@@ -5792,4 +5792,10 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.D.MyMemberships" xml:space="preserve">
     <value>My memberships</value>
   </data>
+  <data name="RentalRequest.Title" xml:space="preserve">
+    <value>Rental request</value>
+  </data>
+  <data name="RentalRequest.Rent" xml:space="preserve">
+    <value>Rent</value>
+  </data>
 </root>

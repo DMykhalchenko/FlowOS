@@ -5765,4 +5765,10 @@ Email: {Email}
   <data name="Menu.D.MyMemberships" xml:space="preserve">
     <value>Мої абонементи</value>
   </data>
+  <data name="RentalRequest.Title" xml:space="preserve">
+    <value>Запит на оренду</value>
+  </data>
+  <data name="RentalRequest.Rent" xml:space="preserve">
+    <value>Оренда</value>
+  </data>
 </root>

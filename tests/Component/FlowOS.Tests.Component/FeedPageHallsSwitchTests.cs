@@ -121,7 +121,29 @@ public sealed class FeedPageHallsSwitchTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".me-halls-switch"));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string role, FakeSpaceHallsClient halls)
+    // #11641 — the menu's «Запити на оренду» is a link that opens «Зали»; choosing «Заняття» spends it, so the same link works again.
+    [Fact]
+    public void ALinkToHalls_OpensThem_AndChoosingClassesTakesTheViewOutOfTheAddress()
+    {
+        var cut = RenderFeed(FlowOSRoles.Host, new FakeSpaceHallsClient(OneHall()), "&view=halls");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-strip")));
+
+        cut.FindAll(".me-halls-switch .seg-item")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".sh")));
+        Assert.DoesNotContain("view=halls", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public void ALinkToAClassView_OpensClasses_NotHalls()
+    {
+        var cut = RenderFeed(FlowOSRoles.Host, new FakeSpaceHallsClient(OneHall()), "&view=all");
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".me-halls-switch .seg-item").Count));
+        Assert.Empty(cut.FindAll(".sh"));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(string role, FakeSpaceHallsClient halls, string query = "")
     {
         Services.AddSingleton<ISpaceHallsClient>(halls);
         Services.AddScoped<IActiveFeedStore>(_ => new OneCellFeedStore());
@@ -136,7 +158,7 @@ public sealed class FeedPageHallsSwitchTests : FlowOSTestContext
         ], "test"));
 
         var cell = role == FlowOSRoles.Host ? FeedGroupPolicy.StudioId : FeedGroupPolicy.ScheduleId;
-        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={cell}");
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?group={cell}{query}");
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))

@@ -33,7 +33,7 @@ public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? Slot
 {
     // A row opens a sheet when there is something to open: a class, a hosting request, or an invitation to administer a space (its sheet reads the item's own tenant). Anything else says
     // its verb and is not a control (#7311 slice 2).
-    public bool IsControl => SlotId is not null || RequestId is not null || ActionItemSheets.KindOf(this) is ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.ContactAsk or ActionItemSheetKind.ContactOffer or ActionItemSheetKind.AlarmUnended or ActionItemSheetKind.OverSettled or ActionItemSheetKind.MergeDoublePaid;
+    public bool IsControl => SlotId is not null || RequestId is not null || ActionItemSheets.KindOf(this) is ActionItemSheetKind.SpaceInvitation or ActionItemSheetKind.ContactAsk or ActionItemSheetKind.ContactOffer or ActionItemSheetKind.AlarmUnended or ActionItemSheetKind.OverSettled or ActionItemSheetKind.MergeDoublePaid or ActionItemSheetKind.HallRentalRequest;
 }
 
 // «Потребує дії» (D14-H1, #7311): the open items the person can act on now. The list is the screen's single source —
@@ -267,7 +267,7 @@ public sealed class ActionItemsClient : IActionItemsClient
         return slotOf;
     }
 
-    // A rental request names a HALL, not a class: the hall's name is its title, and with no class to open the row is not a control.
+    // A rental request names a HALL, not a class: the hall's name is its title; the row opens the request's own sheet (#11641).
     private static async Task<Dictionary<Guid, string>> ResolveHallNamesAsync(
         IServiceProvider sp, IReadOnlyList<ActionItemDto> items, CancellationToken cancellationToken)
     {
