@@ -95,10 +95,12 @@ A typed error from the search shows its `DomainErrorLocalizer` text (uk/en) next
 The sheet follows the short-sheet rule §4e (D17-K1…K4): the title and «who / where» («Камерний зал / Простір
 Дихання · 600 м»), the **time line** «18:00 – 19:30» with the date on the right (the duration is not
 written) — a request for 1,5 h is a window of 90 minutes (the half-hour step of `RentalTerms`); the search reads a day hour by hour, so 1,5 h from 18:00 is offered only when 18:00 and 19:00 are both free (a half-hour that is free inside a busy hour is not offered, never the reverse), then fact rows: **duration as a segment** (1 · 1,5 · 2 год), **«Залу напряму · 600 ₴»** (text:
-the platform takes no payment), **«Підтвердження · вручну / автоматично»**, and the switch
+the platform takes no payment), **«Підтвердження · вручну / автоматично»**, and — **only for a hall confirmed automatically** (board `BookHall`; a hall confirmed by hand draws no switch, board `BookHallManual`, D52-X45) — the switch
 **«Одразу створити заняття»** (on by default) which opens the event wizard with the hall and the time. Dock:
 **«Забронювати»** alone — the main key of the app dock (board BookHall; no «Назад», D52-K1: the sheet closes by a swipe or a tap beside it; after a request the key reads «Закрити»). A request that is over the quota or declined shows the typed error copy of
 `hall_rental.*`. Until the event wizard is on (`Release.Scheduling.EventWizard` and `Release.Scheduling.EventWizardSelf`), the switch is hidden. With it on, a successful request opens `/admin/schedule/new` as a personal class in this rented hall, the date, time and length of the sheet (`HallRentalPrefill`, #8046).
+
+**After a hall confirms by hand** (D52-X45, #11646) the class is made from the notification «Оренду підтверджено»: its detail's main key «Створити заняття» (board `EventDetailRental`) opens the same prefilled wizard. When the rented time has already started, or the wizard is off, the notification keeps its earlier destination (the spaces view) and the key «Відкрити».
 
 ## Privacy — what a studio publishes for rent and what it does not (owner, 2026-10-18)
 
@@ -140,8 +142,6 @@ turning `Release.Leasing.FindHall` on in **production**, not at staging.
 
 ## Discrepancies / backlog
 
-- #7361 — the switch «Одразу створити заняття» of the sheet is NOT built: it opens the event wizard with the hall and the time, and the wizard
-  (#7317) is not complete. It comes with `Release.Scheduling.EventWizard` on; until then the sheet has no switch, as the sheet section says.
 - **Built differently from the text above, on purpose, until the read grows:**
   - *Duration* is whole hours (1 · 2 · 3 · 4 · 6 · 8): `FindFreeHallsQuery.DurationHours` is an `int`, so the board's 1,5 h step needs a
     read that takes minutes.

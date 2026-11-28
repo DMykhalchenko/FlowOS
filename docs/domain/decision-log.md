@@ -9293,6 +9293,7 @@ broken one (#4788).
 ## DEC-225
 - Title: Hoteling surfaces — «Зали» inside «Розклад», «Запити на оренду», «Знайти зал», the rental sheet (D16 group R)
 - Status: **RATIFIED BY THE OWNER 2026-10-12** — `decisions-D16-premises-hoteling.md` D16-R1…R6 (v2.1).
+- Refined: **Refined by D52-X45** (#11646): item 5 — the switch «Одразу створити заняття» is offered only for a hall confirmed automatically; for a hall confirmed by hand the confirmation's notification opens the wizard.
 - Refined: **Refined by DEC-235 (D18-H1):** item 3 — the `ActionItem` «Підтвердити оренду» is closed by `HallRentalConfirmed`, `HallRentalDeclined` or `HallRentalCancelled`.
 - Refined: **Refined by DEC-380:** item 6 (R6) — what the switch «Свій розклад має пріоритет» does when it is off.
 - Refined: **Refined by DEC-230 (D17-K5):** item 5 — the rental sheet follows the short-sheet rule; the hour price already visible in the list is not repeated.
