@@ -508,6 +508,33 @@ public sealed class FindHallPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bh-message"));
     }
 
+    // D52-X45 (#11646, boards BookHall / BookHallManual): the create-class switch is offered only for a hall confirmed automatically. A hall confirmed by hand draws no switch, so no choice is made that the
+    // request cannot keep — and it opens no wizard even when the request comes back confirmed (the rules of the hall changed between the search and the request).
+    [Theory]
+    [InlineData(ConfirmationMode.Auto, true)]
+    [InlineData(ConfirmationMode.Manual, false)]
+    public async Task TheCreateClassSwitch_IsOfferedOnlyForAHallConfirmedAutomatically(ConfirmationMode confirmation, bool offered)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall,
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard,
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false, confirmation: confirmation)];
+        _rent.Confirmed = true;
+        var cut = RenderPage();
+        await PickPlaceAsync(cut);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fh-item-btn")));
+        await cut.InvokeAsync(() => cut.Find(".fh-item-btn").Click());
+        cut.WaitForElement(".bh-sheet");
+
+        Assert.Equal(offered ? 1 : 0, cut.FindAll(".bh-switch-row").Count);
+
+        await PressDockKeyAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bh-done")));
+        Assert.Equal(offered, Services.GetRequiredService<NavigationManager>().Uri.Contains("/admin/schedule/new"));
+    }
+
     // #10585 — the wizard opens only for a rental that exists. A request waiting for the host's confirmation has no lease yet.
     [Theory]
     [InlineData(true, true)]
@@ -518,7 +545,7 @@ public sealed class FindHallPageTests : FlowOSTestContext
             FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.LeasingFindHall,
             FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard,
             FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
-        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false)];
+        _client.Result = [Hall("Зал", "Студія", 1, 30000, free: false, confirmation: ConfirmationMode.Auto)];
         _rent.Confirmed = confirmed;
         var cut = RenderPage();
         await PickPlaceAsync(cut);
