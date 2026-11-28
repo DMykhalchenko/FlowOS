@@ -1460,6 +1460,78 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         return (cut, dock);
     }
 
+    // #11644 (D52-S8, boards EventOwnerSolo / EventOwner) — «Поділитися» ends the head line of the owner's sheet of a class that can still be booked, and hands the system share sheet the class's PUBLIC page:
+    // /events/{slot}/book for a class with no studio, /s/{slug}/book/{slot} for a studio's. A draft, a cancelled class, a class that has begun and a studio with no public slug have no page to send people to.
+    private ShareProbe SetupShare()
+    {
+        var module = JSInterop.SetupModule($"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        module.Setup<string>("shareOrCopy", _ => true).SetResult("shared");
+        return new ShareProbe(module);
+    }
+
+    private sealed record ShareProbe(BunitJSModuleInterop Module)
+    {
+        public string? SharedUrl => Module.Invocations["shareOrCopy"] is { Count: 1 } calls ? calls[0].Arguments[0] as string : null;
+    }
+
+    [Fact]
+    public void TheOwnerOfAClassWithNoStudio_SharesItsPublicPage_FromTheEndOfTheHeadLine()
+    {
+        var share = SetupShare();
+        var (cut, _) = RenderOwnClassState("BookingOpen", finished: false);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-head .eov-share")));
+        cut.Find(".eov-share").Click();
+
+        cut.WaitForAssertion(() => Assert.NotNull(share.SharedUrl));
+        Assert.Matches("^https?://[^/]+/events/[0-9a-f-]{36}/book$", share.SharedUrl);
+    }
+
+    private (Guid SlotId, IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut) RenderStudioOwnerView(string? slug)
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Олена Коваль", null, 12, 2, "BookingOpen", "Світлий зал", 30000, StudioSlug: slug));
+        UseOwnerLeadsDetail(LeadsOwnClass, OwnerLeadsRoster());
+        return (id, RenderAsHost(id, tenantId));
+    }
+
+    [Fact]
+    public void TheHostOfAStudiosClass_SharesTheStudiosBookingPageOfIt()
+    {
+        var share = SetupShare();
+        var (id, cut) = RenderStudioOwnerView("my-studio");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov-head .eov-share")));
+        cut.Find(".eov-share").Click();
+
+        cut.WaitForAssertion(() => Assert.NotNull(share.SharedUrl));
+        Assert.EndsWith($"/s/my-studio/book/{id}", share.SharedUrl);
+    }
+
+    [Theory]
+    [InlineData("Draft", false)]
+    [InlineData("Cancelled", false)]
+    [InlineData("BookingOpen", true)]
+    public void AClassThatCannotBeBooked_HasNoShareKey(string status, bool begun)
+    {
+        SetupShare();
+        var (cut, _) = RenderOwnClassState(status, finished: begun);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".eov-share"));
+    }
+
+    [Fact]
+    public void TheHostOfAStudioWithNoPublicSlug_HasNoShareKey()
+    {
+        SetupShare();
+        var (_, cut) = RenderStudioOwnerView(slug: null);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".eov-share"));
+    }
+
     [Fact]
     public void TheDraftOfHerClassWithNoStudio_ShowsTheFactsAndTheNote_NoNumbersNoList_AndTheKeysChangeAndOpen()
     {
@@ -4464,12 +4536,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         PersonOccurrenceRoles.Teaching, EventAccess.For(new PersonOccurrence(Guid.NewGuid(), Upcoming, FlowOS.Modules.Scheduling.Domain.ValueObjects.OccurrenceRelationFlags.Leads, false, false), new EventFacts(), PersonOccurrenceRoles.Teaching));
 
     private (Guid SlotId, Guid Leader, Guid Tenant, ISubstitutionClient Api, IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut) RenderCannotCome(
-        string status = "BookingOpen", DateTimeOffset? reportedAt = null, bool asHostOfTheSpace = false, EventAccessResult? access = null, FlowOS.Web.Booking.ClassRosterView? roster = null)
+        string status = "BookingOpen", DateTimeOffset? reportedAt = null, bool asHostOfTheSpace = false, EventAccessResult? access = null, FlowOS.Web.Booking.ClassRosterView? roster = null, string? studioSlug = null)
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         var leader = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Олена", leader, 10, 7, status, null, null));
+        UseClient(new EventDetailViewModel(id, "Вечірня віньяса", Upcoming, Upcoming.AddHours(1), "Простір Дихання", tenantId, "Олена", leader, 10, 7, status, null, null, StudioSlug: studioSlug));
         UseSignUps(Person("Анна Мороз"));
         Services.AddScoped<FlowOS.Web.Booking.ILeaderAddClient>(_ => new FakeLeaderAddClient());
         var api = Substitute.For<ISubstitutionClient>();
@@ -4508,6 +4580,18 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     // #10828 layer 3f (boards EventTeacher, DeskEventTeacher): no row of the leader herself, and «Не зможете прийти?» is inside the view, right under the numbers.
+    // #11644 — the key «Поділитися» is drawn on the four boards of the owner's sheet; the leader's form of a class in a space she does not host (board EventTeacher) has none, even though
+    // the space has a public page to send people to (a slug is set, or the test would pass for the wrong reason).
+    [Fact]
+    public void TheLeaderOfAnotherSpacesClass_HasNoShareKey_EvenWhenTheSpaceHasAPublicPage()
+    {
+        SetupShare();
+        var (_, _, _, _, cut) = RenderCannotCome(roster: OwnerLeadsRoster(FlowOS.Web.Booking.ClassRosterRole.Leader), studioSlug: "my-studio");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".eov")));
+        Assert.Empty(cut.FindAll(".eov-share"));
+    }
+
     [Fact]
     public void TheLeadersOwnerView_DrawsNoLeaderRow_AndHasTheCannotComeRowRightUnderTheNumbers()
     {

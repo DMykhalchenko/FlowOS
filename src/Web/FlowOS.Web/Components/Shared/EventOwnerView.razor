@@ -11,7 +11,14 @@
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 <div class="eov">
-    <div class="eov-eyebrow">@Eyebrow</div>
+    @* Board EventOwner / EventDesk / EventOwnerSolo / DeskEventOwnerSolo (#11644, D52-S8): «Поділитися» ends the head line of a class that has not begun — the public page's link, shared or copied. *@
+    <div class="eov-head">
+        <div class="eov-eyebrow">@Eyebrow</div>
+        @if (CanShare)
+        {
+            <button type="button" class="eov-share" name="eov-share" @onclick="OnShare">@Localizer[ShareDone ? "EventOwner.ShareCopied" : "EventOwner.Share"]</button>
+        }
+    </div>
     <h2 class="eov-title"><span class="@(Phase == OwnClassPhase.Cancelled ? "eov-dot eov-dot--cancelled" : "eov-dot")" aria-hidden="true"></span>@Title</h2>
     <p class="eov-when">@WhenText</p>
     @* Boards SlotPaused / SlotMovedPending / SlotAlarm (#10828): the state of the class is one band between the time and the strip. *@
@@ -292,6 +299,11 @@
     // #10828 (boards SlotPause, SlotPaused, SlotMovedPending, SlotAlarm): a class that is running, paused, held by an alarm or moved says so in the eyebrow
     // («Простір · іде зараз · пауза»), which replaces the «why · when» one, and in one band under the time.
     [Parameter] public string? EyebrowOverride { get; set; }
+
+    // #11644 — the public page of a class that has not begun; the host (EventDetail) owns the address and the share module, this view only draws the key.
+    [Parameter] public bool CanShare { get; set; }
+    [Parameter] public EventCallback OnShare { get; set; }
+    [Parameter] public bool ShareDone { get; set; }
     [Parameter] public RenderFragment? Banner { get; set; }
 
     // #10828 layer 3g (D52-X43, boards EventOwnerSolo / DeskEventOwnerSolo): the teacher's OWN class that has no studio — no space name (the eyebrow is «Ваше заняття · …»), no row of herself (she leads it), the notes are hers alone,
