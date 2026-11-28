@@ -5795,4 +5795,7 @@ Submitted: {SubmittedAt}</value>
   <data name="Notifications.Type.RentalConfirmed.Templated" xml:space="preserve">
     <value>Hall rental confirmed · {Name} · {Window} · {Price}</value>
   </data>
+  <data name="Menu.D.MyMemberships" xml:space="preserve">
+    <value>My memberships</value>
+  </data>
 </root>

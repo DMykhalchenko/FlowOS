@@ -10,8 +10,8 @@ using FlowOS.Web.Scheduling;
 namespace FlowOS.Web.Memberships;
 
 /// <summary>
-/// D52-X44 (#11629) — one of the student's own memberships, in the space that issued it. <see cref="IsCurrent"/> is the aggregate's answer for the studio's day (not
-/// «Active» in the status column: expiry is derived from <see cref="ValidUntil"/>, never stored).
+/// D52-X44 (#11629) — one of the student's own memberships, in the space that issued it. <see cref="IsCurrent"/>, <see cref="IsExpiring"/> and <see cref="HasLapsed"/> are the aggregate's answers for the studio's day
+/// (not «Active» in the status column: expiry is derived from <see cref="ValidUntil"/>, never stored, and a reader must not recompute it, #8655); <see cref="IsFinished"/> is a term that is over or a count that is spent.
 /// </summary>
 public sealed record StudentMembershipView(
     Guid MembershipId,
@@ -19,11 +19,17 @@ public sealed record StudentMembershipView(
     string SpaceName,
     string PlanName,
     int RemainingVisits,
+    int TotalVisits,
     bool IsUnlimited,
     string Status,
     DateTimeOffset ValidFrom,
     DateTimeOffset ValidUntil,
-    bool IsCurrent);
+    bool IsCurrent,
+    bool IsExpiring,
+    bool HasLapsed,
+    bool NotStarted,
+    bool IsPaused,
+    bool IsFinished);
 
 public interface IStudentMembershipsClient
 {
@@ -69,7 +75,8 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
 
             var m = row.Membership;
             result.Add(new StudentMembershipView(
-                m.Id, row.TenantId, spaceName, m.PlanName, m.RemainingVisits, m.IsUnlimited, m.Status, m.ValidFrom, m.ValidUntil, m.IsValidToday == true));
+                m.Id, row.TenantId, spaceName, m.PlanName, m.RemainingVisits, row.TotalVisits, m.IsUnlimited, m.Status, m.ValidFrom, m.ValidUntil,
+                m.IsValidToday == true, m.IsExpiring == true, m.HasLapsed == true, row.NotStarted, row.IsPaused, row.IsFinished));
         }
 
         return result;

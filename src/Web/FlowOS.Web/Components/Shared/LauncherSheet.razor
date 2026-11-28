@@ -108,6 +108,8 @@ else if (MenuBoard)
                                     @PlaceTiles(MenuPlaceKind.Learning)
                                 </div>
                                 <div class="dp-pills">
+                                    @* D52-X44 (#11629, board MenuPlacesLearnMemberships): «Мої абонементи» is the first chip of «Навчання», before the all-about. *@
+                                    <a class="dp-pill" href="/me/memberships" data-testid="menu-my-memberships" @onclick="NavigateAsync"><FlowIcon Name="membership" Size="18" Decorative="true" />@Shared["Menu.D.MyMemberships"]</a>
                                     @AllAbout("Menu.D.AllAboutLearning")
                                     <a class="dp-pill" href="@SettingsPlaces.Href(SettingsPlace.Learn)" @onclick="NavigateAsync"><FlowIcon Name="gear-rays" Size="18" Decorative="true" />@Shared["Nav.Settings"]</a>
                                 </div>

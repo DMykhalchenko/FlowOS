@@ -5768,4 +5768,7 @@ Email: {Email}
   <data name="Notifications.Type.RentalConfirmed.Templated" xml:space="preserve">
     <value>Оренду підтверджено · {Name} · {Window} · {Price}</value>
   </data>
+  <data name="Menu.D.MyMemberships" xml:space="preserve">
+    <value>Мої абонементи</value>
+  </data>
 </root>

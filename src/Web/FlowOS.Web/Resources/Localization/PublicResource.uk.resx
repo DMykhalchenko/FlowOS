@@ -9603,4 +9603,76 @@
   <data name="MyPlans.Hours" xml:space="preserve">
     <value>{0} год</value>
   </data>
+  <data name="MyMemberships.Title" xml:space="preserve">
+    <value>Мої абонементи</value>
+  </data>
+  <data name="MyMemberships.Eyebrow" xml:space="preserve">
+    <value>Моє</value>
+  </data>
+  <data name="MyMemberships.Active" xml:space="preserve">
+    <value>Діють</value>
+  </data>
+  <data name="MyMemberships.Finished" xml:space="preserve">
+    <value>Завершені</value>
+  </data>
+  <data name="MyMemberships.Meta" xml:space="preserve">
+    <value>{0} · до {1}</value>
+  </data>
+  <data name="MyMemberships.Progress" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="MyMemberships.Unlimited" xml:space="preserve">
+    <value>безліміт</value>
+  </data>
+  <data name="MyMemberships.Left" xml:space="preserve">
+    <value>лишилось</value>
+  </data>
+  <data name="MyMemberships.Ending" xml:space="preserve">
+    <value>закінчується</value>
+  </data>
+  <data name="MyMemberships.Spent" xml:space="preserve">
+    <value>використано</value>
+  </data>
+  <data name="MyMemberships.TermOver" xml:space="preserve">
+    <value>строк минув</value>
+  </data>
+  <data name="MyMemberships.Paused" xml:space="preserve">
+    <value>пауза</value>
+  </data>
+  <data name="MyMemberships.StartsOn" xml:space="preserve">
+    <value>діє з {0}</value>
+  </data>
+  <data name="MyMemberships.DaysLeft.One" xml:space="preserve">
+    <value>лишилось {0} день</value>
+  </data>
+  <data name="MyMemberships.DaysLeft.Few" xml:space="preserve">
+    <value>лишилось {0} дні</value>
+  </data>
+  <data name="MyMemberships.DaysLeft.Many" xml:space="preserve">
+    <value>лишилось {0} днів</value>
+  </data>
+  <data name="MyMemberships.PaymentsNote.Before" xml:space="preserve">
+    <value>Оплати абонементів — у «</value>
+  </data>
+  <data name="MyMemberships.PaymentsNote.Link" xml:space="preserve">
+    <value>Мої оплати</value>
+  </data>
+  <data name="MyMemberships.PaymentsNote.After" xml:space="preserve">
+    <value>».</value>
+  </data>
+  <data name="MyMemberships.Empty.Title" xml:space="preserve">
+    <value>Абонементів поки немає</value>
+  </data>
+  <data name="MyMemberships.Empty.Line" xml:space="preserve">
+    <value>Абонемент купують на сторінці простору або викладача.</value>
+  </data>
+  <data name="MyMemberships.Empty.Find" xml:space="preserve">
+    <value>Знайти заняття</value>
+  </data>
+  <data name="MyMemberships.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити абонементи.</value>
+  </data>
+  <data name="MyMemberships.Retry" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
 </root>

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Memberships.Application.Queries;
@@ -10,8 +11,11 @@ namespace FlowOS.Modules.Memberships.Application.Queries;
 /// </summary>
 public sealed record GetMembershipsOfClientsQuery(PlatformActorId Actor, IReadOnlyCollection<MembershipClientId> ClientIds, DateOnly StudioToday);
 
-/// <summary>One membership with the space it belongs to.</summary>
-public sealed record StudentMembershipRowDto(Guid TenantId, MembershipDto Membership);
+/// <summary>
+/// One membership with the space it belongs to. <see cref="TotalVisits"/> is what the membership was issued with — what is left plus what was drawn — so a row can say «5 з 8»; a membership has no stored total.
+/// <see cref="IsFinished"/> is a term that is over or a count that is spent; a membership that has not begun, or is paused, is not finished (the boards of D52-X44 have no group for either).
+/// </summary>
+public sealed record StudentMembershipRowDto(Guid TenantId, MembershipDto Membership, int TotalVisits, bool NotStarted, bool IsPaused, bool IsFinished);
 
 public sealed class GetMembershipsOfClientsQueryHandler
 {
@@ -19,19 +23,25 @@ public sealed class GetMembershipsOfClientsQueryHandler
 
     public GetMembershipsOfClientsQueryHandler(IMembershipRepository repository) => _repository = repository;
 
-    /// <summary>The ones that can be used today first, the one that ends soonest first; then the others, the one that ended last first.</summary>
+    /// <summary>What is still the person's first: the ones that can be used today, the one that ends soonest first, then the ones not begun or paused; then the finished, the one that ended last first.</summary>
     public async Task<IReadOnlyList<StudentMembershipRowDto>> HandleAsync(GetMembershipsOfClientsQuery query, CancellationToken cancellationToken)
     {
         var memberships = await _repository.GetByClientsAcrossTenantsAsync(query.ClientIds, cancellationToken).ConfigureAwait(false);
 
         var rows = memberships
-            .Select(m => new StudentMembershipRowDto(m.TenantId.Value, MembershipDto.From(m, query.StudioToday)))
+            .Select(m => new StudentMembershipRowDto(
+                m.TenantId.Value, MembershipDto.From(m, query.StudioToday),
+                m.IsUnlimited ? 0 : m.RemainingVisits + m.ConsumedVisits.Count,
+                NotStarted: m.ValidFromDate > query.StudioToday,
+                IsPaused: m.Status == MembershipStatus.Suspended,
+                IsFinished: m.HasLapsedOn(query.StudioToday) || (!m.IsUnlimited && m.RemainingVisits <= 0)))
             .ToList();
 
         return
         [
-            .. rows.Where(r => r.Membership.IsValidToday == true).OrderBy(r => r.Membership.ValidUntil).ThenBy(r => r.Membership.Id),
-            .. rows.Where(r => r.Membership.IsValidToday != true).OrderByDescending(r => r.Membership.ValidUntil).ThenBy(r => r.Membership.Id),
+            .. rows.Where(r => !r.IsFinished && r.Membership.IsValidToday == true).OrderBy(r => r.Membership.ValidUntil).ThenBy(r => r.Membership.Id),
+            .. rows.Where(r => !r.IsFinished && r.Membership.IsValidToday != true).OrderBy(r => r.Membership.ValidFrom).ThenBy(r => r.Membership.Id),
+            .. rows.Where(r => r.IsFinished).OrderByDescending(r => r.Membership.ValidUntil).ThenBy(r => r.Membership.Id),
         ];
     }
 }
