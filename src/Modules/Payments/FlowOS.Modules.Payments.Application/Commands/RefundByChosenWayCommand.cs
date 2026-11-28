@@ -64,8 +64,23 @@ public sealed class RefundByChosenWayHandler
         var alreadyRefunded = RefundLedger.AlreadyRefunded(original, settlements);
         var amount = command.AmountKopecks ?? original.AmountKopecks - alreadyRefunded;
 
-        // #11684 — the same refusal SettleRefundHandler makes: a charge returned in full has no remainder, and a return of 0 ₴ (or more than is left) is not recorded.
-        if (amount <= 0 || amount > original.AmountKopecks - alreadyRefunded)
+        // #11684 — a row already owed back with nothing left of it (the cancellation handlers used to make one of a charge returned in full) is CLOSED, not refused: no sum is
+        // returned, and the host's «Потребує дії» item has to be able to end. A sum above what is left, or a return of 0 asked for by name, is refused as SettleRefundHandler does.
+        var remainder = original.AmountKopecks - alreadyRefunded;
+        if (remainder <= 0 && command.AmountKopecks is null && original.Status is PaymentStatus.RefundOwed)
+        {
+            order.EnsureActedOnBy(command.ActingParty);
+            if (settlements.Any(p => p.Kind is SettlementKind.Refund && p.Status is PaymentStatus.Pending))
+                throw new InvalidOperationException(DomainErrorCodes.Payment.RefundAlreadyPending);
+
+            original.MarkRefundedManually(command.Reason, command.ActorId, original.AcceptedMethod ?? CashReference, _clock.GetUtcNow());
+            if (!await _payments.TrySaveConcurrentlyAsync(original, cancellationToken).ConfigureAwait(false))
+                throw new InvalidOperationException(DomainErrorCodes.Payment.ConcurrentModification);
+
+            return new RefundByChosenWayResult(original, RefundDestination.SameWay, null, 0);
+        }
+
+        if (amount <= 0 || amount > remainder)
             throw new InvalidOperationException("payment.refund_amount_invalid");
 
         var wholePayment = alreadyRefunded == 0 && amount == original.AmountKopecks;

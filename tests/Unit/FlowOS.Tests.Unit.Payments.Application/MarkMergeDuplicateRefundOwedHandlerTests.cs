@@ -61,6 +61,22 @@ public sealed class MarkMergeDuplicateRefundOwedHandlerTests
         await _payments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // #11684 — three cards on an order of one: the newest was already returned in full, the order is still over-settled, and the duplicate still to be returned is the newest one that has something left.
+    [Fact]
+    public async Task AChargeAlreadyReturnedInFull_IsNotPicked_TheNewestWithSomethingLeftIs()
+    {
+        var oldest = Card(Now.AddDays(-3));
+        var middle = Card(Now.AddDays(-2));
+        var newest = Card(Now.AddDays(-1));
+        _ledger.Add(Payment.CreateRecordedRefund(Tenant, _order.Id, newest, newest.AmountKopecks, $"{newest.ProviderOrderRef}:refund:earlier", "host_recorded", "host-1", Now));
+
+        var owed = await Handler().HandleAsync(Command(), CancellationToken.None);
+
+        Assert.Same(middle, owed);
+        Assert.Equal(PaymentStatus.Completed, newest.Status);
+        Assert.Equal(PaymentStatus.Completed, oldest.Status);
+    }
+
     [Fact]
     public async Task TheRuleHoldsAcrossKinds_ACashPaymentSettledAfterACard_IsTheDuplicate()
     {

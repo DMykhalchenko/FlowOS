@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.Modules.Payments.Application.Commands;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Memberships.Application.Queries;
@@ -44,7 +45,7 @@ public sealed class PaymentRefundOwedOnMembershipGiftExpiredHandler(
         }
 
         var rows = await payments.GetByOrderAsync(order.Id, gift.TenantId, cancellationToken).ConfigureAwait(false);
-        foreach (var payment in rows.Where(p => p.Kind is SettlementKind.Charge or SettlementKind.Cash && p.Status is PaymentStatus.Completed or PaymentStatus.Accepted))
+        foreach (var payment in rows.Where(p => p.Kind is SettlementKind.Charge or SettlementKind.Cash && p.Status is PaymentStatus.Completed or PaymentStatus.Accepted && !RefundLedger.IsFullyRefunded(p, rows)))
         {
             if (await RefundOwedWriter.MarkAsync(payments, payment, RefundOwedReason.GiftNotActivated, expired.OccurredAt, logger, cancellationToken).ConfigureAwait(false) is not null)
                 logger.LogInformation("Membership gift {GiftId} expired unactivated: payment {PaymentId} recorded as refund-owed.", gift.Id.Value, payment.Id.Value);
