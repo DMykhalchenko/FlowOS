@@ -130,6 +130,98 @@ public sealed class RentedClassOwnerHandlerTests
         Assert.Equal(other.Id, slot.HallId);
     }
 
+    // #11718 (owner 29.11) — a class the renter holds in a rented hall that an alarm moved waits for its new time, which its owner chooses, inside what they rent.
+    private async Task<(ScheduleSlot Class, Hall Hall)> MovedRentedClassAsync()
+    {
+        var (slot, hall) = await RentedClassAsync();
+        var alarm = Start.AddMinutes(10);
+        slot.EnterAlarm(alarm);
+        slot.MoveFromAlarm(alarm.AddMinutes(50));
+        Assert.Equal(ScheduleSlotStatus.MovedPending, slot.Status);
+        return (slot, hall);
+    }
+
+    private ChooseNewTimeHandler Choose(bool withLeases = true) => new(_slots, new FixedNow(Start.AddDays(1)), _halls, withLeases ? _grants : null);
+
+    private Modules.Scheduling.Application.Queries.SuggestNewTimeHandler Suggest() => new(_slots, _halls, _grants);
+
+    private sealed class FixedNow(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    [Fact]
+    public async Task TheRenter_ChoosesTheNewTimeOfAMovedClass_InsideTheRental_AndItReopensInTheSameHall()
+    {
+        var (slot, hall) = await MovedRentedClassAsync();
+        var later = Start.AddDays(7);
+        Lease(hall.Id, later.AddHours(-1), later.AddHours(3));
+
+        var result = await Choose().HandleAsync(new ChooseNewTimeCommand(null, slot.Id, new TimeRange(later, later.AddHours(1)), _renter), default);
+
+        Assert.Equal("BookingOpen", result.Status);
+        Assert.Equal(later, slot.ScheduledRange.StartUtc);
+        Assert.Equal(hall.Id, slot.HallId);
+        Assert.Equal(_studio, slot.TenantId);
+        Assert.Equal(SlotOwner.Practitioner(_renter), slot.Owner);
+    }
+
+    [Fact]
+    public async Task ANewTimeOutsideTheRental_IsRefusedForTheMovedClass_AndItStaysWaiting()
+    {
+        var (slot, hall) = await MovedRentedClassAsync();
+        var later = Start.AddDays(7);
+        Lease(hall.Id, later.AddHours(-1), later.AddMinutes(30));    // the rental ends before the class would
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Choose().HandleAsync(new ChooseNewTimeCommand(null, slot.Id, new TimeRange(later, later.AddHours(1)), _renter), default));
+
+        Assert.Equal("schedule.no_lease_for_hall", ex.Message);
+        Assert.Equal(ScheduleSlotStatus.MovedPending, slot.Status);
+    }
+
+    [Fact]
+    public async Task WithNoLeasePortAtAll_TheChoiceIsRefused_NotWaivedThrough()
+    {
+        var (slot, _) = await MovedRentedClassAsync();
+        var later = Start.AddDays(7);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Choose(withLeases: false).HandleAsync(new ChooseNewTimeCommand(null, slot.Id, new TimeRange(later, later.AddHours(1)), _renter), default));
+
+        Assert.Equal("schedule.no_lease_for_hall", ex.Message);
+    }
+
+    [Fact]
+    public async Task NobodyElse_ChoosesTheNewTimeOfAMovedRentedClass()
+    {
+        var (slot, hall) = await MovedRentedClassAsync();
+        var later = Start.AddDays(7);
+        Lease(hall.Id, later.AddHours(-1), later.AddHours(3));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Choose().HandleAsync(new ChooseNewTimeCommand(null, slot.Id, new TimeRange(later, later.AddHours(1)), PlatformActorId.New()), default));
+
+        Assert.Equal("schedule.slot_not_found", ex.Message);
+        Assert.Equal(ScheduleSlotStatus.MovedPending, slot.Status);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task TheSuggestionForAMovedRentedClass_IsFreeOnlyWhenTheRentalCoversIt(bool covered, bool free)
+    {
+        var (slot, hall) = await MovedRentedClassAsync();
+        var suggested = Start.AddDays(7);                                       // a week on, the same time
+        if (covered)
+            Lease(hall.Id, suggested.AddHours(-1), suggested.AddHours(3));
+
+        var suggestion = await Suggest().HandleAsync(new Modules.Scheduling.Application.Queries.SuggestNewTimeQuery(null, slot.Id, Start.AddDays(1), _renter), default);
+
+        Assert.Equal(suggested, suggestion.StartUtc);
+        Assert.Equal(free, suggestion.Free);
+    }
+
     [Fact]
     public async Task MoreSeatsThanTheHallHolds_AreRefused()
     {
