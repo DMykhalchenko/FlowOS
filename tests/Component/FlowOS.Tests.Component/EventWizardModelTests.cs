@@ -770,6 +770,77 @@ public sealed class EventWizardModelTests
         Assert.Equal(new TimeOnly(12, 0), copy.Start);
     }
 
+    // #11720 — «Дублювати» of a teacher's own class in a rented hall: the copy is the teacher's own class again (organiser «особисто»), its settings travel, and the hall is taken only when a rental of the person covers the NEW time.
+    private static readonly StudioTime Kyiv = new(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+    private static readonly DateTimeOffset CopyNow = new(2026, 11, 2, 9, 0, 0, TimeSpan.Zero);   // the class's 12:00 Kyiv is still ahead on 2 Nov: 10:00-11:15 UTC
+
+    private static SlotEditDto RentedSlot(Guid studio, Guid hall) => Slot(hall: hall, price: 25000) with { Location = "Камерний зал", RentedStudioId = studio, RentedHallId = hall };
+
+    [Fact]
+    public void AsCopyOfOwn_OfAClassInARentedHall_TakesTheRentalThatCoversTheNewTime_AndCarriesTheSettings()
+    {
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var rental = new WizardRental(studio, hall, "Камерний зал", "Простір Дихання", new DateTimeOffset(2026, 11, 2, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 2, 20, 0, 0, TimeSpan.Zero));
+
+        var copy = EventWizardModel.AsCopyOfOwn(RentedSlot(studio, hall), Kyiv, CopyNow, [rental]);
+
+        Assert.True(copy.IsSelf);
+        Assert.False(copy.IsEditing);
+        Assert.Equal((studio, hall), (copy.RentalStudioId, copy.RentalHallId));
+        Assert.Equal(EventPlace.InStudio, copy.Place);                       // «Орендований зал» is the first place of a personal class
+        Assert.Null(copy.HallId);                                            // never a hall of a studio roster
+        Assert.False(copy.PlaceLocked);                                      // it is a new class: the place stays choosable
+        Assert.Equal("Ранкова хатха", copy.Title);
+        Assert.Equal(12, copy.Seats);
+        Assert.Equal(250m, copy.Price);
+        Assert.Equal(75, copy.DurationMinutes);
+        Assert.Equal(new DateOnly(2026, 11, 2), copy.Date);
+        Assert.Null(copy.OriginalStartLocal);
+        Assert.Equal(string.Empty, copy.Address);                            // the hall's name is not an address
+    }
+
+    [Fact]
+    public void AsCopyOfOwn_WhenNoRentalCoversTheNewTime_LeavesTheHallToBeChosenOnWhere()
+    {
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var thatWasOnlyTheOriginalsDay = new WizardRental(studio, hall, "Камерний зал", "Простір Дихання", new DateTimeOffset(2026, 10, 20, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 10, 20, 20, 0, 0, TimeSpan.Zero));
+
+        var copy = EventWizardModel.AsCopyOfOwn(RentedSlot(studio, hall), Kyiv, CopyNow, [thatWasOnlyTheOriginalsDay]);
+
+        Assert.True(copy.IsSelf);
+        Assert.Null(copy.RentalStudioId);
+        Assert.Null(copy.RentalHallId);
+        Assert.Equal("Ранкова хатха", copy.Title);
+    }
+
+    [Fact]
+    public void AsCopyOfOwn_NeverTakesARentalOfAnotherHall_EvenWhenItCoversTheTime()
+    {
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var another = new WizardRental(studio, Guid.NewGuid(), "Інший зал", "Простір Дихання", new DateTimeOffset(2026, 11, 2, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 2, 20, 0, 0, TimeSpan.Zero));
+
+        var copy = EventWizardModel.AsCopyOfOwn(RentedSlot(studio, hall), Kyiv, CopyNow, [another]);
+
+        Assert.Null(copy.RentalHallId);
+    }
+
+    [Fact]
+    public void AsCopyOfOwn_WhenTheTimeOfDayHasPassedToday_LandsOnTheNextDay_AndAsksTheRentalForThatDay()
+    {
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 11, 2, 15, 0, 0, TimeSpan.Zero);   // 17:00 in Kyiv; the class began at 12:00
+        var tomorrow = new WizardRental(studio, hall, "Камерний зал", "Простір Дихання", new DateTimeOffset(2026, 11, 3, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 3, 20, 0, 0, TimeSpan.Zero));
+
+        var copy = EventWizardModel.AsCopyOfOwn(RentedSlot(studio, hall), Kyiv, now, [tomorrow]);
+
+        Assert.Equal(new DateOnly(2026, 11, 3), copy.Date);
+        Assert.Equal((studio, hall), (copy.RentalStudioId, copy.RentalHallId));
+    }
+
     [Fact]
     public void FromSlot_CarriesEveryFieldTheWizardEdits_AndTheCoverItDoesNot()
     {
