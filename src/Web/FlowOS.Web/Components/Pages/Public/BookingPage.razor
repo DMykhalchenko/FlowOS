@@ -32,6 +32,7 @@
 @inject IEventDetailClient EventDetail
 @inject NavigationManager Nav
 @inject CreateBookingHandler BookingHandler
+@inject FlowOS.Web.Booking.IVenuelessBookingClient ActorBooking
 @inject GenerateOnlineCheckoutHandler CheckoutHandler
 @inject IPaymentProviderConnectionsClient Payments
 @inject ResolveOrCreateLinkedClientHandler ResolveClient
@@ -1486,7 +1487,8 @@ else
         // unmapped, so the visitor got the generic system-fault copy and RefusalIsUnexplained tripped the
         // FlowOSProdBookingRefusalUnexplained prod alert. Each now gets copy they can act on; the guest
         // surface inherits these through GuestErrorMessageFor's fall-through to this switch.
-        "booking.slot_not_open_for_booking" => Localizer["Booking.Error.SlotNotOpen"],
+        // #11751 — the actor route's door says the same fact in its own two codes: the class stopped taking bookings, or is no longer there to be booked.
+        "booking.slot_not_open_for_booking" or "schedule.slot_not_bookable" or DomainErrorCodes.Booking.SlotNotFound => Localizer["Booking.Error.SlotNotOpen"],
         "booking.class_already_started" => Localizer["Booking.Error.ClassAlreadyStarted"],
         "booking.email_not_confirmed" => Localizer["Booking.Error.EmailNotConfirmed"],
         "booking.phone_not_confirmed" => Localizer["Booking.Error.PhoneNotConfirmed"],
@@ -1613,7 +1615,8 @@ else
         // slot card every other state does, with price and seats, before asking the visitor to sign in.
         Slot = lookup.Detail;
         _nap = await Schedule.GetStudioNapProfileAsync(Slug, CancellationToken.None);
-        _membershipFromKopecks = await LoadMembershipFromPriceAsync();
+        // #11751 — a studio plan never pays a teacher's class in this hall (booking-by-slot-owner design note §9 Q3), so none is priced.
+        _membershipFromKopecks = Slot.ActorRoute ? null : await LoadMembershipFromPriceAsync();
 
         var auth = AuthenticationStateTask is not null ? await AuthenticationStateTask : null;
         if (auth?.User.Identity?.IsAuthenticated != true)
@@ -1917,8 +1920,17 @@ else
     // this runs only for a signed-in visitor.
     private async Task<bool> ResolveHasMembershipAsync()
     {
+        _membershipNotCovering = false;
+        _notCoveringArea = FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope.None;
         if (Slot is null || !IsPriced || AuthenticationStateTask is null)
             return false;
+
+        // #11751 — no studio plan covers a class the studio does not own, and the studio is not asked about the viewer.
+        if (Slot.ActorRoute)
+        {
+            _membershipNotCovering = true;
+            return false;
+        }
 
         var auth = await AuthenticationStateTask;
         var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
@@ -1933,8 +1945,6 @@ else
         var membershipId = await UsableMembership.FindForAsync(Slot.TenantId, client.Id.Value, SlotId, CancellationToken.None);
         // #6815 — resolved from the same lookup in the same pass, so the note and the (absent) coverage line
         // cannot both show; the pay step below it is the ordinary one either way.
-        _membershipNotCovering = false;
-        _notCoveringArea = FlowOS.Modules.Memberships.Domain.ValueObjects.PlanScope.None;
         if (membershipId is null)
         {
             // #10467 — the line names the area of the class the plan does not cover; None keeps the generic phrase.
@@ -1951,7 +1961,8 @@ else
     // confirmed booking in the discipline — a returning student sees no badge and pays normally.
     private async Task<FlowOS.Web.Booking.TrialEligibility> ResolveTrialEligibilityAsync()
     {
-        if (Slot is null || Slot.PriceKopecks is not > 0 || string.IsNullOrEmpty(Slot.Discipline) || AuthenticationStateTask is null)
+        // #11751 — the studio's first-class offer does not apply to a class on the actor route.
+        if (Slot is null || Slot.ActorRoute || Slot.PriceKopecks is not > 0 || string.IsNullOrEmpty(Slot.Discipline) || AuthenticationStateTask is null)
             return FlowOS.Web.Booking.TrialEligibility.None;
 
         var auth = await AuthenticationStateTask;
@@ -1970,7 +1981,7 @@ else
     // says «безкоштовно» or the discounted amount as the policy does. The post-OTP door still re-resolves the
     // right (D19-C5).
     private async Task<FlowOS.Web.Booking.TrialEligibility> ResolveGuestOfferAsync() =>
-        Slot is null
+        Slot is null || Slot.ActorRoute
             ? FlowOS.Web.Booking.TrialEligibility.None
             : await TrialEligibility.ResolveAsync(
                 Slot.TenantId, Guid.Empty, Slot.Discipline, Slot.PriceKopecks, Slot.EventType, CancellationToken.None);
@@ -2044,91 +2055,17 @@ else
 
         try
         {
-            // #7673 (R1) — this page is the Client route: it resolves a CRM client of the studio before it books. A confidential class has none to give, so it stops here, before anything is written.
-            if (Slot.Confidential)
-                throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Booking.ConfidentialClassHasNoClient);
-            var tenantStatus = await TenantStatus.GetStatusAsync(Slot.TenantId, CancellationToken.None);
-            var suspended = tenantStatus == FlowOS.Modules.Platform.Domain.Tenants.TenantStatus.Suspended;
-            // #7012 — the tenant's launch gate (Tenant.IsBookingOpen), re-checked HERE at submit, not only
-            // at page-load. The load gate (PublicScheduleClient.GetSlotDetailAsync) already sends a visitor
-            // of a still-closed studio to NotFound before this page is interactive, so a gate closed AT LOAD
-            // never reaches this click. What that does not cover is a host re-closing booking
-            // (SetBookingOpensAt into the future) in the seconds between page-load and this click — the same
-            // page-load-vs-submit race #6987 closed for the slot-status key, and the action-time check
-            // Tenant.IsBookingOpen's own comment says every booking path must make. Resolved beside
-            // `suspended` above because Booking.Create refuses on either.
-            var bookingClosed = !await TenantStatus.IsBookingOpenAsync(
-                Slot.TenantId, DateTimeOffset.UtcNow, CancellationToken.None);
-            var attribution = await ReadAttributionAsync();
-
-            // DEC-032 / #2965: a booking is stored under the tenant's CRM client id linked to this actor
-            // (ResolveOrCreateLinkedClient), never the raw actor id — so it is found both by the studio's
-            // client views and by the student's own «Актуальне» feed (which resolves the actor the same way).
-            var crmClientId = await ResolveClient.HandleAsync(
-                await LinkedClientCommand.ForAsync(Slot.TenantId, new PlatformActorId(actorGuid), FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin.Booking, CancellationToken.None),
-                CancellationToken.None);
-
-            // Reserve the spot first (book-then-pay): a booking that fails its own guards — class full,
-            // duplicate, suspended tenant — must never reach a payment. The returned booking id is the
-            // payment's order id, so the charge is traceable to exactly this booking.
-            // #3006 — a DIFFERENT question from the instructor NAME the card renders (#5450 put that on
-            // PublicSlotDetail): this asks whether the BOOKER is the slot's instructor, actor-to-actor, which
-            // is Scheduling's to answer and not a field a public DTO should carry. Asks Scheduling rather than
-            // widening the DTO for one boolean the page never renders.
-            var bookerIsSlotInstructor = await IsSlotInstructor.HandleAsync(
-                new FlowOS.Modules.Scheduling.Application.Queries.IsActorSlotInstructorQuery(
-                    new FlowOS.Modules.Scheduling.Domain.ValueObjects.ScheduleSlotId(SlotId),
-                    new PlatformActorId(actorGuid)),
-                CancellationToken.None);
-
-            // #3096 — null means pay-per-class, not a failure.
-            var membershipId = await UsableMembership.FindForAsync(
-                Slot.TenantId, crmClientId.Value, SlotId, CancellationToken.None);
-
-            // #3257 — per-discipline free-trial eligibility (Feature A). A newcomer to a priced class's
-            // discipline under a Free-mode policy books a trial and is NOT charged; a returning student in
-            // that discipline books and pays normally. Resolved before the command so the marker rides the
-            // booking and the charge is skipped in the same breath.
-            var trial = await TrialEligibility.ResolveAsync(
-                Slot.TenantId, crmClientId.Value, Slot.Discipline, Slot.PriceKopecks, Slot.EventType, CancellationToken.None);
-
-            // #9277 — the way the student ticked is the way that is booked. If the right to the first class (or the
-            // discount) is not what the sheet showed when it was ticked, nothing is booked on the old reading: the sheet
-            // is redrawn with the answer that holds now and says so, and the student confirms again.
-            if (trial.TrialApplies != _trial.TrialApplies || trial.IsDiscounted != _trial.IsDiscounted)
-            {
-                _trial = trial;
-                _declineTrial = false;
-                _isSubmitting = false;
-                _errorKey = "booking.trial_offer_changed";
+            // #11751 / DEC-276 — the route follows the slot's owner, as on every other door: a teacher's class in this hall is booked as the
+            // person's own actor, with no studio client and none of the studio's gates; everything else is the studio's client.
+            var made = Slot.ActorRoute
+                ? await BookOnActorRouteAsync(new PlatformActorId(actorGuid))
+                : await BookAsStudioClientAsync(new PlatformActorId(actorGuid));
+            if (made is not { } held)
                 return;
-            }
 
-            // A declined offer is an ordinary class: the trial facts do not ride the booking and the full price is due.
-            if (_declineTrial && TrialOffered)
-                trial = FlowOS.Web.Booking.TrialEligibility.None with { HasPriorInDiscipline = trial.HasPriorInDiscipline };
-
-            var booking = await BookingHandler.HandleAsync(new CreateBookingCommand(
-                Slot.TenantId, new ClientId(crmClientId.Value), new SlotId(SlotId),
-                Slot.Capacity, suspended, bookerIsSlotInstructor, Slot.StartUtc,
-                // #4343 — true, stated rather than defaulted: PublicScheduleClient.GetSlotDetailAsync
-                // already calls the aggregate's own IsBookableAt (status half included) when this page
-                // loads `Slot` — a null result there sends the visitor to NotFound before ConfirmAsync is
-                // ever reachable. Unlike SlotStartUtc (re-verified server-side against the real clock by
-                // Booking.Create itself, so a stale `Slot` cannot resurrect a started class), there is no
-                // live re-check of STATUS at submit time — a host cancelling the class in the seconds
-                // between page-load and this click is a real, distinct race, out of #4343's reported scope
-                // (that bug is the in-app EventDetail path, which asked nothing at all).
-                SlotStatusIsBookingOpen: true,
-                TenantBookingClosed: bookingClosed,
-                MembershipId: membershipId, Attribution: attribution,
-                TrialRequested: trial.TrialApplies,
-                SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(Slot.EventType),
-                HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
-                TrialIsDiscounted: trial.IsDiscounted), CancellationToken.None);
-
-            bookingId = booking.Id;
-            _madeBookingId = booking.Id;
+            var trial = held.Trial;
+            bookingId = held.BookingId;
+            _madeBookingId = held.BookingId;
 
             // #3643 — a Free trial is never charged (Feature A reuses the StudioOnly no-charge flow, #2981):
             // it takes the same success branch a free/StudioOnly booking does and never reaches the LiqPay
@@ -2146,11 +2083,7 @@ else
             // the own page asks about is provisioned by the booking's outbox event, drained inline as the guest door does (#6354).
             if (ReturnHref is not null)
             {
-                await using (var drainScope = ScopeFactory.CreateAsyncScope())
-                {
-                    await FlowOS.Web.Booking.PublicBookingGuestRegisterEndpoints.DrainOutboxAsync(
-                        drainScope.ServiceProvider, Logger, CancellationToken.None);
-                }
+                await DrainOutboxNowAsync();
 
                 _state = BookState.Success;
                 return;
@@ -2168,7 +2101,7 @@ else
             // would silently overcharge the newcomer this feature exists to protect.
             var amountDueKopecks = trial.IsDiscounted ? trial.DiscountedPriceKopecks!.Value : Slot.PriceKopecks!.Value;
             var baseUrl = PublicSite.Origin(Nav.BaseUri);
-            var orderId = BookingPaymentOrderId.For(booking.Id);
+            var orderId = BookingPaymentOrderId.For(held.BookingId);
             // #4638 — through the shared policy, not a raw actor id: this must agree with whatever
             // OrderOnBookingConfirmedHandler resolved for the same person when it provisioned this order.
             // Resolved from a fresh child scope (ADR-0014) rather than @injected directly, so this
@@ -2192,7 +2125,7 @@ else
                 // ReturnUrl pointed at /s/{slug}/classes, so a student who had just paid on a third-party
                 // site was dropped onto an ordinary list that said nothing about either the booking or
                 // the payment — silence at the exact moment they needed an answer.
-                ReturnUrl: $"{baseUrl}/s/{Slug}/book/{SlotId}?booked={booking.Id}"), CancellationToken.None);
+                ReturnUrl: $"{baseUrl}/s/{Slug}/book/{SlotId}?booked={held.BookingId}"), CancellationToken.None);
 
             _state = BookState.PayRedirect;
         }
@@ -2222,6 +2155,111 @@ else
         {
             _isSubmitting = false;
         }
+    }
+
+    // The studio route: the booker becomes (or is) the studio's CRM client. Null — nothing was booked and the sheet says why.
+    private async Task<(Guid BookingId, FlowOS.Web.Booking.TrialEligibility Trial)?> BookAsStudioClientAsync(PlatformActorId actor)
+    {
+        if (Slot is null) return null;
+
+        // #7673 (R1) — this is the Client route: it resolves a CRM client of the studio before it books. A confidential class has none to give, so it stops here, before anything is written.
+        if (Slot.Confidential)
+            throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Booking.ConfidentialClassHasNoClient);
+        var tenantStatus = await TenantStatus.GetStatusAsync(Slot.TenantId, CancellationToken.None);
+        var suspended = tenantStatus == FlowOS.Modules.Platform.Domain.Tenants.TenantStatus.Suspended;
+        // #7012 — the tenant's launch gate (Tenant.IsBookingOpen), re-checked HERE at submit, not only
+        // at page-load. The load gate (PublicScheduleClient.GetSlotDetailAsync) already sends a visitor
+        // of a still-closed studio to NotFound before this page is interactive, so a gate closed AT LOAD
+        // never reaches this click. What that does not cover is a host re-closing booking
+        // (SetBookingOpensAt into the future) in the seconds between page-load and this click — the same
+        // page-load-vs-submit race #6987 closed for the slot-status key, and the action-time check
+        // Tenant.IsBookingOpen's own comment says every booking path must make. Resolved beside
+        // `suspended` above because Booking.Create refuses on either.
+        var bookingClosed = !await TenantStatus.IsBookingOpenAsync(
+            Slot.TenantId, DateTimeOffset.UtcNow, CancellationToken.None);
+        var attribution = await ReadAttributionAsync();
+
+        // DEC-032 / #2965: a booking is stored under the tenant's CRM client id linked to this actor
+        // (ResolveOrCreateLinkedClient), never the raw actor id — so it is found both by the studio's
+        // client views and by the student's own «Актуальне» feed (which resolves the actor the same way).
+        var crmClientId = await ResolveClient.HandleAsync(
+            await LinkedClientCommand.ForAsync(Slot.TenantId, actor, FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin.Booking, CancellationToken.None),
+            CancellationToken.None);
+
+        // Reserve the spot first (book-then-pay): a booking that fails its own guards — class full,
+        // duplicate, suspended tenant — must never reach a payment. The returned booking id is the
+        // payment's order id, so the charge is traceable to exactly this booking.
+        // #3006 — a DIFFERENT question from the instructor NAME the card renders (#5450 put that on
+        // PublicSlotDetail): this asks whether the BOOKER is the slot's instructor, actor-to-actor, which
+        // is Scheduling's to answer and not a field a public DTO should carry. Asks Scheduling rather than
+        // widening the DTO for one boolean the page never renders.
+        var bookerIsSlotInstructor = await IsSlotInstructor.HandleAsync(
+            new FlowOS.Modules.Scheduling.Application.Queries.IsActorSlotInstructorQuery(
+                new FlowOS.Modules.Scheduling.Domain.ValueObjects.ScheduleSlotId(SlotId),
+                actor),
+            CancellationToken.None);
+
+        // #3096 — null means pay-per-class, not a failure.
+        var membershipId = await UsableMembership.FindForAsync(
+            Slot.TenantId, crmClientId.Value, SlotId, CancellationToken.None);
+
+        // #3257 — per-discipline free-trial eligibility (Feature A). A newcomer to a priced class's
+        // discipline under a Free-mode policy books a trial and is NOT charged; a returning student in
+        // that discipline books and pays normally. Resolved before the command so the marker rides the
+        // booking and the charge is skipped in the same breath.
+        var trial = await TrialEligibility.ResolveAsync(
+            Slot.TenantId, crmClientId.Value, Slot.Discipline, Slot.PriceKopecks, Slot.EventType, CancellationToken.None);
+
+        // #9277 — the way the student ticked is the way that is booked. If the right to the first class (or the
+        // discount) is not what the sheet showed when it was ticked, nothing is booked on the old reading: the sheet
+        // is redrawn with the answer that holds now and says so, and the student confirms again.
+        if (trial.TrialApplies != _trial.TrialApplies || trial.IsDiscounted != _trial.IsDiscounted)
+        {
+            _trial = trial;
+            _declineTrial = false;
+            _errorKey = "booking.trial_offer_changed";
+            return null;
+        }
+
+        // A declined offer is an ordinary class: the trial facts do not ride the booking and the full price is due.
+        if (_declineTrial && TrialOffered)
+            trial = FlowOS.Web.Booking.TrialEligibility.None with { HasPriorInDiscipline = trial.HasPriorInDiscipline };
+
+        var booking = await BookingHandler.HandleAsync(new CreateBookingCommand(
+            Slot.TenantId, new ClientId(crmClientId.Value), new SlotId(SlotId),
+            Slot.Capacity, suspended, bookerIsSlotInstructor, Slot.StartUtc,
+            // #4343 — true, stated rather than defaulted: PublicScheduleClient.GetSlotDetailAsync
+            // already calls the aggregate's own IsBookableAt (status half included) when this page
+            // loads `Slot` — a null result there sends the visitor to NotFound before ConfirmAsync is
+            // ever reachable. Unlike SlotStartUtc (re-verified server-side against the real clock by
+            // Booking.Create itself, so a stale `Slot` cannot resurrect a started class), there is no
+            // live re-check of STATUS at submit time — a host cancelling the class in the seconds
+            // between page-load and this click is a real, distinct race, out of #4343's reported scope
+            // (that bug is the in-app EventDetail path, which asked nothing at all).
+            SlotStatusIsBookingOpen: true,
+            TenantBookingClosed: bookingClosed,
+            MembershipId: membershipId, Attribution: attribution,
+            TrialRequested: trial.TrialApplies,
+            SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(Slot.EventType),
+            HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
+            TrialIsDiscounted: trial.IsDiscounted), CancellationToken.None);
+
+        return (booking.Id, trial);
+    }
+
+    // #11751 — the actor route's one door (IVenuelessBookingClient → ActorSlotBooker). The order comes from the booking's outbox event, drained
+    // here so the checkout below, or the own page, finds the one the handler provisioned (#11737).
+    private async Task<(Guid BookingId, FlowOS.Web.Booking.TrialEligibility Trial)?> BookOnActorRouteAsync(PlatformActorId actor)
+    {
+        var booking = await ActorBooking.BookAsync(SlotId, actor, await ReadAttributionAsync(), CancellationToken.None);
+        await DrainOutboxNowAsync();
+        return (booking.Id, FlowOS.Web.Booking.TrialEligibility.None);
+    }
+
+    private async Task DrainOutboxNowAsync()
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        await FlowOS.Web.Booking.PublicBookingGuestRegisterEndpoints.DrainOutboxAsync(scope.ServiceProvider, Logger, CancellationToken.None);
     }
 
     // #6230 — Phase 1's submit: asks whether the number already has an account BEFORE any code is sent
@@ -2612,13 +2650,14 @@ else
         // unnoticed — the damage lands on whoever reads the screen at the door.
         if (booking.SlotId != SlotId) return false;
 
-        // The booking stores the tenant's CRM client id, not the actor id (DEC-032/#2965) — comparing
-        // against the raw actor would never match and would silently hide every legitimate return.
-        var crmClientId = await ResolveClient.HandleAsync(
-            await LinkedClientCommand.ForAsync(Slot.TenantId, new PlatformActorId(actorGuid), FlowOS.Modules.CRM.Domain.ValueObjects.ClientOrigin.Booking, CancellationToken.None),
-            CancellationToken.None);
+        // #11751 — an actor's booking (a teacher's class in this hall) is theirs by the actor id; no studio client exists to ask about.
+        if (booking.SubjectKind == BookingSubjectKind.PlatformActor)
+            return booking.SubjectId == actorGuid;
 
-        return booking.ClientId == crmClientId.Value;
+        // A studio client's booking stores the tenant's CRM client id, not the actor id (DEC-032/#2965). Read only: a link in an address must not create a client.
+        var client = await Clients.FindByLinkedActorAsync(Slot.TenantId, new PlatformActorId(actorGuid), CancellationToken.None);
+
+        return client is not null && booking.ClientId == client.Id.Value;
     }
 
     private async Task<AttributionInfo?> ReadAttributionAsync()
@@ -2639,7 +2678,7 @@ else
         }
     }
 
-    private sealed record CapturedAttribution(
+    internal sealed record CapturedAttribution(
         string? UtmSource, string? UtmMedium, string? UtmCampaign,
         string? UtmTerm, string? UtmContent, string? ReferrerHost);
 

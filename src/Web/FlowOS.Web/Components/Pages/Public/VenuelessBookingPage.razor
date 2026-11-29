@@ -505,7 +505,7 @@ else
         _message = null;
         try
         {
-            await BookingClient.BookAsync(SlotId, actorId.Value, CancellationToken.None);
+            await BookingClient.BookAsync(SlotId, actorId.Value, attribution: null, CancellationToken.None);
             _state = BookState.Success;
         }
         catch (InvalidOperationException ex)
