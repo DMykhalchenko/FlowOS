@@ -235,6 +235,26 @@ public sealed class EditVenuelessEventPageTests : FlowOSTestContext
         Assert.Equal([(studio, hall)], _scheduleClient.RentedPlaceReads);
     }
 
+    // #11720 — «Дублювати» inside «Змінити» of a class in a rented hall goes to the wizard, which can take the hall; a class at an address keeps the flat create form.
+    [Theory]
+    [InlineData(true, "/admin/schedule/new?from=")]
+    [InlineData(false, "/practitioner/events/new?from=")]
+    public void TheDuplicateRowOfTheOverview_OpensTheWizard_OnlyForAClassInARentedHall(bool rented, string expectedPath)
+    {
+        var hall = rented ? Guid.NewGuid() : (Guid?)null;
+        Services.AddSingleton<IReleaseFlagGate>(new OnlyReleaseFlagGate(ReleaseFlags.SchedulingEventWizard, ReleaseFlags.SchedulingEventWizardSelf));
+        _scheduleClient.RentedPlace = "Камерний зал · Простір Дихання";
+        _scheduleClient.SlotForEdit = new SlotEditDto(_slotId, "Ранкова практика", DraftStartUtc, DraftStartUtc.AddHours(1), 8, hall, "Hatha", null, "BookingOpen",
+            Location: rented ? null : "вул. Тестова, 1", RentedStudioId: rented ? Guid.NewGuid() : null, RentedHallId: hall);
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.edr")));
+        cut.Find("button.edr").Click();
+
+        Assert.EndsWith($"{expectedPath}{_slotId}", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
     // The old form's booking link is the door of a class with no studio: a class in a rented hall is not booked there.
     [Theory]
     [InlineData(false)]
