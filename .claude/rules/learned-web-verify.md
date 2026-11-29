@@ -15,6 +15,10 @@ it; no duplicate of the core; no host, address or token).
 
 ## Entries
 
+### A full-page shot draws a bottom sheet or side panel TWICE — it is the stitching, not the page
+- **Cause / check:** `cdpshot.js` scrolls and stitches, so a `position: fixed` sheet lands in every slice (`/s/{slug}/book/{id}`, 390 and 1440). Shoot the viewport with `_harness.js` `s.shot` for such a route, and count the element in the DOM before calling it a defect.
+- 2026-11-29 · Brushka
+
 ### A scripted card sale and phone sign-up on a local stand stop silently in three places
 - **Cause / check:** the card is refused unless the studio has Pro and its LiqPay key does not start `flowos_placeholder_`; a made-up pair works if the provider form is blocked and `/payments/callback` is POSTed, signed base64(sha1(key+data+key)). The phone field prefixes +380 on key-by-key typing: set `.value` whole. A smooth scroll never finishes in headless Chrome without a screencast: scroll `instant`.
 - 2026-11-29 · Brushka

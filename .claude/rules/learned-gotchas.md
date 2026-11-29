@@ -25,7 +25,7 @@ dropped at the weekly review.
 ## Entries
 
 ### A class in a rented hall carries the HALL's tenant, so «is it mine / who owns / who is paid» answers wrong
-- **Cause / check:** the slot has the hall studio's `TenantId`, its booking is actor-keyed and its money the teacher's, so `TenantId is null` and `FindByLinkedActorAsync` mislead (#11704, #11737, #11718). Check each such branch with a fixture: tenant + `SlotOwnerKind.Practitioner` + `Booking.CreateForActorOnTenantSlot`.
+- **Cause / check:** the slot has the hall studio's `TenantId`, its booking is actor-keyed and its money the teacher's, so `TenantId is null` and `FindByLinkedActorAsync` mislead (#11704, #11737, #11718); a `?booked=` READ also created a client (#11751). Check each such branch with a fixture: tenant + `SlotOwnerKind.Practitioner` + `Booking.CreateForActorOnTenantSlot`.
 - 2026-11-29 · Brushka, Tesseract
 
 ### A new Payment transition to Completed, or a new member on a public read model, trips guards the build never shows
