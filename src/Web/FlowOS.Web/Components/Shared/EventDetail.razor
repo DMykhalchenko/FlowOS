@@ -3808,7 +3808,8 @@ else if (payOptions.Length == 1)
     }
 
     // #6125 — a pre-class add-participant door, the ownership + not-yet-begun gates the dock key had; OpenAddParticipantFromDock re-checks both.
-    private bool CanAddParticipant => _model is { TenantId: not null } && _canEdit && !IsDraftClass && _model.Status != "Cancelled" && _model.StartUtc > DateTimeOffset.UtcNow;
+    // #11767 — never on a teacher's class held in the hall (RentedOwnerActorId): its people are hers, DEC-276.
+    private bool CanAddParticipant => _model is { TenantId: not null, RentedOwnerActorId: null } && _canEdit && !IsDraftClass && _model.Status != "Cancelled" && _model.StartUtc > DateTimeOffset.UtcNow;
 
     // #2847 / #8251 — the move row of a booked student: a FUTURE booking only, and only while no step owns the body.
     private bool CanRescheduleBooking =>
@@ -4334,7 +4335,7 @@ else if (payOptions.Length == 1)
     // matching every other entrypoint in this file.
     private Task OpenAddParticipantFromDock()
     {
-        if (_busy || _model is null || !_canEdit || _model.StartUtc <= DateTimeOffset.UtcNow)
+        if (_busy || _model is null || !_canEdit || _model.RentedOwnerActorId is not null || _model.StartUtc <= DateTimeOffset.UtcNow)
             return Task.CompletedTask;
         _addedParticipants.Clear();
         _addedParticipantBookingIds.Clear();

@@ -2127,9 +2127,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         }
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHostEvent(Guid id, Guid tenantId, DateTimeOffset start, string status = "BookingOpen")
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHostEvent(Guid id, Guid tenantId, DateTimeOffset start, string status = "BookingOpen", Guid? rentedOwner = null)
     {
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, status, null, null));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, status, null, null) with { RentedOwnerActorId = rentedOwner });
         ActivateHostFacet();
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
@@ -2174,6 +2174,17 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.DoesNotContain(dock.AllKeys(), k => k.Label == "Edit");
+        Assert.Empty(cut.FindAll(".ev-signup-add"));
+    }
+
+    // #11767, DEC-276 — the hall's host has no studio-client door to the people of a teacher's class held in it.
+    [Fact]
+    public void ATeachersClassInTheHostsHall_OffersTheHostNoAddingABooking()
+    {
+        var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming, rentedOwner: Guid.NewGuid());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Empty(cut.FindAll(".ev-signup-add"));
     }
 
