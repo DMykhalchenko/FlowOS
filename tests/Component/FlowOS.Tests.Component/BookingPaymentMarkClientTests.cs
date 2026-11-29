@@ -111,11 +111,24 @@ public sealed class BookingPaymentMarkClientTests
     }
 
     [Theory]
-    [InlineData(0L)]
-    [InlineData(-5000L)]
-    public void ResolveSeat_PaidInFullOrOverSettled_StaysPaid(long outstanding)
+    [InlineData(0L, 30000L)]
+    [InlineData(-5000L, 35000L)]
+    public void ResolveSeat_PaidInFullOrOverSettled_StaysPaid_WithAllTheMoneyThatCameIn(long outstanding, long received)
     {
         var view = new PaymentStatusView(PaymentStatus.Completed, 30000, null, outstanding, null, OrderAmountDueKopecks: 30000);
+
+        var (mark, paid, owed) = BookingPaymentMarkClient.ResolveSeat(view);
+
+        Assert.Equal(BookingPaymentMark.Paid, mark);
+        Assert.Equal(received, paid);
+        Assert.Equal(0, owed);
+    }
+
+    // Found live (#11736): 100 ₴ taken, then the 200 ₴ rest — the last row says 200, the seat has paid 300.
+    [Fact]
+    public void ResolveSeat_TheRestTakenAfterAPart_ReportsTheWholePrice_NotTheLastPart()
+    {
+        var view = new PaymentStatusView(PaymentStatus.Completed, 20000, null, 0, null, OrderAmountDueKopecks: 30000);
 
         var (mark, paid, owed) = BookingPaymentMarkClient.ResolveSeat(view);
 

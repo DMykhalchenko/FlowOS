@@ -78,11 +78,14 @@ public sealed class BookingPaymentMarkClient : IBookingPaymentMarkClient
     internal static (BookingPaymentMark Mark, long PaidKopecks, long OwedKopecks) ResolveSeat(PaymentStatusView status)
     {
         var mark = Resolve(status);
-        if (mark != BookingPaymentMark.Paid || status.OutstandingKopecks is not { } owed || owed <= 0)
+        // A settled row is the LAST part taken, so what came in is the order's due less what is outstanding (two parts, 100 and 200, are 300 whichever came last).
+        var received = status is { OrderAmountDueKopecks: { } due, OutstandingKopecks: { } open } ? Math.Max(status.AmountKopecks, due - open) : status.AmountKopecks;
+        if (mark != BookingPaymentMark.Paid)
             return (mark, status.AmountKopecks, 0);
 
-        var received = status.OrderAmountDueKopecks is { } due ? Math.Max(0, due - owed) : status.AmountKopecks;
-        return (BookingPaymentMark.AwaitingPayment, received, owed);
+        return status.OutstandingKopecks is > 0 and var owed
+            ? (BookingPaymentMark.AwaitingPayment, received, owed)
+            : (BookingPaymentMark.Paid, received, 0);
     }
 
     // #5622 owner ruling — четыре состояния: Оплачено / Очікує оплату / Абонемент (handled above,
