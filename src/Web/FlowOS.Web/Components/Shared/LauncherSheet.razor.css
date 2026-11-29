@@ -1026,6 +1026,34 @@
     outline-offset: var(--focus-ring-offset);
 }
 
+/* D52-N19 (#11746, boards MenuPlacesTeach360, MenuPlacesStudentOdd360) — on a phone the pills of a place stand in two equal columns at every width, so the places
+   look alike: a long label wraps, and an odd last pill or tile takes the whole row. The panel from 768 px keeps the pills as wide as their words. */
+@media (max-width: 767.98px) {
+    .dp-pills {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .dp-pill {
+        height: auto;
+        min-height: 44px;
+        padding: 4px 10px;
+        border-radius: 22px;
+        line-height: 1.2;
+        text-align: left;
+    }
+
+    .dp-pill:last-child:nth-child(odd) {
+        grid-column: span 2;
+        justify-content: center;
+    }
+
+    .dp-tiles > .dp-tile:last-child:nth-child(odd of .dp-tile:not(.dp-tile--wide)) {
+        grid-column: span 2;
+    }
+}
+
 .dp-tile--plans {
     gap: 10px;
 }
