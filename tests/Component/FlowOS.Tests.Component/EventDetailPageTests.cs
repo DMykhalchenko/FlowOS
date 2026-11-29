@@ -55,6 +55,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     private readonly FakeAttendanceAdminClient _attendanceClient = new();
     private FakeEventDetailClient? _fake;
     private FlowOS.Modules.Booking.Domain.ValueObjects.AttendanceMode? _hybridMyMode;
+    private bool _myBookingByActor;
 
     private void UseClient(
         EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
@@ -75,6 +76,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             OnlineJoin = onlineJoin ?? FlowOS.Web.Booking.OnlineJoinResult.NotAvailable,
             OnlineRoom = onlineRoom,
             MyMode = _hybridMyMode,
+            // Read when the page resolves the client, so a test may set the field after UseClient.
+            BookingByActor = () => _myBookingByActor,
         });
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
@@ -6083,6 +6086,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #7479 — GetMyBookingIdAsync no longer throws for one: a person's own actor booking of a slot with no studio is found.
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) =>
             Task.FromResult(Registered && BookingIdAfterRegister is { } booked ? booked : _myBooking);
+        public Func<bool> BookingByActor { get; set; } = () => false;
+        public Task<bool> IsMyBookingActorKeyedAsync(Guid bookingId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(BookingByActor());
         public Task<FlowOS.Web.Booking.TrialEligibility> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) =>
             _model?.TenantId is null
                 ? throw new InvalidOperationException("booking.venue_less_slot_not_yet_bookable")
@@ -7358,6 +7363,24 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == "Back"));
         Assert.Contains(cut.FindAll(".ev-step-hint"), h => h.TextContent.Contains("the payment moves with the booking"));   // the hint is said on the first step of the move
         Assert.Empty(cut.FindAll("button.ev-row-link"));
+    }
+
+    // #11737 — a booking made as the actor (a class in a rented hall) has nowhere to move: the sheet keeps cancel and pay and offers no «Reschedule».
+    [Fact]
+    public void BookedStudentOfARentedHallClass_HasPayAndCancel_ButNoReschedule()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid(),
+            paymentState: new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true));
+        _myBookingByActor = true;
+        UseTransfer([]);
+
+        var cut = RenderAsStudent(id);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == PayKeyLabel));
+        Assert.Equal(["Cancel booking", PayKeyLabel], dock.AllKeys().Select(k => k.Label));
     }
 
     // #10175 (EventStudentUnpaid, ratified #9418) — a booking that owes draws the top block «Pay by <day time> · 250 ₴» and the line under it, IN PLACE of the «Вартість» row and the «awaiting» pill.

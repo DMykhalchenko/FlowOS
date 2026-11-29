@@ -201,6 +201,12 @@ public sealed class RescheduleClient : IRescheduleClient
         if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential))
             return RescheduleOutcome.NotFound;
 
+        // #11737 — and the other way round: a booking made as the person's own actor (a class in a rented hall) is not moved onto a studio's class, which would mint the
+        // studio a client for it and cancel the practitioner's booking.
+        var ownByActor = await sp.GetRequiredService<IBookingRepository>().FindByActorSubjectAsync(actor, cancellationToken).ConfigureAwait(false);
+        if (ownByActor.Any(b => b.Id.Value == originalBookingId))
+            return RescheduleOutcome.NotFound;
+
         var tenantId = new TenantId(newTenantIdValue);
         var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(
