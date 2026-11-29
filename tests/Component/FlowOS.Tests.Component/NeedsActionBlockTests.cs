@@ -160,6 +160,33 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".na-caption"));
     }
 
+    // #11783 (board ActualTeacherMoneyPartly) — a seat that has paid part of its price says what is still owed instead of «not paid»; with no part paid the row stays as it was.
+    [Fact]
+    public void APartlyPaidBooking_SaysPartlyAndWhatIsLeft_WithTheDeadline_AndWithout()
+    {
+        var withDeadline = Row(ActionItemType.PaymentAwaiting, "Хатха для початківців", startsAt: Now.AddHours(3), deadline: Now.AddHours(2), slotId: Guid.NewGuid()) with
+        {
+            PayerName = "Ірина Ш.",
+            OwedKopecks = 20000,
+            OrderAmountKopecks = 30000,
+        };
+        var withoutDeadline = Row(ActionItemType.PaymentAwaiting, "Хатха", startsAt: Now.AddHours(3), slotId: Guid.NewGuid()) with { OwedKopecks = 20000, OrderAmountKopecks = 30000 };
+
+        var cut = RenderBlock([withDeadline, withoutDeadline]);
+        var captions = cut.FindAll(".na-caption").Select(e => e.TextContent).ToList();
+
+        Assert.Equal("Ірина Ш. · partly paid, 200 ₴ left, by\u00a017:00", captions[0]);
+        Assert.Equal("partly paid, 200 ₴ left", captions[1]);
+    }
+
+    [Fact]
+    public void AnUnpaidBooking_ThatHasPaidNothing_StillSaysNotPaid_EvenWithTheOwedSum()
+    {
+        var row = Row(ActionItemType.PaymentAwaiting, "Хатха", startsAt: Now.AddHours(3), slotId: Guid.NewGuid()) with { OwedKopecks = 30000 };
+
+        Assert.Equal("not paid", RenderBlock([row]).Find(".na-caption").TextContent);
+    }
+
     [Fact]
     public void AnUnpaidBooking_WithoutADeadlineOrAPayer_SaysOnlyThatItIsNotPaid()
     {

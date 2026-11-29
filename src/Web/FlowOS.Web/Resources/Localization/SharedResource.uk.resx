@@ -4370,6 +4370,12 @@ Email: {Email}
   <data name="Actual.Actions.UnpaidUntil" xml:space="preserve">
     <value>не оплачено, до {0}</value>
   </data>
+  <data name="Actual.Actions.Partly" xml:space="preserve">
+    <value>частково, ще {0}</value>
+  </data>
+  <data name="Actual.Actions.PartlyUntil" xml:space="preserve">
+    <value>частково, ще {0}, до {1}</value>
+  </data>
   <data name="UnpaidBooking.Title" xml:space="preserve">
     <value>Не оплачено</value>
   </data>
@@ -4379,6 +4385,9 @@ Email: {Email}
   <data name="UnpaidBooking.Sub" xml:space="preserve">
     <value>запис не оплачено</value>
   </data>
+  <data name="UnpaidBooking.SubPartly" xml:space="preserve">
+    <value>запис оплачено частково</value>
+  </data>
   <data name="UnpaidBooking.When" xml:space="preserve">
     <value>Заняття</value>
   </data>
@@ -4387,6 +4396,9 @@ Email: {Email}
   </data>
   <data name="UnpaidBooking.Owed" xml:space="preserve">
     <value>До сплати</value>
+  </data>
+  <data name="UnpaidBooking.OwedOfTotal" xml:space="preserve">
+    <value>ще {0} з {1}</value>
   </data>
   <data name="UnpaidBooking.PayBy" xml:space="preserve">
     <value>Оплатити до</value>

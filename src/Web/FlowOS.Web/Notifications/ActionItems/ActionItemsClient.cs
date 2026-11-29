@@ -29,7 +29,9 @@ namespace FlowOS.Web.Notifications.ActionItems;
 // Note — the quiet second text of a row on a wide screen: the space of a «Відбій не надійшов» (board DeskActualAlarmUnended, #10559). AlarmSince — the moment that space's alarm began (#10636).
 // OverpaidKopecks — how much an over-settled order holds above what it was worth (#10937 H6, only on OverSettled; the name is PayerName).
 // PayerName — «Ірина Ш.» and OwedKopecks — what is still owed, only on an unpaid booking (PaymentAwaiting): the host's row names WHO has not paid, its sheet says how much (bug #9021).
-public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null, DateTimeOffset? BookedAtUtc = null, string? Note = null, DateTimeOffset? AlarmSince = null, long? OverpaidKopecks = null, long? RefundKopecks = null)
+public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null, DateTimeOffset? BookedAtUtc = null, string? Note = null, DateTimeOffset? AlarmSince = null, long? OverpaidKopecks = null, long? RefundKopecks = null,
+    // #11783 — the whole price of an unpaid booking's order, only when part of it is already paid: the row then says «частково, ще X» and the sheet «ще X з Y».
+    long? OrderAmountKopecks = null)
 {
     // A row opens a sheet when there is something to open: a class, a hosting request, or whatever `ActionItemSheets.KindOf` names. Anything else says its verb and is not a control
     // (#7311 slice 2). Asked of KindOf and not listed here: a second list of kinds left «Повернути» of an owed refund a pill that nothing happened on (#11653).
@@ -400,7 +402,7 @@ public sealed class ActionItemsClient : IActionItemsClient
         return result;
     }
 
-    private sealed record Payer(string? Name, long? OwedKopecks, DateTimeOffset? BookedAtUtc = null);
+    private sealed record Payer(string? Name, long? OwedKopecks, DateTimeOffset? BookedAtUtc = null, long? OrderAmountKopecks = null);
 
     // The payer of each unpaid booking, as the studio's own client card names them, and what is still owed on its order: the order of the booking says who owes (a CRM client; a
     // payer that is only an account has no card here and is left unnamed, never guessed). Sequential — the scope shares one DbContext.
@@ -461,7 +463,7 @@ public sealed class ActionItemsClient : IActionItemsClient
 
             var name = await PayerNameOfAsync(clients, clientRepository, tenant, order, item.ForSpace ? null : sp.GetRequiredService<FlowOS.Web.Student.IStudentClient>(), cancellationToken).ConfigureAwait(false);
 
-            result[item.Id] = new Payer(name, owed > 0 ? owed : null);
+            result[item.Id] = new Payer(name, owed > 0 ? owed : null, OrderAmountKopecks: owed > 0 && owed < order.AmountDueKopecks ? order.AmountDueKopecks : null);
         }
 
         return result;
@@ -735,6 +737,6 @@ public sealed class ActionItemsClient : IActionItemsClient
                     // The time at the start of an unpaid booking's row is the time of the CLASS; the deadline is in the caption.
                     item.Type is ActionItemType.PaymentAwaiting or ActionItemType.OverSettled or ActionItemType.MergeDoublePaid && starts.TryGetValue(new ScheduleSlotId(slotId), out var start) ? item with { ClassStartsAtUtc = start } : item,
                     title, slotId, PayerName: payerOf.GetValueOrDefault(item.Id)?.Name, OwedKopecks: payerOf.GetValueOrDefault(item.Id)?.OwedKopecks,
-                    BookedAtUtc: payerOf.GetValueOrDefault(item.Id)?.BookedAtUtc)
+                    BookedAtUtc: payerOf.GetValueOrDefault(item.Id)?.BookedAtUtc, OrderAmountKopecks: payerOf.GetValueOrDefault(item.Id)?.OrderAmountKopecks)
                 : new ActionItemRow(item, null, null);
 }

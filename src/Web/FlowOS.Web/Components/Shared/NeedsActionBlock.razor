@@ -295,9 +295,12 @@
         if (row.Item.Type != ActionItemType.PaymentAwaiting)
             return null;
 
+        // #11783 (board ActualTeacherMoneyPartly) — a seat that has paid part of its price says what is still owed instead of «не оплачено».
+        var left = row is { OrderAmountKopecks: not null, OwedKopecks: > 0 } ? AdminMoneyDisplay.FormatCompact(row.OwedKopecks.Value) : null;
         var state = row.Item.DeadlineUtc is { } deadline
-            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Actions.UnpaidUntil"].Value, StudioTime.ToDisplay(deadline).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture))
-            : Shared["Actual.Actions.Unpaid"].Value;
+            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared[left is null ? "Actual.Actions.UnpaidUntil" : "Actual.Actions.PartlyUntil"].Value,
+                left is null ? [StudioTime.ToDisplay(deadline).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)] : [left, StudioTime.ToDisplay(deadline).ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture)])
+            : left is null ? Shared["Actual.Actions.Unpaid"].Value : string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["Actual.Actions.Partly"].Value, left);
         return string.IsNullOrWhiteSpace(row.PayerName) ? state : $"{row.PayerName} · {state}";
     }
 
