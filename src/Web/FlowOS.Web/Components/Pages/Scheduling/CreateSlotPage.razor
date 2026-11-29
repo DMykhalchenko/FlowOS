@@ -697,7 +697,10 @@ else
 
     // #9040 — «Дублювати заняття» with the wizard on: the copy opens in the wizard like any new class (a series, an off-site class stay on the flat form, as for an edit). Until the source is read
     // the page draws neither form, so the flat one does not flash.
-    private bool CloneDecisionPending => !IsEdit && WizardFlagOn && _tenantId is not null && CloneSourceId is not null && !_cloneDecided;
+    private bool CloneDecisionPending => !IsEdit && WizardFlagOn && (_tenantId is not null || OwnWizardOn) && CloneSourceId is not null && !_cloneDecided;
+
+    // #11720 — the personal path («особисто») is on: a class of the person's own can be copied into the wizard, with or without a studio of theirs.
+    private bool OwnWizardOn => WizardFlagOn && ReleaseGate.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf);
 
     private bool _cloneDecided;
 
@@ -2186,6 +2189,8 @@ else
 
         if (_tenantId is not null && !IsEdit && !_cloneLoaded && CloneSourceId is { } cloneSourceId)
             await LoadForCloneAsync(_tenantId.Value, cloneSourceId);
+        else if (_tenantId is null && !IsEdit && !_cloneLoaded && CloneSourceId is { } ownCloneSourceId)
+            await LoadOwnForCloneAsync(ownCloneSourceId);
 
         if (_tenantId is not null && !IsEdit && !_resumeLoaded && ResumeDraftId is { } resumeDraftId)
             await LoadRequestDraftAsync(resumeDraftId);
@@ -2337,6 +2342,10 @@ else
         _cloneDecided = true;
         if (slot is null)
         {
+            // #11720 — a class of the person's own in a rented hall belongs to no tenant, so the tenant-scoped read does not find it: it is read as the person's own.
+            if (await LoadOwnForCloneAsync(sourceId))
+                return;
+
             _isSuccess = false;
             _message = Localizer["EditSlot.NotFound"];
             return;
@@ -2351,6 +2360,26 @@ else
             var hallCapacity = slot.HallId is { } sourceHall ? _halls.FirstOrDefault(h => h.Id == sourceHall)?.Capacity : null;
             _cloneModel = EventWizardModel.AsCopyOf(slot, StudioTime, Clock.GetUtcNow(), hallCapacity);
         }
+    }
+
+    // #11720 — «Дублювати» of a teacher's own class in a rented hall: read as the person's own (the read collapses «does not exist» and «is not yours» into null, so a foreign id leaves the
+    // ordinary form), and opened in the wizard with the organiser «особисто». Only a class that holds a rented hall comes here; any other personal class keeps the form it had. The rentals are
+    // read first, so the hall is taken when one of them covers the new time.
+    private async Task<bool> LoadOwnForCloneAsync(Guid sourceId)
+    {
+        _cloneLoaded = true;
+        _cloneDecided = true;
+        if (!OwnWizardOn || await GetActorIdAsync() is not { } actor)
+            return false;
+
+        var slot = await ScheduleClient.GetVenuelessSlotForEditAsync(actor, sourceId, CancellationToken.None);
+        if (slot is not { RentedStudioId: not null, RentedHallId: not null })
+            return false;
+
+        await LoadRentalsAsync();
+        _cloneModel = EventWizardModel.AsCopyOfOwn(slot, StudioTime, Clock.GetUtcNow(), _rentals);
+        _calendarBadge = Localizer["CreateSlot.CloneBadge", slot.Title];
+        return true;
     }
 
     // The fields edit and clone share. They differ in three places only: a clone proposes a NEW date (never
