@@ -43,7 +43,11 @@ public sealed class ActorSlotBooker
     // route only while the flag is on. A venue-less one is excluded — those callers refuse it on the missing tenant already.
     // #7673 (R1): `confidential` is the slot's own switch (ScheduleSlotDto.Confidential); a confidential practitioner class in a hall is on the actor route with the flag off too.
     public bool IsActorRouteInHall(SlotOwner owner, Guid? tenantOfPlace, bool confidential = false) =>
-        owner.Kind == SlotOwnerKind.Practitioner && tenantOfPlace is not null && (confidential || _flags.IsEnabled(ReleaseFlags.BookingRouteByOwner));
+        tenantOfPlace is not null && IsActorRouteOfHallClass(owner.Kind == SlotOwnerKind.Practitioner, confidential, _flags);
+
+    // #11776 — the same rule for a caller that already knows the class is held in a hall and holds these two facts of it.
+    public static bool IsActorRouteOfHallClass(bool ownedByPractitioner, bool confidential, IReleaseFlagGate flags) =>
+        ownedByPractitioner && (confidential || flags.IsEnabled(ReleaseFlags.BookingRouteByOwner));
 
     // A door with no choice books a hybrid class in the hall (AttendanceModeDefaults).
     public Task<VenuelessBookingDto> BookAsync(
