@@ -89,6 +89,7 @@
     { "name": "human-only", "color": "5319e7", "description": "Needs a human — taste, product judgement, or an account no agent holds" },
     { "name": "tenant",     "color": "0e8a16", "description": "Touches tenancy — cross-cutting, orthogonal to domain" },
     { "name": "audit",      "color": "5319e7", "description": "Audit trail / traceability work" },
+    { "name": "marketing-blocker", "color": "b60205", "description": "A main scenario does not work, so marketing content cannot be made; fix before publication" },
     { "name": "tech-debt",  "color": "fbca04", "description": "Deliberate debt being repaid" }
   ],
 
