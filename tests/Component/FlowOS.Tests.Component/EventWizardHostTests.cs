@@ -74,6 +74,17 @@ public sealed class EventWizardHostTests : FlowOSTestContext
         Assert.Equal(["Cancel", "Draft", "Next"], KeyLabels());
     }
 
+    // #11697 — the schedule import reads a studio's schedule: a person with no studio is not offered it, a studio host is.
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public void TheScheduleImportLink_IsOfferedOnlyToAPersonWithAStudio(bool noStudio, int links)
+    {
+        var cut = Render<EventWizardHost>(p => p.Add(x => x.NoStudio, noStudio));
+
+        Assert.Equal(links, cut.FindAll("a.wzt-import").Count);
+    }
+
     [Fact]
     public async Task Next_GoesForward_AndBack_GoesBack()
     {

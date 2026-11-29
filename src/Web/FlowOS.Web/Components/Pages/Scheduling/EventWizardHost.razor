@@ -48,7 +48,7 @@
     <ChildContent>
     @if (_step == 1)
     {
-        <EventWizardWhatStep Model="_model" Disciplines="Disciplines" Errors="_whatErrors" OnChanged="WhatChanged" />
+        <EventWizardWhatStep Model="_model" Disciplines="Disciplines" Errors="_whatErrors" OnChanged="WhatChanged" ImportOffered="@(!NoStudio)" />
     }
     else if (_step == 2)
     {

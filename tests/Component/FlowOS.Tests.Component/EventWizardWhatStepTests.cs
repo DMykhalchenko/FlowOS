@@ -54,6 +54,21 @@ public sealed class EventWizardWhatStepTests : FlowOSTestContext
         Assert.Equal("/admin/schedule/import", cut.Find("a.wzt-import").GetAttribute("href"));
     }
 
+    // #11697 — a person with no studio is not offered the import (it needs a studio to read).
+    [Fact]
+    public void WhenTheHostTurnsTheImportOff_ANewClassOffersNone()
+    {
+        var cut = Render<EventWizardWhatStep>(p => p
+            .Add(x => x.Model, EventWizardModel.CreateDefault(new DateTime(2027, 10, 30, 18, 0, 0)))
+            .Add(x => x.Disciplines, Disciplines)
+            .Add(x => x.Errors, Array.Empty<WhatError>())
+            .Add(x => x.ImportOffered, false)
+            .Add(x => x.OnChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create(this, () => _changes++)));
+
+        Assert.Empty(cut.FindAll("a.wzt-import"));
+        Assert.NotEmpty(cut.FindAll("input[name=wzt-bring]"));      // the step itself is drawn: only the line is gone
+    }
+
     [Fact]
     public void AnEditedClass_OffersNoScheduleImport()
     {
