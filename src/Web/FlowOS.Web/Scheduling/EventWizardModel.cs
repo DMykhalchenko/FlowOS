@@ -688,6 +688,25 @@ public sealed class EventWizardModel
         return model;
     }
 
+    // #11720 — «Дублювати» of a teacher's OWN class in a rented hall: the copy is the teacher's own class again (organiser «особисто», no studio roster hall, no instructor to pick), with the
+    // settings of AsCopyOf and its day. The rented hall travels only when a rental of the person (`rentals`, the step's own list) covers the NEW time: a rental that covers only the original's
+    // day is not a choice (the step's own rule), so the hall is left to be chosen on «Де». The hall's name is not an address, and the place stays choosable: this is a new class.
+    public static EventWizardModel AsCopyOfOwn(SlotEditDto slot, StudioTime studio, DateTimeOffset nowUtc, IReadOnlyList<WizardRental> rentals)
+    {
+        var model = AsCopyOf(slot, studio, nowUtc, hallCapacity: null);
+        model.SetOrganiser(EventOrganiser.Self);
+
+        if (model.IsOnline || slot.RentedStudioId is not { } rentedStudio || slot.RentedHallId is not { } rentedHall)
+            return model;
+
+        var startUtc = studio.FromWallClock(model.StartLocal);
+        var endUtc = studio.FromWallClock(model.EndLocal);
+        if (rentals.Any(r => r.StudioTenantId == rentedStudio && r.HallId == rentedHall && r.Covers(startUtc, endUtc)))
+            model.SetRental(rentedStudio, rentedHall);
+
+        return model;
+    }
+
     // #8266 c — the teacher's draft of a request, reopened from «Календар». The wizard's state for it, and the step it opens on: «Перевірка» when the draft is complete, otherwise the first step
     // that lacks something a request cannot be sent without (the discipline, the time, the seats), so a default the person never chose is not sent as if she had. `startLocal`/`endLocal` are the
     // draft's times in the STUDIO's wall clock (the caller converts, as for FromSlot); null for a draft saved before it was given a time. Hybrid was saved as Online (the draft door has no Hybrid).
