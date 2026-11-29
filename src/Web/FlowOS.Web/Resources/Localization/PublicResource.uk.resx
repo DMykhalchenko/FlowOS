@@ -3635,8 +3635,11 @@
   <data name="Invite.Gone.SignIn" xml:space="preserve">
     <value>Увійти телефоном</value>
   </data>
+  <data name="Invite.RateLimited.Title" xml:space="preserve">
+    <value>Забагато запрошень</value>
+  </data>
   <data name="Invite.Gone.RateLimited" xml:space="preserve">
-    <value>З цього підключення відкрито забагато запрошень. Спробуйте за кілька хвилин.</value>
+    <value>З цього підключення відкрито забагато запрошень. Саме посилання ми не перевіряли: спробуйте ще раз за кілька хвилин.</value>
   </data>
   <data name="SecuritySettings.DisplayName" xml:space="preserve">
     <value>Ім’я</value>

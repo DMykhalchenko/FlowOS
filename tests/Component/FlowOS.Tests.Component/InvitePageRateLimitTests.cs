@@ -8,6 +8,7 @@ using FlowOS.Web.Components.Pages.Account;
 using FlowOS.Web.Relationships;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,8 +63,32 @@ public sealed class InvitePageRateLimitTests : FlowOSTestContext
     {
         var cut = RenderInvite(RequestFromAddress(), spent: true);
 
-        Assert.NotEmpty(cut.FindAll(".invite-error"));
+        Assert.NotEmpty(cut.FindAll(".invite-lead"));
         _invitations.DidNotReceiveWithAnyArgs().PreviewAsync(default!, default);
+    }
+
+    // #11668 (board InviteTooMany): a refused address is told it opened too many invitations, not that the link is out of date — the link was never looked up and may work.
+    [Fact]
+    public void ARefusedRequest_IsNotToldTheLinkIsOutOfDate()
+    {
+        var cut = RenderInvite(RequestFromAddress(), spent: true);
+
+        Assert.Equal("Too many invitations", cut.Find(".invite-title").TextContent.Trim());
+        Assert.Contains("Too many invitations were opened from this connection", cut.Find(".invite-lead").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("expired", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(cut.FindAll(".invite-why"));
+    }
+
+    // The browser tab is part of the answer: it must not say «the link has expired» either.
+    [Fact]
+    public void ARefusedRequest_HasATabTitleThatDoesNotSayTheLinkIsOutOfDate()
+    {
+        var cut = RenderInvite(RequestFromAddress(), spent: true);
+
+        var title = Render(cut.FindComponent<PageTitle>().Instance.ChildContent!);
+
+        Assert.Contains("Too many invitations", title.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("expired", title.Markup, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -71,7 +96,7 @@ public sealed class InvitePageRateLimitTests : FlowOSTestContext
     {
         var cut = RenderInvite(http: null, spent: true);
 
-        Assert.NotEmpty(cut.FindAll(".invite-error"));
+        Assert.NotEmpty(cut.FindAll(".invite-lead"));
         Assert.Empty(cut.FindAll("#invite-accept"));
         _invitations.DidNotReceiveWithAnyArgs().PreviewAsync(default!, default);
     }
@@ -81,7 +106,7 @@ public sealed class InvitePageRateLimitTests : FlowOSTestContext
     {
         var cut = RenderInvite(http: null, spent: false);
 
-        Assert.Empty(cut.FindAll(".invite-error"));
+        Assert.Empty(cut.FindAll(".invite-lead"));
         Assert.NotEmpty(cut.FindAll("#invite-accept"));
     }
 }

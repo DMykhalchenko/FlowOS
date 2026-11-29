@@ -3632,8 +3632,11 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Invite.Gone.SignIn" xml:space="preserve">
     <value>Sign in with your phone</value>
   </data>
+  <data name="Invite.RateLimited.Title" xml:space="preserve">
+    <value>Too many invitations</value>
+  </data>
   <data name="Invite.Gone.RateLimited" xml:space="preserve">
-    <value>Too many invitations were opened from this connection. Try again in a few minutes.</value>
+    <value>Too many invitations were opened from this connection. We did not check the link itself: try again in a few minutes.</value>
   </data>
   <data name="SecuritySettings.DisplayName" xml:space="preserve">
     <value>Display name</value>
