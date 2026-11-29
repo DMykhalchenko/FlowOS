@@ -249,7 +249,8 @@
     /// The row was pressed. The page decides where the action opens: a sheet on a phone, the panel on the right from 768 (D14-H6).
     [Parameter] public EventCallback<ActionItemRow> OnOpen { get; set; }
 
-    private string Tone(ActionItemDto item) => ActionItemPresentation.Tone(item, Time.GetUtcNow());
+    // #11760 (board ActualTeacherMoney): a refund owed is a terracotta ring on «Актуальне» only; the shared tone is what «Сповіщення» reads too, and no board asks that page for a terracotta refund.
+    private string Tone(ActionItemDto item) => item.Type == ActionItemType.RefundOwed ? ActionItemPresentation.ToneUrgent : ActionItemPresentation.Tone(item, Time.GetUtcNow());
 
     // The time of the class when the item has one, otherwise the deadline; today is the bare time, another day carries its weekday.
     private string When(ActionItemDto item)
