@@ -722,6 +722,9 @@ public sealed class EventDetailClient : IEventDetailClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
+        if (await IsActorClassInHallAsync(sp, slotId, cancellationToken).ConfigureAwait(false))
+            return false;
+
         var tenant = new TenantId(tenantId);
         // Read-only: resolve the client by linked actor and NEVER create one (a mere viewer of the booking
         // step must not mint a CRM record). No linked client → no membership.
@@ -740,6 +743,9 @@ public sealed class EventDetailClient : IEventDetailClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
+        if (await IsActorClassInHallAsync(sp, slotId, cancellationToken).ConfigureAwait(false))
+            return null;
+
         var tenant = new TenantId(tenantId);
         var client = await sp.GetRequiredService<IClientRepository>()
             .FindByLinkedActorAsync(tenant, actor, cancellationToken).ConfigureAwait(false);
@@ -754,6 +760,9 @@ public sealed class EventDetailClient : IEventDetailClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
+
+        if (await IsActorClassInHallAsync(sp, slotId, cancellationToken).ConfigureAwait(false))
+            return false;
 
         var tenant = new TenantId(tenantId);
         var client = await sp.GetRequiredService<IClientRepository>()
@@ -772,7 +781,8 @@ public sealed class EventDetailClient : IEventDetailClient
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
         // A trial only means anything on a priced class in a known discipline (TrialEligibilityLookup re-checks
         // this too — the guard here just avoids the client lookup when it cannot possibly apply).
-        if (detail is null || detail.PriceKopecks is not > 0 || string.IsNullOrEmpty(detail.Discipline))
+        if (detail is null || detail.PriceKopecks is not > 0 || string.IsNullOrEmpty(detail.Discipline)
+            || sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential))
             return FlowOS.Web.Booking.TrialEligibility.None;
 
         var tenantId = RequireTenantId(detail);
@@ -808,7 +818,7 @@ public sealed class EventDetailClient : IEventDetailClient
         // #7480 — a practitioner's class in this studio's hall is booked by the practitioner's route: no CRM client in this studio and none of
         // its gates (launch, email/phone confirmation, membership, trial, checkout), because the studio does not own the class (§9 Q3).
         if (sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential))
-            return await RegisterOnActorRouteAsync(sp, slotId, tenantId, actor, detail, attendanceMode, cancellationToken).ConfigureAwait(false);
+            return await RegisterOnActorRouteAsync(sp, slotId, tenantId, actor, detail, timing, attendanceMode, cancellationToken).ConfigureAwait(false);
 
         // #3745 — the launch gate. This path is reachable from /calendar, /me/event/{id}, /me/feed —
         // every one of them [Authorize] only, none scoped to the public storefront — so a signed-in
@@ -954,33 +964,8 @@ public sealed class EventDetailClient : IEventDetailClient
             // Deliberately NOT here: releasing a seat whose checkout is never completed. The public door
             // holds the seat exactly the same way (book-then-pay), and that gap is #2951 / #5566 — this
             // change must not quietly grow a second answer to it on one door only.
-            // Everything from here on runs AFTER the booking has committed, so it is wrapped for the same
-            // reason the inline drain above is: a failure here must not turn a successful booking into a
-            // reported failure. Without the catch, `SlotOwner.ToSubject()`'s own
-            // `scheduling.slot_owner_kind_unmapped` throw — or any InvalidOperationException out of the two
-            // payments reads — would be caught by this method's outer handler and answered `Failed` on a
-            // seat the student now holds. They would re-tap, `Booking.Confirm` would refuse with
-            // `booking.duplicate_active_booking`, and the same `Failed` would come back for good.
-            // Degrading to `Booked` loses the checkout, which the «Оплатити» dock key still offers; the
-            // alternative loses the truth about the booking, which nothing on the page can recover.
-            try
-            {
-                var owesNothing = membershipId is not null || (trial.TrialApplies && !trial.IsDiscounted);
-                var payFlow = owesNothing
-                    ? BookingPayFlow.StudioOnly
-                    : await ResolvePayFlowAsync(sp, detail, tenantId, cancellationToken).ConfigureAwait(false);
-
-                var paymentDue = payFlow == BookingPayFlow.OnlineRequired
-                    || (payFlow == BookingPayFlow.Choice && timing == BookingPayTiming.PayNow);
-
-                return paymentDue ? RegisterOutcome.BookedPaymentDue : RegisterOutcome.Booked;
-            }
-            catch (Exception ex)
-            {
-                sp.GetRequiredService<ILogger<EventDetailClient>>().LogWarning(
-                    ex, "Resolving the pay flow after booking slot {SlotId} failed; reported as booked with no checkout.", slotId);
-                return RegisterOutcome.Booked;
-            }
+            var owesNothing = membershipId is not null || (trial.TrialApplies && !trial.IsDiscounted);
+            return await OutcomeAfterBookingAsync(sp, detail, tenantId, slotId, timing, owesNothing, cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException)
         {
@@ -1000,7 +985,8 @@ public sealed class EventDetailClient : IEventDetailClient
     }
 
     private static async Task<RegisterOutcome> RegisterOnActorRouteAsync(
-        IServiceProvider sp, Guid slotId, TenantId tenantId, PlatformActorId actor, EventDetailDto detail, AttendanceMode? attendanceMode, CancellationToken cancellationToken)
+        IServiceProvider sp, Guid slotId, TenantId tenantId, PlatformActorId actor, EventDetailDto detail, BookingPayTiming timing, AttendanceMode? attendanceMode,
+        CancellationToken cancellationToken)
     {
         var slot = await sp.GetRequiredService<IScheduleSlotRepository>()
             .FindAsync(new ScheduleSlotId(slotId), tenantId, cancellationToken).ConfigureAwait(false);
@@ -1020,7 +1006,47 @@ public sealed class EventDetailClient : IEventDetailClient
 
         // #11737 — a class in a hall owes its price too: without the drain the sheet reloads before the order exists and shows no «Оплатити» (#3675).
         await DrainOutboxNowAsync(sp, slotId, cancellationToken).ConfigureAwait(false);
-        return RegisterOutcome.Booked;
+        // #11744 — «зараз» is owed its checkout here too. No membership and no trial on this route, so the class's price is what is owed.
+        return await OutcomeAfterBookingAsync(sp, detail, tenantId, slotId, timing, owesNothing: false, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The one decision of both booking routes. It runs AFTER the booking has committed, so it is wrapped for the same
+    // reason the inline drain is: a failure here must not turn a successful booking into a
+    // reported failure. Without the catch, `SlotOwner.ToSubject()`'s own
+    // `scheduling.slot_owner_kind_unmapped` throw — or any InvalidOperationException out of the two
+    // payments reads — would be caught by this method's outer handler and answered `Failed` on a
+    // seat the student now holds. They would re-tap, `Booking.Confirm` would refuse with
+    // `booking.duplicate_active_booking`, and the same `Failed` would come back for good.
+    // Degrading to `Booked` loses the checkout, which the «Оплатити» dock key still offers; the
+    // alternative loses the truth about the booking, which nothing on the page can recover.
+    private static async Task<RegisterOutcome> OutcomeAfterBookingAsync(
+        IServiceProvider sp, EventDetailDto detail, TenantId tenantId, Guid slotId, BookingPayTiming timing, bool owesNothing, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var payFlow = owesNothing
+                ? BookingPayFlow.StudioOnly
+                : await ResolvePayFlowAsync(sp, detail, tenantId, cancellationToken).ConfigureAwait(false);
+
+            var paymentDue = payFlow == BookingPayFlow.OnlineRequired
+                || (payFlow == BookingPayFlow.Choice && timing == BookingPayTiming.PayNow);
+
+            return paymentDue ? RegisterOutcome.BookedPaymentDue : RegisterOutcome.Booked;
+        }
+        catch (Exception ex)
+        {
+            sp.GetRequiredService<ILogger<EventDetailClient>>().LogWarning(
+                ex, "Resolving the pay flow after booking slot {SlotId} failed; reported as booked with no checkout.", slotId);
+            return RegisterOutcome.Booked;
+        }
+    }
+
+    // #11744 — a practitioner's class in this hall takes no studio membership (design note §9 Q3) and no studio trial: the actor route would book without them, so none is offered.
+    private static async Task<bool> IsActorClassInHallAsync(IServiceProvider sp, Guid slotId, CancellationToken cancellationToken)
+    {
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        return detail is not null && sp.GetRequiredService<ActorSlotBooker>().IsActorRouteInHall(detail.Owner, detail.TenantId, detail.Confidential);
     }
 
     // The inline half of #3675, shared by both booking routes. Best-effort: a drain failure never turns a committed booking into a reported failure.

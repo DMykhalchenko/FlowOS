@@ -232,6 +232,79 @@ public sealed class EventDetailClientTests
         Assert.False(await client.IsMyBookingActorKeyedAsync(Guid.NewGuid(), student, CancellationToken.None));
     }
 
+    // #11744 — «зараз» on a practitioner's class in a hall is owed its checkout, as on a studio's class (#5569); «пізніше», no provider and a free class owe none.
+    [Theory]
+    [InlineData(BookingPayTiming.PayNow, true, 35_000L, RegisterOutcome.BookedPaymentDue)]
+    [InlineData(BookingPayTiming.PayAfter, true, 35_000L, RegisterOutcome.Booked)]
+    [InlineData(BookingPayTiming.PayNow, false, 35_000L, RegisterOutcome.Booked)]
+    [InlineData(BookingPayTiming.PayNow, true, null, RegisterOutcome.Booked)]
+    public async Task RegisterAsync_APractitionersClassInTheHall_HonoursPayNow(BookingPayTiming timing, bool providerConnected, long? price, RegisterOutcome expected)
+    {
+        var (client, slotId, _) = RentedHallBookingFixture(price, providerConnected);
+
+        var outcome = await client.RegisterAsync(slotId.Value, new PlatformActorId(Guid.NewGuid()), "student@example.com", timing, CancellationToken.None);
+
+        Assert.Equal(expected, outcome);
+    }
+
+    // #11744 — the actor route books without a studio membership, so the sheet of such a class offers none and asks the studio nothing about the viewer; a studio's own
+    // class (the route flag off) is asked as before.
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 3)]
+    public async Task TheStudiosMembership_IsNotAskedAboutOnAPractitionersClassInTheHall(bool routeByOwner, int studioReads)
+    {
+        var clients = Substitute.For<IClientRepository>();
+        var (client, slotId, tenantId) = RentedHallBookingFixture(35_000L, providerConnected: true, routeByOwner, clients);
+        var viewer = new PlatformActorId(Guid.NewGuid());
+
+        Assert.False(await client.HasUsableMembershipAsync(tenantId.Value, slotId.Value, viewer, CancellationToken.None));
+        Assert.False(await client.HoldsNonCoveringMembershipAsync(tenantId.Value, slotId.Value, viewer, CancellationToken.None));
+        Assert.Null(await client.GetMembershipVisitsLeftAfterAsync(tenantId.Value, slotId.Value, viewer, CancellationToken.None));
+        Assert.Equal(FlowOS.Web.Booking.TrialEligibility.None, await client.GetTrialEligibilityAsync(slotId.Value, viewer, CancellationToken.None));
+
+        // Three membership reads, and the trial's own read of the client where the class has a discipline.
+        Assert.Equal(routeByOwner ? studioReads : studioReads + 1,
+            clients.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IClientRepository.FindByLinkedActorAsync)));
+    }
+
+    private static (EventDetailClient Client, ScheduleSlotId SlotId, TenantId Tenant) RentedHallBookingFixture(
+        long? priceKopecks, bool providerConnected, bool routeByOwner = true, IClientRepository? clients = null)
+    {
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var start = new DateTimeOffset(2030, 1, 7, 10, 0, 0, TimeSpan.Zero);
+        var slot = ScheduleSlot.CreateHistoricalFixture(
+            tenantId, "Hatha", new TimeRange(start, start.AddHours(1)), 10, "Hatha", HallId.New(),
+            ownedBy: SlotOwner.Practitioner(PlatformActorId.New()), priceKopecks: priceKopecks);
+        slot.OpenBooking(nowUtc: new DateTimeOffset(2030, 1, 5, 9, 0, 0, TimeSpan.Zero));
+        SetId(slot, slotId);
+        var slots = new FakeScheduleSlotRepository(slot);
+        var actorBookings = Substitute.For<IBookingRepository>();
+        actorBookings.ExecuteUnderSlotCapacityLockAsync(
+                Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>(),
+                Arg.Any<Func<CancellationToken, Task<VenuelessBookingDto>>>(), Arg.Any<CancellationToken>())
+            .Returns(ci => ci.Arg<Func<CancellationToken, Task<VenuelessBookingDto>>>()(ci.Arg<CancellationToken>()));
+        actorBookings.CountConfirmedForSlotsAsync(
+                Arg.Any<IReadOnlyCollection<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyDictionary<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId, int>>(
+                new Dictionary<FlowOS.Modules.Booking.Domain.ValueObjects.SlotId, int>()));
+        var flags = Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
+        flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner).Returns(routeByOwner);
+
+        var client = BuildClient(slots, clients ?? new FakeClientRepository(), new FakeBookingRepository(), new FakeNotificationRepository(),
+            payTimingPolicy: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy.Optional, onlineProviderConnected: providerConnected,
+            extraServices: services =>
+            {
+                services.AddScoped<IScheduleSlotRepository>(_ => slots);
+                services.AddScoped(_ => new FlowOS.Web.Booking.ActorSlotBooker(
+                    new CreateVenuelessBookingHandler(actorBookings, new FixedClock()),
+                    new CreateBookingForActorOnTenantSlotHandler(actorBookings, new FixedClock()),
+                    flags));
+            });
+        return (client, slotId, tenantId);
+    }
+
     // #11698 — the sheet of a class held in a rented hall names its owner (apart from the owner of a class with no studio) and «hall · space»; a draft that only plans the hall names the same place.
     [Theory]
     [InlineData(false)]
