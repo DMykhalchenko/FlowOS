@@ -149,6 +149,17 @@
     line-height: 1.2;
 }
 
+/* Board ActualTeacherMoney: «Леся К.  350 ₴» — who is owed, then the figure. A long name or description is cut; the figure never is. */
+.na-name--payer {
+    font-weight: 600;
+}
+
+.na-figure {
+    flex-shrink: 0;
+    white-space: nowrap;
+    color: var(--sumi);
+}
+
 /* DeskActualAlarmUnended: the title bold and a quiet second text after it. Phone (ActualAlarmUnended) draws the title alone. */
 .na-note {
     display: none;

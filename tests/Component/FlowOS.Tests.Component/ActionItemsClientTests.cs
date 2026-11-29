@@ -463,6 +463,72 @@ public sealed class ActionItemsClientTests
         Assert.Null(row.SlotId);
     }
 
+    // #11758 (boards ActualTeacherMoney, Payments) — a refund of money that is not a class has no class to name it: the row says who is owed and how much, and where the studio knows no payer, what the money was for.
+    [Theory]
+    [InlineData("Софія Бондар", "Софія Бондар")]
+    [InlineData(null, "Абонемент 8 занять")]
+    public async Task ARefundThatIsNotAClasses_NamesWhoIsOwedAndHowMuch(string? payer, string expectedTitle)
+    {
+        var tenant = TenantId.New();
+        var payment = CompletedOwed(FlowOS.Modules.Payments.Domain.Aggregates.Payment.Create(
+            tenant, FlowOS.Modules.Payments.Domain.ValueObjects.OrderId.New(), FlowOS.Modules.Payments.Domain.ValueObjects.PaymentClientId.ForCrmClient(Guid.NewGuid()),
+            "membership-purchase-gift", 240000, "Абонемент 8 занять", clientDisplayName: payer, provider: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay));
+        var (client, _, _) = Arrange(
+            [ForActor(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, payment.Id.Value, tenant)], [tenant],
+            paymentSubjects: new Dictionary<PaymentId, string> { [payment.Id] = $"membership-purchase-{Guid.NewGuid()}" },
+            configurePayments: payments => payments.FindAsync(payment.Id, tenant, Arg.Any<CancellationToken>()).Returns(payment));
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, default));
+
+        Assert.Equal(expectedTitle, row.Title);
+        Assert.Equal(240000, row.RefundKopecks);
+        Assert.Null(row.SlotId);
+    }
+
+    // The row of a class keeps its class name and carries no figure.
+    [Fact]
+    public async Task ARefundOfAClass_KeepsTheClassName_AndCarriesNoFigure()
+    {
+        var tenant = TenantId.New();
+        var slot = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        var payment = CompletedOwed(FlowOS.Modules.Payments.Domain.Aggregates.Payment.Create(
+            tenant, FlowOS.Modules.Payments.Domain.ValueObjects.OrderId.New(), FlowOS.Modules.Payments.Domain.ValueObjects.PaymentClientId.ForCrmClient(Guid.NewGuid()),
+            $"booking-{booking}", 25000, "Вечірня віньяса", clientDisplayName: "Ірина Мороз", provider: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay));
+        var (client, _, _) = Arrange(
+            [ForActor(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, payment.Id.Value, tenant)], [tenant],
+            titles: new Dictionary<ScheduleSlotId, string> { [new ScheduleSlotId(slot)] = "Вечірня віньяса" },
+            bookings: new Bookings(new Dictionary<BookingId, Guid> { [new BookingId(booking)] = slot }),
+            paymentSubjects: new Dictionary<PaymentId, string> { [payment.Id] = $"booking-{booking}" },
+            configurePayments: payments => payments.FindAsync(payment.Id, tenant, Arg.Any<CancellationToken>()).Returns(payment));
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, default));
+
+        Assert.Equal("Вечірня віньяса", row.Title);
+        Assert.Null(row.RefundKopecks);
+    }
+
+    // A booking whose slot can no longer be titled is not a class the row can name either: it says who is owed (#11758).
+    [Fact]
+    public async Task ARefundOfAClassThatCannotBeTitled_NamesWhoIsOwed()
+    {
+        var tenant = TenantId.New();
+        var booking = Guid.NewGuid();
+        var payment = CompletedOwed(FlowOS.Modules.Payments.Domain.Aggregates.Payment.Create(
+            tenant, FlowOS.Modules.Payments.Domain.ValueObjects.OrderId.New(), FlowOS.Modules.Payments.Domain.ValueObjects.PaymentClientId.ForCrmClient(Guid.NewGuid()),
+            $"booking-{booking}", 25000, "Вечірня віньяса", clientDisplayName: "Ірина Мороз", provider: FlowOS.Modules.Payments.Domain.ValueObjects.PaymentProvider.LiqPay));
+        var (client, _, _) = Arrange(
+            [ForActor(ActionItemType.RefundOwed, ActionItemSubjectKind.Payment, payment.Id.Value, tenant)], [tenant],
+            bookings: new Bookings(new Dictionary<BookingId, Guid> { [new BookingId(booking)] = Guid.NewGuid() }),
+            paymentSubjects: new Dictionary<PaymentId, string> { [payment.Id] = $"booking-{booking}" },
+            configurePayments: payments => payments.FindAsync(payment.Id, tenant, Arg.Any<CancellationToken>()).Returns(payment));
+
+        var row = Assert.Single(await client.GetOpenAsync(Actor, default));
+
+        Assert.Equal("Ірина Мороз", row.Title);
+        Assert.Equal(25000, row.RefundKopecks);
+    }
+
     // The booking batch is shared: an item about a booking and a refund of the same booking ask Booking once, for that booking once.
     [Fact]
     public async Task ABookingAndAPaymentOfTheSameBooking_AreOneBatch_ForOneBooking()

@@ -122,13 +122,22 @@
                 {
                     <span class="na-when">@when</span>
                 }
-                @if (!string.IsNullOrEmpty(row.Title))
+                @if (row.RefundKopecks is { } refund)
                 {
-                    <span class="@(string.IsNullOrEmpty(When(row.Item)) ? "na-name na-name--whole" : "na-name") @(Note(row) is null ? null : "na-name--lead")">@row.Title</span>
+                    @* #11758 (board ActualTeacherMoney): a refund with no class to name it says who is owed and how much, on one line. *@
+                    <span class="na-name na-name--payer">@row.Title</span>
+                    <span class="na-figure">@AdminMoneyDisplay.FormatCompact(refund)</span>
                 }
-                @if (Note(row) is { } note)
+                else
                 {
-                    <span class="na-note">@note</span>
+                    @if (!string.IsNullOrEmpty(row.Title))
+                    {
+                        <span class="@(string.IsNullOrEmpty(When(row.Item)) ? "na-name na-name--whole" : "na-name") @(Note(row) is null ? null : "na-name--lead")">@row.Title</span>
+                    }
+                    @if (Note(row) is { } note)
+                    {
+                        <span class="na-note">@note</span>
+                    }
                 }
             </span>
         }

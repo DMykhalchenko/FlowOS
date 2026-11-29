@@ -94,6 +94,19 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Single(row.QuerySelectorAll(".na-what"));
     }
 
+    // #11758 (board ActualTeacherMoney) — a refund of money that is not a class: «Леся К.  350 ₴» on one line and the key, with no time and no second line.
+    [Fact]
+    public void ARefundThatIsNotAClasses_ShowsWhoAndHowMuchOnOneLine()
+    {
+        var cut = RenderBlock([Row(ActionItemType.RefundOwed, "Леся К.") with { RefundKopecks = 35000 }]);
+
+        var row = cut.Find(".na-row");
+        Assert.Equal("Леся К.", row.QuerySelector(".na-name--payer")!.TextContent);
+        Assert.Equal("350 ₴", row.QuerySelector(".na-figure")!.TextContent.Replace('\u00A0', ' ').Replace('\u202F', ' '));
+        Assert.Null(row.QuerySelector(".na-when"));
+        Assert.Null(row.QuerySelector(".na-caption"));
+    }
+
     // #10937 H6 (board ActualHostOverpaid) — «Вечірня віньяса» with the time of the class, «Оксана Т. · переплата 300 ₴» as the caption, the pill «Record» — and no deadline anywhere.
     [Fact]
     public void AnOverSettledOrder_ShowsTheClassTime_WhoOverpaidAndBy_AndRecord()
