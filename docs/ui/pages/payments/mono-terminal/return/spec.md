@@ -7,7 +7,7 @@
 | **Layout** | the ordinary authenticated shell (top-bar + 3-key nav-dock, page-canon §1) — this is a normal in-app page, not a standalone/public one |
 | **Auth** | auth (gate) — the operator's own session, the one that started the charge |
 | **Archetype** | none of the three (feed/form/settings) — a narrow, single-purpose status page, closest in spirit to a settled `PaymentDetail` read |
-| **Mockup** | [`mockup.html`](mockup.html) |
+| **Boards** | `docs/ui/redesign/canvas/TerminalReturn*.html` and `DeskTerminalReturnDone.html` (#11731); the board is the visual and copy source, [`mockup.html`](mockup.html) is not |
 | **Related** | [`TerminalChargeSheet`](../../../../components/TerminalChargeSheet/spec.md) — the in-flight behavior this page is the fallback landing for |
 | **Status** | canon for #6424 — no code shipped when this was written |
 
@@ -33,6 +33,8 @@ this page does not invent a second polling shape, it is the same behavior with n
 | **Cap reached, still `Pending`** | the same "still checking" line, plus a note that it can take a moment and the record is safe to check later | «До стрічки» → same deep link |
 | **Payment not found / not this tenant's / not this person's money** (#11731: a practitioner's charge is read by that practitioner, a studio's by its host) | a plain not-found line — never a raw id, never a stack trace | «До стрічки» → `/me/feed?group=payments` (no specific item to deep-link to) |
 
+**Boards (#11731).** The texts and the key labels are the boards', not the table's above: one title, one line, at most one key («Відкрити оплату», «До оплат» when there is no payment to open). A terminal **refund** returns to this page too (the address carries the refund attempt's id), so it has its own four states: checking, returned, not confirmed, still checking. One page serves a studio and a practitioner payee.
+
 ## Behaviour notes
 
 - **No "back to the class/booking" link.** This page opens from a bare `{paymentId}` in the URL — it does
@@ -53,8 +55,9 @@ this page does not invent a second polling shape, it is the same behavior with n
 ## Discrepancies / backlog
 
 - A practitioner payee's handoff names no return address (D52-X49, #11727), so this page is not reached for
-  their money: it resolves the payment by the signed-in studio, and the page is frozen until it has a board
-  (D52-R2). The status read itself already tells a practitioner's charge to that practitioner alone (#11731).
+  their money: it resolves the payment by the signed-in studio. The status read itself already tells a
+  practitioner's charge to that practitioner alone (#11731); the page follows the boards in layer 3 of #11731.
+- Today the page says «Оплату підтверджено» after a refund too: it does not read the payment's kind (layer 3).
 
 - No code shipped yet — this spec is the design source `flowos issue get 6424`'s `Design sources reviewed:`
   field names.
