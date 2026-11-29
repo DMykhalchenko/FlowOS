@@ -39,6 +39,9 @@ public sealed class PaymentRepository : IPaymentRepository
     // own outcome time (AcceptedAt/FailedAt/RefundedAt) can fall outside the window its creation sits in,
     // and the feed's axis is «when did this reach me», not «when did it finish».
     //
+    // #11757 — money still owed back (RefundOwed) is listed whatever its age: it is a thing to do, not history, and
+    // an expired gift's charge is half a year old by the time it is owed.
+    //
     // INV-PAY-040 (#9066) — only the payments of orders THIS studio is the payee of. A hoteling practitioner's
     // order carries the venue's TenantId but is the practitioner's money, which the venue cannot act on, so
     // listing it would offer keys the handlers refuse; the practitioner reads it through the payee-keyed
@@ -47,7 +50,8 @@ public sealed class PaymentRepository : IPaymentRepository
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => await (from payment in _db.Payments
                   join order in _db.Orders on payment.OrderId equals order.Id
-                  where payment.TenantId == tenantId && payment.CreatedAt >= @from && payment.CreatedAt <= to
+                  where payment.TenantId == tenantId
+                     && ((payment.CreatedAt >= @from && payment.CreatedAt <= to) || payment.Status == PaymentStatus.RefundOwed)
                      && order.Payee.Kind == ConnectionOwnerKind.Studio
                      && order.Payee.Id == tenantId.Value
                   orderby payment.CreatedAt descending, payment.Id // #11449 — the id keeps two payments of one instant in one order
@@ -258,7 +262,7 @@ public sealed class PaymentRepository : IPaymentRepository
         ConnectionOwner payee, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => await _db.Payments
             .Join(_db.Orders, payment => payment.OrderId, order => order.Id, (payment, order) => new { payment, order })
-            .Where(x => x.payment.CreatedAt >= from && x.payment.CreatedAt <= to
+            .Where(x => ((x.payment.CreatedAt >= from && x.payment.CreatedAt <= to) || x.payment.Status == PaymentStatus.RefundOwed)
                      && x.order.Payee.Kind == payee.Kind && x.order.Payee.Id == payee.Id)
             .OrderByDescending(x => x.payment.CreatedAt)
             .Select(x => x.payment)
