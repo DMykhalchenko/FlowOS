@@ -369,7 +369,7 @@
     private string _query = string.Empty;
     private ElementReference _inlineRef;
     private IJSObjectReference? _module;
-    private bool _moduleTried;
+    private Task<IJSObjectReference?>? _moduleImport;
     private bool ClearableEffective => Clearable ?? !Required;
 
     // #6727 — what the reader counts is radios on screen, so the Clearable "no selection" radio is one
@@ -685,15 +685,18 @@
 
         if (EffectiveMode != PickerMode.Inline) return;
 
-        // #9173 — the overflow fade is decoration: a failed import (a stale asset after a deploy, Safari's «Importing a module
-        // script failed») leaves a working picker, not a dead circuit. Tried once, so a missing module is not re-fetched every render.
-        if (!_moduleTried)
-        {
-            _moduleTried = true;
-            _module = await OptionalJsModule.ImportAsync(JS, "opt-overflow", Logger);
-        }
+        // #9173 — a failed import (a stale asset after a deploy, Safari's «Importing a module script failed») leaves a working
+        // picker, not a dead circuit. Tried once; a render that arrives while the import is in flight awaits the same one.
+        _moduleImport ??= OptionalJsModule.ImportAsync(JS, "opt-overflow", Logger).AsTask();
+        _module = await _moduleImport;
 
-        await OptionalJsModule.InvokeVoidAsync(_module, Logger, "observe", _inlineRef);
+        // #11756 — only this module can reveal «Показати всі»: without its measurement the two-row clamp would hide options
+        // for good, so the clamp comes off and every option shows.
+        if (!await OptionalJsModule.InvokeVoidAsync(_module, Logger, "observe", _inlineRef) && !_expanded)
+        {
+            _expanded = true;
+            StateHasChanged();
+        }
     }
 
     // The trigger's own ArrowDown must not scroll the page (the browser decides before .NET hears the key); the search
