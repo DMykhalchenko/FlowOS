@@ -269,6 +269,23 @@ public sealed class OptionPickerTests : FlowOSTestContext
         await NSubstitute.SubstituteExtensions.Received(module, 1).DisposeAsync();
     }
 
+    // #11774 (QA, review of the PR) — the popover's module leaked the same way: a Sheet-mode picker disposed while option-popover.js is still loading releases the module that arrives.
+    [Fact]
+    public async Task OptionPicker_Sheet_ReleasesThePopoverModule_WhenItIsDisposedWhileTheScriptIsStillLoading()
+    {
+        var browser = new BrowserWhoseScriptArrivesLater();
+        Services.AddSingleton<Microsoft.JSInterop.IJSRuntime>(browser);
+        var cut = Render<OptionPicker<Guid?>>(p => p.Add(x => x.Options, ThreeOptions).Add(x => x.Mode, PickerMode.Sheet));
+        Assert.True(browser.Imports >= 1);
+        var module = NSubstitute.Substitute.For<Microsoft.JSInterop.IJSObjectReference>();
+
+        var disposing = cut.Instance.DisposeAsync().AsTask();
+        browser.Import.SetResult(module);
+        await disposing;
+
+        await NSubstitute.SubstituteExtensions.Received(module, 1).DisposeAsync();
+    }
+
     private sealed class BrowserWhoseScriptArrivesLater : Microsoft.JSInterop.IJSRuntime
     {
         public TaskCompletionSource<Microsoft.JSInterop.IJSObjectReference> Import { get; } = new();
