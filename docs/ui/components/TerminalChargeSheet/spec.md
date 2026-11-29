@@ -47,8 +47,8 @@ governing the QR key's own absence with no online rail).
 **Whose terminal (D52-X49, #11727).** It is the payee's: a studio's for studio money, the renting
 practitioner's own for the money of their class in a rented hall — never the studio's for that. On
 `EventDetail` a practitioner payee without a connected rail has **no** terminal row (board
-`PayOnSiteRented`); a studio keeps its inactive «скоро» row (`PayOnSite`). Their handoff names no return
-address: the return page reads only the studio's payments, so the open step's own poll answers.
+`PayOnSiteRented`); a studio keeps its inactive «скоро» row (`PayOnSite`). Their handoff names the
+return page too, which reads their money by payee (#11731); the open step's own poll usually answers first.
 
 ## Entry, in-flight, settlement — one shape, both hosts
 

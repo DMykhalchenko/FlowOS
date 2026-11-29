@@ -3224,7 +3224,7 @@
     <value>Статус оплати</value>
   </data>
   <data name="TerminalReturn.Checking" xml:space="preserve">
-    <value>Перевіряємо статус оплати…</value>
+    <value>Перевіряємо оплату</value>
   </data>
   <data name="TerminalReturn.Settled" xml:space="preserve">
     <value>Оплату підтверджено</value>
@@ -3233,10 +3233,43 @@
     <value>Оплату не підтверджено</value>
   </data>
   <data name="TerminalReturn.StillPendingNote" xml:space="preserve">
-    <value>Це може зайняти хвилину. Запис можна перевірити пізніше.</value>
+    <value>Це може зайняти хвилину. Оплату можна перевірити пізніше.</value>
   </data>
-  <data name="TerminalReturn.ToFeed" xml:space="preserve">
-    <value>До стрічки</value>
+  <data name="TerminalReturn.CheckingLine" xml:space="preserve">
+    <value>Чекаємо на відповідь банку.</value>
+  </data>
+  <data name="TerminalReturn.SettledLine" xml:space="preserve">
+    <value>Банк підтвердив оплату.</value>
+  </data>
+  <data name="TerminalReturn.DeclinedLine" xml:space="preserve">
+    <value>Банк не підтвердив оплату. Спробуйте ще раз там, де починали.</value>
+  </data>
+  <data name="TerminalReturn.StillPending" xml:space="preserve">
+    <value>Ще перевіряємо</value>
+  </data>
+  <data name="TerminalReturn.RefundChecking" xml:space="preserve">
+    <value>Перевіряємо повернення</value>
+  </data>
+  <data name="TerminalReturn.RefundSettled" xml:space="preserve">
+    <value>Гроші повернено</value>
+  </data>
+  <data name="TerminalReturn.RefundSettledLine" xml:space="preserve">
+    <value>Банк підтвердив повернення.</value>
+  </data>
+  <data name="TerminalReturn.RefundDeclined" xml:space="preserve">
+    <value>Повернення не підтверджено</value>
+  </data>
+  <data name="TerminalReturn.RefundDeclinedLine" xml:space="preserve">
+    <value>Банк не підтвердив повернення. Спробуйте ще раз там, де починали.</value>
+  </data>
+  <data name="TerminalReturn.RefundStillPendingNote" xml:space="preserve">
+    <value>Це може зайняти хвилину. Повернення можна перевірити пізніше.</value>
+  </data>
+  <data name="TerminalReturn.Open" xml:space="preserve">
+    <value>Відкрити оплату</value>
+  </data>
+  <data name="TerminalReturn.ToPayments" xml:space="preserve">
+    <value>До оплат</value>
   </data>
   <data name="TerminalReturn.NotFound" xml:space="preserve">
     <value>Платіж не знайдено</value>

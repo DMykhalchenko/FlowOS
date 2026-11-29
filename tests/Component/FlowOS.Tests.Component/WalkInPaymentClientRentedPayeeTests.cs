@@ -105,9 +105,9 @@ public sealed class WalkInPaymentClientRentedPayeeTests
         await h.Payments.DidNotReceive().AddAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
     }
 
-    // D52-X49 — their own terminal; and the handoff names no return address, since the return page reads only the studio's payments.
+    // D52-X49 — their own terminal; the handoff names the return page, which reads their money by payee (#11731).
     [Fact]
-    public async Task TheRentersOwnTerminal_TakesTheirMoney_AndNamesNoReturnPage()
+    public async Task TheRentersOwnTerminal_TakesTheirMoney_AndNamesTheReturnPage()
     {
         var h = new Harness(renterHasTerminal: true);
         Payment? written = null;
@@ -122,7 +122,7 @@ public sealed class WalkInPaymentClientRentedPayeeTests
         Assert.Equal(PaymentProvider.MonobankTerminal, written.Provider);
         var link = Assert.IsType<MonobankTerminalDeeplink>(h.Deeplinks.ReceivedCalls().Single(c => c.GetMethodInfo().Name == nameof(IMonobankTerminalDeeplinkBuilder.Build)).GetArguments()[0]);
         Assert.Equal("MT999999", link.TerminalId);
-        Assert.Null(link.ReturnUrl);
+        Assert.Equal($"https://example.test/payments/mono-terminal/return/{written.Id.Value:D}", link.ReturnUrl);
     }
 
     [Fact]

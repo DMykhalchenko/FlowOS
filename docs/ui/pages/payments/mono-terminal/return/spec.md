@@ -22,18 +22,22 @@ reached.
 
 ## Content
 
-One state machine, driven by the SAME bounded poll `TerminalChargeSheet` uses (5s interval, 10min cap) —
-this page does not invent a second polling shape, it is the same behavior with nowhere else to render:
+The texts and the key labels are the boards' (`TerminalReturn*`): one title, at most one line and one key. The page reads the attempt's
+status and kind and nothing else, so it shows no amount and no client name. It asks every 5 s for up to 10 min (the shape `TerminalChargeSheet` uses).
 
-| State | Shows | Dock |
+| State | Boards (charge · refund) | Key |
 |---|---|---|
-| **Checking** (payment still `Pending`) | a centered waiting line («Перевіряємо статус оплати…», `role="status"`) — no amount, no client name: this page does not re-fetch anything beyond the bare status, so it shows nothing it has not confirmed | none — the poll runs, nothing to act on yet |
-| **Settled** (`Completed`) | a confirmation line («Оплату підтверджено») | «До стрічки» → `/me/feed?group=payments&item={paymentId}` (the existing deep-link convention `PaymentDetail`'s own «Чек» landing already uses) |
-| **Declined / failed** (`Failed`) | a refusal line, plain — this page names no reason beyond "not settled": the reason lives on the `Payment` record itself, readable from `PaymentDetail` | «До стрічки» → same deep link, so the operator can open the record and retry from wherever T2P was started |
-| **Cap reached, still `Pending`** | the same "still checking" line, plus a note that it can take a moment and the record is safe to check later | «До стрічки» → same deep link |
-| **Payment not found / not this tenant's / not this person's money** (#11731: a practitioner's charge is read by that practitioner, a studio's by its host) | a plain not-found line — never a raw id, never a stack trace | «До стрічки» → `/me/feed?group=payments` (no specific item to deep-link to) |
+| **Checking** (`Pending`) | `TerminalReturn` · `TerminalReturnRefund` | none while the poll runs |
+| **Confirmed** (`Completed`, `Accepted`, `RefundOwed`, `Refunded`) | `TerminalReturnDone` · `TerminalReturnRefundDone` | see below |
+| **Not confirmed** (any other status) | `TerminalReturnDeclined` · `TerminalReturnRefundDeclined` | see below |
+| **Cap reached, still `Pending`** | `TerminalReturnPending` · `TerminalReturnRefundPending` | see below |
+| **No such attempt, or not this person's money** | `TerminalReturnNotFound` | «До оплат» → `/me/feed?group=payments` |
 
-**Boards (#11731).** The texts and the key labels are the boards', not the table's above: one title, one line, at most one key («Відкрити оплату», «До оплат» when there is no payment to open). A terminal **refund** returns to this page too (the address carries the refund attempt's id), so it has its own four states: checking, returned, not confirmed, still checking. One page serves a studio and a practitioner payee.
+**The key.** A host of the studio gets «Відкрити оплату» → `/me/feed?group=payments&item={paymentId}`. A **teacher payee** gets «До оплат» →
+`/me/feed?group=payments`: their «Оплати» cell is read-only and opens no payment (#8757; owner 2026-11-29).
+
+**Who may read** (INV-PAY-040, #11731). A teacher's money is found by payee, with no claim of the studio the class is in; a studio's money under the
+signed-in studio, by its host. Anyone else, and an unknown id, get the same not-found state.
 
 ## Behaviour notes
 
@@ -51,13 +55,3 @@ this page does not invent a second polling shape, it is the same behavior with n
 - **Signed-out landing.** Like the checkout page's own return flow, an operator who is not signed in hits
   the `[Authorize]` gate first (`RedirectToSignIn`, which preserves this URL as its own `returnUrl`) — this
   page never renders unauthenticated.
-
-## Discrepancies / backlog
-
-- A practitioner payee's handoff names no return address (D52-X49, #11727), so this page is not reached for
-  their money: it resolves the payment by the signed-in studio. The status read itself already tells a
-  practitioner's charge to that practitioner alone (#11731); the page follows the boards in layer 3 of #11731.
-- Today the page says «Оплату підтверджено» after a refund too: it does not read the payment's kind (layer 3).
-
-- No code shipped yet — this spec is the design source `flowos issue get 6424`'s `Design sources reviewed:`
-  field names.

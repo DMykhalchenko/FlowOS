@@ -287,16 +287,6 @@ public sealed class PractitionerMoneyActingTests
         Assert.Equal(ConnectionOwner.Studio(Studio), PractitionerMoney.ActingParty(Studio, null, m.Teacher));
     }
 
-    // #11727 — the terminal refund acts as the payee too, and hands a practitioner's phone back to no page: the return page reads only the studio's payments.
-    [Fact]
-    public void ATerminalHandoff_NamesTheReturnPage_OnlyForTheStudio()
-    {
-        var m = new Money();
-
-        Assert.Null(PractitionerMoney.TerminalReturnUrlBase(m.Order.Payee, "https://example.test/return"));
-        Assert.Equal("https://example.test/return", PractitionerMoney.TerminalReturnUrlBase(ConnectionOwner.Studio(Studio), "https://example.test/return"));
-    }
-
     // The refusal and the way past it are told apart by the next check: the payee reaches the connection, a stranger is stopped at the payee.
     [Fact]
     public async Task ATerminalRefund_IsStartedInThePayeesName_AndNobodyElses()
