@@ -997,7 +997,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         public int CreateCalls { get; private set; }
         public Exception? Failure { get; set; }
 
-        public Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, CancellationToken cancellationToken)
+        public Task<VenuelessBookingDto> BookAsync(Guid slotId, PlatformActorId actorId, FlowOS.BuildingBlocks.Domain.Attribution.AttributionInfo? attribution, CancellationToken cancellationToken)
         {
             if (Failure is not null)
                 throw Failure;

@@ -2251,7 +2251,7 @@ else
     // here so the checkout below, or the own page, finds the one the handler provisioned (#11737).
     private async Task<(Guid BookingId, FlowOS.Web.Booking.TrialEligibility Trial)?> BookOnActorRouteAsync(PlatformActorId actor)
     {
-        var booking = await ActorBooking.BookAsync(SlotId, actor, CancellationToken.None);
+        var booking = await ActorBooking.BookAsync(SlotId, actor, await ReadAttributionAsync(), CancellationToken.None);
         await DrainOutboxNowAsync();
         return (booking.Id, FlowOS.Web.Booking.TrialEligibility.None);
     }
@@ -2678,7 +2678,7 @@ else
         }
     }
 
-    private sealed record CapturedAttribution(
+    internal sealed record CapturedAttribution(
         string? UtmSource, string? UtmMedium, string? UtmCampaign,
         string? UtmTerm, string? UtmContent, string? ReferrerHost);
 

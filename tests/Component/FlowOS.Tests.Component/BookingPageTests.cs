@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Application.Entitlements;
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
@@ -908,7 +909,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         clients.FindByLinkedActorAsync(Tenant, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
             .Returns(Client.CreateLinked(Tenant, new PlatformActorId(ActorId), "student@example.com"));
         _trialPolicy = Policy(TrialPricingMode.Free);
-        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
             .Returns(new VenuelessBookingDto(Guid.NewGuid(), ActorId, SlotId, "Confirmed", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch));
         var tenantStatus = Substitute.For<ITenantStatusQuery>();
         tenantStatus.IsBookingOpenAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
@@ -922,13 +923,16 @@ public sealed class BookingPageTests : FlowOSTestContext
     public async Task SignedIn_ClassInARentedHall_IsBookedOnTheActorRoute_WithNoStudioClient(bool confidential)
     {
         var (cut, clients) = RenderRentedHall(RentedHallDetail() with { Confidential = confidential }, StudentUser());
+        JSInterop.Setup<BookingPage.CapturedAttribution?>("flowosAttribution.get")
+            .SetResult(new BookingPage.CapturedAttribution("instagram", null, null, null, null, null));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")));
 
         await cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")[^1].ClickAsync(new());   // «На місці»
         await cut.Find(".bk-confirm-btn").ClickAsync(new());
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-success-box")));
-        await _actorBooking.Received(1).BookAsync(SlotId, new PlatformActorId(ActorId), Arg.Any<CancellationToken>());
+        await _actorBooking.Received(1).BookAsync(
+            SlotId, new PlatformActorId(ActorId), Arg.Is<AttributionInfo?>(a => a.HasValue && a.Value.UtmSource == "instagram"), Arg.Any<CancellationToken>());
         await clients.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
         await clients.DidNotReceiveWithAnyArgs().FindByLinkedActorAsync(default!, default!, default);
     }
@@ -961,7 +965,7 @@ public sealed class BookingPageTests : FlowOSTestContext
     public async Task SignedIn_ClassInARentedHall_SaysWhyTheActorRouteRefused(string code, string surface)
     {
         var (cut, _) = RenderRentedHall(RentedHallDetail(), StudentUser());
-        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+        _actorBooking.BookAsync(SlotId, Arg.Any<PlatformActorId>(), Arg.Any<AttributionInfo?>(), Arg.Any<CancellationToken>())
             .Returns<VenuelessBookingDto>(_ => throw new InvalidOperationException(code));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bk-pay-way:not(.bk-pay-way--muted)")));
 
