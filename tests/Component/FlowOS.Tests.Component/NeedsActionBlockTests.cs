@@ -118,6 +118,15 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Contains("na-disc--urgent", cut.Find(".na-disc").ClassName);
     }
 
+    // The tone is scoped to the block: «Сповіщення» reads the shared `ActionItemPresentation.Tone`, and a refund owed there stays as it was.
+    [Fact]
+    public void TheSharedTone_OfARefundOwed_IsStillNeutral_SoTheNotificationsPageDoesNotMove()
+    {
+        var item = Row(ActionItemType.RefundOwed, "Леся К.").Item;
+
+        Assert.Equal(ActionItemPresentation.ToneNeutral, ActionItemPresentation.Tone(item, Now));
+    }
+
     // #10937 H6 (board ActualHostOverpaid) — «Вечірня віньяса» with the time of the class, «Оксана Т. · переплата 300 ₴» as the caption, the pill «Record» — and no deadline anywhere.
     [Fact]
     public void AnOverSettledOrder_ShowsTheClassTime_WhoOverpaidAndBy_AndRecord()
