@@ -41,17 +41,34 @@ public sealed class ChooseNewTimeHandler
     private readonly IScheduleSlotRepository _repository;
     private readonly TimeProvider _clock;
 
-    public ChooseNewTimeHandler(IScheduleSlotRepository repository, TimeProvider? clock = null)
+    private readonly IHallRepository? _halls;
+    private readonly ILeasedHostGrantRepository? _leases;
+
+    public ChooseNewTimeHandler(
+        IScheduleSlotRepository repository, TimeProvider? clock = null, IHallRepository? halls = null, ILeasedHostGrantRepository? leases = null)
     {
         _repository = repository;
         _clock = clock ?? TimeProvider.System;
+        _halls = halls;
+        _leases = leases;
     }
 
     public async Task<ScheduleSlotDto> HandleAsync(ChooseNewTimeCommand command, CancellationToken cancellationToken)
     {
         var slot = await SlotOwnership
-            .FindAsync(_repository, command.TenantId, command.SlotId, command.RequestingActorId, cancellationToken)
+            .FindAsync(_repository, command.TenantId, command.SlotId, command.RequestingActorId, cancellationToken, allowRentedHall: true)
             .ConfigureAwait(false);
+
+        // #11718 (owner 29.11) — a class the person holds in a hall they rent: the studio is only its venue, so its owner chooses the new time, inside what they rent (as UpdateScheduleSlot asks, D52-X46).
+        if (command.TenantId is null && slot.TenantId is { } venue && slot.HallId is { } rentedHall)
+        {
+            if (_halls is null || _leases is null)
+                throw new InvalidOperationException(FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Schedule.NoLeaseForHall);
+
+            await LeasedHallCoverage
+                .EnsureAsync(_halls, _leases, command.RequestingActorId!.Value, new PlannedLeasedHall(venue, rentedHall), command.TimeRange.StartUtc, command.TimeRange.EndUtc, cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         // The hall and the instructor must be free at the new time, as for any edit of a class's time (#3352).
         await SlotAvailabilityGuard.EnsureAvailableAsync(
