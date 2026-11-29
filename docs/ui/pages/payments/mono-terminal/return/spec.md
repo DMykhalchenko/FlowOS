@@ -31,7 +31,7 @@ this page does not invent a second polling shape, it is the same behavior with n
 | **Settled** (`Completed`) | a confirmation line («Оплату підтверджено») | «До стрічки» → `/me/feed?group=payments&item={paymentId}` (the existing deep-link convention `PaymentDetail`'s own «Чек» landing already uses) |
 | **Declined / failed** (`Failed`) | a refusal line, plain — this page names no reason beyond "not settled": the reason lives on the `Payment` record itself, readable from `PaymentDetail` | «До стрічки» → same deep link, so the operator can open the record and retry from wherever T2P was started |
 | **Cap reached, still `Pending`** | the same "still checking" line, plus a note that it can take a moment and the record is safe to check later | «До стрічки» → same deep link |
-| **Payment not found / not this tenant's** | a plain not-found line — never a raw id, never a stack trace | «До стрічки» → `/me/feed?group=payments` (no specific item to deep-link to) |
+| **Payment not found / not this tenant's / not this person's money** (#11731: a practitioner's charge is read by that practitioner, a studio's by its host) | a plain not-found line — never a raw id, never a stack trace | «До стрічки» → `/me/feed?group=payments` (no specific item to deep-link to) |
 
 ## Behaviour notes
 
@@ -54,7 +54,7 @@ this page does not invent a second polling shape, it is the same behavior with n
 
 - A practitioner payee's handoff names no return address (D52-X49, #11727), so this page is not reached for
   their money: it resolves the payment by the signed-in studio, and the page is frozen until it has a board
-  (D52-R2).
+  (D52-R2). The status read itself already tells a practitioner's charge to that practitioner alone (#11731).
 
 - No code shipped yet — this spec is the design source `flowos issue get 6424`'s `Design sources reviewed:`
   field names.
