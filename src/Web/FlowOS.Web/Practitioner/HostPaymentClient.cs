@@ -544,12 +544,24 @@ public sealed class HostPaymentClient : IHostPaymentClient
         await handler.HandleAsync(new ResolveUnconfirmedRefundCommand(new TenantId(tenantId), new PaymentId(attemptId), refundMade, actorId), cancellationToken).ConfigureAwait(false);
     }
 
+    // #11731 (INV-PAY-040) — knowing the id is not enough: a practitioner's money is told to that practitioner, the studio's to a host of that studio; anyone else is answered as if there were no such payment.
     public async Task<string?> GetTerminalChargeStatusAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
     {
+        if (await ConfirmingActorAsync().ConfigureAwait(false) is not { } actor)
+            return null;
+
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
-        var payment = await repository.FindAsync(new PaymentId(paymentId), new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
-        return payment?.Status.ToString();
+        var sp = scope.ServiceProvider;
+        var tenant = new TenantId(tenantId);
+        var payment = await sp.GetRequiredService<IPaymentRepository>().FindAsync(new PaymentId(paymentId), tenant, cancellationToken).ConfigureAwait(false);
+        if (payment is null)
+            return null;
+
+        var practitioner = await PractitionerMoney.PayeeOfOrderAsync(sp.GetRequiredService<IOrderRepository>(), tenant, payment.OrderId, cancellationToken).ConfigureAwait(false);
+        var mayRead = practitioner is { } payee
+            ? payee == actor
+            : await sp.GetRequiredService<FlowOS.Web.Attendance.ITenantHostResolver>().IsHostOfTenantAsync(tenant, actor, cancellationToken).ConfigureAwait(false);
+        return mayRead ? payment.Status.ToString() : null;
     }
 
     public async Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
