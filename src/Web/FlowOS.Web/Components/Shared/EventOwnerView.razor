@@ -197,7 +197,7 @@
                         }
                         @if (row.Payment == BookingPaymentMark.AwaitingPayment || IsUnmarkedOwnSeat(row))
                         {
-                            <span class="eov-badge eov-badge--owed">@Localizer["EventOwner.Unpaid"]</span>
+                            <span class="eov-badge eov-badge--owed">@Localizer[IsPartlyPaid(row) ? "EventOwner.PartlyPaid" : "EventOwner.Unpaid"]</span>
                         }
                     </span>
                     @if (!string.IsNullOrWhiteSpace(row.Note))
@@ -215,7 +215,7 @@
                         break;
                     case BookingPaymentMark.None or BookingPaymentMark.AwaitingPayment when CanMarkPaid(row):
                         @* #11577 (board EventOwnerSolo, PayOnSiteSolo), #11698 (EventOwnerRented, EventOwnerRentedPast) — a seat of her own class that is not paid: the right-hand «на місці» is the tap target that opens «Прийняти оплату». *@
-                        <button type="button" class="eov-pay eov-pay--tap" disabled="@Busy" @onclick="() => OnMarkPaid.InvokeAsync(row)">@Localizer["EventOwner.OnSpot"]</button>
+                        <button type="button" class="eov-pay eov-pay--tap" disabled="@Busy" @onclick="() => OnMarkPaid.InvokeAsync(row)">@if (IsPartlyPaid(row)) { @Localizer["EventOwner.StillOwed", Money(row.OwedKopecks)]<br /> }@Localizer["EventOwner.OnSpot"]</button>
                         break;
                 }
             </div>
@@ -325,6 +325,9 @@
     // A seat of her own priced class with no studio that she has not marked: «не оплачено» stays on it after the class too (board EventOwnerSoloPast), the tap does not.
     private bool IsUnmarkedOwnSeat(ClassRosterRow row)
         => OwnClass && !SeatsPaidByOrder && Roster.PaidKopecks is not null && row.Payment == BookingPaymentMark.None && row.Status == "Confirmed";
+
+    // #11736 (boards EventOwnerRentedPartPaid, DeskEventOwnerRentedPartPaid) — a seat that has paid part of its price: «частково», and «ще 200 ₴» above the tap that takes the rest.
+    private static bool IsPartlyPaid(ClassRosterRow row) => row.OwedKopecks > 0 && row.PaidKopecks > 0;
 
     // In a rented hall the order says what a seat owes, and its money may be taken after the class too (D52-X48, board EventOwnerRentedPast); the mark of a class with no studio ends with the class.
     private bool CanMarkPaid(ClassRosterRow row) => OnMarkPaid.HasDelegate && (SeatsPaidByOrder

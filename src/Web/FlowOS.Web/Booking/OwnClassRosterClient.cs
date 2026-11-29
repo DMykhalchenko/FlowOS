@@ -64,12 +64,12 @@ public sealed class OwnClassRosterClient : IOwnClassRosterClient
             .Select(e =>
             {
                 var onSite = priced && e.PaidOnSiteAtUtc is not null;
-                var (mark, kopecks) = hall.Marks.TryGetValue(e.BookingId.Value, out var recorded)
+                var (mark, kopecks, owed) = hall.Marks.TryGetValue(e.BookingId.Value, out var recorded)
                     ? recorded
-                    : (onSite ? BookingPaymentMark.Paid : BookingPaymentMark.None, onSite ? price : 0);
+                    : (onSite ? BookingPaymentMark.Paid : BookingPaymentMark.None, onSite ? price : 0, 0L);
                 return new ClassRosterRow(
                     e.BookingId.Value, e.ParticipantActorId, NameOf(e.ParticipantActorId), FirstTime: false, e.Status, hall.Notes.GetValueOrDefault(e.BookingId.Value),
-                    mark, Source: null, PaidKopecks: mark == BookingPaymentMark.Paid ? kopecks : 0, FaceRef: faces.GetValueOrDefault(e.ParticipantActorId));
+                    mark, Source: null, PaidKopecks: mark == BookingPaymentMark.Paid || owed > 0 ? kopecks : 0, FaceRef: faces.GetValueOrDefault(e.ParticipantActorId), OwedKopecks: owed);
             })
             .ToList();
         var queue = hall.Waiting
@@ -84,22 +84,22 @@ public sealed class OwnClassRosterClient : IOwnClassRosterClient
 
     // Waiting is in queue order, each with their OWN position — the one they are shown themselves, so a place held by somebody not listed here leaves a gap.
     private sealed record HallFacts(
-        IReadOnlyDictionary<Guid, (BookingPaymentMark Mark, long Kopecks)> Marks, IReadOnlyDictionary<Guid, string> Notes, IReadOnlyList<(int Position, Guid Actor)> Waiting)
+        IReadOnlyDictionary<Guid, (BookingPaymentMark Mark, long Kopecks, long Owed)> Marks, IReadOnlyDictionary<Guid, string> Notes, IReadOnlyList<(int Position, Guid Actor)> Waiting)
     {
-        public static HallFacts None { get; } = new(new Dictionary<Guid, (BookingPaymentMark, long)>(), new Dictionary<Guid, string>(), []);
+        public static HallFacts None { get; } = new(new Dictionary<Guid, (BookingPaymentMark, long, long)>(), new Dictionary<Guid, string>(), []);
     }
 
     private static async Task<HallFacts> HallFactsAsync(
         IServiceProvider sp, TenantId place, Guid slotId, IReadOnlyList<VenuelessRosterEntryDto> entries, CancellationToken cancellationToken)
     {
         var payments = sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>();
-        var marks = new Dictionary<Guid, (BookingPaymentMark Mark, long Kopecks)>();
+        var marks = new Dictionary<Guid, (BookingPaymentMark Mark, long Kopecks, long Owed)>();
         foreach (var entry in entries)
         {
             var status = await payments
                 .HandleAsync(new GetPaymentStatusByOrderIdQuery(place, BookingPaymentOrderId.For(entry.BookingId.Value)), cancellationToken)
                 .ConfigureAwait(false);
-            marks[entry.BookingId.Value] = (BookingPaymentMarkClient.Resolve(status), status.AmountKopecks);
+            marks[entry.BookingId.Value] = BookingPaymentMarkClient.ResolveSeat(status);
         }
 
         var notes = (await sp.GetRequiredService<GetSlotStudentNotesHandler>()

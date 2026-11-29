@@ -52,10 +52,12 @@ public static class ClassRosterRoles
 public sealed record ClassRosterRow(
     Guid BookingId, Guid ClientId, string Name, bool FirstTime, string Status, string? Note,
     BookingPaymentMark Payment, string? Source,
-    // What this person paid, in kopecks — the leader's and the space's field alike («оплата кожного»); 0 unless Payment is Paid.
+    // What this person paid, in kopecks — the leader's and the space's field alike («оплата кожного»); 0 unless Payment is Paid or the seat has paid part (OwedKopecks).
     long PaidKopecks = 0,
     // The person's own face (FlowOSUser.AvatarRef, an opaque media key) when the client is linked to an account that has one.
-    string? FaceRef = null);
+    string? FaceRef = null,
+    // #11736 — what the seat still owes when it has paid only part (then Payment is AwaitingPayment and PaidKopecks is what came in); 0 for a seat that owes nothing or has paid nothing.
+    long OwedKopecks = 0);
 
 public sealed record ClassRosterQueueRow(int Position, Guid ClientId, string Name, string? FaceRef = null);
 
@@ -162,19 +164,19 @@ public sealed class ClassRosterClient : IClassRosterClient
         }
 
         var paymentHandler = sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>();
-        var marks = new Dictionary<Guid, (BookingPaymentMark Mark, long Kopecks)>();
+        var marks = new Dictionary<Guid, (BookingPaymentMark Mark, long Kopecks, long Owed)>();
         foreach (var e in roster.Entries)
         {
             if (e.MembershipId is not null)
             {
-                marks[e.BookingId.Value] = (BookingPaymentMark.Membership, 0);
+                marks[e.BookingId.Value] = (BookingPaymentMark.Membership, 0, 0);
                 continue;
             }
 
             var status = await paymentHandler
                 .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenant, BookingPaymentOrderId.For(e.BookingId.Value)), cancellationToken)
                 .ConfigureAwait(false);
-            marks[e.BookingId.Value] = (BookingPaymentMarkClient.Resolve(status), status.AmountKopecks);
+            marks[e.BookingId.Value] = BookingPaymentMarkClient.ResolveSeat(status);
         }
 
         string NameOf(Guid clientId) => names.GetValueOrDefault(clientId, string.Empty);
@@ -190,8 +192,9 @@ public sealed class ClassRosterClient : IClassRosterClient
                 notes.GetValueOrDefault(e.BookingId.Value),
                 marks[e.BookingId.Value].Mark,
                 role.OwnsSpace() ? e.Source : null,
-                marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid ? marks[e.BookingId.Value].Kopecks : 0,
-                FaceOf(e.ClientId.Value)))
+                marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid || marks[e.BookingId.Value].Owed > 0 ? marks[e.BookingId.Value].Kopecks : 0,
+                FaceOf(e.ClientId.Value),
+                marks[e.BookingId.Value].Owed))
             .ToList();
 
         var queue = roster.Queue
@@ -200,7 +203,7 @@ public sealed class ClassRosterClient : IClassRosterClient
             .ToList();
 
         var paidKopecks = role.OwnsSpace()
-            ? roster.Entries.Where(e => marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid).Sum(e => marks[e.BookingId.Value].Kopecks)
+            ? roster.Entries.Where(e => marks[e.BookingId.Value].Mark == BookingPaymentMark.Paid || marks[e.BookingId.Value].Owed > 0).Sum(e => marks[e.BookingId.Value].Kopecks)
             : (long?)null;
 
         // #7673 — one reading of «is this class confidential» (ClassConfidentiality; the discipline and audience inputs join here when they are wired). The leader keeps the roster; the space

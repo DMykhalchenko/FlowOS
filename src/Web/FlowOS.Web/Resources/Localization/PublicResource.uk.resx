@@ -6255,6 +6255,12 @@
   <data name="EventOwner.First" xml:space="preserve">
     <value>вперше</value>
   </data>
+  <data name="EventOwner.PartlyPaid" xml:space="preserve">
+    <value>частково</value>
+  </data>
+  <data name="EventOwner.StillOwed" xml:space="preserve">
+    <value>ще {0}</value>
+  </data>
   <data name="EventOwner.Unpaid" xml:space="preserve">
     <value>не оплачено</value>
   </data>
@@ -8863,6 +8869,9 @@
   </data>
   <data name="Detail.PayMethod.CashOff" xml:space="preserve">
     <value>простір не приймає готівку</value>
+  </data>
+  <data name="Detail.PayMethod.SumHintRest" xml:space="preserve">
+    <value>залишок за заняття · можна змінити</value>
   </data>
   <data name="Detail.PayMethod.SumHintSingle" xml:space="preserve">
     <value>разове заняття · можна змінити</value>

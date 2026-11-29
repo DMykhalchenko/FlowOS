@@ -84,4 +84,54 @@ public sealed class BookingPaymentMarkClientTests
 
         Assert.Equal(BookingPaymentMark.None, BookingPaymentMarkClient.Resolve(view));
     }
+
+    // #11736 — a settled row is Paid for the payer's own card, but the owner's list says what is left: 100 of 300 paid reads as awaiting, with what came in and what is owed.
+    [Fact]
+    public void ResolveSeat_SettledRowWithMoneyStillOwed_IsAwaitingPaymentWithTheReceivedAndTheOwedSums()
+    {
+        var view = new PaymentStatusView(PaymentStatus.Completed, 10000, null, 20000, null, OrderAmountDueKopecks: 30000);
+
+        var (mark, paid, owed) = BookingPaymentMarkClient.ResolveSeat(view);
+
+        Assert.Equal(BookingPaymentMark.AwaitingPayment, mark);
+        Assert.Equal(10000, paid);
+        Assert.Equal(20000, owed);
+    }
+
+    // Two parts of 100 each: the last row says 100, what came in is the order's due less what is outstanding.
+    [Fact]
+    public void ResolveSeat_TwoPartsTaken_ReportsTheSumOfBoth()
+    {
+        var view = new PaymentStatusView(PaymentStatus.Completed, 10000, null, 10000, null, OrderAmountDueKopecks: 30000);
+
+        var (_, paid, owed) = BookingPaymentMarkClient.ResolveSeat(view);
+
+        Assert.Equal(20000, paid);
+        Assert.Equal(10000, owed);
+    }
+
+    [Theory]
+    [InlineData(0L)]
+    [InlineData(-5000L)]
+    public void ResolveSeat_PaidInFullOrOverSettled_StaysPaid(long outstanding)
+    {
+        var view = new PaymentStatusView(PaymentStatus.Completed, 30000, null, outstanding, null, OrderAmountDueKopecks: 30000);
+
+        var (mark, paid, owed) = BookingPaymentMarkClient.ResolveSeat(view);
+
+        Assert.Equal(BookingPaymentMark.Paid, mark);
+        Assert.Equal(30000, paid);
+        Assert.Equal(0, owed);
+    }
+
+    [Fact]
+    public void ResolveSeat_NothingSettledYet_KeepsTheMarkOfResolve()
+    {
+        var view = new PaymentStatusView(null, 30000, null, 30000, null, OrderAmountDueKopecks: 30000);
+
+        var (mark, _, owed) = BookingPaymentMarkClient.ResolveSeat(view);
+
+        Assert.Equal(BookingPaymentMarkClient.Resolve(view), mark);
+        Assert.Equal(0, owed);
+    }
 }
