@@ -15,7 +15,7 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 
 ### A one-shot «do it after render» flag is spent by a SECOND after-render pass while the first still awaits JS
 - **Symptom:** the time popover opened at 00:00 although the field read 18:00 (#11585): `scrollTop` 0 in 3 of 4 live runs, 1276 in the fourth; the reveal existed and the code read right.
-- **Cause / check:** opening renders twice; the second `OnAfterRenderAsync` reached `reveal` while the first was awaiting `place` (which shows the popover), scrolled a hidden panel and cleared the flag. Gate the step on the readiness flag set by the pass that does the work (`_popoverWired`). One live run proves nothing: repeat 6×, and keep the one passing run as the control. `OptionPicker` has the same shape, unmeasured.
+- **Cause / check:** opening renders twice; the second `OnAfterRenderAsync` reached `reveal` while the first was awaiting `place` (which shows the popover), scrolled a hidden panel and cleared the flag. Gate the step on the readiness flag set by the pass that does the work (`_popoverWired`). One live run proves nothing: repeat 6×, and keep the one passing run as the control. A `tried` bool before an awaited import is the same trap: keep the import `Task` (#11756).
 - 2026-11-28 · Tesseract
 
 ### A mutation of a `.razor.css` leaks into the live stand's bundle once a test run rebuilds Web
