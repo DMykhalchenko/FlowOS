@@ -2127,9 +2127,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         }
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHostEvent(Guid id, Guid tenantId, DateTimeOffset start, string status = "BookingOpen", Guid? rentedOwner = null)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderHostEvent(Guid id, Guid tenantId, DateTimeOffset start, string status = "BookingOpen", Guid? rentedOwner = null, bool confidential = false)
     {
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, status, null, null) with { RentedOwnerActorId = rentedOwner });
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", start, start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, status, null, null) with { RentedOwnerActorId = rentedOwner, Confidential = confidential });
         ActivateHostFacet();
         return Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
@@ -2177,15 +2177,25 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-signup-add"));
     }
 
-    // #11767, DEC-276 — the hall's host has no studio-client door to the people of a teacher's class held in it.
-    [Fact]
-    public void ATeachersClassInTheHostsHall_OffersTheHostNoAddingABooking()
+    // #11767, DEC-276 — the hall's host has no studio-client door to the people of a teacher's class held in it, once the actor route holds
+    // that class (#11776: Release.Booking.RouteByOwner, or a confidential class); until then the door is there as before.
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    public void ATeachersClassInTheHostsHall_OffersTheHostAddingABooking_OnlyOffTheActorRoute(bool routeByOwner, bool confidential, bool offered)
     {
-        var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming, rentedOwner: Guid.NewGuid());
+        if (routeByOwner)
+        {
+            Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
+                new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner));
+        }
+
+        var cut = RenderHostEvent(Guid.NewGuid(), Guid.NewGuid(), Upcoming, rentedOwner: Guid.NewGuid(), confidential: confidential);
         var dock = Services.GetRequiredService<ShellDockState>();
 
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Empty(cut.FindAll(".ev-signup-add"));
+        Assert.Equal(offered, cut.FindAll(".ev-signup-add").Count > 0);
     }
 
     [Fact]

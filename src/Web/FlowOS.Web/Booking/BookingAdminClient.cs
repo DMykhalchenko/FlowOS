@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
@@ -143,8 +144,9 @@ public sealed class BookingAdminClient : IBookingAdminClient
             ?? throw new InvalidOperationException("booking.slot_not_found");
 
         // #11767, DEC-276 — the people of a class a teacher owns are the teacher's data: the tenant that only holds the hall has no
-        // studio-client door to it, so for this door the slot is not the tenant's to book.
-        if (slotFacts.OwnedByPractitioner)
+        // studio-client door to it, so for this door the slot is not the tenant's to book. Until the actor route takes the class
+        // (#11776: the flag, or a confidential class) it is booked as before.
+        if (slotFacts.IsClosedToTheStudio(sp.GetRequiredService<IReleaseFlagGate>()))
             throw new InvalidOperationException("booking.slot_not_found");
 
         // #3006 — the rule holds when a STUDIO books the seat, not only when the teacher books it

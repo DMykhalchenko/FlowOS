@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -10,10 +11,14 @@ namespace FlowOS.Web.Booking;
 // resolved together in one round trip via the full aggregate rather than the FeedSlotDto projection
 // FindStartUtcAsync below uses (that DTO is shared by five read-only feed projections and does not carry
 // Status — widening it for one booking-path fact was a larger blast radius than this needs).
-// #11767 — OwnedByPractitioner rides along: a studio client is never booked on a class a teacher owns (DEC-276).
+// #11767, #11776 — OwnedByPractitioner and Confidential ride along: on a teacher's class the actor route holds, the studio books no client (DEC-276).
 // #6767 — IsIndividual rides along: the waitlist boundary refuses an individual slot, and Booking cannot ask
 // Scheduling, so the host resolves it here from the aggregate rather than trusting a request body.
-public readonly record struct SlotBookingFacts(DateTimeOffset StartUtc, bool IsBookingOpen, bool IsIndividual = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat Format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, bool OwnedByPractitioner = false);
+public readonly record struct SlotBookingFacts(DateTimeOffset StartUtc, bool IsBookingOpen, bool IsIndividual = false, FlowOS.BuildingBlocks.Domain.Online.ClassFormat Format = FlowOS.BuildingBlocks.Domain.Online.ClassFormat.InPerson, bool OwnedByPractitioner = false, bool Confidential = false)
+{
+    // The studio's own doors ask this of a slot read under its tenant, which is therefore a class held in its space.
+    public bool IsClosedToTheStudio(IReleaseFlagGate flags) => ActorSlotBooker.IsActorRouteOfHallClass(OwnedByPractitioner, Confidential, flags);
+}
 
 // #3067 — resolves a slot's start instant for the booking paths that hold only a SlotId.
 //
@@ -66,6 +71,6 @@ public sealed class SlotStartLookup
         return slot is null || slot.TimeRange is null
             ? null
             : new SlotBookingFacts(slot.ScheduledRange.StartUtc, slot.Status == ScheduleSlotStatus.BookingOpen,
-                slot.EventType == ScheduleEventType.Individual, slot.Format, slot.Owner.Kind == SlotOwnerKind.Practitioner);
+                slot.EventType == ScheduleEventType.Individual, slot.Format, slot.Owner.Kind == SlotOwnerKind.Practitioner, slot.IsConfidential);
     }
 }
