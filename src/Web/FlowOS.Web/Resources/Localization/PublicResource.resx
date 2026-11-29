@@ -6252,6 +6252,12 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="EventOwner.First" xml:space="preserve">
     <value>first time</value>
   </data>
+  <data name="EventOwner.PartlyPaid" xml:space="preserve">
+    <value>partly</value>
+  </data>
+  <data name="EventOwner.StillOwed" xml:space="preserve">
+    <value>{0} left</value>
+  </data>
   <data name="EventOwner.Unpaid" xml:space="preserve">
     <value>unpaid</value>
   </data>
@@ -8860,6 +8866,9 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   </data>
   <data name="Detail.PayMethod.CashOff" xml:space="preserve">
     <value>this space does not take cash</value>
+  </data>
+  <data name="Detail.PayMethod.SumHintRest" xml:space="preserve">
+    <value>what is left of the class · can be changed</value>
   </data>
   <data name="Detail.PayMethod.SumHintSingle" xml:space="preserve">
     <value>single class · you can change it</value>

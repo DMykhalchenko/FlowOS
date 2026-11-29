@@ -1134,7 +1134,7 @@
                             <FlowLineField Label="@Localizer["Detail.WalkInPay.Amount"]" Name="wi-amount" Type="text"
                                            inputmode="decimal" data-money-input="true" Autocomplete="off"
                                            @bind-Value="_payAmountText" OnValueChange="OnPayAmountChanged" />
-                            <p class="ev-step-hint">@Localizer[method.PractitionerPayee ? "Detail.PayMethod.SumHintSingle" : "Detail.WalkInPay.Later"]</p>
+                            <p class="ev-step-hint">@Localizer[_payIsRest ? "Detail.PayMethod.SumHintRest" : method.PractitionerPayee ? "Detail.PayMethod.SumHintSingle" : "Detail.WalkInPay.Later"]</p>
                         }
                         <p class="ev-signup-label">@Localizer["Detail.PayMethod.How"]</p>
                         <div class="ev-paymethods" role="radiogroup" aria-label="@Localizer["Detail.PayMethod.How"]">
@@ -4634,6 +4634,9 @@ else if (payOptions.Length == 1)
     private bool _payFromRoster;
     private FlowOS.Web.Attendance.WalkInPaymentState? _payState;
     private string _payAmountText = string.Empty;
+
+    // #11736 (boards PayOnSiteRentedRest, DeskPayOnSiteRentedRest) — the seat being paid has paid part of its price already: the sum is what is left, and its line says so.
+    private bool _payIsRest;
     private FlowOS.Web.Attendance.WalkInCheckout? _payCheckout;
     private long _payChargedKopecks;
     private bool _payCashRecorded;
@@ -4698,7 +4701,7 @@ else if (payOptions.Length == 1)
         _phoneAddNeedsName = _phoneAddAlreadyOnClass = false;
         _visitorLabel = null;
         _paySubject = null;
-        _payFromRoster = _payCashRecorded = false;
+        _payFromRoster = _payCashRecorded = _payIsRest = false;
         _payState = null;
         _payAmountText = string.Empty;
         _payCheckout = null;
@@ -4923,7 +4926,9 @@ else if (payOptions.Length == 1)
         ResetPhoneAdd();
         _phoneAddReturnStep = Step.None;
         _phoneAddPhase = PhoneAddPhase.Added;
-        _phoneAddAddedName = _ownerRoster?.Rows.FirstOrDefault(r => r.BookingId == bookingId)?.Name ?? string.Empty;
+        var seat = _ownerRoster?.Rows.FirstOrDefault(r => r.BookingId == bookingId);
+        _phoneAddAddedName = seat?.Name ?? string.Empty;
+        _payIsRest = seat is { OwedKopecks: > 0, PaidKopecks: > 0 };
         _payFromRoster = true;
         _step = Step.AddByPhone;
         await BeginPaymentAsync(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(bookingId));

@@ -457,6 +457,33 @@ public sealed class EventOwnerViewTests : FlowOSTestContext
             t => Assert.DoesNotMatch("[A-Za-z]", t.Replace("₴", string.Empty)));
     }
 
+    // #11736 (boards EventOwnerRentedPartPaid): a seat of her own class in a rented hall that has paid part of its price is «частково», says what is still owed above the tap that takes the rest, and is not counted as paid in full.
+    [Fact]
+    public void ARentedSeatThatPaidPart_ReadsPartly_WithWhatIsLeftAboveTheTap_AndIsNotPaidInFull()
+    {
+        var partly = new ClassRosterRow(Guid.NewGuid(), Guid.NewGuid(), "Тетяна Гнатюк", false, "Confirmed", null, BookingPaymentMark.AwaitingPayment, null, 10000, null, 20000);
+        var roster = Roster([Row("Ірина Шевчук", BookingPaymentMark.Paid, paid: 30000), partly], sum: 40000);
+        ClassRosterRow? tapped = null;
+
+        var (badge, tap, paidCell) = InUk(() =>
+        {
+            var cut = Render<EventOwnerView>(p => p
+                .Add(c => c.Title, "Ранкова йога").Add(c => c.StartUtc, Start).Add(c => c.EndUtc, Start.AddHours(1))
+                .Add(c => c.LeaderName, "Олена Коваль").Add(c => c.OwnClass, true).Add(c => c.YouLead, true).Add(c => c.SeatsPaidByOrder, true)
+                .Add(c => c.HallName, "Камерний зал").Add(c => c.Roster, roster).Add(c => c.OnAdd, EventCallback.Empty)
+                .Add(c => c.OnMarkPaid, EventCallback.Factory.Create<ClassRosterRow>(this, r => tapped = r)));
+            var button = cut.Find("button.eov-pay--tap");
+            var texts = (cut.Find(".eov-badge--owed").TextContent, button.TextContent.Replace(" ", " ").Trim() + (button.QuerySelector("br") is null ? " (one line)" : string.Empty), cut.FindAll(".eov-cap").Select(e => e.TextContent).ToList());
+            button.Click();
+            return texts;
+        });
+
+        Assert.Equal("частково", badge);
+        Assert.Equal("ще 200 ₴на місці", tap);
+        Assert.Same(partly, tapped);
+        Assert.Contains("оплатили", paidCell);
+    }
+
     // ── EventOwnerBooked: the owner of the space is booked on a class someone else leads ──────────────────────────────────────────────
 
     private static ClassRosterView SpaceRoster(IReadOnlyList<ClassRosterRow> rows, int queued = 0)
