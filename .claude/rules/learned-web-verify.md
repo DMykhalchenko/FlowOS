@@ -15,6 +15,10 @@ it; no duplicate of the core; no host, address or token).
 
 ## Entries
 
+### A scripted card sale and phone sign-up on a local stand stop silently in three places
+- **Cause / check:** the card is refused unless the studio has Pro and its LiqPay key does not start `flowos_placeholder_`; a made-up pair works if the provider form is blocked and `/payments/callback` is POSTed, signed base64(sha1(key+data+key)). The phone field prefixes +380 on key-by-key typing: set `.value` whole. A smooth scroll never finishes in headless Chrome without a screencast: scroll `instant`.
+- 2026-11-29 · Brushka
+
 ### A probe's sign-in fails «email/password not found inside the auth sheet» — the door is phone-first, and the tab keeps the last run's viewport
 - **Cause / check:** the email form is behind «Продовжити з email» (1440) or «Інші способи» (phone); `H.open` signs in BEFORE it sets the viewport, so the door is drawn for whatever the tab still emulates (four failures in a row on 11-28, a 390 run included). `node .claude/skills/verify/scripts/chrome-up.js --force` resets the container; for 1440 open at 390, then `s.viewport(1440, 900, { mobile: false })`. At 390 a real click can miss while `el.click()` works — say so in the PR. Proof: the path after sign-in is not `/account/sign-in`.
 - 2026-11-26 … 11-28 · Tesseract
