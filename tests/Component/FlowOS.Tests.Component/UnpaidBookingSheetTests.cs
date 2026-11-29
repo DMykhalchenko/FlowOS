@@ -62,6 +62,19 @@ public sealed class UnpaidBookingSheetTests : FlowOSTestContext
         Assert.Equal(["Clear", "Remind", "Take payment"], DockLabels());
     }
 
+    // #11783 (board ActualHostUnpaidSheetPartly): a seat that has paid part of its price says so, and the sum reads «what is left of the whole».
+    [Fact]
+    public void APartlyPaidBooking_SaysItPaidPart_AndWhatIsLeftOfTheWhole()
+    {
+        _row = _row with { OwedKopecks = 20000, OrderAmountKopecks = 30000 };
+
+        var cut = RenderSheet();
+
+        Assert.Contains("paid part of the booking", cut.Find(".ubs-sub").TextContent);
+        Assert.Contains("200 ₴ left of 300 ₴", cut.Markup);
+        Assert.DoesNotContain("not paid", cut.Find(".ubs-sub").TextContent);
+    }
+
     [Fact]
     public async Task Remind_AsksThePayerOnceThroughTheBookingsOrder_AndAnswersInPlace()
     {

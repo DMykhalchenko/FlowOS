@@ -20,7 +20,7 @@
    «Прийняти оплату» hands over to the class sheet at its pay step (D52-P1: QR monobank / cash). *@
 <FlowSheet OnClose="CloseAsync" Label="@Shared["UnpaidBooking.Title"].Value">
     <div class="ubs">
-        <p class="ubs-who"><span class="ubs-name">@(string.IsNullOrWhiteSpace(Row.PayerName) ? Shared["UnpaidBooking.Unnamed"].Value : Row.PayerName)</span> <span class="ubs-sub">@Shared["UnpaidBooking.Sub"]</span></p>
+        <p class="ubs-who"><span class="ubs-name">@(string.IsNullOrWhiteSpace(Row.PayerName) ? Shared["UnpaidBooking.Unnamed"].Value : Row.PayerName)</span> <span class="ubs-sub">@Shared[Row.OrderAmountKopecks is null ? "UnpaidBooking.Sub" : "UnpaidBooking.SubPartly"]</span></p>
         <dl class="ubs-facts">
             @if (Row.Item.ClassStartsAtUtc is { } start)
             {
@@ -29,7 +29,7 @@
             <div class="ubs-row"><dt>@Shared["UnpaidBooking.What"]</dt><dd>@Row.Title</dd></div>
             @if (Row.OwedKopecks is { } owed)
             {
-                <div class="ubs-row"><dt>@Shared["UnpaidBooking.Owed"]</dt><dd>@Money(owed)</dd></div>
+                <div class="ubs-row"><dt>@Shared["UnpaidBooking.Owed"]</dt><dd>@(Row.OrderAmountKopecks is { } total ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Shared["UnpaidBooking.OwedOfTotal"].Value, Money(owed), Money(total)) : Money(owed))</dd></div>
             }
             @if (Row.Item.DeadlineUtc is { } deadline)
             {
