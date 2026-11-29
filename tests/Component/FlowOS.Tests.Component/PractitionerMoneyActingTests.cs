@@ -53,12 +53,14 @@ public sealed class PractitionerMoneyActingTests
         public IServiceScopeFactory Scopes { get; }
 
         // twice: the order holds two settlements, so it is over-settled; otherwise one payment taken in cash and owed back.
-        public Money(bool twice = false, bool studiosOwn = false, bool onTerminal = false)
+        public Money(bool twice = false, bool studiosOwn = false, bool onTerminal = false, bool unpaid = false, Func<Money, IOrderRepository>? perScopeOrders = null)
         {
             Order = Order.Create(Studio, studiosOwn ? ConnectionOwner.Studio(Studio) : ConnectionOwner.Practitioner(Teacher), PaymentClientId.ForCrmClient(Guid.NewGuid()), $"booking-{Guid.NewGuid():N}", 50000, "Йога", Now);
             Payment = onTerminal ? Terminal() : Cash();
             List<Payment> ledger = [Payment];
-            if (twice)
+            if (unpaid)
+                ledger = [];
+            else if (twice)
                 ledger.Add(Cash());
             else
                 Payment.MarkRefundOwed("booking.cancelled", Now);
@@ -103,6 +105,11 @@ public sealed class PractitionerMoneyActingTests
             services.AddSingleton(deeplinks);
             services.AddSingleton(Substitute.For<IMonobankTerminalApiClient>());
             services.AddScoped<StartMonobankTerminalRefundHandler>();
+            services.AddScoped<RemindToPayHandler>();
+            Orders.FindBySubjectRefAsync(Studio, Order.CurrentSubjectRef, Arg.Any<CancellationToken>()).Returns(Order);
+            // A store per unit of work, as the real one is (a DbContext per scope), in place of the one shared double.
+            if (perScopeOrders is not null)
+                services.AddScoped(_ => perScopeOrders(this));
             Scopes = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
         }
 
@@ -176,6 +183,91 @@ public sealed class PractitionerMoneyActingTests
         await m.Payments.Received(1).AddAsync(Arg.Is<Payment>(p => p.Kind == SettlementKind.Refund), Arg.Any<CancellationToken>());
     }
 
+    // «Нагадати» of the practitioner's own «не оплачено» row. Who acts is the signed-in person, never the id the sheet passes along.
+    [Fact]
+    public async Task ThePayee_RemindsThePayerOfTheirOrder_AndNobodyElseDoes()
+    {
+        var m = new Money(unpaid: true);
+        var stranger = PlatformActorId.New();
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            m.ClientOf(stranger).RemindAsync(Studio.Value, m.Order.CurrentSubjectRef, m.Teacher, CancellationToken.None));
+
+        Assert.Equal("payment.actor_not_payee", refused.Message);
+        Assert.Null(m.Order.LastReminderRequestedAt);
+
+        await m.ClientOf(m.Teacher).RemindAsync(Studio.Value, m.Order.CurrentSubjectRef, m.Teacher, CancellationToken.None);
+
+        Assert.NotNull(m.Order.LastReminderRequestedAt);
+    }
+
+    // The reminder's 24 h limit is read under the order's lock. A store that already holds the order hands the same instance back after the lock, with the values of before it — so the unit of work that takes the
+    // lock must not have read the order first.
+    [Fact]
+    public async Task TheRemindersUnitOfWork_ReadsTheOrderOnlyAfterItsLock()
+    {
+        var calls = new List<List<string>>();
+        var m = new Money(unpaid: true, perScopeOrders: money =>
+        {
+            var log = new List<string>();
+            calls.Add(log);
+            var orders = Substitute.For<IOrderRepository>();
+            orders.LockSubjectAsync(Studio, money.Order.CurrentSubjectRef, Arg.Any<CancellationToken>()).Returns(_ => { log.Add("lock"); return Task.CompletedTask; });
+            orders.FindBySubjectRefAsync(Studio, money.Order.CurrentSubjectRef, Arg.Any<CancellationToken>()).Returns(_ => { log.Add("read"); return Task.FromResult<Order?>(money.Order); });
+            return orders;
+        });
+
+        await m.ClientOf(m.Teacher).RemindAsync(Studio.Value, m.Order.CurrentSubjectRef, m.Teacher, CancellationToken.None);
+
+        Assert.Equal(["lock", "read"], Assert.Single(calls, log => log.Contains("lock")));
+    }
+
+    [Fact]
+    public async Task TheRecordedReturnsUnitOfWork_ReadsTheOrderOnlyAfterItsLock()
+    {
+        var calls = new List<List<string>>();
+        var m = new Money(twice: true, perScopeOrders: money => LoggingStore(money, calls));
+
+        await m.ClientOf(m.Teacher).RecordRefundAsync(Studio.Value, m.Order.Id.Value, 50000, "returned_by_host", "actor", CancellationToken.None);
+
+        Assert.Equal(["lock", "read"], Assert.Single(calls, log => log.Contains("lock")));
+    }
+
+    [Fact]
+    public async Task ReturningOneOfAMergeDoublePayment_ReadsTheOrderOnlyAfterItsLock()
+    {
+        var calls = new List<List<string>>();
+        var m = new Money(twice: true);
+        var services = MergeServices(m);
+        services.AddScoped(_ => LoggingStore(m, calls));
+        var scopes = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
+
+        await new MergeDoublePaidClient(scopes, TimeProvider.System, Circuit(m.Teacher)).ReturnOneAsync(Studio.Value, m.Order.Id.Value, CancellationToken.None);
+
+        Assert.Equal(["lock", "read"], Assert.Single(calls, log => log.Contains("lock")));
+    }
+
+    // One store per unit of work, as the real one is, writing down in what order it was asked for the lock and for the order.
+    private static IOrderRepository LoggingStore(Money money, List<List<string>> calls)
+    {
+        var log = new List<string>();
+        calls.Add(log);
+        var orders = Substitute.For<IOrderRepository>();
+        orders.LockOrderAsync(Studio, money.Order.Id, Arg.Any<CancellationToken>()).Returns(_ => { log.Add("lock"); return Task.CompletedTask; });
+        orders.FindAsync(money.Order.Id, Studio, Arg.Any<CancellationToken>()).Returns(_ => { log.Add("read"); return Task.FromResult<Order?>(money.Order); });
+        return orders;
+    }
+
+    [Fact]
+    public async Task OnTheStudiosOwnOrder_ThePersonAtTheKeysRemindsAsTheStudio()
+    {
+        var m = new Money(studiosOwn: true, unpaid: true);
+
+        await m.ClientOf(PlatformActorId.New()).RemindAsync(Studio.Value, m.Order.CurrentSubjectRef, PlatformActorId.New(), CancellationToken.None);
+
+        Assert.NotNull(m.Order.LastReminderRequestedAt);
+    }
+
     [Fact]
     public async Task APractitionersOrder_ShowsNoStudioContact_ToAnyone()
     {
@@ -221,10 +313,8 @@ public sealed class PractitionerMoneyActingTests
         await m.Connections.Received(1).FindAsync(m.Order.Payee, PaymentProvider.MonobankTerminal, Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task ReturningOneOfAMergeDoublePayment_IsThePayees()
+    private static ServiceCollection MergeServices(Money m)
     {
-        var m = new Money(twice: true);
         var items = Substitute.For<IActionItemRepository>();
         items.GetOpenBySubjectAsync(Arg.Any<ActionItemType>(), Arg.Any<ActionItemSubjectKind>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<ActionItem>>([]));
@@ -235,7 +325,14 @@ public sealed class PractitionerMoneyActingTests
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<MarkMergeDuplicateRefundOwedHandler>();
         services.AddScoped<ResolveActionItemsHandler>();
-        var scopes = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
+        return services;
+    }
+
+    [Fact]
+    public async Task ReturningOneOfAMergeDoublePayment_IsThePayees()
+    {
+        var m = new Money(twice: true);
+        var scopes = MergeServices(m).BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new MergeDoublePaidClient(scopes, TimeProvider.System, Circuit(PlatformActorId.New())).ReturnOneAsync(Studio.Value, m.Order.Id.Value, CancellationToken.None));

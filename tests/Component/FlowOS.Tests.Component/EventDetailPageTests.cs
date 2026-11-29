@@ -1463,7 +1463,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // #11698 (boards EventOwnerRented / DeskEventOwnerRented / EventOwnerRentedDraft) — the owner of a class held in a hall she rents is shown the view of her own class, with «hall · space» as the place;
     // she acts on it as a person, under no tenant, although the class carries the studio's.
     private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, ShellDockState Dock, FakeOwnClassRosterClient Rosters, Guid SlotId) RenderRentedOwnClass(
-        string status = "BookingOpen", bool answers = true, bool viewerIsOwner = true, bool draftNotPlacedYet = false, EventAccessResult? access = null, bool ended = false, FakeWalkInPaymentClient? pay = null, FlowOS.Web.Booking.IOwnClassRosterClient? reads = null)
+        string status = "BookingOpen", bool answers = true, bool viewerIsOwner = true, bool draftNotPlacedYet = false, EventAccessResult? access = null, bool ended = false, FakeWalkInPaymentClient? pay = null, FlowOS.Web.Booking.IOwnClassRosterClient? reads = null,
+        EventDetailIntent intent = EventDetailIntent.None, Guid? intentBooking = null)
     {
         var start = ended ? Upcoming.AddDays(-14) : Upcoming;
         var id = Guid.NewGuid();
@@ -1503,7 +1504,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var viewer = viewerIsOwner ? ownerActorId : Guid.NewGuid();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(viewer))))
-            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true).Add(p => p.Intent, intent).Add(p => p.IntentBookingId, intentBooking)));
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         return (cut, dock, rosters, id);
@@ -1620,6 +1621,37 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // No terminal of her own: QR and cash only (D52-X49).
         Assert.Equal(2, cut.FindAll("button.ev-paymethod").Count);
         Assert.Equal(["Cancel", "Next"], dock.AllKeys().Select(k => k.Label).ToArray());
+    }
+
+    // #11704 (D52-X47) — «Прийняти оплату» of her own «не оплачено» row in «Потребує дії» opens the same step as «на місці» of the seat. With the release flag off the class is not drawn as hers (the list answers
+    // nothing), and the money is still hers: the step opens all the same, and the payment client decides who may take it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HerUnpaidRow_OpensThePayStepOfThatBooking(bool listAnswers)
+    {
+        var pay = RentedSeatPayment();
+        pay.NextRequest = pay.NextRequest! with { PayerName = "Неля Унич" };
+        var booking = Guid.NewGuid();
+
+        var (cut, _, _, _) = RenderRentedOwnClass(pay: pay, answers: listAnswers, intent: EventDetailIntent.AcceptPayment, intentBooking: booking);
+
+        cut.WaitForAssertion(() => Assert.Equal("Take payment", cut.Find(".ev-pay-eyebrow").TextContent));
+        Assert.Equal(FlowOS.Web.Attendance.ClassPaymentSubject.Booking(booking), pay.RequestedSubject);
+        // The booking of the row is not on the list (or there is no list): the person is still named.
+        cut.WaitForAssertion(() => Assert.Equal("Неля Унич", cut.Find(".ev-pay-name").TextContent));
+    }
+
+    [Fact]
+    public async Task TheUnpaidRowsIntent_OpensNothingForSomebodyElse()
+    {
+        var pay = RentedSeatPayment();
+
+        var (cut, _, _, _) = RenderRentedOwnClass(pay: pay, viewerIsOwner: false, intent: EventDetailIntent.AcceptPayment, intentBooking: Guid.NewGuid());
+        await cut.InvokeAsync(() => { });
+
+        Assert.Empty(cut.FindAll(".ev-pay-eyebrow"));
+        Assert.Null(pay.RequestedSubject);
     }
 
     [Fact]

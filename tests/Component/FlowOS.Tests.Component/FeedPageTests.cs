@@ -71,6 +71,36 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Contains("Olena Focus", cut.Find("[data-testid=esv-teacher]").TextContent);
     }
 
+    // #11704 — the link «Прийняти оплату» of «Події» follows: `?pay=` opens the named class at the pay step of that booking.
+    [Fact]
+    public void TheClassLinkWithABookingToPay_OpensTheClassAtThatStep()
+    {
+        var slotId = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        Services.AddScoped<IActiveFeedStore>(_ => new SingleItemFeedStore(slotId));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient>(_ => new FakeEventDetailClient());
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => new NullAttendanceAdminClient());
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/me/feed?event={slotId}&pay={booking}");
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() =>
+        {
+            var detail = cut.FindComponent<EventDetail>().Instance;
+            Assert.Equal(slotId, detail.SlotId);
+            Assert.Equal(EventDetailIntent.AcceptPayment, detail.Intent);
+            Assert.Equal(booking, detail.IntentBookingId);
+        });
+    }
+
     // #7320 (boards TabletSplit / DeskActual) — the row whose detail is open is marked aria-current on its wrapper, so the
     // list can tint it beside the panel; a row that is not open carries no mark, and closing the detail clears it.
     [Fact]

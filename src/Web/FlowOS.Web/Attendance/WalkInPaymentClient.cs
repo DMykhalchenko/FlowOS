@@ -83,10 +83,11 @@ public enum WalkInPaymentKind { Refused, Free, Covered, Payable, Settled }
 // attempt can still settle. Otherwise the rest can always be taken at the desk, however much was paid (DEC-150).
 // HasTerminalRail (#6424) — a Connected monobank-terminal connection of the money's payee (D52-X49), the same source
 // HasOnlineRail reads, narrowed to one provider (see TerminalChargeSheet's canon for why PrivatBank's own terminal is out of scope).
-// PractitionerPayee (#11727) — their terminal row is drawn only with a rail of their own: never «скоро», never the studio's.
+// PractitionerPayee (#11727) — their terminal row is drawn only with a rail of their own: never «скоро», never the studio's. PayerName (#11704) — whose seat it is, for a practitioner payee only: their step
+// names the person even where the class is not drawn as theirs and no list of it is read.
 public sealed record WalkInPaymentState(
     WalkInPaymentKind Kind, long OutstandingKopecks = 0, bool HasOnlineRail = false, bool CheckoutOpen = false, bool HasTerminalRail = false, string? ErrorCode = null, bool CashAccepted = true,
-    bool PractitionerPayee = false)
+    bool PractitionerPayee = false, string? PayerName = null)
 {
     public static WalkInPaymentState Refused(string code) => new(WalkInPaymentKind.Refused, ErrorCode: code);
 }
@@ -603,9 +604,24 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
             || (await sp.GetRequiredService<GetTenantPaymentSettingsQueryHandler>()
                 .HandleAsync(new GetTenantPaymentSettingsQuery(tenant), cancellationToken).ConfigureAwait(false)).CashAccepted;
 
+        var practitioner = context.Payee.Kind == ConnectionOwnerKind.Practitioner;
         return new WalkInPaymentState(
             WalkInPaymentKind.Payable, outstanding, hasOnlineRail, status.CanResumeCheckout, hasTerminalRail, CashAccepted: cashAccepted,
-            PractitionerPayee: context.Payee.Kind == ConnectionOwnerKind.Practitioner);
+            PractitionerPayee: practitioner, PayerName: practitioner ? await PayerNameAsync(sp, context, cancellationToken).ConfigureAwait(false) : null);
+    }
+
+    // The studio's card of the person where there is one, as the order itself is named; a person who booked by the actor route may have none, and is then named from their profile.
+    private static async Task<string?> PayerNameAsync(IServiceProvider sp, Context context, CancellationToken cancellationToken)
+    {
+        if (await DisplayNameAsync(sp, context, cancellationToken).ConfigureAwait(false) is { Length: > 0 } named)
+            return named;
+
+        if (context.Booking is not { SubjectKind: BookingSubjectKind.PlatformActor } booked)
+            return null;
+
+        var profile = await sp.GetRequiredService<FlowOS.Web.Student.IStudentClient>()
+            .GetOwnProfileAsync(PlatformActorId.From(booked.SubjectId), cancellationToken).ConfigureAwait(false);
+        return profile?.DisplayName?.Trim();
     }
 
     // #6365 — a surrogate walk-in's client IS its subject (SurrogateClientId), found directly rather than

@@ -22,7 +22,13 @@ it; no duplicate of the core; no host, address or token).
 ### `board-gate` refusals: a whole Bash call, a worktree, a PR body that is not a file
 - **Symptom / cause:** a `python3` script or a `grep` that only NAMES a `src/Web` file is refused whole and nothing runs (4× on 11-28): Read the board with the Read tool, then run the SAME script again, and keep such paths out of the command that edits. In a worktree the reads are recorded against the MAIN checkout's path: re-Read `<main checkout>/docs/ui/redesign/canvas/<Board>.html` and `board-index.md`; never fake a hook payload or use `FLOWOS_BOARD_GATE_OFF`.
 - **`pr open` / `issue finish` on a UI diff:** the gate reads `Board:` and `Table: #8226 · …` from a body FILE written in an EARLIER call (`--body-file <literal path>`, no `$VAR`); a `sed` on the body in the same call never runs; `Board: N/A - <reason>` needs 3+ characters after the dash. A retry must change the form, not retype the command.
+- A board's SVG lines are ~20k tokens each: `Read` it with `limit: 4` (that registers it), take the text with a script (seen twice, 11-28).
 - 2026-11-05 … 11-28 · Brushka, Tesseract
+
+### A read in a Web client BEFORE a handler that locks and re-reads, in the SAME DI scope, hands the handler stale values
+- **Symptom / cause:** `HostPaymentClient.RemindAsync` read the order to learn its payee, then the handler took its advisory lock and read again: EF returns the tracked instance unrefreshed, so the 24 h limit could be passed twice (#11704, found by `/code-review`; green tests, since they call the handler alone).
+- **Check:** pre-read in its own `CreateAsyncScope`; the test gives each scope its own store and asserts `lock` before `read` (`TheRemindersUnitOfWork_ReadsTheOrderOnlyAfterItsLock`).
+- 2026-11-29 · Brushka
 
 ### A layer that must not close its issue: `issue start` links the branch, and the link closes the issue on merge anyway
 - **Symptom:** `flowos issue finish 11164` opened PR #11211 with `Related:` only, then `pr validate` said `LINKED_BUT_NOT_CLOSING`; auto-merge was already armed.

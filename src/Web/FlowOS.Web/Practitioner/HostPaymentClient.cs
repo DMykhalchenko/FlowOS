@@ -347,7 +347,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
         var tenant = new TenantId(tenantId);
-        var acting = await ActingPartyAsync(sp, tenant, new OrderId(orderId), cancellationToken).ConfigureAwait(false);
+        var acting = await ActingPartyAsync(tenant, new OrderId(orderId), cancellationToken).ConfigureAwait(false);
         if (acting.Kind != ConnectionOwnerKind.Practitioner)
             return (await GetOverSettledAsync(tenantId, cancellationToken).ConfigureAwait(false)).FirstOrDefault(c => c.OrderId == orderId);
 
@@ -362,17 +362,20 @@ public sealed class HostPaymentClient : IHostPaymentClient
             ClassEndUtc: classEnds.TryGetValue(d.SubjectRef, out var classEnd) ? classEnd : null);
     }
 
-    // #11704 (INV-PAY-040) — whom the person at the keys acts as on this order's money (PractitionerMoney.ActingParty); the domain refuses whoever is not its payee.
-    private async Task<ConnectionOwner> ActingPartyAsync(IServiceProvider sp, TenantId tenant, OrderId orderId, CancellationToken cancellationToken)
+    // #11704 (INV-PAY-040) — whom the person at the keys acts as on this order's money (PractitionerMoney.ActingParty); the domain refuses whoever is not its payee. Read in a unit of work of its own: a command
+    // that takes a lock and reads again would be handed the instance read here, with the values of before the lock.
+    private async Task<ConnectionOwner> ActingPartyAsync(TenantId tenant, OrderId orderId, CancellationToken cancellationToken)
     {
-        var order = await sp.GetRequiredService<IOrderRepository>().FindAsync(orderId, tenant, cancellationToken).ConfigureAwait(false);
+        await using var read = _scopeFactory.CreateAsyncScope();
+        var order = await read.ServiceProvider.GetRequiredService<IOrderRepository>().FindAsync(orderId, tenant, cancellationToken).ConfigureAwait(false);
         return PractitionerMoney.ActingParty(tenant, order, await ConfirmingActorAsync().ConfigureAwait(false));
     }
 
-    private async Task<ConnectionOwner> ActingPartyOfPaymentAsync(IServiceProvider sp, TenantId tenant, PaymentId paymentId, CancellationToken cancellationToken)
+    private async Task<ConnectionOwner> ActingPartyOfPaymentAsync(TenantId tenant, PaymentId paymentId, CancellationToken cancellationToken)
     {
-        var payment = await sp.GetRequiredService<IPaymentRepository>().FindAsync(paymentId, tenant, cancellationToken).ConfigureAwait(false);
-        return payment is null ? ConnectionOwner.Studio(tenant) : await ActingPartyAsync(sp, tenant, payment.OrderId, cancellationToken).ConfigureAwait(false);
+        await using var read = _scopeFactory.CreateAsyncScope();
+        var payment = await read.ServiceProvider.GetRequiredService<IPaymentRepository>().FindAsync(paymentId, tenant, cancellationToken).ConfigureAwait(false);
+        return payment is null ? ConnectionOwner.Studio(tenant) : await ActingPartyAsync(tenant, payment.OrderId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, PlatformActorId viewer, CancellationToken cancellationToken)
@@ -517,7 +520,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var tenant = new TenantId(tenantId);
-        var acting = await ActingPartyOfPaymentAsync(scope.ServiceProvider, tenant, new PaymentId(paymentId), cancellationToken).ConfigureAwait(false);
+        var acting = await ActingPartyOfPaymentAsync(tenant, new PaymentId(paymentId), cancellationToken).ConfigureAwait(false);
         var handler = scope.ServiceProvider.GetRequiredService<StartMonobankTerminalRefundHandler>();
         var started = await handler.HandleAsync(
             new StartMonobankTerminalRefundCommand(
@@ -690,7 +693,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RefundPaymentHandler>();
-        var acting = await ActingPartyOfPaymentAsync(scope.ServiceProvider, new TenantId(tenantId), new PaymentId(paymentId), cancellationToken).ConfigureAwait(false);
+        var acting = await ActingPartyOfPaymentAsync(new TenantId(tenantId), new PaymentId(paymentId), cancellationToken).ConfigureAwait(false);
         await handler.HandleAsync(
             new RefundPaymentCommand(new TenantId(tenantId), acting, new PaymentId(paymentId), reason, actorId, providerTransactionReference),
             cancellationToken).ConfigureAwait(false);
@@ -709,7 +712,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RefundByChosenWayHandler>();
-        var owner = await ActingPartyOfPaymentAsync(scope.ServiceProvider, new TenantId(tenantId), new PaymentId(paymentId), cancellationToken).ConfigureAwait(false);
+        var owner = await ActingPartyOfPaymentAsync(new TenantId(tenantId), new PaymentId(paymentId), cancellationToken).ConfigureAwait(false);
         var result = await handler.HandleAsync(
             new RefundByChosenWayCommand(new TenantId(tenantId), owner, new PaymentId(paymentId), amountKopecks, reason, actorId ?? owner.Id.ToString()),
             cancellationToken).ConfigureAwait(false);
@@ -740,9 +743,19 @@ public sealed class HostPaymentClient : IHostPaymentClient
 
     public async Task RemindAsync(Guid tenantId, string subjectRef, PlatformActorId requestedBy, CancellationToken cancellationToken)
     {
+        var tenant = new TenantId(tenantId);
+        // #11704 (INV-PAY-040) — the signed-in person decides who asks for the money, never the id the sheet passes along; an order that is not there is the handler's «not found».
+        // Its own unit of work: an order already held by the handler's would be handed back after the handler's lock with the values of before it, and the 24 h limit would be read stale.
+        ConnectionOwner acting;
+        await using (var read = _scopeFactory.CreateAsyncScope())
+        {
+            var order = await read.ServiceProvider.GetRequiredService<IOrderRepository>().FindBySubjectRefAsync(tenant, subjectRef, cancellationToken).ConfigureAwait(false);
+            acting = PractitionerMoney.ActingParty(tenant, order, await ConfirmingActorAsync().ConfigureAwait(false));
+        }
+
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<RemindToPayHandler>();
-        await handler.HandleAsync(new RemindToPayCommand(new TenantId(tenantId), subjectRef, requestedBy), cancellationToken).ConfigureAwait(false);
+        await scope.ServiceProvider.GetRequiredService<RemindToPayHandler>()
+            .HandleAsync(new RemindToPayCommand(tenant, acting, subjectRef, requestedBy), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task HideDebtAsync(Guid tenantId, Guid orderId, CancellationToken cancellationToken)
@@ -766,7 +779,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RecordRefundHandler>();
-        var acting = await ActingPartyAsync(scope.ServiceProvider, new TenantId(tenantId), new OrderId(orderId), cancellationToken).ConfigureAwait(false);
+        var acting = await ActingPartyAsync(new TenantId(tenantId), new OrderId(orderId), cancellationToken).ConfigureAwait(false);
         await handler.HandleAsync(
             new RecordRefundCommand(new TenantId(tenantId), acting, new OrderId(orderId), amountKopecks, reason, actorId),
             cancellationToken).ConfigureAwait(false);

@@ -883,6 +883,27 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         Assert.EndsWith($"/me/event/{slot}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
+    // #11704 (D52-P1) — «Прийняти оплату» of the unpaid row hands over to the class at the PAY STEP of that booking, not to the class alone: where the class sheet draws no payment key of its own (a rented class with
+    // the release flag off) the class alone leads nowhere.
+    [Fact]
+    public void AcceptingFromTheUnpaidRow_OpensTheClassAtThePayStepOfThatBooking()
+    {
+        var slot = Guid.NewGuid();
+        var booking = Guid.NewGuid();
+        var row = ActionRow(ActionItemType.PaymentAwaiting, "Mat Pilates", slot);
+        _actions.Open = [row with { Item = row.Item with { SubjectKind = ActionItemSubjectKind.Booking, SubjectId = booking, TenantId = Guid.NewGuid() } }];
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Practitioner.IHostPaymentClient>());
+
+        var cut = RenderStudentPage(Guid.NewGuid());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mn-row--action button")));
+        cut.Find(".mn-row--action button").Click();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ubs")));
+
+        cut.FindAll(".fpa-key").Last().Click();
+
+        cut.WaitForAssertion(() => Assert.EndsWith($"/me/feed?event={slot}&pay={booking}", Services.GetRequiredService<NavigationManager>().Uri));
+    }
+
     [Fact]
     public void TappingAnInformationalEvent_OpensItsDetail_WithTheEventsOwnText_AndMarksItRead()
     {
