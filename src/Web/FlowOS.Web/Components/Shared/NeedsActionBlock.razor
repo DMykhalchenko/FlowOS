@@ -95,6 +95,11 @@
                 @* D17-L2 / DEC-208: the word of money on a disc is ₴, not a card — a card reads as a payment that arrived (bug #9021). *@
                 <span class="na-glyph">₴</span>
             }
+            else if (row.Item.Type == ActionItemType.RefundOwed)
+            {
+                @* #11760 (board ActualTeacherMoney): a refund owed is the same ring as the other money rows, with «↩» in it, the glyph «Оплати» draws for the same refund. *@
+                <span class="na-glyph">↩</span>
+            }
             else
             {
                 <FlowIcon Name="@ActionItemPresentation.Icon(row.Item.Type)" Size="18" />

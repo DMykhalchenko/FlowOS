@@ -107,6 +107,17 @@ public sealed class NeedsActionBlockTests : FlowOSTestContext
         Assert.Null(row.QuerySelector(".na-caption"));
     }
 
+    // #11760 (board ActualTeacherMoney): the refund row has a terracotta ring with «↩», not a neutral disc with the card-return icon.
+    [Fact]
+    public void ARefundOwedRow_HasATerracottaRingWithTheReturnGlyph()
+    {
+        var cut = RenderBlock([Row(ActionItemType.RefundOwed, "Леся К.") with { RefundKopecks = 35000 }]);
+
+        Assert.Equal("↩", cut.Find(".na-disc .na-glyph").TextContent);
+        Assert.Empty(cut.FindAll(".na-disc svg"));
+        Assert.Contains("na-disc--urgent", cut.Find(".na-disc").ClassName);
+    }
+
     // #10937 H6 (board ActualHostOverpaid) — «Вечірня віньяса» with the time of the class, «Оксана Т. · переплата 300 ₴» as the caption, the pill «Record» — and no deadline anywhere.
     [Fact]
     public void AnOverSettledOrder_ShowsTheClassTime_WhoOverpaidAndBy_AndRecord()
