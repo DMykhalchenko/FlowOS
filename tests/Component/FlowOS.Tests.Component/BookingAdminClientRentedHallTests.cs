@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
@@ -43,11 +44,13 @@ public sealed class BookingAdminClientRentedHallTests
         public required ScheduleSlot Slot { get; init; }
     }
 
-    private static Fixture Setup()
+    private static Fixture Setup(bool routeByOwner = true, bool confidential = false)
     {
         var owner = PlatformActorId.New();
         var slot = ScheduleSlot.CreateHistoricalFixture(
             Hall, "Hatha", new TimeRange(Start, Start.AddHours(1)), 10, "Hatha", HallId.New(), ownedBy: SlotOwner.Practitioner(owner));
+        if (confidential)
+            slot.SetConfidential(true, leaderOwnsTheData: true, hasBookings: false);
         var slotId = new BookingSlotId(slot.Id.Value);
 
         var crmClient = Client.Create(Hall, "Анна", "Коваль", gdprConsentGiven: true);
@@ -83,6 +86,7 @@ public sealed class BookingAdminClientRentedHallTests
             .Returns(Task.FromResult<IReadOnlyList<Client>>([crmClient]));
 
         var services = new ServiceCollection()
+            .AddSingleton<IReleaseFlagGate>(routeByOwner ? new OnlyReleaseFlagGate(ReleaseFlags.BookingRouteByOwner) : new OffReleaseFlagGate())
             .AddSingleton(slots)
             .AddSingleton(instructors)
             .AddSingleton(bookings)
@@ -162,10 +166,14 @@ public sealed class BookingAdminClientRentedHallTests
     }
 
     // #11767, DEC-276 — the host of the hall has no door to the people of a teacher's class: the studio-client booking is refused, and nothing is saved.
-    [Fact]
-    public async Task TheHostOfTheHall_CannotBookAStudioClientOnATeachersClass()
+    // #11776 — a confidential class is on the actor route with Release.Booking.RouteByOwner off too. The open door with the flag off is
+    // RouteByOwnerStudioDoorsTests, on the real graph.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task TheHostOfTheHall_CannotBookAStudioClientOnATeachersClass(bool routeByOwner, bool confidential)
     {
-        var f = Setup();
+        var f = Setup(routeByOwner, confidential);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => f.Client.CreateBookingAsync(
             Hall, f.ClientBooking.ClientId.Value, f.Slot.Id.Value, 10, CancellationToken.None));
