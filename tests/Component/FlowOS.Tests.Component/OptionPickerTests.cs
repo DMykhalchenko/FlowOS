@@ -252,6 +252,39 @@ public sealed class OptionPickerTests : FlowOSTestContext
         return File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
     }
 
+    // #11774 — the picker is disposed while its overflow script is still loading: the reference that arrives later is released with it, not held until the circuit ends.
+    [Fact]
+    public async Task OptionPicker_Inline_ReleasesTheOverflowModule_WhenItIsDisposedWhileTheScriptIsStillLoading()
+    {
+        var browser = new BrowserWhoseScriptArrivesLater();
+        Services.AddSingleton<Microsoft.JSInterop.IJSRuntime>(browser);
+        var cut = Render<OptionPicker<Guid?>>(p => p.Add(x => x.Options, SixOptions));
+        Assert.Equal(1, browser.Imports);
+        var module = NSubstitute.Substitute.For<Microsoft.JSInterop.IJSObjectReference>();
+
+        var disposing = cut.Instance.DisposeAsync().AsTask();
+        browser.Import.SetResult(module);
+        await disposing;
+
+        await NSubstitute.SubstituteExtensions.Received(module, 1).DisposeAsync();
+    }
+
+    private sealed class BrowserWhoseScriptArrivesLater : Microsoft.JSInterop.IJSRuntime
+    {
+        public TaskCompletionSource<Microsoft.JSInterop.IJSObjectReference> Import { get; } = new();
+
+        public int Imports { get; private set; }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+        {
+            Imports++;
+            return new ValueTask<TValue>(Import.Task.ContinueWith(t => (TValue)t.Result, TaskScheduler.Default));
+        }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
+            InvokeAsync<TValue>(identifier, args);
+    }
+
     private sealed class BrowserStillLoadingScripts : Microsoft.JSInterop.IJSRuntime
     {
         public int Imports { get; private set; }
