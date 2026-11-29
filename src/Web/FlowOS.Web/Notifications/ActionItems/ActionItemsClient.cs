@@ -29,7 +29,7 @@ namespace FlowOS.Web.Notifications.ActionItems;
 // Note — the quiet second text of a row on a wide screen: the space of a «Відбій не надійшов» (board DeskActualAlarmUnended, #10559). AlarmSince — the moment that space's alarm began (#10636).
 // OverpaidKopecks — how much an over-settled order holds above what it was worth (#10937 H6, only on OverSettled; the name is PayerName).
 // PayerName — «Ірина Ш.» and OwedKopecks — what is still owed, only on an unpaid booking (PaymentAwaiting): the host's row names WHO has not paid, its sheet says how much (bug #9021).
-public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null, DateTimeOffset? BookedAtUtc = null, string? Note = null, DateTimeOffset? AlarmSince = null, long? OverpaidKopecks = null)
+public sealed record ActionItemRow(ActionItemDto Item, string? Title, Guid? SlotId, string? Pill = null, Guid? RequestId = null, string? PayerName = null, long? OwedKopecks = null, DateTimeOffset? BookedAtUtc = null, string? Note = null, DateTimeOffset? AlarmSince = null, long? OverpaidKopecks = null, long? RefundKopecks = null)
 {
     // A row opens a sheet when there is something to open: a class, a hosting request, or whatever `ActionItemSheets.KindOf` names. Anything else says its verb and is not a control
     // (#7311 slice 2). Asked of KindOf and not listed here: a second list of kinds left «Повернути» of an owed refund a pill that nothing happened on (#11653).
@@ -115,6 +115,7 @@ public sealed class ActionItemsClient : IActionItemsClient
             .ConfigureAwait(false);
         var requestTitleOf = await ResolveRequestTitlesAsync(sp, items, cancellationToken).ConfigureAwait(false);
         var rentalRequesterOf = await ResolveRentalRequestersAsync(sp, items, cancellationToken).ConfigureAwait(false);
+        var classlessRefundOf = await ResolveClasslessRefundsAsync(sp, items, slotOf, titles, cancellationToken).ConfigureAwait(false);
         var unpaid = items.Where(i => i is { Type: ActionItemType.PaymentAwaiting, SubjectKind: ActionItemSubjectKind.Booking }).ToList();
         // The time at the start of an unpaid booking's row, and of an over-settled order's, is the time of the CLASS (boards ActualHostUnpaid, ActualHostOverpaid).
         var timed = items.Where(i => i.Type is ActionItemType.PaymentAwaiting or ActionItemType.OverSettled or ActionItemType.MergeDoublePaid).ToList();
@@ -152,6 +153,10 @@ public sealed class ActionItemsClient : IActionItemsClient
                     Note = string.IsNullOrWhiteSpace(unconfirmedPayer) ? unconfirmed : $"{unconfirmedPayer} · {unconfirmed}",
                 };
             }
+
+            // #11758 (board ActualTeacherMoney) — money of a payment that is not a class (a membership, a gift, a shop order) has no class to name the row: who is owed, and how much.
+            if (classlessRefundOf.TryGetValue(item.Id, out var refund))
+                return row with { Title = refund.Who, RefundKopecks = refund.Kopecks };
 
             if (item.Type is ActionItemType.OverSettled or ActionItemType.MergeDoublePaid)
             {
@@ -561,6 +566,32 @@ public sealed class ActionItemsClient : IActionItemsClient
                 continue;
 
             result[item.Id] = (await payments.FindAsync(original, tenant, cancellationToken).ConfigureAwait(false))?.ClientDisplayName;
+        }
+
+        return result;
+    }
+
+    private sealed record ClasslessRefund(string Who, long Kopecks);
+
+    // #11758 — the refund items no class names, read from their payment: the payer when the studio knows one, otherwise what the money was for, and the figure the payments cell shows. Refund items are few, so one read each.
+    private static async Task<Dictionary<Guid, ClasslessRefund>> ResolveClasslessRefundsAsync(IServiceProvider sp, IReadOnlyList<ActionItemDto> items, Dictionary<Guid, Guid> slotOf,
+        IReadOnlyDictionary<ScheduleSlotId, string> titles, CancellationToken cancellationToken)
+    {
+        var refunds = items.Where(i => i is { Type: ActionItemType.RefundOwed, SubjectKind: ActionItemSubjectKind.Payment, TenantId: not null } && !(slotOf.TryGetValue(i.Id, out var slot) && titles.ContainsKey(new ScheduleSlotId(slot)))).ToList();
+        var result = new Dictionary<Guid, ClasslessRefund>();
+        if (refunds.Count == 0)
+            return result;
+
+        var payments = sp.GetRequiredService<IPaymentRepository>();
+        foreach (var item in refunds)
+        {
+            var payment = await payments.FindAsync(new PaymentId(item.SubjectId), new TenantId(item.TenantId!.Value), cancellationToken).ConfigureAwait(false);
+            if (payment is null)
+                continue;
+
+            var dto = await PaymentDto.FromAsync(payment, payments, cancellationToken).ConfigureAwait(false);
+            var who = dto.ClientDisplayName is { Length: > 0 } payer ? payer : PaymentDescriptionFormatter.Localize(dto.Description);
+            result[item.Id] = new ClasslessRefund(who, dto.FigureKopecks);
         }
 
         return result;
