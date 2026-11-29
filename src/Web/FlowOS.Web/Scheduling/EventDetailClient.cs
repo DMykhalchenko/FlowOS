@@ -262,6 +262,11 @@ public interface IEventDetailClient
     // The actor's active booking for this slot (read-only — does not create a CRM client), or null.
     Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
 
+    // #11737 — whether that booking was made as the person's own actor (no studio client behind it): such a booking of a class in a rented hall is not the studio's to move, so
+    // the sheet offers no «Перенести». A default so a double that knows nothing of the route draws the key as before.
+    Task<bool> IsMyBookingActorKeyedAsync(Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken)
+        => Task.FromResult(false);
+
     // #7377 / DEC-233 item 4 — how the viewer attends their own booking of a hybrid class, or null when they hold none. Defaults so a client that knows
     // nothing of the choice — and every existing test double — draws no control.
     Task<AttendanceMode?> GetMyAttendanceModeAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
@@ -932,21 +937,7 @@ public sealed class EventDetailClient : IEventDetailClient
             // itself uses (kept identical rather than picking a second number to justify), so this call
             // closes the window for whatever backlog was already in queue, up to a full worker tick's worth;
             // a backlog longer than that is not fully closed by this call and waits for the worker regardless.
-            var drainer = sp.GetService<OutboxDrainer>();
-            if (drainer is not null)
-            {
-                try
-                {
-                    await drainer.DrainAsync(100, cancellationToken).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    // Not rethrown on purpose — see the note above. The background worker still owns
-                    // eventual delivery; this is only the inline courtesy that closes the reload race.
-                    sp.GetRequiredService<ILogger<EventDetailClient>>().LogWarning(
-                        ex, "Inline outbox drain after booking on slot {SlotId} failed; the background worker will retry.", slotId);
-                }
-            }
+            await DrainOutboxNowAsync(sp, slotId, cancellationToken).ConfigureAwait(false);
 
             // #5569 — `timing` is read HERE, after the seat is held, and this is the whole of that fix:
             // the parameter reached this method and was never read on any line, so «Оплатити зараз» and
@@ -1021,11 +1012,32 @@ public sealed class EventDetailClient : IEventDetailClient
             await sp.GetRequiredService<ActorSlotBooker>()
                 .BookAsync(slot, actor, bookerIsSlotInstructor: detail.InstructorActorId == actor.Value, attendanceMode, cancellationToken)
                 .ConfigureAwait(false);
-            return RegisterOutcome.Booked;
         }
         catch (InvalidOperationException)
         {
             return RegisterOutcome.Failed;
+        }
+
+        // #11737 — a class in a hall owes its price too: without the drain the sheet reloads before the order exists and shows no «Оплатити» (#3675).
+        await DrainOutboxNowAsync(sp, slotId, cancellationToken).ConfigureAwait(false);
+        return RegisterOutcome.Booked;
+    }
+
+    // The inline half of #3675, shared by both booking routes. Best-effort: a drain failure never turns a committed booking into a reported failure.
+    private static async Task DrainOutboxNowAsync(IServiceProvider sp, Guid slotId, CancellationToken cancellationToken)
+    {
+        if (sp.GetService<OutboxDrainer>() is not { } drainer)
+            return;
+
+        try
+        {
+            await drainer.DrainAsync(100, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // Not rethrown on purpose: the background worker still owns eventual delivery; this is only the inline courtesy that closes the reload race.
+            sp.GetRequiredService<ILogger<EventDetailClient>>().LogWarning(
+                ex, "Inline outbox drain after booking on slot {SlotId} failed; the background worker will retry.", slotId);
         }
     }
 
@@ -1189,25 +1201,16 @@ public sealed class EventDetailClient : IEventDetailClient
         if (detail is null)
             return null;
 
-        // #7479 — a slot with no studio is booked by the person's own actor, with no CRM client to look through.
-        if (detail.TenantId is null)
-        {
-            var own = await sp.GetRequiredService<IBookingRepository>()
-                .FindByActorSubjectAsync(actor, cancellationToken).ConfigureAwait(false);
-            return own.FirstOrDefault(b => b.SlotId == new SlotId(slotId) && b.Status == BookingStatus.Confirmed)?.Id.Value;
-        }
+        // #11737 — a class in a rented hall carries the hall's tenant and is booked as the person's own actor (#7480), so the tenant does not say how the booking is keyed.
+        return (await FindMyBookingAsync(sp, detail, slotId, actor, cancellationToken).ConfigureAwait(false))?.Id.Value;
+    }
 
-        var tenantId = RequireTenantId(detail);
-        var client = await sp.GetRequiredService<IClientRepository>().FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
-        if (client is null)
-            return null;
-
-        var bookings = await sp.GetRequiredService<IBookingRepository>()
-            .GetByClientAsync(tenantId, new ClientId(client.Id.Value), 0, 200, cancellationToken)
-            .ConfigureAwait(false);
-
-        var active = bookings.FirstOrDefault(b => b.SlotId == new SlotId(slotId) && b.Status == BookingStatus.Confirmed);
-        return active?.Id.Value;
+    public async Task<bool> IsMyBookingActorKeyedAsync(Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var own = await scope.ServiceProvider.GetRequiredService<IBookingRepository>()
+            .FindByActorSubjectAsync(actor, cancellationToken).ConfigureAwait(false);
+        return own.Any(b => b.Id.Value == bookingId);
     }
 
     public async Task<AttendanceMode?> GetMyAttendanceModeAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
@@ -1564,6 +1567,20 @@ public sealed class EventDetailClient : IEventDetailClient
         // another student's class title and amount. Ownership is asserted here rather than trusted from the
         // two current call sites, both of which happen to derive the id from GetMyBookingIdAsync: a contract
         // that holds only while every caller remembers it is not a contract.
+        // #11737 — a booking made as the actor (a practitioner's class in this hall) has no studio client: the actor is the payer and, as on the order provisioned at
+        // confirmation, nobody is named (#7480). The same three facts are asked of it as of a client's booking.
+        var ownByActor = (await sp.GetRequiredService<IBookingRepository>().FindByActorSubjectAsync(actor, cancellationToken).ConfigureAwait(false))
+            .FirstOrDefault(b => b.Id.Value == bookingId && b.TenantIdOrNull == tenantId && b.SlotId == new SlotId(slotId) && b.Status == BookingStatus.Confirmed);
+        if (ownByActor is not null)
+        {
+            return await OpenCheckoutAsync(
+                sp, detail, tenantId, ownByActor,
+                payer: async () => (
+                    await sp.GetRequiredService<IPaymentPayerResolver>().ResolveFromActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false),
+                    null),
+                callbackUrl, monobankWebHookUrl, returnUrl, cancellationToken, provider).ConfigureAwait(false);
+        }
+
         var client = await sp.GetRequiredService<IClientRepository>()
             .FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
         if (client is null)

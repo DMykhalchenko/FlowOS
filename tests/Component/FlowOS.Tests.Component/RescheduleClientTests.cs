@@ -477,6 +477,32 @@ public sealed class RescheduleClientTests
             routeByOwner ? BookingStatus.Confirmed : BookingStatus.Cancelled, bookings.Seeded[originalBookingId].Status);
     }
 
+    // #11737 — a booking made as the actor (a class in a rented hall) is not moved onto a studio's class: no client is minted and the booking stays.
+    [Fact]
+    public async Task Reschedule_ABookingMadeAsTheActor_IsRefused_MintsNoClientAndKeepsIt()
+    {
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var now = new DateTimeOffset(2099, 1, 5, 9, 0, 0, TimeSpan.Zero);
+        var original = Booking.CreateForActorOnTenantSlot(
+            actor, tenantId, new BookingSlotId(originalSlot.Value), slotOwnerIsPractitioner: true, bookerIsSlotInstructor: false,
+            slotStatusIsBookingOpen: true, slotStartUtc: now.AddDays(2), nowUtc: now);
+        original.Confirm(remainingCapacity: 5, duplicateActiveBooking: false, now);
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot));
+        var bookings = new FakeBookings(original);
+        var clients = new FakeClients();
+        var client = BuildClient(slots, bookings, clients);
+
+        var outcome = await client.RescheduleAsync(originalSlot.Value, original.Id.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.NotFound, outcome);
+        Assert.Empty(bookings.Added);
+        Assert.Empty(clients.Added);
+        Assert.Equal(BookingStatus.Confirmed, original.Status);
+    }
+
     private static RescheduleClient BuildClient(FakeSlots slots, FakeBookings bookings, FakeClients clients, FakePayments? payments = null, bool routeByOwner = false)
     {
         payments ??= new FakePayments();
@@ -630,7 +656,8 @@ public sealed class RescheduleClientTests
         public Task<bool> HasActiveBookingForSlotByClientAsync(TenantId tenantId, BookingClientId clientId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
         // #6092, DEC-137 §4 — the account-merge re-point step, unexercised in this suite.
         public Task<IReadOnlyList<Booking>> FindByActorSubjectAsync(PlatformActorId actorId, CancellationToken ct)
-            => throw new NotSupportedException();
+            => Task.FromResult<IReadOnlyList<Booking>>(Seeded.Values
+                .Where(b => b.SubjectKind == BookingSubjectKind.PlatformActor && b.SubjectId == actorId.Value).ToList());
 
         public Task AddAsync(Booking booking, CancellationToken ct)
         {

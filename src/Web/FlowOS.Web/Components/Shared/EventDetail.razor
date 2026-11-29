@@ -2537,6 +2537,8 @@ else if (payOptions.Length == 1)
     private string? _notice;
 
     private Guid? _myBookingId;
+    // #11737 — the own booking was made as the person's actor (a class in a rented hall): there is no move between owners, so no «Перенести».
+    private bool _myBookingByActor;
 
     // DEC-255 D21-S5 (#7432, board SubstStudent): set when this booking was made before the class's leader was replaced — the sheet then says who leads now and offers «Скасувати безкоштовно / Залишитись».
     private LeaderReplacedOffer? _leaderOffer;
@@ -2860,6 +2862,8 @@ else if (payOptions.Length == 1)
             var bookingId = model is not null && _actor is not null
                 ? await Client.GetMyBookingIdAsync(SlotId, _actor.Value, CancellationToken.None)
                 : null;
+            var bookingByActor = model?.TenantId is not null && bookingId is { } keyedBooking && _actor is { } keyViewer
+                && await Client.IsMyBookingActorKeyedAsync(keyedBooking, keyViewer, CancellationToken.None);
             var leaderOffer = model is not null && bookingId is { } offeredBooking
                 ? await Client.GetLeaderReplacedOfferAsync(SlotId, offeredBooking, CancellationToken.None)
                 : null;
@@ -2956,6 +2960,7 @@ else if (payOptions.Length == 1)
             _ownerRoster = null;
             _model = model;
             _myBookingId = bookingId;
+            _myBookingByActor = bookingByActor;
             _leaderOffer = leaderOffer;
             _myMode = myMode;
             _myQueueEntry = _queueExitPending ? null : queueEntry;
@@ -3800,7 +3805,7 @@ else if (payOptions.Length == 1)
 
     // #2847 / #8251 — the move row of a booked student: a FUTURE booking only, and only while no step owns the body.
     private bool CanRescheduleBooking =>
-        _model is { TenantId: not null } && _myBookingId is not null && _step == Step.None && _model.StartUtc > DateTimeOffset.UtcNow;
+        _model is { TenantId: not null } && _myBookingId is not null && !_myBookingByActor && _step == Step.None && _model.StartUtc > DateTimeOffset.UtcNow;
 
     private string _hostCancelReason = string.Empty;
 
