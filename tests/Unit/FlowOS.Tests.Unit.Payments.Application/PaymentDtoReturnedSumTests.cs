@@ -82,8 +82,9 @@ public sealed class PaymentDtoReturnedSumTests
         repository.Seed(charge);
         repository.Seed(returned);
 
+        // The aggregate stamps CreatedAt from the real clock, so the window is open at both ends: a window around a fixed instant passed only on the days near it (#11762).
         var result = await new GetTenantPaymentsInWindowQueryHandler(repository).HandleAsync(
-            new GetTenantPaymentsInWindowQuery(Tenant, Now.AddDays(-1), Now.AddDays(1)), CancellationToken.None);
+            new GetTenantPaymentsInWindowQuery(Tenant, DateTimeOffset.MinValue, DateTimeOffset.MaxValue), CancellationToken.None);
 
         var row = Assert.Single(result);
         Assert.Equal(70000, row.FigureKopecks);
