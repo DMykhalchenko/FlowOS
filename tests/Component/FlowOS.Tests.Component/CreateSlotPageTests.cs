@@ -1994,6 +1994,101 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     private void WizardFlagOn() => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(
         new OnlyReleaseFlagGate(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard));
 
+    // ── #11720: «Дублювати» of a teacher's own class in a rented hall opens in the wizard as her own class ──
+
+    private static SlotEditDto OwnRentedSlot(Guid id, Guid studio, Guid hall) =>
+        EditableSlot(id, hall: null, start: new DateTimeOffset(2020, 1, 6, 16, 30, 0, TimeSpan.Zero)) with { Location = "Камерний зал", RentedStudioId = studio, RentedHallId = hall };
+
+    private EventWizardHost OpenOwnClone(Guid actor, Guid id, Guid leasedStudio, Guid leasedHall)
+    {
+        Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+            FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+        Services.AddSingleton<FlowOS.Web.Leasing.IHostLeaseClient>(new FixedHostLeaseClient(leasedStudio, actor, leasedHall, "Камерний зал", "Йога-лофт «Тиша»"));
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
+
+        var cut = RenderPage(actorId: actor);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wiz")));
+        return cut.FindComponent<EventWizardHost>().Instance;
+    }
+
+    [Fact]
+    public void EventWizardSelf_ACloneOfAnOwnClassInARentedHall_OpensTheWizardAsHerOwnClass_WithTheCoveringRentalChosen()
+    {
+        var actor = Guid.NewGuid();
+        var studio = Guid.NewGuid();
+        var hall = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _scheduleClient.VenuelessSlotForEdit = OwnRentedSlot(id, studio, hall);
+
+        var host = OpenOwnClone(actor, id, studio, hall);
+
+        Assert.True(host.Resume!.IsSelf);
+        Assert.False(host.Resume.IsEditing);
+        Assert.Equal((studio, hall), (host.Resume.RentalStudioId, host.Resume.RentalHallId));
+        Assert.Equal("Ранкова хатха", host.Resume.Title);
+    }
+
+    [Fact]
+    public void EventWizardSelf_ACloneOfAnOwnClassInARentedHall_WhenNoRentalCoversIt_LeavesTheHallToBeChosen()
+    {
+        var actor = Guid.NewGuid();
+        var studio = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _scheduleClient.VenuelessSlotForEdit = OwnRentedSlot(id, studio, Guid.NewGuid());
+
+        var host = OpenOwnClone(actor, id, studio, leasedHall: Guid.NewGuid());    // the person now rents ANOTHER hall
+
+        Assert.True(host.Resume!.IsSelf);
+        Assert.Null(host.Resume.RentalHallId);
+    }
+
+    // The tenant-scoped read finds nothing, the person-scoped one finds nothing either: the id is not hers, and the ordinary form with its message stays — never somebody else's class.
+    [Fact]
+    public void EventWizardSelf_ACloneOfAnIdThatIsNotHers_KeepsTheOrdinaryForm()
+    {
+        var actor = Guid.NewGuid();
+        WizardSelfOn();
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={Guid.NewGuid()}");
+
+        var cut = RenderPage(actorId: actor);
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _scheduleClient.VenuelessReads));
+        Assert.Empty(cut.FindAll(".wiz"));
+    }
+
+    // A personal class with only an address keeps the form it had: this layer is about the rented hall.
+    [Fact]
+    public void EventWizardSelf_ACloneOfAnOwnClassAtAnAddress_KeepsTheOrdinaryForm()
+    {
+        var actor = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _scheduleClient.VenuelessSlotForEdit = EditableSlot(id, hall: null) with { Location = "вул. Тестова, 1" };
+        WizardSelfOn();
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={id}");
+
+        var cut = RenderPage(actorId: actor);
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _scheduleClient.VenuelessReads));
+        Assert.Empty(cut.FindAll(".wiz"));
+    }
+
+    // With the personal path off nothing is read on its behalf: the clone behaves as it did.
+    [Fact]
+    public void EventWizardSelf_WithTheFlagOff_TheCloneReadsNothingAsThePersonsOwn()
+    {
+        WizardFlagOn();
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/schedule/new?from={Guid.NewGuid()}");
+
+        var cut = RenderPage(actorId: Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wiz")));
+        Assert.Equal(0, _scheduleClient.VenuelessReads);
+    }
+
+    private void WizardSelfOn() => Services.AddSingleton<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>(new OnlyReleaseFlagGate(
+        FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizard, FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.SchedulingEventWizardSelf));
+
     private static SlotEditDto EditableSlot(Guid id, Guid? hall, string eventType = "Class", ClassFormat format = ClassFormat.InPerson, DateTimeOffset? start = null, int? following = null, string status = "BookingOpen")
     {
         var at = start ?? DateTimeOffset.UtcNow.AddDays(3);
@@ -3951,7 +4046,14 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         // #6523 — the venue-less manage page's own client calls, this page's edit route never calls.
         public Task<SlotEditDto?> GetVenuelessSlotForEditAsync(PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            VenuelessReads++;
+            return Task.FromResult(VenuelessSlotForEdit);
+        }
+
+        // #11720 — «Дублювати» of the person's own class: the person-scoped read the clone falls back to when the tenant-scoped one finds nothing.
+        public SlotEditDto? VenuelessSlotForEdit { get; set; }
+        public int VenuelessReads { get; private set; }
         public Task<SeriesEditResult> UpdateSlotSeriesAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, FlowOS.Modules.Scheduling.Application.Commands.MinBookingsEdit? minBookings = null, bool? confidential = null)
         {
             SeriesCalled = true;
