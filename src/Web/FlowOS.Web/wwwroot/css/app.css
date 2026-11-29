@@ -1061,13 +1061,13 @@ a {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    max-height: calc(2 * 44px + 8px);
-    overflow: hidden;
 }
 
-.opt-inline[data-expanded="true"] {
-    max-height: none;
-    overflow: visible;
+/* #11756 — only a container that can lift the clamp carries it: OptionPicker writes `data-expanded`, draws «Показати всі»
+   and drops the clamp when its measurement is unavailable. The duration rows borrow the chips and always show them all. */
+.opt-inline[data-expanded="false"] {
+    max-height: calc(2 * 44px + 8px);
+    overflow: hidden;
 }
 
 /* #6723 — the two-row clamp is for a long list. With 2–3 options it hides one of three behind

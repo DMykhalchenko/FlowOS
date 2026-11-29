@@ -53,6 +53,11 @@ private PickerMode EffectiveMode => Mode != PickerMode.Auto ? Mode : Options.Cou
     (`max-height`) until `opt-overflow.js`'s `ResizeObserver` sets `data-overflow="true"` on the
     container, which is the ONLY thing that reveals the sibling **"Показати всі"** button (CSS `~`
     selector — no `.NET` round-trip for this).
+    **Without that measurement there is no clamp** (#11756): when the module does not load or
+    `observe` fails, the component sets `data-expanded="true"` — every chip shows and «Показати всі»
+    is not drawn. A failed load costs the measurement, never an option. The clamp is declared on
+    `.opt-inline[data-expanded="false"]`, so a page that borrows the chips without the component
+    (the duration rows) is never clamped.
 
   The buttons keep the class `opt-chip` in both languages: it is the option hook tests and probes
   select by, and `.opt-seg` undoes what a chip paints. The 2–3-option "segmented plate" on a
