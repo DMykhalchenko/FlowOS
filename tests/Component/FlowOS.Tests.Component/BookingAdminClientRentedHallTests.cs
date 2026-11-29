@@ -40,6 +40,7 @@ public sealed class BookingAdminClientRentedHallTests
         public required BookingAggregate ClientBooking { get; init; }
         public required BookingAggregate ActorBooking { get; init; }
         public required IBookingRepository Bookings { get; init; }
+        public required ScheduleSlot Slot { get; init; }
     }
 
     private static Fixture Setup()
@@ -67,6 +68,7 @@ public sealed class BookingAdminClientRentedHallTests
         slots.GetOwnedOrLedInWindowAsync(owner, Arg.Any<IReadOnlyList<StudioInstructorId>>(), Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<ScheduleSlot>>([slot]));
         slots.FindByIdAsync(slot.Id, Arg.Any<CancellationToken>()).Returns(slot);
+        slots.FindAsync(slot.Id, Hall, Arg.Any<CancellationToken>()).Returns(slot);
 
         var instructors = Substitute.For<IStudioInstructorRepository>();
         instructors.GetByLinkedActorIdsAsync(Arg.Any<IReadOnlyList<PlatformActorId>>(), Arg.Any<CancellationToken>())
@@ -89,6 +91,8 @@ public sealed class BookingAdminClientRentedHallTests
             .AddSingleton(Substitute.For<IStudentClient>())
             .AddSingleton(Substitute.For<IPractitionerClient>())
             .AddSingleton(Substitute.For<IPractitionerProfileRepository>())
+            .AddScoped<GetSlotsByIdsQueryHandler>()
+            .AddScoped<SlotStartLookup>()
             .AddScoped<GetTenantSlotsInWindowQueryHandler>()
             .AddScoped<GetTeacherSlotsInWindowQueryHandler>()
             .AddScoped<GetBookingsForSlotsQueryHandler>()
@@ -104,6 +108,7 @@ public sealed class BookingAdminClientRentedHallTests
             ClientBooking = clientBooking,
             ActorBooking = actorBooking,
             Bookings = bookings,
+            Slot = slot,
         };
     }
 
@@ -154,5 +159,18 @@ public sealed class BookingAdminClientRentedHallTests
 
         Assert.Equal("booking.cancel_not_slot_owner", ex.Message);
         Assert.Equal(BookingStatus.Confirmed, f.ActorBooking.Status);
+    }
+
+    // #11767, DEC-276 — the host of the hall has no door to the people of a teacher's class: the studio-client booking is refused, and nothing is saved.
+    [Fact]
+    public async Task TheHostOfTheHall_CannotBookAStudioClientOnATeachersClass()
+    {
+        var f = Setup();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => f.Client.CreateBookingAsync(
+            Hall, f.ClientBooking.ClientId.Value, f.Slot.Id.Value, 10, CancellationToken.None));
+
+        Assert.Equal("booking.slot_not_found", ex.Message);
+        await f.Bookings.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 }
