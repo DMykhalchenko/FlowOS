@@ -3332,8 +3332,9 @@ else if (payOptions.Length == 1)
                     keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", EventCallback.Factory.Create(this, OpenVenuelessEditAsync), Enabled: !_busy));
                 }
 
-                // #7347 / DEC-385 — a class moved after an alarm waits for its time: the owner's key is the choice of it (the same form, in its date-and-time mode). Not in a rented hall: the choice refuses such a class.
-                if (_ownsVenuelessSlot && _model.Status == "MovedPending")
+                // #7347 / DEC-385 — a class moved after an alarm waits for its time: the owner's key is the choice of it (the same form, in its date-and-time mode). #11718 (owner 29.11): also the renter of
+                // the hall it is held in, inside what she rents — the choice asks the rental, as an edit does.
+                if (OwnsAsPerson && _model.Status == "MovedPending")
                 {
                     keys.Add(new DockKey(Localizer["Moved.NewTime.Key"].Value, "swap", EventCallback.Factory.Create(this, OpenVenuelessNewTimeAsync), DockKeyKind.Primary, Enabled: !_busy));
                 }
