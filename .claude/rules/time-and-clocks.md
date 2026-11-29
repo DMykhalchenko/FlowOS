@@ -25,7 +25,8 @@ DST edge); production code that does cannot be tested at a fixed instant.
   `clock.Advance(TimeSpan.FromMinutes(5));` — `FakeTimeProvider` is `Microsoft.Extensions.Time.Testing`, which `tests/Component` does NOT reference: there a test declares its own small clock class (`.claude/rules/learned-tests-and-build.md`). One fixed anchor per
   test class, every other instant as an offset from it.
 - **A value the aggregate stamps itself** (`CreatedAt` from the real clock): assert that it is set
-  (`Assert.NotEqual(default, x)`), never that it is later than a date — a date floor fails on a clock set before it.
+  (`Assert.NotEqual(default, x)`), never that it is later than a date — a date floor fails on a clock set before it. A query WINDOW around a fixed instant over such
+  a stamp is the same trap, green only on the days near it: open it at both ends (#11762 reddened every PR from 29.11 12:00 UTC).
 
 ## Where it is enforced — one detector, one mask
 

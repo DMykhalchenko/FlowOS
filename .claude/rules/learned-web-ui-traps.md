@@ -39,14 +39,10 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 - **Cause / check:** the shell is `margin: 0 auto` in a flex column, so its width is the `nowrap` line's min-content. `width: 100%` with `max-width` fixes it; compare `getBoundingClientRect().width` with the container at 390.
 - 2026-11-20 · Brushka
 
-### A colour literal or an undeclared custom property in a component `.razor.css` reds CI only after the PR is open
-- **Symptom:** `DesignRuleRatchetGuardTests.ColorLiterals_OutsideTokens_NeverRiseAboveBaseline` failed on a green build (a board's hex fill #9735; a hex `var()` fallback #11429); `TokenAllowlistGuardTests` failed on `var(--fold-room)`, a script-set property no stylesheet declared (#11427 merged red).
-- **Cause / check:** the literal baseline only shrinks (D44-A3) and every `var(--x)` must resolve to the theme or a declaration in the SAME file. Add the `--name` to `:root` of `wwwroot/css/radzen-theme.css`, or declare a script-set property with its default (`.x { --fold-room: none; }`), no hex fallback; run the whole Architecture project before pushing `src/Web` CSS.
-- 2026-11-07 … 2026-11-25 · Tesseract, Brushka
-
-### Stylelint is the only thing that sees CSS formatting — run it, and read its exit code
-- **Cause / check:** `number-max-precision` refuses more than four decimals (a board's 15.5px as a rem fraction). Use the board's px; run `npx --no-install stylelint <files>` and read the real exit code. Also: `overflow-y` needs `overflow-x`, no `opacity` on `:disabled`.
-- 2026-11-14 · Tesseract
+### CSS gates that only the push shows: colour literals, undeclared properties, breakpoints, stylelint
+- **Symptom:** `DesignRuleRatchetGuardTests` on a board's hex (#9735, #11429), `TokenAllowlistGuardTests` on `var(--fold-room)` (#11427), `BreakpointScaleCssGuardTests` on a 1200 px `@media` (#7553): red `main`.
+- **Cause / check:** the literal baseline only shrinks; every `var(--x)` resolves to the theme or the SAME file (a script-set one declares its default); a `@media` width is a scale step (600 / 768 / 1024 / 1366). `npx --no-install stylelint <files>` for formatting (four decimals at most, `overflow-y` needs `overflow-x`, no `opacity` on `:disabled`). Run the whole Architecture project before pushing `src/Web` CSS.
+- 2026-11-07 … 2026-11-26 · Tesseract, Brushka
 
 ### A value read from the request in `OnInitialized` is gone when the circuit starts
 - **Cause / check:** `InteractiveServer` initialises a page twice (prerender with `HttpContext`, then circuit start without) and the second pass wipes a plain field. Use `[PersistentState]` written only when `Http is not null`; verify in a browser past circuit start, never with `curl`.
@@ -61,9 +57,13 @@ Scoped to the UI surface: loaded when a matching file is opened. Same entry cont
 - **Check:** `fetch('/css/app.css',{cache:'no-store'})` for your rule; an injected `<style>` is dropped by the CSP, use `element.style.setProperty`. · 2026-09-04 · Tesseract
 
 ### The UI PR gate reads the body file BEFORE the command runs, wants a `Table:` line per route, and an override only as the first token
-- **Symptom:** `flowos issue finish` / `pr open` refused: «body file … not found — write it in an earlier call» though the same Bash call had written it, or «no `Table:` line» for a route the change did not touch.
-- **Cause / check:** (1) write the body with the Write tool in an earlier call. (2) Every route the PR's files serve needs `Table: #8226 · <route> · <state>`, the state equal to the live row (`—` if the row says `—`). (2b) `Board:` and `Table:` start the line, never a bullet (#11297). (3) `FLOWOS_BOARD_GATE_OFF=1` only as the FIRST token, the owner's word, named in the PR Notes. Never edit #8226's body whole (lost update).
-- 2026-10-25 · Tesseract
+- **Symptom:** `pr open` / `issue finish` refused: «body file … not found — write it in an earlier call», or «no `Table:` line» for a route the change did not touch.
+- **Cause / check:** write the body with the Write tool in an EARLIER call (`--body-file <literal path>`, no `$VAR`). `Board:` and `Table:` start a line (`Board: <file>.html`, or `Board: N/A - <reason>`); each served route needs `Table: #8226 · <route> · <state>` equal to the live row, a component-only diff `Table: none - <component>`. `FLOWOS_BOARD_GATE_OFF=1` only as the FIRST token, on the owner's word. Never edit #8226's body whole.
+- 2026-10-25 … 11-29 · Tesseract, Brushka
+
+### One board holds several blocks: a line found by text may belong to another one
+- **Cause / check:** #11683 took the «Сьогодні» agenda row of `ActualRent` for its «Потребує дії» row. Read which block the markup sits in before copying it.
+- 2026-11-28 · Brushka
 
 ### Blazor renders `aria-checked="@bool"` as an empty attribute
 - **Check:** a `bool` binds present-or-absent; write `aria-checked="@(x ? "true" : "false")"` and read the rendered attribute. · 2026-11-04 · Brushka

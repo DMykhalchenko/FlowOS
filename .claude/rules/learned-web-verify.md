@@ -25,7 +25,6 @@ it; no duplicate of the core; no host, address or token).
 
 ### `board-gate` refusals: a whole Bash call, a worktree, a PR body that is not a file
 - **Symptom / cause:** a `python3` script or a `grep` that only NAMES a `src/Web` file is refused whole and nothing runs (4× on 11-28): Read the board with the Read tool, then run the SAME script again, and keep such paths out of the command that edits. In a worktree the reads are recorded against the MAIN checkout's path: re-Read `<main checkout>/docs/ui/redesign/canvas/<Board>.html` and `board-index.md`; never fake a hook payload or use `FLOWOS_BOARD_GATE_OFF`.
-- **`pr open` / `issue finish` on a UI diff:** the gate reads `Board:` and `Table: #8226 · …` from a body FILE written in an EARLIER call (`--body-file <literal path>`, no `$VAR`); a `sed` on the body in the same call never runs; `Board: N/A - <reason>` needs 3+ characters after the dash. A retry must change the form, not retype the command.
 - A board's SVG lines are ~20k tokens each: `Read` it with `limit: 4` (that registers it), take the text with a script (seen twice, 11-28).
 - 2026-11-05 … 11-28 · Brushka, Tesseract
 
