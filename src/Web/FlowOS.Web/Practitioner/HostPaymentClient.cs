@@ -524,7 +524,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var handler = scope.ServiceProvider.GetRequiredService<StartMonobankTerminalRefundHandler>();
         var started = await handler.HandleAsync(
             new StartMonobankTerminalRefundCommand(
-                tenant, acting, new PaymentId(paymentId), AmountKopecks: null, reason, callbackUrlBase, PractitionerMoney.TerminalReturnUrlBase(acting, returnUrlBase)),
+                tenant, acting, new PaymentId(paymentId), AmountKopecks: null, reason, callbackUrlBase, returnUrlBase),
             cancellationToken).ConfigureAwait(false);
         return new HostTerminalRefundResult(started.RefundAttemptId.Value, started.DeeplinkUrl);
     }

@@ -2367,6 +2367,18 @@ html.flow-reconnecting::after {
     padding-top: 0;
 }
 
+/* #11731 (boards TerminalReturn*) — one short message centred in the content area, which never scrolls for it: below 1024 only the dock's height is kept clear under it (not the
+   roll-off ramp too), and from 1024, where there is no dock, nothing is: the message takes the whole height. */
+.flow-content:has(.tcr-shell) {
+    padding-bottom: var(--dock-h);
+}
+
+@media (min-width: 1024px) {
+    .flow-content:has(.tcr-shell) {
+        padding: 0;
+    }
+}
+
 /* Inner scroll body — clears the close button (32px btn + 12px top + 8px gap) */
 
 /* Close button — absolute top-right of inspector */

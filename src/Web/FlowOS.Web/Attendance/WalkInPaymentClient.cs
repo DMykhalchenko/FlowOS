@@ -319,7 +319,7 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
                 new StartMonobankTerminalChargeCommand(
                     tenant, context.Payee, payer, orderRef, amountKopecks, description ?? detail.Title,
                     $"{trimmedBase}/payments/mono-terminal/callback",
-                    PractitionerMoney.TerminalReturnUrlBase(context.Payee, $"{trimmedBase}/payments/mono-terminal/return"),
+                    $"{trimmedBase}/payments/mono-terminal/return",
                     await DisplayNameAsync(sp, context, cancellationToken).ConfigureAwait(false)),
                 cancellationToken).ConfigureAwait(false);
             return new WalkInTerminalCharge(started.PaymentId.Value, started.DeeplinkUrl);
