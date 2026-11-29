@@ -13,7 +13,7 @@
 @inject TeacherInvitationRateLimiter RateLimiter
 @inject PublicBookingCircuitClientIp CircuitClientIp
 
-<PageTitle>@Localizer[_landing is { State: InvitationState.Pending } ? "Invite.PageTitle" : "Invite.Gone.Title"] — FlowOS</PageTitle>
+<PageTitle>@Localizer[PageTitleKey] — FlowOS</PageTitle>
 
 @* Boards Invite / InstructorInvite (a link that opens) and LinkExpired (one that does not), #7528. The link is
    opened by someone nobody has met, so everything shown is read back from the invitation and nothing from the
@@ -93,6 +93,11 @@ else
 
 @code {
     [Parameter] public string Token { get; set; } = string.Empty;
+
+    // The tab says the same as the heading: a refused source was never told anything about the link (board InviteTooMany, #11668).
+    private string PageTitleKey => Verdict is { Refused: true }
+        ? "Invite.RateLimited.Title"
+        : _landing is { State: InvitationState.Pending } ? "Invite.PageTitle" : "Invite.Gone.Title";
 
     [SupplyParameterFromQuery(Name = "accepted")]
     public bool Accepted { get; set; }
