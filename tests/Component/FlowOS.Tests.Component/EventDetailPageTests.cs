@@ -1609,12 +1609,28 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Equal(0, studio.Sends);
     }
 
+    // #11718 (owner 29.11) — the renter of the hall a moved class is held in chooses its new time, inside what she rents: the key is hers, and it opens the form on her own page for the class.
     [Fact]
-    public void AMovedClassInARentedHall_OffersNoNewTimeKey_AndKeepsItsOtherKeys()
+    public async Task AMovedClassInARentedHall_OffersTheRenterTheNewTimeKey_AndKeepsItsOtherKeys()
     {
-        var (_, dock, _, _) = RenderRentedOwnClass(status: "MovedPending");
+        var (cut, dock, _, slotId) = RenderRentedOwnClass(status: "MovedPending");
 
-        Assert.Equal(["Broadcast", "Edit", "Cancel"], dock.AllKeys().Select(k => k.Label).ToArray());
+        var keys = dock.AllKeys().ToArray();
+        Assert.Equal(4, keys.Length);
+        var newTime = Assert.Single(keys, k => k.IconName == "swap");
+        Assert.Equal(["Broadcast", "Edit", "Cancel"], keys.Where(k => k != newTime).Select(k => k.Label).ToArray());
+
+        await cut.InvokeAsync(() => newTime.OnClick.InvokeAsync());
+        Assert.EndsWith($"/practitioner/events/{slotId}/edit?newTime=1", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // The key is for a class that is waiting for its time: a class of the same rented hall that is simply open has none.
+    [Fact]
+    public void AnOpenClassInARentedHall_OffersNoNewTimeKey()
+    {
+        var (_, dock, _, _) = RenderRentedOwnClass();
+
+        Assert.DoesNotContain(dock.AllKeys(), k => k.IconName == "swap");
     }
 
     // #11698 layer 4 (boards PayOnSiteRented / DeskPayOnSiteRented, D52-X48 / X49) — the unpaid seat of her class in a rented hall offers «на місці», which opens «Прийняти оплату» of that booking: her own payment
