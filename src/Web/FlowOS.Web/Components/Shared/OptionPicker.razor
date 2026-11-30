@@ -370,6 +370,7 @@
     private ElementReference _inlineRef;
     private IJSObjectReference? _module;
     private Task<IJSObjectReference?>? _moduleImport;
+    private bool _disposed;
     private bool ClearableEffective => Clearable ?? !Required;
 
     // #6727 — what the reader counts is radios on screen, so the Clearable "no selection" radio is one
@@ -497,11 +498,27 @@
     private ElementReference _popRef;
     private ElementReference _searchRef;
     private IJSObjectReference? _popModule;
+    private Task<IJSObjectReference>? _popImport;
     private DotNetObjectReference<OptionPicker<TValue>>? _self;
 
     private string RowId(int index) => $"{_listId}-{index}";
     private string? ActiveRowId => _cursor >= 0 ? RowId(_cursor) : null;
     private int RowCount => FilteredOptions.Count() + (OnAddNew.HasDelegate ? 1 : 0);
+
+    // #11774 — the popover's module is imported once and the import is kept: two callers that overlap share it, and a disposal while it is in flight can still release what arrives. A failed import is forgotten so the next call tries again.
+    private async Task<IJSObjectReference> PopModuleAsync()
+    {
+        _popImport ??= JS.InvokeAsync<IJSObjectReference>("import", $"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}").AsTask();
+        try
+        {
+            return _popModule = await _popImport;
+        }
+        catch
+        {
+            _popImport = null;
+            throw;
+        }
+    }
 
     // Phone or desktop is answered once, here, by the browser (640px, the sheet's own line). Where it cannot be
     // asked — no JS, a test host that did not set it up — the answer is «phone» and the sheet runs, unchanged.
@@ -509,9 +526,8 @@
     {
         try
         {
-            _popModule ??= await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}");
-            return await _popModule.InvokeAsync<bool>("isDesktop");
+            var pop = await PopModuleAsync();
+            return await pop.InvokeAsync<bool>("isDesktop");
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
         {
@@ -690,6 +706,10 @@
         _moduleImport ??= OptionalJsModule.ImportAsync(JS, "opt-overflow", Logger).AsTask();
         _module = await _moduleImport;
 
+        // #11774 — the component was disposed while the import was in flight: DisposeAsync released the module (it awaited this same import), so nothing is measured on it.
+        if (_disposed)
+            return;
+
         // #11756 — only this module can reveal «Показати всі»: without its measurement the two-row clamp would hide options
         // for good, so the clamp comes off and every option shows.
         if (!await OptionalJsModule.InvokeVoidAsync(_module, Logger, "observe", _inlineRef) && !_expanded)
@@ -705,12 +725,13 @@
     {
         try
         {
-            _popModule ??= await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/option-popover.js?v={FlowOS.Web.AssetVersion.Current}");
+            var pop = await PopModuleAsync();
+            if (_disposed)
+                return;
 
             if (!_triggerGuarded)
             {
-                await _popModule.InvokeVoidAsync("guardKeys", _triggerRef, new[] { "ArrowDown" });
+                await pop.InvokeVoidAsync("guardKeys", _triggerRef, new[] { "ArrowDown" });
                 _triggerGuarded = true;
             }
 
@@ -718,7 +739,7 @@
             if (!_hinted)
             {
                 _hinted = true;
-                var desktop = await _popModule.InvokeAsync<bool>("isDesktop");
+                var desktop = await pop.InvokeAsync<bool>("isDesktop");
                 if (desktop != _desktopHint)
                 {
                     _desktopHint = desktop;
@@ -733,10 +754,10 @@
                 _popoverFresh = false;
                 _popoverWired = false;
                 _self ??= DotNetObjectReference.Create(this);
-                await _popModule.InvokeVoidAsync(
+                await pop.InvokeVoidAsync(
                     "guardKeys", _searchRef, new[] { "ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape" });
-                await _popModule.InvokeVoidAsync("place", _listId, _popRef, Multiple ? _anchorRef : _triggerRef);
-                await _popModule.InvokeVoidAsync("watchOutside", _listId, _anchorRef, _self);
+                await pop.InvokeVoidAsync("place", _listId, _popRef, Multiple ? _anchorRef : _triggerRef);
+                await pop.InvokeVoidAsync("watchOutside", _listId, _anchorRef, _self);
                 _popoverWired = true;
                 await _searchRef.FocusAsync();
             }
@@ -746,7 +767,7 @@
             if (_popoverWired && _revealCursor && _cursor >= 0)
             {
                 _revealCursor = false;
-                await _popModule.InvokeVoidAsync("reveal", RowId(_cursor));
+                await pop.InvokeVoidAsync("reveal", RowId(_cursor));
             }
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
@@ -758,16 +779,33 @@
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         await TearDownPopoverAsync();
         _self?.Dispose();
-        if (_popModule is not null)
-            await JsInteropTeardown.DisposeQuietlyAsync(async () => await _popModule.DisposeAsync());
 
-        if (_module is null) return;
+        // #11774 — an import still in flight has not stored its module yet: wait for it so the reference that arrives is released too.
+        var pop = _popModule;
+        if (pop is null && _popImport is not null)
+        {
+            try
+            {
+                pop = await _popImport;
+            }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException or OperationCanceledException)
+            {
+            }
+        }
+
+        if (pop is not null)
+            await JsInteropTeardown.DisposeQuietlyAsync(async () => await pop.DisposeAsync());
+
+        // #11774 — a render that is still awaiting the import has not stored the module yet: wait for the same import (it never throws, a failed one is null) so the reference that arrives is released too.
+        var module = _module ?? (_moduleImport is null ? null : await _moduleImport);
+        if (module is null) return;
         await JsInteropTeardown.DisposeQuietlyAsync(async () =>
         {
-            await _module.InvokeVoidAsync("unobserve", _inlineRef);
-            await _module.DisposeAsync();
+            await module.InvokeVoidAsync("unobserve", _inlineRef);
+            await module.DisposeAsync();
         });
     }
 }
