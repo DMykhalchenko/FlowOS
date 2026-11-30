@@ -625,7 +625,7 @@ else
             return;
 
         _followResumed = true;
-        var tapped = await (await FollowIntentAsync()).InvokeAsync<bool>("take", Slug);
+        var tapped = await OptionalJsModule.InvokeAsync<bool>(await FollowIntentAsync(), Logger, "take", Slug);
         if (tapped && !_isFollowing)
             await ToggleFollowAsync();
 

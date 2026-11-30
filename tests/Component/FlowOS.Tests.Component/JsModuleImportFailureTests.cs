@@ -1,6 +1,7 @@
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Settings;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
