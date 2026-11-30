@@ -5472,6 +5472,7 @@ else if (payOptions.Length == 1)
             _ => Localizer["Detail.EventNotFound"],
         };
         await LoadAsync();
+        await AwaitOrderAfterBookingAsync();
         await OnBookingChanged.InvokeAsync();
 
         // #5569 — the student chose «Оплатити зараз», or the studio requires prepay: send them to the
@@ -5491,6 +5492,29 @@ else if (payOptions.Length == 1)
             else
                 await OpenPayFromDock(keepNotice: true);
         }
+    }
+
+    // #11747 — «may be owed, order not provisioned yet» (a payable flow, no debt read): the booking's order comes from its outbox event, and the inline drain of RegisterAsync returns EMPTY when the background
+    // worker already holds the row, so the reload right after the booking could read no order and draw no «Оплатити» until the sheet was opened again. The booking page reads again for the same window (#10305); so
+    // does the sheet, a few times, only right after its own booking, so a sheet opened later on a booking that never got an order does not wait.
+    private const int OrderAttempts = 8;
+    internal static TimeSpan OrderPollInterval { get; set; } = TimeSpan.FromMilliseconds(400);
+
+    private async Task AwaitOrderAfterBookingAsync()
+    {
+        var gen = _gen;
+        for (var attempt = 0; attempt < OrderAttempts && _myBookingId is { } booking && _paymentState is { NeedsPayment: true, HasOutstandingDebt: false }; attempt++)
+        {
+            await Task.Delay(OrderPollInterval);
+            var state = await Client.GetBookingPaymentStateAsync(SlotId, booking, CancellationToken.None);
+            if (gen != _gen)
+                return; // another load took over the sheet
+
+            _paymentState = state;
+        }
+
+        RefreshDock();
+        StateHasChanged();
     }
 
     // #2278/#2488 — opens the roster STEP. The occurrence opens itself: a class that was not cancelled has

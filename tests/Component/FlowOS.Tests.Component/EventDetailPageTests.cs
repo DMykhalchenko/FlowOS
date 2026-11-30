@@ -3566,6 +3566,42 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.False(await cut.InvokeAsync(() => detail.StepBackFromPayChoiceAsync()));
     }
 
+    // #11747 — the booking's order is not provisioned when the sheet reloads right after the booking (the worker holds the row): the sheet reads again and the pay key is there, no second opening needed.
+    [Fact]
+    public async Task RightAfterBooking_WhenTheOrderIsNotProvisionedYet_TheSheetReadsAgain_AndOffersPay()
+    {
+        EventDetail.OrderPollInterval = TimeSpan.FromMilliseconds(1);
+        var id = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        stepScroll.SetupVoid("activate", _ => true).SetVoidResult();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000))
+        {
+            PayFlow = BookingPayFlow.Choice,
+            RegisterResult = RegisterOutcome.Booked,
+            BookingIdAfterRegister = bookingId,
+            PaymentState = new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true),
+        };
+        client.PaymentStateReads.Enqueue(new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: false));
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == PayKeyLabel && k.Enabled));
+        Assert.True(client.PaymentStateReadCount >= 2);
+    }
+
     // #6655 — on the pay step the dock offers «Оплатити», never the «Записатися» key for the thing just
     // done, and the body says the fact once instead of banner + notice + hint.
     [Fact]
@@ -6167,8 +6203,17 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         }
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(_hasMembership);
+        // #11747 — the reads answered before `PaymentState` takes over: the window in which the booking's order is not provisioned yet.
+        public Queue<BookingPaymentState?> PaymentStateReads { get; } = new();
+
+        public int PaymentStateReadCount { get; private set; }
+
         public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken ct)
-            => Task.FromResult(PaymentState);
+        {
+            PaymentStateReadCount++;
+            return Task.FromResult(PaymentStateReads.Count > 0 ? PaymentStateReads.Dequeue() : PaymentState);
+        }
+
         public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
             Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
             string returnUrl, CancellationToken ct)
