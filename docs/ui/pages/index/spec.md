@@ -2,6 +2,8 @@
 
 > **D51 (DEC-357, DEC-358, owner 2026-10-13):** the texts and the examples are neutral across the directions; one section «Напрями» (nine tiles from the catalogue, «Для кого», the card for an own discipline) is added behind a default-off flag after the taxonomy v4; the structure of D35 is unchanged.
 
+> **Copy v5 (#11809, owner audit 2026-11-30):** the newest words and the current hazard list are in *Copy v5* at the end of this file; where it disagrees with an earlier section, it wins. Not in the markup yet.
+
 | field | value |
 |---|---|
 | **Route** | `/` |
@@ -1450,3 +1452,112 @@ Boards: `LandingPhoneFooter` (all four groups collapsed) and `LandingPhoneFooter
 - **From 768px** the footer is the row it was: every panel is shown, the headings are plain labels, the toggles are `aria-expanded="true"` and out of the tab order, and a click does nothing. The slogan is not drawn there.
 - **State** lives in `aria-expanded`, flipped by `wwwroot/js/landing-footer.js` (delegated, plain script like `landing-menu.js`: the public pages are static SSR); the CSS reads the same attribute. The script re-applies the wide state after the circuit's first render replaces the elements.
 - Not drawn, because they follow config or sign-in rather than the board: the signed-in «Продукт» (no sign-in/register links), the configured social links in «Контакти», the LiqPay mark.
+
+## Copy v5 (#11809) — the landing agrees with the tariffs and the product (audit 30.11)
+
+> **Spec first.** Source: the owner's audit of 2026-11-30 (items L1–L18b and its section 3) with the owner's rulings of the same day.
+> Nothing here is in the markup yet. Order: this section is approved → the boards of `/` carry the same words (docs PR, owner) →
+> `PublicResource` (uk, en), `Home.razor`, `LandingToolCatalogue`, tests.
+> This section supersedes, where they disagree: D51-L1 (two hero ledes), the `lp-barrier` copy of #3976/#6704, the FAQ answers of
+> #5709/#6704 and the hazard lists of #6674 and DEC-308 below it.
+
+### New words (uk; en is a faithful rendering written with the markup)
+
+| # | Key / block | New text |
+|---|---|---|
+| L1, L3 | `Home.FaqA5` («Це безкоштовно?») | Учням — завжди безкоштовно. Викладачам і просторам — безкоштовно з лімітами; Pro знімає ліміти й відкриває онлайн-оплату. |
+| L2 | `Home.FaqA4` («Чи бере FlowOS відсоток?») | Ні. FlowOS не бере відсотка з вашого доходу. За онлайн-оплату провайдер бере свою комісію. |
+| L4 | `Home.StudentTitle` | Знайдіть своє заняття й своїх людей |
+| L5 | `Home.StudentBlock1Text` | Запишіться за посиланням викладача або знайдіть заняття в пошуку. Якщо місць немає, станьте в чергу: коли місце звільниться, вам запропонують його взяти. |
+| L6, L14 | `Home.TeacherBlock5Text` | Учні записуються самі, а оплачують на місці або онлайн (з Pro). Коли місць немає, вони стають у чергу, і наступний у черзі отримує пропозицію взяти звільнене місце. На місці оплату можна прийняти через QR monobank чи готівкою. |
+| L7 | `Home.SpaceBlock2Text` | Вкажіть години для оренди й ціну за годину, зокрема вечірню. Запити викладачів підтверджуйте вручну або автоматично. |
+| L8 | `Home.TeacherBlock3Text` | Знаходьте зал за датою, часом і районом та надсилайте запит власнику. |
+| L9 | `Home.StepsTitle` | Як почати |
+| L9a | `Home.HeroLede` + `Home.HeroLedeStrong`, one lede at every width; `Home.HeroLedePhone(+Strong)` and `.lp-hero-lede-phone` go | Розклад, запис, оплата, оренда залів і звʼязок з учнями в одному місці. Йога чи скрипка, мови чи домедична допомога — для викладачів, просторів і тих, хто шукає своє заняття. **FlowOS не бере відсотка з вашого доходу.** |
+| L9b | `Home.Tool4Text` | зали в оренду, години й ціна, запит і підтвердження |
+| L9c | `Home.Tool8Text` | перед заняттям; тихі години — ви вирішуєте |
+| L9d | `Home.Tool11Text` | кроки плану; учень бачить свій поступ |
+| L9e | `Home.BarrierTitle`, `Home.BarrierBody1…3` | removed |
+| L9f | `Home.FaqA2` | Ні. Рух, музика, мови, ремесла, домедична допомога, психологічна підтримка, репетиторство — будь-яке знання, що передається особисто. |
+| L9f | `Home.Dir4Name` | Відновлення після травм |
+| L9f | `Home.DirLede` | Йога й танець, домедична допомога, групи підтримки, відновлення після травм, мови, музика — у тих самих просторах, онлайн чи на вулиці. Напрям — це фільтр пошуку; що саме веде викладач, видно в його занятті. |
+| L9f, DoD | `Home.Dir2Lines` | групи підтримки · арт-практики · робота зі стресом |
+| L9f, DoD | `Home.Dir4Lines` | після поранень · адаптивний спорт |
+| L9f, DoD | `Home.ScopeDisciplines` | «Звукова терапія» → «Звукові практики», «Арт-терапія» → «Арт-практики» |
+| L9g | `Home.BarrierStep*`, `Home.BarrierInstrument*` | removed; the section is three facts: «Ваша сторінка є в каталозі міста» · «Після заняття учень може відповісти на «Як пройшло?»» · «Змінюєте зал, а посилання на ваш розклад те саме» |
+| L11 | `Home.StudentBlock3Text` | Ви завжди знаєте, скільки занять лишилось і до якого дня діє абонемент. Перед заняттям приходить нагадування, а скасоване заняття з абонемента не списується. |
+| L10 | `Home.Trust2Text` | Генератор, Starlink, укриття — серед умов простору; учень бачить їх на сторінці простору й заняття |
+| L16 | `Home.SpaceBlock6Text`, `…TextBefore` | …а запис можна вбудувати у ваш сайт (з Pro). |
+| L16 | `Home.Tool10Text`, `…TextBefore` | …запис на вашому сайті (з Pro) |
+| L18b | `Home.SpaceBlock5Text` | У розкладі можуть бути викладачі з акаунтом та інструктори без нього. Ведучого можна замінити, і записані учні отримають сповіщення. |
+| L18b | `Home.Tool14Text` | запит колезі; записані учні отримують сповіщення |
+| L18b | `Home.Tool19Text` | мало записів — заняття скасується в обраний час, оплата карткою повертається |
+| L18b | `Home.Tool20Text` | Google Календар і Telegram; Instagram, Facebook і Бізнес-профіль Google — незабаром |
+| §3 | new first block of «Викладачам» (`Home.TeacherBlock…`) | **Своя сторінка.** Одне посилання на ваш розклад і запис, хоч би в якому залі ви викладали. |
+
+FAQ «Яка роль Довіри в інструменті?» (`Home.FaqQ6/A6`) is not touched (owner, 30.11).
+
+### Readiness marks
+
+- An unshipped feature says «незабаром» **in text**, not only by a dashed border (D35-C1).
+- `Home.Tool13Name` «Магазин» becomes `Soon` in `LandingToolCatalogue`: the public `/s/{slug}/shop` lists products and has no order action.
+- The legend `Home.ToolsLegend` «пунктир — у розробці» is drawn only when at least one plate is dashed.
+- Flag-driven marks (hall, alarm, power) stay as they are.
+
+### Layout that changes (needs boards before code)
+
+| What | Boards |
+|---|---|
+| words above | `LandingHero`, `LandingTeacher`, `LandingSpace`, `LandingStudent`, `LandingDirections`, `LandingFeatures`, `LandingTrust` and their `LandingPhone*` twins |
+| one hero lede on the phone | `LandingPhoneHero` |
+| seven teacher blocks instead of six | `LandingTeacher`, `LandingPhoneTeacher` |
+| «Магазин» dashed, legend | `LandingFeatures`, `LandingPhoneFeatures`, `LandingPhoneFeaturesOpen` |
+| the three facts | no board exists for the section — draw one (390, 1440) |
+
+The steps and FAQ sections have no board; their change is words only.
+
+### Test that changes with the markup
+
+`LandingFaqLicenceCopyTests` requires `Home.FaqA5` to start with «Так.» (#5709) and to name Apache-2.0 (#4534). L1 and L3 remove both
+(D35-Q4: nothing about open source). The test is rewritten to the new rule: the answer names the free tier and Pro, and names no licence.
+
+### Measured against production (2026-11-30)
+
+Production runs build `ec58d543938c`; the landing's files are the same on `main` at `57ec1fea5`. Read: the live page, `/pricing`, `/privacy`
+(v5), `/s/syntez/shop`, `/embed/s/syntez`, the code, and the repository's integration notes. Not read: production logs and database;
+no signed-in flow was run on production, so «shipped» means built and, where a release flag decides it, on.
+
+| # | Claim | Verdict | Where |
+|---|---|---|---|
+| L10 | conditions before booking | shipped | `StudioConditionsSheet.razor` (`/s`), condition badges in `EventDetail.razor`; `PlaceAmenity` keys `power.generator`, `power.internet_offline`, `comfort.shower`, `safety.shelter` |
+| L10 | class state, shelter and route during an alarm | flag on; live signal not observed | `SpaceAlarmBanner`, `AirAlarmPoller`, `Release.Integrations.AirAlarmSource` |
+| L10 | power outage | flag on; live data not observed | `PowerSchedulePoller`, the line in `EventDetail.razor` |
+| L11 | membership or money returns by itself | partly | a cancelled class is never sealed, so no visit is used; a card payment is refunded through the provider (`PaymentRefundOwedOnBookingCancellationHandler`), cash and a refused refund stay for the host, and the host may give a one-class membership or a move instead (DEC-405) |
+| L12 | learning plan, follow, «Як пройшло?», classes held | shipped | `/practitioner/learning-paths`, `/me/plans`, `TrustReflectionPage`, `PractitionerPublicProfilePage` (hidden at zero) |
+| L13 | Meet link created automatically | flag on; who may join the room not recorded | `GoogleMeetClient`, `Release.Integrations.GoogleMeetLink` |
+| L14 | students pay by themselves | online needs Pro | `GenerateLiqPayCheckoutCommand`, `CreateMonobankInvoiceCommand` (`platform.pro_required`) |
+| L15 | schedule import | shipped | `/admin/schedule/import` (paste, CSV, calendar file), policy `PractitionerOrHost`; the flow of a teacher with no space not run |
+| L16 | widget on your own site | shipped, Pro | `/embed/s/{slug}` answers 200; `UpdateBookingWidgetSettingsCommands` requires Pro |
+| L17 | «дані не продаємо» | may be published | privacy policy v5 says the platform does not sell personal data (uk read) |
+| L18 | shop | not shipped for a student | `StudioShopPage.razor` has no order action; orders are studio-staff and Pro (`ShopEndpoints`) |
+| L18a | text mark | present in markup | `LandingTools.razor` writes «незабаром» for every dashed plate. On production **no plate is dashed**: 20 of 20 solid, and the legend is still drawn |
+| L18b | Instagram and Facebook | not usable by an ordinary space | `docs/operations/meta-app-review-pack.md`: app unpublished (13.11); App Review open, #5374 |
+| L18b | Google Business Profile | not recorded as usable | flag on; `docs/operations/google-integrations-setup.md`: access request «not filed», zero quota until approval |
+| L18b | auto-cancel and refund | shipped, card only | `ApplyMinBookingsRuleCommand`, then the refund handler above |
+| L18b | leader replacement | shipped | `ReplaceLeaderCommand`, `SubstitutionRequest`, `SlotLeaderReplacedNotificationHandler` (booked people, email and Telegram) |
+| L9c | reminder channels | no SMS | participant reminders: email, Telegram; web push is a channel (D22-P1); delivery by the production Telegram bot not verified |
+| — | waiting list | an offer, not a booking | `PromoteFromWaitlistCommand`: the seat is not held |
+
+### Hazard list — #11809
+
+Replaces the lists above. The copy may **not** say:
+
+- «назавжди», «нуль відсотків», «0 %», «без комісій»: only «FlowOS не бере відсотка», and the provider's fee is named where online payment is
+- a time nobody measured («за хвилину», «за один день») or a rental length («від пів години»)
+- SMS as a channel, series or badges, «терапія», «реабілітація», an open code or a licence
+- that a student can order in the shop
+- that Instagram, Facebook or the Google Business Profile can be connected, until their approvals are recorded
+- that money or a visit always returns by itself: a visit is not used, a card refund goes through the provider, cash does not return itself
+- online payment or the booking widget without «з Pro»
+- that a freed place is taken or held for the next person: it is offered
+- a student-facing map, «поруч» as a search, ratings, a trust score, an «admin panel» or a «dashboard»
