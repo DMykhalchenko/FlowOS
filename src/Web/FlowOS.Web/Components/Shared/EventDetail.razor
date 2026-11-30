@@ -5472,8 +5472,8 @@ else if (payOptions.Length == 1)
             _ => Localizer["Detail.EventNotFound"],
         };
         await LoadAsync();
-        await AwaitOrderAfterBookingAsync();
         await OnBookingChanged.InvokeAsync();
+        await AwaitOrderAfterBookingAsync();
 
         // #5569 — the student chose «Оплатити зараз», or the studio requires prepay: send them to the
         // checkout instead of leaving them on «успішно записано» to discover the «Оплатити» dock key on
@@ -5485,7 +5485,8 @@ else if (payOptions.Length == 1)
         // sees a payment state that is current rather than one that has not drained yet.
         // #11046 — with two online acquirers connected the payer chooses which one first (board PayTwoOnline, and DeskPay at 1440 where the step replaces the panel); with one there is nothing to
         // choose and the checkout opens at once, as before.
-        if (outcome == RegisterOutcome.BookedPaymentDue)
+        // #11747 — only when nothing else took the sheet during the wait for the order (a person who opened «Скасувати запис» is not moved to the pay step).
+        if (outcome == RegisterOutcome.BookedPaymentDue && _step == Step.None && !_disposed)
         {
             if (OnlineProviders.Count > 1)
                 OpenPayWay(keepNotice: true);
@@ -5500,18 +5501,36 @@ else if (payOptions.Length == 1)
     private const int OrderAttempts = 8;
     internal static TimeSpan OrderPollInterval { get; set; } = TimeSpan.FromMilliseconds(400);
 
+    private readonly CancellationTokenSource _orderWait = new();
+    private bool _disposed;
+
     private async Task AwaitOrderAfterBookingAsync()
     {
         var gen = _gen;
-        for (var attempt = 0; attempt < OrderAttempts && _myBookingId is { } booking && _paymentState is { NeedsPayment: true, HasOutstandingDebt: false }; attempt++)
+        try
         {
-            await Task.Delay(OrderPollInterval);
-            var state = await Client.GetBookingPaymentStateAsync(SlotId, booking, CancellationToken.None);
-            if (gen != _gen)
-                return; // another load took over the sheet
+            for (var attempt = 0; attempt < OrderAttempts && _myBookingId is { } booking && _paymentState is { NeedsPayment: true, HasOutstandingDebt: false }; attempt++)
+            {
+                await Task.Delay(OrderPollInterval, _orderWait.Token);
+                var state = await Client.GetBookingPaymentStateAsync(SlotId, booking, _orderWait.Token);
+                if (gen != _gen || _disposed)
+                    return; // another load took over the sheet, or the sheet is gone: it must not take the dock back
 
-            _paymentState = state;
+                _paymentState = state;
+            }
         }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            // The booking succeeded and the state already read stays: a failed re-read ends the wait, never the circuit.
+            Logger.LogWarning(ex, "The payment state after a booking could not be read again");
+        }
+
+        if (_disposed)
+            return;
 
         RefreshDock();
         StateHasChanged();
@@ -6264,6 +6283,8 @@ else if (payOptions.Length == 1)
     // Dock.Exit used to live in a separate Dispose() that never ran.
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
+        _orderWait.Cancel();
         Dock.Exit(_dockToken);
         _terminalPollCts?.Cancel();
         _terminalPollCts?.Dispose();
