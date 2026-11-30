@@ -600,8 +600,11 @@ public sealed class WalkInPaymentClient : IWalkInPaymentClient
         var hasTerminalRail = connections.Any(c => c.Status == PaymentProviderConnectionStatus.Connected && c.Provider == PaymentProvider.MonobankTerminal);
 
         // DEC-260 D23-K7 — «приймаємо готівку»: with it off the desk offers no cash. It is the studio's word about its own money: it binds no practitioner payee (D52-X48).
+        // #11745 — a practitioner payee's cash is her OWN word (not set = accepted), never the hall's.
         var cashAccepted = context.Payee.Kind == ConnectionOwnerKind.Practitioner
-            || (await sp.GetRequiredService<GetTenantPaymentSettingsQueryHandler>()
+            ? (await sp.GetRequiredService<GetPractitionerPaymentPolicyQueryHandler>()
+                .HandleAsync(new GetPractitionerPaymentPolicyQuery(new PlatformActorId(context.Payee.Id)), cancellationToken).ConfigureAwait(false)).CashAccepted ?? true
+            : (await sp.GetRequiredService<GetTenantPaymentSettingsQueryHandler>()
                 .HandleAsync(new GetTenantPaymentSettingsQuery(tenant), cancellationToken).ConfigureAwait(false)).CashAccepted;
 
         var practitioner = context.Payee.Kind == ConnectionOwnerKind.Practitioner;

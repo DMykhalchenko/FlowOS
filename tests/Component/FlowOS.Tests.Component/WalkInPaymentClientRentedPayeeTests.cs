@@ -63,6 +63,18 @@ public sealed class WalkInPaymentClientRentedPayeeTests
         Assert.False(state.HasTerminalRail);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task TheRenter_TakesCashOnHerOwnWord_AndTheStudiosNoCashDoesNotBindHer(bool teachersWord, bool offered)
+    {
+        var h = new Harness(studioTakesCash: false, renterTakesCash: teachersWord);
+
+        var state = await h.Client.RequestAsync(h.SlotId, h.Subject, h.Renter, CancellationToken.None);
+
+        Assert.Equal(offered, state.CashAccepted);
+    }
+
     // #11704 — a person who booked by the actor route is no studio's client: the renter's step names them from their profile. A step of the studio's own money carries no name.
     [Fact]
     public async Task TheRentersStep_NamesWhoseSeatItIs_AndTheStudiosMoneyDoesNot()
@@ -185,7 +197,7 @@ public sealed class WalkInPaymentClientRentedPayeeTests
             return payment;
         }
 
-        public Harness(bool studioTakesCash = true, bool studioHasTerminal = false, bool orderIsTheStudios = false, bool renterHasTerminal = false)
+        public Harness(bool studioTakesCash = true, bool studioHasTerminal = false, bool orderIsTheStudios = false, bool renterHasTerminal = false, bool? renterTakesCash = null)
         {
             var slot = ScheduleSlot.Create(
                 _studio, "Ранкова йога", new TimeRange(Start, Start.AddHours(1)), 10, "Yoga", HallId.New(), priceKopecks: 30_000, ownedBy: SlotOwner.Practitioner(Renter));
@@ -220,6 +232,14 @@ public sealed class WalkInPaymentClientRentedPayeeTests
                 var policy = TenantPaymentPolicy.Create(_studio, PaymentTimingPolicy.Off, Start.AddDays(-30));
                 policy.SetCashAccepted(false, Start.AddDays(-30));
                 policies.FindByTenantAsync(_studio, Arg.Any<CancellationToken>()).Returns(policy);
+            }
+
+            var teacherPolicies = Substitute.For<IPractitionerPaymentPolicyRepository>();
+            if (renterTakesCash is { } teachersWord)
+            {
+                var teachersPolicy = PractitionerPaymentPolicy.Create(Renter, Start.AddDays(-30));
+                teachersPolicy.Set(null, teachersWord, Start.AddDays(-30));
+                teacherPolicies.FindByActorAsync(Renter, Arg.Any<CancellationToken>()).Returns(teachersPolicy);
             }
 
             var connections = Substitute.For<IPaymentProviderConnectionRepository>();
@@ -257,6 +277,8 @@ public sealed class WalkInPaymentClientRentedPayeeTests
                 .AddSingleton(orders)
                 .AddSingleton(Payments)
                 .AddSingleton(policies)
+                .AddSingleton(teacherPolicies)
+                .AddScoped<GetPractitionerPaymentPolicyQueryHandler>()
                 .AddSingleton(connections)
                 .AddSingleton(payers)
                 .AddSingleton(credentials)

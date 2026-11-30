@@ -249,6 +249,7 @@ public sealed class ReleaseSeatOnOrderUnattemptedHandlerTests
 
         var handler = new ReleaseSeatOnOrderUnattemptedHandler(
             new GetPaymentTimingPolicyQueryHandler(policies),
+            new GetPractitionerPaymentPolicyQueryHandler(Substitute.For<IPractitionerPaymentPolicyRepository>()),
             bookings,
             new GetSlotsByIdsQueryHandler(slots),
             new CancelBookingHandler(bookings),

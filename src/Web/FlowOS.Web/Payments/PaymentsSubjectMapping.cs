@@ -18,6 +18,9 @@ namespace FlowOS.Web.Payments;
 // than quietly settle to the studio.
 internal static class PaymentsSubjectMapping
 {
+    // #11745 — the teacher whose own payment rules come first; null for a studio's class.
+    internal static Guid? PractitionerActorId(this SlotOwner owner) => owner.Kind == SlotOwnerKind.Practitioner ? owner.Id : null;
+
     internal static ConnectionOwner ToPayee(this SlotOwner owner) => owner.Kind switch
     {
         SlotOwnerKind.Studio => ConnectionOwner.Studio(new TenantId(owner.Id)),

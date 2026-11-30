@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Booking.Application.Commands;
@@ -63,6 +64,7 @@ namespace FlowOS.Web.Booking;
 public abstract class SeatReleaseOnPaymentAbandonmentHandler : IOutboxEventHandler
 {
     private readonly GetPaymentTimingPolicyQueryHandler _timingPolicy;
+    private readonly GetPractitionerPaymentPolicyQueryHandler _practitionerPolicy;
     private readonly IBookingRepository _bookings;
     private readonly GetSlotsByIdsQueryHandler _slots;
     private readonly CancelBookingHandler _cancel;
@@ -72,6 +74,7 @@ public abstract class SeatReleaseOnPaymentAbandonmentHandler : IOutboxEventHandl
 
     protected SeatReleaseOnPaymentAbandonmentHandler(
         GetPaymentTimingPolicyQueryHandler timingPolicy,
+        GetPractitionerPaymentPolicyQueryHandler practitionerPolicy,
         IBookingRepository bookings,
         GetSlotsByIdsQueryHandler slots,
         CancelBookingHandler cancel,
@@ -80,6 +83,7 @@ public abstract class SeatReleaseOnPaymentAbandonmentHandler : IOutboxEventHandl
         ILogger logger)
     {
         _timingPolicy = timingPolicy;
+        _practitionerPolicy = practitionerPolicy;
         _bookings = bookings;
         _slots = slots;
         _cancel = cancel;
@@ -106,12 +110,6 @@ public abstract class SeatReleaseOnPaymentAbandonmentHandler : IOutboxEventHandl
         if (!TryReadSubject(message.Payload, out var tenantId, out var bookingId))
             return;
 
-        var timing = await _timingPolicy
-            .HandleAsync(new GetPaymentTimingPolicyQuery(tenantId), cancellationToken)
-            .ConfigureAwait(false);
-        if (timing != PaymentTimingPolicy.Required)
-            return;
-
         var booking = await _bookings
             .FindAsync(new BookingId(bookingId), tenantId, cancellationToken)
             .ConfigureAwait(false);
@@ -119,6 +117,29 @@ public abstract class SeatReleaseOnPaymentAbandonmentHandler : IOutboxEventHandl
         // Already gone (cancelled by the student, or a reschedule moved it on), or never confirmed:
         // nothing to release. At-least-once delivery makes this the normal replay case, not an error.
         if (booking is null || booking.Status != BookingStatus.Confirmed)
+            return;
+
+        // The class start is a FACT OF THE SLOT (BookingAdminClient's own rule) — resolved, never typed.
+        var slots = await _slots
+            .HandleAsync(new GetSlotsByIdsQuery(tenantId, [booking.SlotId.Value]), cancellationToken)
+            .ConfigureAwait(false);
+        var slot = slots.FirstOrDefault();
+        if (slot is null)
+            return;
+
+        // #11745 — a class a teacher owns takes her own timing first, the hall's when she has set none.
+        PaymentTimingPolicy? own = null;
+        if (slot.PractitionerOwnerActorId is { } teacher)
+        {
+            own = (await _practitionerPolicy
+                .HandleAsync(new GetPractitionerPaymentPolicyQuery(new PlatformActorId(teacher)), cancellationToken)
+                .ConfigureAwait(false)).TimingPolicy;
+        }
+
+        var timing = own ?? await _timingPolicy
+            .HandleAsync(new GetPaymentTimingPolicyQuery(tenantId), cancellationToken).ConfigureAwait(false);
+
+        if (timing != PaymentTimingPolicy.Required)
             return;
 
         // THIS EVENT IS ABOUT ONE ATTEMPT; THE SEAT ANSWERS TO THE ORDER. A failed attempt does not mean
@@ -178,14 +199,6 @@ public abstract class SeatReleaseOnPaymentAbandonmentHandler : IOutboxEventHandl
                 return;
             }
         }
-
-        // The class start is a FACT OF THE SLOT (BookingAdminClient's own rule) — resolved, never typed.
-        var slots = await _slots
-            .HandleAsync(new GetSlotsByIdsQuery(tenantId, [booking.SlotId.Value]), cancellationToken)
-            .ConfigureAwait(false);
-        var slot = slots.FirstOrDefault();
-        if (slot is null)
-            return;
 
         // #5566 — the class has already started, so there is no seat left to give back. This is a guard
         // against a THROW, not merely wasted work: Booking.Cancel refuses past its deadline

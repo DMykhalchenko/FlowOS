@@ -287,9 +287,8 @@ public sealed class OrphanedHandlerGuardTests
         // «Потребує дії» («Прийняти / Відмовитись», «Замінити») are #7432, which is blocked by this task; the student's free cancel is on #7432 too.
         // #11245 — the guard no longer counts the file that DEFINES a handler as its caller; six were hidden by it (#11313). Two were deleted (superseded: GetLiveCollaborationsByTenant; the bell count is the length of the open list); two wait for #9266; two wait for a surface that does not exist yet.
         ["FilterMarketingRecipientsHandler"] = "#11313 — no mailing path calls it yet; wire it to the first marketing send or delete it",
-        // #11745 (owner, 2026-11-30): a teacher's own payment rules, layer 1 of the stack. The callers are the resolver «teacher's ?? studio's» (layer 2) and the teacher's settings page (layer 3) — they leave this list when wired.
+        // #11745 (owner, 2026-11-30): a teacher's own payment rules, layer 1 of the stack. The reader is wired (layer 2: the pay-flow resolver); the writer waits for the teacher's settings page (layer 3) and leaves this list when wired.
         ["SetPractitionerPaymentPolicyHandler"] = "#11745 — the teacher's payment settings page calls it (layer 3 of the same stack)",
-        ["GetPractitionerPaymentPolicyQueryHandler"] = "#11745 — the pay-flow resolver and the settings page call it (layers 2 and 3 of the same stack)",
         ["GetTeacherMembershipPlansHandler"] = "#9266 (DEC-417) — read only by a test; the teacher's own packages stack is its first caller (the sale surface is still to come)",
         ["GetTeacherMembershipsForStudentsHandler"] = "#9266 (DEC-417) — read only by a test; the teacher's own packages stack is its first caller (the student row is still to come)",
         ["WithdrawBookingInvitationHandler"] = "#11313 — read only by a unit test; the teacher's withdraw of an invitation has no surface yet",
