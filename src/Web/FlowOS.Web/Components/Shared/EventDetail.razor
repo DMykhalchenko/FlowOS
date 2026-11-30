@@ -2574,7 +2574,7 @@ else if (payOptions.Length == 1)
             if (JoinLinkRevealed)
             {
                 var module = await StepModuleAsync();
-                await module.InvokeVoidAsync("activate", _joinLinkRef);
+                await OptionalJsModule.InvokeVoidAsync(module, Logger, "activate", _joinLinkRef);
             }
         }
         catch (JSDisconnectedException)
@@ -2761,7 +2761,7 @@ else if (payOptions.Length == 1)
             try
             {
                 var module = await StepModuleAsync();
-                await module.InvokeVoidAsync("bringIntoView", _queueRef);
+                await OptionalJsModule.InvokeVoidAsync(module, Logger, "bringIntoView", _queueRef);
             }
             catch (JSDisconnectedException)
             {
@@ -2776,7 +2776,7 @@ else if (payOptions.Length == 1)
         try
         {
             var module = await StepModuleAsync();
-            await module.InvokeVoidAsync("bringIntoView", _stepRef);
+            await OptionalJsModule.InvokeVoidAsync(module, Logger, "bringIntoView", _stepRef);
         }
         catch (JSDisconnectedException)
         {
@@ -2784,9 +2784,8 @@ else if (payOptions.Length == 1)
         }
     }
 
-    private async Task<IJSObjectReference> StepModuleAsync() =>
-        _stepScrollModule ??= await JS.InvokeAsync<IJSObjectReference>(
-            "import", $"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+    private async Task<IJSObjectReference?> StepModuleAsync() =>
+        _stepScrollModule ??= await OptionalJsModule.ImportAsync(JS, "event-detail-step-scroll", Logger);
 
     // #6655 — the pay step's dock key. The body control is the real affordance (a LiqPay form POST cannot be
     // a C# delegate), so the key clicks it from the browser: a genuine click on the genuine element.
@@ -2795,7 +2794,7 @@ else if (payOptions.Length == 1)
         try
         {
             var module = await StepModuleAsync();
-            await module.InvokeVoidAsync("activate", _payControlRef);
+            await OptionalJsModule.InvokeVoidAsync(module, Logger, "activate", _payControlRef);
         }
         catch (JSDisconnectedException)
         {
