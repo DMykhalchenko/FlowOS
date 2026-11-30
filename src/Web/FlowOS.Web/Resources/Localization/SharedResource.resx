@@ -5831,4 +5831,46 @@ Submitted: {SubmittedAt}</value>
   <data name="Email.booking.confirmed_solo.Body.Templated" xml:space="preserve">
     <value>Your place in «{ClassName}» is confirmed: {When}, {Where}. Price: {Price}. This letter was sent to {DeliveredTo}.</value>
   </data>
+  <data name="PaymentsSettings.TeacherWhenHeading" xml:space="preserve">
+    <value>When to pay</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenIntro" xml:space="preserve">
+    <value>This is for your classes in a space that is not yours. “Like the space” means its rule applies.</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenSpace" xml:space="preserve">
+    <value>Like the space</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenSpaceSub" xml:space="preserve">
+    <value>the rule of the space where the class is held</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSite" xml:space="preserve">
+    <value>On the spot</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSiteSub" xml:space="preserve">
+    <value>no online payment</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSiteLocked" xml:space="preserve">
+    <value>turn cash on or connect a terminal</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenChoice" xml:space="preserve">
+    <value>The student chooses</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenChoiceSub" xml:space="preserve">
+    <value>online or on the spot</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnline" xml:space="preserve">
+    <value>Online in advance</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnlineSub" xml:space="preserve">
+    <value>prepayment is required</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashOnSub" xml:space="preserve">
+    <value>you take it on the spot</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashOffSub" xml:space="preserve">
+    <value>you do not offer it on the spot</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashLockedSub" xml:space="preserve">
+    <value>Without it students have no way to pay. Connect a payment to turn it off.</value>
+  </data>
 </root>

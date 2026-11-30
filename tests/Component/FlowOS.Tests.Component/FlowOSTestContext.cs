@@ -607,6 +607,8 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<IPaymentProviderConnectionsClient, NullPaymentProviderConnectionsClient>();
         Services.AddSingleton<FakeTenantPaymentSettingsClient>();
         Services.AddScoped<FlowOS.Web.Payments.ITenantPaymentSettingsClient>(sp => sp.GetRequiredService<FakeTenantPaymentSettingsClient>());
+        Services.AddSingleton<FakePractitionerPaymentRulesClient>();
+        Services.AddScoped<FlowOS.Web.Payments.IPractitionerPaymentRulesClient>(sp => sp.GetRequiredService<FakePractitionerPaymentRulesClient>());
 
         // #5571 — CreateSlotPage now injects IHostLeaseClient to predict whether the slot it is about to
         // create will resolve to a leasing practitioner (DEC-094 rule 2) rather than the studio, so its
@@ -1612,6 +1614,23 @@ public abstract class FlowOSTestContext : BunitContext
         public Task SetRefundDestinationAsync(Guid tenantId, FlowOS.Modules.Payments.Domain.ValueObjects.RefundDestination destination, CancellationToken cancellationToken)
         {
             Current = Current with { RefundDestination = destination };
+            return Task.CompletedTask;
+        }
+    }
+
+    // #11745 — a teacher's own payment rules; a test reads or sets .Current and sees what was written to it.
+    public sealed class FakePractitionerPaymentRulesClient : FlowOS.Web.Payments.IPractitionerPaymentRulesClient
+    {
+        public FlowOS.Modules.Payments.Application.Queries.PractitionerPaymentPolicyView Current { get; set; } = FlowOS.Modules.Payments.Application.Queries.PractitionerPaymentPolicyView.NothingSet;
+
+        public int Writes { get; private set; }
+
+        public Task<FlowOS.Modules.Payments.Application.Queries.PractitionerPaymentPolicyView> GetAsync(Guid actorId, CancellationToken cancellationToken) => Task.FromResult(Current);
+
+        public Task SetAsync(Guid actorId, FlowOS.Modules.Payments.Domain.ValueObjects.PaymentTimingPolicy? timing, bool? cashAccepted, CancellationToken cancellationToken)
+        {
+            Current = new(timing, cashAccepted);
+            Writes++;
             return Task.CompletedTask;
         }
     }

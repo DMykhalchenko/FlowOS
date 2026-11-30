@@ -5804,4 +5804,46 @@ Email: {Email}
   <data name="Email.booking.confirmed_solo.Body.Templated" xml:space="preserve">
     <value>Ваше місце на занятті «{ClassName}» підтверджено: {When}, {Where}. Вартість: {Price}. Цей лист надіслано на {DeliveredTo}.</value>
   </data>
+  <data name="PaymentsSettings.TeacherWhenHeading" xml:space="preserve">
+    <value>Коли платити</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenIntro" xml:space="preserve">
+    <value>Це для ваших занять у чужому просторі. «Як у просторі» означає, що діє його правило.</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenSpace" xml:space="preserve">
+    <value>Як у просторі</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenSpaceSub" xml:space="preserve">
+    <value>правило простору, де проходить заняття</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSite" xml:space="preserve">
+    <value>На місці</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSiteSub" xml:space="preserve">
+    <value>без онлайн-оплати</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnSiteLocked" xml:space="preserve">
+    <value>увімкніть готівку або підключіть термінал</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenChoice" xml:space="preserve">
+    <value>Учень обирає</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenChoiceSub" xml:space="preserve">
+    <value>онлайн або на місці</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnline" xml:space="preserve">
+    <value>Онлайн наперед</value>
+  </data>
+  <data name="PaymentsSettings.TeacherWhenOnlineSub" xml:space="preserve">
+    <value>обов’язкова передоплата</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashOnSub" xml:space="preserve">
+    <value>приймаєте на місці</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashOffSub" xml:space="preserve">
+    <value>на місці її не пропонуєте</value>
+  </data>
+  <data name="PaymentsSettings.TeacherCashLockedSub" xml:space="preserve">
+    <value>Без неї учням нічим платити. Підключіть оплату, щоб її вимкнути.</value>
+  </data>
 </root>

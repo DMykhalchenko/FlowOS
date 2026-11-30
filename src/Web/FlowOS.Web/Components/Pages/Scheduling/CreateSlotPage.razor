@@ -2103,7 +2103,11 @@ else
                 var leases = await HostLeases.GetForGranteeAsync(actorId, CancellationToken.None);
                 var hasLiveLease = leases.Any(l => l.StudioTenantId == _tenantId.Value.Value && l.AuthorisesAt(now, selectedHallId));
                 if (hasLiveLease)
+                {
                     payerSubject = PaymentsSubject.Practitioner(actorId.Value);
+                    // #11745 — a class she leases the hall for is hers, so the note follows HER timing first, as the booking page does.
+                    _payPolicy = await Payments.GetEffectivePaymentTimingPolicyAsync(_tenantId.Value.Value, actorId.Value, CancellationToken.None);
+                }
             }
 
             var connections = await Payments.GetConnectionsAsync(payerSubject, CancellationToken.None);
