@@ -104,6 +104,8 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<SettleRefundHandler>();
         services.AddScoped<RefundByChosenWayHandler>();
         services.AddScoped<SetCashAcceptedHandler>();
+        services.AddScoped<SetPractitionerPaymentPolicyHandler>();
+        services.AddScoped<GetPractitionerPaymentPolicyQueryHandler>();
         services.AddScoped<SetRefundDestinationHandler>();
         services.AddScoped<GetTenantPaymentSettingsQueryHandler>();
         // Ruling #6 — resolves an ambiguous provider outcome that SettleRefundHandler deliberately left
@@ -219,6 +221,8 @@ public static class PaymentsInfrastructureExtensions
 
         // #2949 — per-studio booking payment-timing policy (required/optional/off).
         services.AddScoped<ITenantPaymentPolicyRepository, TenantPaymentPolicyRepository>();
+        services.AddScoped<IPractitionerPaymentPolicyRepository, PractitionerPaymentPolicyRepository>();
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Platform.IEmptinessProbe, FlowOS.Modules.Payments.Infrastructure.PlatformAdmin.PractitionerPaymentPolicyEmptinessProbe>();
         services.AddScoped<SetPaymentTimingPolicyHandler>();
         services.AddScoped<GetPaymentTimingPolicyQueryHandler>();
         // #3639 — the payment-expiry seat policy, second field on the same aggregate. Get is
