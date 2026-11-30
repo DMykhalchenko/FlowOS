@@ -13,7 +13,7 @@ public sealed class GiftLinkPanelTests : FlowOSTestContext
     [Fact]
     public void AFailedImportOfTheShareModule_KeepsThePanel_AndCopiesNothing()
     {
-        Services.AddSingleton<IJSRuntime>(new ImportOfShareModuleFails(JSInterop.JSRuntime));
+        Services.AddSingleton<IJSRuntime>(new FailingImportJsRuntime(JSInterop.JSRuntime, "share"));
 
         var cut = Render<GiftLinkPanel>(p => p
             .Add(c => c.Link, "https://flowos.in.ua/gift/abc")
@@ -25,15 +25,5 @@ public sealed class GiftLinkPanelTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".gift-link__qr"));
         Assert.NotEmpty(cut.FindAll(".gift-link__url"));
         Assert.Equal(before, cut.Find(".gift-link__copy").TextContent);
-    }
-
-    private sealed class ImportOfShareModuleFails(IJSRuntime inner) : IJSRuntime
-    {
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
-
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
-            => identifier == "import" && args is [string module, ..] && module.Contains("share.js")
-                ? throw new JSException("Importing a module script failed.")
-                : inner.InvokeAsync<TValue>(identifier, cancellationToken, args);
     }
 }

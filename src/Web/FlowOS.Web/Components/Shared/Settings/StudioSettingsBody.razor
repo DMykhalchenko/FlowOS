@@ -627,9 +627,9 @@
         if (PublicUrl is not { } url) return;
         try
         {
-            _socialModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/social-links.js?v={FlowOS.Web.AssetVersion.Current}");
+            _socialModule ??= await OptionalJsModule.ImportAsync(JS, "social-links", Logger);
             // No Clipboard API (insecure context) or refused: the full URL is selectable in the row, which is the fallback.
-            if (!await _socialModule.InvokeAsync<bool>("copyText", url))
+            if (!await OptionalJsModule.InvokeAsync<bool>(_socialModule, Logger, "copyText", url))
                 return;
         }
         catch (JSDisconnectedException)
