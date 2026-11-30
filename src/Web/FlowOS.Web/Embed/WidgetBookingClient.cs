@@ -376,7 +376,7 @@ public sealed class WidgetBookingClient : IWidgetBookingClient
         // The pay flow is resolved by the same three inputs, asked of the same owner, as the booking page
         // (BookingPaymentFlowResolver): the widget must not hold a second opinion about when money is due.
         var payments = services.GetRequiredService<IPaymentProviderConnectionsClient>();
-        var policy = await payments.GetPaymentTimingPolicyAsync(slot.TenantId.Value, cancellationToken).ConfigureAwait(false);
+        var policy = await payments.GetEffectivePaymentTimingPolicyAsync(slot.TenantId.Value, slot.Owner.PractitionerActorId(), cancellationToken).ConfigureAwait(false);
         var connections = await payments.GetConnectionsAsync(slot.Owner.ToSubject(), cancellationToken).ConfigureAwait(false);
         var flow = BookingPaymentFlowResolver.Resolve(
             policy, slot.PriceKopecks is > 0, BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections));

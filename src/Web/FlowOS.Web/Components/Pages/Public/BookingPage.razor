@@ -1695,7 +1695,7 @@ else
         // The TIMING policy stays the VENUE's, deliberately: «оплата онлайн / у студії» is a question
         // about the desk the money can be handed over at, which belongs to whoever keeps the room. What
         // the class is paid THROUGH is the owner's, one line down.
-        _policy = await Payments.GetPaymentTimingPolicyAsync(Slot.TenantId.Value, CancellationToken.None);
+        _policy = await Payments.GetEffectivePaymentTimingPolicyAsync(Slot.TenantId.Value, Slot.Owner.PractitionerActorId(), CancellationToken.None);
         // #4544 — the owner's rail (DEC-094 rules 1 and 6). Asking the venue here is what made a
         // practitioner's own connection invisible on the page that decides whether they can be paid at all.
         var connections = await Payments.GetConnectionsAsync(Slot.Owner.ToSubject(), CancellationToken.None);
@@ -2000,7 +2000,7 @@ else
 
     private async Task RefreshPayRailAsync()
     {
-        _policy = await Payments.GetPaymentTimingPolicyAsync(Slot!.TenantId.Value, CancellationToken.None);
+        _policy = await Payments.GetEffectivePaymentTimingPolicyAsync(Slot!.TenantId.Value, Slot.Owner.PractitionerActorId(), CancellationToken.None);
         var connections = await Payments.GetConnectionsAsync(Slot.Owner.ToSubject(), CancellationToken.None);
         _onlineProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(connections);
     }
@@ -2047,7 +2047,7 @@ else
         // connects a provider while this page sits open must still be seen at the moment money is
         // decided — the same reason tenant status, membership and trial eligibility below are re-read
         // rather than trusted from load time.
-        _policy = await Payments.GetPaymentTimingPolicyAsync(Slot.TenantId.Value, CancellationToken.None);
+        _policy = await Payments.GetEffectivePaymentTimingPolicyAsync(Slot.TenantId.Value, Slot.Owner.PractitionerActorId(), CancellationToken.None);
         var currentConnections = await Payments.GetConnectionsAsync(Slot.Owner.ToSubject(), CancellationToken.None);
         _onlineProviderConnected = BookingPaymentFlowResolver.AnyConnectedRailCanCharge(currentConnections);
 

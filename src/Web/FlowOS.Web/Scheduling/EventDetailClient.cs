@@ -1454,7 +1454,7 @@ public sealed class EventDetailClient : IEventDetailClient
         IServiceProvider sp, EventDetailDto detail, TenantId tenantId, CancellationToken cancellationToken)
     {
         var paymentsClient = sp.GetRequiredService<IPaymentProviderConnectionsClient>();
-        var policy = await paymentsClient.GetPaymentTimingPolicyAsync(tenantId.Value, cancellationToken).ConfigureAwait(false);
+        var policy = await paymentsClient.GetEffectivePaymentTimingPolicyAsync(tenantId.Value, detail.Owner.PractitionerActorId(), cancellationToken).ConfigureAwait(false);
         var connections = await paymentsClient.GetConnectionsAsync(detail.Owner.ToSubject(), cancellationToken).ConfigureAwait(false);
         // #5581 — shared with BookingPage.razor and CreateSlotPage.razor via
         // BookingPaymentFlowResolver.AnyConnectedRailCanCharge, so this can no longer drift the way it
@@ -1545,9 +1545,12 @@ public sealed class EventDetailClient : IEventDetailClient
         var canPay = status.CanPay
             && ChargeKopecks(status, booking?.IsDiscountedTrial ?? false, detail.PriceKopecks ?? 0) is not null;
         // DEC-260 D23-K7 — «На місці» offers a way only while the space takes cash or has a terminal connected.
-        var settings = await sp.GetRequiredService<GetTenantPaymentSettingsQueryHandler>()
-            .HandleAsync(new GetTenantPaymentSettingsQuery(tenantId), cancellationToken).ConfigureAwait(false);
-        var onSiteAvailable = settings.CashAccepted;
+        // #11745 / D52-X48 — a teacher's cash is her own word (not set = accepted); the hall's «no cash» does not bind her.
+        var onSiteAvailable = detail.Owner.PractitionerActorId() is { } teacher
+            ? (await sp.GetRequiredService<GetPractitionerPaymentPolicyQueryHandler>()
+                .HandleAsync(new GetPractitionerPaymentPolicyQuery(new PlatformActorId(teacher)), cancellationToken).ConfigureAwait(false)).CashAccepted ?? true
+            : (await sp.GetRequiredService<GetTenantPaymentSettingsQueryHandler>()
+                .HandleAsync(new GetTenantPaymentSettingsQuery(tenantId), cancellationToken).ConfigureAwait(false)).CashAccepted;
         if (!onSiteAvailable)
         {
             var connections = await sp.GetRequiredService<IPaymentProviderConnectionRepository>()

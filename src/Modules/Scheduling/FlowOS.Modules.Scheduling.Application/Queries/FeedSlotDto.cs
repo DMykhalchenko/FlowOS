@@ -49,4 +49,6 @@ public sealed record FeedSlotDto(
     // feed says it (the host is who is looking for one); every other producer leaves it false.
     bool SeekingReplacement = false,
     // #7673 — the leader's confidentiality switch (ScheduleSlot.Confidential), set only by the producers that need it (GetSlotsByIdsQuery, for the visit counts and the overview); every other leaves it false.
-    bool Confidential = false);
+    bool Confidential = false,
+    // #11745 — the person who owns the class when it is a practitioner's own (in a hall or not); null for a studio's class. Set only by GetSlotsByIdsQuery, for the payment rules a teacher keeps herself.
+    Guid? PractitionerOwnerActorId = null);

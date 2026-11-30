@@ -78,6 +78,10 @@ public interface IPaymentProviderConnectionsClient
     Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken);
     Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken);
 
+    // #11745 — the timing of a class a TEACHER owns in a hall: the teacher's own word first, the hall's when she has not set one. A studio's class (no practitioner) is the studio's alone.
+    Task<PaymentTimingPolicy> GetEffectivePaymentTimingPolicyAsync(Guid tenantId, Guid? practitionerActorId, CancellationToken cancellationToken)
+        => GetPaymentTimingPolicyAsync(tenantId, cancellationToken);
+
     // #3262 — the studio's trial-class policy: enable a Free trial for newcomers. Read defaults to disabled.
     // Discounted mode is storable (A1's VO) but not applied until Feature B, so the UI ships Free only.
     Task<TrialClassPolicyResult> GetTrialClassPolicyAsync(Guid tenantId, CancellationToken cancellationToken);
@@ -116,6 +120,20 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<GetPaymentTimingPolicyQueryHandler>();
         return await handler.HandleAsync(new GetPaymentTimingPolicyQuery(new TenantId(tenantId)), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<PaymentTimingPolicy> GetEffectivePaymentTimingPolicyAsync(Guid tenantId, Guid? practitionerActorId, CancellationToken cancellationToken)
+    {
+        if (practitionerActorId is { } actor)
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var own = await scope.ServiceProvider.GetRequiredService<GetPractitionerPaymentPolicyQueryHandler>()
+                .HandleAsync(new GetPractitionerPaymentPolicyQuery(new PlatformActorId(actor)), cancellationToken).ConfigureAwait(false);
+            if (own.TimingPolicy is { } timing)
+                return timing;
+        }
+
+        return await GetPaymentTimingPolicyAsync(tenantId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken)

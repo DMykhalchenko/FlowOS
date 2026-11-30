@@ -43,6 +43,11 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
 
     private const long OrderKopecks = 25000;
 
+    private readonly IPractitionerPaymentPolicyRepository _teacherPolicies = Substitute.For<IPractitionerPaymentPolicyRepository>();
+    private SlotOwner? _slotOwner;
+
+    private GetPractitionerPaymentPolicyQueryHandler TeacherPolicy() => new(_teacherPolicies);
+
     private readonly Order _order;
 
     public ReleaseSeatOnPaymentExpiryHandlerTests() =>
@@ -316,10 +321,10 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         SeatReleaseOnPaymentAbandonmentHandler handler = eventType switch
         {
             "FlowOS.Modules.Payments.Domain.Events.PaymentExpired" =>
-                new ReleaseSeatOnPaymentExpiryHandler(timingHandler, bookings, slots, cancel, orders, payments,
+                new ReleaseSeatOnPaymentExpiryHandler(timingHandler, TeacherPolicy(), bookings, slots, cancel, orders, payments,
                     NullLogger<ReleaseSeatOnPaymentExpiryHandler>.Instance),
             "FlowOS.Modules.Payments.Domain.Events.PaymentAbandonmentLapsed" =>
-                new ReleaseSeatOnAbandonmentLapseHandler(timingHandler, bookings, slots, cancel, orders, payments,
+                new ReleaseSeatOnAbandonmentLapseHandler(timingHandler, TeacherPolicy(), bookings, slots, cancel, orders, payments,
                     NullLogger<ReleaseSeatOnAbandonmentLapseHandler>.Instance),
             _ => throw new InvalidOperationException($"test.no_seat_release_handler_for_{eventType}"),
         };
@@ -336,7 +341,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         var (orders, payments) = MoneySide();
 
         return new ReleaseSeatOnPaymentExpiryHandler(
-            timingHandler, bookings, slots, cancel, orders, payments,
+            timingHandler, TeacherPolicy(), bookings, slots, cancel, orders, payments,
             NullLogger<ReleaseSeatOnPaymentExpiryHandler>.Instance);
     }
 
@@ -351,7 +356,7 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
         var slot = FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot.Create(
             _tenant, "Ранкова практика",
             new FlowOS.Modules.Scheduling.Domain.ValueObjects.TimeRange(start, start.AddHours(1)),
-            10, "Hatha", FlowOS.Modules.Scheduling.Domain.ValueObjects.HallId.New(), priceKopecks: 25000);
+            10, "Hatha", FlowOS.Modules.Scheduling.Domain.ValueObjects.HallId.New(), priceKopecks: 25000, ownedBy: _slotOwner);
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.GetByIdsAsync(_tenant, Arg.Any<IReadOnlyCollection<ScheduleSlotId>>(), Arg.Any<CancellationToken>())
             .Returns([slot]);
@@ -378,6 +383,29 @@ public sealed class ReleaseSeatOnPaymentExpiryHandlerTests
             .Returns(attempts);
 
         return (orders, payments);
+    }
+
+    [Theory]
+    [InlineData(PaymentTimingPolicy.Required, PaymentTimingPolicy.Off, true)]
+    [InlineData(PaymentTimingPolicy.Optional, PaymentTimingPolicy.Required, false)]
+    [InlineData(null, PaymentTimingPolicy.Required, true)]
+    [InlineData(null, PaymentTimingPolicy.Optional, false)]
+    public async Task ATeachersClass_TakesTheTeachersTimingFirstAndTheHallsWhenNoneIsSet(
+        PaymentTimingPolicy? teachers, PaymentTimingPolicy halls, bool cancels)
+    {
+        var teacher = FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New();
+        _slotOwner = SlotOwner.Practitioner(teacher);
+        var anchor = new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
+        var own = PractitionerPaymentPolicy.Create(teacher, anchor);
+        own.Set(teachers, null, anchor);
+        _teacherPolicies.FindByActorAsync(teacher, Arg.Any<CancellationToken>()).Returns(own);
+
+        var booking = ConfirmedBooking();
+        var bookings = BookingRepository(booking);
+
+        await Handler(bookings, halls).HandleAsync(Message(), CancellationToken.None);
+
+        Assert.Equal(cancels ? BookingStatus.Cancelled : BookingStatus.Confirmed, booking.Status);
     }
 
     private static IBookingRepository BookingRepository(Booking booking)
