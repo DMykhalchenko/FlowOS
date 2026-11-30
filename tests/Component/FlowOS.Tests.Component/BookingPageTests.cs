@@ -1174,6 +1174,29 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".bk-sheet .bk-consent-line"));
     }
 
+    // #11765 (boards SpaceBookPractitioner): the consent line of a teacher's class does not say the space sees the person's name and phone, no space client exists.
+    [Fact]
+    public void ConsentLine_OfAPractitionersClass_DoesNotSayTheSpaceSeesThePerson()
+    {
+        var practitioners = BookableDetail() with { Owner = SlotOwner.Practitioner(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid())) };
+
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(practitioners, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet .bk-consent-line")));
+        Assert.Contains("FlowOS Terms", cut.Find(".bk-sheet .bk-consent-line").TextContent);
+        Assert.DoesNotContain("The space sees", cut.Find(".bk-sheet .bk-consent-line").TextContent);
+    }
+
+    // The control: a studio's class keeps the sentence, so the test above cannot pass for a line that never had it.
+    [Fact]
+    public void ConsentLine_OfAStudiosClass_StillSaysTheSpaceSeesThePerson()
+    {
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet .bk-consent-line")));
+        Assert.Contains("The space sees your name and phone", cut.Find(".bk-sheet .bk-consent-line").TextContent);
+    }
+
     // The control: a studio's own class still offers it, on by default (D28-B1).
     [Fact]
     public void GuestSheet_OfAStudiosClass_StillOffersTheAccountSwitch_OnByDefault()
@@ -2494,6 +2517,33 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Contains("first in the queue", cut.Markup, StringComparison.Ordinal);
         Assert.EndsWith("/classes", cut.Find("a.bk-cancelled-cta").GetAttribute("href"));
         Assert.Empty(cut.FindAll(".bcl-link"));
+    }
+
+    // #11765 (board CancelDonePractitioner): the cancelled state of a teacher's class says the teacher alone sees it; the space sees nothing, no space client exists.
+    [Fact]
+    public void CancelDone_OfAPractitionersClass_SaysTheTeacherSeesTheCancellation_NotTheSpace()
+    {
+        var bookingId = Guid.NewGuid();
+        var eventDetail = OwnedBookingEventDetail(bookingId, owes: false);
+        var start = new DateTimeOffset(2099, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        eventDetail.GetAsync(SlotId, Arg.Any<CancellationToken>()).Returns(new EventDetailViewModel(
+            SlotId, "Hatha Yoga", start, start.AddHours(1), "Demo Studio", Guid.NewGuid(), "Teacher", null, 10, 5,
+            "BookingOpen", null, null, CancellationWindow: TimeSpan.FromHours(4)));
+        eventDetail.CancelAsync(SlotId, bookingId, "student_cancelled", Arg.Any<CancellationToken>()).Returns(CancelOutcome.Cancelled);
+        var priced = PricedLookup().Detail! with
+        {
+            Owner = SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())),
+            InstructorName = "Olena",
+        };
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(priced, AlreadyStarted: false), StudentUser(), eventDetail: eventDetail, payments: new DisconnectedOptionalPayments());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bcl-link")));
+
+        cut.Find(".bcl-link").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Booking cancelled", cut.Find(".bk-success-title").TextContent));
+        var rows = cut.FindAll(".bk-cancelled-row").Select(e => e.TextContent).ToList();
+        Assert.Contains("Olena can see the cancellation", rows);
+        Assert.DoesNotContain(rows, r => r.Contains("studio", StringComparison.OrdinalIgnoreCase));
     }
 
     // A booking that was paid and is cancelled inside the free window also says what comes back.

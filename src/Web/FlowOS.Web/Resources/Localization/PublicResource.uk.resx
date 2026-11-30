@@ -882,6 +882,9 @@
   <data name="Booking.Cancelled.SeenStudio" xml:space="preserve">
     <value>Простір бачить скасування</value>
   </data>
+  <data name="Booking.Cancelled.SeenTeacher" xml:space="preserve">
+    <value>{0} бачить скасування</value>
+  </data>
   <data name="Booking.Cancelled.Other" xml:space="preserve">
     <value>Інші заняття</value>
   </data>
@@ -986,6 +989,9 @@
   </data>
   <data name="Booking.ConsentLine" xml:space="preserve">
     <value>Записуючись, ви погоджуєтесь з &lt;a href="{0}"&gt;умовами FlowOS&lt;/a&gt; і &lt;a href="{1}"&gt;політикою приватності&lt;/a&gt;. Простір бачить ваші імʼя й телефон.</value>
+  </data>
+  <data name="Booking.ConsentLinePractitioner" xml:space="preserve">
+    <value>Записуючись, ви погоджуєтесь з &lt;a href="{0}"&gt;умовами FlowOS&lt;/a&gt; і &lt;a href="{1}"&gt;політикою приватності&lt;/a&gt;.</value>
   </data>
   <data name="Booking.PriceChangedNote" xml:space="preserve">
     <value>Безкоштовне перше заняття вам недоступне — ось ціна цього заняття.</value>
