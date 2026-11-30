@@ -208,8 +208,9 @@
             Regroup();
             State = PageState.Ready;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "The events page failed to load the notifications of {ActorId}.", _actorId);
             State = PageState.Error;
         }
     }
