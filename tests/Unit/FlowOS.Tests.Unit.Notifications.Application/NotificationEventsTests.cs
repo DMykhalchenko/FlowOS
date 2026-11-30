@@ -20,6 +20,31 @@ public sealed class NotificationEventsTests
         NotificationRequest.Create(tenant ?? Tenant, channel, template, recipient, correlation,
             channelConfigured: true, duplicateRequest: false);
 
+    private static readonly string StudiolessRecipient = "actor:" + Guid.NewGuid();
+
+    private static NotificationRequest Studioless(NotificationChannel channel, string correlation = "occ-1") =>
+        NotificationRequest.Create(null, channel, "attendance.unclosed_class_reminder", StudiolessRecipient, correlation,
+            channelConfigured: true, duplicateRequest: false);
+
+    // #11881 — a teacher's reminder of a class with no studio has no tenant, and the grouping key read the view that throws for it.
+    [Fact]
+    public void ACopyOfAClassWithNoStudio_IsGrouped_WithoutReadingATenant()
+    {
+        var cards = NotificationEvents.Group([Studioless(NotificationChannel.InApp), Studioless(NotificationChannel.Email)]);
+
+        var card = Assert.Single(cards);
+        Assert.Equal(2, card.AllDeliveries.Count());
+    }
+
+    [Fact]
+    public void AStudiolessEvent_AndAStudioEventOfTheSameKeys_AreTwoCards()
+    {
+        var studio = NotificationRequest.Create(Tenant, NotificationChannel.InApp, "attendance.unclosed_class_reminder", StudiolessRecipient, "occ-1",
+            channelConfigured: true, duplicateRequest: false);
+
+        Assert.Equal(2, NotificationEvents.Group([Studioless(NotificationChannel.InApp), studio]).Count);
+    }
+
     [Fact]
     public void ThreeChannelCopiesOfOneEvent_AreOneCard_CarryingEveryDelivery()
     {
