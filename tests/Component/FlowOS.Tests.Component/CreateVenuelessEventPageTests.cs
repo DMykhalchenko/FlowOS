@@ -653,6 +653,65 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AStudentWithNoProfile_NamedByTheTeachersOwnRequest_IsStillBooked()
+    {
+        var student = Guid.NewGuid();
+        var request = Guid.NewGuid();
+        _interestClient.RequestStudents[(_actorId, request)] = new PlatformActorId(student);
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?type=individual&student={student}&interest={request}");
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-student]")));
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_scheduleClient.LastByInvitation);
+            Assert.Equal(student, _bookingClient.LastActorId!.Value.Value);
+            Assert.Equal(_scheduleClient.LastSlotId, _bookingClient.LastSlotId);
+            Assert.Equal(request, _interestClient.LinkedRequestId);
+        });
+    }
+
+    [Fact]
+    public void AStudentWithNoProfile_WhoseIdIsNotTheRequestsStudent_IsNotBooked()
+    {
+        var request = Guid.NewGuid();
+        _interestClient.RequestStudents[(_actorId, request)] = new PlatformActorId(Guid.NewGuid());
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?type=individual&student={Guid.NewGuid()}&interest={request}");
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-capacity]")));
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() => Assert.NotNull(_scheduleClient.LastSlotId));
+        Assert.Empty(cut.FindAll("[name=event-student]"));
+        Assert.Null(_bookingClient.LastActorId);
+    }
+
+    [Fact]
+    public void AStudentWithNoProfile_AndARequestOfAnotherTeacher_IsNotBooked()
+    {
+        var student = Guid.NewGuid();
+        var request = Guid.NewGuid();
+        _interestClient.RequestStudents[(Guid.NewGuid(), request)] = new PlatformActorId(student);
+        _practitionerClient.OwnProfile = MakeProfile([("Hatha", "Water")]);
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"/practitioner/events/new?type=individual&student={student}&interest={request}");
+
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-capacity]")));
+        SaveWithTitleAndPlace(cut);
+
+        cut.WaitForAssertion(() => Assert.NotNull(_scheduleClient.LastSlotId));
+        Assert.Null(_bookingClient.LastActorId);
+    }
+
+    [Fact]
     public void WhenTheStudentCannotBeBooked_TheFormStaysAndSaysSo()
     {
         var student = Guid.NewGuid();
@@ -958,6 +1017,10 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         public Guid? LinkedSessionId { get; private set; }
         public PlatformActorId? LinkedBy { get; private set; }
         public Exception? Failure { get; set; }
+        public Dictionary<(Guid Practitioner, Guid Request), PlatformActorId> RequestStudents { get; } = [];
+
+        public Task<PlatformActorId?> FindStudentOfOwnRequestAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, CancellationToken cancellationToken)
+            => Task.FromResult(RequestStudents.TryGetValue((practitionerId.Value, requestId.Value), out var student) ? (PlatformActorId?)student : null);
 
         public Task LinkSessionAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, Guid sessionId, CancellationToken cancellationToken)
         {
