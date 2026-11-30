@@ -130,6 +130,7 @@ internal static class BookingEndpoints
             JoinWaitlistHandler handler,
             SlotInstructorBookerCheck instructorCheck,
             SlotStartLookup slotStart,
+            IReleaseFlagGate flags,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
@@ -144,7 +145,8 @@ internal static class BookingEndpoints
             // #4350 — same server-resolved facts as the booking-create endpoint above (#3067/#4343): never
             // taken from the request.
             var slotFacts = await slotStart.FindBookingFactsAsync(tenantId, request.SlotId, ct);
-            if (slotFacts is null)
+            // #11777, DEC-276 — the booking door's refusal (#11776) holds for the queue too.
+            if (slotFacts is null || slotFacts.Value.IsClosedToTheStudio(flags))
                 return Results.BadRequest(new { error = "booking.slot_not_found" });
 
             var entry = await handler.HandleAsync(

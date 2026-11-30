@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
@@ -76,6 +77,10 @@ public sealed class WaitlistClient : IWaitlistClient
         var slotFacts = await scope.ServiceProvider.GetRequiredService<SlotStartLookup>()
             .FindBookingFactsAsync(tenantId, slotId.Value, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("booking.slot_not_found");
+
+        // #11777, DEC-276 — the same refusal as the booking doors (#11776): a teacher's class the actor route holds is not the studio's to queue a client on.
+        if (slotFacts.IsClosedToTheStudio(scope.ServiceProvider.GetRequiredService<IReleaseFlagGate>()))
+            throw new InvalidOperationException("booking.slot_not_found");
 
         return await scope.ServiceProvider.GetRequiredService<JoinWaitlistHandler>()
             .HandleAsync(new JoinWaitlistCommand(tenantId, clientId, slotId, slotCapacity,
