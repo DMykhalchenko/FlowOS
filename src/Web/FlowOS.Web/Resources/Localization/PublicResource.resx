@@ -882,6 +882,9 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Cancelled.SeenStudio" xml:space="preserve">
     <value>The studio can see the cancellation</value>
   </data>
+  <data name="Booking.Cancelled.SeenTeacher" xml:space="preserve">
+    <value>{0} can see the cancellation</value>
+  </data>
   <data name="Booking.Cancelled.Other" xml:space="preserve">
     <value>Other classes</value>
   </data>
@@ -986,6 +989,9 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Booking.ConsentLine" xml:space="preserve">
     <value>By booking, you agree to the &lt;a href="{0}"&gt;FlowOS Terms&lt;/a&gt; and &lt;a href="{1}"&gt;Privacy Policy&lt;/a&gt;. The space sees your name and phone.</value>
+  </data>
+  <data name="Booking.ConsentLinePractitioner" xml:space="preserve">
+    <value>By booking, you agree to the &lt;a href="{0}"&gt;FlowOS Terms&lt;/a&gt; and &lt;a href="{1}"&gt;Privacy Policy&lt;/a&gt;.</value>
   </data>
   <data name="Booking.PriceChangedNote" xml:space="preserve">
     <value>The free first class isn't available for you — here is the price for this class.</value>
