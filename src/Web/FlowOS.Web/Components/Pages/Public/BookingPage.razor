@@ -481,7 +481,18 @@ else if (_state == BookState.Cancelled)
                     <div class="bk-cancelled-row">@Localizer["Booking.Cancelled.Refund", PublicPriceDisplay.Format(refund)]</div>
                 }
                 <div class="bk-cancelled-row">@Localizer["Booking.Cancelled.Seat"]</div>
-                <div class="bk-cancelled-row">@(Slot.InstructorName is { } teacher ? Localizer["Booking.Cancelled.Seen", teacher] : Localizer["Booking.Cancelled.SeenStudio"])</div>
+                @* #11765 (board CancelDonePractitioner): on the actor route there is no space client, so the cancellation is seen by the teacher alone; with no name to say there is no row. *@
+                @if (Slot.ActorRoute)
+                {
+                    @if (Slot.InstructorName is { } owner)
+                    {
+                        <div class="bk-cancelled-row">@Localizer["Booking.Cancelled.SeenTeacher", owner]</div>
+                    }
+                }
+                else
+                {
+                    <div class="bk-cancelled-row">@(Slot.InstructorName is { } teacher ? Localizer["Booking.Cancelled.Seen", teacher] : Localizer["Booking.Cancelled.SeenStudio"])</div>
+                }
             </div>
             <a class="bk-cancelled-cta" href="/s/@Slug/classes">@Localizer["Booking.Cancelled.Other"]</a>
         </div>
@@ -1228,7 +1239,8 @@ else
 
     // #7408 — DEC-240/281 consent line, public sheet only, under the main action. No checkbox: the basis is
     // the performance of a contract. The two links (terms, privacy) are composed into the localized string.
-    private RenderFragment GuestConsentLine => @<p class="bk-consent-line">@((MarkupString)Localizer["Booking.ConsentLine", "/terms", "/privacy"].Value)</p>;
+    // #11765 (boards SpaceBookPractitioner / DeskSpaceBookPractitioner): on the actor route no space client is created, so the line does not say the space sees the person's name and phone. The route, not the owner: with `Release.Booking.RouteByOwner` off a teacher's class in a hall is still booked as a studio client.
+    private RenderFragment GuestConsentLine => @<p class="bk-consent-line">@((MarkupString)Localizer[Slot?.ActorRoute == true ? "Booking.ConsentLinePractitioner" : "Booking.ConsentLine", "/terms", "/privacy"].Value)</p>;
 
     // #8391 — the sheet (D19-R2) asks the payment way, name and phone together, so the former Details step is gone:
     // Phone (the whole sheet) → Code.
