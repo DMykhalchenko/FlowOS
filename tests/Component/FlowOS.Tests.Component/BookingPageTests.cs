@@ -1176,15 +1176,27 @@ public sealed class BookingPageTests : FlowOSTestContext
 
     // #11765 (boards SpaceBookPractitioner): the consent line of a teacher's class does not say the space sees the person's name and phone, no space client exists.
     [Fact]
-    public void ConsentLine_OfAPractitionersClass_DoesNotSayTheSpaceSeesThePerson()
+    public void ConsentLine_OnTheActorRoute_DoesNotSayTheSpaceSeesThePerson()
     {
-        var practitioners = BookableDetail() with { Owner = SlotOwner.Practitioner(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid())) };
+        var practitioners = BookableDetail() with { Owner = SlotOwner.Practitioner(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid())), ActorRoute = true };
 
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(practitioners, AlreadyStarted: false), AnonymousUser());
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet .bk-consent-line")));
         Assert.Contains("FlowOS Terms", cut.Find(".bk-sheet .bk-consent-line").TextContent);
         Assert.DoesNotContain("The space sees", cut.Find(".bk-sheet .bk-consent-line").TextContent);
+    }
+
+    // The route, not the owner (review of the PR): a teacher's class in a hall that is NOT on the actor route (the flag off, not confidential) is booked as a studio client, and the space does see the person.
+    [Fact]
+    public void ConsentLine_OfAPractitionersClassOffTheActorRoute_StillSaysTheSpaceSeesThePerson()
+    {
+        var practitioners = BookableDetail() with { Owner = SlotOwner.Practitioner(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(Guid.NewGuid())), ActorRoute = false };
+
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(practitioners, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".bk-sheet .bk-consent-line")));
+        Assert.Contains("The space sees your name and phone", cut.Find(".bk-sheet .bk-consent-line").TextContent);
     }
 
     // The control: a studio's class keeps the sentence, so the test above cannot pass for a line that never had it.
@@ -2519,9 +2531,11 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".bcl-link"));
     }
 
-    // #11765 (board CancelDonePractitioner): the cancelled state of a teacher's class says the teacher alone sees it; the space sees nothing, no space client exists.
-    [Fact]
-    public void CancelDone_OfAPractitionersClass_SaysTheTeacherSeesTheCancellation_NotTheSpace()
+    // #11765 (board CancelDonePractitioner): on the actor route the cancelled state says the teacher alone sees it, no space client exists; off it (the flag off, a studio booking) the studio sees it as before.
+    [Theory]
+    [InlineData(true, "Olena can see the cancellation")]
+    [InlineData(false, "Olena and the studio can see the cancellation")]
+    public void CancelDone_OfAPractitionersClass_FollowsTheRoute_OnTheActorRouteTheTeacherAloneSeesIt(bool actorRoute, string expectedRow)
     {
         var bookingId = Guid.NewGuid();
         var eventDetail = OwnedBookingEventDetail(bookingId, owes: false);
@@ -2534,6 +2548,7 @@ public sealed class BookingPageTests : FlowOSTestContext
         {
             Owner = SlotOwner.Practitioner(new PlatformActorId(Guid.NewGuid())),
             InstructorName = "Olena",
+            ActorRoute = actorRoute,
         };
         var (cut, _) = RenderWithLookup(new PublicSlotLookup(priced, AlreadyStarted: false), StudentUser(), eventDetail: eventDetail, payments: new DisconnectedOptionalPayments());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".bcl-link")));
@@ -2542,8 +2557,8 @@ public sealed class BookingPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal("Booking cancelled", cut.Find(".bk-success-title").TextContent));
         var rows = cut.FindAll(".bk-cancelled-row").Select(e => e.TextContent).ToList();
-        Assert.Contains("Olena can see the cancellation", rows);
-        Assert.DoesNotContain(rows, r => r.Contains("studio", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(expectedRow, rows);
+        Assert.Equal(actorRoute, !rows.Any(r => r.Contains("studio", StringComparison.OrdinalIgnoreCase)));
     }
 
     // A booking that was paid and is cancelled inside the free window also says what comes back.
