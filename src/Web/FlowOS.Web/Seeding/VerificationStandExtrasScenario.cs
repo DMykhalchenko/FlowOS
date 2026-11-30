@@ -30,7 +30,10 @@ internal sealed class VerificationStandExtrasScenario : ISeedScenario
     public const string EmptyTeacherEmail = "vstand.empty@" + VerificationStandScenario.EmailDomain;
     public const string SoloTeacherEmail = "vstand.solo@" + VerificationStandScenario.EmailDomain;
     public const string LastWayEmail = "vstand.lastway@" + VerificationStandScenario.EmailDomain;
+    public const string TwoWaysEmail = "vstand.twoways@" + VerificationStandScenario.EmailDomain;
     internal const string LastWayGoogleKey = "stand-google-subject-lastway";
+    internal const string TwoWaysGoogleKey = "stand-google-subject-twoways";
+    internal const string TwoWaysFacebookKey = "stand-facebook-subject-twoways";
     public const long ClassPriceKopecks = 35_000;
 
     public string Name => "verification-stand-extras";
@@ -49,6 +52,9 @@ internal sealed class VerificationStandExtrasScenario : ISeedScenario
 
         if (await users.FindByEmailAsync(LastWayEmail).ConfigureAwait(false) is null)
             await CreateGoogleOnlyStudentAsync(services, users, faker.Name.FullName(), cancellationToken).ConfigureAwait(false);
+
+        if (await users.FindByEmailAsync(TwoWaysEmail).ConfigureAwait(false) is null)
+            await CreateGoogleAndFacebookStudentAsync(services, users, faker.Name.FullName(), cancellationToken).ConfigureAwait(false);
 
         var solo = await users.FindByEmailAsync(SoloTeacherEmail).ConfigureAwait(false);
         var soloActor = solo is null
@@ -71,6 +77,27 @@ internal sealed class VerificationStandExtrasScenario : ISeedScenario
             await users.AddLoginAsync(user, new UserLoginInfo(Account.SocialAuthSchemes.Google, LastWayGoogleKey, Account.SocialAuthSchemes.Google)).ConfigureAwait(false),
             "the Google login");
         user.ReleaseClaimedPhone(SeedPhones.For(LastWayEmail));
+        ThrowIfFailed(await users.UpdateAsync(user).ConfigureAwait(false), "the account without a phone");
+
+        await services.GetRequiredService<ProvisionStudentProfileHandler>()
+            .HandleAsync(new ProvisionStudentProfileCommand(new PlatformActorId(user.Id), displayName), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // The same shape with a second door (#11879): Facebook can be removed and read back, then Google is the last way and is refused.
+    private static async Task CreateGoogleAndFacebookStudentAsync(
+        IServiceProvider services, UserManager<FlowOSUser> users, string displayName, CancellationToken cancellationToken)
+    {
+        var user = FlowOSUser.CreatePlatformUser(SeedPhones.For(TwoWaysEmail), TwoWaysEmail);
+        user.EmailConfirmed = true;
+        ThrowIfFailed(await users.CreateAsync(user).ConfigureAwait(false), "the account");
+        ThrowIfFailed(
+            await users.AddLoginAsync(user, new UserLoginInfo(Account.SocialAuthSchemes.Google, TwoWaysGoogleKey, Account.SocialAuthSchemes.Google)).ConfigureAwait(false),
+            "the Google login");
+        ThrowIfFailed(
+            await users.AddLoginAsync(user, new UserLoginInfo(Account.SocialAuthSchemes.Facebook, TwoWaysFacebookKey, Account.SocialAuthSchemes.Facebook)).ConfigureAwait(false),
+            "the Facebook login");
+        user.ReleaseClaimedPhone(SeedPhones.For(TwoWaysEmail));
         ThrowIfFailed(await users.UpdateAsync(user).ConfigureAwait(false), "the account without a phone");
 
         await services.GetRequiredService<ProvisionStudentProfileHandler>()
