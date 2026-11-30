@@ -56,17 +56,26 @@ public sealed partial class StandStates : IAsyncDisposable
     }
 
     /// <summary>Takes the state, resets it to a new generation when asked, and returns the account a capture signs in as. Release happens on dispose.</summary>
-    public async Task<string> PrepareAsync(string state, bool reset, bool student)
+    public async Task<string> PrepareAsync(string state, bool reset, bool student) =>
+        (await PrepareWithGenerationAsync(state, reset, student)).Email;
+
+    /// <summary>The same as <see cref="PrepareAsync"/>, and also the generation the state ended on — what a take names, so a consumer knows which data its pictures show.</summary>
+    public async Task<(string Email, string Generation)> PrepareWithGenerationAsync(string state, bool reset, bool student)
     {
         await RunAsync("take", state);
         _held.Add(state);
         if (reset)
             await RunAsync("reset", state);
 
-        var email = AccountFor(await RunAsync("state", state), student)
+        var answer = await RunAsync("state", state);
+        var email = AccountFor(answer, student)
             ?? throw new InvalidOperationException($"the ops answer for stand state '{state}' lists no account — is the stand's catalogue reachable from this host?");
-        return email;
+        return (email, GenerationOf(answer) ?? throw new InvalidOperationException($"the ops answer for stand state '{state}' names no generation"));
     }
+
+    /// <summary>The generation an ops <c>state</c> answer names on its <c>generation</c> line, or null when it has none.</summary>
+    public static string? GenerationOf(string stateOutput) =>
+        stateOutput.Split('\n').Select(l => GenerationLine().Match(l.Trim())).FirstOrDefault(m => m.Success)?.Groups[1].Value;
 
     /// <summary>Mints a session for the account through the stand's signed door and returns its cookie.</summary>
     public static async Task<System.Net.Cookie> SessionCookieAsync(string baseUrl, string email)
@@ -226,6 +235,9 @@ public sealed partial class StandStates : IAsyncDisposable
         var lines = File.ReadAllLines(path).Select(l => l.Trim()).Where(l => l.Length > 0).ToArray();
         return lines.Length >= 2 && !lines[0].Contains('=') && !lines[0].Contains(':') ? (lines[0], lines[1]) : null;
     }
+
+    [GeneratedRegex(@"^generation\s+(\S+)")]
+    private static partial Regex GenerationLine();
 
     [GeneratedRegex(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")]
     private static partial Regex EmailPattern();
