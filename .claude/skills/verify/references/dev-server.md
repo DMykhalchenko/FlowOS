@@ -57,9 +57,11 @@ node .claude/skills/verify/scripts/staging-flags.js --check <pid>     # 24/24 st
 
 `--stand` adds `VerificationStand__Enabled` and a throwaway secret kept in `~/.flowos/stand-secret-local` (mode 600), so
 `scripts/tooling/stand-session.ps1` can sign in as a seeded account with no password typed and no lockout after three
-wrong ones: `env $(…staging-flags.js) $(…staging-flags.js --stand) dotnet run …`, then
-`FLOWOS_STAND_SECRET=$(cat ~/.flowos/stand-secret-local) pwsh scripts/tooling/stand-session.ps1 -BaseUrl http://localhost:5000 -Email <account>`
-and hand the printed `--cookie=` to `cdpshot.js`. The accounts are in the generated table of `references/credentials.md`
+wrong ones: `FLOWOS_SEED_PROFILE=demo env $(…staging-flags.js) $(…staging-flags.js --stand) dotnet run …`, then
+`pwsh scripts/tooling/stand-session.ps1 -BaseUrl http://localhost:5000 -Email <account>`
+and hand the printed `--cookie=` to `cdpshot.js`. The script reads `~/.flowos/stand-secret-local` itself — never `cat` it into
+`FLOWOS_STAND_SECRET`, `secret-guard` refuses that (flowos-ops#3218). The `vstand.*` accounts exist only under
+`FLOWOS_SEED_PROFILE=demo` (or `reference`); on a fresh database without it the sign-in answers HTTP 404 (flowos-ops#3219). The accounts are in the generated table of `references/credentials.md`
 (`node scripts/accounts.js --write` rebuilds it, `--check` fails when it is stale).
 
 ## The browser container and the table row
