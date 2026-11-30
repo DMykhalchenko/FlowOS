@@ -29,11 +29,12 @@ public sealed class ClassCheckoutClientTests
     private readonly IBookingAdminClient _booking = Substitute.For<IBookingAdminClient>();
     private readonly IAttendanceAdminClient _attendance = Substitute.For<IAttendanceAdminClient>();
     private readonly ICrmAdminClient _crm = Substitute.For<ICrmAdminClient>();
+    private readonly FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate _flags = Substitute.For<FlowOS.BuildingBlocks.Application.Releases.IReleaseFlagGate>();
     private readonly ClassCheckoutClient _client;
 
     public ClassCheckoutClientTests()
     {
-        _client = new ClassCheckoutClient(_schedule, _booking, _attendance, _crm, TimeProvider.System);
+        _client = new ClassCheckoutClient(_schedule, _booking, _attendance, _crm, TimeProvider.System, _flags);
         _booking.GetSlotBookingsAsync(Tenant, SlotId, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<BookingDto>>([]));
         _schedule.GetHallsAsync(Tenant, Arg.Any<CancellationToken>())
@@ -69,6 +70,27 @@ public sealed class ClassCheckoutClientTests
         Assert.Equal(SlotId, only.SlotId);
         Assert.Equal("Зал 1", only.HallName);
         Assert.Equal(30000, only.PriceKopecks);
+    }
+
+    // #11777, DEC-276 — a teacher's class the actor route holds cannot be booked for a studio client (the checkout answers booking.slot_not_found), so the pay-link picker does not offer it.
+    // The route is the flag or a confidential class; a teacher's class with the flag off and not confidential is still booked as a studio client, and a studio's own class is always offered.
+    [Theory]
+    [InlineData(true, false, true, false)]   // the flag on: closed
+    [InlineData(false, true, true, false)]   // confidential: closed with the flag off too
+    [InlineData(false, false, true, true)]   // flag off, not confidential: booked as before, offered
+    [InlineData(true, true, false, true)]    // a studio's own class: offered whatever the flag
+    public async Task GetOccurrences_OffersATeachersClass_OnlyWhereTheStudioCanBookIt(bool routeByOwner, bool confidential, bool ownedByPractitioner, bool offered)
+    {
+        _flags.IsEnabled(FlowOS.BuildingBlocks.Application.Releases.ReleaseFlags.BookingRouteByOwner).Returns(routeByOwner);
+        var start = new DateTimeOffset(2099, 1, 7, 10, 0, 0, TimeSpan.Zero);
+        _schedule.GetSlotsInWindowAsync(Tenant, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([
+                new ScheduleSlotDto(SlotId, "Ранкова йога", start, start.AddHours(1), 10, "BookingOpen", PriceKopecks: 30000, Confidential: confidential, OwnedByPractitioner: ownedByPractitioner),
+            ]));
+
+        var occurrences = await _client.GetOccurrencesAsync(Tenant, CancellationToken.None);
+
+        Assert.Equal(offered, occurrences.Count == 1);
     }
 
     // Owner ruling 2026-09-28 (#6460): a Sealed roster refuses any retroactive attach

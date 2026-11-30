@@ -108,6 +108,68 @@ public sealed class RouteByOwnerStudioDoorsTests
         }
     }
 
+    // #11777 — the studio's QUEUE doors close with the booking doors: POST /bookings/waitlist and the admin waitlist client. SlotCapacity 0 puts the class at capacity, which joining a waitlist asks for.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ThePostWaitlistDoor_FollowsTheFlag(bool routeByOwner)
+    {
+        using var factory = new WidgetBookingWebFactory(_world.ConnectionString, routeByOwner);
+        var seeded = await SeedAsync(factory);
+        using var app = factory.WithWebHostBuilder(b => b.ConfigureTestServices(services =>
+        {
+            services.AddAuthentication(StaffAuthHandler.SchemeName)
+                .AddScheme<AuthenticationSchemeOptions, StaffAuthHandler>(StaffAuthHandler.SchemeName, _ => { });
+            services.PostConfigure<AuthenticationOptions>(o =>
+            {
+                o.DefaultAuthenticateScheme = StaffAuthHandler.SchemeName;
+                o.DefaultChallengeScheme = StaffAuthHandler.SchemeName;
+                o.DefaultScheme = StaffAuthHandler.SchemeName;
+            });
+        }));
+        using var http = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        http.DefaultRequestHeaders.Add(StaffAuthHandler.TenantHeader, seeded.Tenant.Value.ToString());
+
+        var response = await http.PostAsJsonAsync("/bookings/waitlist", new { seeded.ClientId, seeded.SlotId, SlotCapacity = 0 });
+
+        var body = await response.Content.ReadAsStringAsync();
+        if (routeByOwner)
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Contains("booking.slot_not_found", body, StringComparison.Ordinal);
+            Assert.Empty(await WaitlistOfAsync(factory, seeded));
+        }
+        else
+        {
+            Assert.True(response.StatusCode == HttpStatusCode.Created, $"{response.StatusCode}: {body}");
+            Assert.Single(await WaitlistOfAsync(factory, seeded));
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheStudiosWaitlistDoor_FollowsTheFlag(bool routeByOwner)
+    {
+        using var factory = new WidgetBookingWebFactory(_world.ConnectionString, routeByOwner);
+        var seeded = await SeedAsync(factory);
+        using var scope = factory.Services.CreateScope();
+        var door = scope.ServiceProvider.GetRequiredService<IWaitlistClient>();
+
+        var join = () => door.JoinAsync(seeded.Tenant, new FlowOS.Modules.Booking.Domain.ValueObjects.ClientId(seeded.ClientId), new SlotId(seeded.SlotId), 0, CancellationToken.None);
+
+        if (routeByOwner)
+        {
+            Assert.Equal("booking.slot_not_found", (await Assert.ThrowsAsync<InvalidOperationException>(join)).Message);
+            Assert.Empty(await WaitlistOfAsync(factory, seeded));
+        }
+        else
+        {
+            await join();
+            Assert.Single(await WaitlistOfAsync(factory, seeded));
+        }
+    }
+
     // The slot is owned by a practitioner (DEC-094) and held in this studio's hall (DEC-109); the studio already has the client it names.
     private async Task<Seeded> SeedAsync(WidgetBookingWebFactory factory)
     {
@@ -152,6 +214,14 @@ public sealed class RouteByOwnerStudioDoorsTests
         var slotId = new SlotId(seeded.SlotId);
         return await scope.ServiceProvider.GetRequiredService<BookingDbContext>().Bookings.AsNoTracking()
             .Where(b => b.SlotId == slotId).ToListAsync();
+    }
+
+    private static async Task<IReadOnlyList<WaitlistEntry>> WaitlistOfAsync(WidgetBookingWebFactory factory, Seeded seeded)
+    {
+        using var scope = factory.Services.CreateScope();
+        var slotId = new SlotId(seeded.SlotId);
+        return await scope.ServiceProvider.GetRequiredService<BookingDbContext>().WaitlistEntries.AsNoTracking()
+            .Where(e => e.SlotId == slotId).ToListAsync();
     }
 
     // Signs the request in as a Host of the tenant named in a header: what the StudioStaff group asks for.

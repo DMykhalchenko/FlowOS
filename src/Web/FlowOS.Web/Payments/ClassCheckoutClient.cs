@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Application.Releases;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
@@ -58,16 +59,18 @@ public sealed class ClassCheckoutClient : IClassCheckoutClient
     private readonly IAttendanceAdminClient _attendanceClient;
     private readonly ICrmAdminClient _crmClient;
     private readonly TimeProvider _clock;
+    private readonly IReleaseFlagGate _flags;
 
     public ClassCheckoutClient(
         IScheduleAdminClient scheduleClient, IBookingAdminClient bookingClient,
-        IAttendanceAdminClient attendanceClient, ICrmAdminClient crmClient, TimeProvider clock)
+        IAttendanceAdminClient attendanceClient, ICrmAdminClient crmClient, TimeProvider clock, IReleaseFlagGate flags)
     {
         _scheduleClient = scheduleClient;
         _bookingClient = bookingClient;
         _attendanceClient = attendanceClient;
         _crmClient = crmClient;
         _clock = clock;
+        _flags = flags;
     }
 
     public async Task<IReadOnlyList<CheckoutableOccurrenceDto>> GetOccurrencesAsync(TenantId tenantId, CancellationToken cancellationToken)
@@ -84,6 +87,8 @@ public sealed class ClassCheckoutClient : IClassCheckoutClient
         // this picker narrows it rather than the shared query.
         var candidates = slots
             .Where(s => string.Equals(s.Status, "BookingOpen", StringComparison.OrdinalIgnoreCase))
+            // #11777, DEC-276 — a teacher's class the actor route holds cannot be booked for a studio client: the checkout would answer booking.slot_not_found, so the picker does not offer it.
+            .Where(s => !ActorSlotBooker.IsActorRouteOfHallClass(s.OwnedByPractitioner, s.Confidential, _flags))
             .ToList();
 
         // Owner ruling 2026-09-28 (#6460): don't offer an occurrence the checkout can never be generated
