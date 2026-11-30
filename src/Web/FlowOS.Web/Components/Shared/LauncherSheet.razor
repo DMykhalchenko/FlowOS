@@ -10,6 +10,7 @@
 @using Microsoft.Extensions.Primitives
 @inject IActiveFeedStore FeedStore
 @inject ActiveFacetRoles FacetRoles
+@inject FlowOS.Web.Access.ISpaceAccessClient SpaceAccess
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject ILogger<LauncherSheet> Logger
@@ -148,7 +149,7 @@ else if (MenuBoard)
                             var live = today is not null && MenuFactsRules.IsLive(today, StudioNow);
                             var payments = sp.PaymentsWaiting;
                             <section class="dp-grp" aria-labelledby="dp-h-spaces">
-                                <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h dp-place-h dp-place-h--eyebrow">@sp.Name<span class="dp-space-role"> · @Shared[facts.LetsHalls ? "Menu.D.OwnerLetsHalls" : "Menu.Owner"]</span></h2></div>
+                                <div class="dp-head"><h2 id="dp-h-spaces" class="dp-h dp-place-h dp-place-h--eyebrow">@sp.Name<span class="dp-space-role"> · @Shared[sp.ViewerIsAdministrator ? "Menu.Administrator" : facts.LetsHalls ? "Menu.D.OwnerLetsHalls" : "Menu.Owner"]</span></h2></div>
                                 <div class="dp-tiles">
                                     <a class="dp-tile dp-tile--wide" href="@($"{Group(FeedGroupPolicy.StudioId)}&view={FeedGroupPolicy.ViewAll}")" @onclick="NavigateAsync">
                                         <span class="dp-t-eyebrow">@Shared["Menu.D.ScheduleToday"]</span>
@@ -352,7 +353,7 @@ else
     }
 
     // The head of a space block is its mark — the logo when the space has one, its monogram otherwise (#9147); the name is the mark's label.
-    private sealed record MenuSpace(string Name, string? LogoRef, MenuAll All, int PaymentsWaiting = 0);
+    private sealed record MenuSpace(string Name, string? LogoRef, MenuAll All, int PaymentsWaiting = 0, bool ViewerIsAdministrator = false);
 
     // The right part of the panel: the person as the practitioner page draws them (photo or an initial, role · city, name, the public link — or the e-mail for one with no public page).
     private sealed record MenuPerson(string Name, string Initial, string? PhotoSrc, string Eyebrow, string? PublicHref, string? Email, string? OwnProfileHref = null);
@@ -948,7 +949,8 @@ else
                 mark?.Name ?? Shared["Menu.Spaces"].Value,
                 string.IsNullOrEmpty(mark?.LogoRef) ? null : mark.LogoRef,
                 spaceAll,
-                hostCounts.GetValueOrDefault(FeedGroupPolicy.PaymentsId) ?? 0);
+                hostCounts.GetValueOrDefault(FeedGroupPolicy.PaymentsId) ?? 0,
+                !(await SpaceAccess.GetAsync(tenant, actorId, CancellationToken.None)).ViewerIsOwner);
         }
 
         // «Викладання»: a person with a practitioner profile. A teacher's own «Публічний фід» and «Тариф» are for one with no space (a host's plan is the space's, in its own group).

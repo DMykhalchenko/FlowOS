@@ -652,6 +652,25 @@ public sealed class LauncherSheetTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("#dp-h-teaching"));
     }
 
+    [Theory]
+    [InlineData(true, "owner")]
+    [InlineData(false, "administrator")]
+    public void MenuBoard_TheSpaceHeader_NamesTheViewersOwnRoleInTheSpace(bool viewerIsOwner, string role)
+    {
+        MenuBoardOn();
+        GivenSpaceNamed("Простір Дихання");
+        var parameters = TeacherOrHost(FlowOS.Modules.Platform.Domain.Identity.FlowOSRoles.Host);
+        var access = NSubstitute.Substitute.For<FlowOS.Web.Access.ISpaceAccessClient>();
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(access.GetAsync(default, default, default), new FlowOS.Web.Access.SpaceAccessView([], [], viewerIsOwner));
+        Services.AddScoped(_ => access);
+        ViewAs(AppFacet.Host);
+
+        var cut = Render(parameters);
+
+        cut.WaitForAssertion(() => Assert.Contains(role, cut.Find("#dp-h-spaces .dp-space-role").TextContent));
+        Assert.DoesNotContain(viewerIsOwner ? "administrator" : "owner", cut.Find("#dp-h-spaces .dp-space-role").TextContent);
+    }
+
     // Board MenuPlacesSpace: the live-class tile, «Оплати» with its rose «N чекають» (an action, not a total), «Створити заняття».
     [Fact]
     public void MenuBoard_TheSpaceTiles_AreInTheBoardsOrder_AndThePaymentsOneCarriesItsCount()

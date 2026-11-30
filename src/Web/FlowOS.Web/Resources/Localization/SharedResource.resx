@@ -3929,6 +3929,9 @@ Submitted: {SubmittedAt}</value>
   <data name="Menu.Owner" xml:space="preserve">
     <value>owner</value>
   </data>
+  <data name="Menu.Administrator" xml:space="preserve">
+    <value>administrator</value>
+  </data>
   <data name="Menu.SearchAll" xml:space="preserve">
     <value>Search everything</value>
   </data>

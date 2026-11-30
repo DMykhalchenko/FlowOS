@@ -663,6 +663,11 @@ public abstract class FlowOSTestContext : BunitContext
         // ActiveFacetRoles (#2762). Its one dep, the permission check, is already registered above, so this mirrors Program.cs.
         Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
 
+        // The launcher reads whether the viewer owns the space (#11878): an owner unless a test says otherwise.
+        var spaceAccess = NSubstitute.Substitute.For<FlowOS.Web.Access.ISpaceAccessClient>();
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(spaceAccess.GetAsync(default, default, default), new FlowOS.Web.Access.SpaceAccessView([], [], true));
+        Services.AddScoped(_ => spaceAccess);
+
         // #6368 — FlowDock renders the launcher sheet when «Меню» is pressed; the sheet imports
         // js/sheet-swipe.js for swipe-to-close and focuses itself on open (#6392). The dock is shell
         // chrome and renders across much of this suite, so its sheet's interop is declared once here (same reasoning
