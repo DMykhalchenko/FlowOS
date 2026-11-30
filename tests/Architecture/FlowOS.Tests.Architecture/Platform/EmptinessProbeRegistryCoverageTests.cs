@@ -101,6 +101,8 @@ public sealed class EmptinessProbeRegistryCoverageTests
         ["FlowOS.Modules.Platform.Domain.Hiding.SubjectHiding"] = "Platform.SubjectHiding",
         ["FlowOS.Modules.Platform.Domain.Privacy.DataExportPackage"] = "Platform.DataExportPackage",
         ["FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequest"] = "Platform.PrivacyRequest",
+        // #11745 — a teacher's own payment rules (timing and cash), a singleton per person.
+        ["FlowOS.Modules.Payments.Domain.Aggregates.PractitionerPaymentPolicy"] = "Payments.PractitionerPaymentPolicy",
         ["FlowOS.Modules.Practitioner.Domain.Aggregates.PractitionerProfile"] = "Practitioner.PractitionerProfile",
         ["FlowOS.Modules.Practitioner.Domain.Collaborations.StudioCollaboration"] = "Practitioner.StudioCollaboration",
         ["FlowOS.Modules.Practitioner.Domain.Feeds.PractitionerFeedToken"] = "Practitioner.PractitionerFeedToken",

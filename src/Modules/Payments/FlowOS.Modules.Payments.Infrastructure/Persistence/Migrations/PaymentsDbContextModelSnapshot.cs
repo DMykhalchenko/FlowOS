@@ -574,6 +574,29 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                     b.ToTable("payment_provider_connections", "payments");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Payments.Domain.Aggregates.PractitionerPaymentPolicy", b =>
+                {
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<bool?>("CashAccepted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cash_accepted");
+
+                    b.Property<int?>("TimingPolicy")
+                        .HasColumnType("integer")
+                        .HasColumnName("timing_policy");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("ActorId");
+
+                    b.ToTable("practitioner_payment_policies", "payments");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Payments.Domain.Aggregates.QueuedLiqPayCallback", b =>
                 {
                     b.Property<Guid>("Id")
