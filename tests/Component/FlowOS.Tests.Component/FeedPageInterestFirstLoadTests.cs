@@ -85,6 +85,34 @@ public sealed class FeedPageInterestFirstLoadTests : FlowOSTestContext
         Assert.NotNull(cut.Find(".me-feed-eyebrow + .me-feed-title"));
     }
 
+    // #11733 — boards FeedStudiosLeases / FeedStudiosSent and FeedTrust / FeedTrustHistory draw the person's name above the title like FeedInterest; the cells that do not (the schedule) draw none.
+    [Theory]
+    [InlineData("/me/feed?group=trust", true)]
+    [InlineData("/me/feed?group=studio-relations", true)]
+    [InlineData("/me/feed?group=studio-relations&view=sent", true)]
+    [InlineData("/me/feed?group=schedule", false)]
+    public void TheHeadOfTheTrustAndSpacesCells_NamesThePersonAboveTheTitle_AndOtherCellsDoNot(string url, bool eyebrow)
+    {
+        var practitioners = Substitute.For<FlowOS.Web.Practitioner.IPractitionerClient>();
+        Services.AddSingleton(practitioners);
+        practitioners.GetOwnProfileAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>()).Returns(call =>
+            new FlowOS.Modules.Practitioner.Application.Queries.PractitionerProfileDto(Guid.NewGuid(), call.ArgAt<PlatformActorId>(0).Value, "Олена Коваль", "olena", "Active", [], [], null, null, DateTimeOffset.UnixEpoch));
+
+        var cut = RenderAs(url, FlowOSRoles.Teacher);
+
+        if (eyebrow)
+        {
+            Eventually(() => cut.FindAll(".me-feed-eyebrow").Count == 1);
+            Assert.Equal("Олена Коваль", cut.Find(".me-feed-eyebrow").TextContent.Trim());
+            Assert.NotNull(cut.Find(".me-feed-eyebrow + .me-feed-title"));
+        }
+        else
+        {
+            Eventually(() => cut.FindAll(".me-feed-head, .me-space-head, .fd-empty-msg").Count > 0);
+            Assert.Empty(cut.FindAll(".me-feed-eyebrow"));
+        }
+    }
+
     [Fact]
     public void TheHeadOfTheInterestCell_WithoutAProfile_DrawsNoEyebrow()
     {
