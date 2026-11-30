@@ -4916,6 +4916,9 @@ else if (payOptions.Length == 1)
     {
         if (_busy || _payCheckout?.Checkout is not { MonobankRedirectUrl: { } url }) return;
         var module = await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (module is null)
+            return;
+
         await using (module.ConfigureAwait(false))
             await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", url, _model?.Title ?? string.Empty);
     }

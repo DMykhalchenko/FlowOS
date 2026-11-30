@@ -265,6 +265,9 @@ else if (_model is not null)
     private async Task CopyBookingLinkAsync()
     {
         var module = await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (module is null)
+            return;
+
         await using (module.ConfigureAwait(false))
         {
             var result = await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", BookingUrl, _model?.Title ?? string.Empty);

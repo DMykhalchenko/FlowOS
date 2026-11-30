@@ -530,6 +530,9 @@ else
         // Reuses the same shareOrCopy primitive PublicCalendarFeedSettingsBody's subscribe-URL copy
         // already loads — no new clipboard mechanism for this second call site.
         var module = await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (module is null)
+            return;
+
         await using (module.ConfigureAwait(false))
         {
             var result = await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", ConfirmCommand(_issuedCode), Localizer["TelegramSettings.AnnouncementChannelsHeading"].Value);
