@@ -3842,9 +3842,8 @@
         _centrePending = false;
         try
         {
-            _module ??= await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/feed-focus.js?v={FlowOS.Web.AssetVersion.Current}");
-            await _module.InvokeVoidAsync("centreNow", _drum);
+            _module ??= await OptionalJsModule.ImportAsync(JS, "feed-focus", Logger);
+            await OptionalJsModule.InvokeVoidAsync(_module, Logger, "centreNow", _drum);
         }
         catch (JSDisconnectedException)
         {
@@ -3887,9 +3886,8 @@
         _periodByCell[cell.Id] = value;
         try
         {
-            _feedPrefsModule ??= await JS.InvokeAsync<IJSObjectReference>(
-                "import", $"./js/feed-prefs.js?v={FlowOS.Web.AssetVersion.Current}");
-            await _feedPrefsModule.InvokeVoidAsync("setPeriod", cell.Id, value.ToString());
+            _feedPrefsModule ??= await OptionalJsModule.ImportAsync(JS, "feed-prefs", Logger);
+            await OptionalJsModule.InvokeVoidAsync(_feedPrefsModule, Logger, "setPeriod", cell.Id, value.ToString());
         }
         catch (JSDisconnectedException)
         {

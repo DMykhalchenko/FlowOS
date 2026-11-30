@@ -4,6 +4,7 @@ using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Settings;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Web.Components;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -36,5 +37,31 @@ public sealed class JsModuleImportFailureTests : FlowOSTestContext
         var cut = Render<AddressMapStep>();
 
         Assert.Null(await cut.Instance.GetPositionAsync());
+    }
+
+    [Fact]
+    public void AFailedImportOfTheConfirmStepModule_KeepsTheStep_WithItsQuestion()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.AddSingleton<Microsoft.JSInterop.IJSRuntime>(new FailingImportJsRuntime(JSInterop.JSRuntime, "confirm-step"));
+
+        var cut = Render<FlowConfirmStep>(ps => ps
+            .Add(p => p.Question, "Cancel the class?")
+            .Add(p => p.ConfirmLabel, "Cancel the class")
+            .Add(p => p.OnConfirm, () => Task.FromResult(true))
+            .Add(p => p.OnBack, EventCallback.Factory.Create(this, () => { })));
+
+        Assert.Contains("Cancel the class?", cut.Markup);
+    }
+
+    [Fact]
+    public void AFailedImportOfTheKeyRowModule_KeepsTheToggle_WithItsRow()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.AddSingleton<Microsoft.JSInterop.IJSRuntime>(new FailingImportJsRuntime(JSInterop.JSRuntime, "key-row-fit"));
+
+        var cut = Render<FlowKeyRowToggle>(ps => ps.Add(p => p.ControlsId, "keys"));
+
+        Assert.NotNull(cut.Markup);
     }
 }

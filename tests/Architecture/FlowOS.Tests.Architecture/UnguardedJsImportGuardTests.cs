@@ -7,7 +7,8 @@ namespace FlowOS.Tests.Architecture;
 // the network drops; unguarded, it escapes OnAfterRenderAsync or an event handler, ends the circuit and reaches the prod error alert as an S2 (flowos-ops#2451,
 // #8021). `OptionalJsModule.ImportAsync` turns that into a warning and a null module. This is a ratchet while the sites are moved over, layer by layer:
 // UnguardedJsImportBaseline.txt records how many direct imports each file has now. A file may not gain one, a new file may not start with one, and a file that
-// lost some must say so in the baseline, so a cleanup in one place cannot be spent on a new import in another. The baseline ends empty.
+// lost some must say so in the baseline, so a cleanup in one place cannot be spent on a new import in another. What stays in the baseline is only a site that
+// catches the failed import itself and degrades, and its line says why: a line with no reason after `#` fails the second test.
 public sealed class UnguardedJsImportGuardTests
 {
     private const string BaselineFile = "UnguardedJsImportBaseline.txt";
@@ -38,6 +39,19 @@ public sealed class UnguardedJsImportGuardTests
         }
 
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void EveryLineOfTheBaselineStatesWhyTheImportStays()
+    {
+        var path = Path.Combine(RepoRoot, "tests", "Architecture", "FlowOS.Tests.Architecture", BaselineFile);
+        var bare = File.ReadAllLines(path)
+            .Select(l => l.Trim())
+            .Where(l => l.Length > 0 && !l.StartsWith('#'))
+            .Where(l => !(l.Contains('#') && l[(l.IndexOf('#') + 1)..].Trim().Length >= 10))
+            .ToList();
+
+        Assert.True(bare.Count == 0, "A direct import stays only with a reason after `#`; convert it to OptionalJsModule otherwise:" + Environment.NewLine + string.Join(Environment.NewLine, bare));
     }
 
     [Fact]
