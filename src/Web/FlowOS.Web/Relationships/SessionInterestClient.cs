@@ -40,6 +40,11 @@ public interface ISessionInterestClient
     // #6769 — records the slot the practitioner saved from the prefilled create form as the session that answers
     // the request. The Web hand-off composes Scheduling and Relationships; neither module references the other.
     Task LinkSessionAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, Guid sessionId, CancellationToken cancellationToken);
+
+    // #11818 — the student of a request addressed to THIS practitioner, whatever its status (the create form is opened from an acknowledged one), or null when
+    // there is no such request. A person who asked for a session need not have a student profile, so the request — not the profile — is what names them.
+    Task<PlatformActorId?> FindStudentOfOwnRequestAsync(PlatformActorId practitionerId, SessionInterestRequestId requestId, CancellationToken cancellationToken)
+        => Task.FromResult<PlatformActorId?>(null);
 }
 
 // One inbox row: the request plus the two names the sheet needs and the aggregate does not carry. Both are
@@ -186,5 +191,14 @@ public sealed class SessionInterestClient : ISessionInterestClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<LinkSessionInterestToSessionHandler>()
             .HandleAsync(new LinkSessionInterestToSessionCommand(practitionerId, requestId, sessionId), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<PlatformActorId?> FindStudentOfOwnRequestAsync(
+        PlatformActorId practitionerId, SessionInterestRequestId requestId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var request = await scope.ServiceProvider.GetRequiredService<ISessionInterestRequestRepository>()
+            .FindAsync(requestId, cancellationToken).ConfigureAwait(false);
+        return request is not null && request.PractitionerId == practitionerId ? request.StudentId : null;
     }
 }
