@@ -96,6 +96,20 @@ public sealed class SignInChoiceScreenTests : FlowOSTestContext
     }
 
 
+    // #11882 (D32-Y1) — the line names exactly the ways its sheet shows: no Telegram here (the bot is not configured), Google and Facebook (their schemes are), e-mail.
+    [Fact]
+    public void TheOtherWaysLine_NamesExactlyTheWaysTheSheetShows()
+    {
+        Open("/account/sign-in");
+        var cut = Render<SignInPage>();
+
+        Assert.Equal("More ways · Google, Facebook, e-mail", cut.Find("[data-testid=welcome-more]").TextContent);
+
+        cut.Find("[data-testid=welcome-more]").Click();
+        var sheet = cut.WaitForElement(".ws-sheet");
+        Assert.DoesNotContain("Telegram", sheet.TextContent);
+    }
+
     // #11167 — the «E-mail» row of that sheet is a link to this same page with ?method=email: the component is kept and only its query changes, so the e-mail sheet must open from the new
     // parameters (it opened only at initialization, and the person stood on the same phone step: Android, staging, 22.11).
     [Fact]
