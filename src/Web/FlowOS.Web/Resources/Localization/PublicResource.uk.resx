@@ -9065,11 +9065,11 @@
   <data name="SignIn.Welcome.OtherSms" xml:space="preserve">
     <value>Інший спосіб · код із SMS</value>
   </data>
-  <data name="SignIn.Welcome.More" xml:space="preserve">
-    <value>Інші способи · Telegram, Google, e-mail</value>
+  <data name="SignIn.Welcome.MoreLine" xml:space="preserve">
+    <value>Інші способи · {0}</value>
   </data>
-  <data name="SignIn.Welcome.MoreAfterPasskey" xml:space="preserve">
-    <value>Інші способи · Google, e-mail</value>
+  <data name="SignIn.Welcome.MoreEmail" xml:space="preserve">
+    <value>e-mail</value>
   </data>
   <data name="SignIn.Ways.Title" xml:space="preserve">
     <value>Інші способи</value>
