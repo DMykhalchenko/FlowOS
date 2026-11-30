@@ -1,22 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
-# #8103 — direct JS.InvokeAsync<IJSObjectReference>("import", ...) per file. A ratchet: it only goes down, and ends empty. Format: <path> <count>
-src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateVenuelessEventPage.razor 1
-src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor 1
-src/Web/FlowOS.Web/Components/Pages/Scheduling/EventWizardChoiceSheet.razor 1
+# #8103 — direct JS.InvokeAsync<IJSObjectReference>("import", ...) per file. A ratchet: it only goes down. Format: <path> <count>  [# why it stays]
+# A line with a reason is an explicit exception: the site already catches the failed import itself and degrades. A line without one is work still to do.
+src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateVenuelessEventPage.razor 1  # catches every exception; the location stays free text
+src/Web/FlowOS.Web/Components/Pages/Scheduling/EventWizardChoiceSheet.razor 1  # catches JSException; the phone layout is used
 src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor 3
-src/Web/FlowOS.Web/Components/Shared/ActionRow.razor 1
-src/Web/FlowOS.Web/Components/Shared/AddressMapStep.razor 1
+src/Web/FlowOS.Web/Components/Shared/ActionRow.razor 1  # catches JSException; the menu stays a plain block of rows
 src/Web/FlowOS.Web/Components/Shared/EventDetail.razor 1
 src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor 2
 src/Web/FlowOS.Web/Components/Shared/FlowConfirmStep.razor 1
-src/Web/FlowOS.Web/Components/Shared/FlowDock.razor 2
-src/Web/FlowOS.Web/Components/Shared/FlowFormSummary.razor 1
+src/Web/FlowOS.Web/Components/Shared/FlowDock.razor 1  # the motion.js import catches JSException (calm = true)
+src/Web/FlowOS.Web/Components/Shared/FlowFormSummary.razor 1  # catches JSException; the fields keep the order of drawing
 src/Web/FlowOS.Web/Components/Shared/FlowKeyRowToggle.razor 1
 src/Web/FlowOS.Web/Components/Shared/FlowTimeField.razor 2
 src/Web/FlowOS.Web/Components/Shared/OptionPicker.razor 1
-src/Web/FlowOS.Web/Components/Shared/PlaceSuggestField.razor 1
-src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor 1
-src/Web/FlowOS.Web/Components/Shared/Settings/SpaceAddressSheet.razor 1
-src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor 1
-src/Web/FlowOS.Web/Components/Shared/Settings/TeachInstagramSheet.razor 1
-src/Web/FlowOS.Web/Components/Shared/SocialLinks.razor 1
+src/Web/FlowOS.Web/Components/Shared/PlaceSuggestField.razor 1  # catches every exception; the field stays free text
+src/Web/FlowOS.Web/Components/Shared/Settings/SpaceAddressSheet.razor 1  # catches every exception; the street stays a plain field

@@ -670,8 +670,8 @@ else
     // catch it and return a result — so this surface is where it has to be caught. On a refusal the follow
     // simply did not happen: `_isFollowing` keeps its old value (it is only advanced after the call returns),
     // the button snaps back to what it was, and the page says so instead of dying.
-    private async Task<IJSObjectReference> FollowIntentAsync() =>
-        _intentModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/follow-intent.js?v={FlowOS.Web.AssetVersion.Current}");
+    private async Task<IJSObjectReference?> FollowIntentAsync() =>
+        _intentModule ??= await OptionalJsModule.ImportAsync(JS, "follow-intent", Logger);
 
     private string FollowReturnPath => $"/p/{Uri.EscapeDataString(Slug)}?follow=1";
 
@@ -679,7 +679,7 @@ else
     {
         if (_guestCanFollow)
         {
-            await (await FollowIntentAsync()).InvokeVoidAsync("mark", Slug);
+            await OptionalJsModule.InvokeVoidAsync(await FollowIntentAsync(), Logger, "mark", Slug);
             _signInOpen = true;
             return;
         }

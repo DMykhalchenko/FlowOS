@@ -19,6 +19,7 @@
 @using Microsoft.Extensions.Localization
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject ILogger<FlowDock> Logger
 @inject IStringLocalizer<SharedResource> Localizer
 @inject ShellDockState Dock
 @inject ShellActionsState Actions
@@ -599,8 +600,8 @@ else if (_warmMenu)
             return;
         try
         {
-            var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/feed-focus.js?v={FlowOS.Web.AssetVersion.Current}");
-            await module.InvokeVoidAsync("scrollToTop");
+            var module = await OptionalJsModule.ImportAsync(JS, "feed-focus", Logger);
+            await OptionalJsModule.InvokeVoidAsync(module, Logger, "scrollToTop");
         }
         catch (JSDisconnectedException)
         {

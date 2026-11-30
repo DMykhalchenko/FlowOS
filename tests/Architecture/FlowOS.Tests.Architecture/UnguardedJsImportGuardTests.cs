@@ -70,7 +70,7 @@ public sealed class UnguardedJsImportGuardTests
     {
         var path = Path.Combine(RepoRoot, "tests", "Architecture", "FlowOS.Tests.Architecture", BaselineFile);
         return File.ReadAllLines(path)
-            .Select(l => l.Trim())
+            .Select(l => l.Split('#')[0].Trim())
             .Where(l => l.Length > 0 && !l.StartsWith('#'))
             .Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             .ToDictionary(p => p[0], p => int.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), StringComparer.Ordinal);
