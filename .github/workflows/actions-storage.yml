@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# flowos-ops#3227 — the GitHub Actions artifact storage of this repository under a cap. Retention by age (`retention-days`) cannot
+# see a kind of artifact that is large and uploaded often: on 2026-11-25 twenty-three E2E runs left 8.1 GB of `e2e-results`, each
+# holding a hang dump of 400-540 MB, and the account's included Actions storage ran out. This counts instead: for the diagnostic kinds
+# named in the script it keeps the newest few and deletes the rest, and puts the used size per name in the job summary (the
+# consumers, with sizes). The logic is the one script, as in ci.yml; this file only schedules it.
+#
+# Not a gate and not a required check. Nothing a release or a rollback needs is deleted: a release is promoted by image digest
+# from GHCR, and the script touches only the three diagnostic kinds it names.
+name: actions-storage
+
+"on":
+  schedule:
+    # Every day 04:30 UTC, between the nightly run and the Monday history scan.
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "List what would be deleted without deleting it"
+        type: boolean
+        default: false
+
+concurrency:
+  group: actions-storage
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  cap:
+    runs-on: ubicloud-standard-4-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Cap the artifact storage
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          $arguments = @{ Repo = $env:GITHUB_REPOSITORY }
+          if ($env:DRY_RUN -eq "true") { $arguments["DryRun"] = $true }
+          ./scripts/tooling/actions-storage-cap.ps1 @arguments
