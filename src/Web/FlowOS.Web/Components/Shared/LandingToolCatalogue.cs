@@ -38,7 +38,7 @@ public static class LandingToolCatalogue
         new(20, "plug", false, ShownWith: ReleaseFlags.IntegrationsGoogleBusinessProfile),
         new(11, "guide", false),
         new(12, "import", false),
-        new(13, "shop", false),
+        new(13, "shop", true),
         new(14, "collaboration", false),
         new(15, "inbox", false),
         new(16, "dashboard", false),

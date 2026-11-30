@@ -499,16 +499,10 @@
     <value>Твої знання. Твої люди. Твоя Довіра.</value>
   </data>
   <data name="Home.HeroLede" xml:space="preserve">
-    <value>Розклад, запис, оплата, оренда залів і звʼязок з учнями — в одному місці. Йога чи скрипка, мови чи домедична допомога — для викладачів, просторів і тих, хто шукає своє заняття.</value>
+    <value>Розклад, запис, оплата, оренда залів і звʼязок з учнями в одному місці. Йога чи скрипка, мови чи домедична допомога — для викладачів, просторів і тих, хто шукає своє заняття.</value>
   </data>
   <data name="Home.HeroLedeStrong" xml:space="preserve">
     <value>FlowOS не бере відсотка з вашого доходу.</value>
-  </data>
-  <data name="Home.HeroLedePhone" xml:space="preserve">
-    <value>Розклад, запис, оплата, оренда залів і звʼязок з учнями — для будь-якого вміння.</value>
-  </data>
-  <data name="Home.HeroLedePhoneStrong" xml:space="preserve">
-    <value>Без відсотка FlowOS з доходу.</value>
   </data>
   <data name="Home.HeroStart" xml:space="preserve">
     <value>Почати безкоштовно</value>
@@ -550,7 +544,7 @@
     <value>Створити свою практику</value>
   </data>
   <data name="Home.StepsTitle" xml:space="preserve">
-    <value>Почніть за один день</value>
+    <value>Як почати</value>
   </data>
   <data name="Home.Step1Title" xml:space="preserve">
     <value>Створіть або імпортуйте розклад</value>
@@ -576,53 +570,17 @@
   <data name="Home.PaymentPartnerLiqPayAlt" xml:space="preserve">
     <value>LiqPay</value>
   </data>
-  <data name="Home.BarrierTitle" xml:space="preserve">
-    <value>Навчання - це спілкування, у процесі якого відтворюються та засвоюються знання та досвід (у тому числі й досвід творчої діяльності), накопичені людством.</value>
+  <data name="Home.FactsAria" xml:space="preserve">
+    <value>Факти про FlowOS</value>
   </data>
-  <data name="Home.BarrierBody1" xml:space="preserve">
-    <value>Викладацька діяльність потребує постійного вдосконалення методів та підходів і адаптації навчального матеріалу для досягнення кращого сприйняття серед учнів.</value>
+  <data name="Home.Fact1" xml:space="preserve">
+    <value>Ваша сторінка є в каталозі міста</value>
   </data>
-  <data name="Home.BarrierBody2" xml:space="preserve">
-    <value>Організація освітнього процесу - це створення сприятливих умов для навчання або ж спілкування учнів з викладачами.</value>
+  <data name="Home.Fact2" xml:space="preserve">
+    <value>Після заняття учень може відповісти на «Як пройшло?»</value>
   </data>
-  <data name="Home.BarrierBody3" xml:space="preserve">
-    <value>FlowOS створено, як інструмент для викладачів та власників освітніх просторів, призначення якого полягає в спрощенні керування записом та веденням, розрахунками та іншими операціями. Підтримка публікації власного контенту, інтеграції з календарями та соціальними мережами допомогають підтримувати видимість для ваших учнів.</value>
-  </data>
-  <data name="Home.BarrierStep1Label" xml:space="preserve">
-    <value>Прагнете вміти більше.</value>
-  </data>
-  <data name="Home.BarrierStep1Sub" xml:space="preserve">
-    <value>Шукаєте того, хто справді може навчити.</value>
-  </data>
-  <data name="Home.BarrierStep2Label" xml:space="preserve">
-    <value>Обирайте викладачів по дисциплінах у вашому місті</value>
-  </data>
-  <data name="Home.BarrierStep2Sub" xml:space="preserve">
-    <value>Записуйтесь самостійно на події викладачів</value>
-  </data>
-  <data name="Home.BarrierStep3Label" xml:space="preserve">
-    <value>Будуйте стосунки основані на довірі</value>
-  </data>
-  <data name="Home.BarrierStep3Sub" xml:space="preserve">
-    <value>Після кожного спільного заняття приватно скажіть, чи змінилася ваша довіра, — так ви впливаєте на якість навчання.</value>
-  </data>
-  <data name="Home.BarrierInstrument1Label" xml:space="preserve">
-    <value>Видимість</value>
-  </data>
-  <data name="Home.BarrierInstrument1Body" xml:space="preserve">
-    <value>Створюйте події, як самостійно так і як частина навчального простору.</value>
-  </data>
-  <data name="Home.BarrierInstrument2Label" xml:space="preserve">
-    <value>Зворотний зв’язок</value>
-  </data>
-  <data name="Home.BarrierInstrument2Body" xml:space="preserve">
-    <value>Якщо подія вплинула на довіру між вами та викладачем, ви можете вказати це приватно.</value>
-  </data>
-  <data name="Home.BarrierInstrument3Label" xml:space="preserve">
-    <value>Переносність</value>
-  </data>
-  <data name="Home.BarrierInstrument3Body" xml:space="preserve">
-    <value>Викладайте самостійно, або співпрацюйте з навчальними просторами. Змінюючи місто чи локацію, ваші учні завжди з вами.</value>
+  <data name="Home.Fact3" xml:space="preserve">
+    <value>Змінюєте зал, а посилання на ваш розклад те саме</value>
   </data>
   <data name="Home.FaqEyebrow" xml:space="preserve">
     <value>Перш ніж почати</value>
@@ -640,19 +598,19 @@
     <value>Це лише для йоги й руху?</value>
   </data>
   <data name="Home.FaqA2" xml:space="preserve">
-    <value>Ні. Рух, музика, мови, ремесла, домедична допомога, терапія, репетиторство — будь-яке знання, що передається особисто.</value>
+    <value>Ні. Рух, музика, мови, ремесла, домедична допомога, психологічна підтримка, репетиторство — будь-яке знання, що передається особисто.</value>
   </data>
   <data name="Home.FaqQ4" xml:space="preserve">
     <value>Чи бере FlowOS відсоток?</value>
   </data>
   <data name="Home.FaqA4" xml:space="preserve">
-    <value>Ні. Нуль відсотків із вашого доходу — назавжди, а не лише на старті.</value>
+    <value>Ні. FlowOS не бере відсотка з вашого доходу. За онлайн-оплату провайдер бере свою комісію.</value>
   </data>
   <data name="Home.FaqQ5" xml:space="preserve">
     <value>Це безкоштовно?</value>
   </data>
   <data name="Home.FaqA5" xml:space="preserve">
-    <value>Так. Безкоштовно назавжди все, що потрібно, щоб збирати людей і вести заняття: профіль, розклад, запис, учні, оплата на місці. Платите лише тоді, коли хочете, щоб рутину робила система, — наприклад, приймала оплату карткою онлайн. Відсотка з доходу немає ніколи. Власний хостинг з’явиться з релізом відкритого ядра під ліцензією Apache-2.0.</value>
+    <value>Учням — завжди безкоштовно. Викладачам і просторам — безкоштовно з лімітами; Pro знімає ліміти й відкриває онлайн-оплату.</value>
   </data>
   <data name="Home.FaqQ6" xml:space="preserve">
     <value>Яка роль Довіри в інструменті?</value>
@@ -4928,7 +4886,7 @@
     <value>Одна стрічка: ваші заняття, ваші люди, ваш розклад.</value>
   </data>
   <data name="Home.ScopeDisciplines" xml:space="preserve">
-    <value>Фортепіано|Вокал|Сучасний танець|Акторська майстерність|Мобільність|Медитація|Скелелазіння|Гітара|Айкідо|Звукова терапія|Кулінарія|Хлібопечення|Столярство|Ковальство|Ткацтво|Каліграфія|Живопис|Фотографія|Шахи|Математика|Дихальні практики|Арт-терапія|Садівництво</value>
+    <value>Фортепіано|Вокал|Сучасний танець|Акторська майстерність|Мобільність|Медитація|Скелелазіння|Гітара|Айкідо|Звукові практики|Кулінарія|Хлібопечення|Столярство|Ковальство|Ткацтво|Каліграфія|Живопис|Фотографія|Шахи|Математика|Дихальні практики|Арт-практики|Садівництво</value>
   </data>
   <data name="Home.ScopeOpenEnd" xml:space="preserve">
     <value>…і те, чого ми ще не бачили</value>
@@ -6754,7 +6712,7 @@
     <value>Без світла</value>
   </data>
   <data name="Home.Trust2Text" xml:space="preserve">
-    <value>Генератор, Starlink, укриття — серед умов простору; учень бачить їх у розкладі</value>
+    <value>Генератор, Starlink, укриття — серед умов простору; учень бачить їх на сторінці простору й заняття</value>
   </data>
   <data name="Home.Trust3Name" xml:space="preserve">
     <value>Українські оплати</value>
@@ -6856,42 +6814,48 @@
     <value>Леся Коваленко</value>
   </data>
   <data name="Home.TeacherBlock1Title" xml:space="preserve">
-    <value>Ваші учні</value>
+    <value>Своя сторінка</value>
   </data>
   <data name="Home.TeacherBlock1Text" xml:space="preserve">
-    <value>Кожен, хто прийшов на ваше заняття, з'являється у вашому списку. Ви бачите історію занять, абонементи й плани навчання кожного учня, де б він не займався з вами.</value>
+    <value>Одне посилання на ваш розклад і запис, хоч би в якому залі ви викладали.</value>
   </data>
   <data name="Home.TeacherBlock2Title" xml:space="preserve">
-    <value>Гнучкий розклад</value>
+    <value>Ваші учні</value>
   </data>
   <data name="Home.TeacherBlock2Text" xml:space="preserve">
-    <value>Створюйте разові заняття, серії та курси в одному календарі. Якщо потрібно змінити час, місце чи перейти в онлайн, записані учні отримають сповіщення.</value>
+    <value>Кожен, хто прийшов на ваше заняття, з'являється у вашому списку. Ви бачите історію занять, абонементи й плани навчання кожного учня, де б він не займався з вами.</value>
   </data>
   <data name="Home.TeacherBlock3Title" xml:space="preserve">
-    <value>Зал на годину</value>
+    <value>Гнучкий розклад</value>
   </data>
   <data name="Home.TeacherBlock3Text" xml:space="preserve">
-    <value>Знаходьте й бронюйте зручні для викладання години в просторах поруч.</value>
+    <value>Створюйте разові заняття, серії та курси в одному календарі. Якщо потрібно змінити час, місце чи перейти в онлайн, записані учні отримають сповіщення.</value>
   </data>
   <data name="Home.TeacherBlock4Title" xml:space="preserve">
-    <value>Онлайн і в залі</value>
+    <value>Зал на годину</value>
   </data>
   <data name="Home.TeacherBlock4Text" xml:space="preserve">
-    <value>Створюйте онлайн-заняття з посиланням на відеоконференцію або вмикайте автоматичне створення посилань через підключені сервіси, як-от Google Meet. Якщо заняття йде одночасно в залі й онлайн, учень сам обирає зручний формат.</value>
-  </data>
-  <data name="Home.TeacherBlock4TextBefore" xml:space="preserve">
-    <value>Онлайн-заняття працюють з будь-яким посиланням на відео. Для занять просто неба вкажіть адресу або точку на мапі.</value>
+    <value>Знаходьте зал за датою, часом і районом та надсилайте запит власнику.</value>
   </data>
   <data name="Home.TeacherBlock5Title" xml:space="preserve">
-    <value>Запис і оплата</value>
+    <value>Онлайн і в залі</value>
   </data>
   <data name="Home.TeacherBlock5Text" xml:space="preserve">
-    <value>Учні записуються й оплачують самі. Коли місць немає, вони стають у чергу, і звільнене місце отримує наступний. На місці оплату можна прийняти через QR monobank чи готівкою.</value>
+    <value>Створюйте онлайн-заняття з посиланням на відеоконференцію або вмикайте автоматичне створення посилань через підключені сервіси, як-от Google Meet. Якщо заняття йде одночасно в залі й онлайн, учень сам обирає зручний формат.</value>
+  </data>
+  <data name="Home.TeacherBlock5TextBefore" xml:space="preserve">
+    <value>Онлайн-заняття працюють з будь-яким посиланням на відео. Для занять просто неба вкажіть адресу або точку на мапі.</value>
   </data>
   <data name="Home.TeacherBlock6Title" xml:space="preserve">
-    <value>Власні заняття</value>
+    <value>Запис і оплата</value>
   </data>
   <data name="Home.TeacherBlock6Text" xml:space="preserve">
+    <value>Учні записуються самі, а оплачують на місці або онлайн (з Pro). Коли місць немає, вони стають у чергу, і наступний у черзі отримує пропозицію взяти звільнене місце. На місці оплату можна прийняти через QR monobank чи готівкою.</value>
+  </data>
+  <data name="Home.TeacherBlock7Title" xml:space="preserve">
+    <value>Власні заняття</value>
+  </data>
+  <data name="Home.TeacherBlock7Text" xml:space="preserve">
     <value>Оголошуйте заняття від себе або пропонуйте їх просторам. За потреби ви також можете знайти заміну.</value>
   </data>
   <data name="Home.SpaceEyebrow" xml:space="preserve">
@@ -6916,7 +6880,7 @@
     <value>Оренда вільних годин</value>
   </data>
   <data name="Home.SpaceBlock2Text" xml:space="preserve">
-    <value>Позначте години, коли зал вільний, і встановіть ціну та правила оренди, зокрема вечірній тариф. Викладачі надсилають запит, а ви підтверджуєте.</value>
+    <value>Вкажіть години для оренди й ціну за годину, зокрема вечірню. Запити викладачів підтверджуйте вручну або автоматично.</value>
   </data>
   <data name="Home.SpaceBlock3Title" xml:space="preserve">
     <value>Умови й тривога</value>
@@ -6934,16 +6898,16 @@
     <value>Ведучі й інструктори</value>
   </data>
   <data name="Home.SpaceBlock5Text" xml:space="preserve">
-    <value>У розкладі можуть бути викладачі з акаунтом та інструктори без нього. Скоро з'явиться заміна ведучого, і учні дізнаватимуться про неї одразу.</value>
+    <value>У розкладі можуть бути викладачі з акаунтом та інструктори без нього. Ведучого можна замінити, і записані учні отримають сповіщення.</value>
   </data>
   <data name="Home.SpaceBlock6Title" xml:space="preserve">
     <value>Сторінка й віджет</value>
   </data>
   <data name="Home.SpaceBlock6Text" xml:space="preserve">
-    <value>Простір отримує власну сторінку в каталозі міста й району, яку знаходить Google, а запис можна вбудувати у ваш сайт.</value>
+    <value>Простір отримує власну сторінку в каталозі міста й району, яку знаходить Google, а запис можна вбудувати у ваш сайт (з Pro).</value>
   </data>
   <data name="Home.SpaceBlock6TextBefore" xml:space="preserve">
-    <value>Простір отримує власну сторінку, а запис можна вбудувати у ваш сайт.</value>
+    <value>Простір отримує власну сторінку, а запис можна вбудувати у ваш сайт (з Pro).</value>
   </data>
   <data name="Home.SpaceMockTitle" xml:space="preserve">
     <value>Зал «Світло»</value>
@@ -7006,7 +6970,7 @@
     <value>Учням</value>
   </data>
   <data name="Home.StudentTitle" xml:space="preserve">
-    <value>Знайдіть своє заняття за хвилину</value>
+    <value>Знайдіть своє заняття й своїх людей</value>
   </data>
   <data name="Home.StudentLede" xml:space="preserve">
     <value>Записуйтеся на заняття своїх викладачів і просторів чи онлайн без директу й дзвінків. Для учнів FlowOS завжди безкоштовний.</value>
@@ -7018,7 +6982,7 @@
     <value>Пошук і запис</value>
   </data>
   <data name="Home.StudentBlock1Text" xml:space="preserve">
-    <value>Шукайте за напрямом, від йоги до мов, музики й домедичної допомоги. Запис і оплата займають хвилину, а якщо місць немає, можна стати в чергу.</value>
+    <value>Запишіться за посиланням викладача або знайдіть заняття в пошуку. Якщо місць немає, станьте в чергу: коли місце звільниться, вам запропонують його взяти.</value>
   </data>
   <data name="Home.StudentBlock2Title" xml:space="preserve">
     <value>Умови простору</value>
@@ -7030,7 +6994,7 @@
     <value>Абонемент</value>
   </data>
   <data name="Home.StudentBlock3Text" xml:space="preserve">
-    <value>Ви завжди знаєте, скільки занять лишилось і до якого дня діє абонемент. Перед заняттям приходить нагадування, а якщо заняття скасували, абонемент чи гроші повертаються самі.</value>
+    <value>Ви завжди знаєте, скільки занять лишилось і до якого дня діє абонемент. Перед заняттям приходить нагадування, а скасоване заняття з абонемента не списується.</value>
   </data>
   <data name="Home.StudentBlock4Title" xml:space="preserve">
     <value>Ваші викладачі</value>
@@ -7144,7 +7108,7 @@
     <value>Оренда залів</value>
   </data>
   <data name="Home.Tool4Text" xml:space="preserve">
-    <value>зали в оренду, правила й бронювання від пів години</value>
+    <value>зали в оренду, години й ціна, запит і підтвердження</value>
   </data>
   <data name="Home.Tool4TextBefore" xml:space="preserve">
     <value>зали в оренду й правила; запити — незабаром</value>
@@ -7174,7 +7138,7 @@
     <value>Нагадування</value>
   </data>
   <data name="Home.Tool8Text" xml:space="preserve">
-    <value>push, Telegram, SMS; тихі години — ви вирішуєте</value>
+    <value>перед заняттям; тихі години — ви вирішуєте</value>
   </data>
   <data name="Home.Tool9Name" xml:space="preserve">
     <value>Тривога й умови</value>
@@ -7186,16 +7150,16 @@
     <value>Сторінка й віджет</value>
   </data>
   <data name="Home.Tool10Text" xml:space="preserve">
-    <value>/s і /p у каталозі міста й району; запис на вашому сайті</value>
+    <value>/s і /p у каталозі міста й району; запис на вашому сайті (з Pro)</value>
   </data>
   <data name="Home.Tool10TextBefore" xml:space="preserve">
-    <value>/s простору, /p викладача, запис на вашому сайті</value>
+    <value>/s простору, /p викладача, запис на вашому сайті (з Pro)</value>
   </data>
   <data name="Home.Tool11Name" xml:space="preserve">
     <value>Плани навчання</value>
   </data>
   <data name="Home.Tool11Text" xml:space="preserve">
-    <value>кроки, серія тижнів і значки за відвідування</value>
+    <value>кроки плану; учень бачить свій поступ</value>
   </data>
   <data name="Home.Tool12Name" xml:space="preserve">
     <value>Імпорт розкладу</value>
@@ -7213,7 +7177,7 @@
     <value>Заміна ведучого</value>
   </data>
   <data name="Home.Tool14Text" xml:space="preserve">
-    <value>запит колезі, учні дізнаються одразу</value>
+    <value>запит колезі; записані учні отримують сповіщення</value>
   </data>
   <data name="Home.Tool15Name" xml:space="preserve">
     <value>Розмови</value>
@@ -7243,13 +7207,13 @@
     <value>Автоскасування</value>
   </data>
   <data name="Home.Tool19Text" xml:space="preserve">
-    <value>мало записів — заняття скасується в обраний час, оплата повернеться</value>
+    <value>мало записів — заняття скасується в обраний час, оплата карткою повертається</value>
   </data>
   <data name="Home.Tool20Name" xml:space="preserve">
     <value>Підключення</value>
   </data>
   <data name="Home.Tool20Text" xml:space="preserve">
-    <value>Google Календар і Бізнес-профіль, Instagram і Facebook, Telegram</value>
+    <value>Google Календар і Telegram; Instagram, Facebook і Бізнес-профіль Google — незабаром</value>
   </data>
   <data name="Conversion.Req.Eyebrow" xml:space="preserve">
     <value>Привести FlowOS</value>
@@ -7933,7 +7897,7 @@
     <value>Будь-яке вміння — від людини до людини</value>
   </data>
   <data name="Home.DirLede" xml:space="preserve">
-    <value>Йога й танець, домедична допомога, групи підтримки, реабілітація, мови, музика — у тих самих просторах, онлайн чи на вулиці. Напрям — це фільтр пошуку; що саме веде викладач, видно в його занятті.</value>
+    <value>Йога й танець, домедична допомога, групи підтримки, відновлення після травм, мови, музика — у тих самих просторах, онлайн чи на вулиці. Напрям — це фільтр пошуку; що саме веде викладач, видно в його занятті.</value>
   </data>
   <data name="Home.DirFind" xml:space="preserve">
     <value>Знайти →</value>
@@ -7948,7 +7912,7 @@
     <value>Психологічна підтримка</value>
   </data>
   <data name="Home.Dir2Lines" xml:space="preserve">
-    <value>групи підтримки · арт-терапія · робота зі стресом</value>
+    <value>групи підтримки · арт-практики · робота зі стресом</value>
   </data>
   <data name="Home.Dir2Note" xml:space="preserve">
     <value>веде фахівець; учасників бачить лише ведучий · незабаром</value>
@@ -7960,10 +7924,10 @@
     <value>домедична · тактична медицина · цивільний захист</value>
   </data>
   <data name="Home.Dir4Name" xml:space="preserve">
-    <value>Реабілітація</value>
+    <value>Відновлення після травм</value>
   </data>
   <data name="Home.Dir4Lines" xml:space="preserve">
-    <value>після поранень · адаптивний спорт · ерготерапія</value>
+    <value>після поранень · адаптивний спорт</value>
   </data>
   <data name="Home.Dir5Name" xml:space="preserve">
     <value>Музика</value>
