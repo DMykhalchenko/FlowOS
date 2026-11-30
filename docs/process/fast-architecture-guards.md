@@ -26,6 +26,7 @@ project, none reflects over the built application, and this document names every
 | `ListReadOrderGuardTests` | a new `ToListAsync` has an order or an `order-free:` reason (ratchet baseline) |
 | `OrphanedHandlerGuardTests` | a handler is registered, or listed as a known orphan |
 | `WallClockReadGuardTests` | no new direct `DateTime(Offset).UtcNow/Now/Today` (ratchet baseline) |
+| `UnguardedJsImportGuardTests` | no new direct `JS.InvokeAsync<IJSObjectReference>("import", …)` in `src/Web`; use `OptionalJsModule.ImportAsync` (ratchet baseline, #8103) |
 | `AnonymousAccountDoorsCarryARateLimitTests` | an anonymous account door carries a rate limit |
 | `EveryClassEditConcludesGuardTests` | a class edit ends in a conclusion step |
 | `LicenseHeaderBoundaryGuardTests` | the SPDX line matches the licence of the directory |

@@ -280,7 +280,7 @@
     private async Task ShareAsync()
     {
         var module = await ShareModuleAsync();
-        var result = await module.InvokeAsync<string>("shareOrCopy", _inviteLink, AdminLocalizer["AddStudent.MailSubject"].Value);
+        var result = await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", _inviteLink, AdminLocalizer["AddStudent.MailSubject"].Value);
         if (result == "copied")
             Notices.ShowToast(AdminLocalizer["AddStudent.Copied"].Value);
     }
@@ -288,12 +288,12 @@
     private async Task CopyAsync()
     {
         var module = await ShareModuleAsync();
-        if (await module.InvokeAsync<bool>("copyText", _inviteLink))
+        if (await OptionalJsModule.InvokeAsync<bool>(module, Logger, "copyText", _inviteLink))
             Notices.ShowToast(AdminLocalizer["AddStudent.Copied"].Value);
     }
 
-    private async Task<IJSObjectReference> ShareModuleAsync() =>
-        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+    private async Task<IJSObjectReference?> ShareModuleAsync() =>
+        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
 
     // «+380671234567» → «+380 67 ••• 67», «olena@example.com» → «olena@•••».
     private static string Mask(string contact)

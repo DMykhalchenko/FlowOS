@@ -1885,8 +1885,8 @@
         if (_ownProfileSlug is null)
             return;
 
-        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
-        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", Nav.ToAbsoluteUri(OwnProfilePath).ToString(), _ownProfileName);
+        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", Nav.ToAbsoluteUri(OwnProfilePath).ToString(), _ownProfileName);
         _inviteLinkCopied = result == "copied";
     }
 

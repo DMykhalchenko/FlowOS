@@ -3,6 +3,7 @@
    The code is never written out for typing in: it travels only inside the link and the QR. *@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
+@inject ILogger<GiftLinkPanel> Logger
 @using FlowOS.Web.Presentation
 @implements IAsyncDisposable
 
@@ -35,21 +36,21 @@
     private async Task CopyAsync()
     {
         var module = await ModuleAsync();
-        _copied = await module.InvokeAsync<bool>("copyText", Link);
+        _copied = await OptionalJsModule.InvokeAsync<bool>(module, Logger, "copyText", Link);
     }
 
     public async Task ShareAsync()
     {
         var module = await ModuleAsync();
-        if (await module.InvokeAsync<string>("shareOrCopy", Link, ShareTitle) == "copied")
+        if (await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", Link, ShareTitle) == "copied")
         {
             _copied = true;
             StateHasChanged();
         }
     }
 
-    private async Task<IJSObjectReference> ModuleAsync()
-        => _module ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+    private async Task<IJSObjectReference?> ModuleAsync()
+        => _module ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
 
     public async ValueTask DisposeAsync()
     {

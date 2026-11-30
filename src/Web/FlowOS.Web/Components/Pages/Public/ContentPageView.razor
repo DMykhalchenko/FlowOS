@@ -6,6 +6,7 @@
 @using FlowOS.Web.Localization
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
+@inject ILogger<ContentPageView> Logger
 @implements IAsyncDisposable
 
 @* The article of a published Content Hub page — the ContentPage board (D36-C1, DEC-314), drawn once for
@@ -150,8 +151,8 @@
 
     private async Task ShareAsync()
     {
-        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
-        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", CanonicalUrl, Page.EffectiveTitle);
+        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", CanonicalUrl, Page.EffectiveTitle);
 
         if (result != "copied") return;
 

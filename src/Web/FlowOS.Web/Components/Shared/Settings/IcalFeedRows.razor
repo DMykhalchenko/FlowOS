@@ -7,6 +7,7 @@
 @inject IPublicCalendarFeedClient FeedClient
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject ILogger<IcalFeedRows> Logger
 @inject IStringLocalizer<AdminResource> Localizer
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 
@@ -141,8 +142,8 @@
     {
         if (_status?.SubscribeUrl is not { } url) return;
 
-        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
-        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", url, Localizer["PublicCalendarFeed.Heading"].Value);
+        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", url, Localizer["PublicCalendarFeed.Heading"].Value);
         if (result is "copied" or "shared")
         {
             _message = Localizer["PublicCalendarFeed.Copied"];

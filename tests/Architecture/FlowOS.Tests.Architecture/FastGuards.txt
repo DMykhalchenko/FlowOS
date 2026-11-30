@@ -21,3 +21,4 @@ DocsInternalLinkGuardTests
 FontAttributionGuardTests
 ProjectDependencyRulesTests
 NuGetSourceShieldTests
+UnguardedJsImportGuardTests

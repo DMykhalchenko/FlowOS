@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# #8103 — direct JS.InvokeAsync<IJSObjectReference>("import", ...) per file. A ratchet: it only goes down, and ends empty. Format: <path> <count>
+src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateVenuelessEventPage.razor 1
+src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor 1
+src/Web/FlowOS.Web/Components/Pages/Scheduling/EventWizardChoiceSheet.razor 1
+src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor 3
+src/Web/FlowOS.Web/Components/Shared/ActionRow.razor 1
+src/Web/FlowOS.Web/Components/Shared/AddressMapStep.razor 1
+src/Web/FlowOS.Web/Components/Shared/EventDetail.razor 1
+src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor 2
+src/Web/FlowOS.Web/Components/Shared/FlowConfirmStep.razor 1
+src/Web/FlowOS.Web/Components/Shared/FlowDock.razor 2
+src/Web/FlowOS.Web/Components/Shared/FlowFormSummary.razor 1
+src/Web/FlowOS.Web/Components/Shared/FlowKeyRowToggle.razor 1
+src/Web/FlowOS.Web/Components/Shared/FlowTimeField.razor 2
+src/Web/FlowOS.Web/Components/Shared/OptionPicker.razor 1
+src/Web/FlowOS.Web/Components/Shared/PlaceSuggestField.razor 1
+src/Web/FlowOS.Web/Components/Shared/Settings/PersonalInfoSettingsBody.razor 1
+src/Web/FlowOS.Web/Components/Shared/Settings/SpaceAddressSheet.razor 1
+src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor 1
+src/Web/FlowOS.Web/Components/Shared/Settings/TeachInstagramSheet.razor 1
+src/Web/FlowOS.Web/Components/Shared/SocialLinks.razor 1
