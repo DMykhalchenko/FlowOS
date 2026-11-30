@@ -762,6 +762,7 @@ builder.Services.AddScoped<FlowOS.Web.Integrations.ISpaceAlarmSourceClient, Flow
 builder.Services.AddScoped<IGoogleBusinessImportClient, GoogleBusinessImportClient>();
 builder.Services.AddScoped<IPaymentProviderConnectionsClient, PaymentProviderConnectionsClient>();
 builder.Services.AddScoped<ITenantPaymentSettingsClient, TenantPaymentSettingsClient>();
+builder.Services.AddScoped<IPractitionerPaymentRulesClient, PractitionerPaymentRulesClient>();
 builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestClient, FlowOS.Web.Privacy.PrivacyRequestClient>();
 // #3860 — the PlatformAdmin operator queue; separate from the self-service client above because every
 // read on it names other people.
