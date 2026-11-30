@@ -499,16 +499,10 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Your knowledge. Your people. Your Trust.</value>
   </data>
   <data name="Home.HeroLede" xml:space="preserve">
-    <value>Schedule, booking, payment, hall rental and a line to your students — in one place. Yoga or violin, languages or first aid — for teachers, spaces and those looking for a class.</value>
+    <value>Schedule, booking, payment, hall rental and a line to your students in one place. Yoga or violin, languages or first aid — for teachers, spaces and those looking for a class.</value>
   </data>
   <data name="Home.HeroLedeStrong" xml:space="preserve">
     <value>FlowOS takes no cut of your income.</value>
-  </data>
-  <data name="Home.HeroLedePhone" xml:space="preserve">
-    <value>Schedule, booking, payment, hall rental and a line to your students — for any skill.</value>
-  </data>
-  <data name="Home.HeroLedePhoneStrong" xml:space="preserve">
-    <value>No FlowOS cut of your income.</value>
   </data>
   <data name="Home.HeroStart" xml:space="preserve">
     <value>Start for free</value>
@@ -550,7 +544,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Create your practice</value>
   </data>
   <data name="Home.StepsTitle" xml:space="preserve">
-    <value>Start in a day</value>
+    <value>How to start</value>
   </data>
   <data name="Home.Step1Title" xml:space="preserve">
     <value>Create your practice</value>
@@ -576,53 +570,17 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Home.PaymentPartnerLiqPayAlt" xml:space="preserve">
     <value>LiqPay</value>
   </data>
-  <data name="Home.BarrierTitle" xml:space="preserve">
-    <value>Knowledge only travels through trust</value>
+  <data name="Home.FactsAria" xml:space="preserve">
+    <value>Facts about FlowOS</value>
   </data>
-  <data name="Home.BarrierBody1" xml:space="preserve">
-    <value>The world got used to measuring knowledge by diplomas and ratings, even though a diploma doesn't guarantee skill and a rating can be bought. So a real teacher often stays invisible — simply for having nothing to "prove" it with.</value>
+  <data name="Home.Fact1" xml:space="preserve">
+    <value>Your page is in the city catalogue</value>
   </data>
-  <data name="Home.BarrierBody2" xml:space="preserve">
-    <value>It's really decided in a single moment: before it, you're a stranger with words; after it, a Teacher. Neither a document nor an algorithm makes that shift — trust does.</value>
+  <data name="Home.Fact2" xml:space="preserve">
+    <value>After a class the student can answer «How did it go?»</value>
   </data>
-  <data name="Home.BarrierBody3" xml:space="preserve">
-    <value>FlowOS is built around that moment: it doesn't hand out badges or count stars, it makes visible what you've actually done — sessions held, people who came back, relationships that lasted.</value>
-  </data>
-  <data name="Home.BarrierStep1Label" xml:space="preserve">
-    <value>Reaches for knowledge</value>
-  </data>
-  <data name="Home.BarrierStep1Sub" xml:space="preserve">
-    <value>You're looking for someone who genuinely knows and who can be trusted.</value>
-  </data>
-  <data name="Home.BarrierStep2Label" xml:space="preserve">
-    <value>Crosses the barrier of distrust</value>
-  </data>
-  <data name="Home.BarrierStep2Sub" xml:space="preserve">
-    <value>You see what's been done, not what's been promised: sessions, students, a history.</value>
-  </data>
-  <data name="Home.BarrierStep3Label" xml:space="preserve">
-    <value>Finds their Teacher</value>
-  </data>
-  <data name="Home.BarrierStep3Sub" xml:space="preserve">
-    <value>What makes someone a Teacher isn't a diploma — it's the person who trusted them.</value>
-  </data>
-  <data name="Home.BarrierInstrument1Label" xml:space="preserve">
-    <value>Visibility</value>
-  </data>
-  <data name="Home.BarrierInstrument1Body" xml:space="preserve">
-    <value>Reputation is built from sessions held and people who came back, not from paperwork.</value>
-  </data>
-  <data name="Home.BarrierInstrument2Label" xml:space="preserve">
-    <value>Feedback</value>
-  </data>
-  <data name="Home.BarrierInstrument2Body" xml:space="preserve">
-    <value>After a class you can strengthen or weaken your trust. That answer is never published and never turns into a score.</value>
-  </data>
-  <data name="Home.BarrierInstrument3Label" xml:space="preserve">
-    <value>Circulation</value>
-  </data>
-  <data name="Home.BarrierInstrument3Body" xml:space="preserve">
-    <value>Change spaces, cities or even your craft, and your Trust moves with you, because it's recorded to you, not to the space.</value>
+  <data name="Home.Fact3" xml:space="preserve">
+    <value>You change the hall, and the link to your schedule stays the same</value>
   </data>
   <data name="Home.FaqEyebrow" xml:space="preserve">
     <value>Before you start</value>
@@ -640,19 +598,19 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Is this only for yoga and movement?</value>
   </data>
   <data name="Home.FaqA2" xml:space="preserve">
-    <value>No. Movement, music, languages, crafts, first aid, therapy, tutoring — any knowledge passed on in person. We began with movement, but it was never the limit.</value>
+    <value>No. Movement, music, languages, crafts, first aid, psychological support, tutoring — any knowledge passed on in person.</value>
   </data>
   <data name="Home.FaqQ4" xml:space="preserve">
     <value>Does FlowOS take a cut?</value>
   </data>
   <data name="Home.FaqA4" xml:space="preserve">
-    <value>No. Zero percent of your revenue — always, not just at the start.</value>
+    <value>No. FlowOS takes no cut of your income. For online payment the provider charges its own fee.</value>
   </data>
   <data name="Home.FaqQ5" xml:space="preserve">
     <value>Is it free?</value>
   </data>
   <data name="Home.FaqA5" xml:space="preserve">
-    <value>Yes. Everything you need to gather people and run classes is free forever: profile, schedule, booking, students, payment at the class. You pay only when you want the system to handle the routine — taking cards online, for example. There is never a percentage of your income. Self-hosting arrives with the open-core release under the Apache-2.0 licence.</value>
+    <value>Always free for students. Free with limits for teachers and spaces; Pro removes the limits and opens online payment.</value>
   </data>
   <data name="Home.FaqQ6" xml:space="preserve">
     <value>What is Trust?</value>
@@ -6751,7 +6709,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Without power</value>
   </data>
   <data name="Home.Trust2Text" xml:space="preserve">
-    <value>Generator, Starlink, shelter — among the space’s conditions; the student sees them in the schedule</value>
+    <value>Generator, Starlink, shelter — among the space’s conditions; the student sees them on the space and class page</value>
   </data>
   <data name="Home.Trust3Name" xml:space="preserve">
     <value>Ukrainian payments</value>
@@ -6853,42 +6811,48 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Lesia Kovalenko</value>
   </data>
   <data name="Home.TeacherBlock1Title" xml:space="preserve">
-    <value>Your students</value>
+    <value>Your own page</value>
   </data>
   <data name="Home.TeacherBlock1Text" xml:space="preserve">
-    <value>Everyone who comes to your class appears in your list. You see the history of classes, memberships and learning plans of each student, wherever they study with you.</value>
+    <value>One link to your schedule and booking, whichever hall you teach in.</value>
   </data>
   <data name="Home.TeacherBlock2Title" xml:space="preserve">
-    <value>Flexible schedule</value>
+    <value>Your students</value>
   </data>
   <data name="Home.TeacherBlock2Text" xml:space="preserve">
-    <value>Create one-off classes, series and courses in one calendar. If the time or place changes, or you move online, booked students are notified.</value>
+    <value>Everyone who comes to your class appears in your list. You see the history of classes, memberships and learning plans of each student, wherever they study with you.</value>
   </data>
   <data name="Home.TeacherBlock3Title" xml:space="preserve">
-    <value>A hall by the hour</value>
+    <value>Flexible schedule</value>
   </data>
   <data name="Home.TeacherBlock3Text" xml:space="preserve">
-    <value>Find and book hours that suit your teaching in spaces nearby.</value>
+    <value>Create one-off classes, series and courses in one calendar. If the time or place changes, or you move online, booked students are notified.</value>
   </data>
   <data name="Home.TeacherBlock4Title" xml:space="preserve">
-    <value>Online and in the hall</value>
+    <value>A hall by the hour</value>
   </data>
   <data name="Home.TeacherBlock4Text" xml:space="preserve">
-    <value>Create online classes with a video-call link, or turn on automatic links through a connected service such as Google Meet. When a class runs in the hall and online at once, the student picks the format.</value>
-  </data>
-  <data name="Home.TeacherBlock4TextBefore" xml:space="preserve">
-    <value>Online classes work with any video link. For open-air classes give an address or a point on the map.</value>
+    <value>Find a hall by date, time and district and send a request to its owner.</value>
   </data>
   <data name="Home.TeacherBlock5Title" xml:space="preserve">
-    <value>Booking and payment</value>
+    <value>Online and in the hall</value>
   </data>
   <data name="Home.TeacherBlock5Text" xml:space="preserve">
-    <value>Students book and pay themselves. When there are no places they join the queue, and a freed place goes to the next one. On the spot you can take payment by monobank QR or cash.</value>
+    <value>Create online classes with a video-call link, or turn on automatic links through a connected service such as Google Meet. When a class runs in the hall and online at once, the student picks the format.</value>
+  </data>
+  <data name="Home.TeacherBlock5TextBefore" xml:space="preserve">
+    <value>Online classes work with any video link. For open-air classes give an address or a point on the map.</value>
   </data>
   <data name="Home.TeacherBlock6Title" xml:space="preserve">
-    <value>Your own classes</value>
+    <value>Booking and payment</value>
   </data>
   <data name="Home.TeacherBlock6Text" xml:space="preserve">
+    <value>Students book themselves and pay on the spot or online (with Pro). When there are no places they join the queue, and the next one in the queue is offered the freed place. On the spot you can take payment by monobank QR or cash.</value>
+  </data>
+  <data name="Home.TeacherBlock7Title" xml:space="preserve">
+    <value>Your own classes</value>
+  </data>
+  <data name="Home.TeacherBlock7Text" xml:space="preserve">
     <value>Announce classes of your own or offer them to spaces. If you need to, you can also find a substitute.</value>
   </data>
   <data name="Home.SpaceEyebrow" xml:space="preserve">
@@ -6913,7 +6877,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Rental of free hours</value>
   </data>
   <data name="Home.SpaceBlock2Text" xml:space="preserve">
-    <value>Mark the hours when the hall is free and set the price and rental rules, including an evening rate. Teachers send a request and you confirm.</value>
+    <value>Set the hours for rent and the price per hour, including an evening rate. Confirm teachers' requests by hand or automatically.</value>
   </data>
   <data name="Home.SpaceBlock3Title" xml:space="preserve">
     <value>Conditions and alarm</value>
@@ -6931,16 +6895,16 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Teachers and instructors</value>
   </data>
   <data name="Home.SpaceBlock5Text" xml:space="preserve">
-    <value>The schedule can include teachers with an account and instructors without one. Soon a substitute teacher will appear, and students will learn about it at once.</value>
+    <value>The schedule can include teachers with an account and instructors without one. A leader can be replaced, and booked students are notified.</value>
   </data>
   <data name="Home.SpaceBlock6Title" xml:space="preserve">
     <value>Page and widget</value>
   </data>
   <data name="Home.SpaceBlock6Text" xml:space="preserve">
-    <value>A space gets its own page in the catalogue of its city and district, which Google finds, and booking can be embedded in your site.</value>
+    <value>A space gets its own page in the catalogue of its city and district, which Google finds, and booking can be embedded in your site (with Pro).</value>
   </data>
   <data name="Home.SpaceBlock6TextBefore" xml:space="preserve">
-    <value>The space gets its own page, and booking can be embedded into your site.</value>
+    <value>The space gets its own page, and booking can be embedded into your site (with Pro).</value>
   </data>
   <data name="Home.SpaceMockTitle" xml:space="preserve">
     <value>Hall «Svitlo»</value>
@@ -7003,7 +6967,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>For students</value>
   </data>
   <data name="Home.StudentTitle" xml:space="preserve">
-    <value>Find your class in a minute</value>
+    <value>Find your class and your people</value>
   </data>
   <data name="Home.StudentLede" xml:space="preserve">
     <value>Book classes of your teachers and spaces or online, without direct messages and calls. FlowOS is always free for students.</value>
@@ -7015,7 +6979,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Search and booking</value>
   </data>
   <data name="Home.StudentBlock1Text" xml:space="preserve">
-    <value>Search by direction, from yoga to languages, music and first aid. Booking and payment take a minute, and if there are no places you can join the queue.</value>
+    <value>Book through a teacher's link or find a class in search. If there are no places, join the queue: when a place frees up, you will be offered it.</value>
   </data>
   <data name="Home.StudentBlock2Title" xml:space="preserve">
     <value>Space conditions</value>
@@ -7027,7 +6991,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Membership</value>
   </data>
   <data name="Home.StudentBlock3Text" xml:space="preserve">
-    <value>You always know how many classes are left and until which day the membership is valid. A reminder comes before the class, and if a class is cancelled, the membership or the money comes back by itself.</value>
+    <value>You always know how many classes are left and until which day the membership is valid. A reminder comes before the class, and a cancelled class is not deducted from the membership.</value>
   </data>
   <data name="Home.StudentBlock4Title" xml:space="preserve">
     <value>Your teachers</value>
@@ -7141,7 +7105,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Hall rental</value>
   </data>
   <data name="Home.Tool4Text" xml:space="preserve">
-    <value>halls for rent, rules, and booking from half an hour</value>
+    <value>halls for rent, hours and price, request and confirmation</value>
   </data>
   <data name="Home.Tool4TextBefore" xml:space="preserve">
     <value>halls for rent and their rules; requests — soon</value>
@@ -7171,7 +7135,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Reminders</value>
   </data>
   <data name="Home.Tool8Text" xml:space="preserve">
-    <value>push, Telegram, SMS; quiet hours — you decide</value>
+    <value>before the class; quiet hours — you decide</value>
   </data>
   <data name="Home.Tool9Name" xml:space="preserve">
     <value>Alarm and conditions</value>
@@ -7183,16 +7147,16 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Page and widget</value>
   </data>
   <data name="Home.Tool10Text" xml:space="preserve">
-    <value>the /s and /p in the city and district catalogue; booking on your own site</value>
+    <value>the /s and /p in the city and district catalogue; booking on your own site (with Pro)</value>
   </data>
   <data name="Home.Tool10TextBefore" xml:space="preserve">
-    <value>the space's /s, the teacher's /p, booking on your own site</value>
+    <value>the space's /s, the teacher's /p, booking on your own site (with Pro)</value>
   </data>
   <data name="Home.Tool11Name" xml:space="preserve">
     <value>Learning plans</value>
   </data>
   <data name="Home.Tool11Text" xml:space="preserve">
-    <value>steps, a streak of weeks and badges for attendance</value>
+    <value>steps of the plan; the student sees their progress</value>
   </data>
   <data name="Home.Tool12Name" xml:space="preserve">
     <value>Schedule import</value>
@@ -7210,7 +7174,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Substitute teacher</value>
   </data>
   <data name="Home.Tool14Text" xml:space="preserve">
-    <value>a request to a colleague, students learn at once</value>
+    <value>a request to a colleague; booked students are notified</value>
   </data>
   <data name="Home.Tool15Name" xml:space="preserve">
     <value>Conversations</value>
@@ -7240,13 +7204,13 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Auto-cancel</value>
   </data>
   <data name="Home.Tool19Text" xml:space="preserve">
-    <value>too few bookings — the class is cancelled at the time you choose, and payment is returned</value>
+    <value>too few bookings — the class is cancelled at the time you choose, a card payment is returned</value>
   </data>
   <data name="Home.Tool20Name" xml:space="preserve">
     <value>Connections</value>
   </data>
   <data name="Home.Tool20Text" xml:space="preserve">
-    <value>Google Calendar and Business Profile, Instagram and Facebook, Telegram</value>
+    <value>Google Calendar and Telegram; Instagram, Facebook and Google Business Profile — soon</value>
   </data>
   <data name="Conversion.Req.Eyebrow" xml:space="preserve">
     <value>Bring FlowOS</value>
@@ -7930,7 +7894,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Any skill — from person to person</value>
   </data>
   <data name="Home.DirLede" xml:space="preserve">
-    <value>Yoga and dance, first aid, support groups, rehabilitation, languages, music — in the same spaces, online or outdoors. A direction is a search filter; what exactly a teacher runs is visible in their class.</value>
+    <value>Yoga and dance, first aid, support groups, recovery after injury, languages, music — in the same spaces, online or outdoors. A direction is a search filter; what exactly a teacher runs is visible in their class.</value>
   </data>
   <data name="Home.DirFind" xml:space="preserve">
     <value>Find →</value>
@@ -7945,7 +7909,7 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>Psychological Support</value>
   </data>
   <data name="Home.Dir2Lines" xml:space="preserve">
-    <value>support groups · art therapy · stress work</value>
+    <value>support groups · art practices · stress work</value>
   </data>
   <data name="Home.Dir2Note" xml:space="preserve">
     <value>led by a specialist; only the host sees who attends · soon</value>
@@ -7957,10 +7921,10 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
     <value>pre-hospital care · tactical medicine · civil protection</value>
   </data>
   <data name="Home.Dir4Name" xml:space="preserve">
-    <value>Rehabilitation</value>
+    <value>Recovery after injury</value>
   </data>
   <data name="Home.Dir4Lines" xml:space="preserve">
-    <value>after injury · adaptive sport · occupational therapy</value>
+    <value>after injury · adaptive sport</value>
   </data>
   <data name="Home.Dir5Name" xml:space="preserve">
     <value>Music</value>

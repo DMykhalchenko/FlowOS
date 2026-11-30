@@ -2,7 +2,7 @@
 
 > **D51 (DEC-357, DEC-358, owner 2026-10-13):** the texts and the examples are neutral across the directions; one section «Напрями» (nine tiles from the catalogue, «Для кого», the card for an own discipline) is added behind a default-off flag after the taxonomy v4; the structure of D35 is unchanged.
 
-> **Copy v5 (#11809, owner audit 2026-11-30):** the newest words and the current hazard list are in *Copy v5* at the end of this file; where it disagrees with an earlier section, it wins. Not in the markup yet.
+> **Copy v5 (#11809, owner audit 2026-11-30):** the newest words and the current hazard list are in *Copy v5* at the end of this file; where it disagrees with an earlier section, it wins. In the markup since #11809 layer 2 (boards: #11811).
 
 | field | value |
 |---|---|

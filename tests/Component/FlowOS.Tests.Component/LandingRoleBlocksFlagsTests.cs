@@ -33,8 +33,8 @@ public sealed class LandingRoleBlocksFlagsTests : FlowOSTestContext
     {
         var cut = Render<Home>();
 
-        Assert.Contains(Localized("Home.TeacherBlock4TextBefore"), Text(cut));
-        Assert.DoesNotContain(Localized("Home.TeacherBlock4Text"), Text(cut));
+        Assert.Contains(Localized("Home.TeacherBlock5TextBefore"), Text(cut));
+        Assert.DoesNotContain(Localized("Home.TeacherBlock5Text"), Text(cut));
         Assert.Contains(Localized("Home.SpaceBlock6TextBefore"), Text(cut));
         Assert.DoesNotContain(Localized("Home.SpaceBlock6Text"), Text(cut));
         Assert.Equal(2, cut.FindAll("#lp-role-teacher .lrs-soon, #lp-role-space .lrs-soon, #lp-role-teacher [class*='soon'], #lp-role-space [class*='soon']").Count);
@@ -47,7 +47,7 @@ public sealed class LandingRoleBlocksFlagsTests : FlowOSTestContext
 
         var cut = Render<Home>();
 
-        Assert.Contains(Localized("Home.TeacherBlock4Text"), Text(cut));
+        Assert.Contains(Localized("Home.TeacherBlock5Text"), Text(cut));
         Assert.Contains(Localized("Home.SpaceBlock6Text"), Text(cut));
         Assert.Empty(cut.FindAll("#lp-role-teacher [class*='soon'], #lp-role-space [class*='soon']"));
     }
