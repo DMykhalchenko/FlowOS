@@ -3566,6 +3566,88 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.False(await cut.InvokeAsync(() => detail.StepBackFromPayChoiceAsync()));
     }
 
+    // #11747 — the sheet of a booked class whose order is not provisioned on the first read: the fake answers «not provisioned» once and then the real state.
+    private (IRenderedComponent<CascadingValue<Task<AuthenticationState>>> Cut, FakeEventDetailClient Client, ShellDockState Dock) RenderSheetToBook(RegisterOutcome outcome = RegisterOutcome.Booked)
+    {
+        EventDetail.OrderPollInterval = TimeSpan.FromMilliseconds(1);
+        var id = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        var stepScroll = JSInterop.SetupModule($"./js/event-detail-step-scroll.js?v={FlowOS.Web.AssetVersion.Current}");
+        stepScroll.SetupVoid("bringIntoView", _ => true).SetVoidResult();
+        stepScroll.SetupVoid("activate", _ => true).SetVoidResult();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000))
+        {
+            PayFlow = BookingPayFlow.Choice,
+            RegisterResult = outcome,
+            BookingIdAfterRegister = bookingId,
+            PaymentState = new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: true),
+        };
+        client.PaymentStateReads.Enqueue(new BookingPaymentState(BookingPayFlow.Choice, 25000, CanPay: true, HasOutstandingDebt: false));
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+        Services.AddScoped(_ => NSubstitute.Substitute.For<FlowOS.Web.Attendance.IConductorPhoneAddClient>());
+        Services.AddScoped<FlowOS.Web.Attendance.IWalkInPaymentClient>(_ => new NullWalkInPaymentClient());
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetail>(cps => cps.Add(p => p.SlotId, id).Add(p => p.AsPage, true)));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        return (cut, client, dock);
+    }
+
+    // #11747 — the booking's order is not provisioned when the sheet reloads right after the booking (the worker holds the row): the sheet reads again and the pay key is there, no second opening needed.
+    [Fact]
+    public async Task RightAfterBooking_WhenTheOrderIsNotProvisionedYet_TheSheetReadsAgain_AndOffersPay()
+    {
+        var (cut, client, dock) = RenderSheetToBook();
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.Contains(dock.AllKeys(), k => k.Label == PayKeyLabel && k.Enabled));
+        Assert.True(client.PaymentStateReadCount >= 2);
+    }
+
+    // Review of the PR: a sheet closed during the wait must not take the dock back and must stop reading.
+    [Fact]
+    public async Task ASheetClosedDuringTheWait_DoesNotTakeTheDockBack_AndStopsReading()
+    {
+        var (cut, client, dock) = RenderSheetToBook();
+        var held = new TaskCompletionSource();
+        var reached = new TaskCompletionSource();
+        client.OnPaymentStateRead = number =>
+        {
+            if (number != 2)
+                return Task.CompletedTask;
+
+            reached.SetResult();
+            return held.Task;
+        };
+        var booking = cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
+        await reached.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        cut.Render(ps => ps.Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid())))).AddChildContent("<p>gone</p>"));
+        held.SetResult();
+        await booking;
+
+        Assert.True(dock.Current?.Keys is null || !dock.AllKeys().Any(), "dock: " + string.Join(", ", dock.AllKeys().Select(k => k.Label)));
+        Assert.Equal(2, client.PaymentStateReadCount);
+    }
+
+    // Review of the PR: a failed re-read ends the wait, never the circuit, and the booking stays booked.
+    [Fact]
+    public async Task AFailedReReadAfterTheBooking_EndsTheWait_AndDoesNotThrow()
+    {
+        var (cut, client, dock) = RenderSheetToBook();
+        client.OnPaymentStateRead = number => number == 2 ? Task.FromException(new InvalidOperationException("transient")) : Task.CompletedTask;
+
+        await cut.InvokeAsync(() => dock.AllKeys().First(k => k.Label == "Book" && k.Enabled).OnClick.InvokeAsync());
+
+        Assert.Equal(2, client.PaymentStateReadCount);
+        Assert.Contains(dock.AllKeys(), k => k.Label.StartsWith("Cancel", StringComparison.Ordinal));
+    }
+
     // #6655 — on the pay step the dock offers «Оплатити», never the «Записатися» key for the thing just
     // done, and the body says the fact once instead of banner + notice + hint.
     [Fact]
@@ -6167,8 +6249,23 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         }
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(_hasMembership);
-        public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken ct)
-            => Task.FromResult(PaymentState);
+        // #11747 — the reads answered before `PaymentState` takes over: the window in which the booking's order is not provisioned yet.
+        public Queue<BookingPaymentState?> PaymentStateReads { get; } = new();
+
+        public int PaymentStateReadCount { get; private set; }
+
+        // #11747 — runs on a read before it answers (its number, from 1): a test holds one open or makes it fail.
+        public Func<int, Task>? OnPaymentStateRead { get; set; }
+
+        public async Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken ct)
+        {
+            var number = ++PaymentStateReadCount;
+            if (OnPaymentStateRead is { } hook)
+                await hook(number);
+
+            return PaymentStateReads.Count > 0 ? PaymentStateReads.Dequeue() : PaymentState;
+        }
+
         public Task<OnlineCheckoutResult?> InitiateBookingPaymentAsync(
             Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string monobankWebHookUrl,
             string returnUrl, CancellationToken ct)
