@@ -18,6 +18,7 @@
 @inject ITelegramAdminClient TelegramClient
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject ILogger<TelegramSettingsBody> Logger
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
@@ -528,10 +529,13 @@ else
 
         // Reuses the same shareOrCopy primitive PublicCalendarFeedSettingsBody's subscribe-URL copy
         // already loads — no new clipboard mechanism for this second call site.
-        var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var module = await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (module is null)
+            return;
+
         await using (module.ConfigureAwait(false))
         {
-            var result = await module.InvokeAsync<string>("shareOrCopy", ConfirmCommand(_issuedCode), Localizer["TelegramSettings.AnnouncementChannelsHeading"].Value);
+            var result = await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", ConfirmCommand(_issuedCode), Localizer["TelegramSettings.AnnouncementChannelsHeading"].Value);
             if (result is "copied" or "shared")
                 _message = Localizer["TelegramSettings.ConfirmCommandCopied"];
         }

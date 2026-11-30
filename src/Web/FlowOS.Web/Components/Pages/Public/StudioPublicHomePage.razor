@@ -31,6 +31,7 @@
 @inject IStringLocalizer<StudioConditionsResource> Conditions
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject IJSRuntime JS
+@inject ILogger<StudioPublicHomePage> Logger
 @inject TimeProvider Clock
 @inject FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader Taxonomy
 @implements IAsyncDisposable
@@ -562,8 +563,8 @@ else
     {
         if (_home is null) return;
 
-        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
-        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", CanonicalUrl, _home.Name);
+        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", CanonicalUrl, _home.Name);
 
         if (result != "copied") return;
 

@@ -34,6 +34,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
+@inject ILogger<PractitionerPublicProfilePage> Logger
 @implements IAsyncDisposable
 @inject FlowOS.Web.Presentation.IPublicOrigin PublicSite
 @inject TimeProvider Clock
@@ -713,8 +714,8 @@ else
     {
         if (Profile is null) return;
 
-        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
-        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", CanonicalUrl, Profile.DisplayName);
+        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", CanonicalUrl, Profile.DisplayName);
 
         if (result != "copied") return;
 

@@ -2157,8 +2157,8 @@ else if (payOptions.Length == 1)
     {
         if (OwnerShareHref is not { } href || _model is null) return;
 
-        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
-        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", PublicSite.Origin(Nav.BaseUri) + href, _model.Title);
+        _shareModule ??= await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        var result = await OptionalJsModule.InvokeAsync<string>(_shareModule, Logger, "shareOrCopy", PublicSite.Origin(Nav.BaseUri) + href, _model.Title);
         if (result != "copied") return;
 
         _shareCopied = true;
@@ -4915,9 +4915,12 @@ else if (payOptions.Length == 1)
     private async Task ShareWalkInLinkAsync()
     {
         if (_busy || _payCheckout?.Checkout is not { MonobankRedirectUrl: { } url }) return;
-        var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var module = await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (module is null)
+            return;
+
         await using (module.ConfigureAwait(false))
-            await module.InvokeAsync<string>("shareOrCopy", url, _model?.Title ?? string.Empty);
+            await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", url, _model?.Title ?? string.Empty);
     }
 
     // The pay step of ONE booking of this class, reached from a row (the host's «Потребує дії», a seat of the teacher's own rented class) and not from the conduct roster: the same phase 3 as the roster's «Оплата», with the booking as its subject.

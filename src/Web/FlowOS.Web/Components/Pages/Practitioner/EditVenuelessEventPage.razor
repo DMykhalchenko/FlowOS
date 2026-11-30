@@ -264,10 +264,13 @@ else if (_model is not null)
 
     private async Task CopyBookingLinkAsync()
     {
-        var module = await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var module = await OptionalJsModule.ImportAsync(JS, "share", Logger);
+        if (module is null)
+            return;
+
         await using (module.ConfigureAwait(false))
         {
-            var result = await module.InvokeAsync<string>("shareOrCopy", BookingUrl, _model?.Title ?? string.Empty);
+            var result = await OptionalJsModule.InvokeAsync<string>(module, Logger, "shareOrCopy", BookingUrl, _model?.Title ?? string.Empty);
             if (result is "copied" or "shared")
                 _message = Localizer["EditVenuelessEvent.LinkCopied"];
         }
