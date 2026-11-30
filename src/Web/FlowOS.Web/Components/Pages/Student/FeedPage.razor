@@ -117,13 +117,14 @@
         {
             <header class="me-feed-head flow-list-head">
             <div class="me-feed-head-main">
-                @if (_active?.Role == FeedRole.Clients && _tenantId is { } plateTenant)
+                @if (_active?.Role is FeedRole.Clients or FeedRole.HostLeases or FeedRole.Orders && _tenantId is { } plateTenant)
                 {
+                    @* Boards FeedClientsCreated, FeedHostLeasesCreated, FeedOrdersCreated (#11733): the space's plate above the title, as «Учні» draws it. *@
                     <SpacePlate Tenant="plateTenant" />
                 }
-                @if (_active?.Role == FeedRole.SessionInterest && !string.IsNullOrWhiteSpace(_headName))
+                @if (ShowsPersonEyebrow(_active?.Role) && !string.IsNullOrWhiteSpace(_headName))
                 {
-                    @* Boards FeedInterest / DeskFeedInterest (#11680): the person's name in small capitals above the title. *@
+                    @* Boards FeedInterest / DeskFeedInterest (#11680), FeedStudiosLeases / FeedStudiosSent, FeedTrust / FeedTrustHistory (#11733): the person's name in small capitals above the title. *@
                     <p class="me-feed-eyebrow">@_headName</p>
                 }
                 <h1 class="me-feed-title">@ScreenTitle</h1>
@@ -1856,10 +1857,14 @@
     private string? _ownProfileName;
     private string? _headName;
 
-    // The head's eyebrow on «Запити» (boards FeedInterest / DeskFeedInterest): the practitioner's own name. Best-effort — a head without it is still a head.
+    // The cells whose boards draw the person's name above the title (#11680, #11733): «Запити» of the interest cell, the two views of «Простори» and the two of «Довіра».
+    private static bool ShowsPersonEyebrow(FeedRole? role) =>
+        role is FeedRole.SessionInterest or FeedRole.LeasedHalls or FeedRole.CollaborationRequests or FeedRole.Trust or FeedRole.TrustHistory;
+
+    // The head's eyebrow (boards FeedInterest / DeskFeedInterest and the cells of ShowsPersonEyebrow): the practitioner's own name. Best-effort — a head without it is still a head.
     private async Task EnsureHeadNameAsync()
     {
-        if (_active?.Role != FeedRole.SessionInterest || _headName is not null || _actorId is not { } actor)
+        if (!ShowsPersonEyebrow(_active?.Role) || _headName is not null || _actorId is not { } actor)
             return;
         try
         {
