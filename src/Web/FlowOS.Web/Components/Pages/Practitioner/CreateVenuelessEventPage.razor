@@ -648,7 +648,8 @@
             return;
 
         _studentActorId = actorId;
-        _studentName = string.IsNullOrWhiteSpace(profile?.DisplayName) ? FlowOS.Web.Relationships.SessionInterestFormatter.StudentFallback() : profile.DisplayName;
+        var name = profile?.DisplayName;
+        _studentName = string.IsNullOrWhiteSpace(name) ? FlowOS.Web.Relationships.SessionInterestFormatter.StudentFallback() : name;
         _prefilled = true;
         _cloneBadge ??= $"{Localizer["CreateVenuelessEvent.FromRequest"]} · {_studentName}";
     }
