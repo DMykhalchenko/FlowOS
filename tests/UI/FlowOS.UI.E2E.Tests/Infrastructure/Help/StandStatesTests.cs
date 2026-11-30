@@ -58,4 +58,12 @@ public sealed class StandStatesTests
     {
         Assert.Equal(["a@demo.flowos.ua"], StandStates.Accounts("  accounts    a@demo.flowos.ua\n  accounts-archived    old@demo.flowos.ua"));
     }
+
+    [Fact]
+    public void GenerationOf_ReadsTheGenerationLineOfAStateAnswer()
+    {
+        Assert.Equal("20261127233457", StandStates.GenerationOf("staging/host-first-day\n  generation  20261127233457\n  held by     nobody\n"));
+        Assert.Equal("—", StandStates.GenerationOf(Answer));
+        Assert.Null(StandStates.GenerationOf("staging/host-first-day\n  held by     nobody\n"));
+    }
 }

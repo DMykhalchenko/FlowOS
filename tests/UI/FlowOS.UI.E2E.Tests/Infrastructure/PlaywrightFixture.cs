@@ -24,7 +24,7 @@ public class PlaywrightFixture : IAsyncLifetime
     {
     }
 
-    /// <summary>A derived fixture launches Chromium with its own switches (a recording needs the scale set on the browser, <see cref="Help.ClipBrowserFixture"/>) and may leave out WebKit, which it never drives.</summary>
+    /// <summary>A derived fixture launches Chromium with its own switches (a recording needs the scale set on the browser, <see cref="Clip.ClipFormat"/>) and may leave out WebKit, which it never drives.</summary>
     protected PlaywrightFixture(string[] chromiumArgs, bool launchWebKit = true)
     {
         _chromiumArgs = chromiumArgs;
