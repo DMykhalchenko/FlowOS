@@ -688,7 +688,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-capacity]")));
         SaveWithTitleAndPlace(cut);
 
-        cut.WaitForAssertion(() => Assert.NotNull(_scheduleClient.LastSlotId));
+        cut.WaitForAssertion(() => Assert.NotEqual(Guid.Empty, _scheduleClient.LastSlotId));
         Assert.Empty(cut.FindAll("[name=event-student]"));
         Assert.Null(_bookingClient.LastActorId);
     }
@@ -707,7 +707,7 @@ public sealed class CreateVenuelessEventPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[name=event-capacity]")));
         SaveWithTitleAndPlace(cut);
 
-        cut.WaitForAssertion(() => Assert.NotNull(_scheduleClient.LastSlotId));
+        cut.WaitForAssertion(() => Assert.NotEqual(Guid.Empty, _scheduleClient.LastSlotId));
         Assert.Null(_bookingClient.LastActorId);
     }
 
