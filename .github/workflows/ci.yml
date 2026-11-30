@@ -247,5 +247,5 @@ jobs:
           name: test-results-trx
           path: artifacts/test-results/*.trx
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
           overwrite: true

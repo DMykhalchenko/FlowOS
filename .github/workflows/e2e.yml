@@ -132,9 +132,12 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: e2e-results
+          # flowos-ops#3227 — the hang DUMP itself (a .dmp of 400-540 MB) is not uploaded: the run has already read it on the runner
+          # (the step above writes hang-stacks.txt, which IS uploaded), and twenty-three dumps filled the account's Actions storage.
           path: |
             artifacts/e2e-results
+            !artifacts/e2e-results/**/*.dmp
             artifacts/e2e-traces
             artifacts/e2e-web.log
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 3
