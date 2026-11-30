@@ -29,10 +29,12 @@ if ($Minutes -lt 1 -or $Minutes -gt 60) { throw 'Minutes must be 1..60 — the s
 
 $secret = $env:FLOWOS_STAND_SECRET
 if (-not $secret) {
-    $file = Join-Path $HOME '.flowos/stand-secret'
-    if (Test-Path $file) { $secret = (Get-Content -Raw $file).Trim() }
+    foreach ($name in 'stand-secret', 'stand-secret-local') {
+        $file = Join-Path $HOME ".flowos/$name"
+        if (Test-Path $file) { $secret = (Get-Content -Raw $file).Trim(); break }
+    }
 }
-if (-not $secret) { throw 'No stand secret: set FLOWOS_STAND_SECRET or put it in ~/.flowos/stand-secret.' }
+if (-not $secret) { throw 'No stand secret: set FLOWOS_STAND_SECRET or put it in ~/.flowos/stand-secret (staging) or ~/.flowos/stand-secret-local (a local stand).' }
 
 function Get-Signature([string]$Payload) {
     $hmac = [System.Security.Cryptography.HMACSHA256]::new([Text.Encoding]::UTF8.GetBytes($secret))
