@@ -17,6 +17,11 @@ Scoped to the files above on purpose: loaded when one of them is opened, not in 
 
 ## Entries
 
+### A wait added to a component outlives the component: `RefreshDock()` after dispose takes the dock back
+- **Symptom:** (#11797 review) a sheet closed while it re-read after a booking put its keys back where the navigation keys belong; nobody exits them until the path changes.
+- **Cause / check:** `DisposeAsync` exits the dock, the awaited loop resumes and `Dock.Enter`s again — a generation counter bumped only by a load does not see dispose. Cancel the wait in `DisposeAsync` and return before `RefreshDock()`; test it: hold the read open, remove the component, release, assert the dock is empty.
+- 2026-11-30 · Brushka
+
 ### A new view branch that replaces an old body is opened with Cancelled, Draft and an ended class
 - **Symptom:** #11578 put a studio-less owner on `EventOwnerView`: cancelled, draft and finished classes read as live («через 2 дні», «сьогодні»); every old test stayed green because the new client's fake answers null.
 - **Cause / check:** the state marks live in the body the branch replaces. Render the branch with `Status` `Cancelled`, `Draft` and a past end, and find each mark of the old body in the new one.
