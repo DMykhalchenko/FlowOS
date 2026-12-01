@@ -5,7 +5,9 @@
    Then the row «Значки · N з M ›», which opens the «Значки» sheet.
 
    An element shows only when its data exists (D15-S9): no attended class → no «Серія»; no badge earned and none to earn → no row.
-   «Нагороди» is not here: a free class and a discount are fulfilled by nothing yet (#7400, owner 2026-11-13).
+   «Нагороди» (D52-X45, #6274): the free classes the student holds — a membership of the studio's reward rule (#7400) that is current and has a
+   visit left — each with «Використати», which opens that space's schedule. The section is drawn only when it has a row (the board: no empty
+   section). A discount is on the board and is not offered: Payments fulfils none (D20-R6).
 
    The read is the signed-in person's own (GetAchievementsOverviewQuery, DEC-403): nothing here takes a person from the page. *@
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -13,36 +15,53 @@
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Gamification
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Memberships
 @using Microsoft.Extensions.Localization
 @inject PersonAchievementsOverviewReader Reader
+@inject IStudentMembershipsClient Memberships
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ILogger<LearningProgress> Logger
 
-@if (_overview is { } overview)
+@if (_overview is { HasVisits: true } overview)
 {
-    @if (overview.HasVisits)
+    <div class="lp-label">@Localizer["Learning.Streak"]</div>
+    <div class="lp-streak">
+        <div class="lp-streak-count">
+            <div class="lp-streak-number">@overview.StreakWeeks</div>
+            <div class="lp-streak-words">@Localizer[ClassMoneyText.Plural(overview.StreakWeeks, "Learning.StreakWeeks")]</div>
+        </div>
+        <div class="lp-bars" role="img" aria-label="@Localizer["Learning.StreakBarsLabel"]">
+            @for (var i = 0; i < overview.LastWeeks.Count; i++)
+            {
+                var visits = overview.LastWeeks[i];
+                <span class="lp-bar @BarHeight(visits) @(InStreak(overview, i) ? null : "lp-bar--before") @(visits == 0 ? "lp-bar--empty" : null)"></span>
+            }
+        </div>
+    </div>
+}
+
+@if (_rewards.Count > 0)
+{
+    <div class="lp-label">@Localizer["Learning.Rewards"]</div>
+    @foreach (var reward in _rewards)
     {
-        <div class="lp-label">@Localizer["Learning.Streak"]</div>
-        <div class="lp-streak">
-            <div class="lp-streak-count">
-                <div class="lp-streak-number">@overview.StreakWeeks</div>
-                <div class="lp-streak-words">@Localizer[ClassMoneyText.Plural(overview.StreakWeeks, "Learning.StreakWeeks")]</div>
-            </div>
-            <div class="lp-bars" role="img" aria-label="@Localizer["Learning.StreakBarsLabel"]">
-                @for (var i = 0; i < overview.LastWeeks.Count; i++)
-                {
-                    var visits = overview.LastWeeks[i];
-                    <span class="lp-bar @BarHeight(visits) @(InStreak(overview, i) ? null : "lp-bar--before") @(visits == 0 ? "lp-bar--empty" : null)"></span>
-                }
-            </div>
+        <div class="lp-reward" data-testid="learning-reward">
+            <span class="lp-reward-text">
+                <span class="lp-reward-title">@Localizer["Learning.RewardFreeClass"]</span>
+                <span class="lp-reward-sub">@Localizer["Learning.RewardLine", reward.SpaceName, reward.ValidUntil.ToString("d MMM", System.Globalization.CultureInfo.CurrentUICulture)]</span>
+            </span>
+            <a class="lp-reward-use" href="@UseHref(reward)" data-testid="learning-reward-use">@Localizer["Learning.RewardUse"]</a>
         </div>
     }
+}
 
-    @if (overview.Badges.Count > 0)
+@if (_overview is { } withBadges)
+{
+    @if (withBadges.Badges.Count > 0)
     {
         <button type="button" class="lp-row" aria-current="@(BadgesOpen ? "true" : null)" @onclick="OpenBadges">
             <span class="lp-row-title">@Localizer["Learning.Badges"]</span>
-            <span class="lp-row-count">@BadgesCount(overview)</span>
+            <span class="lp-row-count">@BadgesCount(withBadges)</span>
             <FlowIcon Name="chevron-right" Size="16" Decorative="true" />
         </button>
     }
@@ -57,6 +76,7 @@
     [Parameter] public bool BadgesOpen { get; set; }
 
     private AchievementsOverviewDto? _overview;
+    private IReadOnlyList<StudentMembershipView> _rewards = [];
     private PlatformActorId? _loadedFor;
 
     protected override async Task OnParametersSetAsync()
@@ -76,7 +96,28 @@
             Logger.LogWarning(ex, "Learning cell: the streak and badges read failed for {ActorId}; the section is not shown.", ActorId.Value);
             _overview = null;
         }
+
+        try
+        {
+            _rewards = [.. (await Memberships.GetMineAsync(ActorId, CancellationToken.None))
+                .Where(IsFreeClassReward)
+                .OrderBy(m => m.ValidUntil)];
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Learning cell: the rewards read failed for {ActorId}; the section is not shown.", ActorId.Value);
+            _rewards = [];
+        }
     }
+
+    // A free class is a membership the studio's reward rule made (#7400), named by the module's own constant; one that can be used today.
+    // shortcut: a plan an owner names exactly the same would show here too, until the membership carries a marker of its source (the one column also holds a cancelled class's, DEC-405).
+    internal static bool IsFreeClassReward(StudentMembershipView m) =>
+        m.PlanName == FlowOS.Modules.Memberships.Application.Commands.CreateFreeClassMembershipFromRewardHandler.PlanName
+        && m is { IsCurrent: true, IsPaused: false, IsUnlimited: false, RemainingVisits: > 0 };
+
+    private static string UseHref(StudentMembershipView reward) =>
+        string.IsNullOrEmpty(reward.SpaceSlug) ? "/me/memberships" : $"/s/{Uri.EscapeDataString(reward.SpaceSlug)}/classes";
 
     internal string BadgesCount(AchievementsOverviewDto overview) =>
         string.Format(Localizer["Enrollment.ProgressOf"].Value, overview.Badges.Count(b => b.Earned), overview.Badges.Count);

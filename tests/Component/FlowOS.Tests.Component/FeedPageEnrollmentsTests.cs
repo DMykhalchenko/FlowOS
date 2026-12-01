@@ -33,6 +33,9 @@ public sealed class FeedPageEnrollmentsTests : FlowOSTestContext
         var feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
         feedFocus.SetupVoid("centreNow", _ => true).SetVoidResult();
         Services.AddSingleton(EmptyAchievementsOverview.Reader());
+        var memberships = NSubstitute.Substitute.For<FlowOS.Web.Memberships.IStudentMembershipsClient>();
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(memberships.GetMineAsync(default, default), Task.FromResult<IReadOnlyList<FlowOS.Web.Memberships.StudentMembershipView>>([]));
+        Services.AddSingleton(memberships);
     }
 
     [Fact]
