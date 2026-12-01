@@ -408,7 +408,7 @@ public static class AccountEndpoints
         if (!AccountPhoneKey.TryCreate(request.PhoneNumber, out var phoneKey))
         {
             return Results.Redirect(PhoneDoorUrl(
-                error: "phone_number_invalid", phone: request.PhoneNumber, invite: inviteToken, returnUrl: returnUrl));
+                error: "phone_number_invalid", invite: inviteToken, returnUrl: returnUrl));
         }
 
         // #5292 / DEC-122 (channel order reversed by DEC-152) ruling 5 — the channel is chosen by which one EXISTS, never by which one
@@ -496,7 +496,7 @@ public static class AccountEndpoints
                 if (!botConfigured)
                 {
                     return Results.Redirect(PhoneDoorUrl(
-                        error: MapOtpErrorCode(ex.Message), phone: phoneKey.Value, invite: inviteToken, returnUrl: returnUrl));
+                        error: MapOtpErrorCode(ex.Message), invite: inviteToken, returnUrl: returnUrl));
                 }
 
                 loggerFactory.CreateLogger(typeof(AccountEndpoints)).LogWarning(
@@ -512,7 +512,7 @@ public static class AccountEndpoints
             new PendingRegistration(phoneKey.Value, inviteToken, returnUrl,
                 (ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow())));
 
-        return Results.Redirect(PhoneDoorUrl(phase: "code", phone: phoneKey.Value, returnUrl: returnUrl));
+        return Results.Redirect(PhoneDoorUrl(phase: "code", returnUrl: returnUrl));
     }
 
     private static async Task<IResult> HandlePhoneDoorResend(
@@ -533,7 +533,7 @@ public static class AccountEndpoints
         if (pending.SecondsUntilResend(now) > 0)
         {
             // Too soon: answered exactly like a send, so the screen only shows its (still running) countdown.
-            return Results.Redirect(PhoneDoorUrl(phase: "code", phone: pending.PhoneKey, returnUrl: pending.ReturnUrl));
+            return Results.Redirect(PhoneDoorUrl(phase: "code", returnUrl: pending.ReturnUrl));
         }
 
         return await HandlePhoneDoorSend(
@@ -586,7 +586,7 @@ public static class AccountEndpoints
         }
 
         if (string.IsNullOrWhiteSpace(request.Code))
-            return Results.Redirect(PhoneDoorUrl(phase: "code", phone: phoneKey.Value, error: "otp_code_required", returnUrl: pending.ReturnUrl));
+            return Results.Redirect(PhoneDoorUrl(phase: "code", error: "otp_code_required", returnUrl: pending.ReturnUrl));
 
         try
         {
@@ -595,7 +595,7 @@ public static class AccountEndpoints
         catch (InvalidOperationException ex)
         {
             return Results.Redirect(PhoneDoorUrl(
-                phase: "code", phone: phoneKey.Value, error: MapOtpErrorCode(ex.Message), returnUrl: pending.ReturnUrl));
+                phase: "code", error: MapOtpErrorCode(ex.Message), returnUrl: pending.ReturnUrl));
         }
 
         // The code is spent; the pending payload has done its job and must not outlive it.
@@ -713,7 +713,7 @@ public static class AccountEndpoints
         if (!result.Succeeded)
         {
             return Results.Redirect(PhoneDoorUrl(
-                error: ClassifyRegistrationFailure(result), phone: phoneKey.Value, returnUrl: pending.ReturnUrl));
+                error: ClassifyRegistrationFailure(result), returnUrl: pending.ReturnUrl));
         }
 
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Student))
@@ -877,14 +877,16 @@ public static class AccountEndpoints
         var pending = PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie]);
         ClearPendingRegistration(ctx);
 
-        return Results.Redirect(PhoneDoorUrl(phone: pending?.PhoneKey, returnUrl: pending?.ReturnUrl));
+        return Results.Redirect(PhoneDoorUrl(returnUrl: pending?.ReturnUrl));
     }
 
     /// One builder for every redirect back onto the door, so the number step and the code step cannot
-    /// drift into two different URL shapes. `phone` is echoed for prefill only — the page renders it
-    /// only after it parses, and step two never trusts it.
+    /// drift into two different URL shapes. It carries no phone number (#11915): an address is written to
+    /// browser history, server and proxy logs and the Referer of every link followed from the page. The
+    /// code step reads the number from the sealed pending cookie (`DoorPendingPhone`); the number step gets
+    /// it back from the browser's own memory of the last submit (`auth-phone-memory.js`, #5322).
     private static string PhoneDoorUrl(
-        string? phase = null, string? phone = null, string? error = null,
+        string? phase = null, string? error = null,
         string? invite = null, string? returnUrl = null, string? claimTo = null)
     {
         var url = "/account/sign-in";
@@ -898,7 +900,6 @@ public static class AccountEndpoints
         }
 
         Add("phase", phase);
-        Add("phone", phone);
         Add("error", error);
         Add("invite", invite);
         Add("ReturnUrl", returnUrl);
@@ -931,6 +932,11 @@ public static class AccountEndpoints
         });
 
     /// Seconds the code step still has to wait before «Надіслати ще раз» opens; 0 when the cookie is gone.
+    /// The number the code went to, read from the sealed pending cookie — never from the address (#11915).
+    /// Null when the cookie is absent, expired or sealed by a key this server no longer holds.
+    internal static string? DoorPendingPhone(HttpContext ctx, IDataProtectionProvider dataProtection) =>
+        PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie])?.PhoneKey;
+
     internal static int DoorResendSecondsLeft(HttpContext ctx, IDataProtectionProvider dataProtection) =>
         PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie])
             ?.SecondsUntilResend((ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow()) ?? 0;

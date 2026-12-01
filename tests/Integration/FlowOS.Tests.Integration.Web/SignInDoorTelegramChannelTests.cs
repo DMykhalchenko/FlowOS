@@ -64,6 +64,9 @@ public sealed class SignInDoorTelegramChannelTests : IClassFixture<SignInDoorCha
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Contains("phase=code", response.Headers.Location!.OriginalString);
+        // #11915 — the address carries no personal data: the number rides the sealed cookie.
+        Assert.DoesNotContain("phone=", response.Headers.Location!.OriginalString);
+        Assert.DoesNotContain("380671234601", response.Headers.Location!.OriginalString);
 
         var message = Assert.Single(_factory.Bot.Sent, m => m.ChatId == ChatId);
         Assert.Matches(@"\d{6}", message.Text);
