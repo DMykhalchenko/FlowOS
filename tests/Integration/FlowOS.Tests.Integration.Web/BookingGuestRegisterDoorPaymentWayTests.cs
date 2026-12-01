@@ -66,6 +66,7 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
     private readonly CapturingSmsSender _sms = new();
     private readonly TenantId _tenant = TenantId.New();
     private readonly FixedSlotScheduleClient _schedule = new();
+    private readonly FixedClock _clock = new(Anchor);
     private readonly GuestDoorWayWebFactory _app;
 
     private Guid _slotId;
@@ -73,7 +74,7 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
     public BookingGuestRegisterDoorPaymentWayTests(ScenarioWorld world)
     {
         _world = world;
-        _app = new GuestDoorWayWebFactory(world.ConnectionString, _schedule, new FixedClock(Anchor), _sms);
+        _app = new GuestDoorWayWebFactory(world.ConnectionString, _schedule, _clock, _sms);
     }
 
     // A new guest's account is given a student profile (Relationships), and the linked-client lookup reads it for an existing one — a schema the shared
@@ -173,6 +174,30 @@ public sealed class BookingGuestRegisterDoorPaymentWayTests : IAsyncLifetime, ID
         Assert.True(booking.IsTrial);
         Assert.False(booking.IsDiscountedTrial);
         Assert.Null(booking.MembershipId);
+    }
+
+    // #11911 — the same person books the same class a second time from a signed-out browser: the number now keys an account that
+    // already holds the booking. The redirect must say so; it came back to the bare form with nothing.
+    [Fact]
+    public async Task ARepeatBooking_OfAClassTheNumberAlreadyHolds_RedirectsWithTheReason()
+    {
+        await SeedTrialPolicyAsync();
+        var key = NewPhone();
+        using (var first = NewClient())
+        {
+            var firstCode = await SendCodeAsync(first, key);
+            await PostRegisterAsync(first, key, fullName: "Ada", firstCode, PaymentChoice.FirstFree);
+        }
+
+        // The door lets a number have a new code only after the resend wait; the host clock is fixed, so move it.
+        _sms.Sent.Clear();
+        _clock.Advance(TimeSpan.FromMinutes(10));
+        using var again = NewClient();
+        var secondCode = await SendCodeAsync(again, key);
+        var response = await PostRegisterAsync(again, key, fullName: "Ada", secondCode, PaymentChoice.FirstFree);
+
+        Assert.Single(await BookingsAsync());
+        Assert.Equal($"/s/{Slug}/book/{_slotId}?guestError=booking.duplicate_active_booking", response.Headers.Location!.OriginalString);
     }
 
     [Fact]
@@ -499,7 +524,11 @@ internal sealed class FixedSlotScheduleClient : IPublicScheduleClient
 // Wall-clock reads answer with one instant; timers and timestamps stay the system's.
 internal sealed class FixedClock(DateTimeOffset now) : TimeProvider
 {
-    public override DateTimeOffset GetUtcNow() => now;
+    private DateTimeOffset _now = now;
+
+    public override DateTimeOffset GetUtcNow() => _now;
+
+    public void Advance(TimeSpan by) => _now += by;
 }
 
 // The real Postgres host with every module's context at the scenario database, the slot lookup and the clock substituted, and the three outbound

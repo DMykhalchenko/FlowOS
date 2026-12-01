@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
@@ -71,6 +72,7 @@ public static class PublicBookingGuestRegisterEndpoints
         ResolveOrCreateLinkedClientHandler resolveLinkedClient,
         ILinkedClientCommandLookup linkedClientCommand,
         CreateBookingHandler bookingHandler,
+        FlowOS.Modules.Booking.Application.Queries.IBookingRepository bookings,
         IPlatformConsentResolver consentResolver,
         GiveMarketingConsentHandler giveMarketingConsent,
         TimeProvider timeProvider,
@@ -217,6 +219,16 @@ public static class PublicBookingGuestRegisterEndpoints
 
         var linkCommand = await linkedClientCommand.ForAsync(slot.TenantId, actorId, ClientOrigin.Booking, cancellationToken);
         var crmClientId = await resolveLinkedClient.HandleAsync(linkCommand, cancellationToken);
+
+        // #11911 — the number may already key an account that holds this very class (a second visit from a signed-out browser). The way
+        // chosen below would answer for such a person with «the trial right is gone» (?priceChanged=1) — a different fact, shown on a bare form.
+        // Say the true one: the class is already booked. The visitor is signed in by here, so the page states it from what it can see.
+        if (await bookings.HasActiveBookingForSlotByClientAsync(
+                slot.TenantId, new ClientId(crmClientId.Value), new SlotId(request.SlotId), cancellationToken))
+        {
+            return Results.Redirect(
+                $"{BookingPageUrl(request.Slug, request.SlotId)}?guestError={Uri.EscapeDataString(DomainErrorCodes.Booking.DuplicateActiveBooking)}");
+        }
 
         // DEC-281 item 2 — «Новини простору» is its own consent, off unless the guest switched it on; it sits on the studio's Client, so a practitioner's class (handled above, no Client) never gets here.
         if (string.Equals(request.MarketingNews, "true", StringComparison.OrdinalIgnoreCase))
