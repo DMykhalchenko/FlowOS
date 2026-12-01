@@ -41,6 +41,7 @@ Scoped to tests, projects and migrations. Entry contract: `learned-gotchas.md`.
 
 ### Local green is not CI's build — four gaps
 - **Cause / check:** (1) an incremental strict build skips a project compiled without the flag: `dotnet build FlowOS.sln -c Debug --no-incremental -p:FlowOsStrictWarnings=true`; `dotnet test` has no `--no-incremental`: build, then `--no-build`. A NEW test file does recompile its project, so right after writing tests `dotnet build <test project> -c Debug -p:FlowOsStrictWarnings=true` shows the analyzer errors quickly (#11484, 2026-11-25). (2) the failing `error <ID>` is in `flowos pipeline status <run>`. (3) pre-commit runs `dotnet format whitespace` on staged files, CI `--verify-no-changes` with analyzers: one property per line. (4) the clock baseline only shrinks: `FLOWOS_UPDATE_CLOCK_BASELINE=1 dotnet test tests/Architecture/FlowOS.Tests.Architecture --filter WallClockRead`, commit the changed line.
+- A plain build hid three `CS8604` (#11890, 2026-11-30): a helper that now returns a nullable module, used in `await using (module.ConfigureAwait(false))`, fails only with `-p:FlowOsStrictWarnings=true`; build `tests/Component` strict BEFORE the first push (it compiles Web) — the first CI run cost 17 minutes.
 - 2026-08-13 … 2026-11-25 · Tesseract, Brushka
 
 ### A change breaks test code the Web build never compiles — grep `tests/` for the OLD thing
