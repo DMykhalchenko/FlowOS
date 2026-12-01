@@ -62,6 +62,7 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
     private readonly IReleaseFlagGate _flags;
     private readonly HostPushRequester _push;
     private readonly ILogger<ClassTermsChangedNotificationHandler> _logger;
+    private readonly Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? _users;
 
     public ClassTermsChangedNotificationHandler(
         IBookingRepository bookings,
@@ -74,7 +75,8 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
         IStringLocalizer<SharedResource> localizer,
         IReleaseFlagGate flags,
         HostPushRequester push,
-        ILogger<ClassTermsChangedNotificationHandler> logger)
+        ILogger<ClassTermsChangedNotificationHandler> logger,
+        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? users = null)
     {
         _bookings = bookings;
         _slots = slots;
@@ -87,6 +89,7 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
         _flags = flags;
         _push = push;
         _logger = logger;
+        _users = users;
     }
 
     public string EventType => typeof(ClassTermsChanged).FullName!;
@@ -203,6 +206,7 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
             channels = client?.LinkedActorId is { } linked && tenant is { } clientTenant
                 ? await _reachability.FilterAsync(Channels, clientTenant, linked, cancellationToken).ConfigureAwait(false)
                 : [NotificationChannel.Email];   // a client with no account has no inbox to read an in-app notice in
+            channels = await ClientEmailAddress.RequestableAsync(client, channels, _users, cancellationToken).ConfigureAwait(false);
         }
         else
         {

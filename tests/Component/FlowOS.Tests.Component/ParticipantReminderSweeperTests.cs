@@ -282,6 +282,23 @@ public sealed class ParticipantReminderSweeperTests
         Assert.Equal($"client:{client.Id.Value}", only.RecipientRef);
     }
 
+    // #11922 — no address, no e-mail attempt: the row could only fail at dispatch and show in the bell as «Немає адреси для Email».
+    [Fact]
+    public async Task ClientWithNoEmailAddress_IsNotRemindedOnEmail()
+    {
+        var tenantId = TenantId.New();
+        var slotStart = Now + ParticipantReminderSweeper.Stage24hOffset + TimeSpan.FromMinutes(5);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(slotStart, slotStart.AddHours(1)), 10, "yoga", HallId.New());
+        var client = Client.CreateLinked(tenantId, PlatformActorId.New(), null, "Student", phone: "+380671234567");
+        var booking = ConfirmedBooking(tenantId, client.Id, slot.Id, slotStart);
+
+        var h = new Harness([slot], [booking], [client]);
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.DoesNotContain(h.Attempted, a => a.Channel == NotificationChannel.Email);
+    }
+
     [Fact]
     public async Task UnconfirmedBooking_IsNotReminded()
     {

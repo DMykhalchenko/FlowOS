@@ -275,7 +275,7 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         // #11914 — Email is «always works» only for a person who HAS an address: a client who booked with a phone alone has none, and a row requested
         // for them could only fail at dispatch and show in their bell as «Немає адреси для Email». No address, no e-mail attempt; the booking is
         // confirmed on the screen and by the calendar link (D52-X53).
-        var hasAddress = client is { IsErased: false } && !string.IsNullOrWhiteSpace(client.Email);
+        var hasAddress = await ClientEmailAddress.HasAsync(client, _users, cancellationToken).ConfigureAwait(false);
         var requestable = hasAddress ? Channels : [.. Channels.Where(c => c != NotificationChannel.Email)];
         return client?.LinkedActorId is { } actorId
             ? await _reachability.FilterAsync(requestable, tenantId, actorId, cancellationToken).ConfigureAwait(false)

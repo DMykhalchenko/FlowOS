@@ -86,6 +86,7 @@ internal sealed class ParticipantReminderSweeper
     private readonly ClassWhereLine _where;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<ParticipantReminderSweeper> _logger;
+    private readonly Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? _users;
 
     public ParticipantReminderSweeper(
         IScheduleSlotRepository slots,
@@ -98,7 +99,8 @@ internal sealed class ParticipantReminderSweeper
         StudioTime studioTime,
         ClassWhereLine where,
         IStringLocalizer<SharedResource> localizer,
-        ILogger<ParticipantReminderSweeper> logger)
+        ILogger<ParticipantReminderSweeper> logger,
+        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? users = null)
     {
         _slots = slots;
         _bookings = bookings;
@@ -111,6 +113,7 @@ internal sealed class ParticipantReminderSweeper
         _where = where;
         _localizer = localizer;
         _logger = logger;
+        _users = users;
     }
 
     // Returns the number of reminder notifications actually requested this sweep (for logging only —
@@ -243,7 +246,7 @@ internal sealed class ParticipantReminderSweeper
         foreach (var booking in allConfirmed.Where(b => b.SubjectKind == BookingSubjectKind.PlatformActor))
         {
             sent += await RemindOneAsync(
-                tenantId, booking, booking.Subject.Id, null, stage, parameters, cancellationToken).ConfigureAwait(false);
+                tenantId, booking, booking.Subject.Id, null, true, stage, parameters, cancellationToken).ConfigureAwait(false);
         }
 
         foreach (var booking in confirmed)
@@ -253,7 +256,7 @@ internal sealed class ParticipantReminderSweeper
                 continue;
 
             sent += await RemindOneAsync(
-                tenantId, booking, client.LinkedActorId?.Value, client.Id.Value, stage, parameters, cancellationToken)
+                tenantId, booking, client.LinkedActorId?.Value, client.Id.Value, await ClientEmailAddress.HasAsync(client, _users, cancellationToken).ConfigureAwait(false), stage, parameters, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -279,6 +282,7 @@ internal sealed class ParticipantReminderSweeper
         BookingAggregate booking,
         Guid? linkedActorId,
         Guid? clientId,
+        bool hasEmailAddress,
         string stage,
         IReadOnlyDictionary<string, string> parameters,
         CancellationToken cancellationToken)
@@ -286,6 +290,10 @@ internal sealed class ParticipantReminderSweeper
         var channels = linkedActorId is { } actorId
             ? await _reachability.FilterAsync(PreferredChannels, tenantId, new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false)
             : [NotificationChannel.Email];
+
+        // #11922 — a client with no address has no e-mail to attempt (a person with an account is addressed by it, unchanged).
+        if (!hasEmailAddress)
+            channels = [.. channels.Where(c => c != NotificationChannel.Email)];
 
         var recipientRef = linkedActorId is { } actor
             ? RecipientRef.ForActor(actor).ToString()

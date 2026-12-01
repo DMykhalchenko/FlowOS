@@ -64,6 +64,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly HostPushRequester _push;
     private readonly ILogger<BookingParticipantCancellationNotificationHandler> _logger;
+    private readonly Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? _users;
 
     public BookingParticipantCancellationNotificationHandler(
         RequestNotificationHandler requestNotification,
@@ -74,7 +75,8 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
         StudioTime studioTime,
         IStringLocalizer<SharedResource> localizer,
         HostPushRequester push,
-        ILogger<BookingParticipantCancellationNotificationHandler> logger)
+        ILogger<BookingParticipantCancellationNotificationHandler> logger,
+        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? users = null)
     {
         _requestNotification = requestNotification;
         _clients = clients;
@@ -85,6 +87,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
         _localizer = localizer;
         _push = push;
         _logger = logger;
+        _users = users;
     }
 
     public string EventType => typeof(FlowOS.Modules.Booking.Domain.Events.BookingCancelled).FullName!;
@@ -118,6 +121,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
             channels = client?.LinkedActorId is { } linkedActorId
                 ? await _reachability.FilterAsync(Channels, clientTenantId, linkedActorId, cancellationToken).ConfigureAwait(false)
                 : [NotificationChannel.Email];
+            channels = await ClientEmailAddress.RequestableAsync(client, channels, _users, cancellationToken).ConfigureAwait(false);
             slot = await _slots.FindAsync(new ScheduleSlotId(payload.SlotId.Value), clientTenantId, cancellationToken)
                 .ConfigureAwait(false);
         }

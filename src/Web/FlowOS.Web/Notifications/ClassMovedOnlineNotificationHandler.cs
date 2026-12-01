@@ -49,6 +49,7 @@ internal sealed class ClassMovedOnlineNotificationHandler : IOutboxEventHandler
     private readonly StudioTime _studioTime;
     private readonly HostPushRequester _push;
     private readonly ILogger<ClassMovedOnlineNotificationHandler> _logger;
+    private readonly Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? _users;
 
     public ClassMovedOnlineNotificationHandler(
         IBookingRepository bookings,
@@ -58,7 +59,8 @@ internal sealed class ClassMovedOnlineNotificationHandler : IOutboxEventHandler
         RequestNotificationHandler requestNotification,
         StudioTime studioTime,
         HostPushRequester push,
-        ILogger<ClassMovedOnlineNotificationHandler> logger)
+        ILogger<ClassMovedOnlineNotificationHandler> logger,
+        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? users = null)
     {
         _bookings = bookings;
         _slots = slots;
@@ -68,6 +70,7 @@ internal sealed class ClassMovedOnlineNotificationHandler : IOutboxEventHandler
         _studioTime = studioTime;
         _push = push;
         _logger = logger;
+        _users = users;
     }
 
     public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.ClassMovedOnline).FullName!;
@@ -113,6 +116,7 @@ internal sealed class ClassMovedOnlineNotificationHandler : IOutboxEventHandler
             channels = client?.LinkedActorId is { } linked
                 ? await _reachability.FilterAsync(Channels, tenant, linked, cancellationToken).ConfigureAwait(false)
                 : [NotificationChannel.Email];
+            channels = await ClientEmailAddress.RequestableAsync(client, channels, _users, cancellationToken).ConfigureAwait(false);
         }
         else
         {

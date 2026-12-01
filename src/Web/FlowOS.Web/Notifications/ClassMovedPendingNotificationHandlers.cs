@@ -45,6 +45,7 @@ internal sealed class ClassMoveBookedNotifier
     private readonly StudioTime _studioTime;
     private readonly HostPushRequester _push;
     private readonly ILogger<ClassMoveBookedNotifier> _logger;
+    private readonly Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? _users;
 
     public ClassMoveBookedNotifier(
         IBookingRepository bookings,
@@ -54,7 +55,8 @@ internal sealed class ClassMoveBookedNotifier
         RequestNotificationHandler requestNotification,
         StudioTime studioTime,
         HostPushRequester push,
-        ILogger<ClassMoveBookedNotifier> logger)
+        ILogger<ClassMoveBookedNotifier> logger,
+        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? users = null)
     {
         _bookings = bookings;
         _slots = slots;
@@ -64,6 +66,7 @@ internal sealed class ClassMoveBookedNotifier
         _studioTime = studioTime;
         _push = push;
         _logger = logger;
+        _users = users;
     }
 
     // `at` is the time the notice names (the time it was moved from, or the new one); `bookedBefore` keeps out a booking that was made after the event and knew.
@@ -107,6 +110,7 @@ internal sealed class ClassMoveBookedNotifier
             channels = client?.LinkedActorId is { } linked
                 ? await _reachability.FilterAsync(Channels, studio, linked, cancellationToken).ConfigureAwait(false)
                 : [NotificationChannel.Email];
+            channels = await ClientEmailAddress.RequestableAsync(client, channels, _users, cancellationToken).ConfigureAwait(false);
         }
         else
         {
