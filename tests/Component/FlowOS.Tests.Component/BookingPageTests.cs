@@ -1050,6 +1050,20 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Equal("Book without an account", link.TextContent);
     }
 
+    // #11912 (board SpaceBookCode) — the line under «Записатися без облікового запису» says what the choice costs, not only that no
+    // messages come: the booking is not kept in a FlowOS account, and the personal link is the only way back.
+    [Fact]
+    public async Task CodeStep_NoCodeNote_SaysTheBookingIsNotKeptInAnAccount_AndTheOnlyWayBack()
+    {
+        _trialPolicy = null;
+        var (cut, _) = await RenderCodeStepAsync(new PublicSlotLookup(BookableDetail(), AlreadyStarted: false), accountSwitchOff: false);
+
+        var note = Assert.Single(cut.FindAll(".bk-nocode .bk-nocode-note")).TextContent;
+        Assert.Contains("not kept in a FlowOS account", note, StringComparison.Ordinal);
+        Assert.Contains("personal link is the only way back", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("sends you no messages", note, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task CodeStep_OfAPractitionersClass_OffersNoWayWithoutACode()
     {
