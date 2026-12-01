@@ -24,6 +24,7 @@ public class LegalDocumentErrorCodeTests
     {
         var document = Draft();
         document.SetTranslation(LocaleCode.Create("uk"), "Політика", new LegalBody("текст"), DateTimeOffset.UtcNow);
+        document.SetTranslation(LocaleCode.Create("en"), "Policy", new LegalBody("text"), new DateTimeOffset(2026, 8, 3, 12, 0, 0, TimeSpan.Zero));
         document.Publish(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
         return document;
     }
@@ -38,11 +39,24 @@ public class LegalDocumentErrorCodeTests
     }
 
     [Fact]
+    public void PublishingWithOneLocale_RaisesTheCodeTheUiLooksUp()
+    {
+        var document = Draft();
+        var now = new DateTimeOffset(2026, 8, 3, 12, 0, 0, TimeSpan.Zero);
+        document.SetTranslation(LocaleCode.Create("uk"), "Політика", new LegalBody("текст"), now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => document.Publish(now, now));
+
+        Assert.Equal(DomainErrorCodes.Legal.LocaleMissing, ex.Message);
+    }
+
+    [Fact]
     public void PublishingWithAFutureEffectiveDate_RaisesTheCodeTheUiLooksUp()
     {
         var now = DateTimeOffset.UtcNow;
         var document = Draft();
         document.SetTranslation(LocaleCode.Create("uk"), "Політика", new LegalBody("текст"), now);
+        document.SetTranslation(LocaleCode.Create("en"), "Policy", new LegalBody("text"), now);
 
         var ex = Assert.Throws<InvalidOperationException>(() => document.Publish(now.AddDays(1), now));
 

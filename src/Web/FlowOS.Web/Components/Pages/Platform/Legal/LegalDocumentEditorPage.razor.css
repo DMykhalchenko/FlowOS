@@ -286,3 +286,18 @@
     font-size: 12px;
     color: var(--sumi-2);
 }
+
+.le-langs {
+    margin-bottom: 12px;
+}
+
+.le-langs-val {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.le-langs-bad {
+    color: var(--rose-ink);
+}

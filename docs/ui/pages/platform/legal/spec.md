@@ -104,6 +104,7 @@ Never a full-width button, never a bordered card.
   «Нове у версії N» of the public page in that locale. A version that follows another cannot be published unless **every** locale has
   it (`legal.change_summary_required`, shown as a sentence, never the key); the first version needs none. On a published version it is read-only like the rest. A summary needs its
   title first, as the body does.
+- **Both languages to publish** (#7557, DEC-304 item 4, board `PlatformLegal`, row «Мови») — `LegalDocument.RequiredLocales` is `uk` and `en`. The editor shows «Мови · UA готово · EN немає» (the missing one in `--rose-ink`) with «без EN опублікувати не можна» under it, and the publish key stays inactive until both translations are saved, whatever the reason says; the aggregate refuses a publish without them as `legal.locale_missing`.
 - **Dock** — «Опублікувати» as the single primary key; «Зберегти» is **not** a key: each locale field
   commits on blur, like a settings row, because a half-written legal document is a normal intermediate
   state and losing it to a forgotten Save is not.
@@ -148,7 +149,7 @@ than leaving the author to discover it by finding the fields inert.
 - **Publish** supersedes the current version and publishes this one, in one ordered transaction
   (#3567). The one-published-version-per-kind rule is a partial unique index, so a failure here is
   never shown as a raw `DbUpdateException`: the refusals are the aggregate's dot-namespaced keys
-  (`legal.translation_required`, `legal.effective_date_in_future`, `legal.invalid_status_transition`),
+  (`legal.translation_required`, `legal.locale_missing`, `legal.effective_date_in_future`, `legal.invalid_status_transition`),
   each with its own message.
 - **Responsive** — narrow: single pane, a row navigates to the editor and «Назад» returns. Wide: the
   same navigate-away shape as `/practitioner/content` (#1959 Q3 = A), not a side-by-side pane.

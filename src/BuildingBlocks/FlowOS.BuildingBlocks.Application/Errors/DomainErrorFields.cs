@@ -597,6 +597,7 @@ public static class DomainErrorFields
         [DomainErrorCodes.Legal.DocumentIsPublished] = Names.General,
         [DomainErrorCodes.Legal.InvalidStatusTransition] = Names.General,
         [DomainErrorCodes.Legal.TranslationRequired] = Names.Translation,
+        [DomainErrorCodes.Legal.LocaleMissing] = Names.Translation,
         [DomainErrorCodes.Legal.EffectiveDateInFuture] = Names.EffectiveDate,
         [DomainErrorCodes.Legal.TitleRequired] = Names.Title,
         [DomainErrorCodes.Legal.BodyTooLong] = Names.Body,

@@ -3763,6 +3763,18 @@
   <data name="Legal.ReasonHint" xml:space="preserve">
     <value>Обовʼязково · піде в Аудит. Без причини кнопка неактивна.</value>
   </data>
+  <data name="Legal.LangsLabel" xml:space="preserve">
+    <value>Мови</value>
+  </data>
+  <data name="Legal.LangReady" xml:space="preserve">
+    <value>{0} готово</value>
+  </data>
+  <data name="Legal.LangMissing" xml:space="preserve">
+    <value>{0} немає</value>
+  </data>
+  <data name="Legal.LangsHint" xml:space="preserve">
+    <value>без {0} опублікувати не можна</value>
+  </data>
   <data name="Legal.LoadFailedHeading" xml:space="preserve">
     <value>Не вдалося завантажити версію</value>
   </data>

@@ -33,6 +33,9 @@ namespace FlowOS.Modules.ContentHub.Domain.Aggregates;
 /// </remarks>
 public sealed class LegalDocument : IHasDomainEvents, IPlatformGlobal
 {
+    // DEC-304 item 4 (D34-K-L2b): a version is read in both languages of the product the day it takes effect, so it is not published with one.
+    public static readonly IReadOnlyList<LocaleCode> RequiredLocales = [LocaleCode.Create("uk"), LocaleCode.Create("en")];
+
     private readonly List<object> _events = [];
     private readonly List<LegalDocumentTranslation> _translations = [];
 
@@ -99,6 +102,9 @@ public sealed class LegalDocument : IHasDomainEvents, IPlatformGlobal
         if (_translations.Count == 0)
             throw new InvalidOperationException("legal.translation_required");
 
+        if (MissingRequiredLocales().Count > 0)
+            throw new InvalidOperationException("legal.locale_missing");
+
         if (previousVersionExists && _translations.Any(t => t.ChangeSummary is null))
             throw new InvalidOperationException("legal.change_summary_required");
 
@@ -128,6 +134,10 @@ public sealed class LegalDocument : IHasDomainEvents, IPlatformGlobal
         UpdatedAt = now;
         _events.Add(new LegalDocumentSuperseded(Id, Kind, Version, now));
     }
+
+    /// <summary>The required locales that have no translation yet, in the order of <see cref="RequiredLocales"/>.</summary>
+    public IReadOnlyList<LocaleCode> MissingRequiredLocales() =>
+        [.. RequiredLocales.Where(locale => _translations.All(t => t.Locale != locale))];
 
     public LegalDocumentTranslation? FindTranslation(LocaleCode locale) =>
         _translations.SingleOrDefault(t => t.Locale == locale);

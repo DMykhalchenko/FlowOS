@@ -14,7 +14,16 @@ public class GetPublishedLegalDocumentQueryTests
         var document = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now);
         foreach (var (locale, title) in locales)
             document.SetTranslation(LocaleCode.Create(locale), title, new LegalBody($"Body {locale}"), Now);
+
+        // Publish needs both required locales (DEC-304 item 4). A row published before that rule holds fewer, and the read side must still serve it:
+        // the missing ones are added to get through Publish and taken out again.
+        var placeholders = document.MissingRequiredLocales();
+        foreach (var locale in placeholders)
+            document.SetTranslation(locale, "placeholder", new LegalBody("placeholder"), Now);
         document.Publish(Now, Now);
+        var stored = (List<LegalDocumentTranslation>)typeof(LegalDocument)
+            .GetField("_translations", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(document)!;
+        stored.RemoveAll(t => placeholders.Contains(t.Locale));
         return document;
     }
 
@@ -27,14 +36,17 @@ public class GetPublishedLegalDocumentQueryTests
     {
         var first = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(1), Now);
         first.SetTranslation(LocaleCode.Create("uk"), "П1", new LegalBody("b"), Now);
+        first.SetTranslation(LocaleCode.Create("en"), "P1", new LegalBody("b"), Now);
         first.Publish(Now.AddDays(-60), Now);
         first.Supersede(Now);
         var second = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(2), Now);
         second.SetTranslation(LocaleCode.Create("uk"), "П2", new LegalBody("b"), Now, "Друга.");
+        second.SetTranslation(LocaleCode.Create("en"), "P2", new LegalBody("b"), Now, "Second.");
         second.Publish(Now.AddDays(-30), Now, previousVersionExists: true);
         second.Supersede(Now);
         var third = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(3), Now);
         third.SetTranslation(LocaleCode.Create("uk"), "П3", new LegalBody("b"), Now, "Третя.");
+        third.SetTranslation(LocaleCode.Create("en"), "P3", new LegalBody("b"), Now, "Third.");
         third.Publish(Now, Now, previousVersionExists: true);
         var draft = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(4), Now);
         var handler = new GetPublishedLegalDocumentQueryHandler(new InMemoryLegalDocumentRepository(first, second, third, draft));
