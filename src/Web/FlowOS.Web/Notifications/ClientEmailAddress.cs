@@ -1,18 +1,38 @@
 // SPDX-License-Identifier: Apache-2.0
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Domain.Identity;
+using Microsoft.AspNetCore.Identity;
 
 namespace FlowOS.Web.Notifications;
 
 /// <summary>
-/// #11922 (after #11914) — Email is «always works» only for a client who HAS an address. A client who booked with a phone alone has none, and a
-/// row requested for them could only fail at dispatch and show in their bell as «Немає адреси для Email». No address, no e-mail attempt: the
-/// other channels the reachability check allows are untouched.
+/// #11922 (after #11914) — Email is «always works» only for a client who HAS an address, and which address is the one the letter is
+/// written to: <see cref="EmailNotificationDispatchWorker"/> reads the ACCOUNT's e-mail for a client linked to an account and the
+/// client's own snapshot only for one with no account. A phone-only guest who later adds an address to their account must therefore
+/// still be told, so the question is asked of the same place the worker asks it. Without an account reader (a host that has none)
+/// a linked client falls back to the snapshot, which is the answer these handlers had before.
 /// </summary>
 internal static class ClientEmailAddress
 {
-    public static bool Has(Client? client) => client is { IsErased: false } && !string.IsNullOrWhiteSpace(client.Email);
+    public static async Task<bool> HasAsync(Client? client, UserManager<FlowOSUser>? users, CancellationToken cancellationToken)
+    {
+        if (client is not { IsErased: false })
+            return false;
 
-    public static IReadOnlyList<NotificationChannel> Requestable(Client? client, IReadOnlyList<NotificationChannel> channels) =>
-        Has(client) ? channels : [.. channels.Where(c => c != NotificationChannel.Email)];
+        if (client.LinkedActorId is { } actorId && users is not null)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var account = await users.FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false);
+            return !string.IsNullOrWhiteSpace(account?.Email);
+        }
+
+        return !string.IsNullOrWhiteSpace(client.Email);
+    }
+
+    public static async Task<IReadOnlyList<NotificationChannel>> RequestableAsync(
+        Client? client, IReadOnlyList<NotificationChannel> channels, UserManager<FlowOSUser>? users, CancellationToken cancellationToken) =>
+        await HasAsync(client, users, cancellationToken).ConfigureAwait(false)
+            ? channels
+            : [.. channels.Where(c => c != NotificationChannel.Email)];
 }

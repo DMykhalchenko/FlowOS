@@ -46,6 +46,7 @@ internal sealed class SlotLeaderReplacedNotificationHandler : IOutboxEventHandle
     private readonly StudioTime _studioTime;
     private readonly HostPushRequester _push;
     private readonly ILogger<SlotLeaderReplacedNotificationHandler> _logger;
+    private readonly Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? _users;
 
     public SlotLeaderReplacedNotificationHandler(
         IBookingRepository bookings,
@@ -56,7 +57,8 @@ internal sealed class SlotLeaderReplacedNotificationHandler : IOutboxEventHandle
         RequestNotificationHandler requestNotification,
         StudioTime studioTime,
         HostPushRequester push,
-        ILogger<SlotLeaderReplacedNotificationHandler> logger)
+        ILogger<SlotLeaderReplacedNotificationHandler> logger,
+        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? users = null)
     {
         _bookings = bookings;
         _slots = slots;
@@ -67,6 +69,7 @@ internal sealed class SlotLeaderReplacedNotificationHandler : IOutboxEventHandle
         _studioTime = studioTime;
         _push = push;
         _logger = logger;
+        _users = users;
     }
 
     public string EventType => typeof(FlowOS.Modules.Scheduling.Domain.Events.SlotLeaderReplaced).FullName!;
@@ -119,7 +122,7 @@ internal sealed class SlotLeaderReplacedNotificationHandler : IOutboxEventHandle
             channels = client?.LinkedActorId is { } linked
                 ? await _reachability.FilterAsync(Channels, tenant, linked, cancellationToken).ConfigureAwait(false)
                 : [NotificationChannel.Email];
-            channels = ClientEmailAddress.Requestable(client, channels);
+            channels = await ClientEmailAddress.RequestableAsync(client, channels, _users, cancellationToken).ConfigureAwait(false);
         }
         else
         {

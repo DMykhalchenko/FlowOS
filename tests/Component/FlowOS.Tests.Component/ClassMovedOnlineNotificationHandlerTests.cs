@@ -57,7 +57,7 @@ public sealed class ClassMovedOnlineNotificationHandlerTests
     private Client LinkedClient() => Client.CreateLinked(_studio, PlatformActorId.New(), $"{Guid.NewGuid():N}@example.test", "Ірина");
 
     private (ClassMovedOnlineNotificationHandler Handler, List<(NotificationChannel Channel, string Recipient, string Template, string Correlation, IReadOnlyDictionary<string, string> Parameters)> Sent, IBookingRepository Bookings)
-        Build(ScheduleSlot slot, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, bool duplicate = false, bool device = false)
+        Build(ScheduleSlot slot, IReadOnlyList<BookingAggregate> bookings, IReadOnlyList<Client> clients, bool duplicate = false, bool device = false, Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? users = null)
     {
         var sent = new List<(NotificationChannel, string, string, string, IReadOnlyDictionary<string, string>)>();
 
@@ -95,7 +95,7 @@ public sealed class ClassMovedOnlineNotificationHandlerTests
 
         var handler = new ClassMovedOnlineNotificationHandler(
             bookingRepo, slots, clientRepo, HostReachability.For(clients.FirstOrDefault()?.LinkedActorId, true), request,
-            new StudioTime(new ConfigurationBuilder().Build()), new HostPushRequester(request, PushDevices.For(device ? clients.FirstOrDefault()?.LinkedActorId : null), TimeProvider.System, NullLogger<HostPushRequester>.Instance), NullLogger<ClassMovedOnlineNotificationHandler>.Instance);
+            new StudioTime(new ConfigurationBuilder().Build()), new HostPushRequester(request, PushDevices.For(device ? clients.FirstOrDefault()?.LinkedActorId : null), TimeProvider.System, NullLogger<HostPushRequester>.Instance), NullLogger<ClassMovedOnlineNotificationHandler>.Instance, users);
         return (handler, sent, bookingRepo);
     }
 
@@ -135,6 +135,26 @@ public sealed class ClassMovedOnlineNotificationHandlerTests
         await handler.HandleAsync(Message(slot, _studio), CancellationToken.None);
 
         Assert.DoesNotContain(sent, s => s.Channel == NotificationChannel.Email);
+    }
+
+    // The address of a linked client is the one on their ACCOUNT (delivery reads it there), not the snapshot on the CRM row: a phone-only guest who
+    // later adds an e-mail to the account is still told by e-mail.
+    [Fact]
+    public async Task AClientWhoseAccountHasAnAddress_IsStillAskedForAnEmail_WhenTheSnapshotHasNone()
+    {
+        var slot = InHall();
+        var actor = PlatformActorId.New();
+        var phoneOnly = Client.CreateLinked(_studio, actor, null, "Ірина", phone: "+380671234567");
+        var users = Substitute.For<Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>>(
+            Substitute.For<Microsoft.AspNetCore.Identity.IUserStore<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>>(), null, null, null, null, null, null, null, null);
+        var account = FlowOS.Modules.Platform.Domain.Identity.FlowOSUser.CreatePlatformUser(AccountPhoneKey.Create("+380671234567"));
+        account.Email = "later@example.test";
+        users.FindByIdAsync(actor.Value.ToString()).Returns(account);
+        var (handler, sent, _) = Build(slot, [Booked(slot, phoneOnly, MovedAt.AddDays(-3))], [phoneOnly], users: users);
+
+        await handler.HandleAsync(Message(slot, _studio), CancellationToken.None);
+
+        Assert.Contains(sent, s => s.Channel == NotificationChannel.Email);
     }
 
     [Fact]

@@ -86,6 +86,7 @@ internal sealed class ParticipantReminderSweeper
     private readonly ClassWhereLine _where;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<ParticipantReminderSweeper> _logger;
+    private readonly Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? _users;
 
     public ParticipantReminderSweeper(
         IScheduleSlotRepository slots,
@@ -98,7 +99,8 @@ internal sealed class ParticipantReminderSweeper
         StudioTime studioTime,
         ClassWhereLine where,
         IStringLocalizer<SharedResource> localizer,
-        ILogger<ParticipantReminderSweeper> logger)
+        ILogger<ParticipantReminderSweeper> logger,
+        Microsoft.AspNetCore.Identity.UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser>? users = null)
     {
         _slots = slots;
         _bookings = bookings;
@@ -111,6 +113,7 @@ internal sealed class ParticipantReminderSweeper
         _where = where;
         _localizer = localizer;
         _logger = logger;
+        _users = users;
     }
 
     // Returns the number of reminder notifications actually requested this sweep (for logging only —
@@ -253,7 +256,7 @@ internal sealed class ParticipantReminderSweeper
                 continue;
 
             sent += await RemindOneAsync(
-                tenantId, booking, client.LinkedActorId?.Value, client.Id.Value, ClientEmailAddress.Has(client), stage, parameters, cancellationToken)
+                tenantId, booking, client.LinkedActorId?.Value, client.Id.Value, await ClientEmailAddress.HasAsync(client, _users, cancellationToken).ConfigureAwait(false), stage, parameters, cancellationToken)
                 .ConfigureAwait(false);
         }
 
