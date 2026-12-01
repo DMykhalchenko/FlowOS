@@ -29,7 +29,9 @@ public sealed record StudentMembershipView(
     bool HasLapsed,
     bool NotStarted,
     bool IsPaused,
-    bool IsFinished);
+    bool IsFinished,
+    // D52-X45 (#6274): where a student goes to use what the membership entitles to — the space's public schedule (/s/{slug}/classes).
+    string SpaceSlug = "");
 
 public interface IStudentMembershipsClient
 {
@@ -63,20 +65,21 @@ public sealed class StudentMembershipsClient : IStudentMembershipsClient
             return [];
 
         var tenants = sp.GetRequiredService<ITenantRepository>();
-        var spaceNames = new Dictionary<Guid, string>();
+        var spaces = new Dictionary<Guid, (string Name, string Slug)>();
         var result = new List<StudentMembershipView>(rows.Count);
         foreach (var row in rows)
         {
-            if (!spaceNames.TryGetValue(row.TenantId, out var spaceName))
+            if (!spaces.TryGetValue(row.TenantId, out var space))
             {
-                spaceName = (await tenants.FindAsync(new TenantId(row.TenantId), cancellationToken).ConfigureAwait(false))?.Name ?? string.Empty;
-                spaceNames[row.TenantId] = spaceName;
+                var tenant = await tenants.FindAsync(new TenantId(row.TenantId), cancellationToken).ConfigureAwait(false);
+                space = (tenant?.Name ?? string.Empty, tenant?.Slug ?? string.Empty);
+                spaces[row.TenantId] = space;
             }
 
             var m = row.Membership;
             result.Add(new StudentMembershipView(
-                m.Id, row.TenantId, spaceName, m.PlanName, m.RemainingVisits, row.TotalVisits, m.IsUnlimited, m.Status, m.ValidFrom, m.ValidUntil,
-                m.IsValidToday == true, m.IsExpiring == true, m.HasLapsed == true, row.NotStarted, row.IsPaused, row.IsFinished));
+                m.Id, row.TenantId, space.Name, m.PlanName, m.RemainingVisits, row.TotalVisits, m.IsUnlimited, m.Status, m.ValidFrom, m.ValidUntil,
+                m.IsValidToday == true, m.IsExpiring == true, m.HasLapsed == true, row.NotStarted, row.IsPaused, row.IsFinished, space.Slug));
         }
 
         return result;

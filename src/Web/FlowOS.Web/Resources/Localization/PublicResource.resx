@@ -9663,4 +9663,16 @@ The links work for 24 hours, each of them once. Nothing happens to your account 
   <data name="MyMemberships.Retry" xml:space="preserve">
     <value>Try again</value>
   </data>
+  <data name="Learning.Rewards" xml:space="preserve">
+    <value>Rewards</value>
+  </data>
+  <data name="Learning.RewardFreeClass" xml:space="preserve">
+    <value>A free class</value>
+  </data>
+  <data name="Learning.RewardLine" xml:space="preserve">
+    <value>{0} · until {1}</value>
+  </data>
+  <data name="Learning.RewardUse" xml:space="preserve">
+    <value>Use</value>
+  </data>
 </root>
