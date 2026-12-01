@@ -9,6 +9,7 @@ using FlowOS.Modules.Gamification.Domain.ValueObjects;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Gamification;
 using FlowOS.Web.LearningPaths;
+using FlowOS.Web.Memberships;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -28,6 +29,7 @@ public sealed class LearningProgressTests : FlowOSTestContext
     private readonly IAttendedVisitRepository _visits = Substitute.For<IAttendedVisitRepository>();
     private readonly IRewardGrantRepository _grants = Substitute.For<IRewardGrantRepository>();
     private readonly IRewardRuleRepository _rules = Substitute.For<IRewardRuleRepository>();
+    private readonly IStudentMembershipsClient _memberships = Substitute.For<IStudentMembershipsClient>();
 
     public LearningProgressTests()
     {
@@ -40,6 +42,9 @@ public sealed class LearningProgressTests : FlowOSTestContext
         _rules.GetByOwnerAsync(default, default, default).ReturnsForAnyArgs([]);
         var zone = Substitute.For<IStreakTimeZone>();
         zone.Zone.Returns(TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv"));
+
+        _memberships.GetMineAsync(default, default).ReturnsForAnyArgs([]);
+        Services.AddSingleton(_memberships);
 
         var inner = new ServiceCollection();
         inner.AddSingleton(clients);
@@ -67,6 +72,48 @@ public sealed class LearningProgressTests : FlowOSTestContext
         Render<LearningProgress>(p => p
             .Add(c => c.ActorId, Me)
             .Add(c => c.OnOpenBadges, (AchievementsOverviewDto o) => onOpen?.Invoke(o)));
+
+    private static StudentMembershipView Membership(string plan = "Безкоштовне заняття", int remaining = 1, bool current = true, bool paused = false, bool unlimited = false, string slug = "dihannya") =>
+        new(Guid.NewGuid(), Guid.NewGuid(), "Простір Дихання", plan, remaining, 1, unlimited, "Active", Now.AddDays(-10), new DateTimeOffset(2026, 10, 30, 0, 0, 0, TimeSpan.Zero),
+            current, false, false, false, paused, false, slug);
+
+    // D52-X45 (#6274, board Learning): «Нагороди» lists the free classes the student can use today, each with «Використати» to the space's schedule; no section when there is none.
+    [Fact]
+    public void AFreeClassTheStudentCanUse_IsARewardWithAKeyToTheSpacesSchedule()
+    {
+        _memberships.GetMineAsync(default, default).ReturnsForAnyArgs([Membership()]);
+
+        var cut = RenderProgress();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=learning-reward]")));
+        Assert.Contains("A free class", cut.Find("[data-testid=learning-reward]").TextContent);
+        Assert.Contains("Простір Дихання", cut.Find("[data-testid=learning-reward]").TextContent);
+        Assert.Equal("/s/dihannya/classes", cut.Find("[data-testid=learning-reward-use]").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void WhatIsNotAnUsableFreeClass_IsNotAReward_AndNoRewardsMeansNoSection()
+    {
+        _memberships.GetMineAsync(default, default).ReturnsForAnyArgs([
+            Membership(plan: "Місячний"), Membership(remaining: 0), Membership(current: false), Membership(paused: true), Membership(unlimited: true)]);
+
+        var cut = RenderProgress();
+
+        Assert.Empty(cut.FindAll("[data-testid=learning-reward]"));
+        Assert.Empty(cut.FindAll(".lp-label"));
+    }
+
+    [Fact]
+    public void AFailedRead_OfTheMemberships_LeavesTheRewardsOutAndTheRestStands()
+    {
+        VisitedWeeksAgo(0);
+        _memberships.GetMineAsync(default, default).ThrowsAsyncForAnyArgs(new InvalidOperationException("boom"));
+
+        var cut = RenderProgress();
+
+        Assert.Empty(cut.FindAll("[data-testid=learning-reward]"));
+        Assert.Single(cut.FindAll(".lp-streak"));
+    }
 
     [Fact]
     public void APersonWithNoVisitsAndNoBadges_SeesNeitherTheStreakNorTheRow()

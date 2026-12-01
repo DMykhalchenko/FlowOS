@@ -9666,4 +9666,16 @@
   <data name="MyMemberships.Retry" xml:space="preserve">
     <value>Спробувати ще раз</value>
   </data>
+  <data name="Learning.Rewards" xml:space="preserve">
+    <value>Нагороди</value>
+  </data>
+  <data name="Learning.RewardFreeClass" xml:space="preserve">
+    <value>Безкоштовне заняття</value>
+  </data>
+  <data name="Learning.RewardLine" xml:space="preserve">
+    <value>{0} · до {1}</value>
+  </data>
+  <data name="Learning.RewardUse" xml:space="preserve">
+    <value>Використати</value>
+  </data>
 </root>
