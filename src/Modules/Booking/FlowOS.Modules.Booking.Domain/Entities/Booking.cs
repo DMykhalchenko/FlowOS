@@ -276,22 +276,11 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
     // the in-app EventDetail path asked nothing, so a booking was created AND confirmed on a class that was
     // Cancelled or still a Draft. A default here would let every caller that has not been updated for this
     // change compile unchanged and silently opt out, which is the exact hole this parameter closes.
-    // #4787 — `bookerEmailNotConfirmed` is trailing/defaulted false, the same shape as `tenantBookingClosed`
-    // (#3745): Booking cannot reference Platform/Auth, so only a caller that resolves the acting user's
-    // FlowOSUser.EmailConfirmed itself can report the real fact — the self-service entry points
-    // (PublicBookingEndpoints' storefront POST, EventDetailClient.RegisterAsync). Admin/host-created and
-    // Telegram-bot bookings act on behalf of a client rather than the signed-in person's own account and are
-    // unaffected, exactly like tenantBookingClosed's own default.
-    // #5317 — `bookerHasVerifiedPhone` is the ESCAPE from the email gate one paragraph down, and trails
-    // and defaults false for the same reason as every flag above it: a caller that does not resolve it
-    // keeps today's behaviour exactly. It is a separate fact from `bookerPhoneNotConfirmed`, which folds
-    // in the host's opt-in switch and is therefore false both for a verified phone AND for a gate that is
-    // switched off — it cannot answer "is this number proven", only "must I refuse for it".
     // #6212 — `clientId` carries no PlatformActorId precondition: this aggregate never reads or requires
     // one, so a Subject built from a brand-new, still-unlinked CRM Client (#6213) is exactly as valid a
     // caller here as one built from a Client already linked to a signed-in PlatformActor. Whether the Client
     // is linked is a CRM-module fact this aggregate has no way to observe.
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false, bool bookerHasVerifiedPhone = false, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null, bool slotIsRegularClass = false)
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, bool slotStatusIsBookingOpen, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false, bool bookerPhoneNotConfirmed = false, ClassFormat slotFormat = ClassFormat.InPerson, AttendanceMode? attendanceMode = null, bool slotIsRegularClass = false)
     {
         if (tenantSuspended)
         {
@@ -303,28 +292,7 @@ public sealed class Booking : INullableTenantOwned, IHasDomainEvents
             throw new InvalidOperationException("tenant.booking_not_open");
         }
 
-        // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation": account
-        // CREATION is still ungated, but booking/enrolling now is. Checked before the instructor/status/time
-        // guards below for no particular ordering reason other than matching tenantBookingClosed's position.
-        //
-        // #5317 — a verified phone SATISFIES this gate. What the gate protects is that a booking reaches a
-        // real contact channel, not that one particular channel was used; since DEC-116 (ruling 3 is DEC-117's)/DEC-121 (its SMS-only ruling 2 is DEC-122's) the phone is
-        // the account KEY and the email collected after the code is explicitly OPTIONAL recovery. Refusing
-        // a person whose number is proven because a backup address is unproven refuses them for failing to
-        // do something the product told them was optional — and, worse, sends them to look for a
-        // confirmation link they never asked for. #5135 already carved out "no email at all" for this same
-        // reason; this is the other half of that carve-out, the case where an address was given and left
-        // unproven. The guarantee is unchanged for an account with neither channel proven: it still refuses.
-        if (bookerEmailNotConfirmed && !bookerHasVerifiedPhone)
-        {
-            throw new InvalidOperationException("booking.email_not_confirmed");
-        }
-
-        // #4788 — the same shape as the email gate one line up, and deliberately a SEPARATE flag rather
-        // than one "contactNotVerified": the two are refused for different reasons and the caller must
-        // be able to tell the person WHICH one to go and fix.
-        //
-        // Unlike email, the caller passes `true` here only when the host has switched the phone gate on
+        // #4788 — the caller passes `true` here only when the host has switched the phone gate on
         // (Registration:RequireVerifiedPhoneForBooking). Verifying a phone is free only through a
         // STUDIO's Telegram bot — every bot and binding in this product is tenant-owned — so a studio
         // that has not configured one offers its clients no way to satisfy this rule. Shipping it

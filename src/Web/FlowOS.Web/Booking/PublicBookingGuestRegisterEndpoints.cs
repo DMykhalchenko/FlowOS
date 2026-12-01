@@ -308,11 +308,6 @@ public static class PublicBookingGuestRegisterEndpoints
                 SlotIsRegularClass: TrialEligibilityLookup.IsRegularClass(slot.EventType),
                 HasPriorConfirmedBookingInDiscipline: hasPriorInDiscipline,
                 TrialIsDiscounted: trialDiscounted,
-                // The escape from the email gate (#5317): this account's email, when it gave one, is not
-                // yet confirmed (no confirmation link was ever sent from this door), so the verified phone
-                // is what carries it past #4787's guard.
-                BookerEmailNotConfirmed: true,
-                BookerHasVerifiedPhone: true,
                 SlotFormat: AttendanceModeDefaults.Parse(slot.Format),
                 AttendanceMode: AttendanceModeDefaults.For(AttendanceModeDefaults.Parse(slot.Format)),
                 // DEC-281 — consent by the act of booking, at the public page: the platform terms and policy in force now.

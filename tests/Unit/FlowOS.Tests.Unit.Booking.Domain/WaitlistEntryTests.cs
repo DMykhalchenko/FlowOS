@@ -109,44 +109,6 @@ public sealed class WaitlistEntryTests
         Assert.Equal(WaitlistStatus.Queued, entry.Status);
     }
 
-    // #4787 — reverses #3665's "registration is deliberately NOT gated on confirmation": joining a
-    // waitlist is gated exactly like booking a seat directly. Mirrors the tenantBookingClosed test above.
-    [Fact]
-    public void Join_WhenBookerEmailNotConfirmed_ThrowsEmailNotConfirmed()
-    {
-        var (tenantId, clientId, slotId) = Ids();
-
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false, bookerEmailNotConfirmed: true));
-
-        Assert.Equal("booking.email_not_confirmed", ex.Message);
-    }
-
-    // #5317 — a verified phone satisfies the email gate here exactly as it does in Booking.Create.
-    // Queueing for a seat is the same act as taking one, so if these two disagreed the waitlist would be
-    // a way around whichever gate was stricter.
-    [Fact]
-    public void Join_WhenBookerEmailNotConfirmedButPhoneVerified_Joins()
-    {
-        var (tenantId, clientId, slotId) = Ids();
-
-        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false, bookerEmailNotConfirmed: true, bookerHasVerifiedPhone: true);
-
-        Assert.Equal(1, entry.Position);
-    }
-
-    // #5317 control — with neither channel proven the refusal must stand, or the test above proves nothing.
-    [Fact]
-    public void Join_WhenBookerEmailNotConfirmedAndNoVerifiedPhone_StillThrowsEmailNotConfirmed()
-    {
-        var (tenantId, clientId, slotId) = Ids();
-
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false, bookerEmailNotConfirmed: true, bookerHasVerifiedPhone: false));
-
-        Assert.Equal("booking.email_not_confirmed", ex.Message);
-    }
-
     // #4788 — the phone gate, mirroring the email one directly above.
     [Fact]
     public void Join_WhenBookerPhoneNotConfirmed_ThrowsPhoneNotConfirmed()
@@ -189,17 +151,6 @@ public sealed class WaitlistEntryTests
     // would pass a suite that only ever asserts the refusal — mirrors BookingTests' identical control.
     [Fact]
     public void Join_WhenBookerIsNotSlotInstructor_CreatesQueuedEntry()
-    {
-        var (tenantId, clientId, slotId) = Ids();
-
-        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, bookerIsSlotInstructor: false, slotAtCapacity: true, duplicateWaitlistEntry: false, slotStatusIsBookingOpen: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, bookerHasActiveBooking: false);
-
-        Assert.Equal(WaitlistStatus.Queued, entry.Status);
-    }
-
-    // Control: a caller that never resolves the fact must keep joining exactly as before.
-    [Fact]
-    public void Join_WhenBookerEmailNotConfirmedOmitted_CreatesQueuedEntry()
     {
         var (tenantId, clientId, slotId) = Ids();
 

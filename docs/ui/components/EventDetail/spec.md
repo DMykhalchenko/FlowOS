@@ -301,7 +301,7 @@ The difference matters more here than a missing badge would suggest. «Пере�
 
 The fix follows two precedents already in this file rather than inventing a third: **the refusal is a notice, never a silent collapse into a generic one** (the pay step's own law, above) — a distinct outcome for "gate closed" carries its own message through to `_notice` — and **the storefront's own fix for the same gate** (#3745/#3763, `StudioNapProfile`/`StudioPublicHomeClient`): `IsBookingOpen` and `BookingOpensAtUtc` travel together on `EventDetailViewModel`, sourced from the same `Tenant` field the storefront reads, so this surface's message and the storefront's cannot drift into two different dates for the same studio. The dock key is withheld under the same guard family as ownership and "has begun" — one more branch in `RefreshDock`, not a parallel mechanism — and the notice reuses the storefront's own «Простір відкривається {0}» wording rather than a second phrasing of the same fact.
 
-**«Записатися» / «Долучитись» also refuse an unconfirmed email** *(#4787, reverses #3665)* — a fourth condition, and the same notice law as the tenant-gate case above: `RegisterAsync`/`JoinWaitlistAsync` now ask `ActorEmailConfirmationLookup` (wraps `UserManager<FlowOSUser>.EmailConfirmed`, read fresh rather than from a claim baked in at sign-in) before creating the booking, and `RegisterOutcome.EmailNotConfirmed` carries `Detail.EmailNotConfirmed` («Підтвердьте email перед записом…») into `_notice` rather than the generic `Detail.BookingFailed`/`Detail.ActionFailed`. **Unlike the tenant gate, the dock key is NOT withheld in advance** — `EventDetailViewModel` does not carry the account's confirmation state (it is a fact about the *viewer*, not the class), so the key stays offered and the refusal surfaces only on tap, the same shape `RegisterAsync_TenantBookingClosed` had before #3812 rather than after it. Closing that gap — surfacing the account's confirmation state on load so the key itself can be withheld — is open, not silently declined.
+**An unconfirmed email no longer refuses «Записатися» / «Долучитись»** *(#4787 added the refusal, D52-X51 / #10525 lifted it, owner 2026-12-01)* — signing in by any way is enough to book or join a queue; `RegisterOutcome.EmailNotConfirmed`, `Detail.EmailNotConfirmed` and `ActorEmailConfirmationLookup` are gone.
 
 **«Записатися» / «Долучитись» can also refuse an unverified phone** *(#4788)* — a fifth condition,
 built to the same notice law, and the one that ships **switched off**. `RegisterAsync`/`JoinWaitlistAsync`
@@ -311,10 +311,7 @@ it refuses nobody and this surface behaves exactly as it did. With it on,
 `RegisterOutcome.PhoneNotConfirmed` carries `Detail.PhoneNotConfirmed` («Підтвердьте номер телефону перед
 записом — поділіться контактом у Telegram-боті студії») into `_notice`.
 
-**Its own outcome, not folded into `EmailNotConfirmed`** — and the first draft of this change proved why
-that matters by omission: the enum value existed and neither `switch` in this component handled it, so it
-fell to the `_` arm and the person was told **the event does not exist**. A distinct outcome buys nothing
-until the surface spends it; the notice law above is only satisfied when the last `switch` is.
+**Its own outcome**, and the first draft of the phone gate proved why that matters by omission: the enum value existed and neither `switch` in this component handled it, so it fell to the `_` arm and the person was told **the event does not exist**. A distinct outcome buys nothing until the surface spends it; the notice law above is only satisfied when the last `switch` is.
 
 The message names an action the person can actually take, which is what separates it from the tenant-gate
 and email cases only in *what* it asks: verification is free but happens **inside a studio**, because every

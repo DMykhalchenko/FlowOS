@@ -1089,8 +1089,6 @@ else
     private static readonly Dictionary<string, object> ReadOnlyField = new() { ["readonly"] = "readonly" };
     private bool _guestTaken;
     private FlowOS.Modules.CRM.Domain.ValueObjects.ClientId? _guestClient;
-    // DEC-282 item 5 — whether the phone the client above was made with was proved by a code; the queue is joined with the same fact, never a claimed one.
-    private bool _guestPhoneConfirmed = true;
     private int? _queueAhead;
     private bool _queueJoined;
     private int _queueJoinedAt;
@@ -1199,8 +1197,7 @@ else
             await JoinGuestWaitlist.HandleAsync(
                 new JoinWaitlistCommand(
                     Slot.TenantId, BookingSubject.OfClient(new ClientId(client.Value)), new SlotId(SlotId), Slot.Capacity, Slot.StartUtc,
-                    SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false,
-                    BookerEmailNotConfirmed: _guestPhoneConfirmed, BookerHasVerifiedPhone: _guestPhoneConfirmed),
+                    SlotStatusIsBookingOpen: true, BookerIsSlotInstructor: false),
                 CancellationToken.None);
             return true;
         }
@@ -1502,7 +1499,6 @@ else
         // #11751 — the actor route's door says the same fact in its own two codes: the class stopped taking bookings, or is no longer there to be booked.
         "booking.slot_not_open_for_booking" or "schedule.slot_not_bookable" or DomainErrorCodes.Booking.SlotNotFound => Localizer["Booking.Error.SlotNotOpen"],
         "booking.class_already_started" => Localizer["Booking.Error.ClassAlreadyStarted"],
-        "booking.email_not_confirmed" => Localizer["Booking.Error.EmailNotConfirmed"],
         "booking.phone_not_confirmed" => Localizer["Booking.Error.PhoneNotConfirmed"],
         // #11379 — the booker's email or phone matches a studio client already linked to ANOTHER account
         // (ResolveOrCreateLinkedClientHandler → Client.Link). Unmapped, it read as a system fault and the
@@ -2529,7 +2525,6 @@ else
                 new ResolveOrCreateUnlinkedClientCommand(Slot.TenantId, firstName, lastName, phone, email, GdprConsentGiven: true, PhoneConfirmed: phoneConfirmed),
                 CancellationToken.None);
             _guestClient = crmClientId;
-            _guestPhoneConfirmed = phoneConfirmed;
 
             // DEC-281 item 2 — «Новини простору», only when the guest switched it on.
             if (_guestNews && !OwnedByPractitioner)
@@ -2567,12 +2562,7 @@ else
                 TrialRequested: trial.TrialApplies,
                 SlotIsRegularClass: FlowOS.Web.Booking.TrialEligibilityLookup.IsRegularClass(Slot.EventType),
                 HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
-                TrialIsDiscounted: trial.IsDiscounted,
-                // Same #5317 escape the registration door uses: an email given here (if any) was never
-                // confirmed by anything, and the verified phone is what carries this booking past #4787's
-                // gate regardless.
-                BookerEmailNotConfirmed: phoneConfirmed,
-                BookerHasVerifiedPhone: phoneConfirmed), CancellationToken.None);
+                TrialIsDiscounted: trial.IsDiscounted), CancellationToken.None);
 
             _guestLinkToken = await IssueGuestLinkAsync(guestBooking.Id);
 
