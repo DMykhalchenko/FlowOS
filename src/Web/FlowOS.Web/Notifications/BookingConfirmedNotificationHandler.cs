@@ -272,9 +272,14 @@ internal sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
     private async Task<IReadOnlyList<NotificationChannel>> ReachableChannelsAsync(
         TenantId tenantId, Client? client, CancellationToken cancellationToken)
     {
+        // #11914 — Email is «always works» only for a person who HAS an address: a client who booked with a phone alone has none, and a row requested
+        // for them could only fail at dispatch and show in their bell as «Немає адреси для Email». No address, no e-mail attempt; the booking is
+        // confirmed on the screen and by the calendar link (D52-X53).
+        var hasAddress = client is { IsErased: false } && !string.IsNullOrWhiteSpace(client.Email);
+        var requestable = hasAddress ? Channels : [.. Channels.Where(c => c != NotificationChannel.Email)];
         return client?.LinkedActorId is { } actorId
-            ? await _reachability.FilterAsync(Channels, tenantId, actorId, cancellationToken).ConfigureAwait(false)
-            : [NotificationChannel.Email];
+            ? await _reachability.FilterAsync(requestable, tenantId, actorId, cancellationToken).ConfigureAwait(false)
+            : hasAddress ? [NotificationChannel.Email] : [];
     }
 
     // #5599 — the display place text: the hall's name when the slot has one, the localized "Online" label
