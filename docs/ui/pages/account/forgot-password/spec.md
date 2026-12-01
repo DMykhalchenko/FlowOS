@@ -120,9 +120,11 @@ rule rather than making its own**, and it is what shapes both halves:
   carried one all along): while the send was inline the caller paid for it and throttled themselves, and
   moving the cost off the request thread is what made that brake load-bearing. (Raised in review of #5237,
   measured and closed in #5249.)
-- **What the code step renders is parsed, never echoed.** `?phone=` is a query parameter like any other,
-  so the code step's "we sent a code to …" line goes through `AccountPhoneKey.TryCreate` and the step is
-  not rendered at all for a value that does not parse — the visitor lands back on the phone step. This is
+- **What the code step renders is the number of the send's own cookie, never the address (#11917).** The send stores the parsed
+  number — for every number, registered or not, so the page cannot tell the two apart — in a sealed HttpOnly cookie
+  (`CodeStepPhoneCookie`); the address carries no phone number, because an address is written to browser history, server and proxy
+  logs and the Referer of every link followed from the page. A `?phone=` in an incoming link is never read, and with no cookie the
+  step is not rendered — the visitor lands back on the phone step. This is
   the same rule `ErrorMessage` already follows (#5201): only strings the product itself authored reach
   the page. Without it a crafted link puts arbitrary prose on an auth surface, in the product's own
   styling, over the real domain — which is worth more to a phisher than a lookalike domain is. Blazor

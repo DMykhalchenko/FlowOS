@@ -886,7 +886,10 @@ public sealed class SocialSignupProvisioningTests(SocialSignupWebFactory factory
         var codeStepLocation = phoneResponse.Headers.Location?.OriginalString;
         Assert.NotNull(codeStepLocation);
         Assert.StartsWith("/account/complete-phone-signup-form?phase=code", codeStepLocation);
-        Assert.Contains($"phone={Uri.EscapeDataString(ValidPhone)}", codeStepLocation);
+        // #11917 — the number is in no address; it rides the sealed cookie of the send.
+        Assert.DoesNotContain("phone=", codeStepLocation);
+        Assert.DoesNotContain(Uri.EscapeDataString(ValidPhone), codeStepLocation);
+        Assert.Contains(phoneResponse.Headers.GetValues("Set-Cookie"), c => c.StartsWith("flowos_code_phone_phone-signup=", StringComparison.Ordinal));
 
         var issuedText = _factory.FakeSender.LastSentText;
         Assert.NotNull(issuedText);

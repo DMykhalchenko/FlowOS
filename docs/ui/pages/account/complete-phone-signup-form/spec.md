@@ -49,17 +49,20 @@ their own post-submit states, not a new pattern:
 
 1. **`phase` absent (default) — phone entry.** One `FlowLineField` (`type="tel"`), submitted to
    `POST /account/complete-phone-signup`. The handler validates the number, sends an SMS code (#5147's
-   `SendPhoneVerificationCodeCommand`), and redirects to phase 2 carrying the **canonical** phone (the
-   `AccountPhoneKey` value the code was actually sent to, never the raw typed string) as a query param.
+   `SendPhoneVerificationCodeCommand`), and redirects to phase 2 with the **canonical** phone (the
+   `AccountPhoneKey` value the code was actually sent to, never the raw typed string) in a sealed HttpOnly cookie
+   (`CodeStepPhoneCookie`, #11917) — **the address carries no phone number**: an address is written to browser history,
+   server and proxy logs and the Referer of every link followed from the page. A `?phone=` in an incoming link is never read;
+   with no cookie `phase=code` shows phase 1.
 2. **`phase=code` — code entry.** The canonical phone from step 1 renders as **static text**
    ("Код надіслано на +380…"), never a re-editable field — re-typing a different number here could never
    match the code that was actually sent, so nothing on this phase lets it drift from what phase 1 sent
    to. One `FlowLineField` (`type="text"`, `inputmode="numeric"`, `autocomplete="one-time-code"`,
    `MaxLength="6"`) for the 6-digit code, submitted to `POST /account/complete-phone-signup/confirm`
    together with the phone as a hidden field. Success creates the account with `PhoneNumberConfirmed =
-   true`; failure redirects back to `phase=code` with `?error=<code>`, the phone preserved.
+   true`; failure redirects back to `phase=code` with `?error=<code>`, the phone kept in the cookie.
 
-**"Change number" (phase 2's back link) returns to phase 1 with the phone pre-filled, not a resend
+**"Change number" (phase 2's back link) returns to phase 1 with the field empty (the number is in no address, #11917), not a resend
 button.** Resubmitting phase 1 sends a fresh code to whatever number is in the field — same action,
 whether the person mistyped the number or simply wants the code again. No separate resend affordance,
 no countdown timer: one action covers both cases, and the rate limits below are what stop it being

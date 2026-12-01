@@ -396,22 +396,17 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
         Assert.Empty(_factory.Sms.Sent);
     }
 
-    // Found in review of #5237 (Tesseract). The code step renders "we sent a code to {0}" from the
-    // `?phone=` query parameter, and nothing parsed it first — so a crafted link put whatever its author
-    // wrote onto an auth surface, in the product's own styling, over the real domain. Never XSS (Blazor
-    // escapes it); the harm is AUTHORSHIP, which is worth more to a phisher than a lookalike domain is.
+    // Found in review of #5237 (Tesseract), reshaped by #11917. The code step used to render "we sent a code to {0}" from the
+    // `?phone=` query parameter, so a crafted link put whatever its author wrote onto an auth surface in the product's own
+    // styling, and an honest one wrote the number into history, logs and the Referer. The number now rides the sealed cookie of
+    // the send, so the address is not read at all: a crafted `?phone=` shows nothing, and the honest step is the one the send's
+    // own cookie opens.
     //
-    // Both halves read the response HTML-DECODED, and that is not a convenience: static SSR emits this
-    // page's text as numeric character references (`+` arrives as `&#x2B;`, every Cyrillic letter as its
-    // own entity), so a raw substring search finds neither the injected prose nor an honest number. Asserting
-    // on the raw markup would have made the first assertion pass for the wrong reason — the prose is
-    // absent from the bytes whether the guard works or not.
-    //
-    // The control is the second half and it is what makes this a test rather than a tautology: the same
-    // request shape with a REAL number must still render it, and still reach the confirm form. Without
-    // that, the assertions below would pass just as happily for a page that renders nothing at all.
+    // Both halves read the response HTML-DECODED: static SSR emits this page's text as numeric character references, so a raw
+    // substring search finds neither the injected prose nor an honest number and the first assertion would pass for the wrong
+    // reason. The second half is the control — the same page with the real cookie must still render the number and the confirm form.
     [Fact]
-    public async Task TheCodeStep_RendersOnlyAParsedNumber_NeverTheRawQueryValue()
+    public async Task TheCodeStep_RendersTheNumberOfTheSendsCookie_NeverTheAddress()
     {
         using var client = NewClient();
         const string Injected = "call 0-800-000-000 to confirm";
@@ -421,13 +416,16 @@ public sealed class PhoneRecoveryDoorTests : IClassFixture<PhoneRecoveryWebFacto
             $"/account/forgot-password?method=phone&phase=code&phone={Uri.EscapeDataString($"+380 67 000 — {Injected}")}"));
 
         Assert.DoesNotContain(Injected, crafted, StringComparison.Ordinal);
-        // And it does not merely strip the prose while keeping the step: an unparseable number drops the
-        // visitor back to the phone step, so the page never claims a code went anywhere.
         Assert.DoesNotContain(ConfirmForm, crafted, StringComparison.Ordinal);
 
         var legitimate = AccountPhoneKey.Create("+380671234599");
-        var honest = WebUtility.HtmlDecode(await client.GetStringAsync(
-            $"/account/forgot-password?method=phone&phase=code&phone={Uri.EscapeDataString(legitimate.Value)}"));
+        var send = await PostAsync(client, "/account/forgot-password/phone", ("PhoneNumber", legitimate.Value));
+        Assert.DoesNotContain("phone=", send.Headers.Location!.OriginalString, StringComparison.Ordinal);
+        Assert.DoesNotContain("380671234599", send.Headers.Location.OriginalString, StringComparison.Ordinal);
+
+        using var codeStep = new HttpRequestMessage(HttpMethod.Get, send.Headers.Location.OriginalString);
+        codeStep.Headers.Add("Cookie", string.Join("; ", send.Headers.GetValues("Set-Cookie").Select(c => c[..c.IndexOf(';')])));
+        var honest = WebUtility.HtmlDecode(await (await client.SendAsync(codeStep)).Content.ReadAsStringAsync());
 
         Assert.Contains(legitimate.Value, honest, StringComparison.Ordinal);
         Assert.Contains(ConfirmForm, honest, StringComparison.Ordinal);

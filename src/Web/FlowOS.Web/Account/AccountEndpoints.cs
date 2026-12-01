@@ -1209,6 +1209,7 @@ public static class AccountEndpoints
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
         IDeferredWork deferredWork,
+        IDataProtectionProvider dataProtection,
         [Microsoft.AspNetCore.Mvc.FromForm] ForgotPasswordPhoneRequest request)
     {
         // ReturnUrl is read from the form, never declared on the request record — the same trap #2168
@@ -1305,7 +1306,9 @@ public static class AccountEndpoints
         // when no account carries the number, so no message is ever bought for a number nobody
         // registered — and the form still cannot be used to find out which numbers those are. Since
         // #5249 that holds for how LONG the answer takes as well as for what it says.
-        return Results.Redirect(ForgotPasswordCodeStepUrl(phoneKey.Value, returnUrl));
+        // Stored for every number, registered or not, so the page cannot tell the two apart.
+        CodeStepPhoneCookie.Store(ctx, dataProtection, CodeStepPhoneCookie.Recovery, phoneKey.Value);
+        return Results.Redirect(ForgotPasswordCodeStepUrl(returnUrl));
     }
 
     /// <summary>
@@ -1355,7 +1358,7 @@ public static class AccountEndpoints
         if (!AccountPhoneKey.TryCreate(request.PhoneNumber ?? string.Empty, out var phoneKey))
             return Results.Redirect(ForgotPasswordPhoneStepUrl(returnUrl, "phone_number_invalid"));
 
-        var codeStep = ForgotPasswordCodeStepUrl(phoneKey.Value, returnUrl, RecoveryCodeInvalid);
+        var codeStep = ForgotPasswordCodeStepUrl(returnUrl, RecoveryCodeInvalid);
 
         if (string.IsNullOrWhiteSpace(request.Code))
             return Results.Redirect(codeStep);
@@ -1406,6 +1409,7 @@ public static class AccountEndpoints
             return Results.Redirect(codeStep);
         }
 
+        CodeStepPhoneCookie.Clear(ctx, CodeStepPhoneCookie.Recovery);
         await signInManager.SignInAsync(user, isPersistent: false);
         return Results.Redirect(SanitizeReturnUrl(returnUrl));
     }
@@ -1419,18 +1423,17 @@ public static class AccountEndpoints
         ctx.Request.HasFormContentType ? ctx.Request.Form["ReturnUrl"].ToString() : null;
 
     private static string ForgotPasswordPhoneStepUrl(string? returnUrl, string? error = null)
-        => ForgotPasswordRecoveryUrl(returnUrl, error, phase: null, phone: null);
+        => ForgotPasswordRecoveryUrl(returnUrl, error, phase: null);
 
-    private static string ForgotPasswordCodeStepUrl(string phone, string? returnUrl, string? error = null)
-        => ForgotPasswordRecoveryUrl(returnUrl, error, phase: "code", phone: phone);
+    // #11917 — no number in the address: it rides the sealed cookie the send stored (CodeStepPhoneCookie).
+    private static string ForgotPasswordCodeStepUrl(string? returnUrl, string? error = null)
+        => ForgotPasswordRecoveryUrl(returnUrl, error, phase: "code");
 
-    private static string ForgotPasswordRecoveryUrl(string? returnUrl, string? error, string? phase, string? phone)
+    private static string ForgotPasswordRecoveryUrl(string? returnUrl, string? error, string? phase)
     {
         var url = "/account/forgot-password?method=phone";
         if (!string.IsNullOrWhiteSpace(phase))
             url += $"&phase={Uri.EscapeDataString(phase)}";
-        if (!string.IsNullOrWhiteSpace(phone))
-            url += $"&phone={Uri.EscapeDataString(phone)}";
         if (!string.IsNullOrWhiteSpace(error))
             url += $"&error={Uri.EscapeDataString(error)}";
         if (!string.IsNullOrWhiteSpace(returnUrl))
@@ -2045,7 +2048,8 @@ public static class AccountEndpoints
                 Path = "/account",
             });
 
-        return Results.Redirect($"{Back}&phase=code&phone={Uri.EscapeDataString(phoneKey.Value)}");
+        CodeStepPhoneCookie.Store(ctx, dataProtection, CodeStepPhoneCookie.PhoneChange, phoneKey.Value);
+        return Results.Redirect($"{Back}&phase=code");
     }
 
     // #5408/DEC-126 — phase two: redeem the OTP and move the account key. The pending cookie is what
@@ -2079,7 +2083,7 @@ public static class AccountEndpoints
         }
 
         if (string.IsNullOrWhiteSpace(request.Code))
-            return Results.Redirect($"{Back}&phase=code&phone={Uri.EscapeDataString(pending.PhoneKey)}&error=otp_code_required");
+            return Results.Redirect($"{Back}&phase=code&error=otp_code_required");
 
         AccountKeyPhoneChangeResult result;
         try
@@ -2090,7 +2094,7 @@ public static class AccountEndpoints
         catch (InvalidOperationException ex)
         {
             return Results.Redirect(
-                $"{Back}&phase=code&phone={Uri.EscapeDataString(pending.PhoneKey)}&error={MapOtpErrorCode(ex.Message)}");
+                $"{Back}&phase=code&error={MapOtpErrorCode(ex.Message)}");
         }
 
         // The code is spent (or the account key already moved on a success path) — the pending payload
@@ -2119,8 +2123,11 @@ public static class AccountEndpoints
 
     private const string PendingAccountKeyPhoneChangeCookie = "flowos_pending_phone_change";
 
-    private static void ClearPendingAccountKeyPhoneChange(HttpContext ctx) =>
+    private static void ClearPendingAccountKeyPhoneChange(HttpContext ctx)
+    {
         ctx.Response.Cookies.Delete(PendingAccountKeyPhoneChangeCookie, new CookieOptions { Path = "/account" });
+        CodeStepPhoneCookie.Clear(ctx, CodeStepPhoneCookie.PhoneChange);
+    }
 
     private static async Task<IResult> HandleResetPassword(
         UserManager<FlowOSUser> userManager,
@@ -2556,6 +2563,7 @@ public static class AccountEndpoints
         SendPhoneVerificationCodeHandler sendHandler,
         IDeferredWork deferredWork,
         IConfiguration configuration,
+        IDataProtectionProvider dataProtection,
         [Microsoft.AspNetCore.Mvc.FromForm] CompletePhoneSignupRequest request,
         CancellationToken cancellationToken)
     {
@@ -2631,8 +2639,8 @@ public static class AccountEndpoints
         // #5205 — the provider's name claim, if it sent one, prefills the code step's name field. Facebook
         // sends none today and Google's depends on scopes, so this is a prefill and never a guarantee;
         // the field is what makes the absence visible instead of fabricated.
-        return Results.Redirect(CompletePhoneSignupCodeStepUrl(
-            phoneKey.Value, request.Email, request.ReturnUrl,
+        CodeStepPhoneCookie.Store(ctx, dataProtection, CodeStepPhoneCookie.PhoneSignup, phoneKey.Value);
+        return Results.Redirect(CompletePhoneSignupCodeStepUrl(request.Email, request.ReturnUrl,
             fullName: info.Principal.FindFirstValue(ClaimTypes.Name)));
     }
 
@@ -2664,7 +2672,7 @@ public static class AccountEndpoints
             return Results.Redirect(CompletePhoneSignupRedirect(request.Email, request.ReturnUrl, "phone_number_invalid"));
 
         if (string.IsNullOrWhiteSpace(request.Code))
-            return Results.Redirect(CompletePhoneSignupCodeStepUrl(phoneKey.Value, request.Email, request.ReturnUrl, "otp_code_required"));
+            return Results.Redirect(CompletePhoneSignupCodeStepUrl(request.Email, request.ReturnUrl, "otp_code_required"));
 
         var info = await signInManager.GetExternalLoginInfoAsync();
         if (info is null)
@@ -2698,7 +2706,7 @@ public static class AccountEndpoints
             // whatever phone that account already carries.
             var addLoginResult = await userManager.AddLoginAsync(userByEmail, info);
             if (!addLoginResult.Succeeded)
-                return Results.Redirect(CompletePhoneSignupCodeStepUrl(phoneKey.Value, request.Email, request.ReturnUrl, "create_failed"));
+                return Results.Redirect(CompletePhoneSignupCodeStepUrl(request.Email, request.ReturnUrl, "create_failed"));
 
             await signInManager.SignInAsync(userByEmail, isPersistent: false);
             return Results.Redirect(SanitizeReturnUrl(request.ReturnUrl));
@@ -2763,13 +2771,11 @@ public static class AccountEndpoints
         // checking the name after it would cost the person a fresh SMS for a field they can see and fix.
         var displayName = (ctx.Request.HasFormContentType ? ctx.Request.Form["FullName"].ToString() : null)?.Trim();
         if (string.IsNullOrWhiteSpace(displayName))
-            return Results.Redirect(CompletePhoneSignupCodeStepUrl(
-                phoneKey.Value, request.Email, request.ReturnUrl, "display_name_required"));
+            return Results.Redirect(CompletePhoneSignupCodeStepUrl(request.Email, request.ReturnUrl, "display_name_required"));
         // Server-side as well as the field's maxlength: an attribute is a courtesy to a browser, never a
         // constraint on a POST.
         if (displayName.Length > DisplayNameMaxLength)
-            return Results.Redirect(CompletePhoneSignupCodeStepUrl(
-                phoneKey.Value, request.Email, request.ReturnUrl, "display_name_too_long", displayName));
+            return Results.Redirect(CompletePhoneSignupCodeStepUrl(request.Email, request.ReturnUrl, "display_name_too_long", displayName));
 
         AccountPhoneKey confirmedPhone;
         try
@@ -2779,8 +2785,7 @@ public static class AccountEndpoints
         }
         catch (InvalidOperationException ex)
         {
-            return Results.Redirect(CompletePhoneSignupCodeStepUrl(
-                phoneKey.Value, request.Email, request.ReturnUrl, MapOtpErrorCode(ex.Message), displayName));
+            return Results.Redirect(CompletePhoneSignupCodeStepUrl(request.Email, request.ReturnUrl, MapOtpErrorCode(ex.Message), displayName));
         }
 
         // #5205 — deliberately NOT `?? email`. StudentProfile.Provision refuses an empty display name, so
@@ -2796,7 +2801,7 @@ public static class AccountEndpoints
 
         var createResult = await userManager.CreateAsync(newUser);
         if (!createResult.Succeeded)
-            return Results.Redirect(CompletePhoneSignupCodeStepUrl(phoneKey.Value, request.Email, request.ReturnUrl, "create_failed"));
+            return Results.Redirect(CompletePhoneSignupCodeStepUrl(request.Email, request.ReturnUrl, "create_failed"));
 
         await userManager.AddLoginAsync(newUser, info);
         // Human-first Student, like every other sign-up door (#3225) — not a studio.
@@ -2804,6 +2809,7 @@ public static class AccountEndpoints
             newUser, displayName, userManager, roleManager, activateStudent, cancellationToken);
 
         RegistrationIntentCookie.MarkNewAccount(ctx);
+        CodeStepPhoneCookie.Clear(ctx, CodeStepPhoneCookie.PhoneSignup);
         await signInManager.SignInAsync(newUser, isPersistent: false);
 
         // #6673 — OAuth has no gate of its own, so the intent routes directly — unless the door carried a real
@@ -2820,8 +2826,7 @@ public static class AccountEndpoints
     // hand-rolled query builders that could drift on a future route/param rename). `phase`/`phone` are
     // the code-step's own params; the phone-1 redirect passes neither.
     private static string CompletePhoneSignupFormUrl(
-        string? returnUrl, string? email, string? error, string? phase = null, string? phone = null,
-        string? fullName = null)
+        string? returnUrl, string? email, string? error, string? phase = null, string? fullName = null)
     {
         var url = "/account/complete-phone-signup-form?";
         // phase/phone lead when present — the code step's route is identified by `?phase=code` at the
@@ -2829,8 +2834,6 @@ public static class AccountEndpoints
         // sit anywhere in the string.
         if (!string.IsNullOrWhiteSpace(phase))
             url += $"phase={phase}&";
-        if (!string.IsNullOrWhiteSpace(phone))
-            url += $"phone={Uri.EscapeDataString(phone)}&";
         url += $"returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(returnUrl))}";
         if (!string.IsNullOrWhiteSpace(email))
             url += $"&email={Uri.EscapeDataString(email)}";
@@ -2880,9 +2883,10 @@ public static class AccountEndpoints
     private static readonly Regex DisplayNameLooksLikeEmailPattern =
         new(@"^\S+@\S+\.\S+$", RegexOptions.Compiled);
 
+    // #11917 — no number in the address: it rides the sealed cookie the send stored (CodeStepPhoneCookie).
     private static string CompletePhoneSignupCodeStepUrl(
-        string? phone, string? email, string? returnUrl, string? error = null, string? fullName = null) =>
-        CompletePhoneSignupFormUrl(returnUrl, email, error, phase: "code", phone: phone, fullName: fullName);
+        string? email, string? returnUrl, string? error = null, string? fullName = null) =>
+        CompletePhoneSignupFormUrl(returnUrl, email, error, phase: "code", fullName: fullName);
 
     // Maps the dot-namespaced domain errors SendPhoneVerificationCodeCommand/VerifyPhoneVerificationCodeCommand
     // throw (FlowOS.Modules.Platform.Application.Identity) onto this door's own `?error=` copy keys —
