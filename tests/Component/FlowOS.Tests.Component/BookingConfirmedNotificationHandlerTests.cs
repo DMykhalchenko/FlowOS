@@ -217,6 +217,40 @@ public sealed class BookingConfirmedNotificationHandlerTests
         Assert.Equal(NotificationChannel.Email, attempt.Channel);
     }
 
+    // #11914 — a client who booked with a phone alone has no address: an Email row for them can only fail at
+    // dispatch and then reads in their bell as «Немає адреси для Email». No address, no e-mail attempt.
+    private static Client APhoneOnlyLinkedClient(TenantId tenantId, Guid clientId)
+    {
+        var client = Client.CreateLinked(tenantId, new PlatformActorId(clientId), email: null, phone: "+380671234567");
+        client.ClearDomainEvents();
+        return client;
+    }
+
+    [Fact]
+    public async Task HandleAsync_ClientWithoutAnAddress_RequestsNoEmail_ButStillTelegramWhenBound()
+    {
+        var tenantId = TenantId.New();
+        var clientId = Guid.NewGuid();
+        var (handler, attempted) = Build(_ => true, APhoneOnlyLinkedClient(tenantId, clientId), telegramBound: true);
+
+        await handler.HandleAsync(ABookingCreatedMessage(tenantId, Guid.NewGuid(), clientId), CancellationToken.None);
+
+        var attempt = Assert.Single(attempted);
+        Assert.Equal(NotificationChannel.Telegram, attempt.Channel);
+    }
+
+    [Fact]
+    public async Task HandleAsync_ClientWithoutAnAddressOrTelegram_RequestsNothing()
+    {
+        var tenantId = TenantId.New();
+        var clientId = Guid.NewGuid();
+        var (handler, attempted) = Build(_ => true, APhoneOnlyLinkedClient(tenantId, clientId), telegramBound: false);
+
+        await handler.HandleAsync(ABookingCreatedMessage(tenantId, Guid.NewGuid(), clientId), CancellationToken.None);
+
+        Assert.Empty(attempted);
+    }
+
     // #5599 — event identity, the delivery address, and a deep link, so the receipt is no longer a dead
     // end (AGENTS.md → notification-pipeline-blueprint.md → Required Content Contract).
     [Fact]
