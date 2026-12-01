@@ -1090,7 +1090,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Book without an account</value>
   </data>
   <data name="Booking.Guest.NoCodeNote" xml:space="preserve">
-    <value>The space gets your name and phone; FlowOS sends you no messages.</value>
+    <value>The space gets your name and phone. The booking is not kept in a FlowOS account: no list of classes and no sign-in, and the personal link is the only way back.</value>
   </data>
   <data name="Booking.Guest.ChangeNumber" xml:space="preserve">
     <value>Use a different number</value>
