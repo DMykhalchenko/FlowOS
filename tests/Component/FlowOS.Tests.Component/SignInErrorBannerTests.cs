@@ -149,34 +149,55 @@ public sealed class SignInErrorBannerTests : FlowOSTestContext
         Assert.Contains("try again", sendFailed, StringComparison.OrdinalIgnoreCase);
     }
 
-    // #5236 — the code step's hint renders the PARSED number, never the raw `?phone=`. Whoever composes
-    // the link chooses that string, and echoing it made this screen assert "we sent a code to <anything>"
-    // in the product's own voice with nothing sent — the same echo class the banner arm above was
-    // removed for. The parsing case is the control: it proves the hint can still render.
-    [Fact]
-    public void TheCodeStepHint_DoesNotEchoAnUnparseablePhone()
+    // #11915 — the code step's hint renders the number the SEND stored in the sealed pending cookie, never
+    // anything in the address: the address is written to history, logs and the Referer, and whoever composes a
+    // link chooses its query (#5236: «we sent a code to <anything>» in the product's own voice).
+    private IRenderedComponent<SignInPage> RenderCodeStep(string query, string? pendingCookiePhone)
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
         Services.GetRequiredService<NavigationManager>()
-            .NavigateTo("http://localhost/account/sign-in?phase=code&phone=call%20this%20number%20now");
+            .NavigateTo($"http://localhost/account/sign-in{query}");
 
-        var cut = Render<SignInPage>();
+        var http = new Microsoft.AspNetCore.Http.DefaultHttpContext { RequestServices = Services };
+        if (pendingCookiePhone is not null)
+        {
+            var sealedPending = FlowOS.Web.Account.PendingRegistration.Protect(
+                Services.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(),
+                new FlowOS.Web.Account.PendingRegistration(pendingCookiePhone, null, null));
+            http.Request.Headers.Cookie =
+                $"{FlowOS.Web.Account.AccountEndpoints.PendingRegistrationCookie}={Uri.EscapeDataString(sealedPending)}";
+        }
 
-        Assert.DoesNotContain("call this number now", cut.Markup, StringComparison.Ordinal);
+        return Render<SignInPage>(p => p.AddCascadingValue<Microsoft.AspNetCore.Http.HttpContext>(http));
+    }
+
+    [Fact]
+    public void TheCodeStepHint_RendersTheNumberOfThePendingCookie()
+    {
+        var cut = RenderCodeStep("?phase=code", "+380681115236");
+
+        Assert.Contains("+380681115236", cut.Find(".auth-hint[role=status]").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheCodeStepHint_IgnoresAPhoneInTheAddress()
+    {
+        var cut = RenderCodeStep("?phase=code&phone=%2B380509998877", pendingCookiePhone: null);
+
+        // Scoped to the hint: the page carries an inbound query string forward into its own links, so the value
+        // legitimately reappears there (see the note above RenderWithError).
         Assert.Empty(cut.FindAll(".auth-hint[role=status]"));
         // Still the code step, so the absence above is not the whole page having failed to render.
         Assert.Single(cut.FindAll("input[name=Code]"));
     }
 
     [Fact]
-    public void TheCodeStepHint_RendersTheParsedNumber()
+    public void TheCodeStepHint_PrefersTheCookieOverTheAddress()
     {
-        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
-        Services.GetRequiredService<NavigationManager>()
-            .NavigateTo("http://localhost/account/sign-in?phase=code&phone=%2B380681115236");
+        var cut = RenderCodeStep("?phase=code&phone=%2B380509998877", "+380681115236");
 
-        var cut = Render<SignInPage>();
-
-        Assert.Contains("+380681115236", cut.Find(".auth-hint[role=status]").TextContent, StringComparison.Ordinal);
+        var hint = cut.Find(".auth-hint[role=status]").TextContent;
+        Assert.Contains("+380681115236", hint, StringComparison.Ordinal);
+        Assert.DoesNotContain("380509998877", hint, StringComparison.Ordinal);
     }
 }

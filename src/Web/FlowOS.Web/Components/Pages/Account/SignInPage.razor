@@ -409,14 +409,12 @@ else
     // CompletePhoneSignupPage already established a query-driven phase on one route as the shape.
     private bool _codePhase => string.Equals(Phase, "code", StringComparison.OrdinalIgnoreCase);
 
-    // #5236 — the PARSED number, never the raw `?phone=` value. Whoever composes the link chooses that
-    // string, and echoing it made this screen assert "we sent a code to <anything>" in the product's own
-    // voice with nothing sent — the same echo class the #5201 comment below says was removed from the
-    // error banner for exactly this reason. Null when it does not parse, and then the line is not
-    // rendered at all: a hint that cannot be truthful is worse than no hint.
-    private string? _codeStepPhone => AccountPhoneKey.TryCreate(PrefilledPhoneNumber ?? string.Empty, out var key)
-        ? key.Value
-        : null;
+    // #11915 — the number the code went to comes from the sealed pending cookie the send stored, never from the
+    // address: an address lands in browser history, server and proxy logs and the Referer of every link. A
+    // `?phone=` someone composes into a link is not read here at all (it would make this screen assert «we sent a
+    // code to <anything>» in the product's own voice, #5236). Null when no send is pending, and then the line is
+    // not rendered: a hint that cannot be truthful is worse than no hint.
+    private string? _codeStepPhone;
     // #5448 — what the booking route the visitor came from is about. Pre-formatted rather than the DTO:
     // the page may name the class, its start and the studio and nothing else on that card, and holding the
     // whole detail here would leave the price and the seat count one property access away from the markup.
@@ -520,7 +518,10 @@ else
         _phoneNumber = PrefilledPhoneNumber;
 
         if (_codePhase && Http is not null)
+        {
             _resendSeconds = AccountEndpoints.DoorResendSecondsLeft(Http, DataProtection);
+            _codeStepPhone = AccountEndpoints.DoorPendingPhone(Http, DataProtection);
+        }
 
         if (Error == "locked_operator" && Http is not null)
             _lockReason = FlowOS.Web.Account.OperatorLockNoticeCookie.TakeReason(Http);
