@@ -10,7 +10,8 @@ namespace FlowOS.Web.Integrations;
 // field exists on PublicSlotDetail, so none can reach the document.
 internal static class IcalSlotRenderer
 {
-    internal static string Render(PublicSlotDetail slot, DateTimeOffset now, string? personalLinkUrl = null)
+    internal static string Render(
+        PublicSlotDetail slot, DateTimeOffset now, string? personalLinkUrl = null, string? classLinkUrl = null)
     {
         var sb = new StringBuilder();
         IcalFeedRenderer.WriteLine(sb, "BEGIN:VCALENDAR");
@@ -26,9 +27,11 @@ internal static class IcalSlotRenderer
         IcalFeedRenderer.WriteLine(sb, $"SUMMARY:{IcalFeedRenderer.Escape(slot.Title)}");
         IcalFeedRenderer.WriteLine(sb, $"LOCATION:{IcalFeedRenderer.Escape(slot.Format == "Online" ? "Online" : slot.StudioName)}");
         var description = slot.InstructorName is null ? slot.StudioName : $"{slot.InstructorName} · {slot.StudioName}";
-        IcalFeedRenderer.WriteLine(sb, $"DESCRIPTION:{IcalFeedRenderer.Escape(personalLinkUrl is null ? description : $"{description}\n{personalLinkUrl}")}");
-        if (personalLinkUrl is not null)
-            IcalFeedRenderer.WriteLine(sb, $"URL:{personalLinkUrl}");
+        // D52-X53 (#11913): the calendar reminds and opens the class — the link to it is in the description, then the guest's own link.
+        var links = new[] { classLinkUrl, personalLinkUrl }.Where(l => l is not null);
+        IcalFeedRenderer.WriteLine(sb, $"DESCRIPTION:{IcalFeedRenderer.Escape(string.Join("\n", links.Prepend(description)))}");
+        if ((personalLinkUrl ?? classLinkUrl) is { } url)
+            IcalFeedRenderer.WriteLine(sb, $"URL:{url}");
         IcalFeedRenderer.WriteLine(sb, "STATUS:CONFIRMED");
         IcalFeedRenderer.WriteLine(sb, "END:VEVENT");
         IcalFeedRenderer.WriteLine(sb, "END:VCALENDAR");

@@ -52,6 +52,29 @@ public sealed class IcalSlotRendererTests
         Assert.Contains("DESCRIPTION:Марія Бондар · Простір Дихання\\n", ics);
     }
 
+    // RFC 5545 folds a long line at 75 octets with CRLF + a space; a reader (a calendar app) unfolds before it looks.
+    private static string Unfold(string ics) => ics.Replace("\r\n ", string.Empty);
+
+    // D52-X53 (#11913) — the file names the class in FlowOS, so the calendar reminds and opens it.
+    [Fact]
+    public void Render_WithAClassLink_CarriesItInTheDescriptionAndAsTheUrl()
+    {
+        var ics = Unfold(IcalSlotRenderer.Render(Slot(), Now, classLinkUrl: $"https://flowos.in.ua/me/event/{SlotId}"));
+
+        Assert.Contains($"DESCRIPTION:Марія Бондар · Простір Дихання\\nhttps://flowos.in.ua/me/event/{SlotId}", ics);
+        Assert.Contains($"URL:https://flowos.in.ua/me/event/{SlotId}", ics);
+    }
+
+    [Fact]
+    public void Render_WithBothLinks_PutsTheClassFirst_AndKeepsTheGuestsOwnAsTheUrl()
+    {
+        var ics = Unfold(IcalSlotRenderer.Render(Slot(), Now, "https://flowos.in.ua/b/tok", $"https://flowos.in.ua/me/event/{SlotId}"));
+
+        Assert.Contains($"\\nhttps://flowos.in.ua/me/event/{SlotId}\\nhttps://flowos.in.ua/b/tok", ics);
+        Assert.Contains("URL:https://flowos.in.ua/b/tok", ics);
+        Assert.DoesNotContain($"URL:https://flowos.in.ua/me/event/{SlotId}", ics);
+    }
+
     [Fact]
     public void Render_WithoutAPersonalLink_CarriesNoUrl()
     {

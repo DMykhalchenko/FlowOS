@@ -8832,7 +8832,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.Find("[data-testid='ev-saveas-calendar']").Click();
         Assert.Equal(3, cut.FindAll("a.ev-bcal-row").Count);
         Assert.Contains("calendar.google.com", cut.FindAll("a.ev-bcal-row")[0].GetAttribute("href"));
+        // D52-X53 (#11913): Google's description and the file's carry the absolute link to the class.
+        Assert.Contains(Uri.EscapeDataString($"/me/event/{id}"), cut.FindAll("a.ev-bcal-row")[0].GetAttribute("href"));
         var icsHref = cut.FindAll("a.ev-bcal-row")[1].GetAttribute("href")!;
+        Assert.Contains($"/me/event/{id}", Uri.UnescapeDataString(icsHref));
         Assert.StartsWith("data:text/calendar;charset=utf-8,", icsHref);
 
         // What a calendar app receives: one event with the class's title, its times in UTC and its address.
