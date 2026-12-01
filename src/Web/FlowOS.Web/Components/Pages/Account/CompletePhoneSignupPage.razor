@@ -4,6 +4,8 @@
 @attribute [AllowAnonymous]
 @using FlowOS.Web.Account
 @using FlowOS.Web.Localization
+@using Microsoft.AspNetCore.DataProtection
+@inject IDataProtectionProvider DataProtection
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -12,7 +14,7 @@
 <div class="signin-form">
     <h1 class="signin-title">@Localizer["CompletePhoneSignup.Title"]</h1>
     <p class="signin-subtitle">
-        @(IsCodePhase ? Localizer["CompletePhoneSignup.CodeSubtitle", Phone ?? string.Empty] : Localizer["CompletePhoneSignup.Subtitle"])
+        @(IsCodePhase ? Localizer["CompletePhoneSignup.CodeSubtitle", CodePhone ?? string.Empty] : Localizer["CompletePhoneSignup.Subtitle"])
     </p>
 
     @if (!string.IsNullOrWhiteSpace(ErrorMessage))
@@ -25,7 +27,7 @@
         <form id="cpsf" method="post" action="/account/complete-phone-signup/confirm" class="signin-fields">
             <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
             <input type="hidden" name="Email" value="@Email" />
-            <input type="hidden" name="PhoneNumber" value="@Phone" />
+            <input type="hidden" name="PhoneNumber" value="@CodePhone" />
 
             @* #5205 — asked, never derived. The endpoint used to fall back to the email address when the
                provider sent no name claim, and StudentProfile.Provision refuses an empty one, so that
@@ -66,8 +68,7 @@
                            Autocomplete="tel"
                            Required="true"
                            autofocus="autofocus"
-                           enterkeyhint="go"
-                           Value="@Phone" />
+                           enterkeyhint="go" />
             <AuthSubmit Label="@Localizer["CompletePhoneSignup.Continue"]" />
         </form>
     }
@@ -98,8 +99,19 @@
     [SupplyParameterFromQuery]
     public string? Email { get; set; }
 
-    [SupplyParameterFromQuery]
-    public string? Phone { get; set; }
+    // #11917 — the number the code went to, from the sealed cookie the send stored, never from the address (an address is
+    // written to history, logs and the Referer). Persisted because the page is initialised twice and the circuit's pass has no request.
+    [PersistentState]
+    public string? CodePhone { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? Http { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Http is not null && Phase == "code")
+            CodePhone ??= CodeStepPhoneCookie.Read(Http, DataProtection, CodeStepPhoneCookie.PhoneSignup);
+    }
 
     [SupplyParameterFromQuery(Name = "fullname")]
     public string? FullName { get; set; }
@@ -112,7 +124,8 @@
 
     private string? Code { get; set; }
 
-    private bool IsCodePhase => Phase == "code";
+    // No number to name → the number step, not a code step that would post an empty one.
+    private bool IsCodePhase => Phase == "code" && CodePhone is not null;
 
     private string ChangeNumberUrl
     {
@@ -121,8 +134,6 @@
             var url = $"/account/complete-phone-signup-form?returnUrl={Uri.EscapeDataString(ReturnUrl ?? string.Empty)}";
             if (!string.IsNullOrWhiteSpace(Email))
                 url += $"&email={Uri.EscapeDataString(Email)}";
-            if (!string.IsNullOrWhiteSpace(Phone))
-                url += $"&phone={Uri.EscapeDataString(Phone)}";
             return url;
         }
     }

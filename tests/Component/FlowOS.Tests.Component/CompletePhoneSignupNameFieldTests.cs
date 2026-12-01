@@ -12,13 +12,33 @@ namespace FlowOS.Tests.Component;
 // because a required field the person never sees focused is how a form gets submitted empty.
 public sealed class CompletePhoneSignupNameFieldTests : FlowOSTestContext
 {
-    private IRenderedComponent<CompletePhoneSignupPage> RenderCodeStep(string query = "")
+    // #11917 — the number the code went to rides the sealed cookie of the send, never the address.
+    private IRenderedComponent<CompletePhoneSignupPage> RenderCodeStep(string query = "", string? cookiePhone = "+380501234567")
     {
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
         Services.GetRequiredService<NavigationManager>()
-            .NavigateTo($"http://localhost/account/complete-phone-signup-form?phase=code&phone=%2B380501234567{query}");
+            .NavigateTo($"http://localhost/account/complete-phone-signup-form?phase=code{query}");
 
-        return Render<CompletePhoneSignupPage>();
+        var http = CodeStepCookieHttp.For(Services, FlowOS.Web.Account.CodeStepPhoneCookie.PhoneSignup, cookiePhone);
+        return Render<CompletePhoneSignupPage>(p => p.AddCascadingValue(http));
+    }
+
+    [Fact]
+    public void CodeStep_NamesTheNumberOfTheCookie_AndPostsIt()
+    {
+        var cut = RenderCodeStep();
+
+        Assert.Equal("+380501234567", cut.Find("input[name=PhoneNumber]").GetAttribute("value"));
+        Assert.Contains("+380501234567", cut.Find(".signin-subtitle").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CodeStep_IgnoresAPhoneInTheAddress_AndWithoutTheCookieIsTheNumberStep()
+    {
+        var cut = RenderCodeStep("&phone=%2B380509998877", cookiePhone: null);
+
+        Assert.Empty(cut.FindAll("input[name=Code]"));
+        Assert.DoesNotContain("380509998877", cut.Find("input[name=PhoneNumber]").GetAttribute("value") ?? string.Empty, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -65,6 +65,10 @@ public sealed class AccountKeyPhoneChangeEndpointTests(AccountKeyPhoneChangeWebF
 
         Assert.Equal(HttpStatusCode.Redirect, sendResponse.StatusCode);
         Assert.Contains("phase=code", sendResponse.Headers.Location!.OriginalString);
+        // #11917 — the number is in no address; it rides the sealed cookie the page reads to say where the code went.
+        Assert.DoesNotContain("phone=", sendResponse.Headers.Location.OriginalString);
+        Assert.DoesNotContain("380671111101", sendResponse.Headers.Location.OriginalString);
+        Assert.NotNull(ExtractCookie(sendResponse, "flowos_code_phone_phone-change"));
         var pendingCookie = ExtractCookie(sendResponse, "flowos_pending_phone_change");
         Assert.NotNull(pendingCookie);
 
