@@ -200,4 +200,17 @@ public sealed class SignInErrorBannerTests : FlowOSTestContext
         Assert.Contains("+380681115236", hint, StringComparison.Ordinal);
         Assert.DoesNotContain("380509998877", hint, StringComparison.Ordinal);
     }
+
+    // #11927 — the page is initialised twice (prerender with the request, then the circuit without it); a value read from the request into a
+    // plain field is wiped by the second pass. bUnit renders once, so the guard is on the declaration: both are kept state.
+    [Theory]
+    [InlineData(nameof(SignInPage.CodeStepPhone))]
+    [InlineData(nameof(SignInPage.ResendSecondsLeft))]
+    public void TheCodeStepsRequestReadValues_SurviveTheCircuitStart(string property)
+    {
+        var declared = typeof(SignInPage).GetProperty(property);
+
+        Assert.NotNull(declared);
+        Assert.NotNull(Attribute.GetCustomAttribute(declared!, typeof(Microsoft.AspNetCore.Components.PersistentStateAttribute)));
+    }
 }

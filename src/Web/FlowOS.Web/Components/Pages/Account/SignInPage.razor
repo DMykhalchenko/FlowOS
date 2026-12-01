@@ -137,9 +137,9 @@ else
        one the code went to — their own input, not a secret — and only after it parses. *@
     @if (_codePhase)
     {
-        @if (_codeStepPhone is not null)
+        @if (CodeStepPhone is not null)
         {
-            <p class="auth-hint" role="status">@Localizer["Register.CodeSentTo", _codeStepPhone]</p>
+            <p class="auth-hint" role="status">@Localizer["Register.CodeSentTo", CodeStepPhone]</p>
         }
         @* The way out. The sheet key is gone on this step, so without this the only exit from a code
            that never arrived is to navigate away by hand. *@
@@ -215,11 +215,11 @@ else
        opens the key. Its own form, outside #af, so it can never become the code form's submit button. *@
     @if (_codePhase)
     {
-        <form method="post" action="/account/sign-in/phone/resend" class="auth-resend" id="auth-resend" data-remaining="@_resendSeconds">
-            <button type="submit" class="auth-resend-key" disabled="@(_resendSeconds > 0)">@Localizer["SignIn.Resend"]</button>
-            @if (_resendSeconds > 0)
+        <form method="post" action="/account/sign-in/phone/resend" class="auth-resend" id="auth-resend" data-remaining="@ResendSecondsLeft">
+            <button type="submit" class="auth-resend-key" disabled="@(ResendSecondsLeft > 0)">@Localizer["SignIn.Resend"]</button>
+            @if (ResendSecondsLeft > 0)
             {
-                <span class="auth-resend-wait" data-resend-wait>@Localizer["SignIn.ResendIn", ResendClock(_resendSeconds)]</span>
+                <span class="auth-resend-wait" data-resend-wait>@Localizer["SignIn.ResendIn", ResendClock(ResendSecondsLeft)]</span>
             }
         </form>
         <p class="auth-hint">@Localizer["SignIn.CodeNotArriving"]</p>
@@ -414,7 +414,11 @@ else
     // `?phone=` someone composes into a link is not read here at all (it would make this screen assert «we sent a
     // code to <anything>» in the product's own voice, #5236). Null when no send is pending, and then the line is
     // not rendered: a hint that cannot be truthful is worse than no hint.
-    private string? _codeStepPhone;
+    // #11927 — persisted: the whole app renders interactive, so this page is initialised TWICE — once while prerendering, where the request
+    // (and so the cookie) exists, and again when the circuit starts, where it does not. A plain field is wiped by the second pass and the
+    // line disappears a beat after it appeared (the measured case of ForgotPasswordPage's own address and countdown).
+    [PersistentState]
+    public string? CodeStepPhone { get; set; }
     // #5448 — what the booking route the visitor came from is about. Pre-formatted rather than the DTO:
     // the page may name the class, its start and the studio and nothing else on that card, and holding the
     // whole detail here would leave the price and the seat count one property access away from the markup.
@@ -439,7 +443,9 @@ else
 
     private bool _sheetOpen;
 
-    private int _resendSeconds;
+    // #11927 — persisted for the same reason as CodeStepPhone: the countdown would otherwise reset to 0 when the circuit starts and open «Надіслати ще раз» early.
+    [PersistentState]
+    public int ResendSecondsLeft { get; set; }
 
     private static string ResendClock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
     private bool _googleConfigured;
@@ -519,8 +525,8 @@ else
 
         if (_codePhase && Http is not null)
         {
-            _resendSeconds = AccountEndpoints.DoorResendSecondsLeft(Http, DataProtection);
-            _codeStepPhone = AccountEndpoints.DoorPendingPhone(Http, DataProtection);
+            ResendSecondsLeft = AccountEndpoints.DoorResendSecondsLeft(Http, DataProtection);
+            CodeStepPhone = AccountEndpoints.DoorPendingPhone(Http, DataProtection);
         }
 
         if (Error == "locked_operator" && Http is not null)
