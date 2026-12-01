@@ -182,9 +182,10 @@ public sealed class RegisterDefaultFacetEndpointTests(RegisterFacetWebFactory fa
 
         var location = response.Headers.Location?.OriginalString;
         Assert.Contains("invite=invite-token-abc123", location);
-        // The control: the number comes back too, so this asserts the invite specifically rather than
-        // that the redirect carries any query at all.
-        Assert.Contains("phone=not-a-phone", location);
+        // The control: the redirect still carries a query (the invite), so the absence below is not an empty address.
+        // #11915 — the number is not in it: an address is written to history, logs and the Referer.
+        Assert.DoesNotContain("phone=", location);
+        Assert.DoesNotContain("not-a-phone", location);
     }
 
     // #3665's loop, moved to the door that now collects the address. DEC-121 took email off the door,

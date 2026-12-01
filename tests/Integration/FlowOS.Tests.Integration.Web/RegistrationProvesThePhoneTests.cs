@@ -168,8 +168,8 @@ public sealed class RegistrationProvesThePhoneTests : IClassFixture<PhoneRecover
         Assert.Null(await FindByPhoneAsync(key));
     }
 
-    // The way out of the code step: cancels the attempt, drops the payload, comes back with the number
-    // still filled — the point of it existing, since the sheet key is gone on that step.
+    // The way out of the code step: cancels the attempt and drops the payload. The number is not in the address
+    // (#11915): the number step gets it back from the browser's own memory of the last submit (auth-phone-memory.js).
     [Fact]
     public async Task Restart_DropsThePayload_AndReturnsToTheNumberStep()
     {
@@ -182,7 +182,8 @@ public sealed class RegistrationProvesThePhoneTests : IClassFixture<PhoneRecover
 
         Assert.StartsWith("/account/sign-in", location);
         Assert.DoesNotContain("phase=code", location);
-        Assert.Contains(Uri.EscapeDataString(key.Value), location);
+        Assert.DoesNotContain("phone=", location);
+        Assert.DoesNotContain(Uri.EscapeDataString(key.Value), location);
 
         // The payload is gone, so the code already sent can no longer finish this attempt.
         var confirm = await Confirm(client, SoleCodeSentTo(key));
