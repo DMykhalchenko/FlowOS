@@ -33,9 +33,13 @@ it; no duplicate of the core; no host, address or token).
 - **Check:** pre-read in its own `CreateAsyncScope`; the test gives each scope its own store and asserts `lock` before `read` (`TheRemindersUnitOfWork_ReadsTheOrderOnlyAfterItsLock`).
 - 2026-11-29 · Brushka
 
+### `stand-session.ps1` against a LOCAL stand answers 404: it reads the staging secret first
+- **Cause / check:** it takes `~/.flowos/stand-secret` before `stand-secret-local`, so the server (started with `staging-flags.js --stand`) refuses the token. Run it with `HOME=<mktemp -d>` holding only a symlink `.flowos/stand-secret-local`; never `cat` either file (secret-guard).
+- 2026-12-01 · Tesseract
+
 ### A layer that must not close its issue: `issue start` links the branch, and the link closes the issue on merge anyway
 - **Symptom:** `flowos issue finish 11164` opened PR #11211 with `Related:` only, then `pr validate` said `LINKED_BUT_NOT_CLOSING`; auto-merge was already armed.
-- **Cause / check:** for a non-last layer use `flowos pr open --issue N --relates --stack k/n --body-file …` (it unlinks first), not `issue finish`; if already open, `gh pr merge <N> --disable-auto`, close and reopen that way; `gh pr view <N> --json closingIssuesReferences` must be empty. Prose «does not close #N» reads as a closing verb (write «leaves the issue open»). An approved PR merges within minutes: read `flowos pr checks <N>` for a `MERGED` line before every push, carry the rest from a fresh `main`, and never rewrite a merged PR's body.
+- **Cause / check:** for a non-last layer use `flowos pr open --issue N --relates --stack k/n --body-file …` (it unlinks first), not `issue finish`; if already open, `gh pr merge <N> --disable-auto`, close and reopen that way; `gh pr view <N> --json closingIssuesReferences` must be empty. Prose «does not close #N» reads as a closing verb (write «leaves the issue open»). An approved PR merges within minutes: read `flowos pr checks <N>` for a `MERGED` line before every push, carry the rest from a fresh `main`, and never rewrite a merged PR's body. A side-fix PR on a branch named `…-<issue>` closes that issue on merge too (#6274, 2026-12-01): name it without the number, or reopen at once.
 - 2026-11-23 · Brushka
 
 ### A scratch payment inserted by SQL is invisible in «Оплати» unless it has an order whose payee is the studio
