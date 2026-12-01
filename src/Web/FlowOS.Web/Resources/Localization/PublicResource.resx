@@ -850,7 +850,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Loading…</value>
   </data>
   <data name="Booking.Confirmed" xml:space="preserve">
-    <value>Booking confirmed</value>
+    <value>Booked</value>
   </data>
   <data name="Booking.Submitting" xml:space="preserve">
     <value>Booking…</value>
