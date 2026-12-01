@@ -4583,7 +4583,7 @@ If you didn't create this account, you can ignore this message.</value>
     <value>Pricing</value>
   </data>
   <data name="Pricing.MetaDescription" xml:space="preserve">
-    <value>FlowOS platform pricing: a free-forever tier for running your practice by hand, and Pro for the automation it delivers today. Payment terms, refunds and seller details.</value>
+    <value>FlowOS platform pricing: a free tier for running your practice by hand, and Pro for the automation it delivers today. Payment terms, refunds and seller details.</value>
   </data>
   <data name="Pricing.Title" xml:space="preserve">
     <value>Pricing</value>
