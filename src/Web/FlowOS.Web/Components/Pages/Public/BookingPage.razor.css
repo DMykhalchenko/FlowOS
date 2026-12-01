@@ -580,10 +580,6 @@
     text-align: center;
 }
 
-.bk-nocode-note {
-    max-width: 30ch;
-}
-
 /* #7408 — the reconcile note on Ready after a lapsed «безкоштовно» (?priceChanged): present and legible,
    not alarming — the real price beneath it is the prominent fact; this only says why the free class is gone. */
 .bk-price-changed {

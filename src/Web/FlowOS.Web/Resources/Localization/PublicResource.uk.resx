@@ -1090,7 +1090,7 @@
     <value>Записатися без облікового запису</value>
   </data>
   <data name="Booking.Guest.NoCodeNote" xml:space="preserve">
-    <value>Простір отримає імʼя й телефон, повідомлень у FlowOS не буде.</value>
+    <value>Простір отримає імʼя й телефон. Запис не збережеться в акаунті FlowOS: без списку занять і входу, повернутися можна лише за особистим посиланням.</value>
   </data>
   <data name="Booking.Guest.ChangeNumber" xml:space="preserve">
     <value>Ввести інший номер</value>
