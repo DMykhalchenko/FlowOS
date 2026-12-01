@@ -5849,4 +5849,7 @@ Email: {Email}
   <data name="PaymentsSettings.TeacherCashLockedSub" xml:space="preserve">
     <value>Без неї учням нічим платити. Підключіть оплату, щоб її вимкнути.</value>
   </data>
+  <data name="Menu.D.Rewards" xml:space="preserve">
+    <value>Нагороди</value>
+  </data>
 </root>

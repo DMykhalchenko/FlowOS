@@ -140,3 +140,8 @@ What went wrong more than once while moving a change from a working tree to `mai
 - **Cause / check:** the rule reads any password assignment followed by text. Describe the shape in words; `gitleaks protect --staged --redact -v` names the rule and line.
 - 2026-11-20 · Brushka (moved here from `learned-gotchas.md`, 2026-11-21, to keep that file inside its budget)
 
+### A stack's layer 2 turns CONFLICTING the moment layer 1 is squash-merged
+- **Symptom:** #11891 and #11892 went `CONFLICTING/DIRTY` right after #11890 merged (add/add in the files both layers touched), and each push to resolve it voided the owner's approval.
+- **Cause / check:** the squash puts layer 1's content on `main` as a new commit, so the layer-2 branch (which merged the old layer-1 head) adds the same files again. `git merge origin/main`, take the layer's own versions of the add/add files (`git checkout --ours`), then `git diff origin/main --stat` must list only this layer's files. Merge layer N's branch into N+1 only after N is on `main`, and expect one more review round per layer.
+- 2026-12-01 · Tesseract
+

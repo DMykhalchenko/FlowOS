@@ -10957,4 +10957,46 @@
   <data name="HostLease.PricePerWindow" xml:space="preserve">
     <value>{0} for the whole window</value>
   </data>
+  <data name="Rewards.Page.Title" xml:space="preserve">
+    <value>Rewards</value>
+  </data>
+  <data name="Rewards.Page.LoadError" xml:space="preserve">
+    <value>The rewards could not be loaded.</value>
+  </data>
+  <data name="Rewards.Page.Rules" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="Rewards.Page.RulesHint" xml:space="preserve">
+    <value>for what → what</value>
+  </data>
+  <data name="Rewards.Page.Empty" xml:space="preserve">
+    <value>No rules yet. A rule gives a reward for something a student does.</value>
+  </data>
+  <data name="Rewards.Page.Note" xml:space="preserve">
+    <value>Each student sees only their own rewards.</value>
+  </data>
+  <data name="Rewards.When.Attendances" xml:space="preserve">
+    <value>For {0} visits</value>
+  </data>
+  <data name="Rewards.When.StreakWeeks" xml:space="preserve">
+    <value>{0} weeks in a row</value>
+  </data>
+  <data name="Rewards.When.PlanCompleted" xml:space="preserve">
+    <value>For any plan</value>
+  </data>
+  <data name="Rewards.When.Other" xml:space="preserve">
+    <value>For a step of a plan</value>
+  </data>
+  <data name="Rewards.Gives.Points" xml:space="preserve">
+    <value>→ {0} points</value>
+  </data>
+  <data name="Rewards.Gives.FreeClass" xml:space="preserve">
+    <value>→ a free class</value>
+  </data>
+  <data name="Rewards.Gives.Discount" xml:space="preserve">
+    <value>→ {0}% off</value>
+  </data>
+  <data name="Rewards.Gives.Badge" xml:space="preserve">
+    <value>→ the badge “{0}”</value>
+  </data>
 </root>

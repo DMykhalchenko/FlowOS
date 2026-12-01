@@ -10957,4 +10957,46 @@
   <data name="HostLease.PricePerWindow" xml:space="preserve">
     <value>{0} за все вікно</value>
   </data>
+  <data name="Rewards.Page.Title" xml:space="preserve">
+    <value>Нагороди</value>
+  </data>
+  <data name="Rewards.Page.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити нагороди.</value>
+  </data>
+  <data name="Rewards.Page.Rules" xml:space="preserve">
+    <value>Правила</value>
+  </data>
+  <data name="Rewards.Page.RulesHint" xml:space="preserve">
+    <value>за що → що</value>
+  </data>
+  <data name="Rewards.Page.Empty" xml:space="preserve">
+    <value>Правил ще немає. Правило дає нагороду за те, що робить учень.</value>
+  </data>
+  <data name="Rewards.Page.Note" xml:space="preserve">
+    <value>Кожен учень бачить лише свої нагороди.</value>
+  </data>
+  <data name="Rewards.When.Attendances" xml:space="preserve">
+    <value>За {0} відвідувань</value>
+  </data>
+  <data name="Rewards.When.StreakWeeks" xml:space="preserve">
+    <value>{0} тижнів поспіль</value>
+  </data>
+  <data name="Rewards.When.PlanCompleted" xml:space="preserve">
+    <value>За будь-який план</value>
+  </data>
+  <data name="Rewards.When.Other" xml:space="preserve">
+    <value>За крок плану</value>
+  </data>
+  <data name="Rewards.Gives.Points" xml:space="preserve">
+    <value>→ {0} балів</value>
+  </data>
+  <data name="Rewards.Gives.FreeClass" xml:space="preserve">
+    <value>→ безкоштовне заняття</value>
+  </data>
+  <data name="Rewards.Gives.Discount" xml:space="preserve">
+    <value>→ знижка {0}%</value>
+  </data>
+  <data name="Rewards.Gives.Badge" xml:space="preserve">
+    <value>→ значок «{0}»</value>
+  </data>
 </root>

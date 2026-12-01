@@ -5876,4 +5876,7 @@ Submitted: {SubmittedAt}</value>
   <data name="PaymentsSettings.TeacherCashLockedSub" xml:space="preserve">
     <value>Without it students have no way to pay. Connect a payment to turn it off.</value>
   </data>
+  <data name="Menu.D.Rewards" xml:space="preserve">
+    <value>Rewards</value>
+  </data>
 </root>
