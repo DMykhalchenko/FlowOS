@@ -1632,6 +1632,12 @@ builder.Services.AddOutputCache(options =>
     // one host's absolute URLs to another. Fifteen minutes because the underlying facts — a published
     // page, a studio becoming listable — change on the order of hours, and a crawler that re-fetches
     // sooner is re-fetching for its own reasons, not because we changed.
+    // #7631 — the QR files of /s/{slug} and a class: identical for every caller, but the link they encode carries the request's
+    // host, so the key varies by host (the same reasoning as `sitemap`). An hour: a slug or a class that disappears
+    // answers 404 only after it expires, and the file shows nothing a page does not.
+    options.AddPolicy("public-qr", p => p
+        .Expire(TimeSpan.FromHours(1))
+        .VaryByValue(ctx => new KeyValuePair<string, string>("host", ctx.Request.Host.Value ?? string.Empty)));
     options.AddPolicy("sitemap", p => p
         .Expire(TimeSpan.FromMinutes(15))
         .VaryByValue(ctx => new KeyValuePair<string, string>("host", ctx.Request.Host.Value ?? string.Empty)));
@@ -2183,6 +2189,7 @@ app.MapZoomWebhookEndpoints();
 app.MapSitemapEndpoints();
 app.MapIcalFeedEndpoints();
 app.MapIcalSlotEndpoints();
+FlowOS.Web.Presentation.QrEndpoints.MapQrEndpoints(app);
 app.MapRobotsTxtEndpoint();
 app.MapSocialCardEndpoints();
 app.MapLlmsTxtEndpoint();
