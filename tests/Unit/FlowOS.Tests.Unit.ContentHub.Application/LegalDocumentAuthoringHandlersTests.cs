@@ -28,6 +28,7 @@ public class LegalDocumentAuthoringHandlersTests
     private static LegalDocument Translated(LegalDocument document, string? changeSummary = null)
     {
         document.SetTranslation(LocaleCode.Create("uk"), "Політика приватності", new LegalBody("Текст"), Now, changeSummary);
+        document.SetTranslation(LocaleCode.Create("en"), "Privacy Policy", new LegalBody("Text"), Now, changeSummary);
         return document;
     }
 

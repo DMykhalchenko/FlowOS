@@ -257,7 +257,7 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
     [Fact]
     public void Editor_PublishRefusedForALackingSummary_ShowsTheSentenceNotTheKey()
     {
-        var draft = Draft(2, title: "Політика", body: "Текст");
+        var draft = DraftWithBothLocales(2);
         _client.Versions[LegalDocumentKind.PrivacyPolicy] = [draft];
         _client.ThrowOnPublish = new InvalidOperationException("legal.change_summary_required");
 
@@ -317,7 +317,7 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
     [Fact]
     public void Editor_PublishFailure_ShowsTheLocalizedSentence_NotTheRawCode()
     {
-        var draft = Draft(1);
+        var draft = DraftWithBothLocales(1);
         _client.Versions[LegalDocumentKind.PrivacyPolicy] = [draft];
         _client.ThrowOnPublish = new InvalidOperationException("legal.translation_required");
 
@@ -335,7 +335,7 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
     [Fact]
     public void Editor_PublishKey_IsInactiveWithoutAReason_AndTheReasonTravelsWithThePublish()
     {
-        var draft = Draft(1);
+        var draft = DraftWithBothLocales(1);
         _client.Versions[LegalDocumentKind.PrivacyPolicy] = [draft];
         var cut = RenderEditor(draft.Id);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.le-key-prim")));
@@ -347,6 +347,49 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
         cut.Find("button.le-key-prim").Click();
 
         cut.WaitForAssertion(() => Assert.Equal(["  Updated the receipt retention  "], _client.PublishReasons));
+    }
+
+    // DEC-304 item 4 (D34-K-L2b, #7557; board PlatformLegal, row «Мови»): one language is not enough — the editor names the missing one and keeps the key inactive even with a reason.
+    [Fact]
+    public void Editor_DraftWithOneLocale_NamesTheMissingOne_AndKeepsThePublishKeyInactive()
+    {
+        var draft = Draft(1, title: "Політика", body: "Текст");
+        _client.Versions[LegalDocumentKind.PrivacyPolicy] = [draft];
+
+        var cut = RenderEditor(draft.Id);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".le-langs")));
+        cut.Find(".le-reason-in").Input("a reason for the audit");
+
+        Assert.Contains("UA ready", cut.Find("[data-testid=le-langs]").TextContent);
+        Assert.Contains("EN missing", cut.Find("[data-testid=le-langs]").TextContent);
+        Assert.Contains("EN", cut.Find("[data-testid=le-langs-hint]").TextContent);
+        Assert.NotNull(cut.Find(".le-langs-bad"));
+        Assert.True(cut.Find("button.le-key-prim").HasAttribute("disabled"));
+        Assert.Empty(_client.PublishReasons);
+    }
+
+    [Fact]
+    public void Editor_DraftWithBothLocales_ShowsBothReady_AndTheKeyFollowsTheReason()
+    {
+        var draft = DraftWithBothLocales(1);
+        _client.Versions[LegalDocumentKind.PrivacyPolicy] = [draft];
+
+        var cut = RenderEditor(draft.Id);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".le-langs")));
+
+        Assert.Contains("UA ready", cut.Find("[data-testid=le-langs]").TextContent);
+        Assert.Contains("EN ready", cut.Find("[data-testid=le-langs]").TextContent);
+        Assert.Empty(cut.FindAll(".le-langs-bad"));
+        Assert.Empty(cut.FindAll("[data-testid=le-langs-hint]"));
+        cut.Find(".le-reason-in").Input("a reason for the audit");
+        Assert.False(cut.Find("button.le-key-prim").HasAttribute("disabled"));
+    }
+
+    // The key the editor draws is not the only way in: a publish that reaches the server without both locales is refused by the aggregate, and the author reads a sentence.
+    [Fact]
+    public void LocaleMissing_HasASentenceInBothLanguages_NotTheRawCode()
+    {
+        Assert.DoesNotContain("legal.locale_missing", DomainErrorLocalizer.Localize("legal.locale_missing"));
     }
 
     /// <summary>
@@ -402,6 +445,12 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
         new(Guid.NewGuid(), LegalDocumentKind.PrivacyPolicy, version, LegalDocumentStatus.Draft,
             null, null, DateTimeOffset.UtcNow,
             title is null ? [] : [new LegalDocumentTranslationDto("uk", title, body ?? string.Empty, changeSummary)]);
+
+    private static LegalDocumentVersionDto DraftWithBothLocales(int version, string? changeSummary = null) =>
+        Draft(version, title: "Політика", body: "Текст", changeSummary: changeSummary) with
+        {
+            Translations = [new("uk", "Політика", "Текст", changeSummary), new("en", "Policy", "Text", changeSummary)],
+        };
 
     private static void WithUkrainianCulture(Action body)
     {

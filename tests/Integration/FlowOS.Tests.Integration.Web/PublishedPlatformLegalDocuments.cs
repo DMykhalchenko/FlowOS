@@ -24,6 +24,7 @@ internal static class PublishedPlatformLegalDocuments
 
             var document = LegalDocument.Draft(kind, DocumentVersion.Initial, now);
             document.SetTranslation(LocaleCode.Create("uk"), kind.ToString(), new LegalBody("Текст"), now);
+            document.SetTranslation(LocaleCode.Create("en"), kind.ToString(), new LegalBody("Text"), now);
             document.Publish(now, now);
             db.LegalDocuments.Add(document);
         }

@@ -83,6 +83,20 @@ else
             <p class="@MessageClass" role="status">@_message</p>
         }
 
+        @if (!readOnly)
+        {
+            @* DEC-304 item 4 (board PlatformLegal, row «Мови»): the draft is published in both languages or not at all — the row says which is still to write, and the key stays inactive. *@
+            var missing = MissingLocales();
+            <div class="le-langs" data-testid="le-langs">
+                <span class="le-fld-label">@Localizer["Legal.LangsLabel"]</span>
+                <span class="le-langs-val @(missing.Count > 0 ? "le-langs-bad" : string.Empty)">@LangsSummary(missing)</span>
+                @if (missing.Count > 0)
+                {
+                    <span class="le-fld-hint" data-testid="le-langs-hint">@string.Format(CultureInfo.CurrentCulture, Localizer["Legal.LangsHint"].Value, string.Join(", ", missing.Select(LangCode)))</span>
+                }
+            </div>
+        }
+
         @foreach (var locale in _locales)
         {
             var code = locale;
@@ -144,7 +158,7 @@ else
             <button type="button" class="le-key" @onclick="GoBack">@Shared["Common.Back"]</button>
             @if (!readOnly)
             {
-                <button type="button" class="le-key le-key-prim" disabled="@(_isMutating || string.IsNullOrWhiteSpace(_reason))" @onclick="PublishAsync">
+                <button type="button" class="le-key le-key-prim" disabled="@(_isMutating || string.IsNullOrWhiteSpace(_reason) || MissingLocales().Count > 0)" @onclick="PublishAsync">
                     @Shared["Common.Publish"]
                 </button>
             }
@@ -282,7 +296,7 @@ else
 
     private async Task PublishAsync()
     {
-        if (_isMutating || string.IsNullOrWhiteSpace(_reason)) return;
+        if (_isMutating || string.IsNullOrWhiteSpace(_reason) || MissingLocales().Count > 0) return;
         _isMutating = true;
         _message = null;
 
@@ -313,6 +327,16 @@ else
             _isMutating = false;
         }
     }
+
+    // What the aggregate would refuse (LegalDocument.MissingRequiredLocales), read from the translations the server holds — a field typed but not yet committed is not yet a translation.
+    private IReadOnlyList<string> MissingLocales() =>
+        [.. LegalDocument.RequiredLocales.Select(l => l.Value).Where(code => _version is null || _version.Translations.All(t => t.Locale != code))];
+
+    private static string LangCode(string locale) => locale == "uk" ? "UA" : locale.ToUpperInvariant();
+
+    private string LangsSummary(IReadOnlyList<string> missing) =>
+        string.Join(" · ", LegalDocument.RequiredLocales.Select(l => l.Value).Select(code => string.Format(
+            CultureInfo.CurrentCulture, Localizer[missing.Contains(code) ? "Legal.LangMissing" : "Legal.LangReady"].Value, LangCode(code))));
 
     private void GoBack() => Navigation.NavigateTo("/platform/legal");
 

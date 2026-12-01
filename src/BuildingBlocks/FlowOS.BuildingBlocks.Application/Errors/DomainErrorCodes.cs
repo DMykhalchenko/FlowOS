@@ -833,6 +833,7 @@ public static class DomainErrorCodes
         public const string DocumentIsPublished = "legal.document_is_published";
         public const string InvalidStatusTransition = "legal.invalid_status_transition";
         public const string TranslationRequired = "legal.translation_required";
+        public const string LocaleMissing = "legal.locale_missing";
         public const string EffectiveDateInFuture = "legal.effective_date_in_future";
 
         // Raised by the TRANSLATION, not by the version — LegalDocumentTranslation.Create/Replace and

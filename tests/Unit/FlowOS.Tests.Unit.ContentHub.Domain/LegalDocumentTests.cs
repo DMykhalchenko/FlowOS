@@ -15,6 +15,7 @@ public sealed class LegalDocumentTests
     {
         var document = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now);
         document.SetTranslation(Uk, "Політика приватності", new LegalBody("Текст"), Now);
+        document.SetTranslation(En, "Privacy Policy", new LegalBody("Text"), Now);
         return document;
     }
 
@@ -121,6 +122,48 @@ public sealed class LegalDocumentTests
         Assert.Equal("legal.translation_required", error.Message);
     }
 
+    // DEC-304 item 4 (D34-K-L2b, #7557): one language is not enough.
+    [Theory]
+    [InlineData("uk")]
+    [InlineData("en")]
+    public void Publish_RefusesADraftWithOnlyOneRequiredLocale(string present)
+    {
+        var document = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now);
+        document.SetTranslation(LocaleCode.Create(present), "Title", new LegalBody("Text"), Now);
+
+        var error = Assert.Throws<InvalidOperationException>(() => document.Publish(Now, Now));
+
+        Assert.Equal("legal.locale_missing", error.Message);
+        Assert.Equal(LegalDocumentStatus.Draft, document.Status);
+        Assert.Empty(document.DomainEvents.OfType<LegalDocumentPublished>());
+    }
+
+    [Fact]
+    public void MissingRequiredLocales_NamesWhatIsStillToWrite_InTheOrderOfTheRequirement()
+    {
+        var document = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now);
+        Assert.Equal([Uk, En], document.MissingRequiredLocales());
+
+        document.SetTranslation(Uk, "Політика", new LegalBody("Текст"), Now);
+        Assert.Equal([En], document.MissingRequiredLocales());
+
+        document.SetTranslation(En, "Privacy", new LegalBody("Text"), Now);
+        Assert.Empty(document.MissingRequiredLocales());
+    }
+
+    [Fact]
+    public void Publish_AcceptsADraftWithBothLocales_AndAnExtraOneDoesNotReplaceARequiredOne()
+    {
+        var onlyExtra = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now);
+        onlyExtra.SetTranslation(Uk, "Політика", new LegalBody("Текст"), Now);
+        onlyExtra.SetTranslation(LocaleCode.Create("pl"), "Polityka", new LegalBody("Tekst"), Now);
+        Assert.Equal("legal.locale_missing", Assert.Throws<InvalidOperationException>(() => onlyExtra.Publish(Now, Now)).Message);
+
+        var both = DraftWithText();
+        both.Publish(Now, Now);
+        Assert.Equal(LegalDocumentStatus.Published, both.Status);
+    }
+
     [Fact]
     public void Publish_RefusesAFutureEffectiveDate()
     {
@@ -161,7 +204,8 @@ public sealed class LegalDocumentTests
 
         document.SetTranslation(Uk, "Оновлена назва", new LegalBody("Оновлений текст"), Now);
 
-        var translation = Assert.Single(document.Translations);
+        Assert.Equal(2, document.Translations.Count);
+        var translation = document.FindTranslation(Uk)!;
         Assert.Equal("Оновлена назва", translation.Title);
         Assert.Equal("Оновлений текст", translation.Body.Markdown);
     }
@@ -187,7 +231,7 @@ public sealed class LegalDocumentTests
 
         Assert.Equal(LegalDocumentStatus.Superseded, document.Status);
         // Still readable — a consent record taken against this version must still resolve to text.
-        Assert.Single(document.Translations);
+        Assert.Equal(2, document.Translations.Count);
         Assert.Equal("Текст", document.FindTranslation(Uk)!.Body.Markdown);
         Assert.Contains(document.DomainEvents, e => e is LegalDocumentSuperseded);
     }

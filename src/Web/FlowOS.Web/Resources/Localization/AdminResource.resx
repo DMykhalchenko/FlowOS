@@ -3763,6 +3763,18 @@
   <data name="Legal.ReasonHint" xml:space="preserve">
     <value>Required · goes to the audit. The key is inactive without it.</value>
   </data>
+  <data name="Legal.LangsLabel" xml:space="preserve">
+    <value>Languages</value>
+  </data>
+  <data name="Legal.LangReady" xml:space="preserve">
+    <value>{0} ready</value>
+  </data>
+  <data name="Legal.LangMissing" xml:space="preserve">
+    <value>{0} missing</value>
+  </data>
+  <data name="Legal.LangsHint" xml:space="preserve">
+    <value>cannot be published without {0}</value>
+  </data>
   <data name="Legal.LoadFailedHeading" xml:space="preserve">
     <value>That version could not be loaded</value>
   </data>

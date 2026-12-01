@@ -6,8 +6,8 @@ namespace FlowOS.Modules.ContentHub.Domain.ValueObjects;
 /// <summary>A BCP-47-shaped locale identifier, normalized to lowercase (e.g. <c>uk</c>, <c>en</c>).</summary>
 /// <remarks>
 /// Validates SHAPE, not membership. Which locales the product actually offers lives in
-/// <c>SupportedCultures</c> in the Web layer, and which are *required* before a document may publish
-/// is an application rule — neither is a thing the domain layer may reach for.
+/// <c>SupportedCultures</c> in the Web layer. Which are *required* before a document may publish is the
+/// aggregate's own rule (<c>LegalDocument.RequiredLocales</c>, DEC-304 item 4).
 /// </remarks>
 public readonly partial record struct LocaleCode
 {

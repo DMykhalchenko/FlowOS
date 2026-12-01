@@ -48,6 +48,7 @@ public sealed class LegalDocumentPublishTransactionTests(SharedPostgresContainer
         var now = DateTimeOffset.UtcNow;
         var document = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(version), now);
         document.SetTranslation(LocaleCode.Create("uk"), $"Політика приватності v{version}", new LegalBody("Текст"), now, changeSummary: $"Зміни версії {version}.");
+        document.SetTranslation(LocaleCode.Create("en"), $"Privacy Policy v{version}", new LegalBody("Text"), now, changeSummary: $"Changes of version {version}.");
         return document;
     }
 
