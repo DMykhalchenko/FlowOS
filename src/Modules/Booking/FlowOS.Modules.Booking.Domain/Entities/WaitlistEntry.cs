@@ -116,10 +116,6 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     // Booking.Create: this is the same STATUS half of IsBookableAt, one aggregate over. A default would let
     // an unupdated caller compile unchanged and silently queue entries against a Cancelled or Draft slot —
     // the same hole #4343 closed for booking creation.
-    // #4787 — `bookerEmailNotConfirmed` trails and defaults false, mirroring Booking.Create's own gate param
-    // and for the same reason as tenantBookingClosed above: only a self-service caller resolving the acting
-    // user's FlowOSUser.EmailConfirmed passes the real fact; a host/staff caller managing the queue keeps
-    // working unchanged.
     // #6767 — `slotIsIndividual` trails and defaults false like tenantBookingClosed: the host resolves it from
     // Scheduling (Booking cannot reference it) via SlotStartLookup, so every production caller passes the real fact.
     // #6379 — `bookerIsSlotInstructor` is REQUIRED, positionally, with no default — the same shape #3006
@@ -130,8 +126,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         TenantId tenantId, ClientId clientId, SlotId slotId, bool bookerIsSlotInstructor,
         bool slotAtCapacity, bool duplicateWaitlistEntry, bool slotStatusIsBookingOpen, int nextPosition,
         DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool bookerHasActiveBooking, bool tenantBookingClosed = false,
-        bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false,
-        bool bookerHasVerifiedPhone = false, bool slotIsIndividual = false)
+        bool bookerPhoneNotConfirmed = false, bool slotIsIndividual = false)
     {
         // The delegate below asks again; this call is here because InstructorSelfParticipationGuardTests holds EVERY public slot-participation factory to
         // the guard itself — a guard that exempted «thin overloads» would be the hole the next overload falls through (#6379).
@@ -140,7 +135,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         return Join(
             tenantId, BookingSubject.OfClient(clientId), slotId, bookerIsSlotInstructor, slotAtCapacity, duplicateWaitlistEntry,
             slotStatusIsBookingOpen, nextPosition, slotStartUtc, nowUtc, bookerHasActiveBooking, tenantBookingClosed,
-            bookerEmailNotConfirmed, bookerPhoneNotConfirmed, bookerHasVerifiedPhone, slotIsIndividual);
+            bookerPhoneNotConfirmed, slotIsIndividual);
     }
 
     // DEC-282 (#8781) — the same guards for either subject. A PlatformActor joins a queue of the hall's tenant (DEC-276): the tenant is the
@@ -149,20 +144,12 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         TenantId tenantId, BookingSubject subject, SlotId slotId, bool bookerIsSlotInstructor,
         bool slotAtCapacity, bool duplicateWaitlistEntry, bool slotStatusIsBookingOpen, int nextPosition,
         DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool bookerHasActiveBooking, bool tenantBookingClosed = false,
-        bool bookerEmailNotConfirmed = false, bool bookerPhoneNotConfirmed = false,
-        bool bookerHasVerifiedPhone = false, bool slotIsIndividual = false)
+        bool bookerPhoneNotConfirmed = false, bool slotIsIndividual = false)
     {
         if (tenantBookingClosed)
             throw new InvalidOperationException("tenant.booking_not_open");
 
-        // #5317 — a verified phone satisfies the email gate here exactly as it does in Booking.Create; see
-        // the reasoning there. Queueing for a seat is the same act as taking one, one aggregate over, so
-        // the two must refuse and admit the same people or the waitlist becomes a way around the gate.
-        if (bookerEmailNotConfirmed && !bookerHasVerifiedPhone)
-            throw new InvalidOperationException("booking.email_not_confirmed");
-
-        // #4788 — mirrors Booking.Create's phone gate; see the reasoning there for why it is a separate
-        // flag from the email one and why the caller only passes true when the gate is switched on.
+        // #4788 — mirrors Booking.Create's phone gate: the caller only passes true when the gate is switched on.
         if (bookerPhoneNotConfirmed)
             throw new InvalidOperationException("booking.phone_not_confirmed");
 

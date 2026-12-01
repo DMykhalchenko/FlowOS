@@ -1619,7 +1619,6 @@ public sealed class BookingPageTests : FlowOSTestContext
     [Theory]
     [InlineData("booking.slot_not_open_for_booking")]
     [InlineData("booking.class_already_started")]
-    [InlineData("booking.email_not_confirmed")]
     [InlineData("booking.phone_not_confirmed")]
     // #7012 — the fifth sibling: the tenant launch gate, reachable at submit since this issue.
     [InlineData("tenant.booking_not_open")]

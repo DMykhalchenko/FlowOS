@@ -1062,9 +1062,6 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="Booking.Error.ClassAlreadyStarted" xml:space="preserve">
     <value>This class has already started.</value>
   </data>
-  <data name="Booking.Error.EmailNotConfirmed" xml:space="preserve">
-    <value>Confirm your email address before booking.</value>
-  </data>
   <data name="Booking.Error.PhoneNotConfirmed" xml:space="preserve">
     <value>Confirm your phone number before booking.</value>
   </data>
@@ -3043,9 +3040,6 @@ If you didn't create this account, you can ignore this message.</value>
   </data>
   <data name="Detail.BookingFailed" xml:space="preserve">
     <value>Couldn't book.</value>
-  </data>
-  <data name="Detail.EmailNotConfirmed" xml:space="preserve">
-    <value>Confirm your email before booking — check the link we sent you.</value>
   </data>
   <data name="Detail.EventNotFound" xml:space="preserve">
     <value>Event not found.</value>
