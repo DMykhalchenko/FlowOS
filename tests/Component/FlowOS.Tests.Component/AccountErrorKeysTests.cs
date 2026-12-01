@@ -201,4 +201,26 @@ public sealed class AccountErrorKeysTests : FlowOSTestContext
             CultureInfo.CurrentUICulture = previous;
         }
     }
+
+    // #11910 — a number that keys another account was refused with «already uses» and nothing else: a person who booked as a guest and later signs in with
+    // Google holds two accounts and had no way to join them. The refusal now names the way out, as its sibling for a number CONFIRMED elsewhere already did.
+    [Theory]
+    [InlineData("", "Write to us and we will merge them")]
+    [InlineData("uk", "Напишіть нам, і ми об’єднаємо їх")]
+    public void ANumberKeyingAnotherAccount_NamesTheWayToJoinThem(string culture, string expected)
+    {
+        var localizer = Services.GetRequiredService<IStringLocalizer<PublicResource>>();
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo(culture);
+
+            Assert.Contains(expected, localizer["SecuritySettings.Status.PhoneNumberTaken"].Value, StringComparison.Ordinal);
+            Assert.Contains(expected, localizer["SecuritySettings.Status.PhoneConfirmedByAnotherAccount"].Value, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
 }
