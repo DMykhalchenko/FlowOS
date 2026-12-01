@@ -273,7 +273,6 @@ public sealed class OrphanedHandlerGuardTests
         ["UpdateRewardRuleHandler"] = "#7401 — the owner's rule screen is the first caller",
         ["AnonymiseStudioInstructorHandler"] = "#7436 — anonymising a name in the history is done at the person\'s request through the operator path (DEC-258 D23-L4); the board draws no button for it",
         ["DeactivateRewardRuleHandler"] = "#7401 — the owner's rule screen is the first caller",
-        ["GetOwnerRewardRulesQueryHandler"] = "#7401 — the owner's rule screen is the first caller",
         ["DeclineHallRentalHandler"] = "#7360 — the host's «Зали і Запити на оренду» screen is the first caller (#7337 built the handler)",
         ["CancelHallRentalHandler"] = "#7389 — the one-operation cancel of a rental (the class first, then HallRentalCancelled) is the first caller (#7337 built the handler)",
         // #7422 — the SlotHostingRequest command layer, landed ahead of the «Організатор»-row surfaces that call it
