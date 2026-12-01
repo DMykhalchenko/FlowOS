@@ -10999,4 +10999,127 @@
   <data name="Rewards.Gives.Badge" xml:space="preserve">
     <value>→ the badge “{0}”</value>
   </data>
+  <data name="Rewards.Page.NewRule" xml:space="preserve">
+    <value>New rule</value>
+  </data>
+  <data name="Rewards.Page.TurnOff" xml:space="preserve">
+    <value>Turn the rule off: {0}</value>
+  </data>
+  <data name="Rewards.Page.Issued" xml:space="preserve">
+    <value>Given in {0}</value>
+  </data>
+  <data name="Rewards.Sheet.New" xml:space="preserve">
+    <value>New rule</value>
+  </data>
+  <data name="Rewards.Sheet.When" xml:space="preserve">
+    <value>For what</value>
+  </data>
+  <data name="Rewards.Sheet.TriggerPlan" xml:space="preserve">
+    <value>A finished plan</value>
+  </data>
+  <data name="Rewards.Sheet.TriggerAttendances" xml:space="preserve">
+    <value>Visits</value>
+  </data>
+  <data name="Rewards.Sheet.TriggerStreak" xml:space="preserve">
+    <value>Weeks in a row</value>
+  </data>
+  <data name="Rewards.Sheet.PlanHint" xml:space="preserve">
+    <value>Any of your learning plans.</value>
+  </data>
+  <data name="Rewards.Sheet.CountAttendances" xml:space="preserve">
+    <value>Visits</value>
+  </data>
+  <data name="Rewards.Sheet.CountStreak" xml:space="preserve">
+    <value>Weeks in a row</value>
+  </data>
+  <data name="Rewards.Sheet.Less" xml:space="preserve">
+    <value>Less</value>
+  </data>
+  <data name="Rewards.Sheet.More" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="Rewards.Sheet.Gives" xml:space="preserve">
+    <value>What the student gets</value>
+  </data>
+  <data name="Rewards.Sheet.KindPoints" xml:space="preserve">
+    <value>Points</value>
+  </data>
+  <data name="Rewards.Sheet.KindBadge" xml:space="preserve">
+    <value>Badge</value>
+  </data>
+  <data name="Rewards.Sheet.Points" xml:space="preserve">
+    <value>How many points</value>
+  </data>
+  <data name="Rewards.Sheet.PlanReplaces" xml:space="preserve">
+    <value>Without your own rules a student gets 50 points for a finished plan. This rule replaces them, so to give both points and a badge, create another rule with points.</value>
+  </data>
+  <data name="Rewards.Sheet.BadgeName" xml:space="preserve">
+    <value>Badge name</value>
+  </data>
+  <data name="Rewards.Sheet.BadgeIcon" xml:space="preserve">
+    <value>Sign</value>
+  </data>
+  <data name="Rewards.Sheet.BadgeDescription" xml:space="preserve">
+    <value>Description · optional</value>
+  </data>
+  <data name="Rewards.Sheet.AttendanceNote" xml:space="preserve">
+    <value>We count the visits to your classes from the day you create the rule. Each student gets it once.</value>
+  </data>
+  <data name="Rewards.Sheet.EditNote" xml:space="preserve">
+    <value>Changes apply to visits after you save.</value>
+  </data>
+  <data name="Rewards.Sheet.Frozen" xml:space="preserve">
+    <value>What the reward is for and what it is cannot be changed. Turn this rule off in the list and create a new one.</value>
+  </data>
+  <data name="Rewards.Sheet.EditPoints" xml:space="preserve">
+    <value>The student gets {0} points.</value>
+  </data>
+  <data name="Rewards.Sheet.EditBadge" xml:space="preserve">
+    <value>The student gets the badge “{0}”.</value>
+  </data>
+  <data name="Rewards.Sheet.Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Rewards.Sheet.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Rewards.Sheet.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Rewards.Icon.achievement" xml:space="preserve">
+    <value>Achievement</value>
+  </data>
+  <data name="Rewards.Icon.reward" xml:space="preserve">
+    <value>Reward</value>
+  </data>
+  <data name="Rewards.Icon.crown" xml:space="preserve">
+    <value>Crown</value>
+  </data>
+  <data name="Rewards.Icon.milestone-step" xml:space="preserve">
+    <value>Step</value>
+  </data>
+  <data name="Rewards.Icon.trust" xml:space="preserve">
+    <value>Trust</value>
+  </data>
+  <data name="Rewards.Icon.recurring" xml:space="preserve">
+    <value>Streak</value>
+  </data>
+  <data name="Rewards.Icon.attendance" xml:space="preserve">
+    <value>Attendance</value>
+  </data>
+  <data name="Rewards.Icon.visit" xml:space="preserve">
+    <value>Visit</value>
+  </data>
+  <data name="Rewards.Icon.discipline-tag" xml:space="preserve">
+    <value>Discipline</value>
+  </data>
+  <data name="Rewards.Icon.calendar" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="Rewards.Icon.moon" xml:space="preserve">
+    <value>Moon</value>
+  </data>
+  <data name="Rewards.Icon.gamification" xml:space="preserve">
+    <value>Game</value>
+  </data>
 </root>

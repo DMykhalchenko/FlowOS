@@ -20,6 +20,10 @@ public interface IRewardRuleRepository
     // How many of the owner's rules are active — what the cap counts (a deactivated rule does not).
     Task<int> CountActiveAsync(RewardOwner owner, CancellationToken cancellationToken);
 
+    // How many rewards the owner's rules gave in [from, to): a badge or a free class (a grant naming the rule) plus a points award
+    // (a ledger entry whose source ends «@<ruleId>», LearningPlanSources.ForRule); a reversal (negative delta) is not an award.
+    Task<int> CountIssuedAsync(RewardOwner owner, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
     // Every rule this teacher owns (OwnerKind = Practitioner AND OwnerId), for the account merge (DEC-137 §4).
     Task<IReadOnlyList<RewardRule>> GetOwnedByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 

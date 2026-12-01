@@ -44,6 +44,8 @@ internal sealed class InMemoryRewardRuleRepository : IRewardRuleRepository
     public Task<int> CountActiveAsync(RewardOwner owner, CancellationToken ct)
         => Task.FromResult(Store.Count(r => r.Owner == owner && r.IsActive));
 
+    public Task<int> CountIssuedAsync(RewardOwner owner, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult(0);
+
     public Task<IReadOnlyList<RewardRule>> GetOwnedByActorAsync(PlatformActorId actorId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<RewardRule>>(Store.Where(r => r.Owner == RewardOwner.Practitioner(actorId)).ToList());
 

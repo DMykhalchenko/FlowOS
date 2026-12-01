@@ -10999,4 +10999,127 @@
   <data name="Rewards.Gives.Badge" xml:space="preserve">
     <value>→ значок «{0}»</value>
   </data>
+  <data name="Rewards.Page.NewRule" xml:space="preserve">
+    <value>Нове правило</value>
+  </data>
+  <data name="Rewards.Page.TurnOff" xml:space="preserve">
+    <value>Вимкнути правило: {0}</value>
+  </data>
+  <data name="Rewards.Page.Issued" xml:space="preserve">
+    <value>Видано за {0}</value>
+  </data>
+  <data name="Rewards.Sheet.New" xml:space="preserve">
+    <value>Нове правило</value>
+  </data>
+  <data name="Rewards.Sheet.When" xml:space="preserve">
+    <value>За що</value>
+  </data>
+  <data name="Rewards.Sheet.TriggerPlan" xml:space="preserve">
+    <value>Завершений план</value>
+  </data>
+  <data name="Rewards.Sheet.TriggerAttendances" xml:space="preserve">
+    <value>Відвідування</value>
+  </data>
+  <data name="Rewards.Sheet.TriggerStreak" xml:space="preserve">
+    <value>Тижні поспіль</value>
+  </data>
+  <data name="Rewards.Sheet.PlanHint" xml:space="preserve">
+    <value>Будь-який ваш план навчання.</value>
+  </data>
+  <data name="Rewards.Sheet.CountAttendances" xml:space="preserve">
+    <value>Відвідувань</value>
+  </data>
+  <data name="Rewards.Sheet.CountStreak" xml:space="preserve">
+    <value>Тижнів поспіль</value>
+  </data>
+  <data name="Rewards.Sheet.Less" xml:space="preserve">
+    <value>Менше</value>
+  </data>
+  <data name="Rewards.Sheet.More" xml:space="preserve">
+    <value>Більше</value>
+  </data>
+  <data name="Rewards.Sheet.Gives" xml:space="preserve">
+    <value>Що учень отримає</value>
+  </data>
+  <data name="Rewards.Sheet.KindPoints" xml:space="preserve">
+    <value>Бали</value>
+  </data>
+  <data name="Rewards.Sheet.KindBadge" xml:space="preserve">
+    <value>Значок</value>
+  </data>
+  <data name="Rewards.Sheet.Points" xml:space="preserve">
+    <value>Скільки балів</value>
+  </data>
+  <data name="Rewards.Sheet.PlanReplaces" xml:space="preserve">
+    <value>Без ваших правил за завершений план учень отримує 50 балів. Це правило їх замінить, тож щоб давати і бали, і значок, створіть ще одне правило з балами.</value>
+  </data>
+  <data name="Rewards.Sheet.BadgeName" xml:space="preserve">
+    <value>Назва значка</value>
+  </data>
+  <data name="Rewards.Sheet.BadgeIcon" xml:space="preserve">
+    <value>Знак</value>
+  </data>
+  <data name="Rewards.Sheet.BadgeDescription" xml:space="preserve">
+    <value>Опис · необовʼязково</value>
+  </data>
+  <data name="Rewards.Sheet.AttendanceNote" xml:space="preserve">
+    <value>Рахуємо відвідування ваших занять від дня, коли ви створите правило. Кожен учень отримає це один раз.</value>
+  </data>
+  <data name="Rewards.Sheet.EditNote" xml:space="preserve">
+    <value>Зміни діють для відвідувань після збереження.</value>
+  </data>
+  <data name="Rewards.Sheet.Frozen" xml:space="preserve">
+    <value>За що дається нагорода і яка вона, змінити не можна. Вимкніть це правило в списку й створіть нове.</value>
+  </data>
+  <data name="Rewards.Sheet.EditPoints" xml:space="preserve">
+    <value>Учень отримує {0} балів.</value>
+  </data>
+  <data name="Rewards.Sheet.EditBadge" xml:space="preserve">
+    <value>Учень отримує значок «{0}».</value>
+  </data>
+  <data name="Rewards.Sheet.Create" xml:space="preserve">
+    <value>Створити</value>
+  </data>
+  <data name="Rewards.Sheet.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="Rewards.Sheet.Actions" xml:space="preserve">
+    <value>Дії</value>
+  </data>
+  <data name="Rewards.Icon.achievement" xml:space="preserve">
+    <value>Досягнення</value>
+  </data>
+  <data name="Rewards.Icon.reward" xml:space="preserve">
+    <value>Нагорода</value>
+  </data>
+  <data name="Rewards.Icon.crown" xml:space="preserve">
+    <value>Корона</value>
+  </data>
+  <data name="Rewards.Icon.milestone-step" xml:space="preserve">
+    <value>Крок</value>
+  </data>
+  <data name="Rewards.Icon.trust" xml:space="preserve">
+    <value>Довіра</value>
+  </data>
+  <data name="Rewards.Icon.recurring" xml:space="preserve">
+    <value>Серія</value>
+  </data>
+  <data name="Rewards.Icon.attendance" xml:space="preserve">
+    <value>Відвідування</value>
+  </data>
+  <data name="Rewards.Icon.visit" xml:space="preserve">
+    <value>Візит</value>
+  </data>
+  <data name="Rewards.Icon.discipline-tag" xml:space="preserve">
+    <value>Напрям</value>
+  </data>
+  <data name="Rewards.Icon.calendar" xml:space="preserve">
+    <value>Календар</value>
+  </data>
+  <data name="Rewards.Icon.moon" xml:space="preserve">
+    <value>Місяць</value>
+  </data>
+  <data name="Rewards.Icon.gamification" xml:space="preserve">
+    <value>Гра</value>
+  </data>
 </root>

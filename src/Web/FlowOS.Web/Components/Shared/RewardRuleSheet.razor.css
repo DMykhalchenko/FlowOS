@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* RewardRuleSheet (boards RewardRuleNew, RewardRuleNewBadge, RewardRuleEdit, DeskRewardRuleNew): a title, a few labelled controls, notes, one key. Nothing scrolls sideways at 360. */
+.rrs-title {
+    margin: 0 0 var(--space-1, 0.25rem);
+    font-family: var(--display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--sumi);
+}
+
+.rrs-sub {
+    margin: 0 0 var(--space-3, 0.75rem);
+    color: var(--sumi-2);
+}
+
+.rrs-label {
+    margin: var(--space-4, 1rem) 0 var(--space-2, 0.5rem);
+    color: var(--sumi-2);
+    font-size: 0.875rem;
+}
+
+.rrs-note {
+    margin: var(--space-3, 0.75rem) 0;
+    color: var(--sumi-2);
+    font-size: 0.875rem;
+}
+
+.rrs-note--warn {
+    color: var(--sumi);
+}
+
+.rrs-icons {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--space-2, 0.5rem);
+}
+
+.rrs-icon {
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--line-row);
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--sumi-2);
+    cursor: pointer;
+}
+
+.rrs-icon--on {
+    border-color: var(--take);
+    color: var(--take-ink);
+}
+
+.rrs-error {
+    margin: var(--space-3, 0.75rem) 0;
+    color: var(--rose-ink, var(--sumi));
+}
