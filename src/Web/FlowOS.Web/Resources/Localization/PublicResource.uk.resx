@@ -850,7 +850,7 @@
     <value>Завантаження…</value>
   </data>
   <data name="Booking.Confirmed" xml:space="preserve">
-    <value>Запис підтверджено</value>
+    <value>Записано</value>
   </data>
   <data name="Booking.Submitting" xml:space="preserve">
     <value>Записуємо…</value>
