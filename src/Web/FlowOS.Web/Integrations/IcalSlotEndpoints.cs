@@ -16,7 +16,7 @@ internal static class IcalSlotEndpoints
         return app;
     }
 
-    private static async Task<IResult> HandleAsync(
+    internal static async Task<IResult> HandleAsync(
         string slug,
         Guid slotId,
         string? b,
@@ -31,6 +31,10 @@ internal static class IcalSlotEndpoints
         if (lookup.Detail is not { } slot)
             return Results.NotFound();
 
+        // D52-X53 (#11913): every file names the class in FlowOS, so the calendar reminds and opens it (after sign-in, if needed).
+        var siteOrigin = origin.Origin($"{http.Request.Scheme}://{http.Request.Host}/").TrimEnd('/');
+        var classLink = $"{siteOrigin}/me/event/{slotId}";
+
         // The guest's personal link rides along only for a token that names a booking of THIS class: the endpoint is anonymous, and
         // a link taken from the query unchecked would let anyone put an address of their choosing into a calendar file.
         string? personalLink = null;
@@ -38,11 +42,11 @@ internal static class IcalSlotEndpoints
             && await personalLinks.FindAsync(b, ct).ConfigureAwait(false) is { IsCancelled: false } booking
             && booking.SlotId == slotId)
         {
-            personalLink = $"{origin.Origin($"{http.Request.Scheme}://{http.Request.Host}/")}/b/{b}";
+            personalLink = $"{siteOrigin}/b/{b}";
         }
 
         return Results.File(
-            System.Text.Encoding.UTF8.GetBytes(IcalSlotRenderer.Render(slot, time.GetUtcNow(), personalLink)),
+            System.Text.Encoding.UTF8.GetBytes(IcalSlotRenderer.Render(slot, time.GetUtcNow(), personalLink, classLink)),
             "text/calendar; charset=utf-8",
             $"flowos-{slotId}.ics");
     }

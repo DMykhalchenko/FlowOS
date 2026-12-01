@@ -931,12 +931,12 @@ public static class AccountEndpoints
             Path = "/account",
         });
 
-    /// Seconds the code step still has to wait before «Надіслати ще раз» opens; 0 when the cookie is gone.
     /// The number the code went to, read from the sealed pending cookie — never from the address (#11915).
     /// Null when the cookie is absent, expired or sealed by a key this server no longer holds.
     internal static string? DoorPendingPhone(HttpContext ctx, IDataProtectionProvider dataProtection) =>
         PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie])?.PhoneKey;
 
+    /// Seconds the code step still has to wait before «Надіслати ще раз» opens; 0 when the cookie is gone.
     internal static int DoorResendSecondsLeft(HttpContext ctx, IDataProtectionProvider dataProtection) =>
         PendingRegistration.Unprotect(dataProtection, ctx.Request.Cookies[PendingRegistrationCookie])
             ?.SecondsUntilResend((ctx.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow()) ?? 0;

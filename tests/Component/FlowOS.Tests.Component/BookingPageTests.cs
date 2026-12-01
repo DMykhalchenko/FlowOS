@@ -2479,6 +2479,9 @@ public sealed class BookingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".bk-cal-row").Count));
         var rows = cut.FindAll(".bk-cal-row");
         Assert.StartsWith("https://calendar.google.com/calendar/render?action=TEMPLATE", rows[0].GetAttribute("href"));
+        // D52-X53 (#11913): the event's description carries the absolute link to the class, whatever the studio is called.
+        Assert.Contains(Uri.EscapeDataString($"/me/event/{SlotId}"), rows[0].GetAttribute("href"));
+        Assert.Contains(Uri.EscapeDataString("http"), rows[0].GetAttribute("href"));
         Assert.EndsWith($"/book/{SlotId}/calendar.ics", rows[1].GetAttribute("href"));
         Assert.Equal(rows[1].GetAttribute("href"), rows[2].GetAttribute("href"));
         Assert.Equal("Done", cut.Find(".bk-back-link").TextContent.Trim());

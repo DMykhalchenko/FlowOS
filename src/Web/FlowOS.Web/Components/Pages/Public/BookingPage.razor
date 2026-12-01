@@ -971,6 +971,9 @@ else
         ? $"/s/{Slug}/book/{SlotId}/calendar.ics?b={token}"
         : $"/s/{Slug}/book/{SlotId}/calendar.ics";
 
+    // D52-X53 (#11913): the calendar event names the class in FlowOS, so the calendar reminds and opens it (after sign-in, if needed).
+    private string ClassLink => $"{PublicSite.Origin(Nav.BaseUri).TrimEnd('/')}/me/event/{SlotId}";
+
     private string GoogleCalendarUrl
     {
         get
@@ -978,7 +981,7 @@ else
             const string stamp = "yyyyMMdd'T'HHmmss'Z'";
             var dates = Uri.EscapeDataString(
                 $"{Slot!.StartUtc.UtcDateTime.ToString(stamp, System.Globalization.CultureInfo.InvariantCulture)}/{Slot.EndUtc.UtcDateTime.ToString(stamp, System.Globalization.CultureInfo.InvariantCulture)}");
-            return $"https://calendar.google.com/calendar/render?action=TEMPLATE&text={Uri.EscapeDataString(Slot.Title)}&dates={dates}&details={Uri.EscapeDataString(Slot.StudioName)}";
+            return $"https://calendar.google.com/calendar/render?action=TEMPLATE&text={Uri.EscapeDataString(Slot.Title)}&dates={dates}&details={Uri.EscapeDataString($"{Slot.StudioName}\n{ClassLink}")}";
         }
     }
 
