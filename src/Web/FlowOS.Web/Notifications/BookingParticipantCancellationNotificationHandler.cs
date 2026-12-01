@@ -118,6 +118,7 @@ internal sealed class BookingParticipantCancellationNotificationHandler : IOutbo
             channels = client?.LinkedActorId is { } linkedActorId
                 ? await _reachability.FilterAsync(Channels, clientTenantId, linkedActorId, cancellationToken).ConfigureAwait(false)
                 : [NotificationChannel.Email];
+            channels = ClientEmailAddress.Requestable(client, channels);
             slot = await _slots.FindAsync(new ScheduleSlotId(payload.SlotId.Value), clientTenantId, cancellationToken)
                 .ConfigureAwait(false);
         }

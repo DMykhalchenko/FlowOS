@@ -107,6 +107,7 @@ internal sealed class ClassMoveBookedNotifier
             channels = client?.LinkedActorId is { } linked
                 ? await _reachability.FilterAsync(Channels, studio, linked, cancellationToken).ConfigureAwait(false)
                 : [NotificationChannel.Email];
+            channels = ClientEmailAddress.Requestable(client, channels);
         }
         else
         {

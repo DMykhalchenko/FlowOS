@@ -123,6 +123,20 @@ public sealed class ClassMovedOnlineNotificationHandlerTests
         Assert.Equal(NotificationTarget.ForEvent(slot.Id.Value), parameters[NotificationParameterKeys.TargetRoute]);
     }
 
+    // #11922 — a client who booked with a phone alone has no address; an Email row for them could only fail at dispatch and show
+    // in their bell as «Немає адреси для Email». The other channels of the same person are untouched.
+    [Fact]
+    public async Task AClientWithNoEmailAddress_IsNotAskedForAnEmail()
+    {
+        var slot = InHall();
+        var phoneOnly = Client.CreateLinked(_studio, PlatformActorId.New(), null, "Ірина", phone: "+380671234567");
+        var (handler, sent, _) = Build(slot, [Booked(slot, phoneOnly, MovedAt.AddDays(-3))], [phoneOnly]);
+
+        await handler.HandleAsync(Message(slot, _studio), CancellationToken.None);
+
+        Assert.DoesNotContain(sent, s => s.Channel == NotificationChannel.Email);
+    }
+
     [Fact]
     public async Task TheNotice_NamesNoLink()
     {

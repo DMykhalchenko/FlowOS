@@ -113,6 +113,7 @@ internal sealed class ClassMovedOnlineNotificationHandler : IOutboxEventHandler
             channels = client?.LinkedActorId is { } linked
                 ? await _reachability.FilterAsync(Channels, tenant, linked, cancellationToken).ConfigureAwait(false)
                 : [NotificationChannel.Email];
+            channels = ClientEmailAddress.Requestable(client, channels);
         }
         else
         {

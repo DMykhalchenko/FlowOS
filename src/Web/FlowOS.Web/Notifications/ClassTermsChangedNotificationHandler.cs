@@ -203,6 +203,7 @@ internal sealed class ClassTermsChangedNotificationHandler : IOutboxEventHandler
             channels = client?.LinkedActorId is { } linked && tenant is { } clientTenant
                 ? await _reachability.FilterAsync(Channels, clientTenant, linked, cancellationToken).ConfigureAwait(false)
                 : [NotificationChannel.Email];   // a client with no account has no inbox to read an in-app notice in
+            channels = ClientEmailAddress.Requestable(client, channels);
         }
         else
         {
