@@ -38,6 +38,7 @@ public sealed class RewardRuleRepository : IRewardRuleRepository
     {
         var ruleIds = await _db.RewardRules
             .Where(r => r.OwnerKind == owner.Kind && r.OwnerId == owner.Id)
+            .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id)
             .Select(r => r.Id)
             .ToListAsync(cancellationToken);
         if (ruleIds.Count == 0)
